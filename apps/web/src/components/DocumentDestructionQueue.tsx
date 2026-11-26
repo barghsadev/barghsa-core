@@ -365,8 +365,7 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
                   maxLength={1000}
                   rows={2}
                   dir="auto"
-                  className={`min-h-14 resize-y ${locale === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`}
-                  placeholder={word('destructionExample')}
+                  className="max-h-56 min-h-14 resize-y"
                   onChange={(event) => {
                     setNote(event.target.value);
                     if (event.target.value.trim().length >= 3) setInvalid(false);
@@ -374,8 +373,15 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
                   required
                   aria-required="true"
                   aria-invalid={invalid || undefined}
-                  aria-describedby={invalid ? 'destruction-note-error' : undefined}
+                  aria-describedby={
+                    invalid
+                      ? 'destruction-note-error destruction-note-help'
+                      : 'destruction-note-help'
+                  }
                 />
+                <p id="destruction-note-help" className="text-xs text-muted-foreground">
+                  {word('destructionExample')}
+                </p>
                 {invalid && (
                   <p id="destruction-note-error" role="alert" className="text-sm text-destructive">
                     {word('legalReasonLength')}

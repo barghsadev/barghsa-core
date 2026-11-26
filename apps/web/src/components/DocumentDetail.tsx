@@ -392,10 +392,13 @@ function OwnedDocumentDetail({
         required={required}
         aria-required={required || undefined}
         aria-invalid={reasonMissing || undefined}
-        aria-describedby={reasonMissing ? 'document-review-reason-error' : undefined}
+        aria-describedby={
+          reasonMissing
+            ? 'document-review-reason-error document-review-reason-help'
+            : 'document-review-reason-help'
+        }
         dir="auto"
-        className="min-h-14 resize-y placeholder-shown:[direction:inherit]"
-        placeholder={word(`decisionExample.${decision}`)}
+        className="max-h-56 min-h-14 resize-y"
         value={reason}
         disabled={!!action}
         onChange={(event) => {
@@ -403,6 +406,9 @@ function OwnedDocumentDetail({
           if (event.target.value.trim()) setReasonMissing(false);
         }}
       />
+      <p id="document-review-reason-help" className="text-xs text-muted-foreground">
+        {word(`decisionExample.${decision}`)}
+      </p>
       {reasonMissing && (
         <p id="document-review-reason-error" role="alert" className="text-sm text-destructive">
           {word('reasonRequired')}
@@ -767,8 +773,7 @@ function OwnedDocumentDetail({
                       maxLength={1000}
                       rows={2}
                       dir="auto"
-                      className="min-h-14 resize-y"
-                      placeholder={word('reviewExample')}
+                      className="max-h-56 min-h-14 resize-y"
                       value={reason}
                       onChange={(event) => {
                         setReason(event.target.value);
@@ -778,17 +783,14 @@ function OwnedDocumentDetail({
                       aria-required={reasonMissing || undefined}
                       aria-describedby={
                         reasonMissing
-                          ? 'document-review-reason-help document-review-reason-error'
-                          : showReasonHelp
-                            ? 'document-review-reason-help'
-                            : undefined
+                          ? 'document-review-reason-error document-review-reason-help'
+                          : 'document-review-reason-help'
                       }
                     />
-                    {showReasonHelp && (
-                      <p id="document-review-reason-help" className="text-sm text-muted-foreground">
-                        {word('reviewReasonHelp')}
-                      </p>
-                    )}
+                    <p id="document-review-reason-help" className="text-xs text-muted-foreground">
+                      {showReasonHelp && `${word('reviewReasonHelp')} `}
+                      {word('reviewExample')}
+                    </p>
                     {reasonMissing ? (
                       <p
                         id="document-review-reason-error"

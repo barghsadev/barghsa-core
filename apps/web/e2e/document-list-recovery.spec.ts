@@ -1,3 +1,4 @@
+import { clickOrTap } from './route-presentation';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import { expandListFilters, test, expect, type Page } from './coverage-fixture';
 import type { Locator, Route } from '@playwright/test';
@@ -36,8 +37,8 @@ async function selectHoldExpiryDay(
   );
   const day = calendar.locator(`button[data-day="${calendarDay}"]`);
   await expect(calendar).toBeVisible();
-  if (!(await day.count())) await calendar.locator('button.rdp-button_next').click();
-  await day.click();
+  if (!(await day.count())) await clickOrTap(calendar.locator('button.rdp-button_next'));
+  await clickOrTap(day);
 }
 
 async function shell(page: Page, locale: 'en' | 'fa', staff: boolean) {
@@ -592,15 +593,15 @@ for (const locale of ['en', 'fa'] as const) {
       route.fulfill({ json: documentDetail })
     );
     await page.goto('/admin/documents');
-    await page.getByRole('link', { name: word('retentionPolicies'), exact: true }).click();
+    await clickOrTap(page.getByRole('link', { name: word('retentionPolicies'), exact: true }));
     const retention = page.getByRole('region', { name: word('retentionPolicies'), exact: true });
     await expect(retention.locator('form')).toHaveCount(0);
-    await retention
-      .getByRole('link', {
+    await clickOrTap(
+      retention.getByRole('link', {
         name: word('editRetentionFor').replace('{kind}', word('contract')),
         exact: true,
       })
-      .click();
+    );
     const years = retention.getByLabel(word('retentionYears'), { exact: true });
     const note = retention.getByRole('textbox', { name: word('approvalNote'), exact: true });
     const save = retention.getByRole('button', { name: word('reviewRetention'), exact: true });
@@ -611,25 +612,27 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(note).toHaveAttribute('aria-required', 'true');
     await years.fill(locale === 'fa' ? '۱۰۱' : '101');
     await note.fill('  ');
-    await save.click();
+    await clickOrTap(save);
     await expect(years).toHaveAccessibleDescription(word('retentionYearsError'));
-    await expect(note).toHaveAccessibleDescription(word('legalReasonLength'));
+    await expect(note).toHaveAccessibleDescription(
+      `${word('legalReasonLength')} ${word('policyExample')}`
+    );
     await years.fill(locale === 'fa' ? '۱۲' : '12');
     await expect(years).toHaveValue('12');
     await expect(years).not.toHaveAttribute('aria-invalid', 'true');
     await expect(note).toHaveAttribute('aria-invalid', 'true');
     await note.fill('Reviewed by legal');
-    await save.click();
+    await clickOrTap(save);
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.getByRole('link', { name: word('backToRetention'), exact: true }).click();
-    await page.getByRole('link', { name: word('backToDocuments'), exact: true }).click();
-    await page.getByRole('link', { name: documentRow.originalName, exact: true }).click();
+    await clickOrTap(page.getByRole('link', { name: word('backToRetention'), exact: true }));
+    await clickOrTap(page.getByRole('link', { name: word('backToDocuments'), exact: true }));
+    await clickOrTap(page.getByRole('link', { name: documentRow.originalName, exact: true }));
     const detail = page.getByRole('region', { name: word('details'), exact: true });
     await expect(detail.locator('#document-review-reason')).toHaveCount(0);
-    await detail.getByRole('link', { name: word('quarantine'), exact: true }).click();
+    await clickOrTap(detail.getByRole('link', { name: word('quarantine'), exact: true }));
     const quarantineReason = detail.getByRole('textbox', {
       name: word('decisionLabel.quarantine'),
       exact: true,
@@ -639,24 +642,26 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     await expect(quarantineReason).toHaveAttribute('aria-required', 'true');
-    await reviewDecision.click();
-    await expect(quarantineReason).toHaveAccessibleDescription(word('reasonRequired'));
+    await clickOrTap(reviewDecision);
+    await expect(quarantineReason).toHaveAccessibleDescription(
+      `${word('reasonRequired')} ${word('decisionExample.quarantine')}`
+    );
     await quarantineReason.fill('Quarantine reason');
     await expect(quarantineReason).not.toHaveAttribute('aria-invalid', 'true');
-    await reviewDecision.click();
+    await clickOrTap(reviewDecision);
     await expect(page.getByRole('dialog')).toContainText('Quarantine reason');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByRole('link', { name: word('backToDocument'), exact: true }).click();
+    await clickOrTap(page.getByRole('link', { name: word('backToDocument'), exact: true }));
 
     const holds = page.getByRole('region', { name: word('legalHolds'), exact: true });
     await expect(holds.getByRole('link', { name: word('newHold'), exact: true })).toHaveAttribute(
       'href',
       `/admin/documents/${documentRow.id}/holds/new`
     );
-    await holds.getByRole('link', { name: word('openHolds'), exact: true }).click();
+    await clickOrTap(holds.getByRole('link', { name: word('openHolds'), exact: true }));
     await expect(holds.locator('form')).toHaveCount(0);
-    await holds.getByRole('link', { name: word('newHold'), exact: true }).click();
+    await clickOrTap(holds.getByRole('link', { name: word('newHold'), exact: true }));
     expect(new URL(page.url()).pathname).toBe(`/admin/documents/${documentRow.id}/holds/new`);
     const reason = holds.getByRole('textbox', { name: word('holdReason'), exact: true });
     const expiry = holds.getByRole('checkbox', { name: word('setHoldExpiry'), exact: true });
@@ -669,33 +674,37 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(reason).toHaveAttribute('aria-required', 'true');
     await expect(expiry).not.toHaveAttribute('aria-required', 'true');
     await expect(release).toHaveCount(0);
-    await expiry.check();
+    await clickOrTap(expiry);
     await selectHoldExpiryDay(page, date, new Date().toISOString(), locale);
     await time.fill('00:00');
     await reason.fill('  ');
-    await holds.getByRole('button', { name: word('reviewHold'), exact: true }).click();
-    await expect(reason).toHaveAccessibleDescription(word('legalReasonLength'));
+    await clickOrTap(holds.getByRole('button', { name: word('reviewHold'), exact: true }));
+    await expect(reason).toHaveAccessibleDescription(
+      `${word('legalReasonLength')} ${word('holdExample')}`
+    );
     await expect(time).toHaveAccessibleDescription(word('holdExpiryError'));
     await reason.fill('Preserve the sealed original');
-    await expiry.uncheck();
+    await clickOrTap(expiry);
     await expect(reason).not.toHaveAttribute('aria-invalid', 'true');
     await expect(date).toHaveCount(0);
     await expect(time).toHaveCount(0);
     await expect(expiry).toHaveAccessibleDescription(word('holdUntilReleased'));
-    await holds.getByRole('button', { name: word('reviewHold'), exact: true }).click();
+    await clickOrTap(holds.getByRole('button', { name: word('reviewHold'), exact: true }));
     await expect(page.getByRole('dialog')).toContainText('Preserve the sealed original');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByRole('link', { name: word('backToHolds'), exact: true }).click();
-    await holds.getByRole('link', { name: word('releaseHold'), exact: true }).click();
+    await clickOrTap(page.getByRole('link', { name: word('backToHolds'), exact: true }));
+    await clickOrTap(holds.getByRole('link', { name: word('releaseHold'), exact: true }));
     expect(new URL(page.url()).pathname).toBe(
       `/admin/documents/${documentRow.id}/holds/release/${documentCursor}`
     );
     await expect(reason).toHaveCount(0);
     await expect(release).toHaveAttribute('aria-required', 'true');
     await expect(release).not.toHaveAttribute('aria-invalid', 'true');
-    await holds.getByRole('button', { name: word('reviewRelease'), exact: true }).click();
-    await expect(release).toHaveAccessibleDescription(word('legalReasonLength'));
+    await clickOrTap(holds.getByRole('button', { name: word('reviewRelease'), exact: true }));
+    await expect(release).toHaveAccessibleDescription(
+      `${word('legalReasonLength')} ${word('releaseExample')}`
+    );
     await expect(release).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(writes).toEqual([]);
@@ -780,9 +789,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(holds).not.toContainText('UNRELATED-HOLD');
     await expect(holds.locator('form')).toHaveCount(0);
     const back = page.getByRole('link', { name: word('backToHolds'), exact: true });
-    await back.click();
+    await clickOrTap(back);
     const start = holds.getByRole('link', { name: word('newHold'), exact: true });
-    await start.click();
+    await clickOrTap(start);
     const scope = holds.getByRole('combobox', { name: word('holdScope'), exact: true });
     await scope.selectOption('profile');
     await expect(scope).toHaveAccessibleDescription(word('holdProfileHelp'));
@@ -791,52 +800,55 @@ for (const locale of ['en', 'fa'] as const) {
     const time = holds.getByLabel(word('holdExpiryTime'), { exact: true });
     await expect(date).toHaveCount(0);
     await expect(expiry).toHaveAccessibleDescription(word('holdUntilReleased'));
-    await expiry.check();
+    await clickOrTap(expiry);
     await expect(date).toBeEnabled();
     const reasonField = holds.getByRole('textbox', { name: word('holdReason'), exact: true });
     await reasonField.fill(reason);
+    await expect(reasonField).toHaveAccessibleDescription(word('holdExample'));
     const review = holds.getByRole('button', { name: word('reviewHold'), exact: true });
-    await review.click();
+    await clickOrTap(review);
     await expect(date).toBeFocused();
     await expect(date).toHaveAttribute('aria-invalid', 'true');
     expect(writes).toEqual([]);
     await selectHoldExpiryDay(page, date, expiresAt, locale);
-    await review.click();
+    await clickOrTap(review);
     await expect(time).toBeFocused();
     if (locale === 'fa') {
       await time.fill('۰۷۴');
       await expect(time).toHaveValue('07:4');
-      await review.click();
+      await clickOrTap(review);
       await expect(time).toBeFocused();
       await expect(time).toHaveAttribute('aria-invalid', 'true');
       expect(writes).toEqual([]);
     }
     await time.fill(locale === 'fa' ? '۰۷۴۵' : '07:45');
     await expect(time).toHaveValue('07:45');
-    await review.click();
+    await clickOrTap(review);
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(reason);
     await expect(dialog).toContainText(word('holdProfile'));
-    await dialog.locator('button[type=submit]').click();
+    await clickOrTap(dialog.locator('button[type=submit]'));
     await expect(holds.getByRole('status').filter({ hasText: word('holdRecorded') })).toBeVisible();
     expect(writes).toEqual([{ profileId: documentRow.profileId, reason, expiresAt }]);
-    await back.click();
-    await holds.getByRole('link', { name: word('releaseHold'), exact: true }).click();
+    await clickOrTap(back);
+    await clickOrTap(holds.getByRole('link', { name: word('releaseHold'), exact: true }));
     await expect(holds).toContainText(reason);
-    await holds.getByRole('textbox', { name: word('releaseNote'), exact: true }).fill(note);
-    await holds.getByRole('button', { name: word('reviewRelease'), exact: true }).click();
+    const releaseNote = holds.getByRole('textbox', { name: word('releaseNote'), exact: true });
+    await releaseNote.fill(note);
+    await expect(releaseNote).toHaveAccessibleDescription(word('releaseExample'));
+    await clickOrTap(holds.getByRole('button', { name: word('reviewRelease'), exact: true }));
     await expect(dialog).toContainText(note);
     await approveRiskConfirmation(page, locale, 'destructive');
-    await dialog.locator('button[type=submit]').click();
+    await clickOrTap(dialog.locator('button[type=submit]'));
     await expect(
       holds.getByRole('status').filter({ hasText: word('releaseRecorded') })
     ).toBeVisible();
     expect(writes[1]).toEqual({ note });
-    await back.click();
-    await start.click();
+    await clickOrTap(back);
+    await clickOrTap(start);
     await reasonField.fill('Second hold with an unconfirmed response');
-    await review.click();
-    await dialog.locator('button[type=submit]').click();
+    await clickOrTap(review);
+    await clickOrTap(dialog.locator('button[type=submit]'));
     await expect(holds).toContainText(word('checkHoldHistory'));
     await expect(holds.locator('form')).toHaveCount(0);
     expect(writes).toHaveLength(3);
@@ -866,38 +878,40 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await page.goto('/admin/documents');
     const main = page.getByRole('main');
-    await main.getByRole('link', { name: word('destructionQueue'), exact: true }).click();
+    await clickOrTap(main.getByRole('link', { name: word('destructionQueue'), exact: true }));
     const list = main.getByRole('region', { name: word('destructionQueue'), exact: true });
     const content = list.locator('[data-slot="list-content"]');
     await expect(content.getByRole('alert')).toBeVisible();
     status = 200;
-    await content.getByRole('button', { name: word('retry'), exact: true }).click();
-    await content.getByRole('link', { name: word('destructionApprove'), exact: true }).click();
+    await clickOrTap(content.getByRole('button', { name: word('retry'), exact: true }));
+    await clickOrTap(content.getByRole('link', { name: word('destructionApprove'), exact: true }));
     const note = list.getByRole('textbox', { name: word('destructionApprovalNote'), exact: true });
     await expect(note).toHaveAttribute('aria-required', 'true');
     await note.fill('  ');
-    await list
-      .locator('form')
-      .getByRole('button', { name: word('destructionReview'), exact: true })
-      .click();
-    await expect(note).toHaveAccessibleDescription(word('legalReasonLength'));
+    await clickOrTap(
+      list.locator('form').getByRole('button', { name: word('destructionReview'), exact: true })
+    );
+    await expect(note).toHaveAccessibleDescription(
+      `${word('legalReasonLength')} ${word('destructionExample')}`
+    );
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await note.fill('Legal approval draft');
+    await expect(note).toHaveAccessibleDescription(word('destructionExample'));
     await expect(note).not.toHaveAttribute('aria-invalid', 'true');
     status = 503;
-    await list.getByRole('button', { name: word('refresh'), exact: true }).click();
+    await clickOrTap(list.getByRole('button', { name: word('refresh'), exact: true }));
     await expect(content.getByRole('alert')).toBeVisible();
     await expect(list.locator('#destruction-note')).toHaveValue('Legal approval draft');
     status = 200;
-    await content.getByRole('button', { name: word('retry'), exact: true }).click();
+    await clickOrTap(content.getByRole('button', { name: word('retry'), exact: true }));
     await expect(content.getByRole('alert')).toHaveCount(0);
     await expect(list.locator('#destruction-note')).toHaveValue('Legal approval draft');
     pending = false;
-    await list.getByRole('button', { name: word('refresh'), exact: true }).click();
+    await clickOrTap(list.getByRole('button', { name: word('refresh'), exact: true }));
     await expect(list.locator('#destruction-note')).toHaveCount(0);
     await expect(content.getByText(word('destructionApproved'), { exact: true })).toBeVisible();
     status = 403;
-    await list.getByRole('button', { name: word('refresh'), exact: true }).click();
+    await clickOrTap(list.getByRole('button', { name: word('refresh'), exact: true }));
     await expect(content.getByRole('alert')).toContainText(word('denied'));
     await expect(content.getByText(documentRow.id, { exact: true })).toHaveCount(0);
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
@@ -920,12 +934,12 @@ for (const locale of ['en', 'fa'] as const) {
       list.getByRole('link', { name: word('reviewDestructionDocument'), exact: true })
     ).toHaveAttribute('href', `/admin/documents/${item.documentId}`);
     await note.fill(approval);
-    await list.getByRole('button', { name: word('destructionReview'), exact: true }).click();
+    await clickOrTap(list.getByRole('button', { name: word('destructionReview'), exact: true }));
     const review = page.getByRole('dialog');
     await expect(review).toContainText(approval);
     await expect(review).toContainText(item.documentId);
     await approveRiskConfirmation(page, locale, 'destructive');
-    await review.locator('button[type=submit]').click();
+    await clickOrTap(review.locator('button[type=submit]'));
     await expect(
       list.getByText(word('destructionApprovalRecorded'), { exact: true })
     ).toBeVisible();

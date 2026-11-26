@@ -337,15 +337,21 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                     maxLength={1000}
                     rows={2}
                     dir="auto"
-                    className={`min-h-14 resize-y ${locale === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`}
-                    placeholder={word('policyExample')}
+                    className="max-h-56 min-h-14 resize-y"
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                     required
                     aria-required="true"
                     aria-invalid={(attempted && !validNote) || undefined}
-                    aria-describedby={attempted && !validNote ? 'retention-note-error' : undefined}
+                    aria-describedby={
+                      attempted && !validNote
+                        ? 'retention-note-error retention-note-help'
+                        : 'retention-note-help'
+                    }
                   />
+                  <p id="retention-note-help" className="text-xs text-muted-foreground">
+                    {word('policyExample')}
+                  </p>
                   {attempted && !validNote && (
                     <p id="retention-note-error" role="alert" className="text-sm text-destructive">
                       {word('legalReasonLength')}

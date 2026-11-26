@@ -1,3 +1,4 @@
+import { clickOrTap } from './route-presentation';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { documentText } from '@barghsa/i18n/documents';
 import { tSaving } from '@barghsa/i18n/saving';
@@ -105,7 +106,7 @@ test('contract correction decision reuses the exact command after a mismatched r
     details.getByRole('heading', { name: original.originalName, exact: true })
   ).toBeVisible();
   await expect(details.getByRole('textbox')).toHaveCount(0);
-  await details.getByRole('link', { name: word('request-changes'), exact: true }).click();
+  await clickOrTap(details.getByRole('link', { name: word('request-changes'), exact: true }));
   await expect(page).toHaveURL(`${record}/request-changes`);
   await expect(
     details.getByRole('heading', { name: word('request-changes'), exact: true })
@@ -116,34 +117,34 @@ test('contract correction decision reuses the exact command after a mismatched r
   await expect(
     form.getByText(word('decisionEffect.request-changes'), { exact: true })
   ).toBeVisible();
-  await review.click();
+  await clickOrTap(review);
   await expect(reason).toBeFocused();
   await expect(reason).toHaveAttribute('aria-invalid', 'true');
   expect(commands).toEqual([]);
 
   const explanation = 'امضای صفحه پایانی خوانا نیست. لطفاً نسخه واضحی ارسال کنید.';
   await reason.fill(explanation);
-  await review.click();
+  await clickOrTap(review);
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(explanation, { exact: true })).toBeVisible();
-  await dialog.getByRole('button', { name: confirm, exact: true }).click();
+  await clickOrTap(dialog.getByRole('button', { name: confirm, exact: true }));
   const check = details.getByRole('button', {
     name: confirmationText('checkStatus', locale),
     exact: true,
   });
   await expect(check).toBeVisible();
   await expect(page).toHaveURL(`${record}/request-changes`);
-  await check.click();
+  await clickOrTap(check);
   await expect(reason).toHaveValue(explanation);
-  await review.click();
-  await dialog.getByRole('button', { name: confirm, exact: true }).click();
+  await clickOrTap(review);
+  await clickOrTap(dialog.getByRole('button', { name: confirm, exact: true }));
   await expect(
     details.getByRole('status').filter({ hasText: confirmationText('recorded', locale) })
   ).toBeVisible();
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
   expect(commands[0]).toMatchObject({ expectedRevision: 4, reason: explanation });
-  await details.getByRole('link', { name: word('backToDocuments'), exact: true }).click();
+  await clickOrTap(details.getByRole('link', { name: word('backToDocuments'), exact: true }));
   await expect(page).toHaveURL(`${base}#contract-documents`);
 });
 
@@ -180,23 +181,23 @@ test('staff saving approval starts compact and retains its queue lane', async ({
   });
   await page.goto(`${record}?lane=fulfillment`);
   const details = page.getByRole('region', { name: word('details'), exact: true });
-  await details.getByRole('link', { name: word('approve'), exact: true }).click();
+  await clickOrTap(details.getByRole('link', { name: word('approve'), exact: true }));
   await expect(page).toHaveURL(`${record}/approve?lane=fulfillment`);
   const form = details.getByRole('form', { name: word('reviewDecision'), exact: true });
   const note = form.getByRole('textbox', { name: word('decisionNote') });
   await expect(note).not.toBeVisible();
-  await form.getByText(word('addDecisionNote'), { exact: true }).click();
+  await clickOrTap(form.getByText(word('addDecisionNote'), { exact: true }));
   await note.fill('مدرک با نشانی ثبت‌شده مطابقت دارد.');
-  await form.getByRole('button', { name: word('reviewDecisionAction') }).click();
-  await page.getByRole('dialog').getByRole('button', { name: confirm, exact: true }).click();
-  await details
-    .getByRole('button', { name: confirmationText('checkStatus', locale), exact: true })
-    .click();
+  await clickOrTap(form.getByRole('button', { name: word('reviewDecisionAction') }));
+  await clickOrTap(page.getByRole('dialog').getByRole('button', { name: confirm, exact: true }));
+  await clickOrTap(
+    details.getByRole('button', { name: confirmationText('checkStatus', locale), exact: true })
+  );
   await expect(note).toBeVisible();
   await expect(note).toHaveValue('مدرک با نشانی ثبت‌شده مطابقت دارد.');
-  await form.getByRole('button', { name: word('reviewDecisionAction') }).click();
-  await page.getByRole('dialog').getByRole('button', { name: confirm, exact: true }).click();
-  await details.getByRole('link', { name: word('backToDocuments'), exact: true }).click();
+  await clickOrTap(form.getByRole('button', { name: word('reviewDecisionAction') }));
+  await clickOrTap(page.getByRole('dialog').getByRole('button', { name: confirm, exact: true }));
+  await clickOrTap(details.getByRole('link', { name: word('backToDocuments'), exact: true }));
   await expect(page).toHaveURL(`${base}?lane=fulfillment#order-documents`);
   await expect(
     page.getByRole('region', { name: tSaving('documents', locale), exact: true })
@@ -248,12 +249,12 @@ test('solar customers can review removal on its own page and cannot open staff a
     name: tSolar('documentGuidance', locale),
     exact: true,
   });
-  await section.getByRole('link', { name: word('remove'), exact: true }).click();
+  await clickOrTap(section.getByRole('link', { name: word('remove'), exact: true }));
   await expect(page).toHaveURL(`${record}/remove`);
   await expect(details.getByText(original.originalName, { exact: true })).toBeVisible();
   await approveRiskConfirmation(page, locale, 'destructive');
-  await details.getByRole('button', { name: word('remove'), exact: true }).click();
-  await details.getByRole('link', { name: word('backToDocuments'), exact: true }).click();
+  await clickOrTap(details.getByRole('button', { name: word('remove'), exact: true }));
+  await clickOrTap(details.getByRole('link', { name: word('backToDocuments'), exact: true }));
   await expect(page).toHaveURL(`${base}/documents`);
   await expect(section.getByRole('link', { name: original.originalName, exact: true })).toHaveCount(
     0

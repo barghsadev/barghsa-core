@@ -269,8 +269,7 @@ function OwnedDocumentLegalHolds({
               maxLength={1000}
               rows={2}
               dir="auto"
-              className={`min-h-14 resize-y ${locale === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`}
-              placeholder={word('releaseExample')}
+              className="max-h-56 min-h-14 resize-y"
               onChange={(event) => {
                 const note = event.target.value;
                 setReleaseDraft({
@@ -282,8 +281,15 @@ function OwnedDocumentLegalHolds({
               required
               aria-required="true"
               aria-invalid={releaseDraft.invalid || undefined}
-              aria-describedby={releaseDraft.invalid ? 'hold-release-note-error' : undefined}
+              aria-describedby={
+                releaseDraft.invalid
+                  ? 'hold-release-note-error hold-release-note-help'
+                  : 'hold-release-note-help'
+              }
             />
+            <p id="hold-release-note-help" className="text-xs text-muted-foreground">
+              {word('releaseExample')}
+            </p>
             {releaseDraft.invalid && (
               <p id="hold-release-note-error" role="alert" className="text-sm text-destructive">
                 {word('legalReasonLength')}
@@ -379,8 +385,7 @@ function OwnedDocumentLegalHolds({
               maxLength={1000}
               rows={2}
               dir="auto"
-              className={`min-h-14 resize-y ${locale === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`}
-              placeholder={word('holdExample')}
+              className="max-h-56 min-h-14 resize-y"
               onChange={(event) => {
                 setReason(event.target.value);
                 if (event.target.value.trim().length >= 3) setInvalidReason(false);
@@ -388,8 +393,13 @@ function OwnedDocumentLegalHolds({
               required
               aria-required="true"
               aria-invalid={invalidReason || undefined}
-              aria-describedby={invalidReason ? 'hold-reason-error' : undefined}
+              aria-describedby={
+                invalidReason ? 'hold-reason-error hold-reason-help' : 'hold-reason-help'
+              }
             />
+            <p id="hold-reason-help" className="text-xs text-muted-foreground">
+              {word('holdExample')}
+            </p>
             {invalidReason && (
               <p id="hold-reason-error" role="alert" className="text-sm text-destructive">
                 {word('legalReasonLength')}
