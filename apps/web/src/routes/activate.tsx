@@ -21,13 +21,17 @@ function ActivatePage() {
   const link = useRef({ invitation, retired: false });
   const request = useRef<AbortController | null>(null);
   const [token, setToken] = useState('');
+  const [codeTouched, setCodeTouched] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [checkConfirmation, setCheckConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<'complete' | 'invalid' | 'unconfirmed' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const validInvitation = /^[a-f0-9]{64}$/.test(invitation);
-  const validToken = /^v2_[a-f0-9]{64}$/.test(token.trim());
+  const code = token.trim();
+  const validToken = /^v2_[a-f0-9]{64}$/.test(code);
+  const codeInvalid = codeTouched && code.length > 0 && !validToken;
   const validPassword =
     password.length >= 8 &&
     password.length <= 128 &&
@@ -46,8 +50,10 @@ function ActivatePage() {
         link.current = { invitation: incoming, retired: false };
         setInvitation(incoming);
         setToken('');
+        setCodeTouched(false);
         setPassword('');
         setConfirmation('');
+        setCheckConfirmation(false);
         setBusy(false);
         setOutcome(null);
         setError(null);
@@ -63,7 +69,7 @@ function ActivatePage() {
     };
   }, []);
 
-  async function activate(event: FormEvent) {
+  async function activate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const owner = link.current;
     if (
@@ -76,7 +82,10 @@ function ActivatePage() {
     )
       return;
     if (password !== confirmation) {
-      setError(t('auth.resetPassword.mismatch', locale));
+      setError(null);
+      setCheckConfirmation(true);
+      const field = event.currentTarget.elements.namedItem('activation-confirmation');
+      if (field instanceof HTMLInputElement) field.focus();
       return;
     }
     const controller = new AbortController();
@@ -95,7 +104,7 @@ function ActivatePage() {
         const response = await publicAuthFetch('/api/auth/activate-staff', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept-Language': locale },
-          body: JSON.stringify({ token: token.trim(), invitation, newPassword: password }),
+          body: JSON.stringify({ token: code, invitation, newPassword: password }),
           signal,
         });
         return { response, body: await response.json().catch(() => null) };
@@ -187,11 +196,26 @@ function ActivatePage() {
                 autoCapitalize="none"
                 spellCheck={false}
                 aria-required="true"
+                aria-invalid={codeInvalid || undefined}
+                aria-describedby="activation-code-help"
                 dir="ltr"
                 value={token}
                 onChange={(event) => setToken(event.target.value)}
+                onBlur={() => setCodeTouched(true)}
                 disabled={busy}
               />
+              <p
+                id="activation-code-help"
+                role={codeInvalid ? 'alert' : undefined}
+                className={
+                  codeInvalid ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'
+                }
+              >
+                {passwordRecoveryText(
+                  codeInvalid ? 'activationCodeInvalid' : 'activationCodeHelp',
+                  locale
+                )}
+              </p>
             </div>
             <PasswordField
               id="activation-password"
@@ -207,6 +231,11 @@ function ActivatePage() {
               locale={locale}
               value={confirmation}
               onChange={setConfirmation}
+              error={
+                checkConfirmation && password !== confirmation
+                  ? t('auth.resetPassword.mismatch', locale)
+                  : null
+              }
               disabled={busy}
               showStrength={false}
             />

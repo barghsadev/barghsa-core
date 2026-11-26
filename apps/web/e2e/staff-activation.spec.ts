@@ -20,20 +20,47 @@ for (const locale of ['fa', 'en'] as const) {
     page,
   }) => {
     const proof = invite('a');
+    let writes = 0;
     await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
-    await page.route('**/api/auth/activate-staff', (route) =>
-      route.fulfill({ json: { activated: true } })
-    );
+    await page.route('**/api/auth/activate-staff', (route) => {
+      writes++;
+      return route.fulfill({ json: { activated: true } });
+    });
     await page.goto(`/activate#invitation=${proof.invitation}`);
     await expect(page).toHaveURL(/\/activate$/);
     await expect(page.locator('#activation-code')).toHaveValue('');
     await expect(page.locator('#activation-code')).toHaveAttribute('aria-required', 'true');
     await expect(page.locator('#activation-password')).toHaveAttribute('aria-required', 'true');
-    await expect(page.locator('#activation-confirmation')).toHaveAttribute('aria-required', 'true');
-    await expect(page.locator('button[type="submit"]')).toBeDisabled();
+    const code = page.locator('#activation-code');
+    const confirmation = page.locator('#activation-confirmation');
+    const submit = page.locator('button[type="submit"]');
+    await expect(confirmation).toHaveAttribute('aria-required', 'true');
+    await expect(submit).toBeDisabled();
+    await expect(code).toHaveAccessibleDescription(
+      passwordRecoveryText('activationCodeHelp', locale)
+    );
+    await code.fill('v2_incomplete');
+    await page.locator('#activation-password').focus();
+    await expect(code).toHaveAttribute('aria-invalid', 'true');
+    await expect(code).toHaveAccessibleDescription(
+      passwordRecoveryText('activationCodeInvalid', locale)
+    );
+    await expect(submit).toBeDisabled();
+
     await enterActivation(page, proof.token);
+    await expect(code).not.toHaveAttribute('aria-invalid', 'true');
+    await confirmation.fill(`${password}x`);
+    await submit.click();
+    await expect(confirmation).toBeFocused();
+    await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
+    await expect(confirmation).toHaveAccessibleDescription(
+      t('auth.resetPassword.mismatch', locale)
+    );
+    expect(writes).toBe(0);
+    await confirmation.fill(password);
+    await expect(confirmation).toHaveAttribute('aria-invalid', 'false');
     const submitted = page.waitForRequest('**/api/auth/activate-staff');
-    await page.locator('button[type="submit"]').click();
+    await submit.click();
     expect((await submitted).postDataJSON()).toEqual({
       ...proof,
       newPassword: password,

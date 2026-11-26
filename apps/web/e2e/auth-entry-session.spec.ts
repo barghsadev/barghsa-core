@@ -1,6 +1,7 @@
 import { t } from '@barghsa/i18n/app';
 import { t as authText } from '@barghsa/i18n/auth';
 import { securitySettingsText } from '@barghsa/i18n/security-settings-forms';
+import { shellText } from '@barghsa/i18n/shell';
 import { sessionReference } from '../../api/src/session/session-reference';
 import { test, expect, type Page, type Route } from './coverage-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
@@ -100,6 +101,15 @@ for (const [area, locale] of [
       })
     );
     await page.goto('/app');
+    if (area === 'staff') {
+      await page
+        .locator('#admin-navigation')
+        .getByRole('button', {
+          name: shellText('customers', locale),
+          expanded: false,
+        })
+        .click();
+    }
     const link = page.locator(`aside a[href="${area === 'staff' ? '/admin/users' : '/wallet'}"]`);
     await expect(link).toBeVisible();
     expired = true;
