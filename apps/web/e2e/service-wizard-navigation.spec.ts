@@ -690,6 +690,50 @@ test('optional saving bill verification lets customers edit and continue to revi
 });
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`saving keeps equipment confirmation in view and clears it for a new choice (${locale})`, async ({
+    page,
+  }, info) => {
+    const state = await fixture(page, 'saving', locale, 2);
+    const devices = Array.from({ length: 6 }, (_, i) => ({
+      ...savingPlan.hardware[0]!,
+      id: i === 0 ? hardwareId : `ae000000-0000-4000-8000-00000000000${i}`,
+      title: { en: `Efficiency device ${i + 1}`, fa: `دستگاه کم‌مصرف ${i + 1}` },
+    }));
+    await page.route('**/api/saving/plans', (route) =>
+      route.fulfill({ json: { plans: [{ ...savingPlan, hardware: devices }] } })
+    );
+    await page.goto(path('saving'));
+    const choice = (id: string) => page.locator(`input[name=hardwareId][value="${id}"]`);
+    const confirmation = page.getByRole('checkbox', {
+      name: tSaving('confirmHardware', locale),
+      exact: true,
+    });
+    const next = button(page, 'electricity.order.next', locale);
+    const activate = (control: typeof confirmation) =>
+      info.project.use.hasTouch ? control.tap() : control.click();
+    await expect(choice(devices[0]!.id)).toBeChecked();
+    await expect(confirmation).toBeInViewport({ ratio: 1 });
+    await expect(confirmation).toHaveAccessibleDescription(devices[0]!.title[locale]);
+    await expect(next).toBeDisabled();
+    await activate(confirmation.locator('..'));
+    await expect(confirmation).toBeChecked();
+    await expect(next).toBeEnabled();
+    await choice(devices[1]!.id).scrollIntoViewIfNeeded();
+    await activate(choice(devices[1]!.id).locator('..'));
+    await expect(confirmation).toBeInViewport({ ratio: 1 });
+    await expect(confirmation).not.toBeChecked();
+    await expect(confirmation).toHaveAccessibleDescription(
+      new RegExp(`^${devices[1]!.title[locale]}`)
+    );
+    await expect(next).toBeDisabled();
+    await activate(confirmation.locator('..'));
+    await expect(confirmation).toBeChecked();
+    await activate(next);
+    await expect(page).toHaveURL(/step=2$/);
+    expect(state.saves).toMatchObject([{ data: { hardwareId: devices[1]!.id } }]);
+    expect(state.orders).toHaveLength(0);
+  });
+
   test(`saving a linked plan keeps the draft until an explicit plan change (${locale})`, async ({
     page,
   }) => {

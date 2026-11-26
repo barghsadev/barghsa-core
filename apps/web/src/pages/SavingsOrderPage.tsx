@@ -965,9 +965,51 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           anchorNotices
           compactProgress
           actionsClassName={
-            step < 3 && (step !== 2 || !addingAddress)
-              ? `${wizardActionSurface} max-lg:sticky max-lg:bottom-0 max-lg:z-20 [&>button]:min-h-11`
-              : wizardActionSurface
+            step === 1
+              ? `${wizardActionSurface} sticky bottom-0 z-20 [&>button]:min-h-11`
+              : step === 2 && !addingAddress
+                ? `${wizardActionSurface} max-lg:sticky max-lg:bottom-0 max-lg:z-20 [&>button]:min-h-11`
+                : wizardActionSurface
+          }
+          actionSummary={
+            step === 1 && selectedPlan?.available && selectedHardware && canConfirmHardware ? (
+              <label className="flex min-h-11 min-w-0 basis-full cursor-pointer items-center gap-3 border-b px-2 pb-1.5 has-disabled:cursor-not-allowed sm:flex-1 sm:border-b-0 sm:pb-0">
+                <input
+                  type="checkbox"
+                  {...fields.bind('hardwareConfirmed')}
+                  className="size-4 shrink-0 accent-primary"
+                  aria-required="true"
+                  aria-labelledby="saving-confirm-hardware-label"
+                  aria-describedby={[
+                    'saving-confirm-hardware-title',
+                    fields.form.getFieldState('hardwareConfirmed').invalid
+                      ? fields.errorId('hardwareConfirmed')
+                      : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  disabled={
+                    fields.pending || controlsBlocked || !!addressCommand.locked || submitting
+                  }
+                  checked={hardwareConfirmed}
+                  onChange={(event) => setHardwareConfirmed(event.target.checked)}
+                />
+                <span className="min-w-0 space-y-0.5 text-start">
+                  <span
+                    id="saving-confirm-hardware-title"
+                    className="block truncate text-sm font-medium"
+                  >
+                    {title(selectedHardware)}
+                  </span>
+                  <span
+                    id="saving-confirm-hardware-label"
+                    className="block text-xs text-muted-foreground"
+                  >
+                    {copy('confirmHardware')}
+                  </span>
+                </span>
+              </label>
+            ) : undefined
           }
           backLabel={copy('back')}
           saveLabel={t('electricity.order.saveDraft', locale)}
@@ -1118,12 +1160,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                   />
                                   <span className="min-w-0 flex-1 space-y-1">
                                     <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                                      <span
-                                        id={`saving-equipment-${item.id}`}
-                                        className="text-sm font-medium"
-                                      >
-                                        {title(item)}
-                                      </span>
+                                      <span className="text-sm font-medium">{title(item)}</span>
                                       <bdi className="text-sm font-medium wrap-anywhere">
                                         {item.price ? numbers.money(item.price) : copy('unpriced')}
                                       </bdi>
@@ -1149,27 +1186,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                               );
                             })}
                           </div>
-                          {canConfirmHardware && (
-                            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-muted/45 px-3 py-1.5 text-sm">
-                              <input
-                                type="checkbox"
-                                {...fields.bind('hardwareConfirmed')}
-                                className="size-4 shrink-0 accent-primary"
-                                aria-required="true"
-                                aria-describedby={[
-                                  `saving-equipment-${hardwareId}`,
-                                  fields.form.getFieldState('hardwareConfirmed').invalid
-                                    ? fields.errorId('hardwareConfirmed')
-                                    : undefined,
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ')}
-                                checked={hardwareConfirmed}
-                                onChange={(event) => setHardwareConfirmed(event.target.checked)}
-                              />
-                              {copy('confirmHardware')}
-                            </label>
-                          )}
                         </section>
                       )}
                     </div>

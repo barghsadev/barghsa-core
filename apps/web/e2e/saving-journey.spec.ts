@@ -931,7 +931,10 @@ for (const locale of ['en', 'fa'] as const)
     await savedAgreement.click();
     await checkAgreementPresentation(page, acceptedTerms, termsDirection);
     await savedAgreement.click();
-    expect(drafts.map((draft) => draft.currentStep)).toEqual([4, 6]);
+    expect(drafts).toMatchObject([
+      { currentStep: 3, data: { hardwareId, billIdentifier: '' } },
+      { currentStep: 6, data: { hardwareId, billIdentifier: '1234567890123' } },
+    ]);
     expect(submissions).toHaveLength(2);
     expect(submissions[1]).toEqual(submissions[0]);
     expect(submissionBodies).toEqual([submissionBodies[0], submissionBodies[0]]);
@@ -1004,11 +1007,12 @@ for (const locale of ['en', 'fa'] as const)
       .getByRole('group', { name: appCopy('historyView.group', locale) })
       .getByRole('button', { name: appCopy('historyView.card', locale), exact: true })
       .click();
-    await expect(
-      page.getByRole('heading', {
-        name: locale === 'fa' ? 'طرح صرفه‌جویی خانه' : 'Home saving plan',
-      })
-    ).toBeVisible();
+    const currentOrder = page.getByRole('link', {
+      name: locale === 'fa' ? 'طرح صرفه‌جویی خانه' : 'Home saving plan',
+      exact: true,
+    });
+    await expect(currentOrder).toBeVisible();
+    await expect(currentOrder).toHaveAttribute('href', `/savings/orders/${savingOrderId}`);
     await expect(page.locator(`time[datetime="${submittedAt}"]`).first()).toHaveText(
       new Intl.DateTimeFormat(locale, {
         timeZone: 'Pacific/Kiritimati',
@@ -1018,18 +1022,14 @@ for (const locale of ['en', 'fa'] as const)
       }).format(new Date(submittedAt))
     );
     await page.getByRole('button', { name: savingCopy('moreOrders', locale) }).click();
+    await expect(currentOrder).toBeVisible();
     await expect(
-      page.getByRole('heading', {
-        name: locale === 'fa' ? 'طرح صرفه‌جویی خانه' : 'Home saving plan',
+      page.getByRole('link', {
+        name: locale === 'fa' ? 'طرح قدیمی' : 'Older saving plan',
+        exact: true,
       })
     ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: locale === 'fa' ? 'طرح قدیمی' : 'Older saving plan' })
-    ).toBeVisible();
-    await page
-      .getByRole('link', { name: savingCopy('orderDetail', locale) })
-      .first()
-      .click();
+    await currentOrder.click();
     await expect(page).toHaveURL(new RegExp(`/savings/orders/${savingOrderId}$`));
     await page.getByRole('link', { name: savingCopy('viewInvoice', locale) }).click();
     await expect(
@@ -1105,7 +1105,14 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page).toHaveURL(new RegExp(`/savings/orders/${savingOrderId}$`));
     await expect(orderSummary).toBeVisible();
     await expect(payLink).toHaveCount(0);
-    await expect(page.getByText(savingCopy('Paid', locale), { exact: true })).toBeVisible();
+    await expect(
+      page.getByTitle(
+        `${savingCopy('financialStatus', locale)}: ${savingCopy('financial.paid', locale)}`,
+        {
+          exact: true,
+        }
+      )
+    ).toBeVisible();
 
     operatingContext = 'staff';
     await page.goto('/admin/saving-orders');
