@@ -1008,7 +1008,7 @@ function OwnedAiPoliciesPage({
                         {...form.bind('description')}
                         id="policy-description"
                         aria-describedby={form.errorId('description')}
-                        dir={draft.description ? 'auto' : undefined}
+                        dir="auto"
                         rows={2}
                         className="max-h-40 min-h-14 resize-y"
                         maxLength={2000}

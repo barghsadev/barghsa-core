@@ -86,6 +86,10 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('link', { name: label('editRoles'), exact: true }).click();
     await form.getByRole('button', { name: label('saveRoles'), exact: true }).click();
     await expect(form.locator('#staff-role-reason')).toBeFocused();
+    await expect(form.locator('#staff-role-reason')).toHaveCSS(
+      'direction',
+      locale === 'fa' ? 'rtl' : 'ltr'
+    );
     await expect(form.locator('#staff-role-reason')).toHaveAttribute('aria-required', 'true');
     await expect(form.locator('#staff-role-reason')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -108,6 +112,10 @@ for (const locale of ['en', 'fa'] as const) {
         ? 'مسئولیت بررسی سفارش‌ها به این کارمند واگذار شد.'
         : 'Assigned to order review.';
     await form.locator('#staff-role-reason').fill(reason);
+    await expect(form.locator('#staff-role-reason')).toHaveCSS(
+      'direction',
+      locale === 'fa' ? 'rtl' : 'ltr'
+    );
     await expect(form.locator('#staff-role-reason')).toHaveAccessibleDescription(
       label('reasonExample')
     );

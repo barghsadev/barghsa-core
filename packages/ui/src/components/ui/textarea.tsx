@@ -56,6 +56,8 @@ function Textarea({ className, ref, onInput, ...props }: React.ComponentProps<'t
         className
       )}
       {...props}
+      // Native auto direction defaults to LTR when a controlled value is empty.
+      dir={props.dir === 'auto' && props.value === '' ? undefined : props.dir}
       ref={input}
       onInput={(event) => {
         resize();

@@ -589,6 +589,7 @@ for (const locale of ['fa', 'en'] as const) {
         ),
         { exact: true }
       );
+      await expect(reasonField).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
       if (action === 'verify') {
         await expect(actionPicker).toHaveCount(0);
         await expect(reasonField).not.toHaveAttribute('aria-required', 'true');
@@ -612,8 +613,10 @@ for (const locale of ['fa', 'en'] as const) {
         await reasonField.fill(reason);
         await actionPicker.selectOption(action === 'unverify' ? 'reverify' : 'unverify');
         await expect(reasonField).toHaveValue('');
+        await expect(reasonField).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
         await actionPicker.selectOption(action);
         await expect(reasonField).toHaveValue(reason);
+        await expect(reasonField).toHaveCSS('direction', 'ltr');
         await expect(reasonField).toHaveAccessibleDescription(guidance);
       }
       await review.click();

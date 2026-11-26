@@ -98,7 +98,7 @@ function Sample({
           inputProps={{ 'aria-describedby': 'external-help' }}
         />
         <p id="external-help">Existing help</p>
-        <FormTextarea {...common} id="note" name="note" label="Note" />
+        <FormTextarea {...common} id="note" name="note" label="Note" inputProps={{ dir: 'auto' }} />
         <FormPhoneInput {...common} id="phone" name="phone" label="Phone" />
         <FormSelect
           {...common}
@@ -235,6 +235,20 @@ it('preserves raw text and phone characters, tracks touch and resets all control
   expect(host.querySelector('#select')?.textContent).toContain('Alpha');
   expect(host.querySelector<HTMLInputElement>('#combo')!.value).toBe('Alpha');
 });
+
+it('lets an empty note inherit direction and restores automatic direction with a saved note', async () => {
+  await act(async () => root.render(<Sample invalidField="note" />));
+  const note = host.querySelector<HTMLTextAreaElement>('#note')!;
+  expect(note.value).toBe('');
+  expect(note.hasAttribute('dir')).toBe(false);
+  await act(async () => form.reset(defaults));
+  expect(note.value).toBe(defaults.note);
+  expect(note.getAttribute('dir')).toBe('auto');
+  await act(async () => form.setValue('note', ''));
+  expect(note.value).toBe('');
+  expect(note.hasAttribute('dir')).toBe(false);
+});
+
 it('binds a nested field through FormProvider without an explicit control', async () => {
   type Nested = { rows: { name: string }[] };
   let nested!: ReturnType<typeof useZodForm<Nested>>;

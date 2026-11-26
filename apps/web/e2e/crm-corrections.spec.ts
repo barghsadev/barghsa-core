@@ -148,6 +148,10 @@ for (const [locale, darkMode] of [
     await expect(page.locator('#correction-value')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('#correction-reason')).toBeFocused();
+    await expect(page.locator('#correction-reason')).toHaveCSS(
+      'direction',
+      locale === 'fa' ? 'rtl' : 'ltr'
+    );
     await page.keyboard.press('Tab');
     await expect(page.locator('#correction-file-picker')).toBeFocused();
     const field = page.locator('#correction-field');
@@ -163,6 +167,7 @@ for (const [locale, darkMode] of [
     }
     await value.fill(typedValue);
     await page.locator('#correction-reason').fill('Document checked');
+    await expect(page.locator('#correction-reason')).toHaveCSS('direction', 'ltr');
     await expect(page.locator('#correction-reason')).toHaveAccessibleDescription(
       tCrmForm('crm.corrections.reasonExample', locale)
     );

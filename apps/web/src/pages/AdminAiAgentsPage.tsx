@@ -924,7 +924,7 @@ function OwnedAiAgentsPage({
                         aria-describedby={form.errorId('description')}
                         maxLength={2000}
                         value={draft.description}
-                        dir={draft.description ? 'auto' : undefined}
+                        dir="auto"
                         rows={2}
                         className="max-h-40 min-h-14 resize-y"
                         onChange={(event) => form.field('description')[1](event.target.value)}
