@@ -2,6 +2,7 @@ import { lookup } from './lookup.js';
 import type { I18nDictionary, Locale } from './app.js';
 
 export const fa: I18nDictionary = {
+  'electricity.increaseForm.additionalEnergy': 'مقدار افزایش',
   'electricity.increaseForm.quantityInvalid': 'عدد صحیح مثبت با حداکثر ۱۹ رقم وارد کنید.',
   'electricity.increaseForm.backToOrder': 'بازگشت به سفارش برق',
   'electricity.increaseForm.openRequest': 'درخواست افزایش مقدار برق',
@@ -72,6 +73,7 @@ export const fa: I18nDictionary = {
   'electricity.increase.submit': 'ثبت درخواست افزایش',
 };
 export const en: I18nDictionary = {
+  'electricity.increaseForm.additionalEnergy': 'Additional energy',
   'electricity.increaseForm.quantityInvalid': 'Enter a positive whole number of at most 19 digits.',
   'electricity.increaseForm.backToOrder': 'Back to electricity order',
   'electricity.increaseForm.openRequest': 'Request an electricity increase',

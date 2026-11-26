@@ -35,6 +35,7 @@ import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { withCsrf } from '../lib/csrf.js';
+import { normalizeProfileDigits } from '../lib/profile-digits.js';
 import {
   boundIncreaseSigningReview,
   confirmedIncreaseRequest,
@@ -43,6 +44,7 @@ import {
   increaseRecord,
   increaseState,
   maximumIncreaseQuantity,
+  validIncreaseQuantity,
   type ElectricityIncreaseDraft,
   type ElectricityIncreaseState,
 } from '../lib/electricity-increase-form.js';
@@ -686,28 +688,57 @@ export function ElectricityIncreasePanel({
                     <FormField
                       control={form.control}
                       name="requestedKwh"
-                      render={({ field }) => (
-                        <FormItem id="electricity-increase-kwh">
-                          <FormLabel>{t('electricity.increase.quantity', locale)}</FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              aria-required="true"
-                              type="text"
-                              dir="ltr"
-                              className="sm:max-w-xs"
-                              inputMode="numeric"
-                              maxLength={21}
-                              disabled={!!captured}
-                            />
-                          </FormControl>
-                          <FormDescription>
-                            {t('electricity.increase.future', locale)}
-                            <span className="sr-only"> {copy('preserved')}</span>
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      render={({ field }) => {
+                        const difference = validIncreaseQuantity(
+                          field.value,
+                          data.originalKwh,
+                          maximum
+                        )
+                          ? (BigInt(field.value.trim()) - BigInt(data.originalKwh)).toString()
+                          : null;
+                        return (
+                          <FormItem id="electricity-increase-kwh">
+                            <div className="grid gap-2 sm:max-w-xl sm:grid-cols-2 sm:items-end">
+                              <div className="min-w-0 space-y-1">
+                                <FormLabel>{t('electricity.increase.quantity', locale)}</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    aria-required="true"
+                                    type="text"
+                                    dir="ltr"
+                                    inputMode="numeric"
+                                    disabled={!!captured}
+                                    onChange={(event) =>
+                                      field.onChange(normalizeProfileDigits(event.target.value))
+                                    }
+                                  />
+                                </FormControl>
+                              </div>
+                              <output
+                                htmlFor="electricity-increase-kwh"
+                                aria-labelledby="electricity-increase-additional-label"
+                                className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-3 rounded-md border bg-muted/35 px-3 py-2 text-sm"
+                              >
+                                <span
+                                  id="electricity-increase-additional-label"
+                                  className="text-muted-foreground"
+                                >
+                                  {copy('additionalEnergy')}
+                                </span>
+                                <bdi dir="ltr" className="font-semibold tabular-nums wrap-anywhere">
+                                  {difference ? `${numbers.irrDigits(difference)} kWh` : '—'}
+                                </bdi>
+                              </output>
+                            </div>
+                            <FormDescription>
+                              {t('electricity.increase.future', locale)}
+                              <span className="sr-only"> {copy('preserved')}</span>
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
                     {error === 'stepup' ? (
                       <p role="alert">

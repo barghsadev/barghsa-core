@@ -96,6 +96,10 @@ for (const [locale, theme] of [
       exact: true,
     });
     await expect(quantity).toBeVisible();
+    const additional = form.getByRole('status', {
+      name: copy('electricity.increaseForm.additionalEnergy'),
+    });
+    await expect(additional).toHaveText(/—/);
     await expect(quantity).toHaveAttribute('aria-required', 'true');
     await expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
     await submit.click();
@@ -106,10 +110,17 @@ for (const [locale, theme] of [
     releaseSchema();
     await focusedError(quantity);
     await quantity.fill('13');
+    await expect(additional).toHaveText(/—/);
     await submit.click();
     await focusedError(quantity);
     expect(state.requestWrites).toEqual([]);
-    await quantity.fill(' 12 ');
+    const overlong = '1234567890123456789012';
+    await quantity.fill(overlong);
+    await expect(quantity).toHaveValue(overlong);
+    await expect(additional).toHaveText(/—/);
+    await quantity.fill(locale === 'fa' ? ' ۱۲ ' : ' ١٢ ');
+    await expect(quantity).toHaveValue(' 12 ');
+    await expect(additional).toContainText(locale === 'fa' ? '۲ kWh' : '2 kWh');
     await submit.click();
     await focusedError(quantity);
     await expect(quantity).toHaveValue(' 12 ');
