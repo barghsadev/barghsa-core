@@ -414,23 +414,29 @@ function RequestWorkspace({
                       disabled={busy || needsRead}
                       required
                       aria-required="true"
+                      aria-describedby={draft.errorId('reason')}
                       id={'request-reason-' + id}
                       value={reason}
                       maxLength={1000}
                       dir="auto"
                       rows={2}
-                      placeholder={staff ? copy.declineExample : copy.requestExample}
-                      className={`min-h-14 max-h-48 ${locale === 'fa' ? 'placeholder:text-right' : ''}`}
+                      className="min-h-14 max-h-48"
                       onChange={(e) => setReason(e.target.value)}
                     />
                     <p
                       id={draft.errorId('reason')}
                       role={draft.errors.reason ? 'alert' : undefined}
-                      aria-hidden={!draft.errors.reason || undefined}
-                      hidden={!draft.errors.reason}
-                      className="text-sm text-destructive"
+                      className={
+                        draft.errors.reason
+                          ? 'text-sm text-destructive'
+                          : 'text-xs text-muted-foreground'
+                      }
                     >
-                      {draft.errors.reason?.message ?? word('cancellationReasonInvalid')}
+                      {draft.errors.reason
+                        ? (draft.errors.reason.message ?? word('cancellationReasonInvalid'))
+                        : staff
+                          ? copy.declineExample
+                          : copy.requestExample}
                     </p>
                   </Field>
                   {!staff ? (

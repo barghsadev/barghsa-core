@@ -342,6 +342,15 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
         );
         expect(f.writes).toHaveLength(0);
         await reason.fill('  Raw reason  ');
+        await expect(reason).toHaveAccessibleDescription(
+          cancellationEditorMessages[locale][
+            surface === 'decision'
+              ? 'decisionExample'
+              : surface === 'rejection'
+                ? 'declineExample'
+                : 'requestExample'
+          ]
+        );
         const amount = page.locator(`#return-${invoiceId}`);
         if (surface === 'customer')
           await page.locator(`#request-destination-${id}`).selectOption('external_bank');

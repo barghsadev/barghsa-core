@@ -3,6 +3,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import AxeBuilder from '@axe-core/playwright';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { tWalletReceipts as walletText } from '@barghsa/i18n/wallet-receipts';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { t as appText } from '@barghsa/i18n/app';
 import { test, expect, type Page, type Route } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
@@ -231,6 +232,9 @@ for (const locale of ['en', 'fa'] as const)
         await expect(field).toHaveAttribute('aria-invalid', 'true');
         await field.fill('  Preserve this investigation  ');
         await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+        await expect(field).toHaveAccessibleDescription(
+          `${word('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`
+        );
         const submit = async () => {
           await reject.click();
           await approveRiskConfirmation(page, locale, 'both');

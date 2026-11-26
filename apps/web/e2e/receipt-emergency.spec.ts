@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
 import { tWalletReceipts as text } from '@barghsa/i18n/wallet-receipts';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { crmShell } from './crm-shell-fixture';
 import { confirmFinancialReview } from './confirmation-fixture';
 
@@ -87,6 +88,9 @@ for (const locale of ['en', 'fa'] as const) {
     );
     expect(actions).toEqual([]);
     await reason.fill('  Bank deadline; second reviewer unavailable  ');
+    await expect(reason).toHaveAccessibleDescription(
+      `${text('admin.walletReceipts.emergencyHint', locale)} ${receiptEditorMessages[locale].emergencyReasonExample}`
+    );
     expect(
       (
         await new AxeBuilder({ page })

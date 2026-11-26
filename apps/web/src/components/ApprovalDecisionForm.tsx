@@ -111,9 +111,6 @@ export function ApprovalDecisionForm({
         </h3>
         {rejecting ? (
           <div className="max-w-prose space-y-1.5 pt-1">
-            {rejectionRoute && (
-              <p className="text-sm text-muted-foreground">{label('rejectionHelp')}</p>
-            )}
             <Label htmlFor={`reason-${requestId}`}>{label('rejectReason')}</Label>
             <Textarea
               id={`reason-${requestId}`}
@@ -123,12 +120,12 @@ export function ApprovalDecisionForm({
                 binding.ref(element);
               }}
               aria-required="true"
+              aria-describedby={draft.errorId('reason')}
               required
               rows={2}
               dir="auto"
               maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
               className="min-h-14 resize-y"
-              placeholder={label('rejectExample')}
               disabled={draftDisabled || draft.form.formState.isSubmitting}
               value={reason}
               onChange={(event) => {
@@ -140,11 +137,13 @@ export function ApprovalDecisionForm({
               <p
                 id={draft.errorId('reason')}
                 role={draft.errors.reason ? 'alert' : undefined}
-                aria-hidden={!draft.errors.reason || undefined}
-                className="text-sm text-destructive"
-                hidden={!draft.errors.reason}
+                className={
+                  draft.errors.reason ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'
+                }
               >
-                {draft.errors.reason?.message ?? message}
+                {draft.errors.reason
+                  ? (draft.errors.reason.message ?? message)
+                  : `${label('rejectionHelp')} ${label('rejectExample')}`}
               </p>
             </div>
           </div>

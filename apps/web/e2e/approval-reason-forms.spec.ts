@@ -168,6 +168,9 @@ for (const linked of [false, true]) {
         await expect(page.getByRole('dialog')).toHaveCount(0);
         const raw = '  Evidence mismatch  ';
         await field.fill(raw);
+        await expect(field).toHaveAccessibleDescription(
+          `${t('admin.approvals.rejectionHelp', locale)} ${t('admin.approvals.rejectExample', locale)}`
+        );
         await expect(field).not.toHaveAttribute('aria-invalid', 'true');
         await form
           .getByRole('link', { name: t('admin.approvals.cancelRejection', locale), exact: true })

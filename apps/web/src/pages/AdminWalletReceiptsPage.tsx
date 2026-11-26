@@ -1356,10 +1356,10 @@ function WalletReceiptsWorkspace({
                     id="receipt-emergency-reason"
                     {...confirmation.emergency.bind('emergencyOverrideReason')}
                     rows={2}
-                    placeholder={receiptEditorMessages[locale].emergencyReasonExample}
+                    dir="auto"
                     required
                     aria-required="true"
-                    aria-describedby={`receipt-emergency-hint${confirmation.emergency.errors.emergencyOverrideReason ? ` ${confirmation.emergency.errorId('emergencyOverrideReason')}` : ''}`}
+                    aria-describedby={`receipt-emergency-hint ${confirmation.emergency.errorId('emergencyOverrideReason')}`}
                     maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
                     value={emergencyReason}
                     onChange={(event) => setEmergencyReason(event.target.value)}
@@ -1371,13 +1371,16 @@ function WalletReceiptsWorkspace({
                     role={
                       confirmation.emergency.errors.emergencyOverrideReason ? 'alert' : undefined
                     }
-                    aria-hidden={
-                      !confirmation.emergency.errors.emergencyOverrideReason || undefined
+                    className={
+                      confirmation.emergency.errors.emergencyOverrideReason
+                        ? 'text-sm text-destructive'
+                        : 'text-xs text-muted-foreground'
                     }
-                    className={`text-sm text-destructive${confirmation.emergency.errors.emergencyOverrideReason ? '' : ' invisible'}`}
                   >
-                    {confirmation.emergency.errors.emergencyOverrideReason?.message ??
-                      copy('error.emergencyReason')}
+                    {confirmation.emergency.errors.emergencyOverrideReason
+                      ? (confirmation.emergency.errors.emergencyOverrideReason.message ??
+                        copy('error.emergencyReason'))
+                      : receiptEditorMessages[locale].emergencyReasonExample}
                   </p>
                 </div>
                 {recordAction && (
@@ -1444,7 +1447,7 @@ function WalletReceiptsWorkspace({
                     }
                     maxLength={BANK_RECEIPT_REJECT_REASON_MAX_LENGTH}
                     rows={2}
-                    placeholder={receiptEditorMessages[locale].rejectionExample}
+                    dir="auto"
                     value={reason}
                     disabled={controlsLocked}
                     onChange={(e) => setReason(e.target.value)}
@@ -1460,7 +1463,7 @@ function WalletReceiptsWorkspace({
                     </p>
                   )}
                   <p id="reject-reason-hint" className="text-xs text-muted-foreground mt-1">
-                    {copy('reasonHint')}
+                    {`${copy('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`}
                   </p>
                 </div>
               </RecordEditorSection>

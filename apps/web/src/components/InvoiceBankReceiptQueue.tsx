@@ -902,11 +902,11 @@ function OwnedInvoiceBankReceiptQueue({
                         }
                         maxLength={BANK_RECEIPT_REJECT_REASON_MAX_LENGTH}
                         rows={2}
-                        placeholder={receiptEditorMessages[locale].rejectionExample}
+                        dir="auto"
                         className="min-h-14 max-h-48"
                       />
                       <p id="invoice-receipt-reason-hint" className="text-xs text-muted-foreground">
-                        {word('reasonHint')}
+                        {`${word('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`}
                       </p>
                       {rejection.errors.reason && (
                         <p
