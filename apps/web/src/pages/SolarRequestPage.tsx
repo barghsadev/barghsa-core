@@ -1137,17 +1137,30 @@ export function SolarRequestPage() {
                                 className="size-4 motion-safe:transition-transform group-open:rotate-180"
                               />
                             </summary>
-                            <Textarea
-                              id="solar-site-description"
-                              aria-label={copy('description')}
-                              rows={2}
-                              className="min-h-14"
-                              maxLength={2000}
-                              placeholder={solarIntakeText('descriptionExample', locale)}
-                              {...fields.bind('siteDescription')}
-                              value={siteDescription}
-                              onChange={(e) => setSiteDescription(e.target.value)}
-                            />
+                            <div className="min-w-0 space-y-1">
+                              <Textarea
+                                id="solar-site-description"
+                                aria-label={copy('description')}
+                                rows={2}
+                                dir="auto"
+                                className="min-h-14"
+                                maxLength={2000}
+                                {...fields.bind('siteDescription')}
+                                aria-describedby={
+                                  fields.form.getFieldState('siteDescription').invalid
+                                    ? fields.errorId('siteDescription')
+                                    : 'solar-site-description-help'
+                                }
+                                value={siteDescription}
+                                onChange={(e) => setSiteDescription(e.target.value)}
+                              />
+                              <p
+                                id="solar-site-description-help"
+                                className="text-xs text-muted-foreground"
+                              >
+                                {solarIntakeText('descriptionExample', locale)}
+                              </p>
+                            </div>
                           </details>
                         </>
                       )}

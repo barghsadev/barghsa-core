@@ -62,6 +62,7 @@ import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import {
   catalogueRootMessage,
+  CatalogueFieldFeedback,
   CatalogueSaveButton,
 } from '../components/CatalogueEditorFeedback.js';
 import {
@@ -1095,16 +1096,22 @@ export default function AdminStaffTeamsPage({
                           <Textarea
                             id="staff-team-description"
                             {...teamForm.bind('description')}
+                            aria-describedby={teamForm.errorId('description')}
                             rows={2}
                             dir="auto"
-                            className="max-h-40 min-h-14 resize-y placeholder-shown:[direction:inherit]"
-                            placeholder={label('descriptionExample')}
+                            className="max-h-40 min-h-14 resize-y"
                             value={draft.description}
                             onChange={(event) =>
                               setDraft({ ...draft, description: event.target.value })
                             }
                           />
-                          {feedback('team', 'description')}
+                          <CatalogueFieldFeedback
+                            compact
+                            id={teamForm.errorId('description')}
+                            error={teamForm.errors.description}
+                            message={teamMessages.description}
+                            hint={label('descriptionExample')}
+                          />
                         </div>
                         <div className="space-y-3 border-t pt-3">
                           <div className={recordEditorField}>

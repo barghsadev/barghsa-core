@@ -996,6 +996,7 @@ for (const locale of ['en', 'fa'] as const)
         page,
       }) => {
         const retryAddressRead = existing && buildingType === 'non_household';
+        const siteNotes = 'West side trees shade the site in the afternoon.';
         if (retryAddressRead) await page.clock.install();
         await page.addInitScript(
           (language) => localStorage.setItem('barghsa.locale', language),
@@ -1153,8 +1154,16 @@ for (const locale of ['en', 'fa'] as const)
           await expect(error).toHaveCount(0);
         }
         await page.locator(`input[value="${buildingType}"]`).check();
-        if (buildingType === 'non_household') await page.locator('#solar-area').fill('250');
-        else {
+        if (buildingType === 'non_household') {
+          await page.locator('#solar-area').fill('250');
+          const notes = page.locator('#solar-site-description');
+          await expect(notes).toBeHidden();
+          await page.locator('details').filter({ has: notes }).locator('summary').click();
+          await notes.fill(siteNotes);
+          await expect(notes).toHaveAccessibleDescription(
+            solarIntakeText('descriptionExample', locale)
+          );
+        } else {
           await page.getByLabel(tSolar('propertyForm', locale)).selectOption('villa');
           await page
             .getByRole('button', {
@@ -1173,6 +1182,7 @@ for (const locale of ['en', 'fa'] as const)
           ...(buildingType === 'non_household'
             ? {
                 usableAreaSqm: '250',
+                siteDescription: siteNotes,
                 siteCategory: '',
                 installationSurface: '',
                 siteRelationship: '',
@@ -1202,6 +1212,8 @@ for (const locale of ['en', 'fa'] as const)
         });
         if (buildingType === 'non_household') {
           await expect(page.locator('#solar-area')).toHaveValue('250');
+          await expect(page.locator('#solar-site-description')).toBeVisible();
+          await expect(page.locator('#solar-site-description')).toHaveValue(siteNotes);
           for (const key of ['siteCategory', 'installationSurface', 'usableArea', 'relationship'])
             await expect(page.getByLabel(tSolar(key, locale), { exact: true })).toHaveAttribute(
               'aria-required',
@@ -1268,6 +1280,7 @@ for (const locale of ['en', 'fa'] as const)
           ...(buildingType === 'non_household'
             ? {
                 usableAreaSqm: 250,
+                siteDescription: siteNotes,
                 siteCategory: 'industrial',
                 installationSurface: 'rooftop',
                 siteRelationship: 'tenant',

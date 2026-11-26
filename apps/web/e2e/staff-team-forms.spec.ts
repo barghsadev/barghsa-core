@@ -49,6 +49,7 @@ for (const locale of ['en', 'fa'] as const)
     const retry = form.getByRole('button', { name: text('memberRetry'), exact: true });
     const selected = form.getByRole('list', { name: text('selected') });
     await description.fill('Keep unsent team description');
+    await expect(description).toHaveAccessibleDescription(text('descriptionExample'));
     await expect.poll(() => memberReads).toBe(1);
     await expect(retry).toBeVisible();
     await expect(save).toBeDisabled();
@@ -62,6 +63,7 @@ for (const locale of ['en', 'fa'] as const)
     await expect.poll(() => memberReads).toBe(2);
     await expect(retry).toHaveCount(0);
     await expect(description).toHaveValue('Keep unsent team description');
+    await expect(description).toHaveAccessibleDescription(text('descriptionExample'));
     await expect(save).toBeDisabled();
     await form.getByRole('button', { name: text('resetTeam'), exact: true }).click();
     await expect(form.locator('#staff-team-lead')).toHaveValue(currentMember.id);
