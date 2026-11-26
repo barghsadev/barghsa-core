@@ -4,6 +4,7 @@ import { fullNavigation } from './navigation-fixture';
 import { t } from '@barghsa/i18n/app';
 import { t as crmText } from '@barghsa/i18n/crm';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
+import { addressesText } from '@barghsa/i18n/addresses';
 import { selectAddressLocation } from './address-location-fixture';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
@@ -243,6 +244,8 @@ for (const locale of ['en', 'fa'] as const)
         surface === 'addresses' ? '#addresses-field-4' : '#profile-postal-code'
       );
       await full.fill('Retained address draft');
+      await expect(full).toHaveAccessibleDescription(addressesText('streetExample', locale));
+      await expect(full).toHaveAttribute('dir', 'auto');
       await postal.fill('23456–78901');
       await expect(postal).toHaveValue('2345678901');
       await expect(province).toBeDisabled();
@@ -440,6 +443,9 @@ for (const locale of ['en', 'fa'] as const)
       await save.click();
       await expect(full).toBeFocused();
       await expect(full).toHaveAttribute('aria-invalid', 'true');
+      await expect(full).toHaveAccessibleDescription(
+        `${addressesText('streetExample', locale)} ${t('settings.addresses.validation.fullAddress', locale)}`
+      );
       await expect(
         editor
           .getByRole('alert')

@@ -739,76 +739,79 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                 </div>
               )}
 
-              {/* Full address */}
-              <div className="space-y-1.5">
-                <Label htmlFor="profile-address" className="text-xs">
-                  {t('settings.profile.fullAddress', locale)}
-                </Label>
+              <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
+                {/* Full address */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="profile-address" className="text-xs">
+                    {t('settings.profile.fullAddress', locale)}
+                  </Label>
 
-                <FormField
-                  control={form.control}
-                  name="fullAddress"
-                  render={({ field }) => (
-                    <FormItem id="profile-address">
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          id="profile-address"
-                          aria-required={addressRequired || undefined}
-                          disabled={locked}
-                          value={fullAddress}
-                          onChange={(e) => change('fullAddress', e.target.value)}
-                          maxLength={500}
-                          rows={2}
-                          autoComplete="street-address"
-                          placeholder={addressesText('streetExample', locale)}
-                          className="max-h-44 min-h-16 resize-y placeholder-shown:[direction:inherit]"
-                          dir="auto"
-                        />
-                      </FormControl>
-                      <FormMessage reserveSpace />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    control={form.control}
+                    name="fullAddress"
+                    render={({ field }) => (
+                      <FormItem id="profile-address">
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            id="profile-address"
+                            aria-required={addressRequired || undefined}
+                            disabled={locked}
+                            value={fullAddress}
+                            onChange={(e) => change('fullAddress', e.target.value)}
+                            maxLength={500}
+                            rows={2}
+                            autoComplete="street-address"
+                            className="max-h-44 min-h-14 resize-y"
+                            dir="auto"
+                          />
+                        </FormControl>
+                        <FormDescription className="text-xs">
+                          {addressesText('streetExample', locale)}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* Postal code */}
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="profile-postal-code" className="text-xs">
+                    {t('settings.profile.postalCode', locale)}
+                  </Label>
+
+                  <FormField
+                    control={form.control}
+                    name="postalCode"
+                    render={({ field }) => (
+                      <FormItem id="profile-postal-code">
+                        <FormControl>
+                          <Input
+                            {...field}
+                            id="profile-postal-code"
+                            dir="ltr"
+                            inputMode="numeric"
+                            autoComplete="postal-code"
+                            placeholder={t('settings.addresses.form.postalCodePlaceholder', locale)}
+                            aria-required={addressRequired || undefined}
+                            disabled={locked}
+                            value={postalCode}
+                            onChange={(e) =>
+                              change('postalCode', stripDigitSeparators(e.target.value))
+                            }
+                            className="text-sm"
+                          />
+                        </FormControl>
+                        <FormDescription className="text-xs">
+                          {copy('postalCodeHelp')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
-
-              {/* Postal code */}
-              <div className="space-y-1.5 max-w-sm">
-                <Label htmlFor="profile-postal-code" className="text-xs">
-                  {t('settings.profile.postalCode', locale)}
-                </Label>
-
-                <FormField
-                  control={form.control}
-                  name="postalCode"
-                  render={({ field }) => (
-                    <FormItem id="profile-postal-code" className="max-w-xs">
-                      <FormControl>
-                        <Input
-                          {...field}
-                          id="profile-postal-code"
-                          dir="ltr"
-                          inputMode="numeric"
-                          autoComplete="postal-code"
-                          placeholder={t('settings.addresses.form.postalCodePlaceholder', locale)}
-                          aria-required={addressRequired || undefined}
-                          disabled={locked}
-                          value={postalCode}
-                          onChange={(e) =>
-                            change('postalCode', stripDigitSeparators(e.target.value))
-                          }
-                          className="text-sm"
-                        />
-                      </FormControl>
-                      <FormDescription className="text-xs">
-                        {copy('postalCodeHelp')}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
               {/* Address history */}
               {profile.addresses.length > 1 && (
                 <div className="pt-2 border-t">

@@ -592,47 +592,51 @@ export function AddressWorkspace({
                     </Button>
                   </div>
                 )}
-                <FormTextarea
-                  control={form.control}
-                  name="fullAddress"
-                  id="addresses-field-3"
-                  label={t('settings.addresses.form.fullAddress', locale)}
-                  reserveMessageSpace
-                  inputProps={{
-                    'aria-required': true,
-                    placeholder: addressesText('streetExample', locale),
-                    dir: 'auto',
-                    autoComplete: 'street-address',
-                    maxLength: 500,
-                    rows: 2,
-                    className: 'max-h-44 min-h-16 resize-y placeholder-shown:[direction:inherit]',
-                  }}
-                />
-                <FormField
-                  control={form.control}
-                  name="postalCode"
-                  render={({ field }) => (
-                    <FormItem id="addresses-field-4" className="max-w-xs">
-                      <FormLabel>{t('settings.addresses.form.postalCode', locale)}</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          value={field.value ?? ''}
-                          onChange={(event) =>
-                            field.onChange(stripDigitSeparators(event.target.value))
-                          }
-                          aria-required="true"
-                          inputMode="numeric"
-                          autoComplete="postal-code"
-                          placeholder={t('settings.addresses.form.postalCodePlaceholder', locale)}
-                          dir="ltr"
-                        />
-                      </FormControl>
-                      <FormDescription>{tSettingsForms('postalCodeHelp', locale)}</FormDescription>
-                      <FormMessage reserveSpace />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
+                  <FormTextarea
+                    control={form.control}
+                    name="fullAddress"
+                    id="addresses-field-3"
+                    label={t('settings.addresses.form.fullAddress', locale)}
+                    description={addressesText('streetExample', locale)}
+                    reserveMessageSpace={false}
+                    inputProps={{
+                      'aria-required': true,
+                      dir: 'auto',
+                      autoComplete: 'street-address',
+                      maxLength: 500,
+                      rows: 2,
+                      className: 'max-h-44 min-h-14 resize-y',
+                    }}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="postalCode"
+                    render={({ field }) => (
+                      <FormItem id="addresses-field-4">
+                        <FormLabel>{t('settings.addresses.form.postalCode', locale)}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value ?? ''}
+                            onChange={(event) =>
+                              field.onChange(stripDigitSeparators(event.target.value))
+                            }
+                            aria-required="true"
+                            inputMode="numeric"
+                            autoComplete="postal-code"
+                            placeholder={t('settings.addresses.form.postalCodePlaceholder', locale)}
+                            dir="ltr"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {tSettingsForms('postalCodeHelp', locale)}
+                        </FormDescription>
+                        <FormMessage reserveSpace />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </fieldset>
             </RecordEditorSection>
             <StickyRecordEditorActions>

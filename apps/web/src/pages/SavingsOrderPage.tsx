@@ -378,13 +378,26 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       ...fields.bind(name),
       'aria-required': true,
       'aria-invalid': rejected || (postal && invalidPostalCode) || undefined,
-      'aria-describedby': rejected || postal ? fields.errorId(name) : undefined,
+      'aria-describedby':
+        rejected || postal || name === 'fullAddress' ? fields.errorId(name) : undefined,
     };
   }
   const provinceField = bindAddressField('provinceId');
   const cityField = bindAddressField('cityId');
   function addressFieldError(name: AddressDraftField) {
-    return addressErrors.includes(name) ? (
+    const rejected = addressErrors.includes(name);
+    if (name === 'fullAddress') {
+      const hint = addressesText('streetExample', locale);
+      return (
+        <p
+          id={fields.errorId(name)}
+          className={rejected ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
+        >
+          {rejected ? `${invalidField} ${hint}` : hint}
+        </p>
+      );
+    }
+    return rejected ? (
       <p id={fields.errorId(name)} className="text-sm text-destructive">
         {invalidField}
       </p>
@@ -1424,57 +1437,62 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                 />
                               </div>
                             </div>
-                            <div className="space-y-1">
-                              <label
-                                htmlFor="saving-address-full"
-                                className="block text-sm font-medium"
-                              >
-                                {copy('fullAddress')}
-                              </label>
-                              <Textarea
-                                id="saving-address-full"
-                                autoComplete="street-address"
-                                placeholder={addressesText('streetExample', locale)}
-                                rows={2}
-                                maxLength={500}
-                                {...bindAddressField('fullAddress')}
-                                value={fullAddress}
-                                onChange={(event) => setFullAddress(event.target.value)}
-                              />
-                              {addressFieldError('fullAddress')}
-                            </div>
-                            <div className="max-w-xs space-y-1">
-                              <label
-                                htmlFor="saving-address-postal"
-                                className="block text-sm font-medium"
-                              >
-                                {copy('postalCode')}
-                              </label>
-                              <Input
-                                id="saving-address-postal"
-                                autoComplete="postal-code"
-                                inputMode="numeric"
-                                dir="ltr"
-                                {...bindAddressField('postalCode')}
-                                value={postalCode}
-                                onChange={(event) =>
-                                  setPostalCode(
-                                    normalizeProfileDigits(stripDigitSeparators(event.target.value))
-                                  )
-                                }
-                              />
-                              <p
-                                id={fields.errorId('postalCode')}
-                                className={
-                                  invalidPostalCode || addressErrors.includes('postalCode')
-                                    ? 'text-xs text-destructive'
-                                    : 'text-xs text-muted-foreground'
-                                }
-                              >
-                                {addressErrors.includes('postalCode') && !invalidPostalCode
-                                  ? invalidField
-                                  : addressesText('postalCodeFormat', locale)}
-                              </p>
+                            <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
+                              <div className="space-y-1">
+                                <label
+                                  htmlFor="saving-address-full"
+                                  className="block text-sm font-medium"
+                                >
+                                  {copy('fullAddress')}
+                                </label>
+                                <Textarea
+                                  id="saving-address-full"
+                                  autoComplete="street-address"
+                                  dir="auto"
+                                  className="max-h-44 min-h-14 resize-y"
+                                  rows={2}
+                                  maxLength={500}
+                                  {...bindAddressField('fullAddress')}
+                                  value={fullAddress}
+                                  onChange={(event) => setFullAddress(event.target.value)}
+                                />
+                                {addressFieldError('fullAddress')}
+                              </div>
+                              <div className="min-w-0 space-y-1">
+                                <label
+                                  htmlFor="saving-address-postal"
+                                  className="block text-sm font-medium"
+                                >
+                                  {copy('postalCode')}
+                                </label>
+                                <Input
+                                  id="saving-address-postal"
+                                  autoComplete="postal-code"
+                                  inputMode="numeric"
+                                  dir="ltr"
+                                  {...bindAddressField('postalCode')}
+                                  value={postalCode}
+                                  onChange={(event) =>
+                                    setPostalCode(
+                                      normalizeProfileDigits(
+                                        stripDigitSeparators(event.target.value)
+                                      )
+                                    )
+                                  }
+                                />
+                                <p
+                                  id={fields.errorId('postalCode')}
+                                  className={
+                                    invalidPostalCode || addressErrors.includes('postalCode')
+                                      ? 'text-xs text-destructive'
+                                      : 'text-xs text-muted-foreground'
+                                  }
+                                >
+                                  {addressErrors.includes('postalCode') && !invalidPostalCode
+                                    ? invalidField
+                                    : addressesText('postalCodeFormat', locale)}
+                                </p>
+                              </div>
                             </div>
                             <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
                               <Button

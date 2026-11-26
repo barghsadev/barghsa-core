@@ -1,6 +1,7 @@
 import { savingOperationLink } from './saving-operation-navigation';
 import { createHash } from 'node:crypto';
 import { tSaving as savingCopy } from '@barghsa/i18n/saving';
+import { addressesText } from '@barghsa/i18n/addresses';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { contractText as contractCopy } from '@barghsa/i18n/contracts';
 import { tSavingStaffReview as savingReviewCopy } from '@barghsa/i18n/saving-staff-review';
@@ -753,6 +754,8 @@ for (const locale of ['en', 'fa'] as const)
       exact: true,
     });
     await fullAddress.fill(savedAddress.fullAddress);
+    await expect(fullAddress).toHaveAccessibleDescription(addressesText('streetExample', locale));
+    await expect(fullAddress).toHaveAttribute('dir', 'auto');
     const postalCode = page.getByRole('textbox', {
       name: savingCopy('postalCode', locale),
       exact: true,

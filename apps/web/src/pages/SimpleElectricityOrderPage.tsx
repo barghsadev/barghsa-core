@@ -899,7 +899,10 @@ function OwnedSimpleElectricityOrderPage() {
       ...fields.bind(name),
       'aria-required': true,
       'aria-invalid': invalid || undefined,
-      'aria-describedby': invalid || name === 'formPostalCode' ? fields.errorId(name) : undefined,
+      'aria-describedby':
+        invalid || name === 'formPostalCode' || name === 'formFullAddress'
+          ? fields.errorId(name)
+          : undefined,
     };
   }
 
@@ -907,20 +910,25 @@ function OwnedSimpleElectricityOrderPage() {
   const cityField = bindAddressField('formCityId');
 
   function addressFieldError(name: AddressField) {
-    if (name === 'formPostalCode') {
-      const invalid = addressFieldInvalid(name);
+    const invalid = addressFieldInvalid(name);
+    const invalidField = t('formWizard.invalidField', locale);
+    if (name === 'formPostalCode' || name === 'formFullAddress') {
+      const hint =
+        name === 'formPostalCode'
+          ? addressesText('postalCodeFormat', locale)
+          : addressesText('streetExample', locale);
       return (
         <p
           id={fields.errorId(name)}
           className={invalid ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
         >
-          {addressesText('postalCodeFormat', locale)}
+          {invalid && name === 'formFullAddress' ? `${invalidField} ${hint}` : hint}
         </p>
       );
     }
-    return addressFieldInvalid(name) ? (
+    return invalid ? (
       <p id={fields.errorId(name)} className="text-sm text-destructive">
-        {t('formWizard.invalidField', locale)}
+        {invalidField}
       </p>
     ) : null;
   }
@@ -2094,9 +2102,9 @@ function OwnedSimpleElectricityOrderPage() {
                                       value={formFullAddress}
                                       onChange={(e) => setFormFullAddress(e.target.value)}
                                       autoComplete="street-address"
-                                      placeholder={addressesText('streetExample', locale)}
+                                      dir="auto"
                                       rows={2}
-                                      className="min-h-16 resize-y"
+                                      className="max-h-44 min-h-14 resize-y"
                                       maxLength={500}
                                     />
                                     {addressFieldError('formFullAddress')}

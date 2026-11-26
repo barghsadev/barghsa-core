@@ -97,10 +97,12 @@ for (const locale of ['en', 'fa']) {
     const message = t('formWizard.invalidField', locale);
     await save.click();
     await expect(province).toBeFocused();
-    for (const field of [province, address]) {
-      await expect(field).toHaveAttribute('aria-invalid', 'true');
-      await expect(field).toHaveAccessibleDescription(message);
-    }
+    await expect(province).toHaveAttribute('aria-invalid', 'true');
+    await expect(province).toHaveAccessibleDescription(message);
+    await expect(address).toHaveAttribute('aria-invalid', 'true');
+    await expect(address).toHaveAccessibleDescription(
+      `${message} ${addressesText('streetExample', locale)}`
+    );
     await expect(postal).toHaveAttribute('aria-invalid', 'true');
     await expect(postal).toHaveAccessibleDescription(addressesText('postalCodeFormat', locale));
     await expect(city).toBeDisabled();
@@ -118,8 +120,10 @@ for (const locale of ['en', 'fa']) {
     for (const field of [province, city, address, postal]) {
       await expect(field).not.toHaveAttribute('aria-invalid', 'true');
     }
-    for (const field of [province, city, address])
+    for (const field of [province, city])
       await expect(field).not.toHaveAttribute('aria-describedby');
+    await expect(address).toHaveAccessibleDescription(addressesText('streetExample', locale));
+    await expect(address).toHaveAttribute('dir', 'auto');
     await expect(postal).toHaveAccessibleDescription(addressesText('postalCodeFormat', locale));
     try {
       await save.evaluate((button: HTMLButtonElement) => {
