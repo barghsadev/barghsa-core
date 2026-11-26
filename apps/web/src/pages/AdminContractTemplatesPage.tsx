@@ -42,6 +42,7 @@ import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import {
   RecordEditorActions,
+  RecordEditorDisclosure,
   RecordEditorSection,
   recordEditorField,
   recordEditorSurface,
@@ -520,7 +521,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
               params={templateId ? { templateId } : {}}
               className="touch-action self-start text-sm text-primary underline underline-offset-4"
             >
-              {templateId && view !== 'detail' ? label('open') : label('title')}
+              {templateId && view !== 'detail' ? label('backToTemplate') : label('title')}
             </Link>
           )}
           <h1
@@ -817,20 +818,53 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                 </section>
               )}
               {detail && (!view || view === 'upload') && (
-                <section className={recordEditorSurface} aria-label={label('upload')}>
+                <form
+                  className={recordEditorSurface}
+                  aria-label={label('upload')}
+                  aria-busy={reading || undefined}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!upload || reading || !ready || action) return;
+                    propose(
+                      `/api/admin/contract-templates/${detail.id}/versions`,
+                      'POST',
+                      label('upload'),
+                      label('confirmUpload'),
+                      {
+                        fileName: upload.fileName,
+                        contentType: upload.contentType,
+                        content: upload.content,
+                      }
+                    );
+                  }}
+                >
                   <RecordEditorSection title={label('file')}>
                     {view === 'upload' && (
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-sm [overflow-wrap:anywhere]">
-                        <p className="font-medium" dir="auto">
-                          {detail.name}
-                        </p>
-                        {detail.latestVersion && (
-                          <dl>
-                            <dt className="text-muted-foreground">{label('latestFile')}</dt>
-                            <dd dir="auto">{detail.latestVersion.fileName}</dd>
-                          </dl>
+                      <>
+                        <dl className="grid min-w-0 gap-2 rounded-lg bg-muted/30 p-3 text-sm [overflow-wrap:anywhere] sm:grid-cols-2 sm:gap-4">
+                          <div>
+                            <dt className="text-xs text-muted-foreground">{label('template')}</dt>
+                            <dd className="font-medium">
+                              <bdi>{detail.name}</bdi>
+                            </dd>
+                          </div>
+                          {detail.latestVersion && (
+                            <div>
+                              <dt className="text-xs text-muted-foreground">
+                                {label('latestFile')}
+                              </dt>
+                              <dd>
+                                <bdi>{detail.latestVersion.fileName}</bdi>
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+                        {!detail.latestVersion && (
+                          <p className="text-sm text-muted-foreground">
+                            {label('firstVersionActivates')}
+                          </p>
                         )}
-                      </div>
+                      </>
                     )}
                     <div
                       className={recordFilePicker}
@@ -883,45 +917,45 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                     {reading && <p role="status">{label('reading')}</p>}
                   </RecordEditorSection>
                   {upload && (
-                    <div className="space-y-3 px-4 py-4 sm:px-6">
-                      <h2 className="font-semibold [overflow-wrap:anywhere]">{upload.fileName}</h2>
-                      <p className="text-sm font-medium">{label('placeholders')}</p>
-                      <p
-                        dir="auto"
-                        className="text-sm text-muted-foreground [overflow-wrap:anywhere]"
-                      >
-                        {upload.placeholders.map((name) => '{{' + name + '}}').join(', ') ||
-                          label('noPlaceholders')}
-                      </p>
-                      <pre
-                        dir="auto"
-                        className="max-h-72 overflow-auto whitespace-pre-wrap rounded bg-muted p-3 text-sm [overflow-wrap:anywhere]"
-                      >
-                        {upload.content.slice(0, 12000)}
-                      </pre>
-                      {upload.content.length > 12000 && (
-                        <p className="text-sm text-muted-foreground">{label('previewTruncated')}</p>
-                      )}
-                    </div>
+                    <>
+                      <div className="space-y-2 px-4 pt-3 sm:px-6">
+                        <h2 className="font-semibold [overflow-wrap:anywhere]">
+                          <bdi>{upload.fileName}</bdi>
+                        </h2>
+                        <dl className="space-y-0.5 text-sm [overflow-wrap:anywhere]">
+                          <dt className="font-medium">{label('placeholders')}</dt>
+                          <dd className="text-muted-foreground">
+                            {upload.placeholders.length > 0 ? (
+                              <bdi dir="ltr">
+                                {upload.placeholders.map((name) => '{{' + name + '}}').join(', ')}
+                              </bdi>
+                            ) : (
+                              label('noPlaceholders')
+                            )}
+                          </dd>
+                        </dl>
+                      </div>
+                      <RecordEditorDisclosure label={label('sourcePreview')}>
+                        <pre
+                          dir="auto"
+                          role="region"
+                          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The source preview scrolls independently and needs keyboard access.
+                          tabIndex={0}
+                          aria-label={label('sourcePreview')}
+                          className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          {upload.content.slice(0, 12000)}
+                        </pre>
+                        {upload.content.length > 12000 && (
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            {label('previewTruncated')}
+                          </p>
+                        )}
+                      </RecordEditorDisclosure>
+                    </>
                   )}
                   <RecordEditorActions>
-                    <Button
-                      disabled={!upload || reading || !ready || !!action}
-                      onClick={() =>
-                        upload &&
-                        propose(
-                          `/api/admin/contract-templates/${detail.id}/versions`,
-                          'POST',
-                          label('upload'),
-                          label('confirmUpload'),
-                          {
-                            fileName: upload.fileName,
-                            contentType: upload.contentType,
-                            content: upload.content,
-                          }
-                        )
-                      }
-                    >
+                    <Button type="submit" disabled={!upload || reading || !ready || !!action}>
                       {label('upload')}
                     </Button>
                   </RecordEditorActions>
@@ -944,7 +978,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                       ))}
                     </ol>
                   )}
-                </section>
+                </form>
               )}
               {showList && (
                 <OperationalQueueTable

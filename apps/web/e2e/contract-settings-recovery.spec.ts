@@ -105,7 +105,23 @@ for (const [locale, darkMode] of [
     const change = page.getByRole('button', { name: word('changeFile'), exact: true });
     await expect(change).toBeEnabled();
     await expect(change).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(page.getByRole('button', { name: word('upload'), exact: true })).toBeEnabled();
+    const upload = page.getByRole('form', { name: word('upload'), exact: true });
+    await expect(upload.getByRole('button', { name: word('upload'), exact: true })).toBeEnabled();
+    await expect(
+      page.getByRole('link', { name: word('backToTemplate'), exact: true })
+    ).toHaveAttribute('href', details);
+    const source = upload.getByRole('region', {
+      name: word('sourcePreview'),
+      exact: true,
+      includeHidden: true,
+    });
+    const toggle = upload.locator('summary').filter({ hasText: word('sourcePreview') });
+    await expect(source).toBeHidden();
+    await toggle.press('Enter');
+    await expect(source).toBeVisible();
+    await expect(source).toHaveText('{{customer}}');
+    await toggle.press('Enter');
+    await expect(source).toBeHidden();
     const attemptsBefore = detailReads;
     await inspect(page, `template-${darkMode ? 'dark' : 'light'}`, locale, info.project.name);
     failDetail = true;
