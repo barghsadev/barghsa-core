@@ -1,15 +1,20 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { checkChoiceTarget } from './route-presentation';
+
+export const checkFinancialAcknowledgement = (control: Locator) =>
+  checkChoiceTarget(control, control.locator('..').locator('label'));
 
 export async function approveRiskConfirmation(
   page: Page,
   locale: 'en' | 'fa',
-  kind: 'financial' | 'destructive' | 'both'
+  kind: 'financial' | 'destructive' | 'both',
+  check = (control: Locator) => control.check()
 ) {
   if (kind !== 'destructive') {
-    await page
-      .getByRole('checkbox', { name: confirmationText('acknowledge', locale), exact: true })
-      .check();
+    await check(
+      page.getByRole('checkbox', { name: confirmationText('acknowledge', locale), exact: true })
+    );
   }
   if (kind !== 'financial') {
     await page
@@ -18,16 +23,23 @@ export async function approveRiskConfirmation(
   }
 }
 
-export async function confirmFinancialReview(page: Page, locale: 'en' | 'fa') {
+export async function confirmFinancialReview(
+  page: Page,
+  locale: 'en' | 'fa',
+  {
+    check = (control: Locator) => control.check(),
+    activate = (control: Locator) => control.click(),
+  } = {}
+) {
   const dialog = page.getByRole('dialog');
   const button = dialog.getByRole('button', {
     name: confirmationText('confirm', locale),
     exact: true,
   });
   await expect(button).toBeDisabled();
-  await dialog
-    .getByRole('checkbox', { name: confirmationText('acknowledge', locale), exact: true })
-    .check();
+  await check(
+    dialog.getByRole('checkbox', { name: confirmationText('acknowledge', locale), exact: true })
+  );
   await expect(button).toBeEnabled();
-  await button.click();
+  await activate(button);
 }

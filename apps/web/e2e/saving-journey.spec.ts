@@ -9,8 +9,8 @@ import { t as workspaceCopy } from '@barghsa/i18n/workspace';
 import { tWalletInvoicePayment as walletCopy } from '@barghsa/i18n/wallet-invoice-payment';
 import type { WalletPaymentReviewData } from '@barghsa/shared/finance';
 import { test, expect, type Page } from './coverage-fixture';
-import { approveRiskConfirmation } from './confirmation-fixture';
-import { checkRoutePresentation } from './route-presentation';
+import { approveRiskConfirmation, checkFinancialAcknowledgement } from './confirmation-fixture';
+import { checkChoiceTarget, checkRoutePresentation, clickOrTap } from './route-presentation';
 import { expectNoticeBelowPageHeader } from './notice-placement';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
@@ -684,10 +684,10 @@ for (const locale of ['en', 'fa'] as const)
     ).toBeVisible();
     await checkRoutePresentation(page, info, locale);
     const catalogueAgreement = page.locator('summary').filter({ hasText: termsTitle });
-    await catalogueAgreement.click();
+    await clickOrTap(catalogueAgreement);
     await checkAgreementPresentation(page, termsBody, termsDirection);
-    await catalogueAgreement.click();
-    await page.getByRole('link', { name: savingCopy('startOrder', locale) }).click();
+    await clickOrTap(catalogueAgreement);
+    await clickOrTap(page.getByRole('link', { name: savingCopy('startOrder', locale) }));
     await expect(page).toHaveURL(/\/savings\/orders\/new(?:\?|$)/);
     const next = page.getByRole('button', { name: savingCopy('next', locale), exact: true });
     const reviewOrder = page.getByRole('button', {
@@ -705,27 +705,26 @@ for (const locale of ['en', 'fa'] as const)
     await expect(chosenPlan).toBeChecked();
     await page.reload();
     await expect(chosenPlan).toBeChecked();
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: savingCopy('title', locale), exact: true })
-      .click();
+    await clickOrTap(
+      page.getByRole('main').getByRole('link', { name: savingCopy('title', locale), exact: true })
+    );
     await expect(page).toHaveURL(/\/savings$/);
-    await page.getByRole('link', { name: savingCopy('startOrder', locale) }).click();
+    await clickOrTap(page.getByRole('link', { name: savingCopy('startOrder', locale) }));
     await expect(chosenPlan).toBeChecked();
     await expect(choice('chooseHardware')).toHaveAttribute('aria-required', 'true');
-    await page
-      .getByRole('radio', {
+    await checkChoiceTarget(
+      page.getByRole('radio', {
         name: new RegExp(locale === 'fa' ? 'دستگاه کم‌مصرف' : 'Efficient device'),
       })
-      .check();
+    );
     await expect(checkbox('confirmHardware')).toHaveAttribute('aria-required', 'true');
     await expect(checkbox('confirmHardware')).toHaveAccessibleDescription(
       locale === 'fa' ? 'دستگاه کم‌مصرف' : 'Efficient device'
     );
     await expect(next).toBeDisabled();
-    await checkbox('confirmHardware').check();
+    await checkChoiceTarget(checkbox('confirmHardware'));
     await expect(next).toBeInViewport({ ratio: 1 });
-    await next.click();
+    await clickOrTap(next);
     const bill = page.getByRole('textbox', { name: savingCopy('billIdentifier', locale) });
     await expect(bill).toHaveAttribute('aria-required', 'true');
     await bill.fill('1');
@@ -736,12 +735,14 @@ for (const locale of ['en', 'fa'] as const)
     ).toBeDisabled();
     await bill.fill('1234567890123');
     await expect(bill).not.toHaveAttribute('aria-invalid', 'true');
-    await page.getByRole('button', { name: savingCopy('verifyBill', locale) }).click();
-    await page.getByRole('button', { name: savingCopy('newAddress', locale), exact: true }).click();
+    await clickOrTap(page.getByRole('button', { name: savingCopy('verifyBill', locale) }));
+    await clickOrTap(
+      page.getByRole('button', { name: savingCopy('newAddress', locale), exact: true })
+    );
     const province = page.locator('#saving-address-province');
-    await selectAddressLocation(page, province, locale === 'fa' ? 'استان' : 'Province');
+    await selectAddressLocation(page, province, locale === 'fa' ? 'استان' : 'Province', clickOrTap);
     const city = page.locator('#saving-address-city');
-    await selectAddressLocation(page, city, locale === 'fa' ? 'شهر' : 'City');
+    await selectAddressLocation(page, city, locale === 'fa' ? 'شهر' : 'City', clickOrTap);
     if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
       const { width, height } = (await city.boundingBox())!;
       expect(width).toBeGreaterThanOrEqual(44);
@@ -772,7 +773,7 @@ for (const locale of ['en', 'fa'] as const)
       hasText: appCopy('settings.addresses.success.create', locale),
     });
     const errorToasts = page.locator('[data-sonner-toast][data-type="error"]');
-    await saveAddress.click();
+    await clickOrTap(saveAddress);
     await expect(page.getByRole('alert').filter({ hasText: addressError })).toHaveText(
       addressError
     );
@@ -788,7 +789,7 @@ for (const locale of ['en', 'fa'] as const)
     await expect(addressSaved).toHaveCount(0);
     expect(addressWrites).toHaveLength(1);
 
-    await saveAddress.click();
+    await clickOrTap(saveAddress);
     await expect(page.getByRole('alert').filter({ hasText: addressUnconfirmed })).toBeVisible();
     await expect(postalCode).not.toHaveAttribute('aria-invalid', 'true');
     await expect(errorToasts.filter({ hasText: addressUnconfirmed })).toHaveText(
@@ -801,9 +802,9 @@ for (const locale of ['en', 'fa'] as const)
     expect(addressWrites).toHaveLength(2);
     expect(addressWrites[1]!.idempotencyKey).toMatch(/^[a-f0-9-]{36}$/);
     expect(addressWrites[1]!.idempotencyKey).not.toBe(addressWrites[0]!.idempotencyKey);
-    await page
-      .getByRole('button', { name: savingCopy('retryAddress', locale), exact: true })
-      .click();
+    await clickOrTap(
+      page.getByRole('button', { name: savingCopy('retryAddress', locale), exact: true })
+    );
     await expect(page.getByText('Saving Street')).toBeVisible();
     await expect(addressSaved).toHaveCount(1);
     await expectNoticeBelowPageHeader(addressSaved);
@@ -824,10 +825,10 @@ for (const locale of ['en', 'fa'] as const)
     expect(addressWrites[2]).toEqual(addressWrites[1]);
     await expect(choice('chooseAddress')).toHaveAttribute('aria-required', 'true');
     await expect(page.locator(`input[name=addressId][value="${addressId}"]`)).toBeChecked();
-    await reviewOrder.click();
+    await clickOrTap(reviewOrder);
     await checkAgreementPresentation(page, quotedTermsBody, termsDirection);
     await expect(checkbox('acceptAgreement')).toHaveAttribute('aria-required', 'true');
-    await checkbox('acceptAgreement').check();
+    await checkChoiceTarget(checkbox('acceptAgreement'));
     await expect(page.getByText(`${savingCopy('walletBalance', locale)}:`)).toContainText(
       new Intl.NumberFormat(locale).format(500000)
     );
@@ -849,11 +850,11 @@ for (const locale of ['en', 'fa'] as const)
     await checkAgreementPresentation(page, quotedTermsBody, termsDirection);
     await checkRoutePresentation(page, info, locale);
     await expect(checkbox('submitForReview')).toHaveAttribute('aria-required', 'true');
-    await checkbox('submitForReview').check();
+    await checkChoiceTarget(checkbox('submitForReview'));
     const submit = page.getByRole('button', { name: savingCopy('submit', locale), exact: true });
     await expect(submit).toBeDisabled();
-    await approveRiskConfirmation(page, locale, 'financial');
-    await submit.click();
+    await approveRiskConfirmation(page, locale, 'financial', checkFinancialAcknowledgement);
+    await clickOrTap(submit);
     const error = workspaceCopy('electricity.order.unconfirmed', locale);
     await expect(page.getByRole('main').getByRole('alert').filter({ hasText: error })).toHaveText(
       error
@@ -899,7 +900,7 @@ for (const locale of ['en', 'fa'] as const)
       exact: true,
     });
     for (const rejectedRead of [2, 3]) {
-      await retryDetail.click();
+      await clickOrTap(retryDetail);
       await expect.poll(() => detailReads).toBe(rejectedRead);
       await expect(detail.getByRole('heading', { level: 1 })).toHaveText(
         savingCopy('orderDetail', locale)
@@ -909,7 +910,7 @@ for (const locale of ['en', 'fa'] as const)
       ).toBeVisible();
       await expect(detail.locator(`a[href="/invoices/${invoiceId}"]`)).toHaveCount(0);
     }
-    await retryDetail.click();
+    await clickOrTap(retryDetail);
     await expect.poll(() => detailReads).toBe(4);
     await expect(page.locator(`time[datetime="${submittedAt}"]`).first()).toHaveText(
       new Intl.DateTimeFormat(locale, {
@@ -928,9 +929,9 @@ for (const locale of ['en', 'fa'] as const)
     const savedAgreement = detail
       .locator('summary')
       .filter({ hasText: savingCopy('acceptedAgreement', locale) });
-    await savedAgreement.click();
+    await clickOrTap(savedAgreement);
     await checkAgreementPresentation(page, acceptedTerms, termsDirection);
-    await savedAgreement.click();
+    await clickOrTap(savedAgreement);
     expect(drafts).toMatchObject([
       { currentStep: 3, data: { hardwareId, billIdentifier: '' } },
       { currentStep: 6, data: { hardwareId, billIdentifier: '1234567890123' } },
@@ -950,12 +951,12 @@ for (const locale of ['en', 'fa'] as const)
 
     operatingContext = 'staff';
     await page.goto('/admin/saving-orders');
-    await page
-      .getByRole('link', {
+    await clickOrTap(
+      page.getByRole('link', {
         name: new RegExp(`Buyer.*${locale === 'fa' ? 'طرح صرفه‌جویی خانه' : 'Home saving plan'}`),
       })
-      .click();
-    await page.getByRole('button', { name: savingCopy('staffApprove', locale) }).click();
+    );
+    await clickOrTap(page.getByRole('button', { name: savingCopy('staffApprove', locale) }));
     await expect(page.getByRole('dialog')).toContainText(
       savingReviewCopy('staffReviewOutcome.publish_contract', locale)
     );
@@ -964,24 +965,24 @@ for (const locale of ['en', 'fa'] as const)
       .getByRole('dialog')
       .getByRole('button', { name: appCopy('team.confirm', locale), exact: true });
     await expect(approve).toBeDisabled();
-    await approveRiskConfirmation(page, locale, 'financial');
-    await approve.click();
+    await approveRiskConfirmation(page, locale, 'financial', checkFinancialAcknowledgement);
+    await clickOrTap(approve);
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page
-      .getByRole('link', { name: savingReviewCopy('staffBackToQueue', locale), exact: true })
-      .click();
-    await page
-      .getByRole('button', { name: savingCopy('fulfillment', locale), exact: true })
-      .click();
-    await page
-      .getByRole('link', {
+    await clickOrTap(
+      page.getByRole('link', { name: savingReviewCopy('staffBackToQueue', locale), exact: true })
+    );
+    await clickOrTap(
+      page.getByRole('button', { name: savingCopy('fulfillment', locale), exact: true })
+    );
+    await clickOrTap(
+      page.getByRole('link', {
         name: new RegExp(`Buyer.*${locale === 'fa' ? 'طرح صرفه‌جویی خانه' : 'Home saving plan'}`),
       })
-      .click();
+    );
     await expect(
       page.getByText(savingCopy('product_delivery', locale), { exact: true })
     ).toBeVisible();
-    await savingOperationLink(page, 'product-delivery').click();
+    await clickOrTap(savingOperationLink(page, 'product-delivery'));
     await expect(page.getByText(savingCopy('staffPaymentRequired', locale))).toBeVisible();
     await page.getByRole('textbox', { name: savingCopy('staffReason', locale) }).fill(deliveryNote);
     await expect(
@@ -1001,12 +1002,13 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page.locator('li[aria-current="step"]')).toContainText(
       savingCopy('product_delivery', locale)
     );
-    await page.getByRole('link', { name: savingCopy('orders', locale) }).click();
+    await clickOrTap(page.getByRole('link', { name: savingCopy('orders', locale) }));
     await expect(page.getByRole('heading', { name: savingCopy('orders', locale) })).toBeVisible();
-    await page
-      .getByRole('group', { name: appCopy('historyView.group', locale) })
-      .getByRole('button', { name: appCopy('historyView.card', locale), exact: true })
-      .click();
+    await clickOrTap(
+      page
+        .getByRole('group', { name: appCopy('historyView.group', locale) })
+        .getByRole('button', { name: appCopy('historyView.card', locale), exact: true })
+    );
     const currentOrder = page.getByRole('link', {
       name: locale === 'fa' ? 'طرح صرفه‌جویی خانه' : 'Home saving plan',
       exact: true,
@@ -1021,7 +1023,7 @@ for (const locale of ['en', 'fa'] as const)
         day: '2-digit',
       }).format(new Date(submittedAt))
     );
-    await page.getByRole('button', { name: savingCopy('moreOrders', locale) }).click();
+    await clickOrTap(page.getByRole('button', { name: savingCopy('moreOrders', locale) }));
     await expect(currentOrder).toBeVisible();
     await expect(
       page.getByRole('link', {
@@ -1029,17 +1031,17 @@ for (const locale of ['en', 'fa'] as const)
         exact: true,
       })
     ).toBeVisible();
-    await currentOrder.click();
+    await clickOrTap(currentOrder);
     await expect(page).toHaveURL(new RegExp(`/savings/orders/${savingOrderId}$`));
-    await page.getByRole('link', { name: savingCopy('viewInvoice', locale) }).click();
+    await clickOrTap(page.getByRole('link', { name: savingCopy('viewInvoice', locale) }));
     await expect(
       page.getByRole('heading', { name: appCopy('invoices.details.title', locale) })
     ).toBeVisible();
-    await page
-      .getByRole('link', { name: appCopy('invoices.details.backToSavingOrder', locale) })
-      .click();
+    await clickOrTap(
+      page.getByRole('link', { name: appCopy('invoices.details.backToSavingOrder', locale) })
+    );
     await expect(page).toHaveURL(new RegExp(`/savings/orders/${savingOrderId}$`));
-    await page.getByRole('link', { name: savingCopy('viewContract', locale) }).click();
+    await clickOrTap(page.getByRole('link', { name: savingCopy('viewContract', locale) }));
     await expect(page).toHaveURL(new RegExp(`/contracts/${contractId}$`));
     await expect(page.getByRole('heading', { name: contractCopy('title', locale) })).toBeVisible();
 
@@ -1081,13 +1083,13 @@ for (const locale of ['en', 'fa'] as const)
       .addCookies([
         { name: 'barghsa_csrf', value: 'saving-wallet-csrf', url: new URL(page.url()).origin },
       ]);
-    await payLink.click();
+    await clickOrTap(payLink);
     const wallet = page.locator('#wallet-invoice-payment');
-    await wallet.getByRole('button', { name: walletCopy('pay', locale), exact: true }).click();
+    await clickOrTap(wallet.getByRole('button', { name: walletCopy('pay', locale), exact: true }));
     await expect(approve).toBeDisabled();
     expect(walletPayments).toHaveLength(0);
-    await approveRiskConfirmation(page, locale, 'financial');
-    await approve.click();
+    await approveRiskConfirmation(page, locale, 'financial', checkFinancialAcknowledgement);
+    await clickOrTap(approve);
     await expect(wallet.getByRole('status')).toContainText(transactionId);
     expect(walletPayments).toEqual([
       {
@@ -1099,9 +1101,9 @@ for (const locale of ['en', 'fa'] as const)
     await expect(
       page.getByRole('progressbar', { name: appCopy('invoices.payment.progress', locale) })
     ).toHaveAttribute('aria-valuenow', '100');
-    await page
-      .getByRole('link', { name: appCopy('invoices.details.backToSavingOrder', locale) })
-      .click();
+    await clickOrTap(
+      page.getByRole('link', { name: appCopy('invoices.details.backToSavingOrder', locale) })
+    );
     await expect(page).toHaveURL(new RegExp(`/savings/orders/${savingOrderId}$`));
     await expect(orderSummary).toBeVisible();
     await expect(payLink).toHaveCount(0);
@@ -1116,24 +1118,24 @@ for (const locale of ['en', 'fa'] as const)
 
     operatingContext = 'staff';
     await page.goto('/admin/saving-orders');
-    await page
-      .getByRole('button', { name: savingCopy('fulfillment', locale), exact: true })
-      .click();
-    await page
-      .getByRole('link', {
+    await clickOrTap(
+      page.getByRole('button', { name: savingCopy('fulfillment', locale), exact: true })
+    );
+    await clickOrTap(
+      page.getByRole('link', {
         name: new RegExp(`Buyer.*${locale === 'fa' ? 'طرح صرفه‌جویی خانه' : 'Home saving plan'}`),
       })
-      .click();
-    await savingOperationLink(page, 'product-delivery').click();
+    );
+    await clickOrTap(savingOperationLink(page, 'product-delivery'));
     await page.getByRole('textbox', { name: savingCopy('staffReason', locale) }).fill(deliveryNote);
     const complete = page.getByRole('button', { name: savingCopy('staffComplete', locale) });
     await expect(complete).toBeEnabled();
-    await complete.click();
+    await clickOrTap(complete);
     await expect(approve).toBeDisabled();
     expect(stagePreviews).toEqual([{ expectedStatus: 'in_progress', explanation: deliveryNote }]);
     expect(staffActions).toHaveLength(1);
-    await approveRiskConfirmation(page, locale, 'financial');
-    await approve.click();
+    await approveRiskConfirmation(page, locale, 'financial', checkFinancialAcknowledgement);
+    await clickOrTap(approve);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(staffActions).toHaveLength(2);
     expect(staffActions.at(-1)).toEqual({

@@ -53,14 +53,20 @@ export function ConfirmationFields({
         </div>
       )}
       {gate.acknowledgement && (
-        <div className="flex items-start gap-3" data-slot="financial-confirmation">
+        <div
+          className="flex min-w-0 items-center gap-3 rounded-lg border bg-muted/25 px-3"
+          data-slot="financial-confirmation"
+        >
           <Checkbox
             id={`${id}-ack`}
             checked={gate.acknowledged}
             disabled={disabled}
             onCheckedChange={(checked) => gate.setAcknowledged(checked === true)}
           />
-          <Label htmlFor={`${id}-ack`} className="leading-5">
+          <Label
+            htmlFor={`${id}-ack`}
+            className="min-h-11 min-w-0 flex-1 cursor-pointer py-2 leading-5"
+          >
             {gate.acknowledgement}
           </Label>
         </div>

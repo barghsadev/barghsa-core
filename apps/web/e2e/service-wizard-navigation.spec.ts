@@ -1,6 +1,6 @@
 import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, type Page } from './coverage-fixture';
+import { test, expect, type Locator, type Page } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
 import { t as workspaceCopy } from '@barghsa/i18n/workspace';
 import { tSaving } from '@barghsa/i18n/saving';
@@ -8,6 +8,7 @@ import { tSolar } from '@barghsa/i18n/solar';
 import { solarIntakeText } from '@barghsa/i18n/solar-intake';
 import { fullNavigation } from './navigation-fixture';
 import { scanCriticalMain } from './critical-accessibility';
+import { checkChoiceTarget, clickOrTap } from './route-presentation';
 
 type Mode = 'saving' | 'solar';
 type Locale = 'en' | 'fa';
@@ -273,11 +274,18 @@ const input = (page: Page, mode: Mode, locale: Locale) =>
   mode === 'solar'
     ? page.locator('#solar-area')
     : page.getByLabel(tSaving('billIdentifier', locale), { exact: true });
-async function open(page: Page, mode: Mode, locale: Locale) {
+async function open(page: Page, mode: Mode, locale: Locale, touchControls = false) {
   await page.goto(path(mode));
   if (mode === 'saving') {
-    await page.getByLabel(tSaving('confirmHardware', locale), { exact: true }).check();
-    await button(page, 'electricity.order.next', locale).click();
+    const confirmation = page.getByLabel(tSaving('confirmHardware', locale), { exact: true });
+    const next = button(page, 'electricity.order.next', locale);
+    if (touchControls) {
+      await checkChoiceTarget(confirmation);
+      await clickOrTap(next);
+    } else {
+      await confirmation.check();
+      await next.click();
+    }
   }
   await expect(input(page, mode, locale)).toBeVisible();
 }
@@ -486,16 +494,18 @@ const dialogButton = (page: Page, key: Parameters<typeof t>[0], locale: Locale) 
   page.getByRole('dialog').getByRole('button', { name: t(key, locale), exact: true });
 const solarReviewButton = (page: Page, locale: Locale) =>
   page.getByRole('button', { name: tSolar('reviewTitle', locale), exact: true });
-async function review(page: Page, mode: Mode, locale: Locale) {
-  await open(page, mode, locale);
+async function review(page: Page, mode: Mode, locale: Locale, touchControls = false) {
+  await open(page, mode, locale, touchControls);
+  const activate = touchControls ? clickOrTap : (control: Locator) => control.click();
+  const check = touchControls ? checkChoiceTarget : (control: Locator) => control.check();
   if (mode === 'saving') {
-    await savingReviewButton(page, locale).click();
-    await page.getByLabel(tSaving('acceptAgreement', locale), { exact: true }).check();
-    await page.getByLabel(tSaving('submitForReview', locale), { exact: true }).check();
+    await activate(savingReviewButton(page, locale));
+    await check(page.getByLabel(tSaving('acceptAgreement', locale), { exact: true }));
+    await check(page.getByLabel(tSaving('submitForReview', locale), { exact: true }));
   } else {
-    await button(page, 'electricity.order.next', locale).click();
-    await page.getByLabel(tSolar('agreement', locale), { exact: true }).check();
-    await solarReviewButton(page, locale).click();
+    await activate(button(page, 'electricity.order.next', locale));
+    await check(page.getByLabel(tSolar('agreement', locale), { exact: true }));
+    await activate(solarReviewButton(page, locale));
   }
 }
 
@@ -978,10 +988,10 @@ for (const mode of ['saving', 'solar'] as const)
       );
       await expect(consent).not.toBeChecked();
       if (mode === 'saving') {
-        await consent.check();
-        await button(page, 'electricity.order.next', locale).click();
+        await checkChoiceTarget(consent);
+        await clickOrTap(button(page, 'electricity.order.next', locale));
       }
-      await button(page, 'electricity.order.back', locale).click();
+      await clickOrTap(button(page, 'electricity.order.back', locale));
       await expect(page).toHaveURL(/step=1$/);
       await page.goBack();
       await expect(page).toHaveURL(/step=2$/);
@@ -1267,7 +1277,7 @@ for (const locale of ['en', 'fa'] as const)
       { tag: '@a11y-critical' },
       async ({ page }) => {
         const state = await fixture(page, mode, locale);
-        await review(page, mode, locale);
+        await review(page, mode, locale, true);
         const final = 3;
         const sections = page.locator('[data-review-section]');
         await expect(sections).toHaveCount(mode === 'saving' ? 6 : 3);
@@ -1276,7 +1286,7 @@ for (const locale of ['en', 'fa'] as const)
           `[data-review-section=${mode === 'saving' ? 'bill' : 'property'}]`
         );
         state.saveStatus = 503;
-        await section.getByRole('button').click();
+        await clickOrTap(section.getByRole('button'));
         await expect(page).toHaveURL(new RegExp(`step=${final}$`));
         await expect(
           page
@@ -1290,13 +1300,13 @@ for (const locale of ['en', 'fa'] as const)
             .first()
         ).toBeVisible();
         state.saveStatus = 200;
-        await section.getByRole('button').click();
+        await clickOrTap(section.getByRole('button'));
         if (mode === 'saving') {
           await expect(page).toHaveURL(/step=2$/);
           await input(page, mode, locale).fill('1234567890999');
-          await savingReviewButton(page, locale).click();
+          await clickOrTap(savingReviewButton(page, locale));
           const disclosure = page.getByText(tSaving('giftOptional', locale), { exact: true });
-          await disclosure.click();
+          await clickOrTap(disclosure);
           const gift = page.getByRole('textbox', {
             name: tSaving('giftCode', locale),
             exact: true,
@@ -1305,21 +1315,23 @@ for (const locale of ['en', 'fa'] as const)
           await expect(
             page.getByRole('button', { name: tSaving('submit', locale), exact: true })
           ).toBeDisabled();
-          await page.getByRole('button', { name: tSaving('apply', locale), exact: true }).click();
-          await disclosure.click();
+          await clickOrTap(
+            page.getByRole('button', { name: tSaving('apply', locale), exact: true })
+          );
+          await clickOrTap(disclosure);
           await expect(page.locator('[data-review-section=bill]')).toContainText('1234567890999');
           await expect(page.locator('[data-review-section=gift]')).toContainText('SAVED');
           await expect(
             page.getByRole('textbox', { name: tSaving('giftCode', locale), exact: true })
           ).not.toBeVisible();
-          await disclosure.click();
+          await clickOrTap(disclosure);
           const clearing = page.waitForRequest('**/api/saving/orders/quote');
-          await page
-            .getByRole('button', {
+          await clickOrTap(
+            page.getByRole('button', {
               name: locale === 'fa' ? 'پاک کردن کد' : 'Clear code',
               exact: true,
             })
-            .click();
+          );
           expect((await clearing).postDataJSON()).not.toHaveProperty('giftCode');
           await expect(gift).toHaveValue('');
           await expect(page.locator('[data-review-section=gift]')).toHaveCount(0);
@@ -1329,8 +1341,8 @@ for (const locale of ['en', 'fa'] as const)
           await page
             .getByRole('textbox', { name: tSolar('description', locale), exact: true })
             .fill('Updated survey');
-          await button(page, 'electricity.order.next', locale).click();
-          await solarReviewButton(page, locale).click();
+          await clickOrTap(button(page, 'electricity.order.next', locale));
+          await clickOrTap(solarReviewButton(page, locale));
           await expect(section.getByText(address.fullAddress, { exact: true })).toBeVisible();
           const survey = section.getByText('Updated survey', { exact: true });
           await expect(survey).toBeHidden();

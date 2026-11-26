@@ -1,4 +1,5 @@
-import { confirmFinancialReview } from './confirmation-fixture';
+import { checkFinancialAcknowledgement, confirmFinancialReview } from './confirmation-fixture';
+import { clickOrTap } from './route-presentation';
 import AxeBuilder from '@axe-core/playwright';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { tWalletReceipts as text } from '@barghsa/i18n/wallet-receipts';
@@ -91,10 +92,10 @@ for (const locale of ['en', 'fa'] as const)
       return route.fulfill({ status: 500 });
     });
     await page.goto(`/admin/wallet-receipts/${receiptId}`);
-    await openWalletReceiptAction(page, 'reject');
+    await openWalletReceiptAction(page, 'reject', clickOrTap);
     await page.locator('#reject-reason').fill('Keep this separate draft');
-    await openWalletReceiptAction(page, 'confirm');
-    await enterWalletReceiptInvoiceId(page, locale);
+    await openWalletReceiptAction(page, 'confirm', clickOrTap);
+    await enterWalletReceiptInvoiceId(page, locale, clickOrTap);
     const confirm = page.getByTestId('wallet-receipt-confirm');
     const invoice = page.locator('#apply-invoice-id');
     const rejection = page.locator('#reject-reason');
@@ -108,16 +109,16 @@ for (const locale of ['en', 'fa'] as const)
       page.getByRole('alert').filter({ hasText: text('admin.walletReceipts.review.error', locale) })
     ).toBeVisible();
     await expect(confirm).toBeDisabled();
-    await page
-      .getByRole('button', {
+    await clickOrTap(
+      page.getByRole('button', {
         name: text('admin.walletReceipts.review.refresh', locale),
         exact: true,
       })
-      .click();
+    );
     await expect(confirm).toBeEnabled();
     await expect(invoice).toHaveValue(input);
     expect(reviewed).toEqual([null, invoiceId, invoiceId]);
-    await openWalletReceiptAction(page, 'reject');
+    await openWalletReceiptAction(page, 'reject', clickOrTap);
     await expect(rejection).toHaveValue('Keep this separate draft');
     expect(writes).toBe(0);
   });
@@ -201,10 +202,10 @@ for (const emergency of [false, true]) {
           });
         });
         await page.goto(`/admin/wallet-receipts/${receiptId}`);
-        await openWalletReceiptAction(page, 'reject');
+        await openWalletReceiptAction(page, 'reject', clickOrTap);
         await page.locator('#reject-reason').fill('Keep a valid companion draft');
-        await openWalletReceiptAction(page, emergency ? 'emergency' : 'confirm');
-        if (!emergency) await enterWalletReceiptInvoiceId(page, locale);
+        await openWalletReceiptAction(page, emergency ? 'emergency' : 'confirm', clickOrTap);
+        if (!emergency) await enterWalletReceiptInvoiceId(page, locale, clickOrTap);
         await expect(page.locator('html')).toHaveClass(darkMode ? /dark/ : /^(?!.*\bdark\b)/);
         const region = page.getByTestId('admin-wallet-receipts-page');
         const invoice = page.locator('#apply-invoice-id');
@@ -224,7 +225,7 @@ for (const emergency of [false, true]) {
           .toBeLessThanOrEqual(1);
         if (emergency) await expect(invoice).toHaveCount(0);
         await field.fill(emergency ? ' ' : 'bad-invoice');
-        await button.click();
+        await clickOrTap(button);
         await expect(field).toBeFocused();
         await expect(field).toHaveAttribute('aria-invalid', 'true');
         const message = text(
@@ -254,7 +255,7 @@ for (const emergency of [false, true]) {
           await expect(field).toHaveValue(raw);
           await expect(page.getByText('private-review-diagnostic')).toHaveCount(0);
           reviewFailure = false;
-          await refresh.click();
+          await clickOrTap(refresh);
           await expect.poll(() => reviews.filter((value) => value === invoiceId).length).toBe(2);
           await expect(field).not.toHaveAttribute('aria-invalid', 'true');
         }
@@ -263,7 +264,10 @@ for (const emergency of [false, true]) {
           node.click();
           node.click();
         });
-        await confirmFinancialReview(page, locale);
+        await confirmFinancialReview(page, locale, {
+          check: checkFinancialAcknowledgement,
+          activate: clickOrTap,
+        });
         await expect.poll(() => writes.length).toBe(1);
         await expect(field).toBeDisabled();
         await expect(rejection).toHaveCount(0);
@@ -312,12 +316,12 @@ for (const emergency of [false, true]) {
           });
         }
         await password.fill('Test-password-123!');
-        await page.getByTestId('wallet-receipt-step-up-submit').click();
+        await clickOrTap(page.getByTestId('wallet-receipt-step-up-submit'));
         await expect(dialog.getByRole('alert')).toHaveText(
           text('admin.walletReceipts.stepUp.failed', locale)
         );
         expect(writes).toHaveLength(1);
-        await page.getByTestId('wallet-receipt-step-up-submit').click();
+        await clickOrTap(page.getByTestId('wallet-receipt-step-up-submit'));
         await expect(dialog).toHaveCount(0);
         await expect(field).toBeFocused();
         await expect(field).toBeEnabled();
@@ -344,26 +348,35 @@ for (const emergency of [false, true]) {
           });
         }
         mode = 'mixed';
-        await button.click();
-        await confirmFinancialReview(page, locale);
+        await clickOrTap(button);
+        await confirmFinancialReview(page, locale, {
+          check: checkFinancialAcknowledgement,
+          activate: clickOrTap,
+        });
         await expect(region.getByRole('alert')).toHaveText(
           text('admin.walletReceipts.error.save', locale)
         );
         await expect(field).toHaveValue(raw);
-        await openWalletReceiptAction(page, 'reject');
+        await openWalletReceiptAction(page, 'reject', clickOrTap);
         await expect(rejection).toHaveValue('Keep a valid companion draft');
-        await openWalletReceiptAction(page, emergency ? 'emergency' : 'confirm');
+        await openWalletReceiptAction(page, emergency ? 'emergency' : 'confirm', clickOrTap);
         await expect(field).toHaveValue(raw);
         await expect(page.getByText('private-confirmation-diagnostic')).toHaveCount(0);
         mode = 'service';
-        await button.click();
-        await confirmFinancialReview(page, locale);
+        await clickOrTap(button);
+        await confirmFinancialReview(page, locale, {
+          check: checkFinancialAcknowledgement,
+          activate: clickOrTap,
+        });
         await expect.poll(() => writes.length).toBe(4);
         await expect(button).toBeEnabled();
         await expect(field).toHaveValue(raw);
         mode = 'success';
-        await button.click();
-        await confirmFinancialReview(page, locale);
+        await clickOrTap(button);
+        await confirmFinancialReview(page, locale, {
+          check: checkFinancialAcknowledgement,
+          activate: clickOrTap,
+        });
         await expect.poll(() => writes.length).toBe(5);
         await expect(field).toHaveCount(0);
         await expect(region).toContainText(
@@ -407,10 +420,10 @@ for (const emergency of [false, true]) {
         });
       });
       await page.goto(`/admin/wallet-receipts/${receiptId}`);
-      await openWalletReceiptAction(page, 'reject');
+      await openWalletReceiptAction(page, 'reject', clickOrTap);
       await page.locator('#reject-reason').fill('Private rejection draft');
-      await openWalletReceiptAction(page, emergency ? 'emergency' : 'confirm');
-      if (!emergency) await enterWalletReceiptInvoiceId(page, 'en');
+      await openWalletReceiptAction(page, emergency ? 'emergency' : 'confirm', clickOrTap);
+      if (!emergency) await enterWalletReceiptInvoiceId(page, 'en', clickOrTap);
       const button = page.getByTestId(
         emergency ? 'wallet-receipt-emergency-confirm' : 'wallet-receipt-confirm'
       );
@@ -419,8 +432,11 @@ for (const emergency of [false, true]) {
         .locator(emergency ? '#receipt-emergency-reason' : '#apply-invoice-id')
         .fill(emergency ? 'Private emergency draft' : invoiceId);
       await expect(button).toBeEnabled();
-      await button.click();
-      await confirmFinancialReview(page, 'en');
+      await clickOrTap(button);
+      await confirmFinancialReview(page, 'en', {
+        check: checkFinancialAcknowledgement,
+        activate: clickOrTap,
+      });
       await expect(page.locator('#apply-invoice-id')).toHaveCount(0);
       await expect(page.locator('#receipt-emergency-reason')).toHaveCount(0);
       await expect(page.locator('#reject-reason')).toHaveCount(0);

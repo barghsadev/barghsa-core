@@ -4,6 +4,14 @@ import { THEME_POLICY_STORAGE_KEY, THEME_STORAGE_KEY, type ResolvedTheme } from 
 
 const widths = [320, 375, 390, 414, 768, 1024, 1280, 1920];
 
+export async function clickOrTap(control: Locator) {
+  if (await control.page().evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    await control.tap();
+  } else {
+    await control.click();
+  }
+}
+
 export async function checkChoiceTarget(
   input: Locator,
   label = input.locator('xpath=parent::label')

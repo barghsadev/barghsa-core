@@ -3,7 +3,8 @@ import { test, expect, type Page, type Route } from './coverage-fixture';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { tWalletReceipts as walletText } from '@barghsa/i18n/wallet-receipts';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
-import { confirmFinancialReview } from './confirmation-fixture';
+import { checkFinancialAcknowledgement, confirmFinancialReview } from './confirmation-fixture';
+import { clickOrTap } from './route-presentation';
 import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import type { ReconciliationItem } from '../src/lib/reconciliation-form';
 import {
@@ -82,17 +83,17 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(row).toBeVisible();
     expect([detailReads, reviewReads]).toEqual([0, 0]);
     queueStatus = 503;
-    await page.getByRole('button', { name: w('queue.refresh'), exact: true }).click();
+    await clickOrTap(page.getByRole('button', { name: w('queue.refresh'), exact: true }));
     const retry = page.getByRole('button', { name: w('queue.retry'), exact: true });
     await expect(retry).toBeVisible();
     await expect(page.locator('#reject-reason')).toHaveCount(0);
     queueStatus = 200;
-    await retry.click();
+    await clickOrTap(retry);
     await expect(row).toBeVisible();
     expect([detailReads, reviewReads]).toEqual([0, 0]);
     await inspect(page, 'receipt-queue', locale, info.project.name);
     queueStatus = 403;
-    await page.getByRole('button', { name: w('queue.refresh'), exact: true }).click();
+    await clickOrTap(page.getByRole('button', { name: w('queue.refresh'), exact: true }));
     await expect(page.getByRole('alert')).toContainText(w('queue.forbidden'));
     await expect(row).toHaveCount(0);
   });
@@ -131,36 +132,39 @@ for (const locale of ['en', 'fa'] as const) {
       });
     });
     await page.goto(`/admin/wallet-receipts/${receiptId}`);
-    await openWalletReceiptAction(page, 'reject');
+    await openWalletReceiptAction(page, 'reject', clickOrTap);
     await page.locator('#reject-reason').fill('Keep detail review');
-    await openWalletReceiptAction(page, 'confirm');
-    await enterWalletReceiptInvoiceId(page, locale);
+    await openWalletReceiptAction(page, 'confirm', clickOrTap);
+    await enterWalletReceiptInvoiceId(page, locale, clickOrTap);
     const confirm = page.getByTestId('wallet-receipt-confirm');
     await expect(confirm).toBeEnabled();
     detailStatus = 503;
-    await page
-      .getByRole('button', { name: receiptEditorMessages[locale].refreshReceipt, exact: true })
-      .click();
+    await clickOrTap(
+      page.getByRole('button', { name: receiptEditorMessages[locale].refreshReceipt, exact: true })
+    );
     await expect(page.getByRole('button', { name: w('detail.retry'), exact: true })).toBeVisible();
     await expect(confirm).toBeDisabled();
     detailStatus = 200;
-    await page.getByRole('button', { name: w('detail.retry'), exact: true }).click();
+    await clickOrTap(page.getByRole('button', { name: w('detail.retry'), exact: true }));
     await expect(confirm).toBeEnabled();
     await page.locator('input[name="invoiceId"]').fill(paymentInvoiceId);
     await expect(confirm).toBeEnabled();
     reviewStatus = 503;
-    await page.getByRole('button', { name: w('review.refresh'), exact: true }).click();
+    await clickOrTap(page.getByRole('button', { name: w('review.refresh'), exact: true }));
     await expect(page.getByRole('alert')).toContainText(w('error.allocation'));
     await expect(confirm).toBeDisabled();
     reviewStatus = 200;
-    await page.getByRole('button', { name: w('review.refresh'), exact: true }).click();
+    await clickOrTap(page.getByRole('button', { name: w('review.refresh'), exact: true }));
     await expect(confirm).toBeEnabled();
-    await openWalletReceiptAction(page, 'reject');
+    await openWalletReceiptAction(page, 'reject', clickOrTap);
     await expect(page.locator('#reject-reason')).toHaveValue('Keep detail review');
-    await openWalletReceiptAction(page, 'confirm');
+    await openWalletReceiptAction(page, 'confirm', clickOrTap);
     await expect(confirm).toBeEnabled();
-    await confirm.click();
-    await confirmFinancialReview(page, locale);
+    await clickOrTap(confirm);
+    await confirmFinancialReview(page, locale, {
+      check: checkFinancialAcknowledgement,
+      activate: clickOrTap,
+    });
     await expect(confirm).toHaveCount(0);
     expect(bodies).toEqual([{ invoiceId: paymentInvoiceId, expectedReviewHash: 'a'.repeat(64) }]);
   });
@@ -205,13 +209,13 @@ for (const locale of ['en', 'fa'] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await inspect(page, 'reconciliation', locale, info.project.name);
     const queueBefore = queueReads;
-    await page.getByRole('link', { name: reconciliationItem.description, exact: true }).click();
+    await clickOrTap(page.getByRole('link', { name: reconciliationItem.description, exact: true }));
     const record = page.getByTestId('reconciliation-record');
-    await record.getByRole('link', { name: r('resolve'), exact: true }).click();
+    await clickOrTap(record.getByRole('link', { name: r('resolve'), exact: true }));
     const note = page.locator('#rex-note');
     await note.fill('Keep ledger review');
     hold = true;
-    await record.getByRole('button', { name: r('refresh'), exact: true }).click();
+    await clickOrTap(record.getByRole('button', { name: r('refresh'), exact: true }));
     await expect.poll(() => !!held).toBe(true);
     await held!.fulfill({ status: 503, json: {} });
     await expect(record.getByRole('alert')).toBeVisible();
@@ -219,12 +223,12 @@ for (const locale of ['en', 'fa'] as const) {
       permissionReads = accessReads;
     hold = false;
     malformed = true;
-    await record.getByRole('button', { name: r('retry'), exact: true }).click();
+    await clickOrTap(record.getByRole('button', { name: r('retry'), exact: true }));
     await expect(record.getByRole('alert')).toBeVisible();
     await expect(note).toHaveValue('Keep ledger review');
     expect(queries.at(-1)).toBe(failedQuery);
     malformed = false;
-    await record.getByRole('button', { name: r('retry'), exact: true }).click();
+    await clickOrTap(record.getByRole('button', { name: r('retry'), exact: true }));
     await expect(record.getByRole('alert')).toHaveCount(0);
     await expect(note).toHaveValue('Keep ledger review');
     expect(queries.at(-1)).toBe(failedQuery);
@@ -232,14 +236,14 @@ for (const locale of ['en', 'fa'] as const) {
     expect(queueReads).toBe(queueBefore);
     held = undefined;
     hold = true;
-    await record.getByRole('button', { name: r('refresh'), exact: true }).click();
+    await clickOrTap(record.getByRole('button', { name: r('refresh'), exact: true }));
     await expect.poll(() => !!held).toBe(true);
     currentItem = { ...reconciliationItem, status: 'resolved', resolutionNote: 'Handled' };
     await held!.fulfill({ json: currentItem });
     await expect(record.getByText('Handled', { exact: true })).toBeVisible();
     await expect(note).toHaveCount(0);
     hold = false;
-    await record.getByRole('link', { name: r('close'), exact: true }).click();
+    await clickOrTap(record.getByRole('link', { name: r('close'), exact: true }));
     await expect(page.locator('#rex-note')).toHaveValue('');
   });
   test(`reconciliation access failure preserves note until permission denial (${locale})`, async ({
@@ -265,19 +269,19 @@ for (const locale of ['en', 'fa'] as const) {
       route.fulfill({ json: reconciliationItem })
     );
     await page.goto('/admin/reconciliation');
-    await page.getByRole('link', { name: reconciliationItem.description, exact: true }).click();
+    await clickOrTap(page.getByRole('link', { name: reconciliationItem.description, exact: true }));
     const record = page.getByTestId('reconciliation-record');
-    await record.getByRole('link', { name: r('resolve'), exact: true }).click();
+    await clickOrTap(record.getByRole('link', { name: r('resolve'), exact: true }));
     await page.locator('#rex-note').fill('Retained permission draft');
     hold = true;
-    await record.getByRole('button', { name: r('refresh'), exact: true }).click();
+    await clickOrTap(record.getByRole('button', { name: r('refresh'), exact: true }));
     await expect.poll(() => !!held).toBe(true);
     await held!.fulfill({ status: 503, json: {} });
     await expect(record.getByRole('alert')).toContainText(r('accessError'));
     await expect(page.locator('#rex-note')).toHaveValue('Retained permission draft');
     hold = false;
     denied = true;
-    await record.getByRole('button', { name: r('accessRetry'), exact: true }).click();
+    await clickOrTap(record.getByRole('button', { name: r('accessRetry'), exact: true }));
     await expect(record).toHaveCount(0);
     await expect(page.locator('#rex-note')).toHaveCount(0);
     await expect(page.getByRole('alert')).toContainText(r('forbidden'));
