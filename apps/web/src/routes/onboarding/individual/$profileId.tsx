@@ -20,6 +20,7 @@ import { createFileRoute, useRouter, useParams } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/app';
 import { validateNationalId, validatePostalCode } from '@barghsa/shared/validation';
 import { Input, Label, Textarea } from '@barghsa/ui';
+import { addressesText } from '@barghsa/i18n/addresses';
 
 export const Route = createFileRoute('/onboarding/individual/$profileId')({
   // Presentation-only input is bounded when the wizard component loads.
@@ -454,76 +455,90 @@ function IndividualProfileForm({ profileId }: { profileId: string }) {
                       )}
                     </div>
                   </div>
-                  {/* Full Address */}
-                  <div className="min-w-0 space-y-1">
-                    <Label htmlFor="fullAddress">
-                      {t('onboarding.individual.address', locale)}
-                      <span aria-hidden="true" className="text-destructive ms-0.5">
-                        *
-                      </span>
-                    </Label>
-                    <Textarea
-                      id="fullAddress"
-                      ref={form.register('fullAddress').ref}
-                      required
-                      aria-required="true"
-                      maxLength={500}
-                      rows={2}
-                      value={fullAddress}
-                      onChange={(e) => setFullAddress(e.target.value)}
-                      onBlur={() => handleBlur('fullAddress')}
-                      disabled={locked}
-                      placeholder={t('onboarding.individual.address.placeholder', locale)}
-                      className="min-h-14"
-                      aria-invalid={touched.fullAddress && !!errors.fullAddress}
-                      aria-describedby={
-                        touched.fullAddress && errors.fullAddress ? 'fullAddress-error' : undefined
-                      }
-                    />
-                    <p className="text-end text-xs text-muted-foreground">
-                      {numbers.number(fullAddress.length)}/{numbers.number(500)}
-                    </p>
-                    {touched.fullAddress && errors.fullAddress && (
-                      <p id="fullAddress-error" className="text-sm text-destructive" role="alert">
-                        {errors.fullAddress}
-                      </p>
-                    )}
-                  </div>
-                  {/* Postal Code */}
-                  <div className="min-w-0 space-y-1">
-                    <Label htmlFor="postalCode">
-                      {t('onboarding.individual.postalCode', locale)}
-                      <span aria-hidden="true" className="text-destructive ms-0.5">
-                        *
-                      </span>
-                    </Label>
-                    <Input
-                      id="postalCode"
-                      dir="ltr"
-                      autoComplete="postal-code"
-                      className="max-w-[16rem]"
-                      ref={form.register('postalCode').ref}
-                      type="text"
-                      inputMode="numeric"
-                      required
-                      aria-required="true"
-                      value={postalCode}
-                      onChange={(e) =>
-                        setPostalCode(normalizeProfileDigits(stripDigitSeparators(e.target.value)))
-                      }
-                      onBlur={() => handleBlur('postalCode')}
-                      disabled={locked}
-                      placeholder={t('onboarding.individual.postalCode.placeholder', locale)}
-                      aria-invalid={touched.postalCode && !!errors.postalCode}
-                      aria-describedby={
-                        touched.postalCode && errors.postalCode ? 'postalCode-error' : undefined
-                      }
-                    />
-                    {touched.postalCode && errors.postalCode && (
-                      <p id="postalCode-error" className="text-sm text-destructive" role="alert">
-                        {errors.postalCode}
-                      </p>
-                    )}
+                  <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
+                    {/* Full Address */}
+                    <div className="min-w-0 space-y-1">
+                      <Label htmlFor="fullAddress">
+                        {t('onboarding.individual.address', locale)}
+                        <span aria-hidden="true" className="text-destructive ms-0.5">
+                          *
+                        </span>
+                      </Label>
+                      <Textarea
+                        id="fullAddress"
+                        ref={form.register('fullAddress').ref}
+                        required
+                        aria-required="true"
+                        maxLength={500}
+                        rows={2}
+                        value={fullAddress}
+                        onChange={(e) => setFullAddress(e.target.value)}
+                        onBlur={() => handleBlur('fullAddress')}
+                        disabled={locked}
+                        dir="auto"
+                        autoComplete="street-address"
+                        className="max-h-44 min-h-14 resize-y"
+                        aria-invalid={touched.fullAddress && !!errors.fullAddress}
+                        aria-describedby={
+                          touched.fullAddress && errors.fullAddress
+                            ? 'fullAddress-error fullAddress-hint'
+                            : 'fullAddress-hint'
+                        }
+                      />
+                      <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
+                        <p id="fullAddress-hint">{addressesText('streetExample', locale)}</p>
+                        <span className="tabular-nums">
+                          {numbers.number(fullAddress.length)}/{numbers.number(500)}
+                        </span>
+                      </div>
+                      {touched.fullAddress && errors.fullAddress && (
+                        <p id="fullAddress-error" className="text-sm text-destructive" role="alert">
+                          {errors.fullAddress}
+                        </p>
+                      )}
+                    </div>
+                    {/* Postal Code */}
+                    <div className="min-w-0 space-y-1">
+                      <Label htmlFor="postalCode">
+                        {t('onboarding.individual.postalCode', locale)}
+                        <span aria-hidden="true" className="text-destructive ms-0.5">
+                          *
+                        </span>
+                      </Label>
+                      <Input
+                        id="postalCode"
+                        dir="ltr"
+                        autoComplete="postal-code"
+                        ref={form.register('postalCode').ref}
+                        type="text"
+                        inputMode="numeric"
+                        required
+                        aria-required="true"
+                        value={postalCode}
+                        onChange={(e) =>
+                          setPostalCode(
+                            normalizeProfileDigits(stripDigitSeparators(e.target.value))
+                          )
+                        }
+                        onBlur={() => handleBlur('postalCode')}
+                        disabled={locked}
+                        aria-invalid={touched.postalCode && !!errors.postalCode}
+                        aria-describedby={
+                          touched.postalCode && errors.postalCode
+                            ? 'postalCode-error'
+                            : 'postalCode-hint'
+                        }
+                      />
+                      {touched.postalCode && errors.postalCode ? (
+                        <p id="postalCode-error" className="text-sm text-destructive" role="alert">
+                          {errors.postalCode}
+                        </p>
+                      ) : (
+                        <p id="postalCode-hint" className="text-xs text-muted-foreground">
+                          {addressesText('postalCodeFormat', locale)}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </>
               ),

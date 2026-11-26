@@ -1,5 +1,6 @@
 import { selectAddressLocation } from './address-location-fixture';
 import { t } from '@barghsa/i18n/app';
+import { addressesText } from '@barghsa/i18n/addresses';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { t as crmText } from '@barghsa/i18n/crm';
 import { verificationConfigText } from '@barghsa/i18n/verification-config';
@@ -231,6 +232,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(city).toBeDisabled();
       await expect(connectionNotice).toHaveCount(0);
       await full.fill('Retained address draft');
+      await expect(full).toHaveAccessibleDescription(addressesText('streetExample', locale));
+      await expect(full).toHaveAttribute('dir', 'auto');
+      await expect(page.locator('#' + field('postalCode'))).toHaveAccessibleDescription(
+        addressesText('postalCodeFormat', locale)
+      );
       fail = false;
       await retry.click();
       await expect(city).toBeEnabled();

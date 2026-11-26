@@ -29,6 +29,7 @@ import {
 } from '@barghsa/shared/validation';
 import { FileText, Trash2, UploadIcon } from 'lucide-react';
 import { Button, Input, Label, NativeSelect, Textarea, datePickerCalendarDate } from '@barghsa/ui';
+import { addressesText } from '@barghsa/i18n/addresses';
 
 export const Route = createFileRoute('/onboarding/legal/$profileId')({
   // Presentation-only input is bounded when the wizard component loads.
@@ -487,6 +488,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
       required?: boolean;
       maxLength?: number;
       placeholder?: string;
+      description?: string;
       inputMode?: 'text' | 'numeric' | 'email' | 'tel' | undefined;
       autoComplete?: string | undefined;
     }
@@ -506,7 +508,6 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
         </Label>
         {field === 'representativeFullAddress' ? (
           <>
-            {' '}
             <Textarea
               id={field}
               ref={form.register(field).ref}
@@ -514,17 +515,24 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
               aria-required="true"
               rows={2}
               maxLength={500}
+              dir="auto"
+              autoComplete="section-representative street-address"
               value={value}
               onChange={(event) => onChange(event.target.value)}
               onBlur={() => handleBlur(field)}
               disabled={locked}
               aria-invalid={isTouched && !!error}
-              aria-describedby={isTouched && error ? `${field}-error` : undefined}
-              className="min-h-14"
+              aria-describedby={
+                isTouched && error ? `${field}-error ${field}-hint` : `${field}-hint`
+              }
+              className="max-h-44 min-h-14 resize-y"
             />
-            <p className="text-xs text-muted-foreground text-end">
-              {numbers.number(value.length)}/{numbers.number(500)}
-            </p>
+            <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
+              <p id={field + '-hint'}>{addressesText('streetExample', locale)}</p>
+              <span className="tabular-nums">
+                {numbers.number(value.length)}/{numbers.number(500)}
+              </span>
+            </div>
           </>
         ) : field === 'registrationDate' ? (
           <CompanyRegistrationDateField
@@ -559,13 +567,25 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
             disabled={locked}
             placeholder={options?.placeholder}
             aria-invalid={isTouched && !!error}
-            aria-describedby={isTouched && error ? `${field}-error` : undefined}
+            aria-describedby={
+              isTouched && error
+                ? `${field}-error`
+                : options?.description
+                  ? `${field}-hint`
+                  : undefined
+            }
           />
         )}
-        {isTouched && error && (
+        {isTouched && error ? (
           <p id={`${field}-error`} className="text-sm text-destructive" role="alert">
             {error}
           </p>
+        ) : (
+          options?.description && (
+            <p id={field + '-hint'} className="text-xs text-muted-foreground">
+              {options.description}
+            </p>
+          )
         )}
       </div>
     );
@@ -768,18 +788,18 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                           )
                         )}
                       </div>
-                      {renderField(
-                        'representativeFullAddress',
-                        t('onboarding.legal.representativeFullAddress', locale),
-                        representative.representativeFullAddress,
-                        (value) =>
-                          setRepresentative((previous) => ({
-                            ...previous,
-                            representativeFullAddress: value,
-                          })),
-                        { required: true }
-                      )}
-                      <div className="max-w-[16rem]">
+                      <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
+                        {renderField(
+                          'representativeFullAddress',
+                          t('onboarding.legal.representativeFullAddress', locale),
+                          representative.representativeFullAddress,
+                          (value) =>
+                            setRepresentative((previous) => ({
+                              ...previous,
+                              representativeFullAddress: value,
+                            })),
+                          { required: true }
+                        )}
                         {renderField(
                           'representativePostalCode',
                           t('onboarding.legal.representativePostalCode', locale),
@@ -794,7 +814,8 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                           {
                             required: true,
                             inputMode: 'numeric',
-                            autoComplete: 'postal-code',
+                            autoComplete: 'section-representative postal-code',
+                            description: addressesText('postalCodeFormat', locale),
                           }
                         )}
                       </div>
@@ -1086,94 +1107,101 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                       </div>
                     </div>
 
-                    {/* Full Address */}
-                    <div className="mt-3 min-w-0 space-y-1">
-                      <Label htmlFor="officialFullAddress">
-                        {isRtl ? 'آدرس کامل' : 'Full Address'}
-                        <span aria-hidden="true" className="text-destructive ms-0.5">
-                          *
-                        </span>
-                      </Label>
-                      <Textarea
-                        id="officialFullAddress"
-                        ref={form.register('officialFullAddress').ref}
-                        required
-                        aria-required="true"
-                        maxLength={500}
-                        rows={2}
-                        value={officialFullAddress}
-                        onChange={(e) => setOfficialFullAddress(e.target.value)}
-                        onBlur={() => handleBlur('officialFullAddress')}
-                        disabled={locked}
-                        placeholder={isRtl ? 'آدرس کامل محل شرکت' : 'Full company address'}
-                        className="min-h-14"
-                        aria-invalid={touched.officialFullAddress && !!errors.officialFullAddress}
-                        aria-describedby={
-                          touched.officialFullAddress && errors.officialFullAddress
-                            ? 'officialFullAddress-error'
-                            : undefined
-                        }
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        {numbers.number(officialFullAddress.length)}/{numbers.number(500)}
-                      </p>
-                      {touched.officialFullAddress && errors.officialFullAddress && (
-                        <p
-                          id="officialFullAddress-error"
-                          className="text-sm text-destructive"
-                          role="alert"
-                        >
-                          {errors.officialFullAddress}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Postal Code */}
-                    <div className="mt-3 min-w-0 space-y-1">
-                      <Label htmlFor="officialPostalCode">
-                        {isRtl ? 'کد پستی' : 'Postal Code'}
-                        <span aria-hidden="true" className="text-destructive ms-0.5">
-                          *
-                        </span>
-                      </Label>
-                      <Input
-                        id="officialPostalCode"
-                        dir="ltr"
-                        autoComplete="postal-code"
-                        className="max-w-[16rem]"
-                        aria-required="true"
-                        ref={form.register('officialPostalCode').ref}
-                        type="text"
-                        inputMode="numeric"
-                        value={officialPostalCode}
-                        onChange={(e) =>
-                          setOfficialPostalCode(
-                            normalizeProfileDigits(stripDigitSeparators(e.target.value))
-                          )
-                        }
-                        onBlur={() => handleBlur('officialPostalCode')}
-                        disabled={locked}
-                        aria-invalid={touched.officialPostalCode && !!errors.officialPostalCode}
-                        aria-describedby={
-                          touched.officialPostalCode && errors.officialPostalCode
-                            ? 'officialPostalCode-error'
-                            : 'officialPostalCode-hint'
-                        }
-                      />
-                      <div className="min-h-8 text-xs leading-4">
-                        {touched.officialPostalCode && errors.officialPostalCode ? (
+                    <div className="mt-3 grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
+                      {/* Full Address */}
+                      <div className="min-w-0 space-y-1">
+                        <Label htmlFor="officialFullAddress">
+                          {isRtl ? 'آدرس کامل' : 'Full Address'}
+                          <span aria-hidden="true" className="text-destructive ms-0.5">
+                            *
+                          </span>
+                        </Label>
+                        <Textarea
+                          id="officialFullAddress"
+                          ref={form.register('officialFullAddress').ref}
+                          required
+                          aria-required="true"
+                          maxLength={500}
+                          rows={2}
+                          value={officialFullAddress}
+                          onChange={(e) => setOfficialFullAddress(e.target.value)}
+                          onBlur={() => handleBlur('officialFullAddress')}
+                          disabled={locked}
+                          dir="auto"
+                          autoComplete="section-company street-address"
+                          className="max-h-44 min-h-14 resize-y"
+                          aria-invalid={touched.officialFullAddress && !!errors.officialFullAddress}
+                          aria-describedby={
+                            touched.officialFullAddress && errors.officialFullAddress
+                              ? 'officialFullAddress-error officialFullAddress-hint'
+                              : 'officialFullAddress-hint'
+                          }
+                        />
+                        <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
+                          <p id="officialFullAddress-hint">
+                            {addressesText('streetExample', locale)}
+                          </p>
+                          <span className="tabular-nums">
+                            {numbers.number(officialFullAddress.length)}/{numbers.number(500)}
+                          </span>
+                        </div>
+                        {touched.officialFullAddress && errors.officialFullAddress && (
                           <p
-                            id="officialPostalCode-error"
-                            className="text-destructive"
+                            id="officialFullAddress-error"
+                            className="text-sm text-destructive"
                             role="alert"
                           >
-                            {errors.officialPostalCode}
-                          </p>
-                        ) : (
-                          <p id="officialPostalCode-hint" className="text-muted-foreground">
-                            {t('onboarding.individual.postalCode.placeholder', locale)}
+                            {errors.officialFullAddress}
                           </p>
                         )}
+                      </div>
+
+                      {/* Postal Code */}
+                      <div className="min-w-0 space-y-1">
+                        <Label htmlFor="officialPostalCode">
+                          {isRtl ? 'کد پستی' : 'Postal Code'}
+                          <span aria-hidden="true" className="text-destructive ms-0.5">
+                            *
+                          </span>
+                        </Label>
+                        <Input
+                          id="officialPostalCode"
+                          dir="ltr"
+                          autoComplete="section-company postal-code"
+                          aria-required="true"
+                          ref={form.register('officialPostalCode').ref}
+                          type="text"
+                          inputMode="numeric"
+                          value={officialPostalCode}
+                          onChange={(e) =>
+                            setOfficialPostalCode(
+                              normalizeProfileDigits(stripDigitSeparators(e.target.value))
+                            )
+                          }
+                          onBlur={() => handleBlur('officialPostalCode')}
+                          disabled={locked}
+                          aria-invalid={touched.officialPostalCode && !!errors.officialPostalCode}
+                          aria-describedby={
+                            touched.officialPostalCode && errors.officialPostalCode
+                              ? 'officialPostalCode-error'
+                              : 'officialPostalCode-hint'
+                          }
+                        />
+                        <div className="text-xs leading-4">
+                          {touched.officialPostalCode && errors.officialPostalCode ? (
+                            <p
+                              id="officialPostalCode-error"
+                              className="text-destructive"
+                              role="alert"
+                            >
+                              {errors.officialPostalCode}
+                            </p>
+                          ) : (
+                            <p id="officialPostalCode-hint" className="text-muted-foreground">
+                              {addressesText('postalCodeFormat', locale)}
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </fieldset>

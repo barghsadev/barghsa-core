@@ -123,6 +123,7 @@ export function CrmAddressEditor({
   );
   const provinceField = draft.bind('provinceId');
   const cityField = draft.bind('cityId');
+  const streetField = draft.bind('fullAddress');
   const postalField = draft.bind('postalCode');
   const postalCode = normalizeProfileDigits(fields.postalCode.trim());
   const disabled = pending !== null || draft.form.formState.isSubmitting;
@@ -274,63 +275,69 @@ export function CrmAddressEditor({
             </div>
           </RecordEditorSection>
           <RecordEditorSection title={t('crm.address.postalDetails', locale)}>
-            <div className={recordEditorField}>
-              <Label htmlFor={fieldId + '-full'}>{t('crm.address.fullAddress', locale)}</Label>
-              <Textarea
-                {...draft.bind('fullAddress')}
-                id={fieldId + '-full'}
-                required
-                aria-required="true"
-                maxLength={500}
-                dir="auto"
-                rows={2}
-                placeholder={t('crm.address.fullExample', locale)}
-                value={fields.fullAddress}
-                onChange={(event) => draft.field('fullAddress')[1](event.target.value)}
-                className="max-h-48 min-h-14 resize-y placeholder-shown:[direction:inherit]"
-              />
-              {errors.fullAddress && (
-                <p
-                  id={draft.errorId('fullAddress')}
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {errors.fullAddress.message}
+            <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
+              <div className={recordEditorField}>
+                <Label htmlFor={fieldId + '-full'}>{t('crm.address.fullAddress', locale)}</Label>
+                <Textarea
+                  {...streetField}
+                  id={fieldId + '-full'}
+                  required
+                  aria-required="true"
+                  aria-describedby={[fieldId + '-full-help', streetField['aria-describedby']]
+                    .filter(Boolean)
+                    .join(' ')}
+                  maxLength={500}
+                  dir="auto"
+                  rows={2}
+                  value={fields.fullAddress}
+                  onChange={(event) => draft.field('fullAddress')[1](event.target.value)}
+                  className="max-h-44 min-h-14 resize-y"
+                />
+                <p id={fieldId + '-full-help'} className="text-xs text-muted-foreground">
+                  {t('crm.address.fullExample', locale)}
                 </p>
-              )}
-            </div>
-            <div className={recordEditorField}>
-              <Label htmlFor={fieldId + '-postal'}>
-                {t('crm.profile.field.postalCode', locale)}
-              </Label>
-              <Input
-                {...postalField}
-                id={fieldId + '-postal'}
-                required
-                aria-required="true"
-                aria-describedby={[fieldId + '-postal-help', postalField['aria-describedby']]
-                  .filter(Boolean)
-                  .join(' ')}
-                inputMode="numeric"
-                className="max-w-xs"
-                dir="ltr"
-                value={fields.postalCode}
-                onChange={(event) =>
-                  draft.field('postalCode')[1](stripDigitSeparators(event.target.value))
-                }
-              />
-              <p id={fieldId + '-postal-help'} className="text-xs text-muted-foreground">
-                {tSettingsForms('postalCodeHelp', locale)}
-              </p>
-              {errors.postalCode && (
-                <p
-                  id={draft.errorId('postalCode')}
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {errors.postalCode.message}
+                {errors.fullAddress && (
+                  <p
+                    id={draft.errorId('fullAddress')}
+                    role="alert"
+                    className="text-sm text-destructive"
+                  >
+                    {errors.fullAddress.message}
+                  </p>
+                )}
+              </div>
+              <div className={recordEditorField}>
+                <Label htmlFor={fieldId + '-postal'}>
+                  {t('crm.profile.field.postalCode', locale)}
+                </Label>
+                <Input
+                  {...postalField}
+                  id={fieldId + '-postal'}
+                  required
+                  aria-required="true"
+                  aria-describedby={[fieldId + '-postal-help', postalField['aria-describedby']]
+                    .filter(Boolean)
+                    .join(' ')}
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={fields.postalCode}
+                  onChange={(event) =>
+                    draft.field('postalCode')[1](stripDigitSeparators(event.target.value))
+                  }
+                />
+                <p id={fieldId + '-postal-help'} className="text-xs text-muted-foreground">
+                  {tSettingsForms('postalCodeHelp', locale)}
                 </p>
-              )}
+                {errors.postalCode && (
+                  <p
+                    id={draft.errorId('postalCode')}
+                    role="alert"
+                    className="text-sm text-destructive"
+                  >
+                    {errors.postalCode.message}
+                  </p>
+                )}
+              </div>
             </div>
           </RecordEditorSection>
           <StickyRecordEditorActions>

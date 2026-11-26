@@ -252,7 +252,14 @@ export function CrmLegalEditor({
     const list = options[field as keyof typeof options];
     const binding = draft.bind(field);
     const help =
-      kind === 'national' ? 'nationalIdHelp' : kind === 'postal' ? 'postalCodeHelp' : null;
+      kind === 'textarea'
+        ? t('crm.address.fullExample', locale)
+        : kind === 'national' || kind === 'postal'
+          ? tSettingsForms(kind === 'national' ? 'nationalIdHelp' : 'postalCodeHelp', locale)
+          : null;
+    const description =
+      [help && fieldId + '-help', binding['aria-describedby']].filter(Boolean).join(' ') ||
+      undefined;
     const currentName = display(field, legalInfo[field]);
     const inputProps = {
       ...binding,
@@ -273,10 +280,7 @@ export function CrmLegalEditor({
           ? 'representativeProvinceId'
           : null;
     return (
-      <div
-        key={field}
-        className={kind === 'textarea' ? 'min-w-0 space-y-1 sm:col-span-2' : recordEditorField}
-      >
+      <div key={field} className={recordEditorField}>
         <Label htmlFor={fieldId}>{label(field)}</Label>
         {list ? (
           <>
@@ -343,19 +347,16 @@ export function CrmLegalEditor({
         ) : kind === 'textarea' ? (
           <Textarea
             {...inputProps}
+            aria-describedby={description}
             maxLength={max}
             dir="auto"
             rows={2}
-            placeholder={t('crm.address.fullExample', locale)}
-            className="max-h-48 min-h-14 resize-y placeholder-shown:[direction:inherit]"
+            className="max-h-44 min-h-14 resize-y"
           />
         ) : (
           <Input
             {...inputProps}
-            aria-describedby={
-              [help && fieldId + '-help', binding['aria-describedby']].filter(Boolean).join(' ') ||
-              undefined
-            }
+            aria-describedby={description}
             maxLength={kind === 'postal' ? undefined : max}
             dir={
               kind === 'email' || kind === 'tel' || kind === 'postal' || kind === 'national'
@@ -370,7 +371,7 @@ export function CrmLegalEditor({
         )}
         {help && (
           <p id={fieldId + '-help'} className="text-xs text-muted-foreground">
-            {tSettingsForms(help, locale)}
+            {help}
           </p>
         )}
         {invalid && (

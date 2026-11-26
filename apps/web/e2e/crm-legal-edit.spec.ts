@@ -347,6 +347,10 @@ for (const locale of ['fa', 'en'] as const) {
           } else if (locale === 'fa' && /(?:PostalCode|NationalId)$/.test(field))
             await control.fill(value.replace(/\d/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]!));
           else await control.fill(value);
+          if (field.endsWith('FullAddress'))
+            await expect(control).toHaveAccessibleDescription(
+              tCrmForm('crm.address.fullExample', locale)
+            );
           if (field === 'officialProvinceId') {
             await expect(
               form.getByLabel(label('officialCityId', locale), { exact: true })

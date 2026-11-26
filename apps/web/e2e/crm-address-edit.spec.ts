@@ -1,4 +1,5 @@
 import { t } from '@barghsa/i18n/crm';
+import { tCrmForm } from '@barghsa/i18n/crm-forms';
 import type { Page, Route } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
@@ -180,6 +181,7 @@ for (const locale of ['fa', 'en'] as const) {
     expect(writes).toEqual([]);
     await edit.click();
     await full.fill('New street');
+    await expect(full).toHaveAccessibleDescription(tCrmForm('crm.address.fullExample', locale));
     await expect(page).toHaveURL(`/admin/crm/profiles/${profileId}/addresses/${addressId}/edit`);
     await expect(page.getByRole('tablist')).toHaveCount(0);
     const viewport = page.viewportSize()!;
