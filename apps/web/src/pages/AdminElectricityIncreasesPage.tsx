@@ -247,11 +247,7 @@ function IncreaseDecisionEditor({
                     aria-required="true"
                     rows={2}
                     dir="auto"
-                    className={`max-w-prose resize-y border-border ${locale === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`}
-                    placeholder={editorText(
-                      decision === 'approve' ? 'approvalExample' : 'declineExample',
-                      locale
-                    )}
+                    className="max-w-prose resize-y border-border"
                     disabled={disabled || dateUnavailable}
                     onChange={(event) => {
                       field.onChange(event);
@@ -260,11 +256,8 @@ function IncreaseDecisionEditor({
                     }}
                   />
                 </FormControl>
-                <FormDescription>
-                  {editorText(
-                    decision === 'approve' ? 'approvalReasonUse' : 'declineReasonUse',
-                    locale
-                  )}
+                <FormDescription className="max-w-prose">
+                  {`${editorText(decision === 'approve' ? 'approvalReasonUse' : 'declineReasonUse', locale)} ${editorText(decision === 'approve' ? 'approvalExample' : 'declineExample', locale)}`}
                 </FormDescription>
                 <FormMessage reserveSpace className="min-h-5" />
               </FormItem>

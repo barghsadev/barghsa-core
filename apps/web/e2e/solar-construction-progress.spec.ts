@@ -111,11 +111,27 @@ for (const locale of ['en', 'fa'] as const) {
     ).toBeVisible();
     const progress = scope(page, 'constructionTitle', locale);
     await expect(progress.locator('[data-slot=progress-stepper]>li')).toHaveCount(6);
+    const openEditor = page.getByRole('link', {
+      name: tSolarStaffRecord('recordMilestone', locale),
+      exact: true,
+    });
+    const backToProgress = page.getByRole('link', {
+      name: tSolarStaffRecord('backToConstructionRecord', locale),
+      exact: true,
+    });
     await page.clock.install();
+    const examples = [
+      'milestoneExampleWork',
+      'milestoneExampleDelivery',
+      'milestoneExampleInstallation',
+    ] as const;
     for (const [index, stage] of constructionStages.entries()) {
-      await page
-        .getByLabel(copy('constructionNote'), { exact: true })
-        .fill(`Verified <script> work ${index}`);
+      await openEditor.click();
+      const note = page.getByLabel(copy('constructionNote'), { exact: true });
+      await note.fill(`Verified <script> work ${index}`);
+      await expect(note).toHaveAccessibleDescription(
+        `${copy('progressNoteHelp')} ${tSolarStaffRecord(examples[index]!, locale)}`
+      );
       await page.getByRole('button', { name: copy('constructionReview'), exact: true }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toContainText(copy(`construction_${stage}`));
@@ -139,6 +155,7 @@ for (const locale of ['en', 'fa'] as const) {
         await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
       }
       await expect(dialog).toHaveCount(0);
+      await backToProgress.click();
       await expect(progress.locator('[data-slot=status-timeline]>li')).toHaveCount(index + 1);
     }
     expect(previews).toHaveLength(3);

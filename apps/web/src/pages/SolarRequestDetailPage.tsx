@@ -951,7 +951,7 @@ function SolarRequestDetail({
                     className={cn(
                       'rounded-md px-3 py-2',
                       index === currentStage
-                        ? 'bg-primary/10 font-semibold text-primary'
+                        ? 'bg-primary/10 font-semibold'
                         : 'bg-muted/35 text-muted-foreground'
                     )}
                   >

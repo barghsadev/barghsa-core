@@ -812,10 +812,11 @@ function OwnedAdminSolarConstructionPage({
                         disabled={locked}
                         rows={2}
                         className="min-h-14 max-h-36 resize-y"
-                        placeholder={tSolarStaffRecord(milestoneExamples[editingStage], locale)}
                       />
                     </FormControl>
-                    <FormDescription>{copy('progressNoteHelp')}</FormDescription>
+                    <FormDescription>
+                      {`${copy('progressNoteHelp')} ${tSolarStaffRecord(milestoneExamples[editingStage], locale)}`}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

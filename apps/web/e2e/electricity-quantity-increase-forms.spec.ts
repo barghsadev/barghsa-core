@@ -4,7 +4,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
-import { adminText } from '@barghsa/i18n/electricity-increase-decision-forms';
+import { adminText, editorText } from '@barghsa/i18n/electricity-increase-decision-forms';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
 import {
@@ -356,6 +356,9 @@ for (const [locale, theme] of [
     await expect(date).not.toHaveAttribute('aria-required', 'true');
     await expect(approvalReason).toHaveAttribute('aria-required', 'true');
     await approvalReason.fill('  Capacity reviewed  ');
+    await expect(approvalReason).toHaveAccessibleDescription(
+      `${editorText('approvalReasonUse', locale)} ${editorText('approvalExample', locale)}`
+    );
     await date.fill('2026-10-13T12:00');
     const approve = approveForm.getByRole('button', {
       name: staffText('previewApproval'),
@@ -462,6 +465,9 @@ for (const [locale, theme] of [
     await focusedError(reason);
     expect(state.decisionPreviews).toHaveLength(previewCount);
     await reason.fill('  Rejection <script> explanation  ');
+    await expect(reason).toHaveAccessibleDescription(
+      `${editorText('declineReasonUse', locale)} ${editorText('declineExample', locale)}`
+    );
     state.decisionMode = 'owned';
     await reject.click();
     await focusedError(reason);
