@@ -83,7 +83,7 @@ async function render() {
 }
 async function click(text: string) {
   const button = [...host.querySelectorAll('button')].find(
-    (node) => node.textContent?.trim() === text
+    (node) => node.textContent?.trim() === text || node.getAttribute('aria-label') === text
   );
   expect(button, text).toBeDefined();
   await act(async () => button!.click());

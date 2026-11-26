@@ -6,6 +6,7 @@ import { crmShell } from './crm-shell-fixture';
 import { t as settingsText } from '@barghsa/i18n/admin-ui';
 import { shellText } from '@barghsa/i18n/shell';
 import { test, expect } from './coverage-fixture';
+import { clickOrTap } from './route-presentation';
 
 test.use({ viewport: { width: 390, height: 844 } });
 for (const locale of ['fa', 'en'] as const)
@@ -104,9 +105,9 @@ for (const locale of ['fa', 'en'] as const)
           .toEqual([]);
       };
       await scan();
-      await page
-        .getByRole('button', { name: settingsText('admin.settings.edit', locale), exact: true })
-        .click();
+      await clickOrTap(
+        page.getByRole('button', { name: settingsText('admin.settings.edit', locale), exact: true })
+      );
       await expect(page).toHaveURL('/admin/branding/edit');
       expect
         .soft(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -123,6 +124,29 @@ for (const locale of ['fa', 'en'] as const)
           .getByText(dashboardText('home.start', locale), { exact: true })
       ).toHaveCSS('background-color', 'rgb(119, 119, 119)');
       await scan();
+
+      const sections = page.getByRole('button', {
+        name: brandingText('sections', locale),
+        exact: true,
+      });
+      await sections.press('Enter');
+      await page
+        .getByRole('menuitem', { name: brandingText('themePolicy', locale), exact: true })
+        .press('Enter');
+      const appearance = page.getByRole('heading', {
+        name: brandingText('themePolicy', locale),
+        exact: true,
+      });
+      await expect(appearance).toBeFocused();
+      await expect(sections).toBeInViewport();
+      await expect(
+        page.getByRole('textbox', {
+          name: brandingText('hex', locale).replace('{label}', brandingText('primary', locale)),
+          exact: true,
+        })
+      ).toHaveValue('#777777');
+      await expect(page).toHaveURL('/admin/branding/edit');
+
       // Preview follows the draft without changing the active application theme.
       const policy = page.getByRole('combobox', {
         name: brandingText('themePolicy', locale),
@@ -200,18 +224,18 @@ for (const locale of ['fa', 'en'] as const)
         name: shellText('accountMenu', locale),
         exact: true,
       });
-      await accountMenu.click();
+      await clickOrTap(accountMenu);
       const theme = page.getByRole('combobox', { name: shellText('theme', locale) });
       await expect(theme).toBeEnabled();
       await theme.selectOption(darkMode ? 'light' : 'dark');
       await expect(page.locator('html')).toHaveClass(darkMode ? /^(?!.*\bdark\b)/ : /dark/);
       await page.reload();
-      await accountMenu.click();
+      await clickOrTap(accountMenu);
       await expect(theme).toHaveValue(darkMode ? 'light' : 'dark');
       await expect(page.locator('html')).toHaveClass(darkMode ? /^(?!.*\bdark\b)/ : /dark/);
       await theme.selectOption('default');
       await expect(page.locator('html')).toHaveClass(darkMode ? /dark/ : /^(?!.*\bdark\b)/);
-      await accountMenu.click();
+      await clickOrTap(accountMenu);
       await preview.screenshot({ path: `/tmp/r03-branding-preview-${locale}-${darkMode}.png` });
       await page.screenshot({
         path: `/tmp/r03-branding-${locale}-${darkMode}.png`,

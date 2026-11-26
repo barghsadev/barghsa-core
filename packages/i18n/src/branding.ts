@@ -1,6 +1,8 @@
 const en = {
   title: 'Branding Settings',
   description: 'Configure your logo, colors, typography and app name.',
+  sections: 'Sections',
+  cancel: 'Cancel',
   identity: 'App Identity',
   appTitle: 'English brand name',
   appTitleFa: 'Farsi brand name',
@@ -86,6 +88,8 @@ const en = {
 const fa: Record<keyof typeof en, string> = {
   title: 'تنظیمات برند',
   description: 'نشان، رنگ‌ها، قلم و نام برنامه را تنظیم کنید.',
+  sections: 'بخش‌ها',
+  cancel: 'لغو',
   identity: 'هویت برنامه',
   appTitle: 'نام انگلیسی برند',
   appTitleFa: 'نام فارسی برند',

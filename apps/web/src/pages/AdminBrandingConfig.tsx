@@ -10,6 +10,11 @@ import {
   LoadingSkeleton,
   LoadingStatus,
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Input,
   ListRefreshButton,
   NativeSelect,
@@ -28,7 +33,7 @@ import { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { brandingText } from '@barghsa/i18n/branding';
 import { t as authText } from '@barghsa/i18n/auth';
 import { dashboardText } from '@barghsa/i18n/dashboard';
-import { Bell, CircleUserRound } from 'lucide-react';
+import { Bell, ChevronDown, CircleUserRound } from 'lucide-react';
 import { shellText } from '@barghsa/i18n/shell';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formatInTimezone } from '@barghsa/i18n/date-time';
@@ -72,6 +77,17 @@ const brandNames = [
   { key: 'appTitle', id: 'adminbrandingconfig-field-2', language: 'en', direction: 'ltr' },
   { key: 'appTitleFa', id: 'branding-title-fa', language: 'fa', direction: 'rtl' },
 ] as const;
+const brandingSections = [
+  'identity',
+  'supportContacts',
+  'colors',
+  'shapeAndType',
+  'logo',
+  'themePolicy',
+  'numberStyle',
+] as const;
+const sectionHeading =
+  'w-fit scroll-mt-[6rem] rounded-sm text-base font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-[359px]:scroll-mt-[8rem]';
 
 // ---------------------------------------------------------------------------
 // API helpers
@@ -154,6 +170,7 @@ export default function AdminBrandingConfig({
   const [previewMode, setPreviewMode] = useState<'auto' | 'light' | 'dark'>('auto');
   const [previewSurface, setPreviewSurface] = useState<'workspace' | 'signin'>('workspace');
   const [previewLanguage, setPreviewLanguage] = useState<'fa' | 'en' | null>(null);
+  const sectionDestination = useRef<HTMLElement | null>(null);
   const [config, setConfig] = useState<BrandConfig>(DEFAULT_CONFIG);
   const locale = useLocale();
   const text = (key: Parameters<typeof brandingText>[0]) => brandingText(key, locale);
@@ -744,30 +761,74 @@ export default function AdminBrandingConfig({
             {editing && (
               <div className="sticky top-0 z-10 overflow-hidden rounded-lg border bg-card">
                 <RecordEditorActions
+                  className="px-2 sm:px-6"
                   secondary={
-                    historyRead.data && (
-                      <a
-                        href="#branding-preview"
-                        className="touch-action text-sm font-medium text-primary underline underline-offset-4 xl:hidden"
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="sm" className="min-h-11 px-2" />}
                       >
-                        {text('preview')}
-                      </a>
-                    )
+                        {text('sections')}
+                        <ChevronDown aria-hidden="true" className="size-3.5 opacity-70" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        aria-label={text('sections')}
+                        className="w-max max-w-[calc(100vw-2rem)]"
+                        finalFocus={() => {
+                          const destination = sectionDestination.current;
+                          sectionDestination.current = null;
+                          if (!destination) return true;
+                          destination.scrollIntoView({ block: 'start', inline: 'nearest' });
+                          return destination;
+                        }}
+                      >
+                        {brandingSections.map((section) => (
+                          <DropdownMenuItem
+                            key={section}
+                            className="min-h-9 px-2.5 pointer-coarse:min-h-11"
+                            onClick={() => {
+                              sectionDestination.current = document.getElementById(
+                                `branding-section-${section}`
+                              );
+                            }}
+                          >
+                            {text(section)}
+                          </DropdownMenuItem>
+                        ))}
+                        {historyRead.data && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="min-h-9 px-2.5 pointer-coarse:min-h-11"
+                              onClick={() => {
+                                sectionDestination.current =
+                                  document.getElementById('branding-preview');
+                              }}
+                            >
+                              {text('preview')}
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   }
                 >
                   <Button
                     type="button"
                     variant="ghost"
+                    className="min-h-11 px-2 sm:px-3"
+                    aria-label={word('cancelEdit')}
                     disabled={!ready || !!action || uploading}
                     onClick={() => {
                       resetEditor();
                       setEditing(false);
                     }}
                   >
-                    {word('cancelEdit')}
+                    <span className="sm:hidden">{text('cancel')}</span>
+                    <span className="hidden sm:inline">{word('cancelEdit')}</span>
                   </Button>
                   <Button
                     type="submit"
+                    className="min-h-11 px-2 sm:px-3"
                     disabled={
                       !ready || needsReset || uploading || !!action || !isDirty || !validConfig
                     }
@@ -785,7 +846,9 @@ export default function AdminBrandingConfig({
                 <legend className="sr-only">{text('title')}</legend>
                 {/* ── App Identity ──────────────────────────────────────────────── */}
                 <section className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
-                  <h2 className="text-base font-semibold text-foreground">{text('identity')}</h2>
+                  <h2 id="branding-section-identity" tabIndex={-1} className={sectionHeading}>
+                    {text('identity')}
+                  </h2>
                   <div className={recordEditorGrid}>
                     {(locale === 'fa' ? [brandNames[1], brandNames[0]] : brandNames).map(
                       ({ key, id, language, direction }) => (
@@ -824,7 +887,11 @@ export default function AdminBrandingConfig({
                 </section>
 
                 <section className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
-                  <h2 className="text-base font-semibold text-foreground">
+                  <h2
+                    id="branding-section-supportContacts"
+                    tabIndex={-1}
+                    className={sectionHeading}
+                  >
                     {text('supportContacts')}
                   </h2>
                   <div className={recordEditorGrid}>
@@ -848,8 +915,10 @@ export default function AdminBrandingConfig({
                 {/* ── Colors ────────────────────────────────────────────────────── */}
                 <section className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-semibold text-foreground">{text('colors')}</h2>
-                    {!editing && historyRead.data && (
+                    <h2 id="branding-section-colors" tabIndex={-1} className={sectionHeading}>
+                      {text('colors')}
+                    </h2>
+                    {historyRead.data && (
                       <a
                         className="touch-action text-sm font-medium text-primary underline underline-offset-4 xl:hidden"
                         href="#branding-preview"
@@ -891,7 +960,7 @@ export default function AdminBrandingConfig({
                 </section>
 
                 <section className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
-                  <h2 className="text-base font-semibold text-foreground">
+                  <h2 id="branding-section-shapeAndType" tabIndex={-1} className={sectionHeading}>
                     {text('shapeAndType')}
                   </h2>
                   <div className={recordEditorGrid}>
@@ -951,7 +1020,9 @@ export default function AdminBrandingConfig({
 
                 {/* ── Logo ──────────────────────────────────────────────────────── */}
                 <section id="branding-assets" className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
-                  <h2 className="text-base font-semibold text-foreground">{text('logo')}</h2>
+                  <h2 id="branding-section-logo" tabIndex={-1} className={sectionHeading}>
+                    {text('logo')}
+                  </h2>
 
                   <div className="flex flex-wrap items-start gap-6">
                     <div className="min-w-0 flex-1">
@@ -1108,7 +1179,11 @@ export default function AdminBrandingConfig({
                 <section className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
                   <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
-                      <h2 className="text-base font-semibold text-foreground">
+                      <h2
+                        id="branding-section-themePolicy"
+                        tabIndex={-1}
+                        className={sectionHeading}
+                      >
                         {text('themePolicy')}
                       </h2>
                       <p id="branding-theme-policy-hint" className="text-sm text-muted-foreground">
@@ -1151,12 +1226,9 @@ export default function AdminBrandingConfig({
                 </section>
 
                 <section className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
-                  <label
-                    htmlFor="branding-number-style"
-                    className="block text-base font-semibold text-foreground"
-                  >
-                    {text('numberStyle')}
-                  </label>
+                  <h2 id="branding-section-numberStyle" tabIndex={-1} className={sectionHeading}>
+                    <label htmlFor="branding-number-style">{text('numberStyle')}</label>
+                  </h2>
                   <p id="branding-number-style-help" className="text-sm text-muted-foreground">
                     {text('numberStyleHint')}
                   </p>
