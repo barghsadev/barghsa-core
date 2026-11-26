@@ -409,6 +409,9 @@ for (const [locale, theme] of [
     await expect(intake.locator('#ticket-priority')).toHaveAttribute('aria-required', 'true');
     await intake.locator('#ticket-subject').fill('   ');
     await intake.locator('#ticket-body').fill('  Explain this contract and attachment  ');
+    await expect(intake.locator('#ticket-body')).toHaveAccessibleDescription(
+      tTicketForms('bodyExample', locale)
+    );
     await intake.locator('#ticket-subject').press('Enter');
     await expect(submit(intake)).toBeDisabled();
     await lockedCompanions(page, locale, state, 'ticket-intake-form');
@@ -501,8 +504,11 @@ for (const [locale, theme] of [
     fixture.injectCustomerPrivateNote();
     const reply = form(page, 'ticket-reply-input');
     await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
-      `${tTicketForms('replyInvalid', locale)} ${text('formatHelp')}`
+      `${tTicketForms('replyExample', locale)} ${tTicketForms('replyInvalid', locale)}`
     );
+    await expect(
+      reply.getByRole('group', { name: text('formatting') })
+    ).toHaveAccessibleDescription(text('formatHelp'));
     await expect(reply.locator('#ticket-reply')).not.toHaveAttribute('aria-required', 'true');
     await reply.locator('#ticket-reply').fill('  **Public evidence** remains ordered  ');
     await reply
@@ -630,13 +636,26 @@ for (const [locale, theme] of [
     await status
       .locator('#ticket-status-reason')
       .fill('  Keep this independent resolution reason  ');
+    await expect(status.locator('#ticket-status-reason')).toHaveAccessibleDescription(
+      tTicketForms('statusReasonExample', locale)
+    );
     await reply.locator('#ticket-reply').fill('  Public branch draft  ');
+    await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
+      ['publicVisibility', 'replyExample', 'replyInvalid']
+        .map((key) => tTicketForms(key, locale))
+        .join(' ')
+    );
     await reply
       .locator('#ticket-reply-files')
       .setInputFiles([pdf('public-first.pdf'), pdf('public-second.pdf')]);
     await reply.getByLabel(text('internal'), { exact: true }).check();
     await expect(reply.locator('#ticket-reply')).toHaveValue('');
     await reply.locator('#ticket-reply').fill('  **Private branch** draft  ');
+    await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
+      ['internalVisibility', 'internalExample', 'replyInvalid']
+        .map((key) => tTicketForms(key, locale))
+        .join(' ')
+    );
     await reply.locator('#ticket-reply-files').setInputFiles(pdf('internal-proof.pdf'));
     await reply.getByLabel(text('internal'), { exact: true }).uncheck();
     await expect(reply.locator('#ticket-reply')).toHaveValue('  Public branch draft  ');

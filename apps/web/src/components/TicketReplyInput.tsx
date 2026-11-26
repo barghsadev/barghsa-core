@@ -275,7 +275,11 @@ export function TicketReplyInput({
               />
               {copy('internal')}
             </Label>
-            <p aria-live="polite" className="mt-1 text-sm text-muted-foreground">
+            <p
+              id="ticket-reply-visibility"
+              aria-live="polite"
+              className="mt-1 text-sm text-muted-foreground"
+            >
               {feedback(internal ? 'internalVisibility' : 'publicVisibility')}
             </p>
           </div>
@@ -295,9 +299,10 @@ export function TicketReplyInput({
                       textarea.current = node;
                     }}
                     disabled={locked}
-                    rows={3}
-                    placeholder={feedback(internal ? 'internalExample' : 'replyExample')}
-                    className="min-h-20 max-h-64"
+                    rows={2}
+                    dir="auto"
+                    aria-describedby={staff ? 'ticket-reply-visibility' : undefined}
+                    className="min-h-14 max-h-64"
                     value={body}
                     onChange={(e) => {
                       if (coordination?.isLocked()) return;
@@ -307,7 +312,7 @@ export function TicketReplyInput({
                   />
                 </FormControl>
                 <FormDescription>
-                  {feedback('replyInvalid')} {copy('formatHelp')}
+                  {`${feedback(branch === 'internal' ? 'internalExample' : 'replyExample')} ${feedback('replyInvalid')}`}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -316,6 +321,7 @@ export function TicketReplyInput({
           <div
             role="group"
             aria-label={copy('formatting')}
+            title={copy('formatHelp')}
             className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/40 p-1"
           >
             {(

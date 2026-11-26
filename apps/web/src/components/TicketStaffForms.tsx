@@ -3,6 +3,7 @@ import { LoadingStatus, Button, NativeSelect, Textarea } from '@barghsa/ui';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -370,11 +371,12 @@ export default function TicketStaffForms({
                           {...field}
                           aria-required="true"
                           rows={2}
+                          dir="auto"
                           disabled={locked}
-                          placeholder={copy('statusReasonExample')}
                           className="min-h-14 max-h-48"
                         />
                       </FormControl>
+                      <FormDescription>{copy('statusReasonExample')}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

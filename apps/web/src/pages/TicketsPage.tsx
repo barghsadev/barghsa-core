@@ -771,16 +771,9 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
       ) : (
         !(entry?.kind === 'record' && (detail || detailLoading)) && (
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                {text(entry?.kind === 'new' ? 'create' : staff ? 'staffTitle' : 'title')}
-              </h1>
-              {entry?.kind === 'new' && (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {tTicketForms('describeRequest', locale)}
-                </p>
-              )}
-            </div>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              {text(entry?.kind === 'new' ? 'create' : staff ? 'staffTitle' : 'title')}
+            </h1>
             {!staff && showQueue && recordSearch && !queueAccessDenied && (
               <Link className={buttonVariants()} to="/tickets/new" search={recordSearch}>
                 <Plus aria-hidden="true" data-icon="inline-start" />

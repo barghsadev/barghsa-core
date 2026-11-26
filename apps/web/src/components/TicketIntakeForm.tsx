@@ -419,9 +419,9 @@ export function TicketIntakeForm({
                   {...field}
                   aria-required="true"
                   disabled={pending}
-                  rows={3}
-                  placeholder={copy('bodyExample')}
-                  className="min-h-[4.5rem] max-h-64"
+                  rows={2}
+                  dir="auto"
+                  className="min-h-14 max-h-64"
                 />
               ) : (
                 <Input
@@ -452,7 +452,7 @@ export function TicketIntakeForm({
         <fieldset disabled={pending || !actor} className="min-w-0 border-0 p-0">
           <RecordEditorSection title={copy('requestDetails')}>
             {field('subject', 'subject')}
-            {field('body', 'body')}
+            {field('body', 'body', undefined, { help: copy('bodyExample') })}
           </RecordEditorSection>
           <RecordEditorSection title={copy('routingDetails')}>
             <div className="grid min-w-0 grid-cols-2 gap-3">
