@@ -993,11 +993,15 @@ for (const mode of ['saving', 'solar'] as const)
       }
       await clickOrTap(button(page, 'electricity.order.back', locale));
       await expect(page).toHaveURL(/step=1$/);
+      if (mode === 'saving') await expect(consent).toBeChecked();
       await page.goBack();
       await expect(page).toHaveURL(/step=2$/);
+      if (mode === 'saving')
+        await expect(input(page, mode, locale)).toHaveValue(savingData.billIdentifier);
       await page.goForward();
       await page.reload();
       await expect(page).toHaveURL(/step=1$/);
+      if (mode === 'saving') await expect(consent).not.toBeChecked();
       expect(state.saves.at(-1)?.currentStep).toBe(mode === 'saving' ? 2 : 1);
       await page.goto(`${path(mode)}?step=4.5`);
       await expect(page).toHaveURL(/step=1$/);

@@ -5,6 +5,7 @@ import { CommandFeedback } from '../components/CommandFeedback.js';
 import { SubmissionRecovery } from '../components/SubmissionRecovery.js';
 import SavingsOrderReview from '../components/SavingsOrderReview.js';
 import { ConfirmationFields } from '@barghsa/ui';
+import { FormField } from '@barghsa/ui/form';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
 import { useOwnedIntakeRead } from '../hooks/useOwnedIntakeRead.js';
 import { queryKeys } from '../lib/query-keys.js';
@@ -974,25 +975,33 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           actionSummary={
             step === 1 && selectedPlan?.available && selectedHardware && canConfirmHardware ? (
               <label className="flex min-h-11 min-w-0 basis-full cursor-pointer items-center gap-3 border-b px-2 pb-1.5 has-disabled:cursor-not-allowed sm:flex-1 sm:border-b-0 sm:pb-0">
-                <input
-                  type="checkbox"
-                  {...fields.bind('hardwareConfirmed')}
-                  className="size-4 shrink-0 accent-primary"
-                  aria-required="true"
-                  aria-labelledby="saving-confirm-hardware-label"
-                  aria-describedby={[
-                    'saving-confirm-hardware-title',
-                    fields.form.getFieldState('hardwareConfirmed').invalid
-                      ? fields.errorId('hardwareConfirmed')
-                      : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  disabled={
-                    fields.pending || controlsBlocked || !!addressCommand.locked || submitting
-                  }
-                  checked={hardwareConfirmed}
-                  onChange={(event) => setHardwareConfirmed(event.target.checked)}
+                <FormField
+                  control={fields.form.control}
+                  name="hardwareConfirmed"
+                  render={({ field, fieldState }) => (
+                    <input
+                      type="checkbox"
+                      name={field.name}
+                      ref={field.ref}
+                      className="size-4 shrink-0 accent-primary"
+                      aria-required="true"
+                      aria-labelledby="saving-confirm-hardware-label"
+                      aria-invalid={fieldState.invalid || undefined}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? `saving-confirm-hardware-title ${fields.errorId('hardwareConfirmed')}`
+                          : 'saving-confirm-hardware-title'
+                      }
+                      disabled={
+                        fields.pending || controlsBlocked || !!addressCommand.locked || submitting
+                      }
+                      checked={field.value}
+                      onChange={(event) => field.onChange(event.target.checked)}
+                      onBlur={() => {
+                        if (!fields.isPending()) field.onBlur();
+                      }}
+                    />
+                  )}
                 />
                 <span className="min-w-0 space-y-0.5 text-start">
                   <span
