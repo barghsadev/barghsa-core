@@ -1555,11 +1555,11 @@ export default function AdminStaffUsersPage({
                         {...roleForm.bind('reason')}
                         required
                         aria-required="true"
+                        aria-describedby={roleForm.errorId('reason')}
                         maxLength={500}
                         rows={2}
                         dir="auto"
-                        className="max-h-32 min-h-16 resize-y placeholder-shown:[direction:inherit]"
-                        placeholder={label('reasonExample')}
+                        className="max-h-32 min-h-16 resize-y"
                         value={reason}
                         onChange={(event) => {
                           if (!validationOwner.current && !actionRef.current)
@@ -1571,6 +1571,7 @@ export default function AdminStaffUsersPage({
                         id={roleForm.errorId('reason')}
                         error={roleForm.errors.reason}
                         message={roleMessages.reason}
+                        hint={label('reasonExample')}
                       />
                     </div>
                   </RecordEditorSection>

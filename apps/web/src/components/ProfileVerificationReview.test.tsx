@@ -152,7 +152,9 @@ it('focuses the required reason for a decision that removes verification', async
     const reason = view.host.querySelector<HTMLTextAreaElement>('#crm-verify-reason')!;
     expect(document.activeElement).toBe(reason);
     expect(reason.getAttribute('aria-invalid')).toBe('true');
-    expect(reason.getAttribute('aria-describedby')).toBe('verification-decision-error');
+    expect(reason.getAttribute('aria-describedby')).toBe(
+      'verification-decision-error verification-decision-help'
+    );
     expect(view.onReview).not.toHaveBeenCalled();
     expect(uploadVerificationEvidence).not.toHaveBeenCalled();
   } finally {

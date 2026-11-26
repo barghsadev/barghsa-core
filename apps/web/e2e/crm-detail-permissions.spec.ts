@@ -594,6 +594,10 @@ for (const locale of ['fa', 'en'] as const) {
         await expect(reasonField).not.toHaveAttribute('aria-required', 'true');
       } else {
         await actionPicker.selectOption(action);
+        const guidance = verificationConfigText(
+          action === 'unverify' ? 'unverifyExample' : 'reverifyExample',
+          locale
+        );
         await expect(reasonField).toHaveAttribute('aria-required', 'true');
         await review.click();
         await expect(reasonField).toHaveAttribute('aria-invalid', 'true');
@@ -601,7 +605,7 @@ for (const locale of ['fa', 'en'] as const) {
         await reasonField.fill('   ');
         await review.click();
         await expect(reasonField).toHaveAccessibleDescription(
-          verificationConfigText('decisionReasonRequired', locale)
+          `${verificationConfigText('decisionReasonRequired', locale)} ${guidance}`
         );
         await expect(page.getByRole('dialog')).toHaveCount(0);
         expect(bodies).toHaveLength(0);
@@ -610,6 +614,7 @@ for (const locale of ['fa', 'en'] as const) {
         await expect(reasonField).toHaveValue('');
         await actionPicker.selectOption(action);
         await expect(reasonField).toHaveValue(reason);
+        await expect(reasonField).toHaveAccessibleDescription(guidance);
       }
       await review.click();
       const dialog = page.getByRole('dialog');

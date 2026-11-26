@@ -901,13 +901,17 @@ function Corrections({
                       id="correction-reason"
                       required
                       aria-required="true"
+                      aria-describedby="correction-reason-help"
                       maxLength={1000}
                       value={reason}
                       onChange={(event) => setReason(event.target.value)}
                       rows={2}
-                      placeholder={tCrmForm('crm.corrections.reasonExample', locale)}
+                      dir="auto"
                       className="min-h-14 resize-y"
                     />
+                    <p id="correction-reason-help" className="text-xs text-muted-foreground">
+                      {tCrmForm('crm.corrections.reasonExample', locale)}
+                    </p>
                   </div>
                 </RecordEditorSection>
                 <RecordEditorSection title={tCrmForm('crm.corrections.attachments', locale)}>
@@ -1340,20 +1344,23 @@ function Corrections({
                     disabled={busy || !!action}
                     id="case-notes"
                     aria-required={decision === 'Rejected' || undefined}
+                    aria-describedby="case-notes-help"
                     required={decision === 'Rejected'}
                     maxLength={1000}
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                     rows={2}
-                    placeholder={tCrmForm(
+                    dir="auto"
+                    className="min-h-14 resize-y"
+                  />
+                  <p id="case-notes-help" className="text-xs text-muted-foreground">
+                    {tCrmForm(
                       decision === 'Rejected'
                         ? 'crm.corrections.rejectionExample'
                         : 'crm.corrections.noteExample',
                       locale
                     )}
-                    dir="auto"
-                    className="min-h-14 resize-y"
-                  />
+                  </p>
                 </div>
               </RecordEditorSection>
               <RecordEditorActions>

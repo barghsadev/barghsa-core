@@ -108,6 +108,9 @@ for (const locale of ['en', 'fa'] as const) {
         ? 'مسئولیت بررسی سفارش‌ها به این کارمند واگذار شد.'
         : 'Assigned to order review.';
     await form.locator('#staff-role-reason').fill(reason);
+    await expect(form.locator('#staff-role-reason')).toHaveAccessibleDescription(
+      label('reasonExample')
+    );
     await form.getByRole('button', { name: label('saveRoles'), exact: true }).click();
     const review = page.getByRole('dialog');
     for (const [key, expected] of [

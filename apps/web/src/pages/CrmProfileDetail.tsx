@@ -1882,13 +1882,16 @@ function CrmProfileActionForm({
                 maxLength={1000}
                 required
                 aria-required="true"
+                aria-describedby="crm-action-reason-help"
                 value={reason}
                 onChange={(event) => onReasonChange(event.target.value)}
                 disabled={disabled}
-                className="min-h-14 resize-y placeholder-shown:[direction:inherit]"
+                className="min-h-14 resize-y"
                 dir="auto"
-                placeholder={tCrmForm(`crm.profile.action.${action}.example`, locale)}
               />
+              <p id="crm-action-reason-help" className="text-xs text-muted-foreground">
+                {tCrmForm(`crm.profile.action.${action}.example`, locale)}
+              </p>
             </div>
           </div>
           <RecordEditorActions>

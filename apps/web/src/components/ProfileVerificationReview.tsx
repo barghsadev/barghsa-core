@@ -330,13 +330,14 @@ export function ProfileVerificationReview({
                       aria-required="true"
                       aria-invalid={issue?.field === 'override' || undefined}
                       aria-describedby={
-                        issue?.field === 'override' ? 'verification-override-error' : undefined
+                        issue?.field === 'override'
+                          ? 'verification-override-error verification-override-help'
+                          : 'verification-override-help'
                       }
                       rows={2}
                       maxLength={1000}
-                      className="min-h-14 resize-y bg-background placeholder-shown:[direction:inherit]"
+                      className="min-h-14 resize-y bg-background"
                       dir="auto"
-                      placeholder={text('overrideExample')}
                       value={overrideReason}
                       onChange={(event) => {
                         setOverrideReason(event.target.value);
@@ -352,6 +353,9 @@ export function ProfileVerificationReview({
                         {text('overrideRequired')}
                       </p>
                     )}
+                    <p id="verification-override-help" className="text-xs text-muted-foreground">
+                      {text('overrideExample')}
+                    </p>
                   </div>
                 )}
               </div>
@@ -365,18 +369,13 @@ export function ProfileVerificationReview({
               aria-required={!verifying || undefined}
               aria-invalid={issue?.field === 'reason' || undefined}
               aria-describedby={
-                issue?.field === 'reason' ? 'verification-decision-error' : undefined
+                issue?.field === 'reason'
+                  ? 'verification-decision-error verification-decision-help'
+                  : 'verification-decision-help'
               }
               rows={2}
               maxLength={1000}
-              placeholder={text(
-                verifying
-                  ? verificationNote
-                  : action === 'unverify'
-                    ? 'unverifyExample'
-                    : 'reverifyExample'
-              )}
-              className="min-h-14 resize-y bg-background placeholder-shown:[direction:inherit]"
+              className="min-h-14 resize-y bg-background"
               dir="auto"
               value={reason}
               onChange={(event) => {
@@ -390,6 +389,15 @@ export function ProfileVerificationReview({
                 {text('decisionReasonRequired')}
               </p>
             )}
+            <p id="verification-decision-help" className="text-xs text-muted-foreground">
+              {text(
+                verifying
+                  ? verificationNote
+                  : action === 'unverify'
+                    ? 'unverifyExample'
+                    : 'reverifyExample'
+              )}
+            </p>
           </div>
           {issue?.field === 'upload' && (
             <Alert variant="destructive">{text('evidenceError')}</Alert>
