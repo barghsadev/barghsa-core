@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
-import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
+import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
+import { formatToman } from '@barghsa/i18n/numbers';
 import { Link } from '@tanstack/react-router';
 import {
   useCallback,
@@ -68,6 +69,7 @@ import {
   giftDraftErrors,
   giftDraftPayload,
   giftFieldNames,
+  giftIrrAmount,
   type GiftDraft as Draft,
 } from '../lib/gift-code-form.js';
 import {
@@ -110,9 +112,18 @@ export default function AdminGiftCodesPage({
   const loadList = !record || record.view === 'create';
   const preference = useTimezone();
   const locale = useLocale();
-  const numbers = useNumberFormatting(locale);
+  const numbers = useFinancialFormatting(locale);
   const label = (key: string) => tGift(`admin.gifts.${key}`, locale);
   const money = numbers.money;
+  function amountDescription(text: string, isMinimum = false) {
+    const amount = giftIrrAmount(text, !isMinimum);
+    if (amount === null) return label('rialHelp');
+    if (isMinimum && amount === '0') return label('noMinimum');
+    return label('tomanEquivalent').replace(
+      '{amount}',
+      formatToman(amount, locale, { numberStyle: numbers.numberStyle })
+    );
+  }
   const owner = useRef<'validating' | 'review' | null>(null);
   const sending = useRef(false);
   const [validating, setValidating] = useState(false),
@@ -839,11 +850,18 @@ export default function AdminGiftCodesPage({
                             label={label(
                               draft.discountType === 'percentage' ? 'percent' : 'amount'
                             )}
+                            description={
+                              draft.discountType === 'fixed_irr'
+                                ? amountDescription(draft.value)
+                                : undefined
+                            }
+                            itemClassName={
+                              draft.discountType === 'fixed_irr' ? 'max-sm:col-span-full' : ''
+                            }
                             disabled={locked}
                             inputProps={{
                               inputMode:
                                 draft.discountType === 'percentage' ? 'decimal' : 'numeric',
-                              maxLength: 19,
                               dir: 'ltr',
                               'aria-required': true,
                             }}
@@ -855,10 +873,10 @@ export default function AdminGiftCodesPage({
                                 name="cap"
                                 id="gift-cap"
                                 label={label('cap')}
+                                description={amountDescription(draft.cap)}
                                 disabled={locked}
                                 inputProps={{
                                   inputMode: 'numeric',
-                                  maxLength: 19,
                                   dir: 'ltr',
                                   'aria-required': true,
                                 }}
@@ -876,7 +894,7 @@ export default function AdminGiftCodesPage({
                               <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t pt-2">
                                 <dt>{label('capSubtotal')}</dt>
                                 <dd className="font-medium text-foreground tabular-nums wrap-anywhere">
-                                  <bdi>{money(capSubtotal)}</bdi>
+                                  <bdi>{numbers.reviewMoney(capSubtotal)}</bdi>
                                 </dd>
                               </dl>
                             )}
@@ -982,10 +1000,10 @@ export default function AdminGiftCodesPage({
                             name="minimum"
                             id="gift-minimum"
                             label={label('minimum')}
+                            description={amountDescription(draft.minimum, true)}
                             disabled={locked}
                             inputProps={{
                               inputMode: 'numeric',
-                              maxLength: 19,
                               dir: 'ltr',
                               'aria-required': true,
                             }}
@@ -1591,10 +1609,17 @@ export default function AdminGiftCodesPage({
                       proposed.discountType === 'percentage' ? 'percent' : 'amount',
                       proposed.discountType === 'percentage'
                         ? numbers.percent(Number(proposed.discountValue) / 10000)
-                        : money(proposed.discountValue),
+                        : numbers.reviewMoney(proposed.discountValue),
                     ],
-                    ...(proposed.maxCapIrr ? [['cap', money(proposed.maxCapIrr)]] : []),
-                    ['minimum', money(proposed.minOrderAmount)],
+                    ...(proposed.maxCapIrr
+                      ? [['cap', numbers.reviewMoney(proposed.maxCapIrr)]]
+                      : []),
+                    [
+                      'minimum',
+                      proposed.minOrderAmount === '0'
+                        ? label('noMinimum')
+                        : numbers.reviewMoney(proposed.minOrderAmount),
+                    ],
                     [
                       'eligibility',
                       label(proposed.eligibility === 'profile' ? 'restricted' : 'public'),

@@ -218,7 +218,8 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('link', { name: word('add'), exact: true }).click();
     const form = page.getByRole('form', { name: word('editor'), exact: true });
     const code = page.locator('#gift-code'),
-      value = page.locator('#gift-value');
+      value = page.locator('#gift-value'),
+      minimum = page.locator('#gift-minimum');
     for (const id of ['gift-code', 'gift-type', 'gift-value', 'gift-eligibility', 'gift-minimum']) {
       await expect(form.locator(`#${id}`)).toHaveAttribute('aria-required', 'true');
     }
@@ -238,9 +239,20 @@ for (const locale of ['en', 'fa'] as const) {
       expect(writes).toHaveLength(0);
     }
     await code.fill('  exact  ');
-    await value.fill('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳');
+    await value.fill('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳');
+    await expect(value).toHaveAccessibleDescription(
+      word('tomanEquivalent').replace(
+        '{amount}',
+        locale === 'fa' ? '۹۰۰٬۷۱۹٬۹۲۵٬۴۷۴٬۰۹۹٫۳' : '900,719,925,474,099.3'
+      )
+    );
     await page.locator('#gift-totalLimit').fill('٢');
-    await page.locator('#gift-minimum').fill('۰۰');
+    await minimum.fill('1,005');
+    await expect(minimum).toHaveAccessibleDescription(
+      word('tomanEquivalent').replace('{amount}', locale === 'fa' ? '۱۰۰٫۵' : '100.5')
+    );
+    await minimum.fill('۰۰');
+    await expect(minimum).toHaveAccessibleDescription(word('noMinimum'));
     const noExpiry = form.getByRole('radio', { name: word('noExpiry'), exact: true });
     const setEnd = form.getByRole('radio', { name: word('setEnd'), exact: true });
     await expect(form.getByRole('radio', { name: word('startImmediately') })).toBeChecked();
@@ -308,14 +320,17 @@ for (const locale of ['en', 'fa'] as const) {
       cap = page.locator('#gift-cap');
     await expect(cap).toHaveAttribute('aria-required', 'true');
     await value.fill('1.005');
-    await cap.fill('1000');
+    await cap.fill('1,005');
+    await expect(cap).toHaveAccessibleDescription(
+      word('tomanEquivalent').replace('{amount}', locale === 'fa' ? '۱۰۰٫۵' : '100.5')
+    );
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     await expect(value).toHaveAttribute('aria-invalid', 'true');
     await expect(value).toBeFocused();
     await expect(form.getByText(word('capSubtotal'))).toHaveCount(0);
     await value.fill('۱۲٫۳۴');
     await expect(form.getByText(word('capSubtotal'))).toBeVisible();
-    await cap.fill('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳');
+    await cap.fill('9,007,199,254,740,993');
     await page.locator('#gift-eligibility').selectOption('profile');
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     const profiles = page.locator('#gift-profileIds');
@@ -349,7 +364,7 @@ for (const locale of ['en', 'fa'] as const) {
     await confirm().click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(value).toHaveValue('۱۲٫۳۴');
-    await expect(cap).toHaveValue('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳');
+    await expect(cap).toHaveValue('9,007,199,254,740,993');
     await expect(value).toHaveAttribute('aria-invalid', 'true');
     await expect(value).toBeFocused();
     await value.fill(' 12.34 ');

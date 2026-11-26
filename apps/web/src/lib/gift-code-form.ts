@@ -8,6 +8,7 @@ import {
   type GiftCodeDto,
 } from '@barghsa/shared/promotions';
 import { normalizeProfileDigits } from './profile-digits.js';
+import { normalizeIrrAmountDigits } from './invoice-bank-receipt-fields.js';
 export type GiftDateField = {
   enabled: boolean;
   date: Date | undefined;
@@ -71,8 +72,8 @@ export function giftDraftFrom(row: GiftCodeDto | undefined, zone: string): GiftD
   };
 }
 const digits = (value: string) => normalizeProfileDigits(value.trim());
-function irr(value: string, positive = true): string | null {
-  const text = digits(value);
+export function giftIrrAmount(value: string, positive = true): string | null {
+  const text = normalizeIrrAmountDigits(value);
   if (!/^\d{1,19}$/.test(text)) return null;
   const amount = BigInt(text);
   return amount >= (positive ? 1n : 0n) && amount <= MAX_GIFT_IRR ? amount.toString() : null;
@@ -86,7 +87,7 @@ export function giftPercentBps(value: string): string | null {
 }
 export function giftCapSubtotal({ value, cap }: Pick<GiftDraft, 'value' | 'cap'>): bigint | null {
   const bps = giftPercentBps(value);
-  const limit = irr(cap);
+  const limit = giftIrrAmount(cap);
   if (!bps || !limit) return null;
   const rate = BigInt(bps);
   return (BigInt(limit) * 10000n + rate - 1n) / rate;
@@ -121,8 +122,8 @@ export function giftDraftErrors(
   if (!['fixed_irr', 'percentage'].includes(value.discountType)) invalid.push('discountType');
   if (value.discountType === 'percentage') {
     if (!giftPercentBps(value.value)) invalid.push('value');
-    if (!irr(value.cap)) invalid.push('cap');
-  } else if (!irr(value.value)) invalid.push('value');
+    if (!giftIrrAmount(value.cap)) invalid.push('cap');
+  } else if (!giftIrrAmount(value.value)) invalid.push('value');
   if (!['public', 'profile'].includes(value.eligibility)) invalid.push('eligibility');
   if (
     value.eligibility === 'profile' &&
@@ -133,7 +134,7 @@ export function giftDraftErrors(
     invalid.push('profileIds');
   for (const name of ['totalLimit', 'perProfileLimit'] as const)
     if (limit(value[name]) === undefined) invalid.push(name);
-  if (irr(value.minimum, false) === null) invalid.push('minimum');
+  if (giftIrrAmount(value.minimum, false) === null) invalid.push('minimum');
   if (
     new Set(value.categories).size !== value.categories.length ||
     value.categories.some(
@@ -165,13 +166,13 @@ export function giftDraftPayload(value: GiftDraft, zone: string) {
     discountType: value.discountType,
     discountValue: (value.discountType === 'percentage'
       ? giftPercentBps(value.value)
-      : irr(value.value))!,
-    maxCapIrr: value.discountType === 'percentage' ? irr(value.cap) : null,
+      : giftIrrAmount(value.value))!,
+    maxCapIrr: value.discountType === 'percentage' ? giftIrrAmount(value.cap) : null,
     eligibility: value.eligibility,
     profileIds: value.eligibility === 'profile' ? [...value.profileIds] : [],
     totalLimit: limit(value.totalLimit)!,
     perProfileLimit: limit(value.perProfileLimit)!,
-    minOrderAmount: irr(value.minimum, false)!,
+    minOrderAmount: giftIrrAmount(value.minimum, false)!,
     categories: [...value.categories],
     restoreOnCancel: value.restoreOnCancel,
     restoreAfterPayment: value.restoreAfterPayment,

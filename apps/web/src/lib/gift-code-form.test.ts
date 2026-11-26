@@ -8,6 +8,7 @@ import {
   giftPercentBps,
   giftDateField,
   giftCapSubtotal,
+  giftIrrAmount,
 } from './gift-code-form.js';
 const zone = 'Asia/Tehran';
 it('keeps financial values exact across Persian, Arabic and Western input without rounding', () => {
@@ -31,6 +32,10 @@ it('keeps financial values exact across Persian, Arabic and Western input withou
     minOrderAmount: '0',
   });
   expect(draft.value).toBe('۹۲۲۳۳۷۲۰۳۶۸۵۴۷۷۵۸۰۷');
+  expect(giftIrrAmount('۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۷')).toBe('9223372036854775807');
+  expect(giftIrrAmount('1,005')).toBe('1005');
+  for (const invalid of ['12,34', '1,000.0', '10-00', '1,000 toman', '9,223,372,036,854,775,808'])
+    expect(giftIrrAmount(invalid)).toBeNull();
   expect(
     giftDraftErrors(
       { ...draft, value: '9223372036854775808', perProfileLimit: '2147483648' },

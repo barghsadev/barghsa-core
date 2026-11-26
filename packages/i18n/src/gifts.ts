@@ -44,6 +44,9 @@ const fa: Record<string, string> = {
   'admin.gifts.percent': 'درصد تخفیف',
   'admin.gifts.amount': 'مبلغ تخفیف (ریال)',
   'admin.gifts.cap': 'سقف تخفیف (ریال)',
+  'admin.gifts.rialHelp': 'هر ۱۰ ریال برابر با ۱ تومان است.',
+  'admin.gifts.tomanEquivalent': 'معادل {amount} تومان',
+  'admin.gifts.noMinimum': 'بدون حداقل مبلغ سفارش',
   'admin.gifts.percentageWarning':
     'پیش از فعال‌سازی کد درصدی، سقف مبلغ و محدودیت‌های مصرف را بررسی کنید.',
   'admin.gifts.capSubtotal': 'جمع اقلام مجاز برای رسیدن به سقف تخفیف',
@@ -182,6 +185,9 @@ const en: Record<string, string> = {
   'admin.gifts.percent': 'Discount (%)',
   'admin.gifts.amount': 'Discount amount (IRR)',
   'admin.gifts.cap': 'Discount cap (IRR)',
+  'admin.gifts.rialHelp': '10 rials equal 1 toman.',
+  'admin.gifts.tomanEquivalent': 'Equivalent to {amount} toman',
+  'admin.gifts.noMinimum': 'No minimum order amount',
   'admin.gifts.percentageWarning':
     'Before activating a percentage code, check its amount cap and usage limits.',
   'admin.gifts.capSubtotal': 'Eligible subtotal needed to reach the cap',
