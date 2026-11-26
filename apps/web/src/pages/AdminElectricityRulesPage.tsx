@@ -165,6 +165,48 @@ function GreenEditor({
   const rootError = catalogueRootMessage(editor.errors);
   const body = editor.action?.body;
   const setting = editor.resource.data;
+  const reviewed = validGreenConfig(body) ? body : null;
+  const changes =
+    setting && reviewed
+      ? electricityModes
+          .map((mode) => {
+            const saved = setting[mode],
+              proposed = reviewed[mode];
+            const state = (enabled: boolean) => label(enabled ? 'enabledState' : 'disabledState');
+            const savedShare = formatShare(saved.mandatoryGreenSharePercent);
+            const proposedShare = formatShare(proposed.mandatoryGreenSharePercent);
+            const sameShareLabel = savedShare === proposedShare;
+            return {
+              mode,
+              state: state(proposed.mandatoryGreenEnabled),
+              rows: [
+                {
+                  key: 'enabled',
+                  changed: saved.mandatoryGreenEnabled !== proposed.mandatoryGreenEnabled,
+                  saved: state(saved.mandatoryGreenEnabled),
+                  proposed: state(proposed.mandatoryGreenEnabled),
+                },
+                {
+                  key: 'threshold',
+                  changed: saved.averagePowerThresholdKw !== proposed.averagePowerThresholdKw,
+                  saved: numbers.number(saved.averagePowerThresholdKw),
+                  proposed: numbers.number(proposed.averagePowerThresholdKw),
+                },
+                {
+                  key: 'share',
+                  changed: saved.mandatoryGreenSharePercent !== proposed.mandatoryGreenSharePercent,
+                  saved: sameShareLabel
+                    ? `${greenShareText(saved.mandatoryGreenSharePercent)}%`
+                    : savedShare,
+                  proposed: sameShareLabel
+                    ? `${greenShareText(proposed.mandatoryGreenSharePercent)}%`
+                    : proposedShare,
+                },
+              ].filter((row) => row.changed),
+            };
+          })
+          .filter((change) => change.rows.length)
+      : [];
   return (
     <section className="space-y-4" aria-label={label(overview ? 'title' : 'ruleEditor')}>
       <CatalogueEditorStatus
@@ -252,6 +294,8 @@ function GreenEditor({
               );
               const current = editor.resource.data?.[mode];
               const effectiveShare = greenShareValue(share);
+              const thresholdBinding = editor.bind(`${prefix}Threshold`);
+              const shareBinding = editor.bind(`${prefix}Share`);
               return (
                 <fieldset
                   key={mode}
@@ -296,34 +340,49 @@ function GreenEditor({
                     {editor.feedback(`${prefix}Enabled`)}
                   </div>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-                    <div className="row-span-3 grid min-w-0 grid-rows-subgrid">
+                    <div className="row-span-4 grid min-w-0 grid-rows-subgrid">
                       <Label className="self-end" htmlFor={`${mode}-threshold`}>
                         {label('threshold')}
                       </Label>
                       <Input
                         id={`${mode}-threshold`}
-                        {...editor.bind(`${prefix}Threshold`)}
+                        {...thresholdBinding}
                         aria-required="true"
                         dir="ltr"
                         inputMode="numeric"
                         value={threshold}
                         onChange={(event) => setThreshold(event.target.value)}
+                        aria-describedby={[
+                          `${mode}-threshold-help`,
+                          thresholdBinding['aria-describedby'],
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
                       />
+                      <p id={`${mode}-threshold-help`} className="text-xs text-muted-foreground">
+                        {label('thresholdHelp')}
+                      </p>
                       {editor.feedback(`${prefix}Threshold`, true)}
                     </div>
-                    <div className="row-span-3 grid min-w-0 grid-rows-subgrid">
+                    <div className="row-span-4 grid min-w-0 grid-rows-subgrid">
                       <Label className="self-end" htmlFor={`${mode}-share`}>
                         {label('shareWithUnit')}
                       </Label>
                       <Input
                         id={`${mode}-share`}
-                        {...editor.bind(`${prefix}Share`)}
+                        {...shareBinding}
                         aria-required="true"
                         dir="ltr"
                         inputMode="decimal"
                         value={share}
                         onChange={(event) => setShare(event.target.value)}
+                        aria-describedby={[`${mode}-share-help`, shareBinding['aria-describedby']]
+                          .filter(Boolean)
+                          .join(' ')}
                       />
+                      <p id={`${mode}-share-help`} className="text-xs text-muted-foreground">
+                        {label('shareHelp')}
+                      </p>
                       {editor.feedback(`${prefix}Share`, true)}
                     </div>
                   </div>
@@ -362,24 +421,41 @@ function GreenEditor({
           onUnconfirmed={editor.onUnconfirmed}
           onValidationError={editor.onValidationError}
           summary={
-            <div className="space-y-3 rounded-md border p-3">
-              {validGreenConfig(body) &&
-                electricityModes.map((mode) => (
-                  <div key={mode}>
-                    <p className="font-medium">
-                      {label(mode)}:{' '}
-                      {label(body[mode].mandatoryGreenEnabled ? 'enabledState' : 'disabledState')}
-                    </p>
-                    <p>
-                      {label('threshold')}:{' '}
-                      <bdi>{numbers.number(body[mode].averagePowerThresholdKw)}</bdi>
-                    </p>
-                    <p>
-                      {label('share')}:{' '}
-                      <bdi>{formatShare(body[mode].mandatoryGreenSharePercent)}</bdi>
-                    </p>
+            <div className="space-y-3">
+              {changes.map(({ mode, state, rows }) => (
+                <section key={mode} className="overflow-hidden rounded-lg border">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 bg-muted/40 px-3 py-2">
+                    <h3 className="text-sm font-semibold">{label(mode)}</h3>
+                    <span className="text-xs text-muted-foreground">{state}</span>
                   </div>
-                ))}
+                  <div className="divide-y px-3">
+                    {rows.map((row) => (
+                      <div key={row.key} className="space-y-1.5 py-2.5">
+                        <p className="text-sm font-medium">{label(row.key)}</p>
+                        <dl className="grid grid-cols-2 gap-3 text-sm">
+                          <div className="min-w-0">
+                            <dt className="text-xs text-muted-foreground">{label('savedValue')}</dt>
+                            <dd className="tabular-nums wrap-anywhere">
+                              <bdi>{row.saved}</bdi>
+                            </dd>
+                          </div>
+                          <div className="min-w-0 border-s ps-3">
+                            <dt className="text-xs text-muted-foreground">
+                              {label('proposedValue')}
+                            </dt>
+                            <dd className="font-semibold tabular-nums wrap-anywhere">
+                              <bdi>{row.proposed}</bdi>
+                            </dd>
+                          </div>
+                        </dl>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+              {reviewed && setting && !changes.length && (
+                <p className="text-sm text-muted-foreground">{label('noRuleChanges')}</p>
+              )}
               {editor.uncertain && <Alert variant="destructive">{label('unverified')}</Alert>}
             </div>
           }

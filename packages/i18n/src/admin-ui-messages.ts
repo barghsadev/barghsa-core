@@ -451,10 +451,13 @@ export const fa: Record<string, string> = {
   'admin.green.proposedValue': 'مقدار پیشنهادی',
   'admin.green.retentionDaysValue': '{days} روز',
   'admin.green.currentRule': 'قاعده فعلی',
-  'admin.green.currentRuleValues': '{share} از {threshold} کیلووات',
+  'admin.green.currentRuleValues': '{share} برای توان بالاتر از {threshold} کیلووات',
+  'admin.green.thresholdHelp': 'توان متوسط را به کیلووات کامل وارد کنید.',
+  'admin.green.shareHelp': 'از ۰ تا ۱۰۰ وارد کنید. برای ۴٪، عدد ۴ را بنویسید.',
+  'admin.green.noRuleChanges': 'مقدار قواعد تغییر نکرده است.',
   'admin.green.quoteImpact': 'اثر بر قیمت‌گذاری سفارش جدید',
   'admin.green.quoteImpactEnabled':
-    'از توان متوسط {threshold} کیلووات به بالا، قیمت با سهم {share} برق سبز محاسبه می‌شود.',
+    'برای توان متوسط بالاتر از {threshold} کیلووات، قیمت با سهم {share} برق سبز محاسبه می‌شود.',
   'admin.green.quoteImpactDisabled': 'محاسبه قیمت با سهم اجباری برق سبز انجام نمی‌شود.',
   'admin.green.quoteImpactPending': 'برای دیدن اثر بر قیمت‌گذاری، آستانه و درصد معتبری وارد کنید.',
   'admin.green.share': 'سهم اجباری برق سبز',
@@ -1494,10 +1497,13 @@ export const en: Record<string, string> = {
   'admin.green.proposedValue': 'Proposed value',
   'admin.green.retentionDaysValue': '{days} days',
   'admin.green.currentRule': 'Current rule',
-  'admin.green.currentRuleValues': '{share} from {threshold} kW',
+  'admin.green.currentRuleValues': '{share} above {threshold} kW',
+  'admin.green.thresholdHelp': 'Enter the average power in whole kilowatts.',
+  'admin.green.shareHelp': 'Enter 0 to 100. Use 4 for a 4% share.',
+  'admin.green.noRuleChanges': 'The rules are unchanged.',
   'admin.green.quoteImpact': 'Effect on new quotes',
   'admin.green.quoteImpactEnabled':
-    'At an average power of {threshold} kW or more, quotes include a {share} green-electricity share.',
+    'When average power is above {threshold} kW, quotes include a {share} green-electricity share.',
   'admin.green.quoteImpactDisabled':
     'Quotes use the selected energy mix without a mandatory green share.',
   'admin.green.quoteImpactPending':

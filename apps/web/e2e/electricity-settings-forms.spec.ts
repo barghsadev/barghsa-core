@@ -358,6 +358,9 @@ for (const locale of ['en', 'fa'] as const)
       }
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
       await expect(page.locator('html')).toHaveClass(dark ? /dark/ : /^(?!.*dark).*$/);
+      const share = page.locator('#simpleOrder-share');
+      await expect(simple).toHaveAccessibleDescription(label('thresholdHelp'));
+      await expect(share).toHaveAccessibleDescription(label('shareHelp'));
       await simple.fill('1e3');
       await saveRules.click();
       await expect(simple).toBeFocused();
@@ -367,7 +370,6 @@ for (const locale of ['en', 'fa'] as const)
       await expect(template).toHaveCount(0);
       const raw = locale === 'fa' ? ' ۱۷۵۰ ' : ' ١٧٥٠ ';
       await simple.fill(raw);
-      const share = page.locator('#simpleOrder-share');
       await share.fill('۱۰۰٫۱');
       await saveRules.click();
       await expect(share).toBeFocused();
@@ -375,8 +377,21 @@ for (const locale of ['en', 'fa'] as const)
       await expect(dialog).toHaveCount(0);
       expect(writes).toEqual([]);
       await share.fill(locale === 'fa' ? ' ۴٫۵ ' : ' ٤٫٥ ');
+      await expect(main).toContainText(
+        locale === 'fa' ? 'بالاتر از ۱٬۷۵۰ کیلووات' : 'above 1,750 kW'
+      );
       await saveRules.click();
       await expect(dialog).toContainText(label('enabledState'));
+      await expect(dialog).not.toContainText(label('advancedOrder'));
+      await expect(dialog.getByRole('term')).toHaveText([
+        label('savedValue'),
+        label('proposedValue'),
+        label('savedValue'),
+        label('proposedValue'),
+      ]);
+      await expect(dialog.getByRole('definition')).toHaveText(
+        locale === 'fa' ? ['۱٬۰۰۰', '۱٬۷۵۰', '۴٪', '۴٫۵٪'] : ['1,000', '1,750', '4%', '4.5%']
+      );
       await confirm.click();
       await expect(dialog).toHaveCount(0);
       await expect(simple).toHaveValue('1750');
