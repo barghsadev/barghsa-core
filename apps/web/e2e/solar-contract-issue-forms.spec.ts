@@ -6,6 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/app';
 import { tSolar } from '@barghsa/i18n/solar';
+import { tSolarContract } from '@barghsa/i18n/solar-contract';
 import { contractText } from '@barghsa/i18n/contracts';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
@@ -149,6 +150,10 @@ for (const [locale, theme] of [
       await field('title').focus();
       await field('title').fill('x'.repeat(201));
       await field('text').fill('  ' + terms + '  ');
+      await expect(field('text')).toHaveAccessibleDescription(
+        tSolarContract('termsExample', locale)
+      );
+      await expect(field('text')).toHaveAttribute('dir', 'auto');
       await field('reason').fill('  Initial solar contract terms and invoice  ');
       await expect(form).toContainText(contractText('commercialValueNotice', locale));
       await field('value-kind').selectOption('variable');

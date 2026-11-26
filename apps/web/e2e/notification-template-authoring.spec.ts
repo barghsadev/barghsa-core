@@ -143,11 +143,15 @@ for (const locale of ['en', 'fa'] as const) {
     await editor.locator('button[type=submit]').click();
     await expect(editor).toHaveCount(0);
     await expect(page).toHaveURL(`/admin/notifications/${templateId}`);
+    const detail = page.getByRole('main');
     await expect(
-      page
-        .getByRole('main')
-        .getByRole('heading', { name: 'billing.installment_ready', exact: true })
+      detail.getByRole('heading', {
+        level: 1,
+        name: 'Notice for {{user.name}}',
+        exact: true,
+      })
     ).toBeVisible();
+    await expect(detail.getByText('billing.installment_ready', { exact: true })).toBeVisible();
     expect(saved).not.toBeNull();
   });
 }

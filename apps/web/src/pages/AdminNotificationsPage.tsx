@@ -2164,13 +2164,6 @@ function OwnedNotificationsPage({
                                   *
                                 </span>
                               </Label>
-                              <p
-                                id="notification-body-hint"
-                                className="text-xs text-muted-foreground mb-1"
-                              >
-                                {t('admin.notifications.bodyHint', uiLocale)}
-                              </p>
-
                               <Textarea
                                 id="notification-template-bodyTemplate"
                                 {...editorForm.bind('bodyTemplate')}
@@ -2186,13 +2179,18 @@ function OwnedNotificationsPage({
                                 readOnly={viewOnly || testSending}
                                 value={bodyTemplate}
                                 onChange={(e) => setBodyTemplate(e.target.value)}
-                                className="min-h-24 max-h-72 resize-y"
-                                placeholder={editorCopy('messagePlaceholder')}
-                                rows={4}
+                                className={`max-h-72 resize-y ${channel === 'sms' ? 'min-h-16' : 'min-h-20'}`}
+                                rows={channel === 'sms' ? 2 : 3}
                                 required
                                 aria-required={!viewOnly || undefined}
                                 dir={locale === 'fa' ? 'rtl' : 'ltr'}
                               />
+                              <p
+                                id="notification-body-hint"
+                                className="text-xs text-muted-foreground"
+                              >
+                                {t('admin.notifications.bodyHint', uiLocale)}
+                              </p>
                               {parsedVariables.length > 0 && (
                                 <section
                                   aria-labelledby="notification-template-variable-reference"

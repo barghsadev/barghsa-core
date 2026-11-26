@@ -124,6 +124,7 @@ for (const locale of ['en', 'fa'] as const)
       await expect(body).toHaveAccessibleDescription(/\S/);
       expect(writes).toHaveLength(0);
       await body.fill('Local body');
+      await expect(body).toHaveAccessibleDescription(text('bodyHint'));
       await form.locator('button[type=submit]').click();
       const dialog = page.getByRole('dialog');
       await dialog.locator('input[type=password]').fill('synthetic-password');

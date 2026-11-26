@@ -427,8 +427,7 @@ function OwnedSolarContractForm({
     id: string,
     label: string,
     help: string,
-    kind: 'input' | 'textarea' | 'checkbox' = 'input',
-    example?: string
+    kind: 'input' | 'textarea' | 'checkbox' = 'input'
   ) => {
     const percent = name.endsWith('vatPercent');
     const numeric =
@@ -469,11 +468,11 @@ function OwnedSolarContractForm({
                       aria-required="true"
                       value={String(field.value ?? '')}
                       disabled={locked}
-                      placeholder={example}
-                      rows={name === 'text' ? (editorPage ? 3 : 5) : 2}
+                      dir="auto"
+                      rows={name === 'text' ? 3 : 2}
                       className={
                         name === 'text'
-                          ? 'min-h-24 max-h-72 resize-y'
+                          ? 'min-h-20 max-h-72 resize-y'
                           : 'min-h-14 max-h-32 resize-y'
                       }
                     />
@@ -483,7 +482,6 @@ function OwnedSolarContractForm({
                       aria-required="true"
                       value={String(field.value ?? '')}
                       disabled={locked}
-                      placeholder={example}
                       dir={numeric ? 'ltr' : undefined}
                       inputMode={percent ? 'decimal' : numeric ? 'numeric' : undefined}
                     />
@@ -576,8 +574,6 @@ function OwnedSolarContractForm({
                   'title',
                   'solar-contract-title',
                   copy('solarContractTitle'),
-                  messages.title,
-                  'input',
                   fieldCopy('titleExample')
                 )}
               </div>
@@ -585,16 +581,13 @@ function OwnedSolarContractForm({
                 'text',
                 'solar-contract-text',
                 copy('solarContractText'),
-                messages.text,
-                'textarea',
-                fieldCopy('termsExample')
+                fieldCopy('termsExample'),
+                'textarea'
               )}
               {renderField(
                 'changeDescription',
                 'solar-contract-reason',
                 copy('solarContractReason'),
-                messages.changeDescription,
-                'input',
                 fieldCopy('reasonExample')
               )}
             </>
@@ -646,9 +639,8 @@ function OwnedSolarContractForm({
                     'variableDescription',
                     'solar-contract-variable-description',
                     contractCopy('variableContractDescription'),
-                    fieldCopy('variableHelp'),
-                    'textarea',
-                    fieldCopy('variableExample')
+                    `${fieldCopy('variableHelp')} ${fieldCopy('variableExample')}`,
+                    'textarea'
                   )}
               </div>
             </RecordEditorSection>
@@ -668,9 +660,7 @@ function OwnedSolarContractForm({
                     `invoiceLines.${index}.description`,
                     `solar-contract-line-${index}-description`,
                     copy('solarInvoiceDescription'),
-                    fieldCopy('descriptionHelp'),
-                    'input',
-                    fieldCopy('lineExample')
+                    `${fieldCopy('descriptionHelp')} ${fieldCopy('lineExample')}.`
                   )}
                   <div className="grid min-w-0 grid-cols-2 gap-3 @xl:grid-cols-4">
                     {renderField(
