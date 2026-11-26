@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Alert, Button, Input, Label, ListRefreshButton } from '@barghsa/ui';
+import { Alert, Button, Label, ListRefreshButton } from '@barghsa/ui';
 import { CatalogueChoicePicker, type CatalogueChoice } from './CatalogueChoicePicker.js';
+import { PolicyPriorityInput } from './PolicyPriorityInput.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import {
@@ -265,19 +266,17 @@ export function CatalogueRelationEditor(props: Props) {
             <div className="min-w-0 space-y-1">
               <Label htmlFor={priorityId}>{props.labels.priority}</Label>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <Input
+                <PolicyPriorityInput
                   {...priorityField}
                   id={priorityId}
-                  type="text"
-                  inputMode="numeric"
-                  dir="ltr"
-                  className={priorityOnly ? 'w-28 max-w-full' : 'w-full'}
+                  className={priorityOnly ? 'w-32 max-w-full' : 'w-full'}
+                  negativeLabel={copy('negativePriority')}
                   aria-label={props.priorityName}
                   aria-describedby={priorityField['aria-describedby'] ?? hintId}
                   value={form.values.priorityOverride}
-                  onChange={(event) => {
-                    form.field('priorityOverride')[1](event.target.value);
-                    props.onChange(form.values.memberId, event.target.value);
+                  onValueChange={(value) => {
+                    form.field('priorityOverride')[1](value);
+                    props.onChange(form.values.memberId, value);
                   }}
                 />
                 {priorityOnly && (

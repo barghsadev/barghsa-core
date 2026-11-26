@@ -224,7 +224,12 @@ for (const locale of ['en', 'fa'] as const)
       expect(policyWrites).toHaveLength(0);
       await page.locator('#policy-member').fill(policySecond.title);
       await page.getByRole('option', { name: policySecond.title, exact: true }).click();
-      await page.locator('#policy-member-priority').fill(locale === 'fa' ? '-۱۲' : '-12');
+      const newPriority = page.locator('#policy-member-priority');
+      await newPriority.fill(locale === 'fa' ? '۱۲' : '12');
+      const newSign = page.locator('button[aria-controls="policy-member-priority"]');
+      await newSign.click();
+      await expect(newSign).toHaveAttribute('aria-pressed', 'true');
+      await expect(newPriority).toHaveValue(locale === 'fa' ? '-۱۲' : '-12');
       await button(p('link')).click();
       await confirm();
       await expect(page.locator('#policy-member-priority')).toBeFocused();
@@ -236,7 +241,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(first).toHaveValue('1.5');
       const second = page.locator(`#member-priority-${policySecond.id}`);
       await second.fill('77');
-      await first.fill(locale === 'fa' ? '-۱۲' : '-12');
+      await first.fill(locale === 'fa' ? '۱۲' : '12');
+      const firstSign = page.locator(`button[aria-controls="member-priority-${policy.id}"]`);
+      await firstSign.click();
+      await expect(firstSign).toHaveAttribute('aria-pressed', 'true');
+      await expect(first).toHaveValue(locale === 'fa' ? '-۱۲' : '-12');
       await saveFirst.click();
       await confirm();
       await expect(first).toBeFocused();

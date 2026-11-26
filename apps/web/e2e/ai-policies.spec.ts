@@ -58,6 +58,12 @@ for (const locale of ['en', 'fa'])
       .selectOption(fa ? 'data_access_scope' : 'disallowed_actions');
     const listText = (key: Parameters<typeof knowledgePolicyFormText>[0]) =>
       knowledgePolicyFormText(key, fa ? 'fa' : 'en');
+    const priority = page.locator('#policy-priority');
+    const sign = page.getByRole('button', { name: listText('negativePriority'), exact: true });
+    await sign.click();
+    await expect(priority).toHaveValue('-100');
+    await sign.click();
+    await expect(priority).toHaveValue('100');
     if (fa) {
       await expect(page.getByText(listText('scopeReadDenied'), { exact: true })).toBeVisible();
       await page.getByRole('button', { name: listText('scopeManual'), exact: true }).click();

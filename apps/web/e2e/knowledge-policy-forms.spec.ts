@@ -264,7 +264,13 @@ for (const locale of ['en', 'fa'] as const)
       await expect(priority).toHaveAccessibleDescription(
         `${copy('priority')} ${policyText('priorityHelp')}`
       );
-      await priority.fill(locale === 'fa' ? '-۱۲' : '-12');
+      await priority.fill(locale === 'fa' ? '۱۲' : '12');
+      const sign = button(copy('negativePriority'));
+      await expect(sign).toHaveAttribute('aria-pressed', 'false');
+      await sign.press('Space');
+      await expect(sign).toHaveAttribute('aria-pressed', 'true');
+      await expect(priority).toHaveValue(locale === 'fa' ? '-۱۲' : '-12');
+      expect(policyWrites).toHaveLength(0);
       await enabled.uncheck();
       await page.locator('#policy-type').selectOption('output_format');
       const formats = page.getByRole('radiogroup', { name: policyText('format'), exact: true });

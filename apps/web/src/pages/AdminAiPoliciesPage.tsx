@@ -28,6 +28,7 @@ import { useWizardForm } from '../hooks/useWizardForm.js';
 import { FormField } from '@barghsa/ui/form';
 import { RecordListField } from '../components/RecordListField.js';
 import { PolicyScopeField } from '../components/PolicyScopeField.js';
+import { PolicyPriorityInput } from '../components/PolicyPriorityInput.js';
 import { boundedCatalogueInteger } from '../lib/catalogue-form.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import {
@@ -1054,15 +1055,10 @@ function OwnedAiPoliciesPage({
                         </div>
                         <div className={recordEditorField}>
                           <Label htmlFor="policy-priority">{label('priority')}</Label>
-                          <Input
+                          <PolicyPriorityInput
                             {...form.bind('priority')}
                             id="policy-priority"
-                            type="text"
-                            inputMode="numeric"
-                            dir="ltr"
-                            min={-1000}
-                            max={1000}
-                            step={1}
+                            negativeLabel={copy('negativePriority')}
                             required
                             aria-required="true"
                             aria-describedby={
@@ -1071,9 +1067,7 @@ function OwnedAiPoliciesPage({
                                 : 'policy-priority-help'
                             }
                             value={draft.priority}
-                            onChange={(event) =>
-                              form.field('priority')[1](event.target.value as Draft['priority'])
-                            }
+                            onValueChange={form.field('priority')[1]}
                           />
                           <CatalogueFieldFeedback
                             compact
