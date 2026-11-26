@@ -3337,6 +3337,7 @@ for (const locale of ['en', 'fa'] as const)
     await page.getByRole('link', { name: text('edit'), exact: true }).click();
     await expect(page).toHaveURL(`/admin/providers/sms/${sms.id}/edit`);
     await expect(page.locator('#sms-key')).toHaveValue('');
+    await page.locator('details:has(#sms-timeout) > summary').click();
     await page.locator('#sms-timeout').fill('25');
     await page.locator('form button[type=submit]').click();
     await expect(page.locator('#sms-key')).toHaveCount(0);

@@ -334,6 +334,7 @@ for (const locale of ['en', 'fa'] as const)
       const text = (key: Parameters<typeof smsProviderText>[0]) => smsProviderText(key, locale);
       await page.getByRole('link', { name: sms.label, exact: true }).click();
       await page.getByRole('link', { name: text('edit'), exact: true }).click();
+      await page.locator('details:has(#sms-timeout) > summary').click();
       const bounds = await page.locator('form').boundingBox();
       for (const selector of ['#sms-label', '#sms-key', '#sms-sender', '#sms-timeout']) {
         const field = await page.locator(selector).boundingBox();

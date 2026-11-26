@@ -272,6 +272,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.locator('#sms-key')).toHaveValue('');
     await expect(page.locator('#sms-sender')).toHaveValue('3000');
     await expect(page.locator('#sms-key-hint')).toHaveText(text('keyHint'));
+    await page.locator('details:has(#sms-timeout) > summary').click();
     await page.locator('#sms-timeout').fill('25');
     await panel.getByRole('button', { name: text('addMapping'), exact: true }).click();
     await expect(panel.getByText(text('eventsChanged'), { exact: true })).toHaveCount(0);

@@ -56,6 +56,7 @@ import {
   recordEditorGrid,
 } from '../components/RecordEditorLayout.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
+import { ProviderLimitsDetails } from '../components/ProviderLimitsDetails.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -1349,7 +1350,12 @@ function SmtpFields({
           </Field>
         </div>
       </RecordEditorSection>
-      <RecordEditorSection title={providerFormText('timeouts', uiLocale)}>
+      <ProviderLimitsDetails
+        locale={uiLocale}
+        kind="smtp"
+        values={{ connect: form.connectionTimeout, command: form.commandTimeout }}
+        invalid={!!(feedback.errors.connectionTimeout || feedback.errors.commandTimeout)}
+      >
         <div className="grid max-w-sm grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-5">
           {(['connectionTimeout', 'commandTimeout'] as const).map((key) => (
             <Field
@@ -1372,7 +1378,7 @@ function SmtpFields({
             </Field>
           ))}
         </div>
-      </RecordEditorSection>
+      </ProviderLimitsDetails>
     </>
   );
 }

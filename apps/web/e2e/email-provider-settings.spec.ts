@@ -135,6 +135,8 @@ for (const locale of ['en', 'fa'] as const) {
         detail.getByRole('link', { name: text('update.title'), exact: true }).click();
       await edit();
       const form = page.locator('form').filter({ has: page.locator('#email-provider-label') });
+      const timeouts = form.locator('details:has(#email-provider-connectionTimeout)');
+      const openTimeouts = () => timeouts.locator('summary').click();
       await expect(form.getByLabel(text('field.fromEmail'), { exact: false })).toHaveValue(
         config.from_email
       );
@@ -158,6 +160,8 @@ for (const locale of ['en', 'fa'] as const) {
         await expect(form.getByLabel(text('field.username'), { exact: false })).toHaveValue(
           'saved-user'
         );
+        await expect(form.locator('#email-provider-connectionTimeout')).toBeHidden();
+        await openTimeouts();
         await expect(
           form.getByLabel(text('field.connectionTimeout'), { exact: false })
         ).toHaveValue('27');
@@ -173,10 +177,12 @@ for (const locale of ['en', 'fa'] as const) {
       await edit();
       await expect(form.locator('#email-provider-label')).toHaveValue('Saved email');
       await form.locator('#email-provider-label').fill('Renamed email');
-      if (transport === 'smtp')
+      if (transport === 'smtp') {
+        await openTimeouts();
         await form
           .getByLabel(text('field.connectionTimeout'), { exact: false })
           .fill(locale === 'fa' ? '۳۱' : '31');
+      }
       await form.locator('button[type=submit]').click();
       await expect(page.getByRole('alert').filter({ hasText: text('error.save') })).toBeVisible();
       await expect(form.locator('#email-provider-label')).toHaveValue('Renamed email');

@@ -13,6 +13,10 @@ test('new SMTP drafts follow the chosen security default until a custom port is 
   await page.goto('/admin/providers/email/new');
   const port = page.locator('#email-provider-port');
   const security = page.locator('#email-provider-security');
+  const timeout = page.locator('#email-provider-connectionTimeout');
+  const timeouts = page.locator('details').filter({ has: timeout }).locator('summary');
+  await expect(timeouts).toHaveAccessibleDescription('Connect 10 s · Command 15 s');
+  await expect(timeout).toBeHidden();
   await expect(port).toHaveValue('587');
   await security.selectOption('TLS');
   await expect(port).toHaveValue('465');
@@ -25,6 +29,15 @@ test('new SMTP drafts follow the chosen security default until a custom port is 
   await expect(port).toHaveValue('465');
   await security.selectOption('STARTTLS');
   await expect(port).toHaveValue('465');
+  await page.locator('#email-provider-label').fill('SMTP defaults');
+  await page.locator('#email-provider-host').fill('smtp.example.test');
+  await page.locator('#email-provider-fromEmail').fill('sender@example.test');
+  await timeouts.press('Enter');
+  await timeout.fill('601');
+  await timeouts.click();
+  await page.locator('form button[type=submit]').click();
+  await expect(timeout).toBeFocused();
+  await expect(timeout).toHaveAttribute('aria-invalid', 'true');
 });
 
 for (const locale of ['en', 'fa'] as const)
@@ -165,8 +178,12 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#sms-key')).toHaveValue('');
       await expect(page.locator('#sms-key')).not.toHaveAttribute('aria-required', 'true');
       const timeout = page.locator('#sms-timeout');
+      const limits = page.locator('details').filter({ has: timeout }).locator('summary');
+      await expect(timeout).toBeHidden();
+      await limits.click();
       await expect(timeout).toHaveAttribute('aria-required', 'true');
       await timeout.fill('301');
+      await limits.click();
       await page.locator('form button[type=submit]').click();
       await expect(timeout).toBeFocused();
       expect(smsWrites).toHaveLength(0);

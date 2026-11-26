@@ -61,6 +61,7 @@ import {
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
+import { ProviderLimitsDetails } from '../components/ProviderLimitsDetails.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -993,7 +994,12 @@ export default function AdminSmsProvidersPage({
                 </p>
               </div>
             </RecordEditorSection>
-            <RecordEditorSection title={providerFormText('limits', locale)}>
+            <ProviderLimitsDetails
+              locale={locale}
+              kind="sms"
+              values={{ timeout: editor.timeout, rate: editor.throughput, credit: editor.credit }}
+              invalid={!!(form.errors.timeout || form.errors.throughput || form.errors.credit)}
+            >
               <div className="grid max-w-xl gap-3 min-[375px]:grid-cols-2 sm:grid-cols-3">
                 {(['timeout', 'throughput', 'credit'] as const).map((key) => (
                   <div key={key} className={recordEditorField}>
@@ -1020,7 +1026,7 @@ export default function AdminSmsProvidersPage({
                   </div>
                 ))}
               </div>
-            </RecordEditorSection>
+            </ProviderLimitsDetails>
             <RecordEditorSection title={text('mappings')}>
               {form.errors.mappings && (
                 <p id={form.errorId('mappings')} role="alert" className="text-sm text-destructive">
