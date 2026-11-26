@@ -79,6 +79,9 @@ for (const locale of ['en', 'fa'] as const)
       await page
         .getByRole('link', { name: `${agentText('edit')} ${aiAgent.title}`, exact: true })
         .click();
+      await expect(page.locator('#agent-description')).toHaveAccessibleDescription(
+        copy('descriptionPlaceholder')
+      );
       const max = page.locator('#agent-max-tokens'),
         prompt = page.locator('#agent-system-prompt'),
         group = page

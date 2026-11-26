@@ -1178,12 +1178,10 @@ function OwnedKnowledgeBasesPage({
                       <Textarea
                         {...form.bind('description')}
                         id="kb-description"
-                        dir="auto"
+                        aria-describedby={form.errorId('description')}
+                        dir={draft.description ? 'auto' : undefined}
                         rows={2}
-                        placeholder={copy(
-                          kind === 'knowledge-bases' ? 'knowledgeDescription' : 'groupDescription'
-                        )}
-                        className="max-h-40 min-h-14 resize-y placeholder-shown:[direction:inherit]"
+                        className="max-h-40 min-h-14 resize-y"
                         maxLength={2000}
                         value={draft.description}
                         onChange={(event) =>
@@ -1195,6 +1193,9 @@ function OwnedKnowledgeBasesPage({
                         id={form.errorId('description')}
                         error={form.errors.description}
                         message={messages.description}
+                        hint={copy(
+                          kind === 'knowledge-bases' ? 'knowledgeDescription' : 'groupDescription'
+                        )}
                       />
                     </div>
                   </RecordEditorSection>

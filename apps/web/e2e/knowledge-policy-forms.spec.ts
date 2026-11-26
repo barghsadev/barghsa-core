@@ -85,6 +85,9 @@ for (const locale of ['en', 'fa'] as const)
       await page
         .getByRole('link', { name: `${kbText('edit')} ${knowledgeBase.title}`, exact: true })
         .click();
+      await expect(page.locator('#kb-description')).toHaveAccessibleDescription(
+        copy('knowledgeDescription')
+      );
       const kbTitle = page.locator('#kb-title'),
         size = page.locator('#kb-chunk-size'),
         overlap = page.locator('#kb-chunk-overlap'),
@@ -155,6 +158,8 @@ for (const locale of ['en', 'fa'] as const)
       await expect(source).toHaveAttribute('aria-invalid', 'true');
       await expect(source).toHaveAccessibleDescription(copy('sourceUrl'));
       await page.screenshot({ path: info.outputPath('knowledge-source-url-feedback.png') });
+      await source.fill('https://one.example.test');
+      await expect(source).toHaveAccessibleDescription(copy('apiSourceHint'));
       await files.check();
       await expect(source).toHaveCount(0);
       await expect(page.locator('#kb-document-source-help')).toHaveText(copy('sourceFilesNext'));
@@ -241,6 +246,9 @@ for (const locale of ['en', 'fa'] as const)
       await page
         .getByRole('link', { name: `${policyText('edit')} ${policyEntry.title}`, exact: true })
         .click();
+      await expect(page.locator('#policy-description')).toHaveAccessibleDescription(
+        copy('policyDescription')
+      );
       const priority = page.locator('#policy-priority'),
         enabled = page.getByRole('checkbox', { name: policyText('enabled'), exact: true });
       for (const id of ['policy-title', 'policy-type', 'policy-priority', 'policy-items']) {
@@ -389,7 +397,11 @@ for (const locale of ['en', 'fa'] as const)
         await expect(title).toBeFocused();
         await expect(title).toHaveAttribute('aria-invalid', 'true');
         await title.fill('New group');
-        await page.locator(`#${group.field}-description`).fill('Group description');
+        const description = page.locator(`#${group.field}-description`);
+        await expect(description).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
+        await description.fill('Group description');
+        await expect(description).toHaveCSS('direction', 'ltr');
+        await expect(description).toHaveAccessibleDescription(copy('groupDescription'));
         await button(group.text('save')).click();
         await confirm();
         await expect(title).toBeFocused();

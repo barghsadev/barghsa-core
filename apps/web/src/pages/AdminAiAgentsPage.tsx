@@ -921,12 +921,12 @@ function OwnedAiAgentsPage({
                       <Textarea
                         {...form.bind('description')}
                         id="agent-description"
+                        aria-describedby={form.errorId('description')}
                         maxLength={2000}
                         value={draft.description}
-                        placeholder={copy('descriptionPlaceholder')}
-                        dir="auto"
+                        dir={draft.description ? 'auto' : undefined}
                         rows={2}
-                        className="max-h-40 min-h-14 resize-y placeholder-shown:[direction:inherit]"
+                        className="max-h-40 min-h-14 resize-y"
                         onChange={(event) => form.field('description')[1](event.target.value)}
                       />
                       <CatalogueFieldFeedback
@@ -934,6 +934,7 @@ function OwnedAiAgentsPage({
                         id={form.errorId('description')}
                         error={form.errors.description}
                         message={messages.description}
+                        hint={copy('descriptionPlaceholder')}
                       />
                     </div>
                     <label className="flex min-h-8 w-fit cursor-pointer items-center gap-2 font-medium">
