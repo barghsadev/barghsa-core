@@ -1,6 +1,9 @@
 import type { Locale } from './index.js';
 // Service configuration copy stays with its route instead of shared customer downloads.
 export const fa: Record<string, string> = {
+  'admin.timing.hourUnit': 'ساعت',
+  'admin.timing.proposedValue': 'مقدار پیشنهادی',
+  'admin.timing.unchanged': 'مقدار تنظیمات تغییر نکرده است.',
   'recovery.recoveryTitle': 'بازیابی تنظیمات پیشین',
   'recovery.recoveryLoading': 'در حال دریافت نسخه‌های پیشین…',
   'recovery.recoveryReadError': 'سابقهٔ بازیابی دریافت نشد.',
@@ -110,7 +113,7 @@ export const fa: Record<string, string> = {
   'admin.targets.hours': 'ساعت',
   'admin.targets.enabled': 'فعال کردن هشدار',
   'admin.targets.range':
-    'بین ۱ تا ۸۷۶۰ ساعت وارد کنید. هر روز برابر ۲۴ ساعت است. غیرفعال کردن، هشدارهای بعدی آن نوع کار را متوقف می‌کند.',
+    'زمان را به ساعت کامل از ۱ تا ۸٬۷۶۰ وارد کنید. یک روز ۲۴ ساعت است. غیرفعال کردن هشدار، هشدارهای بعدی آن خدمت را متوقف می‌کند.',
   'admin.targets.forbidden': 'اجازه مدیریت زمان‌های هدف را ندارید یا دسترسی شما تغییر کرده است.',
   'admin.teams.ticket': 'تیکت‌ها',
   'admin.teams.verification_case': 'پرونده‌های اصلاح هویت',
@@ -161,14 +164,19 @@ export const fa: Record<string, string> = {
   'admin.escalation.hours': 'ساعت',
   'admin.escalation.enabled': 'فعال کردن ارجاع',
   'admin.escalation.disabled': 'غیرفعال',
+  'admin.escalation.range': 'مهلت هر مرحله را به ساعت کامل از ۱ تا ۸٬۷۶۰ وارد کنید.',
   'admin.escalation.level2Help':
-    'بین ۱ تا ۸۷۶۰ ساعت کامل پس از هشدار نخست. غیرفعال کردن، ارجاع بعدی به سرپرست تیم را متوقف می‌کند.',
+    'مهلت از هشدار نخست شروع می‌شود. غیرفعال کردن، ارجاع بعدی به سرپرست را متوقف می‌کند.',
   'admin.escalation.level3Help':
-    'بین ۱ تا ۸۷۶۰ ساعت کامل پس از ارجاع به سرپرست. هشدارهای قبلی سرپرست حتی با غیرفعال بودن این مرحله می‌توانند به مدیران ارجاع شوند.',
+    'مهلت از ارجاع به سرپرست شروع می‌شود. اگر ارجاع به سرپرست غیرفعال شود، هشدارهای قبلی او همچنان می‌توانند به مدیران برسند.',
   'admin.escalation.inApp': 'اعلان درون برنامه همیشه ارسال می‌شود.',
   'admin.escalation.email': 'ارسال ایمیل هم فعال باشد',
+  'admin.escalation.emailWhenEnabled': 'ارسال ایمیل پس از فعال‌سازی',
 };
 export const en: Record<string, string> = {
+  'admin.timing.hourUnit': 'h',
+  'admin.timing.proposedValue': 'Proposed value',
+  'admin.timing.unchanged': 'The settings values are unchanged.',
   'recovery.recoveryTitle': 'Restore previous settings',
   'recovery.recoveryLoading': 'Loading previous versions…',
   'recovery.recoveryReadError': 'Recovery history could not be loaded.',
@@ -278,7 +286,7 @@ export const en: Record<string, string> = {
   'admin.targets.hours': 'Hours',
   'admin.targets.enabled': 'Enable alerts',
   'admin.targets.range':
-    'Enter 1 to 8,760 hours. One day is 24 hours. Disabling a work type stops its future target alerts.',
+    'Enter 1–8,760 whole hours. One day is 24 hours. Disabling a work type stops its future target alerts.',
   'admin.targets.forbidden': 'You cannot manage response targets, or your access has changed.',
   'admin.teams.ticket': 'Tickets',
   'admin.teams.verification_case': 'Identity correction cases',
@@ -328,12 +336,14 @@ export const en: Record<string, string> = {
   'admin.escalation.hours': 'Hours',
   'admin.escalation.enabled': 'Enable escalation',
   'admin.escalation.disabled': 'Disabled',
+  'admin.escalation.range': 'Enter 1–8,760 whole hours for each delay.',
   'admin.escalation.level2Help':
-    '1–8,760 whole hours after the first target alert. Disabling stops future escalation to the team lead.',
+    'The delay starts at the first target alert. Disabling this stops new escalations to the team lead.',
   'admin.escalation.level3Help':
-    '1–8,760 whole hours after a team-lead escalation. Existing team-lead alerts can still escalate when the team-lead tier is disabled.',
+    'The delay starts when the team lead is alerted. Existing team-lead alerts can still reach administrators after the team-lead tier is disabled.',
   'admin.escalation.inApp': 'In-app notification is always included.',
   'admin.escalation.email': 'Also send email',
+  'admin.escalation.emailWhenEnabled': 'Email when enabled',
 };
 export function tServiceSettings(key: string, locale: Locale = 'fa'): string {
   return (locale === 'fa' ? fa : en)[key] ?? en[key] ?? key;

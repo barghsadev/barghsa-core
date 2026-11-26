@@ -6,7 +6,6 @@ import { TeamActionDialog } from '../components/TeamActionDialog.js';
 import { SettingsFormSection } from '../components/SettingsFormSection.js';
 import { recordEditorField, recordEditorGrid } from '../components/RecordEditorLayout.js';
 import { AuditLogViewer } from '../components/AuditLogViewer.js';
-import { ConfigPreviewCard } from '../components/ConfigPreviewCard.js';
 import {
   CatalogueEditorStatus,
   SettingsValueSkeleton,
@@ -29,7 +28,11 @@ import {
   type ServiceSettings,
   type ServiceDraft,
 } from '../lib/service-settings-form.js';
-import type { EscalationPolicies, ServiceResponseTargets } from '@barghsa/shared/admin';
+import {
+  SERVICE_RESPONSE_TARGET_TYPES,
+  type EscalationPolicies,
+  type ServiceResponseTargets,
+} from '@barghsa/shared/admin';
 
 const ConfigRecovery = lazy(async () => {
   const { default: Recovery } = await import('../components/ConfigRecovery.js');
@@ -98,32 +101,52 @@ export function ServiceSettingsEditor({
         (key) => currentValues[key] !== editor.values[key]
       )
     );
+  const serviceName = (type: (typeof SERVICE_RESPONSE_TARGET_TYPES)[number]) =>
+    tServiceSettings(`admin.teams.${type}`, locale);
   const title = (field: (typeof fields)[number]) => {
-    const type = tServiceSettings(`admin.teams.${field.type}`, locale);
+    const type = serviceName(field.type);
     return field.tier ? `${type} — ${label(field.tier)}` : type;
   };
   const proposal = editor.action?.body as ServiceSettings | undefined;
+  const proposedValues = proposal ? definition.values(proposal) : null;
+  const changedFields =
+    currentValues && proposedValues
+      ? fields.filter((field) =>
+          [field.enabled, field.hours, field.email].some(
+            (key) => currentValues[key] !== proposedValues[key]
+          )
+        )
+      : fields;
   const root = catalogueRootMessage(editor.errors);
+  const renderValue = (values: ServiceDraft, field: (typeof fields)[number]) => (
+    <>
+      <bdi>
+        {values[field.enabled]
+          ? `${numbers.number(Number(values[field.hours]))} ${label('hours')}`
+          : label('disabled')}
+      </bdi>
+      {kind === 'escalation' && values[field.enabled] && (
+        <span className="block text-sm text-muted-foreground">
+          {label('inApp')}
+          {values[field.email] ? ` · ${label('email')}` : ''}
+        </span>
+      )}
+      {kind === 'escalation' && !values[field.enabled] && values[field.email] && (
+        <span className="block text-sm text-muted-foreground">{label('emailWhenEnabled')}</span>
+      )}
+    </>
+  );
   const renderValues = (config: ServiceSettings) => {
     const values = serviceValues(kind, config);
     return fields.map((field) => (
       <p key={field.prefix}>
-        {title(field)}:{' '}
-        <bdi>
-          {values[field.enabled]
-            ? `${numbers.number(Number(values[field.hours]))} ${label('hours')}`
-            : label('disabled')}
-        </bdi>
-        {kind === 'escalation' && values[field.enabled] && (
-          <span className="block text-sm text-muted-foreground">
-            {label('inApp')}
-            {values[field.email] ? ` · ${label('email')}` : ''}
-          </span>
-        )}
+        {title(field)}: {renderValue(values, field)}
       </p>
     ));
   };
   const recoveryId = `${kind}-settings-recovery`;
+  const rangeId = `${kind}-settings-range`;
+  const consultationHelpId = `${kind}-consultation-help`;
   return (
     <section className="space-y-4" role="group" aria-label={label('formTitle')}>
       <div className="flex items-center justify-between gap-3">
@@ -186,101 +209,128 @@ export function ServiceSettingsEditor({
           }
         >
           {root && <Alert variant="destructive">{root}</Alert>}
+          <p id={rangeId} className="mb-3 text-sm text-muted-foreground">
+            {label('range')} {kind === 'escalation' && label('inApp')}
+          </p>
           <fieldset
             disabled={editor.disabled}
-            className={`${recordEditorGrid} m-0 gap-y-3 border-0 p-0`}
+            className={`${
+              kind === 'targets' ? recordEditorGrid : 'grid min-w-0'
+            } m-0 gap-y-3 border-0 p-0`}
           >
-            {fields.map((field) => {
-              const [enabled, setEnabled] = editor.field(field.enabled),
-                [hours, setHours] = editor.field(field.hours),
-                [email, setEmail] = editor.field(field.email);
-              const id = kind === 'targets' ? `target-${field.type}` : `escalation-${field.prefix}`;
-              const help = `${id}-help`;
-              const binding = editor.bind(field.hours);
-              return (
-                <fieldset
-                  key={field.prefix}
-                  className="m-0 min-w-0 space-y-2 rounded-lg border px-3 pb-3"
-                >
-                  <legend className="px-1 text-sm font-semibold">{title(field)}</legend>
-                  <label className="touch-label flex items-center gap-2 pointer-coarse:min-h-[45px]!">
-                    <input
-                      type="checkbox"
-                      aria-label={`${label('enabled')} — ${title(field)}`}
-                      {...editor.bind(field.enabled)}
-                      checked={enabled}
-                      onChange={(event) => {
-                        setEnabled(event.target.checked);
-                        if (!event.target.checked) editor.form.clearErrors(field.hours);
-                      }}
-                    />
-                    {label('enabled')}
-                  </label>
-                  <div className={recordEditorField}>
-                    <Label htmlFor={id}>
-                      {label('hours')}
-                      <span className="sr-only"> — {title(field)}</span>
-                    </Label>
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Input
-                        id={id}
-                        {...binding}
-                        className="w-28 min-w-0"
-                        disabled={!enabled}
-                        inputMode="numeric"
-                        dir="ltr"
-                        value={hours}
-                        onChange={(event) => setHours(event.target.value)}
-                        aria-describedby={[
-                          help,
-                          showComparison && currentValues ? `${id}-saved` : null,
-                          binding['aria-describedby'],
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                      />
-                      {showComparison && currentValues && (
-                        <dl id={`${id}-saved`} className="min-w-0 border-s ps-3 text-sm">
-                          <dt className="text-muted-foreground">
-                            {tServiceSettings('admin.targets.savedValue', locale)}
-                          </dt>
-                          <dd className="font-medium tabular-nums">
-                            {currentValues[field.enabled]
-                              ? `${numbers.number(Number(currentValues[field.hours]))} ${label('hours')}`
-                              : label('disabled')}
-                          </dd>
-                        </dl>
-                      )}
-                    </div>
-                    <p id={help} className="text-sm text-muted-foreground">
-                      {field.type === 'consultation' && (
-                        <span className="mb-1 block">
-                          {tServiceSettings('admin.consultation.responseHelp', locale)}
-                        </span>
-                      )}
-                      {kind === 'targets' ? label('range') : label(`${field.tier}Help`)}
-                    </p>
-                    {editor.feedback(field.hours, true)}
-                  </div>
-                  {kind === 'escalation' && (
-                    <div className="space-y-2">
-                      <p className="text-sm text-muted-foreground">{label('inApp')}</p>
-                      <label className="touch-label flex items-center gap-2 pointer-coarse:min-h-[45px]!">
-                        <input
-                          type="checkbox"
-                          aria-label={`${label('email')} — ${title(field)}`}
-                          {...editor.bind(field.email)}
-                          disabled={!enabled}
-                          checked={email}
-                          onChange={(event) => setEmail(event.target.checked)}
-                        />
-                        {label('email')}
-                      </label>
-                    </div>
-                  )}
-                </fieldset>
-              );
-            })}
+            {SERVICE_RESPONSE_TARGET_TYPES.map((type) => (
+              <fieldset key={type} className="m-0 min-w-0 rounded-lg border px-3 pb-3">
+                <legend className="px-1 text-sm font-semibold">{serviceName(type)}</legend>
+                {type === 'consultation' && (
+                  <p id={consultationHelpId} className="my-2 text-sm text-muted-foreground">
+                    {tServiceSettings('admin.consultation.responseHelp', locale)}
+                  </p>
+                )}
+                <div className={kind === 'escalation' ? 'grid gap-3 sm:grid-cols-2' : undefined}>
+                  {fields
+                    .filter((field) => field.type === type)
+                    .map((field) => {
+                      const [enabled, setEnabled] = editor.field(field.enabled),
+                        [hours, setHours] = editor.field(field.hours),
+                        [email, setEmail] = editor.field(field.email);
+                      const id =
+                        kind === 'targets' ? `target-${field.type}` : `escalation-${field.prefix}`;
+                      const help = `${id}-help`;
+                      const binding = editor.bind(field.hours);
+                      return (
+                        <div
+                          key={field.prefix}
+                          className={
+                            field.tier
+                              ? 'min-w-0 space-y-2 rounded-md bg-muted/30 px-3 py-2'
+                              : 'space-y-2'
+                          }
+                        >
+                          {field.tier && (
+                            <h3 className="text-sm font-semibold">{label(field.tier)}</h3>
+                          )}
+                          <label className="touch-label flex items-center gap-2 pointer-coarse:min-h-[45px]!">
+                            <input
+                              type="checkbox"
+                              aria-label={`${label('enabled')} — ${title(field)}`}
+                              {...editor.bind(field.enabled)}
+                              checked={enabled}
+                              onChange={(event) => {
+                                setEnabled(event.target.checked);
+                                if (!event.target.checked) editor.form.clearErrors(field.hours);
+                              }}
+                            />
+                            {label('enabled')}
+                          </label>
+                          <div className={recordEditorField}>
+                            <Label htmlFor={id}>
+                              {label('hours')}
+                              <span className="sr-only"> — {title(field)}</span>
+                            </Label>
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <Input
+                                  id={id}
+                                  {...binding}
+                                  className="w-24 min-w-0 tabular-nums"
+                                  disabled={!enabled}
+                                  inputMode="numeric"
+                                  dir="ltr"
+                                  value={hours}
+                                  onChange={(event) => setHours(event.target.value)}
+                                  aria-describedby={[
+                                    rangeId,
+                                    type === 'consultation' && consultationHelpId,
+                                    field.tier && help,
+                                    showComparison && currentValues ? `${id}-saved` : null,
+                                    binding['aria-describedby'],
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' ')}
+                                />
+                                <span aria-hidden="true" className="text-sm text-muted-foreground">
+                                  {tServiceSettings('admin.timing.hourUnit', locale)}
+                                </span>
+                              </div>
+                              {showComparison && currentValues && (
+                                <dl id={`${id}-saved`} className="min-w-0 border-s ps-3 text-sm">
+                                  <dt className="text-muted-foreground">
+                                    {tServiceSettings('admin.targets.savedValue', locale)}
+                                  </dt>
+                                  <dd className="font-medium tabular-nums">
+                                    {currentValues[field.enabled]
+                                      ? numbers.number(Number(currentValues[field.hours]))
+                                      : label('disabled')}
+                                  </dd>
+                                </dl>
+                              )}
+                            </div>
+                            {field.tier && (
+                              <p id={help} className="text-sm text-muted-foreground">
+                                {label(`${field.tier}Help`)}
+                              </p>
+                            )}
+                            {editor.feedback(field.hours, true)}
+                          </div>
+                          {kind === 'escalation' && (
+                            <label className="touch-label flex items-center gap-2 pointer-coarse:min-h-[45px]!">
+                              <input
+                                type="checkbox"
+                                aria-label={`${label('email')} — ${title(field)}`}
+                                {...editor.bind(field.email)}
+                                disabled={!enabled}
+                                checked={email}
+                                onChange={(event) => setEmail(event.target.checked)}
+                              />
+                              {label('email')}
+                            </label>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </fieldset>
+            ))}
           </fieldset>
         </SettingsFormSection>
       )}
@@ -340,21 +390,41 @@ export function ServiceSettingsEditor({
             editor.onValidationError(keys)
           }
           summary={
-            <div className="space-y-3 rounded-md border p-3">
+            <div className="space-y-3">
               {proposal &&
-                (showComparison && editor.resource.data ? (
-                  <ConfigPreviewCard
-                    title={label('title')}
-                    current={<div className="space-y-2">{renderValues(editor.resource.data)}</div>}
-                    draft={<div className="space-y-2">{renderValues(proposal)}</div>}
-                    stacked
-                  />
+                (showComparison && currentValues && proposedValues ? (
+                  changedFields.length ? (
+                    <div className="divide-y rounded-lg border">
+                      {changedFields.map((field) => (
+                        <section key={field.prefix} className="space-y-2 px-3 py-2.5">
+                          <h3 className="text-sm font-semibold">{title(field)}</h3>
+                          <dl className="grid grid-cols-2 gap-3 text-sm">
+                            <div className="min-w-0">
+                              <dt className="text-muted-foreground">
+                                {tServiceSettings('admin.targets.savedValue', locale)}
+                              </dt>
+                              <dd>{renderValue(currentValues, field)}</dd>
+                            </div>
+                            <div className="min-w-0 border-s ps-3">
+                              <dt className="text-muted-foreground">
+                                {tServiceSettings('admin.timing.proposedValue', locale)}
+                              </dt>
+                              <dd className="font-medium">{renderValue(proposedValues, field)}</dd>
+                            </div>
+                          </dl>
+                        </section>
+                      ))}
+                    </div>
+                  ) : (
+                    <p>{tServiceSettings('admin.timing.unchanged', locale)}</p>
+                  )
                 ) : (
                   renderValues(proposal)
                 ))}
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
+                size="sm"
                 disabled={editor.resource.loading || editor.commandPending}
                 onClick={refresh}
               >

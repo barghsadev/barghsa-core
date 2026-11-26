@@ -40,8 +40,13 @@ test('target validation and confirmation preserve settings through a failed save
   await page.getByLabel('Hours — Consultation requests', { exact: true }).fill('96');
   await page.getByRole('button', { name: 'Save response targets', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Tickets: ۷۲ Hours');
-  await expect(dialog).toContainText('Consultation requests: ۹۶ Hours');
+  const ticketReview = dialog.getByRole('heading', { name: 'Tickets', exact: true }).locator('..');
+  await expect(ticketReview.getByRole('term')).toHaveText(['Saved value', 'Proposed value']);
+  await expect(ticketReview.getByRole('definition')).toHaveText(['۲۴ Hours', '۷۲ Hours']);
+  const consultationReview = dialog
+    .getByRole('heading', { name: 'Consultation requests', exact: true })
+    .locator('..');
+  await expect(consultationReview.getByRole('definition')).toHaveText(['۴۸ Hours', '۹۶ Hours']);
   await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
   await dialog.getByLabel('Confirm your password').fill('Test-password');
   await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();

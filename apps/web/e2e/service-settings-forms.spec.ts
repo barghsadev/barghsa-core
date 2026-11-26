@@ -71,9 +71,13 @@ for (const locale of ['en', 'fa'] as const)
         exact: true,
       });
       await expect(input).toHaveValue('24');
-      await expect(page.locator('#escalation-consultationLevel2-help')).toContainText(
+      await expect(input).toHaveAttribute('aria-describedby', /escalation-consultation-help/);
+      await expect(form.locator('#escalation-consultation-help')).toHaveText(
         t('admin.consultation.responseHelp', locale)
       );
+      await expect(
+        form.getByRole('group', { name: t('admin.teams.consultation', locale), exact: true })
+      ).toContainText(text('level3'));
       await expect(page.locator('#escalation-consultationLevel3')).toBeDisabled();
       // The separately denied target permission leaves escalation usable.
       await expect(page.locator('#target-ticket')).toHaveCount(0);
@@ -100,6 +104,7 @@ for (const locale of ['en', 'fa'] as const)
       dialog = page.getByRole('dialog');
       confirm = dialog.locator('button[type=submit]');
       await expect(dialog).toContainText(text('email'));
+      await expect(dialog).not.toContainText(t('admin.teams.verification_case', locale));
       readFailure = true;
       await dialog.getByRole('button', { name: text('refresh'), exact: true }).click();
       await expect(confirm).toBeDisabled();
@@ -215,6 +220,11 @@ test('service settings routes isolate reads and own one confirmation', async ({ 
   await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page.getByRole('dialog')).toContainText('Save response targets');
+  await expect(page.getByRole('dialog')).toContainText('24 Hours');
+  await expect(page.getByRole('dialog')).toContainText('72 Hours');
+  await expect(page.getByRole('dialog')).not.toContainText(
+    t('admin.teams.verification_case', 'en')
+  );
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(target).toHaveValue('72');
   await main.getByRole('link', { name: 'Response targets and escalation', exact: true }).click();

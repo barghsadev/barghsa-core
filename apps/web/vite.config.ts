@@ -201,7 +201,7 @@ export default defineConfig(({ mode }) => {
       modulePreload: {
         // A failed modulepreload can survive a document reload in WebKit (bug 270357).
         resolveDependencies: (file, dependencies) =>
-          file.startsWith('assets/p-') ? [] : dependencies,
+          file.startsWith('assets/profile-choices/') ? [] : dependencies,
       },
       // Content-hash filenames for CDN immutability (CDN-ready)
       assetsDir: 'assets',
@@ -215,8 +215,8 @@ export default defineConfig(({ mode }) => {
           // Short URLs reduce the shared preload map as the route inventory grows.
           chunkFileNames: ({ facadeModuleId }) =>
             facadeModuleId?.endsWith('/src/components/ProfileChoices.tsx')
-              ? 'assets/p-[hash].js'
-              : 'assets/c-[hash].js',
+              ? 'assets/profile-choices/[hash].js'
+              : 'assets/[hash].js',
           assetFileNames: 'assets/[name]-[hash][extname]',
         },
       },
