@@ -72,9 +72,9 @@ describe('WalletTopUpLimitConfigPanel (T-04.2.02.06)', () => {
       '[data-testid="wallet-top-up-limit-input"]'
     ) as HTMLInputElement;
     expect(input.value.replace(/[^\d]/g, '')).toBe('2000000000');
-    expect(
-      container.querySelector('[data-testid="wallet-top-up-limit-toman"]')?.textContent
-    ).toContain('200,000,000');
+    expect(container.querySelector('#online-top-up-limit-toman')?.textContent).toContain(
+      '200,000,000'
+    );
     expect(
       container.querySelector('[data-testid="wallet-top-up-limit-current"]')?.textContent
     ).toContain('Config version: 0');

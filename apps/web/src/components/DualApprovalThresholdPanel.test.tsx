@@ -120,7 +120,7 @@ it('loads history on request and requires OTP to draft and restore a disabling t
   expect(host.querySelector('form')).toBeNull();
   const currentAmount = () =>
     host
-      .querySelector('[data-testid=approval-threshold-current] dd')
+      .querySelector('[data-testid=approval-threshold-current] dd [data-slot=currency] > bdi')
       ?.textContent?.replace(/\D/g, '');
   const stageText = tServiceSettings('recovery.recoveryStage', 'en').replace('{version}', '1');
   await vi.waitFor(() => expect(button(stageText)).toBeDefined());

@@ -285,11 +285,11 @@ for (const locale of ['en', 'fa'] as const)
         label: wallet,
         selector: '#online-top-up-limit',
         field: 'limitIrR',
-        raw: locale === 'fa' ? ' ۲۵۰٬۰۰۰ ' : ' 250,000 ',
+        raw: locale === 'fa' ? ' ۲۵۰٬۰۰۵ ' : ' 250,005 ',
         invalid: '12,5',
         initial: { limitIrR: 2_000_000_000, version: 0 },
-        receipt: { limitIrR: 250000, version: 1 },
-        body: { limit_irr: 250000, expected_version: 0 },
+        receipt: { limitIrR: 250005, version: 1 },
+        body: { limit_irr: 250005, expected_version: 0 },
       },
       {
         name: 'threshold',
@@ -299,11 +299,11 @@ for (const locale of ['en', 'fa'] as const)
         label: threshold,
         selector: '#receipt-threshold',
         field: 'thresholdIrR',
-        raw: locale === 'fa' ? ' ٢٥٠٬٠٠٠ ' : ' 250,000 ',
+        raw: locale === 'fa' ? ' ٢٥٠٬٠٠٥ ' : ' 250,005 ',
         invalid: '9007199254740992',
         initial: { thresholdIrR: 100000 },
-        receipt: { thresholdIrR: 250000 },
-        body: { threshold_irr: 250000 },
+        receipt: { thresholdIrR: 250005 },
+        body: { threshold_irr: 250005 },
       },
     ];
     for (const item of cases) {
@@ -353,6 +353,12 @@ for (const locale of ['en', 'fa'] as const)
         await expect(field).toHaveValue(item.invalid);
         expect(writes).toEqual([]);
         await field.fill(item.raw);
+        const exactToman = locale === 'fa' ? '۲۵٬۰۰۰٫۵' : '25,000.5';
+        if (item.name !== 'contract') {
+          const proposed =
+            item.name === 'wallet' ? '#online-top-up-limit-toman' : '#receipt-threshold-value';
+          await expect(form.locator(proposed)).toContainText(exactToman);
+        }
         await save.click();
         let dialog = page.getByRole('dialog');
         if (item.name === 'contract') {
@@ -362,7 +368,7 @@ for (const locale of ['en', 'fa'] as const)
           await expect(review.locator('bdi')).toHaveText(
             locale === 'fa' ? [`۰ ${unit}`, `۱۴ ${unit}`] : [`0 ${unit}`, `14 ${unit}`]
           );
-        }
+        } else await expect(dialog).toContainText(exactToman);
         if (item.name === 'threshold') await completeOtp(dialog, locale);
         else
           await dialog

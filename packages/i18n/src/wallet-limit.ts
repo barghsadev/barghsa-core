@@ -5,7 +5,7 @@ const fa: Record<string, string> = {
   'admin.walletLimit.description':
     'سقف هر تراکنش شارژ آنلاین به ریال. مقدار صفر همه شارژهای آنلاین را مسدود می‌کند.',
   'admin.walletLimit.label': 'سقف هر تراکنش (ریال)',
-  'admin.walletLimit.toman': '≈ {amount} تومان',
+  'admin.walletLimit.amountHelp': 'مبلغ را به ریال کامل، با یا بدون جداکنندهٔ هزارگان وارد کنید.',
   'admin.walletLimit.warning':
     'تغییر این سقف فقط روی شارژهای آنلاین بعدی اثر می‌گذارد. تراکنش‌های در جریان با سقف زمان ثبت خود ادامه می‌یابند.',
   'admin.walletLimit.save': 'ذخیره',
@@ -39,7 +39,7 @@ const en: Record<string, string> = {
   'admin.walletLimit.description':
     'Per-transaction ceiling for online wallet top-ups, in IRR. A value of 0 blocks all online top-ups.',
   'admin.walletLimit.label': 'Per-transaction limit (IRR)',
-  'admin.walletLimit.toman': '≈ {amount} Toman',
+  'admin.walletLimit.amountHelp': 'Enter whole rials, with or without thousands separators.',
   'admin.walletLimit.warning':
     'Changing this limit affects all future online top-ups. In-flight submissions keep the ceiling that was enforced when they were created.',
   'admin.walletLimit.save': 'Save',

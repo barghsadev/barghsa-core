@@ -1,16 +1,17 @@
 import { lazy, Suspense, useState } from 'react';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tWalletReceipts as t } from '@barghsa/i18n/wallet-receipts';
+import { tWalletLimit } from '@barghsa/i18n/wallet-limit';
 import { Alert, Input, Label, ListRefreshButton, LoadingStatus } from '@barghsa/ui';
 import { useLocale } from '../hooks/useLocale.js';
-import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useCatalogueEditor } from '../hooks/useCatalogueEditor.js';
 import type { FinancialLimitViewProps } from '../pages/AdminFinancialLimitPage.js';
 import { TeamActionDialog } from './TeamActionDialog.js';
+import { Currency } from './Currency.js';
+import { FinancialLimitComparison } from './FinancialLimitComparison.js';
 import {
   RecordEditorActions,
   recordEditorField,
-  recordEditorGrid,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 import {
@@ -37,8 +38,7 @@ export default function DualApprovalThresholdPanel({
   overviewActions,
   ...props
 }: FinancialLimitViewProps = {}) {
-  const locale = useLocale(),
-    numbers = useNumberFormatting(locale);
+  const locale = useLocale();
   const label = (key: string) =>
     t(`admin.receiptThreshold.${key === 'readError' ? 'unavailable' : key}`, locale);
   const [recoveryPending, setRecoveryPending] = useState(false);
@@ -65,6 +65,7 @@ export default function DualApprovalThresholdPanel({
     body = editor.action?.body;
   const current = editor.resource.data;
   const thresholdBinding = editor.bind('thresholdIrR');
+  const proposed = (body as { threshold_irr?: number } | undefined)?.threshold_irr ?? null;
   if (editor.denied) return null;
   return (
     <section
@@ -112,7 +113,7 @@ export default function DualApprovalThresholdPanel({
             >
               <dt className="sr-only">{label('current')}</dt>
               <dd className="break-words text-xl font-semibold tabular-nums">
-                {numbers.money(current.thresholdIrR)}
+                <Currency amount={current.thresholdIrR} showToman className="[&>span]:block" />
               </dd>
             </dl>
             {current.thresholdIrR === 0 && (
@@ -145,45 +146,49 @@ export default function DualApprovalThresholdPanel({
           }
         >
           <fieldset disabled={editor.disabled} className="m-0 min-w-0 border-0 p-0">
-            <div className={`${recordEditorGrid} items-start gap-y-3 px-4 py-4 sm:px-6`}>
+            <div className="grid items-start gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className={recordEditorField}>
                 <Label htmlFor="receipt-threshold">{label('label')}</Label>
                 <Input
                   id="receipt-threshold"
                   {...thresholdBinding}
-                  className="max-w-56 tabular-nums"
+                  className="tabular-nums"
                   inputMode="numeric"
                   autoComplete="off"
                   dir="ltr"
                   value={raw}
                   onChange={(event) => setRaw(event.target.value)}
                   aria-describedby={[
+                    'receipt-threshold-amount-help',
                     'receipt-threshold-hint',
                     'receipt-threshold-value',
+                    value === 0 && 'receipt-threshold-zero',
                     thresholdBinding['aria-describedby'],
                   ]
                     .filter(Boolean)
                     .join(' ')}
                 />
-                <p
-                  id="receipt-threshold-value"
-                  className="break-words text-sm text-muted-foreground"
-                >
-                  {value === null ? '—' : numbers.money(value)}
+                <p id="receipt-threshold-amount-help" className="text-sm text-muted-foreground">
+                  {tWalletLimit('admin.walletLimit.amountHelp', locale)}
                 </p>
                 {editor.feedback('thresholdIrR')}
                 {value === 0 && (
-                  <p className="rounded-md bg-warning-soft px-2.5 py-2 text-sm" role="note">
+                  <p
+                    id="receipt-threshold-zero"
+                    className="rounded-md bg-warning-soft px-2.5 py-2 text-sm"
+                    role="note"
+                  >
                     {label('disabled')}
                   </p>
                 )}
               </div>
-              <dl className="min-w-0 rounded-lg bg-muted/45 px-3 py-2.5">
-                <dt className="text-sm text-muted-foreground">{label('current')}</dt>
-                <dd className="break-words font-semibold tabular-nums">
-                  {numbers.money(current.thresholdIrR)}
-                </dd>
-              </dl>
+              <FinancialLimitComparison
+                current={current.thresholdIrR}
+                proposed={value}
+                currentLabel={label('current')}
+                proposedLabel={label('proposed')}
+                proposedId="receipt-threshold-value"
+              />
             </div>
             <RecordEditorActions>
               <CatalogueSaveButton
@@ -228,25 +233,15 @@ export default function DualApprovalThresholdPanel({
           onValidationError={editor.onValidationError}
           confirmationDisabled={!editor.ready || editor.uncertain}
           summary={
-            <div className="space-y-2 rounded border p-3">
-              <dl className="space-y-2 text-sm">
-                {current && (
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <dt className="text-muted-foreground">{label('current')}</dt>
-                    <dd>
-                      <bdi>{numbers.money(current.thresholdIrR)}</bdi>
-                    </dd>
-                  </div>
-                )}
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-t pt-2">
-                  <dt>{label('proposed')}</dt>
-                  <dd className="font-semibold">
-                    <bdi>
-                      {numbers.money(Number((body as { threshold_irr: number }).threshold_irr))}
-                    </bdi>
-                  </dd>
-                </div>
-              </dl>
+            <div className="space-y-2">
+              {current && (
+                <FinancialLimitComparison
+                  current={current.thresholdIrR}
+                  proposed={proposed}
+                  currentLabel={label('current')}
+                  proposedLabel={label('proposed')}
+                />
+              )}
               {editor.uncertain && <Alert variant="destructive">{label('unverified')}</Alert>}
             </div>
           }

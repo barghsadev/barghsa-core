@@ -7,11 +7,9 @@ import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useCatalogueEditor } from '../hooks/useCatalogueEditor.js';
 import type { FinancialLimitViewProps } from '../pages/AdminFinancialLimitPage.js';
 import { TeamActionDialog } from './TeamActionDialog.js';
-import {
-  RecordEditorActions,
-  recordEditorGrid,
-  recordEditorSurface,
-} from './RecordEditorLayout.js';
+import { Currency } from './Currency.js';
+import { FinancialLimitComparison } from './FinancialLimitComparison.js';
+import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import {
   CatalogueEditorStatus,
   SettingsValueSkeleton,
@@ -67,6 +65,8 @@ export default function WalletTopUpLimitConfigPanel({
     error = catalogueRootMessage(editor.errors),
     body = editor.action?.body;
   const current = editor.resource.data;
+  const binding = editor.bind('limitIrR');
+  const proposed = (body as { limit_irr?: number } | undefined)?.limit_irr ?? null;
   if (editor.denied) return null;
   return (
     <section
@@ -120,7 +120,7 @@ export default function WalletTopUpLimitConfigPanel({
             >
               <dt className="sr-only">{label('current')}</dt>
               <dd className="break-words text-xl font-semibold tabular-nums">
-                {numbers.money(current.limitIrR)}
+                <Currency amount={current.limitIrR} showToman className="[&>span]:block" />
               </dd>
               <dd className="text-sm text-muted-foreground">
                 {label('version').replace('{version}', numbers.number(current.version))}
@@ -154,48 +154,51 @@ export default function WalletTopUpLimitConfigPanel({
           }
         >
           <fieldset disabled={editor.disabled} className="min-w-0 border-0 p-0">
-            <div className={`${recordEditorGrid} items-start gap-y-4 px-4 py-4 sm:px-6`}>
+            <div className="grid items-start gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="min-w-0 space-y-1">
                 <Label htmlFor="online-top-up-limit">{label('label')}</Label>
                 <Input
                   id="online-top-up-limit"
                   data-testid="wallet-top-up-limit-input"
-                  {...editor.bind('limitIrR')}
-                  className="max-w-56 tabular-nums"
+                  {...binding}
+                  className="tabular-nums"
                   inputMode="numeric"
                   autoComplete="off"
                   dir="ltr"
                   value={raw}
                   onChange={(event) => setRaw(event.target.value)}
-                  aria-describedby={`online-top-up-limit-toman online-top-up-limit-warning ${editor.errorId('limitIrR')}`}
+                  aria-describedby={[
+                    'online-top-up-limit-help',
+                    'online-top-up-limit-toman',
+                    'online-top-up-limit-warning',
+                    value === 0 && 'online-top-up-limit-zero',
+                    binding['aria-describedby'],
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                 />
-                <p
-                  id="online-top-up-limit-toman"
-                  className="text-sm text-muted-foreground"
-                  data-testid="wallet-top-up-limit-toman"
-                >
-                  {value === null
-                    ? '—'
-                    : label('toman').replace(
-                        '{amount}',
-                        numbers.irrDigits((BigInt(value) / 10n).toString())
-                      )}
+                <p id="online-top-up-limit-help" className="text-sm text-muted-foreground">
+                  {label('amountHelp')}
                 </p>
-                {value === 0 && <p className="text-sm text-destructive">{label('blocked')}</p>}
+                {value === 0 && (
+                  <p id="online-top-up-limit-zero" className="text-sm text-destructive">
+                    {label('blocked')}
+                  </p>
+                )}
                 {editor.feedback('limitIrR')}
               </div>
-              <dl
-                className="min-w-0 rounded-lg bg-muted/40 px-3 py-2"
-                data-testid="wallet-top-up-limit-current"
-              >
-                <dt className="text-sm text-muted-foreground">{label('current')}</dt>
-                <dd className="break-words font-semibold tabular-nums">
-                  {numbers.money(current.limitIrR)}
-                </dd>
-                <dd className="text-xs text-muted-foreground">
-                  {label('version').replace('{version}', numbers.number(current.version))}
-                </dd>
-              </dl>
+              <FinancialLimitComparison
+                current={current.limitIrR}
+                proposed={value}
+                currentLabel={label('current')}
+                proposedLabel={label('proposed')}
+                currentDetail={label('version').replace(
+                  '{version}',
+                  numbers.number(current.version)
+                )}
+                currentTestId="wallet-top-up-limit-current"
+                proposedId="online-top-up-limit-toman"
+              />
             </div>
             <RecordEditorActions>
               <CatalogueSaveButton
@@ -241,23 +244,16 @@ export default function WalletTopUpLimitConfigPanel({
           onValidationError={editor.onValidationError}
           confirmationDisabled={!editor.ready || editor.uncertain}
           summary={
-            <div className="space-y-2 rounded border p-3">
-              <dl className="space-y-2 text-sm">
-                {current && (
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <dt className="text-muted-foreground">{label('current')}</dt>
-                    <dd>
-                      <bdi>{numbers.money(current.limitIrR)}</bdi>
-                    </dd>
-                  </div>
-                )}
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-t pt-2">
-                  <dt>{label('proposed')}</dt>
-                  <dd className="font-semibold">
-                    <bdi>{numbers.money(Number((body as { limit_irr: number }).limit_irr))}</bdi>
-                  </dd>
-                </div>
-              </dl>
+            <div className="space-y-2">
+              {current && (
+                <FinancialLimitComparison
+                  current={current.limitIrR}
+                  proposed={proposed}
+                  currentLabel={label('current')}
+                  proposedLabel={label('proposed')}
+                />
+              )}
+              {proposed === 0 && <p className="text-sm text-destructive">{label('blocked')}</p>}
               {editor.uncertain && <Alert variant="destructive">{label('unverified')}</Alert>}
             </div>
           }
