@@ -322,6 +322,11 @@
       "import": "./dist/notification-forms.js",
       "default": "./dist/notification-forms.js"
     },
+    "./email-provider-entry": {
+      "types": "./dist/email-provider-entry.d.ts",
+      "import": "./dist/email-provider-entry.js",
+      "default": "./dist/email-provider-entry.js"
+    },
     "./provider-forms": {
       "types": "./dist/provider-forms.d.ts",
       "import": "./dist/provider-forms.js",

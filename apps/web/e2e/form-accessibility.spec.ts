@@ -2026,41 +2026,63 @@ for (const locale of ['en', 'fa']) {
 }
 
 for (const locale of ['en', 'fa']) {
-  test(`email-provider labels identify SMTP and Resend fields (${locale})`, async ({ page }) => {
+  test(`email-provider labels and transport changes preserve the active draft (${locale})`, async ({
+    page,
+    baseURL,
+  }) => {
     await crmShell(page, locale);
+    await page
+      .context()
+      .addCookies([{ url: baseURL!, name: 'barghsa_csrf', value: 'email-form-fixture' }]);
     await page.route('**/api/admin/sms-providers', (route) => route.fulfill({ json: [] }));
     await page.route('**/api/user/settings/timezone', (route) =>
       route.fulfill({ json: { timezone: 'America/Los_Angeles' } })
     );
     const stamp = '2026-09-01T01:00:00Z';
-    await page.route('**/api/admin/email-providers', (route) =>
-      route.fulfill({
-        json: [
-          {
-            id: 'provider-time',
-            transport: 'smtp',
-            label: 'Date provider',
-            status: 'active',
-            lastTestStatus: 'passed',
-            lastTestAt: stamp,
-            activatedAt: stamp,
-          },
-        ],
-      })
-    );
+    const rows: Record<string, unknown>[] = [
+      {
+        id: 'provider-time',
+        transport: 'smtp',
+        label: 'Date provider',
+        status: 'active',
+        lastTestStatus: 'passed',
+        lastTestAt: stamp,
+        activatedAt: stamp,
+      },
+    ];
+    await page.route('**/api/admin/email-providers', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: rows });
+      const { transport, label, config } = route.request().postDataJSON();
+      const created = {
+        id: 'new-provider',
+        transport,
+        label,
+        status: 'draft',
+        lastTestStatus: 'pending',
+        maskedConfig: { ...config, api_key: '********test' },
+      };
+      rows.push(created);
+      return route.fulfill({ json: created });
+    });
     await page.goto('/admin/providers');
-    await expect(page.locator('tbody tr').first()).toContainText(
-      await formatBrowserDate(
-        page,
-        locale,
-        {
-          timeZone: 'America/Los_Angeles',
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        },
-        stamp
-      )
-    );
+    await expect(
+      page
+        .getByText(
+          await formatBrowserDate(
+            page,
+            locale,
+            {
+              timeZone: 'America/Los_Angeles',
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            },
+            stamp
+          ),
+          { exact: true }
+        )
+        .filter({ visible: true })
+        .first()
+    ).toBeVisible();
     await page
       .getByRole('link', {
         name: locale === 'fa' ? 'ارائه‌دهنده جدید' : 'New provider',
@@ -2068,27 +2090,72 @@ for (const locale of ['en', 'fa']) {
       })
       .click();
     const form = page.locator('form').filter({ has: page.locator('#email-provider-label') });
-    // Includes the existing connection and command timeout fields.
+    const field = (key: string) => form.locator(`#email-provider-${key}`);
+    const visibleInputs = form.locator('input:visible, select:visible');
+    await expect(form).toBeVisible();
     await expect(form.locator('input, select')).toHaveCount(12);
-    for (const control of await form.locator('input, select').all())
+    await expect(visibleInputs).toHaveCount(10);
+    for (const control of await visibleInputs.all())
       await expect(control).toHaveAccessibleName(/.+/);
-    const host = form.getByLabel(locale === 'fa' ? 'میزبان' : 'Host', { exact: false });
+    const timeouts = form.locator('details:has(#email-provider-connectionTimeout)');
+    await timeouts.locator('summary').press('Enter');
+    await expect(visibleInputs).toHaveCount(12);
+    for (const control of [field('connectionTimeout'), field('commandTimeout')])
+      await expect(control).toHaveAccessibleName(/.+/);
+    await field('connectionTimeout').fill('25');
+    const host = field('host');
     await expect(host).toHaveAttribute('aria-required', 'true');
-    await form.getByText(locale === 'fa' ? 'میزبان' : 'Host', { exact: false }).click();
+    await form.locator('label[for="email-provider-host"]').click();
     await expect(host).toBeFocused();
     await host.fill('smtp.example.test');
-    const transport = form.getByLabel(locale === 'fa' ? 'نوع حمل‌ونقل' : 'Transport', {
-      exact: false,
-    });
+    await field('label').fill('Billing delivery');
+    await field('password').fill('fixture-smtp-password');
+    await field('fromName').fill('Billing team');
+    await field('fromEmail').fill('billing@example.test');
+    await field('replyTo').fill('help@example.test');
+    const transport = field('transport');
+    await expect(transport).toHaveAccessibleDescription(/Switching methods|با تغییر روش ارسال/);
     await transport.selectOption('resend');
-    await expect(form.locator('input, select')).toHaveCount(7);
-    for (const control of await form.locator('input, select').all())
+    await expect(visibleInputs).toHaveCount(7);
+    for (const control of await visibleInputs.all())
       await expect(control).toHaveAccessibleName(/.+/);
-    const key = form.getByLabel(locale === 'fa' ? 'کلید API' : 'API key', { exact: false });
+    await expect(field('fromName')).toHaveValue('Billing team');
+    await expect(field('fromEmail')).toHaveValue('billing@example.test');
+    await expect(field('replyTo')).toHaveValue('help@example.test');
+    const key = field('apiKey');
     await expect(key).toHaveAttribute('type', 'password');
     await expect(key).toHaveAttribute('aria-required', 'true');
-    await key.fill('local-fixture-only');
-    await expect(key).toHaveValue('local-fixture-only');
+    await expect(field('sendingDomain')).toHaveAccessibleDescription(
+      /verified in Resend|تأییدشده در Resend/
+    );
+    await field('sendingDomain').fill('example.test');
+    await key.fill('fixture-resend-key');
+    await transport.selectOption('smtp');
+    await expect(host).toHaveValue('smtp.example.test');
+    await expect(field('password')).toHaveValue('');
+    await timeouts.locator('summary').press('Enter');
+    await expect(field('connectionTimeout')).toHaveValue(locale === 'fa' ? /^(25|۲۵)$/ : '25');
+    await transport.selectOption('resend');
+    await expect(field('sendingDomain')).toHaveValue('example.test');
+    await expect(key).toHaveValue('');
+    await key.fill('fixture-reentered-key');
+    const submitted = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' && request.url().endsWith('/api/admin/email-providers')
+    );
+    await form.locator('button[type=submit]').click();
+    expect((await submitted).postDataJSON()).toEqual({
+      transport: 'resend',
+      label: 'Billing delivery',
+      config: {
+        api_key: 'fixture-reentered-key',
+        from_name: 'Billing team',
+        from_email: 'billing@example.test',
+        reply_to: 'help@example.test',
+        sending_domain: 'example.test',
+      },
+    });
+    await expect(form).toHaveCount(0);
   });
 }
 

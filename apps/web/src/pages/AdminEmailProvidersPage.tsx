@@ -63,6 +63,7 @@ import {
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
 import { providerFormText } from '@barghsa/i18n/provider-forms';
+import { emailProviderEntryText } from '@barghsa/i18n/email-provider-entry';
 import {
   emptyEmailDraft,
   savedForm,
@@ -72,8 +73,8 @@ import {
   emailInvalidFields,
   emailConfigFor,
   type EmailDraft,
-  type SmtpForm,
   type ResendForm,
+  type SmtpForm,
   type TransportForm,
 } from '../lib/provider-form.js';
 import { t } from '@barghsa/i18n/admin-ui';
@@ -389,10 +390,9 @@ export default function AdminEmailProvidersPage({
 
   function handleTransportChange(next: Transport) {
     setTransport(next);
-    // Reset the form when switching transports to avoid stale secret fields.
     generation.current++;
-    customPort.current = false;
-    editor.form.reset({ ...emptyEmailDraft(), label });
+    // Clear write-only credentials and validation feedback when switching delivery methods.
+    editor.form.reset({ ...editor.form.getValues(), password: '', apiKey: '' });
   }
 
   function setField(key: keyof EmailDraft, value: string) {
@@ -1012,6 +1012,7 @@ export default function AdminEmailProvidersPage({
                   <NativeSelect
                     id="email-provider-transport"
                     aria-required="true"
+                    aria-describedby={!editId ? 'email-provider-transport-hint' : undefined}
                     value={transport}
                     onChange={(e) => handleTransportChange(e.target.value as Transport)}
                     className="w-full"
@@ -1020,6 +1021,11 @@ export default function AdminEmailProvidersPage({
                     <option value="smtp">SMTP</option>
                     <option value="resend">Resend</option>
                   </NativeSelect>
+                  {!editId && (
+                    <p id="email-provider-transport-hint" className="text-xs text-muted-foreground">
+                      {emailProviderEntryText('emailMethodHint', uiLocale)}
+                    </p>
+                  )}
                 </div>
               </div>
             </RecordEditorSection>
@@ -1032,11 +1038,20 @@ export default function AdminEmailProvidersPage({
               />
             ) : (
               <ResendFields
-                form={form as ResendForm}
+                value={form.apiKey}
                 setField={setField}
                 editing={editId !== null}
                 feedback={editor}
               />
+            )}
+            <EmailSenderFields
+              form={form}
+              transport={transport}
+              setField={setField}
+              feedback={editor}
+            />
+            {transport === 'smtp' && (
+              <SmtpTimeouts form={form} setField={setField} feedback={editor} />
             )}
 
             <StickyRecordEditorActions>
@@ -1311,177 +1326,162 @@ function SmtpFields({
           </Field>
         </div>
       </RecordEditorSection>
-      <RecordEditorSection title={providerFormText('senderDetails', uiLocale)}>
-        <div className={recordEditorGrid}>
-          <Field
-            binding={feedback.bind('fromName')}
-            error={feedback.errors.fromName?.message}
-            errorId={feedback.errorId('fromName')}
-            label={sec('fromName')}
-          >
-            <Input
-              type="text"
-              dir="auto"
-              value={form.fromName}
-              onChange={(e) => set('fromName', e.target.value)}
-            />
-          </Field>
-          <Field
-            binding={feedback.bind('fromEmail')}
-            error={feedback.errors.fromEmail?.message}
-            errorId={feedback.errorId('fromEmail')}
-            label={sec('fromEmail')}
-            required
-          >
-            <Input
-              type="email"
-              dir="ltr"
-              value={form.fromEmail}
-              onChange={(e) => set('fromEmail', e.target.value)}
-            />
-          </Field>
-          <Field
-            binding={feedback.bind('replyTo')}
-            error={feedback.errors.replyTo?.message}
-            errorId={feedback.errorId('replyTo')}
-            label={sec('replyTo')}
-          >
-            <Input
-              type="email"
-              dir="ltr"
-              value={form.replyTo}
-              onChange={(e) => set('replyTo', e.target.value)}
-            />
-          </Field>
-        </div>
-      </RecordEditorSection>
-      <ProviderLimitsDetails
-        locale={uiLocale}
-        kind="smtp"
-        values={{ connect: form.connectionTimeout, command: form.commandTimeout }}
-        invalid={!!(feedback.errors.connectionTimeout || feedback.errors.commandTimeout)}
-      >
-        <div className="grid max-w-sm grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-5">
-          {(['connectionTimeout', 'commandTimeout'] as const).map((key) => (
-            <Field
-              key={key}
-              binding={feedback.bind(key)}
-              error={feedback.errors[key]?.message}
-              errorId={feedback.errorId(key)}
-              label={sec(key)}
-              required
-            >
-              <RecordNumberInput
-                locale={uiLocale}
-                min={1}
-                max={600}
-                step={1}
-                required
-                value={form[key]}
-                onChange={(value) => set(key, value)}
-              />
-            </Field>
-          ))}
-        </div>
-      </ProviderLimitsDetails>
     </>
   );
 }
 
+function SmtpTimeouts({ form, setField, feedback }: EmailEditorFieldsProps) {
+  const uiLocale = useLocale();
+  const sec = (key: string) => providerText(`admin.providers.field.${key}`, uiLocale);
+  return (
+    <ProviderLimitsDetails
+      locale={uiLocale}
+      kind="smtp"
+      values={{ connect: form.connectionTimeout, command: form.commandTimeout }}
+      invalid={!!(feedback.errors.connectionTimeout || feedback.errors.commandTimeout)}
+    >
+      <div className="grid max-w-sm grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-5">
+        {(['connectionTimeout', 'commandTimeout'] as const).map((key) => (
+          <Field
+            key={key}
+            binding={feedback.bind(key)}
+            error={feedback.errors[key]?.message}
+            errorId={feedback.errorId(key)}
+            label={sec(key)}
+            required
+          >
+            <RecordNumberInput
+              locale={uiLocale}
+              min={1}
+              max={600}
+              step={1}
+              required
+              value={form[key]}
+              onChange={(value) => setField(key, value)}
+            />
+          </Field>
+        ))}
+      </div>
+    </ProviderLimitsDetails>
+  );
+}
+
+type EmailEditorFieldsProps = {
+  form: EmailDraft;
+  setField: (key: keyof EmailDraft, value: string) => void;
+  feedback: ReturnType<typeof useWizardForm<EmailDraft>>;
+};
+
 function ResendFields({
-  form,
+  value,
   setField,
   editing,
   feedback,
 }: {
-  form: ResendForm;
+  value: string;
   setField: (k: keyof EmailDraft, v: string) => void;
   editing: boolean;
   feedback: ReturnType<typeof useWizardForm<EmailDraft>>;
 }) {
   const uiLocale = useLocale();
-  const set = (k: keyof ResendForm, v: string) => setField(k, v);
   const sec = (k: string) => providerText(`admin.providers.field.${k}`, uiLocale);
   return (
-    <>
-      <RecordEditorSection title={providerFormText('credentials', uiLocale)}>
-        <div className={recordEditorGrid}>
-          <Field
-            binding={feedback.bind('apiKey')}
-            error={feedback.errors.apiKey?.message}
-            errorId={feedback.errorId('apiKey')}
-            label={sec('apiKey')}
-            required={!editing}
-            description={editing ? providerFormText('keepCredential', uiLocale) : undefined}
-          >
-            <Input
-              type="password"
-              dir="ltr"
-              value={form.apiKey}
-              onChange={(e) => set('apiKey', e.target.value)}
-              autoComplete="new-password"
-            />
-          </Field>
-        </div>
-      </RecordEditorSection>
-      <RecordEditorSection title={providerFormText('senderDetails', uiLocale)}>
-        <div className={recordEditorGrid}>
-          <Field
-            binding={feedback.bind('fromName')}
-            error={feedback.errors.fromName?.message}
-            errorId={feedback.errorId('fromName')}
-            label={sec('fromName')}
-          >
-            <Input
-              type="text"
-              dir="auto"
-              value={form.fromName}
-              onChange={(e) => set('fromName', e.target.value)}
-            />
-          </Field>
-          <Field
-            binding={feedback.bind('fromEmail')}
-            error={feedback.errors.fromEmail?.message}
-            errorId={feedback.errorId('fromEmail')}
-            label={sec('fromEmail')}
-            required
-          >
-            <Input
-              type="email"
-              dir="ltr"
-              value={form.fromEmail}
-              onChange={(e) => set('fromEmail', e.target.value)}
-            />
-          </Field>
-          <Field
-            binding={feedback.bind('replyTo')}
-            error={feedback.errors.replyTo?.message}
-            errorId={feedback.errorId('replyTo')}
-            label={sec('replyTo')}
-          >
-            <Input
-              type="email"
-              dir="ltr"
-              value={form.replyTo}
-              onChange={(e) => set('replyTo', e.target.value)}
-            />
-          </Field>
+    <RecordEditorSection title={providerFormText('credentials', uiLocale)}>
+      <div className={recordEditorGrid}>
+        <Field
+          binding={feedback.bind('apiKey')}
+          error={feedback.errors.apiKey?.message}
+          errorId={feedback.errorId('apiKey')}
+          label={sec('apiKey')}
+          required={!editing}
+          description={editing ? providerFormText('keepCredential', uiLocale) : undefined}
+        >
+          <Input
+            type="password"
+            dir="ltr"
+            value={value}
+            onChange={(e) => setField('apiKey', e.target.value)}
+            autoComplete="new-password"
+          />
+        </Field>
+      </div>
+    </RecordEditorSection>
+  );
+}
+
+function EmailSenderFields({
+  form,
+  transport,
+  setField,
+  feedback,
+}: EmailEditorFieldsProps & { transport: Transport }) {
+  const uiLocale = useLocale();
+  const sec = (key: string) => providerText(`admin.providers.field.${key}`, uiLocale);
+  return (
+    <RecordEditorSection
+      title={providerFormText('senderDetails', uiLocale)}
+      description={emailProviderEntryText('emailSenderHint', uiLocale)}
+    >
+      <div className={recordEditorGrid}>
+        <Field
+          binding={feedback.bind('fromEmail')}
+          error={feedback.errors.fromEmail?.message}
+          errorId={feedback.errorId('fromEmail')}
+          label={sec('fromEmail')}
+          required
+        >
+          <Input
+            type="email"
+            dir="ltr"
+            value={form.fromEmail}
+            onChange={(e) => setField('fromEmail', e.target.value)}
+          />
+        </Field>
+        <Field
+          binding={feedback.bind('fromName')}
+          error={feedback.errors.fromName?.message}
+          errorId={feedback.errorId('fromName')}
+          label={sec('fromName')}
+        >
+          <Input
+            type="text"
+            dir="auto"
+            value={form.fromName}
+            onChange={(e) => setField('fromName', e.target.value)}
+          />
+        </Field>
+        <Field
+          binding={feedback.bind('replyTo')}
+          error={feedback.errors.replyTo?.message}
+          errorId={feedback.errorId('replyTo')}
+          label={sec('replyTo')}
+          description={emailProviderEntryText('emailReplyHint', uiLocale)}
+        >
+          <Input
+            type="email"
+            dir="ltr"
+            value={form.replyTo}
+            onChange={(e) => setField('replyTo', e.target.value)}
+          />
+        </Field>
+        {transport === 'resend' && (
           <Field
             binding={feedback.bind('sendingDomain')}
             error={feedback.errors.sendingDomain?.message}
             errorId={feedback.errorId('sendingDomain')}
             label={sec('sendingDomain')}
+            description={emailProviderEntryText('emailDomainHint', uiLocale)}
           >
             <Input
               type="text"
               dir="ltr"
               value={form.sendingDomain}
-              onChange={(e) => set('sendingDomain', e.target.value)}
+              onChange={(e) => setField('sendingDomain', e.target.value)}
             />
           </Field>
-        </div>
-      </RecordEditorSection>
-    </>
+        )}
+      </div>
+    </RecordEditorSection>
   );
 }
 

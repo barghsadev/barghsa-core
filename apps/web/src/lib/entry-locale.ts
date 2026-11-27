@@ -35,7 +35,11 @@ function browserPreference(): Locale {
     // An unavailable URL must not prevent the market fallback.
   }
   const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
-  return languages.map(supported).find((locale) => locale !== null) ?? 'fa';
+  for (const language of languages) {
+    const locale = supported(language);
+    if (locale) return locale;
+  }
+  return 'fa';
 }
 
 function applyLocale(locale: Locale): void {
@@ -78,14 +82,11 @@ export function restoreEntryLocale(): void {
       const value: unknown = JSON.parse(raw);
       if (value && typeof value === 'object') {
         const { locale, expires } = value as Record<string, unknown>;
-        if (
-          typeof locale === 'string' &&
-          supported(locale) &&
-          typeof expires === 'number' &&
-          expires > Date.now() &&
-          expires <= Date.now() + 30_000
-        )
-          handoff = supported(locale);
+        const normalized = typeof locale === 'string' ? supported(locale) : null;
+        if (normalized && typeof expires === 'number') {
+          const remaining = expires - Date.now();
+          if (remaining > 0 && remaining <= 30_000) handoff = normalized;
+        }
       }
     }
   } catch {
