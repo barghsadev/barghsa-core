@@ -244,6 +244,16 @@ for (const locale of ['en', 'fa'] as const)
       await expect(clock).toHaveValue('14:35');
       await page.getByRole('radio', { name: label('applyNow'), exact: true }).check();
       await page.getByRole('button', { name: label('savePrice'), exact: true }).click();
+      const priceReview = dialog.locator('dl');
+      await expect(priceReview.getByText(label('currentPrice'), { exact: true })).toBeVisible();
+      await expect(priceReview.getByText(label('newPrice'), { exact: true })).toBeVisible();
+      await expect(priceReview.locator('dd').nth(1)).toContainText(
+        locale === 'fa' ? '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳' : '9,007,199,254,740,993'
+      );
+      await expect(
+        priceReview.getByText(label('afterConfirmation'), { exact: true })
+      ).toBeVisible();
+      expect(writes).toHaveLength(3);
       await confirm().click();
       await expect(dialog).toBeHidden();
       await expect(price).toBeFocused();
@@ -384,7 +394,9 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
   expect(writes).toEqual([]);
   await page.locator('#catalogue-time').fill('03:30');
   await page.getByRole('button', { name: 'Save price', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  const review = page.getByRole('dialog');
+  await expect(review.locator('time')).toHaveAttribute('datetime', '2026-03-08T07:30:00.000Z');
+  await expect(review.getByText('America/New_York', { exact: true })).toBeVisible();
   zone = 'Asia/Tokyo';
   await page.evaluate(() => window.dispatchEvent(new Event('barghsa:timezone-changed')));
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -396,7 +408,9 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
     .getByRole('button', { name: /March 9th/ })
     .click();
   await page.getByRole('button', { name: 'Save price', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(review.locator('time')).toHaveAttribute('datetime', '2026-03-08T18:30:00.000Z');
+  await expect(review.getByText('Asia/Tokyo', { exact: true })).toBeVisible();
+  await review.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   expect(writes).toEqual([
     { price: '9007199254740993', effectiveFrom: '2026-03-08T18:30:00.000Z' },

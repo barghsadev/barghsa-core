@@ -87,6 +87,15 @@ const base = '/api/admin/catalogue/products';
 const SavingPlanHardwarePicker = lazy(() => import('../components/SavingPlanHardwarePicker.js'));
 export type CatalogueView = 'list' | 'new' | 'detail' | 'edit' | 'price' | 'configuration';
 export type SavingConfigurationEditor = 'agreement' | 'activate-agreement';
+
+type CatalogueAction = TeamAction & {
+  priceReview?: {
+    change: { price: string | null; effectiveFrom?: string };
+    previousPrice: string | null;
+    timezone: string;
+  };
+};
+
 export default function AdminCataloguePage({
   queries,
   initialType = 'consultation',
@@ -288,9 +297,10 @@ export default function AdminCataloguePage({
   const readsCollection = listView || (view === 'new' && requiredRead !== null);
   const accessDenied = useRef(false);
   const hasEditor = editor !== null;
-  const [action, setAction] = useState<TeamAction | null>(null),
+  const [action, setAction] = useState<CatalogueAction | null>(null),
     [saved, setSaved] = useState(false),
     [references, setReferences] = useState<References | null>(null);
+  const priceReview = action?.priceReview;
   const [pendingAction, setPendingAction] = useState<TeamAction | null>(null);
   const [priceOpen, setPriceOpen] = useState(false),
     [invalidDate, setInvalidDate] = useState(false);
@@ -665,7 +675,8 @@ export default function AdminCataloguePage({
     method: TeamAction['method'],
     heading: string,
     description: string,
-    body?: unknown
+    body?: unknown,
+    priceReview?: CatalogueAction['priceReview']
   ) {
     if (accessDenied.current || action || requiredRead || uncertainCreate || savingBusy) return;
     commandVersion.current = generation.current;
@@ -685,6 +696,7 @@ export default function AdminCataloguePage({
       title: heading,
       description,
       ...(body === undefined ? {} : { body }),
+      ...(priceReview && { priceReview }),
       forbiddenMessage: label('denied'),
       conflictMessage: label('conflict'),
       errorMessages: {
@@ -804,12 +816,17 @@ export default function AdminCataloguePage({
           if (values.scheduled && !effectiveFrom) return;
           setInvalidDate(false);
           commandKind.current = 'price';
+          const change = {
+            price: catalogueInteger(values.price),
+            ...(effectiveFrom ? { effectiveFrom } : {}),
+          };
           propose(
             `${base}/${detail.id}/prices`,
             'POST',
             label('savePrice'),
             label('confirmPrice'),
-            { price: catalogueInteger(values.price), ...(effectiveFrom ? { effectiveFrom } : {}) }
+            change,
+            { change, previousPrice: detail.price, timezone: zone }
           );
         },
         (errors) => {
@@ -1975,6 +1992,43 @@ export default function AdminCataloguePage({
           action={action}
           summary={
             <fieldset className="space-y-2 border-0 p-0" disabled={commandPending}>
+              {priceReview && (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border bg-muted/35 p-3 text-sm">
+                  <div className="min-w-0">
+                    <dt className="text-muted-foreground">{label('currentPrice')}</dt>
+                    <dd className="mt-0.5 wrap-anywhere tabular-nums">
+                      <bdi>{money(priceReview.previousPrice)}</bdi>
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-muted-foreground">{label('newPrice')}</dt>
+                    <dd className="mt-0.5 wrap-anywhere font-semibold tabular-nums">
+                      <bdi>{money(priceReview.change.price)}</bdi>
+                    </dd>
+                  </div>
+                  <div className="col-span-2 min-w-0 border-t pt-2.5">
+                    <dt className="text-muted-foreground">{label('effectiveFrom')}</dt>
+                    <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-medium">
+                      {priceReview.change.effectiveFrom ? (
+                        <>
+                          <time dateTime={priceReview.change.effectiveFrom}>
+                            {new Date(priceReview.change.effectiveFrom).toLocaleString(locale, {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                              timeZone: priceReview.timezone,
+                            })}
+                          </time>
+                          <bdi className="wrap-anywhere text-xs text-muted-foreground">
+                            {priceReview.timezone}
+                          </bdi>
+                        </>
+                      ) : (
+                        label('afterConfirmation')
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              )}
               {uncertainCreate && <p role="alert">{label('unverifiedCreate')}</p>}
               <Button
                 type="button"
