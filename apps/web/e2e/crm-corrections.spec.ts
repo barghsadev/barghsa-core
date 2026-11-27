@@ -546,6 +546,10 @@ for (const [locale, darkMode] of [
     await expect(page.locator('#case-notes')).toBeFocused();
     await expect(page.locator('#case-notes')).not.toHaveAttribute('aria-required', 'true');
     await page.keyboard.type('Evidence checked');
+    const numbers = new Intl.NumberFormat(locale);
+    await expect(page.locator('#case-notes-help').locator('..').locator('bdi')).toHaveText(
+      `${numbers.format('Evidence checked'.length)} / ${numbers.format(1000)}`
+    );
     await review.scrollIntoViewIfNeeded();
     await page.screenshot({
       scale: 'css',
@@ -565,7 +569,9 @@ for (const [locale, darkMode] of [
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(caseId);
-    await expect(dialog).toContainText('Evidence checked');
+    await expect(dialog.getByText('Original', { exact: true })).toBeVisible();
+    await expect(dialog.getByText(item.requestedValue, { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Evidence checked', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(review).toBeFocused();

@@ -162,12 +162,17 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(outcome).toHaveAttribute('aria-required', 'true');
     await expect(outcome).toBeFocused();
     await outcome.fill(`  ${note}  `);
+    const numbers = new Intl.NumberFormat(locale);
+    await expect(outcome.locator('..').locator('bdi')).toHaveText(
+      `${numbers.format(note.length + 4)} / ${numbers.format(2000)}`
+    );
     expect(
       (await new AxeBuilder({ page }).include('[data-slot="correction-record"]').analyze())
         .violations
     ).toEqual([]);
     await save.click();
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(row.address, { exact: true })).toBeVisible();
     await expect(dialog.getByText(note, { exact: true })).toBeVisible();
     const confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
     await confirm.click();

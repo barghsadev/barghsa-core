@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { cn } from '@barghsa/ui';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 
 export const recordEditorSurface = 'min-w-0 overflow-hidden rounded-xl border bg-card';
 export const recordEditorField = 'min-w-0 space-y-1';
@@ -11,6 +12,32 @@ export const recordFilePickerAction =
   'h-auto min-h-11 max-w-full gap-2 whitespace-normal border-border bg-card px-3 py-2';
 export const recordFilePickerHelp =
   'min-w-0 grow basis-20 text-xs text-muted-foreground [overflow-wrap:anywhere]';
+
+export function RecordNoteHelp({
+  id,
+  children,
+  length,
+  maxLength,
+  locale,
+}: {
+  id: string;
+  children: ReactNode;
+  length: number;
+  maxLength: number;
+  locale: 'en' | 'fa';
+}) {
+  const { number } = useNumberFormatting(locale);
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <p id={id} className="min-w-0 grow basis-40">
+        {children}
+      </p>
+      <bdi dir="ltr" className="shrink-0 tabular-nums">
+        {number(length)} / {number(maxLength)}
+      </bdi>
+    </div>
+  );
+}
 
 export function RecordEditorSection({
   title,

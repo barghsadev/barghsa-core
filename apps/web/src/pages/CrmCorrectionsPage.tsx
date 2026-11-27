@@ -23,6 +23,7 @@ import {
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
@@ -49,12 +50,19 @@ import {
 type Status = 'Open' | 'Under Review' | 'Approved' | 'Rejected';
 type ReviewDecision = Exclude<Status, 'Open'>;
 const correctionRoute = '/admin/crm/corrections/$caseId/{-$section}';
+const noteLimit = 1000;
 function reviewChoices(status: Status): readonly ReviewDecision[] {
   if (status === 'Open') return ['Under Review', 'Rejected'];
   return status === 'Under Review' ? ['Approved', 'Rejected'] : [];
 }
 interface CorrectionAction extends TeamAction {
   expected: { profileId: string; status: Status; id?: string };
+  review?: {
+    fieldName: string;
+    currentValue: string | null;
+    requestedValue: string;
+    notes: string;
+  };
 }
 interface Case {
   assignedName?: string | null;
@@ -736,8 +744,14 @@ function Corrections({
     if (!detail || reviewBlocked || actionRef.current) return;
     const reviewerNotes = notes.trim();
     captured({
-      title: t(`crm.corrections.${decision}`, locale),
-      description: `${detail.id} · ${detail.requestedValue}${reviewerNotes ? ` · ${reviewerNotes}` : ''}`,
+      title: tCorrectionForm(`crm.corrections.decision.${decision}`, locale),
+      description: tCorrectionForm(`crm.corrections.decisionHelp.${decision}`, locale),
+      review: {
+        fieldName: detail.fieldName,
+        currentValue: detail.currentValue,
+        requestedValue: detail.requestedValue,
+        notes: reviewerNotes,
+      },
       path: `/api/crm/verification-cases/${detail.id}/status`,
       method: 'PUT',
       expected: { id: detail.id, profileId: detail.profileId, status: decision },
@@ -946,16 +960,21 @@ function Corrections({
                       required
                       aria-required="true"
                       aria-describedby="correction-reason-help"
-                      maxLength={1000}
+                      maxLength={noteLimit}
                       value={reason}
                       onChange={(event) => setReason(event.target.value)}
                       rows={2}
                       dir="auto"
                       className="min-h-14 resize-y"
                     />
-                    <p id="correction-reason-help" className="text-xs text-muted-foreground">
+                    <RecordNoteHelp
+                      id="correction-reason-help"
+                      length={reason.length}
+                      maxLength={noteLimit}
+                      locale={locale}
+                    >
                       {tCorrectionForm('crm.corrections.reasonExample', locale)}
-                    </p>
+                    </RecordNoteHelp>
                   </div>
                 </RecordEditorSection>
                 <RecordEditorSection title={tCorrectionForm('crm.corrections.attachments', locale)}>
@@ -1390,21 +1409,26 @@ function Corrections({
                     aria-required={decision === 'Rejected' || undefined}
                     aria-describedby="case-notes-help"
                     required={decision === 'Rejected'}
-                    maxLength={1000}
+                    maxLength={noteLimit}
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                     rows={2}
                     dir="auto"
                     className="min-h-14 resize-y"
                   />
-                  <p id="case-notes-help" className="text-xs text-muted-foreground">
+                  <RecordNoteHelp
+                    id="case-notes-help"
+                    length={notes.length}
+                    maxLength={noteLimit}
+                    locale={locale}
+                  >
                     {tCorrectionForm(
                       decision === 'Rejected'
                         ? 'crm.corrections.rejectionExample'
                         : 'crm.corrections.noteExample',
                       locale
                     )}
-                  </p>
+                  </RecordNoteHelp>
                 </div>
               </RecordEditorSection>
               <RecordEditorActions>
@@ -1444,6 +1468,51 @@ function Corrections({
             <div className="space-y-2">
               {action.expected.id ? (
                 <>
+                  {action.review && (
+                    <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/25 p-3 text-sm wrap-anywhere">
+                      <div className="col-span-2">
+                        <dt className="text-xs text-muted-foreground">
+                          {t('crm.corrections.field', locale)}
+                        </dt>
+                        <dd>{t(`crm.corrections.${action.review.fieldName}`, locale)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          {t('crm.corrections.currentValue', locale)}
+                        </dt>
+                        <dd>
+                          <bdi>
+                            {action.review.currentValue ??
+                              tCorrectionForm('crm.corrections.noCurrentValue', locale)}
+                          </bdi>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          {t('crm.corrections.newValue', locale)}
+                        </dt>
+                        <dd className="font-semibold">
+                          <bdi>{action.review.requestedValue}</bdi>
+                        </dd>
+                      </div>
+                      {action.review.notes && (
+                        <div className="col-span-2 border-t pt-2">
+                          <dt className="text-xs text-muted-foreground">
+                            {tCorrectionForm('crm.corrections.reviewNote', locale)}
+                          </dt>
+                          <dd className="whitespace-pre-wrap" dir="auto">
+                            {action.review.notes}
+                          </dd>
+                        </div>
+                      )}
+                      <div className="col-span-2 text-xs text-muted-foreground">
+                        <dt>{tCorrectionForm('crm.corrections.caseReference', locale)}</dt>
+                        <dd>
+                          <bdi dir="ltr">{action.expected.id}</bdi>
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
                   {!caseId && (
                     <Button variant="outline" disabled={loading} onClick={() => void load()}>
                       {t('crm.corrections.queueRetry', locale)}

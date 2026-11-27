@@ -11,6 +11,7 @@ import { CommandFeedback } from '../components/CommandFeedback.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import {
   RecordEditorActions,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
@@ -31,6 +32,7 @@ import {
 import { readWithDeadline } from '../lib/server-query-client.js';
 
 type CapturedOutcome = { row: CustomerCorrection; note: string };
+const noteLimit = 2000;
 type ReadResult =
   | { kind: 'ready'; row: CustomerCorrection; canRetry: boolean }
   | { kind: 'denied' }
@@ -277,7 +279,7 @@ function CorrectionRecord({
                   note: outcome,
                   action: {
                     title: label('resolve'),
-                    description: `${row.address}. ${label('confirm')}`,
+                    description: label('confirm'),
                     path: `${customerCorrectionsApi}/${row.id}/resolve`,
                     method: 'POST',
                     body: { note: outcome },
@@ -293,9 +295,6 @@ function CorrectionRecord({
                 <Label htmlFor={fieldId} className="text-sm font-semibold">
                   {label('note')}
                 </Label>
-                <p id={`${fieldId}-help`} className="pb-1 text-xs text-muted-foreground">
-                  {notificationFormText('correctionNotePrompt', locale)}
-                </p>
                 <Textarea
                   id={fieldId}
                   ref={noteInput}
@@ -305,13 +304,21 @@ function CorrectionRecord({
                   aria-describedby={`${fieldId}-help`}
                   autoComplete="off"
                   dir="auto"
-                  maxLength={2000}
+                  maxLength={noteLimit}
                   value={note}
                   readOnly={Boolean(held) || phase !== 'ready'}
                   disabled={review !== null}
                   className="min-h-16"
                   onChange={(event) => setNote(event.target.value)}
                 />
+                <RecordNoteHelp
+                  id={`${fieldId}-help`}
+                  length={note.length}
+                  maxLength={noteLimit}
+                  locale={locale}
+                >
+                  {notificationFormText('correctionNotePrompt', locale)}
+                </RecordNoteHelp>
               </div>
               <RecordEditorActions
                 secondary={
@@ -348,10 +355,22 @@ function CorrectionRecord({
         <TeamActionDialog
           action={review.action}
           summary={
-            <div className="space-y-1 rounded-lg border bg-muted/25 p-3 text-sm">
-              <p className="font-medium">{label('note')}</p>
-              <p className="whitespace-pre-wrap wrap-anywhere">{review.note}</p>
-            </div>
+            <dl className="space-y-3 rounded-lg border bg-muted/25 p-3 text-sm wrap-anywhere">
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {notificationFormText('correctionAddress', locale)}
+                </dt>
+                <dd className="font-medium">
+                  <bdi dir="ltr">{review.row.address}</bdi>
+                </dd>
+              </div>
+              <div className="border-t pt-2">
+                <dt className="text-xs text-muted-foreground">{label('note')}</dt>
+                <dd className="whitespace-pre-wrap" dir="auto">
+                  {review.note}
+                </dd>
+              </div>
+            </dl>
           }
           finalFocus={() =>
             submitButton.current?.disabled === false ? submitButton.current : refreshButton.current

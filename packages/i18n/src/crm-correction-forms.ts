@@ -17,6 +17,8 @@ const fa: I18nDictionary = {
   'crm.corrections.reviewDecision': 'تصمیم بازبین',
   'crm.corrections.decision': 'تصمیم',
   'crm.corrections.caseDetails': 'جزئیات درخواست',
+  'crm.corrections.caseReference': 'شناسه درخواست',
+  'crm.corrections.reviewNote': 'یادداشت بررسی‌کننده',
   'crm.corrections.reviewUnavailable': 'در وضعیت فعلی یا با سطح دسترسی شما امکان ثبت تصمیم نیست.',
   'crm.corrections.decision.Under Review': 'شروع بررسی',
   'crm.corrections.decision.Approved': 'تأیید اصلاح',
@@ -46,6 +48,8 @@ const en: I18nDictionary = {
   'crm.corrections.reviewDecision': 'Review decision',
   'crm.corrections.decision': 'Decision',
   'crm.corrections.caseDetails': 'Case details',
+  'crm.corrections.caseReference': 'Case reference',
+  'crm.corrections.reviewNote': 'Reviewer note',
   'crm.corrections.reviewUnavailable':
     'A decision is unavailable for this case status or your permissions.',
   'crm.corrections.decision.Under Review': 'Start review',
