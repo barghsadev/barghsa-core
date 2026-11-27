@@ -238,15 +238,17 @@ const editorMessages = {
     changeDetails: 'مقدار و زمان تغییر قیمت',
     percentageExample: '-2.5',
     customerDisclosure: 'پس از انتشار، مشتری هر دو مورد را می‌بیند.',
-    reasonExample: 'مثلاً تغییر تعرفه تأمین برق طبق ابلاغیه جدید.',
-    basisExample: 'مثلاً بند تعدیل قیمت در ماده ۴ قرارداد.',
+    reasonExample: 'مثلاً «تعرفه جدید تأمین برق از دوره تحویل بعد اعمال می‌شود.»',
+    basisExample: 'مثلاً «ماده ۴ قرارداد اجازه تعدیل قیمت را برای تحویل‌های آینده می‌دهد.»',
   },
   en: {
     changeDetails: 'Price change and timing',
     percentageExample: '-2.5',
     customerDisclosure: 'The customer can see both fields after you publish.',
-    reasonExample: 'For example, the electricity supply tariff changed.',
-    basisExample: 'For example, the price adjustment clause in section 4.',
+    reasonExample:
+      'For example, “A new electricity supply tariff applies from the next delivery period.”',
+    basisExample:
+      'For example, “Section 4 of the contract allows price changes for future deliveries.”',
   },
 } as const;
 

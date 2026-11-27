@@ -1167,12 +1167,13 @@ function PriceWorkspace({
                                 aria-required="true"
                                 dir="auto"
                                 rows={2}
-                                className="max-h-48 min-h-16 resize-y placeholder-shown:[direction:inherit]"
-                                placeholder={editorText(example, locale)}
+                                className="max-h-56 min-h-14 resize-y"
                                 disabled={frozen}
                               />
                             </FormControl>
-                            <FormDescription>{formCopy(help)}</FormDescription>
+                            <FormDescription className="text-xs">
+                              {formCopy(help)} {editorText(example, locale)}
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}

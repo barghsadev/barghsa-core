@@ -649,16 +649,19 @@ function OwnedSolarPostalTrackingEditor({
                             {...field}
                             aria-required="true"
                             disabled={locked}
+                            dir="auto"
                             rows={2}
-                            className="min-h-14 max-h-40 resize-y"
-                            placeholder={tSolarStaffRecord('trackingNoteExample', locale)}
+                            className="min-h-14 max-h-56 resize-y"
                             onChange={(event) => {
                               dirty.current = true;
                               field.onChange(event);
                             }}
                           />
                         </FormControl>
-                        <FormDescription>{copy('postalTrackingNoteHelp')}</FormDescription>
+                        <FormDescription className="text-xs">
+                          {copy('postalTrackingNoteHelp')}{' '}
+                          {tSolarStaffRecord('trackingNoteExample', locale)}
+                        </FormDescription>
                         {message('note')}
                       </FormItem>
                     )}

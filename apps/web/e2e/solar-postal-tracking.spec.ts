@@ -121,6 +121,9 @@ for (const locale of ['en', 'fa'] as const) {
     await editor.getByRole('button', { name: copy('postalClearEstimate'), exact: true }).click();
     const note = 'Updated <script> arrival note, visible to the customer.';
     await noteField.fill(note);
+    await expect(noteField).toHaveAccessibleDescription(
+      `${copy('postalTrackingNoteHelp')} ${tSolarStaffRecord('trackingNoteExample', locale)}`
+    );
     await urlField.fill('https://courier.example.org/track/TRACK-1');
     await review.click();
     const dialog = page.getByRole('dialog');

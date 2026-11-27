@@ -120,13 +120,16 @@ for (const locale of ['en', 'fa'] as const)
       const reject = details.getByRole('button', { name: copy('reject'), exact: true });
       await reject.click();
       const reason = details.getByLabel(copy('reason'), { exact: true });
+      const help = electricityDraftDecisionText('reasonHelp', locale);
+      const rejectHelp = `${help} ${electricityDraftDecisionText('rejectReasonExample', locale)}`;
       await expect(reason).toHaveAttribute('aria-required', 'true');
+      await expect(reason).toHaveAccessibleDescription(rejectHelp);
       await expect(reason).toBeFocused();
       await reason.fill('   ');
       const review = details.getByRole('button', { name: copy('review'), exact: true });
       await review.click();
       await expect(reason).toBeFocused();
-      await expect(reason).toHaveAccessibleDescription(copy('reasonInvalid'));
+      await expect(reason).toHaveAccessibleDescription(`${copy('reasonInvalid')} ${rejectHelp}`);
       await reason.fill('Discard this local draft text');
       await details
         .getByRole('button', {
@@ -136,9 +139,14 @@ for (const locale of ['en', 'fa'] as const)
         .click();
       await expect(reason).toHaveCount(0);
       await expect(reject).toBeFocused();
+      await details.getByRole('button', { name: copy('cancel'), exact: true }).click();
+      await expect(reason).toHaveAccessibleDescription(
+        `${help} ${electricityDraftDecisionText('cancelReasonExample', locale)}`
+      );
       await reject.click();
       await expect(reason).toHaveValue('');
       await reason.fill('Keyboard reviewed reason');
+      await expect(reason).toHaveAccessibleDescription(rejectHelp);
       await reason.press('Tab');
       await page.keyboard.press('Enter');
       const dialog = page.getByRole('dialog');

@@ -3,7 +3,7 @@ import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
-import { adminText, t as priceFormText } from '@barghsa/i18n/electricity-price-forms';
+import { adminText, editorText, t as priceFormText } from '@barghsa/i18n/electricity-price-forms';
 import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
 import {
@@ -221,6 +221,12 @@ for (const [locale, theme] of [
     const draftReason = 'Draft <script> tariff\nApplies to the remaining delivery period.';
     await reason.fill(`  ${draftReason}  `);
     await basis.fill('  Contract clause 7  ');
+    await expect(reason).toHaveAccessibleDescription(
+      `${priceFormText('electricity.priceForm.reasonHelp', locale)} ${editorText('reasonExample', locale)}`
+    );
+    await expect(basis).toHaveAccessibleDescription(
+      `${priceFormText('electricity.priceForm.basisHelp', locale)} ${editorText('basisExample', locale)}`
+    );
     await review.click();
     await focusedError(percentage);
     expect(state.previews).toEqual([]);

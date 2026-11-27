@@ -668,21 +668,25 @@ function Queue() {
                     id="raw-electricity-draft-reason"
                     ref={reasonInput}
                     rows={2}
-                    className="min-h-16 scroll-mt-32"
-                    placeholder={electricityDraftDecisionText('reasonExample', locale)}
+                    dir="auto"
+                    className="min-h-14 max-h-56 resize-y scroll-mt-32"
                     value={reason}
                     maxLength={1000}
                     required
                     aria-required="true"
                     aria-invalid={invalid || undefined}
-                    aria-describedby={invalid ? 'raw-draft-reason-error' : 'raw-draft-reason-help'}
+                    aria-describedby={
+                      invalid
+                        ? 'raw-draft-reason-error raw-draft-reason-help'
+                        : 'raw-draft-reason-help'
+                    }
                     disabled={busy || !!action || !!recovery}
                     onChange={(event) => {
                       setReason(event.target.value);
                       setInvalid(false);
                     }}
                   />
-                  {invalid ? (
+                  {invalid && (
                     <p
                       id="raw-draft-reason-error"
                       role="alert"
@@ -690,11 +694,14 @@ function Queue() {
                     >
                       {copy('reasonInvalid')}
                     </p>
-                  ) : (
-                    <p id="raw-draft-reason-help" className="text-sm text-muted-foreground">
-                      {electricityDraftDecisionText('reasonHelp', locale)}
-                    </p>
                   )}
+                  <p id="raw-draft-reason-help" className="text-xs text-muted-foreground">
+                    {electricityDraftDecisionText('reasonHelp', locale)}{' '}
+                    {electricityDraftDecisionText(
+                      selected.action === 'reject' ? 'rejectReasonExample' : 'cancelReasonExample',
+                      locale
+                    )}
+                  </p>
                 </div>
               </div>
               <RecordEditorActions>

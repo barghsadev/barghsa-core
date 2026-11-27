@@ -87,7 +87,7 @@ const messages = {
     trackingUnavailable: 'Tracking updates are unavailable for this shipment.',
     contractUnavailable: 'This request is unavailable for contract creation.',
     trackingUpdateNote: 'Update for the customer',
-    trackingNoteExample: 'For example, the carrier moved delivery to the next business day.',
+    trackingNoteExample: 'For example, “The carrier moved delivery to the next business day.”',
   },
   fa: {
     title: 'درخواست نیروگاه خورشیدی',
@@ -171,7 +171,7 @@ const messages = {
     trackingUnavailable: 'ویرایش اطلاعات پیگیری برای این مرسوله در دسترس نیست.',
     contractUnavailable: 'ایجاد قرارداد برای این درخواست در دسترس نیست.',
     trackingUpdateNote: 'اطلاع‌رسانی به مشتری',
-    trackingNoteExample: 'مثلاً شرکت پستی تحویل را به روز کاری بعد منتقل کرد.',
+    trackingNoteExample: 'مثلاً «شرکت پستی تحویل را به روز کاری بعد منتقل کرد.»',
   },
 } as const;
 
