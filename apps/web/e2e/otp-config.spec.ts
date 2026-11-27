@@ -84,7 +84,9 @@ for (const locale of ['en', 'fa'] as const) {
     await panel
       .getByLabel(text('rateLimitMinutes'), { exact: true })
       .fill(locale === 'fa' ? '۱۵' : '15');
-    await panel.getByLabel(text('rateLimitReason'), { exact: true }).fill(reason);
+    const reasonField = panel.getByLabel(text('rateLimitReason'), { exact: true });
+    await reasonField.fill(reason);
+    await expect(reasonField).toHaveAccessibleDescription(text('rateLimitSetReasonHelp'));
     const review = panel.getByRole('button', { name: text('rateLimitSave'), exact: true });
     await review.click();
     const dialog = page.getByRole('dialog');
@@ -109,6 +111,9 @@ for (const locale of ['en', 'fa'] as const) {
         emergency: { operation: 'set', limit: 2, minutes: 15, reason },
       },
     ]);
+    await expect(panel.getByText(text('rateLimitSavedRule'), { exact: true })).toBeVisible();
+    await panel.getByLabel(text('rateLimitEmergency'), { exact: true }).selectOption('clear');
+    await expect(reasonField).toHaveAccessibleDescription(text('rateLimitClearReasonHelp'));
   });
 }
 

@@ -107,6 +107,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
     }
   );
   const draft = form.watch();
+  const noticeExample = draft.publishReason ? 'reasonExample' : 'privateExample';
   const latest = selected ? settings.find((row) => row.capability === selected.capability) : null;
   const stale = !!selected && !!latest && JSON.stringify(latest) !== JSON.stringify(selected);
   const zoneChanged = time.status === 'ready' && draftZone !== time.timezone;
@@ -668,32 +669,36 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                       <FormTextarea
                         control={form.control}
                         name="reasonFa"
-                        itemClassName="[&>[data-slot=form-message]]:min-h-5"
                         label={copy(draft.publishReason ? 'reasonFa' : 'privateReasonFa')}
+                        description={
+                          <span lang="fa" dir="rtl" className="block">
+                            {tMaintenance(noticeExample, 'fa')}
+                          </span>
+                        }
+                        reserveMessageSpace={false}
                         inputProps={{
                           dir: 'rtl',
                           rows: 2,
+                          className: 'min-h-14 max-h-56 resize-y',
                           maxLength: 500,
-                          placeholder: tMaintenance(
-                            draft.publishReason ? 'reasonExample' : 'privateExample',
-                            'fa'
-                          ),
                           'aria-required': true,
                         }}
                       />
                       <FormTextarea
                         control={form.control}
                         name="reasonEn"
-                        itemClassName="[&>[data-slot=form-message]]:min-h-5"
                         label={copy(draft.publishReason ? 'reasonEn' : 'privateReasonEn')}
+                        description={
+                          <span lang="en" dir="ltr" className="block">
+                            {tMaintenance(noticeExample, 'en')}
+                          </span>
+                        }
+                        reserveMessageSpace={false}
                         inputProps={{
                           dir: 'ltr',
                           rows: 2,
+                          className: 'min-h-14 max-h-56 resize-y',
                           maxLength: 500,
-                          placeholder: tMaintenance(
-                            draft.publishReason ? 'reasonExample' : 'privateExample',
-                            'en'
-                          ),
                           'aria-required': true,
                         }}
                       />
@@ -708,9 +713,11 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                       itemClassName="max-w-sm"
                       name="owner"
                       label={copy('owner')}
+                      description={copy('ownerExample')}
+                      reserveMessageSpace={false}
                       inputProps={{
+                        dir: draft.owner ? 'auto' : undefined,
                         maxLength: 100,
-                        placeholder: copy('ownerExample'),
                         'aria-required': true,
                       }}
                     />

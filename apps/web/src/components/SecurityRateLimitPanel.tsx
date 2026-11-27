@@ -340,6 +340,40 @@ export default function SecurityRateLimitPanel({
             </p>
           </div>
           <div className="space-y-2 rounded-lg border bg-muted/35 p-3">
+            {emergency && (
+              <div className="space-y-2 rounded-md border bg-card p-3 text-sm">
+                <p className="font-semibold">{text('rateLimitSavedRule')}</p>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 [overflow-wrap:anywhere] sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      {text('rateLimitEmergencyValue')}
+                    </dt>
+                    <dd>{numbers.number(emergency.limit)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{text('rateLimitOwner')}</dt>
+                    <dd>
+                      <bdi>{emergency.owner}</bdi>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{text('rateLimitExpiry')}</dt>
+                    <dd>
+                      <time dateTime={emergency.expiresAt}>
+                        {expiryFormatter.format(Date.parse(emergency.expiresAt))}
+                      </time>
+                      {!emergency.active && ` · ${text('rateLimitExpired')}`}
+                    </dd>
+                  </div>
+                  <div className="col-span-full">
+                    <dt className="text-xs text-muted-foreground">
+                      {text('rateLimitSavedReason')}
+                    </dt>
+                    <dd dir="auto">{emergency.reason}</dd>
+                  </div>
+                </dl>
+              </div>
+            )}
             <div className={recordEditorField}>
               <Label htmlFor="security-rate-emergency">{text('rateLimitEmergency')}</Label>
               <NativeSelect
@@ -361,25 +395,6 @@ export default function SecurityRateLimitPanel({
                 {emergency && <option value="clear">{text('rateLimitClear')}</option>}
               </NativeSelect>
             </div>
-            {emergency && (
-              <dl className="space-y-1 text-sm break-words">
-                <dt>{text('rateLimitEmergencyValue')}</dt>
-                <dd>{numbers.number(emergency.limit)}</dd>
-                <dt>{text('rateLimitOwner')}</dt>
-                <dd>
-                  <bdi>{emergency.owner}</bdi>
-                </dd>
-                <dt>{text('rateLimitExpiry')}</dt>
-                <dd>
-                  <time dateTime={emergency.expiresAt}>
-                    {expiryFormatter.format(Date.parse(emergency.expiresAt))}
-                  </time>
-                  {!emergency.active && ` · ${text('rateLimitExpired')}`}
-                </dd>
-                <dt>{text('rateLimitReason')}</dt>
-                <dd dir="auto">{emergency.reason}</dd>
-              </dl>
-            )}
             {operation === 'set' && (
               <div className={recordEditorGrid}>
                 <div className={recordEditorField}>
@@ -393,9 +408,16 @@ export default function SecurityRateLimitPanel({
                     max={Number.isFinite(nextLimit) ? nextLimit - 1 : undefined}
                     step={1}
                     required
+                    aria-describedby="security-rate-emergency-value-help"
                     value={emergencyLimit}
                     onChange={(value) => setDraft({ ...draft, emergencyLimit: value })}
                   />
+                  <p
+                    id="security-rate-emergency-value-help"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {text('rateLimitBelowRegular')}
+                  </p>
                 </div>
                 <div className={recordEditorField}>
                   <Label htmlFor="security-rate-emergency-minutes">
@@ -408,9 +430,18 @@ export default function SecurityRateLimitPanel({
                     max={1440}
                     step={1}
                     required
+                    aria-describedby="security-rate-emergency-minutes-help"
                     value={minutes}
                     onChange={(value) => setDraft({ ...draft, minutes: value })}
                   />
+                  <p
+                    id="security-rate-emergency-minutes-help"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {text('otpRange')
+                      .replace('{min}', numbers.number(5))
+                      .replace('{max}', numbers.number(1440))}
+                  </p>
                 </div>
               </div>
             )}
@@ -424,10 +455,16 @@ export default function SecurityRateLimitPanel({
                   maxLength={300}
                   dir="auto"
                   rows={2}
-                  placeholder={text('rateLimitReasonExample')}
+                  className="min-h-14 max-h-56 resize-y bg-card"
+                  aria-describedby="security-rate-reason-help"
                   value={reason}
                   onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
                 />
+                <p id="security-rate-reason-help" className="text-xs text-muted-foreground">
+                  {text(
+                    operation === 'clear' ? 'rateLimitClearReasonHelp' : 'rateLimitSetReasonHelp'
+                  )}
+                </p>
               </div>
             )}
           </div>

@@ -257,6 +257,12 @@ for (const locale of ['en', 'fa'] as const) {
     const custom = page.getByRole('radio', { name: word('writeNotice'), exact: true });
     const publicReason = row().reason!;
     await expect(custom).toBeChecked();
+    await expect(page.getByLabel(word('reasonEn'), { exact: true })).toHaveAccessibleDescription(
+      tMaintenance('reasonExample', 'en')
+    );
+    await expect(page.getByLabel(word('owner'), { exact: true })).toHaveAccessibleDescription(
+      word('ownerExample')
+    );
     await standard.focus();
     await standard.press('Space');
     await expect(standard).toBeChecked();
@@ -264,6 +270,9 @@ for (const locale of ['en', 'fa'] as const) {
     const privateReason = { fa: 'دلیل داخلی آزمایشی', en: 'Private fixture rationale' };
     await page.getByLabel(word('privateReasonFa'), { exact: true }).fill(privateReason.fa);
     await page.getByLabel(word('privateReasonEn'), { exact: true }).fill(privateReason.en);
+    await expect(
+      page.getByLabel(word('privateReasonEn'), { exact: true })
+    ).toHaveAccessibleDescription(tMaintenance('privateExample', 'en'));
     await custom.check();
     await expect(page.getByLabel(word('reasonFa'), { exact: true })).toHaveValue(publicReason.fa);
     await expect(page.getByLabel(word('reasonEn'), { exact: true })).toHaveValue(publicReason.en);
