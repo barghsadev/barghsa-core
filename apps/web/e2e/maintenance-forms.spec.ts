@@ -273,9 +273,33 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(
       page.getByLabel(word('privateReasonEn'), { exact: true })
     ).toHaveAccessibleDescription(tMaintenance('privateExample', 'en'));
+    const preview = page.getByRole('region', { name: word('publicNotice'), exact: true });
+    const languageGroup = preview.getByRole('group', {
+      name: word('noticeLanguage'),
+      exact: true,
+    });
+    await expect(
+      languageGroup.getByRole('button', { name: locale === 'fa' ? 'فارسی' : 'English' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    for (const [language, name, direction] of [
+      ['en', 'English', 'ltr'],
+      ['fa', 'فارسی', 'rtl'],
+    ] as const) {
+      const button = languageGroup.getByRole('button', { name, exact: true });
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(preview.getByText(publicReason[language], { exact: true })).toBeVisible();
+      const notice = preview.getByText(standardMaintenanceNotice[language], { exact: true });
+      await expect(notice).toHaveAttribute('lang', language);
+      await expect(notice).toHaveAttribute('dir', direction);
+      await expect(preview.getByText(privateReason[language], { exact: true })).toHaveCount(0);
+    }
     await custom.check();
     await expect(page.getByLabel(word('reasonFa'), { exact: true })).toHaveValue(publicReason.fa);
     await expect(page.getByLabel(word('reasonEn'), { exact: true })).toHaveValue(publicReason.en);
+    const customReason = page.getByLabel(word('reasonFa'), { exact: true });
+    await customReason.fill('خرید برق فردا در دسترس است.');
+    await expect(preview.getByText('خرید برق فردا در دسترس است.', { exact: true })).toBeVisible();
     await standard.check();
     await expect(page.getByLabel(word('privateReasonFa'), { exact: true })).toHaveValue(
       privateReason.fa

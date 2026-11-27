@@ -74,6 +74,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
   const [saved, setSaved] = useState(false);
   const [validating, setValidating] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  const [previewLanguage, setPreviewLanguage] = useState<'fa' | 'en' | null>(null);
   const owned = useRef(false);
   const initializedEditor = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -108,6 +109,8 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
   );
   const draft = form.watch();
   const noticeExample = draft.publishReason ? 'reasonExample' : 'privateExample';
+  const noticeLanguage = previewLanguage ?? locale;
+  const noticeDirection = noticeLanguage === 'fa' ? 'rtl' : 'ltr';
   const latest = selected ? settings.find((row) => row.capability === selected.capability) : null;
   const stale = !!selected && !!latest && JSON.stringify(latest) !== JSON.stringify(selected);
   const zoneChanged = time.status === 'ready' && draftZone !== time.timezone;
@@ -329,7 +332,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
     to: '/admin/maintenance/$capability/{-$action}' as const,
     params: { capability: value, action },
   });
-  const statusDetails = (setting: MaintenanceSetting) => (
+  const statusDetails = (setting: MaintenanceSetting, messageLanguage = locale) => (
     <>
       <Badge
         variant={setting.active ? 'outline' : 'secondary'}
@@ -338,8 +341,12 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
         {copy(setting.active ? 'active' : 'inactive')}
       </Badge>
       {setting.active && setting.reason && (
-        <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm font-medium">
-          {setting.reason[locale]}
+        <p
+          lang={messageLanguage}
+          dir={messageLanguage === 'fa' ? 'rtl' : 'ltr'}
+          className="mt-2 whitespace-pre-wrap wrap-anywhere text-start text-sm font-medium"
+        >
+          {setting.reason[messageLanguage]}
         </p>
       )}
       {setting.active && setting.estimatedUntil && (
@@ -783,12 +790,34 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
               )}
               {workspace?.view === 'editor' && currentSetting && (
                 <RecordEditorSection title={copy('publicNotice')}>
+                  {(currentSetting.active || draft.active) && (
+                    <div
+                      role="group"
+                      aria-label={copy('noticeLanguage')}
+                      className="inline-flex rounded-lg bg-muted/60 p-1"
+                    >
+                      {(['fa', 'en'] as const).map((language) => (
+                        <Button
+                          key={language}
+                          type="button"
+                          size="sm"
+                          lang={language}
+                          className="min-h-10 px-3"
+                          variant={noticeLanguage === language ? 'outline' : 'ghost'}
+                          aria-pressed={noticeLanguage === language}
+                          onClick={() => setPreviewLanguage(language)}
+                        >
+                          {language === 'fa' ? 'فارسی' : 'English'}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                   <dl className="grid min-w-0 overflow-hidden rounded-lg border text-sm sm:grid-cols-2">
                     <div className="min-w-0 space-y-1 px-3 py-2.5">
                       <dt className="text-muted-foreground">
                         {tWorkspace('admin.settings.current', locale)}
                       </dt>
-                      <dd>{statusDetails(currentSetting)}</dd>
+                      <dd>{statusDetails(currentSetting, noticeLanguage)}</dd>
                     </div>
                     <div className="min-w-0 space-y-1 border-t bg-primary/5 px-3 py-2.5 sm:border-s sm:border-t-0">
                       <dt className="text-muted-foreground">
@@ -800,11 +829,17 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                         </Badge>
                         {draft.active && (
                           <>
-                            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                            <p
+                              lang={noticeLanguage}
+                              dir={noticeDirection}
+                              className="whitespace-pre-wrap wrap-anywhere text-start"
+                            >
                               {draft.publishReason
-                                ? (locale === 'fa' ? draft.reasonFa : draft.reasonEn).trim() ||
-                                  copy('messagePending')
-                                : standardMaintenanceNotice[locale]}
+                                ? (noticeLanguage === 'fa'
+                                    ? draft.reasonFa
+                                    : draft.reasonEn
+                                  ).trim() || tMaintenance('messagePending', noticeLanguage)
+                                : standardMaintenanceNotice[noticeLanguage]}
                             </p>
                             {proposedDeadline && (
                               <p className="text-muted-foreground">
