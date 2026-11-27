@@ -2230,6 +2230,7 @@ for (const locale of ['en', 'fa']) {
       page,
     }, testInfo) => {
       await crmShell(page, locale);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.route('**/api/admin/config/otp', (route) =>
         route.fulfill({ json: { ttlSeconds: 300, version: 0 } })
       );
@@ -2248,20 +2249,18 @@ for (const locale of ['en', 'fa']) {
         })
       );
       let writes = 0;
+      let storedMode = { mode: 'MANUAL', draft: null as string | null, version: 0 };
       await page.route('**/api/admin/config/profile-verification-mode', (route) => {
-        if (route.request().method() === 'GET')
-          return route.fulfill({ json: { mode: 'MANUAL', draft: null, version: 0 } });
+        if (route.request().method() === 'GET') return route.fulfill({ json: storedMode });
         writes++;
         expect(route.request().postDataJSON()).toEqual({
           mode: 'DISABLED',
           expectedVersion: 0,
           action: 'draft',
         });
-        return route.fulfill(
-          writes === 1
-            ? { status: 503, json: {} }
-            : { json: { mode: 'MANUAL', draft: 'DISABLED', version: 1 } }
-        );
+        if (writes === 1) return route.fulfill({ status: 503, json: {} });
+        storedMode = { mode: 'MANUAL', draft: 'DISABLED', version: 1 };
+        return route.fulfill({ json: storedMode });
       });
       await page.goto('/admin/verification');
       await expect(page.locator('#verification-mode-MANUAL')).toBeChecked();
@@ -2279,105 +2278,82 @@ for (const locale of ['en', 'fa']) {
           exact: true,
         })
       ).toBeVisible();
-      const checkContrast = async (scrollToEnd = false) => {
+      const checkContrast = async () => {
         const content = await new AxeBuilder({ page })
           .include('main[data-area=admin]')
           .withRules(['color-contrast'])
           .analyze();
         expect(content.violations).toEqual([]);
-        // Hovering a control can scroll an unrelated label behind the sticky shell.
+        // A focused control can scroll unrelated text behind the sticky shell.
         await verifyClippedContrast(page, content);
-        const menu = page.locator('button[aria-controls="admin-navigation"]');
-        const mobile = await menu.isVisible();
-        if (mobile) await menu.click();
-        await expect(page.locator('#admin-navigation')).toBeVisible();
-        // A scrollable sidebar intentionally clips offscreen links. Inspect visible
-        // labels at each scroll position instead of asking axe to infer occluded pixels.
-        await page.locator('#admin-navigation').evaluate((nav, end) => {
-          nav.scrollTop = end ? nav.scrollHeight : 0;
-          const bounds = nav.getBoundingClientRect();
-          for (const item of nav.querySelectorAll('a, p')) {
-            const rect = item.getBoundingClientRect();
-            item.toggleAttribute(
-              'data-contrast-visible',
-              rect.top >= bounds.top && rect.bottom <= bounds.bottom
-            );
-          }
-        }, scrollToEnd);
-        if (scrollToEnd) {
-          await expect(page.locator('#admin-navigation').getByRole('link').last()).toHaveAttribute(
-            'data-contrast-visible',
-            ''
+      };
+      const workspaceSidebar = page.locator('#admin-navigation');
+      const menu = page.locator('button[aria-controls="admin-navigation"]');
+      const mobile = await menu.isVisible();
+      if (mobile) await menu.click();
+      await expect(workspaceSidebar).toBeVisible();
+      const groups = workspaceSidebar.locator('button.shell-sidebar-group-toggle');
+      expect(await groups.count()).toBeGreaterThan(0);
+      for (const group of await groups.all()) {
+        if ((await group.getAttribute('aria-expanded')) === 'false') await group.press('Enter');
+        await expect(group).toHaveAttribute('aria-expanded', 'true');
+      }
+      const labelSelector = 'nav .shell-sidebar-detail:is(span, p)';
+      const labels = workspaceSidebar.locator(labelSelector);
+      const labelCount = await labels.count();
+      expect(labelCount).toBeGreaterThan(await groups.count());
+      const checked = new Set<number>();
+      for (let index = 0; index < labelCount; index++) {
+        if (checked.has(index)) continue;
+        await labels
+          .nth(index)
+          .evaluate((label) =>
+            label.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
           );
-          expect(
-            await page
-              .locator('#admin-navigation')
-              .evaluate((nav) => nav.scrollHeight <= nav.clientHeight || nav.scrollTop > 0)
-          ).toBe(true);
-        }
-        await expect(
-          page.locator('#admin-navigation [data-contrast-visible]').first()
-        ).toBeVisible();
-        const result = await new AxeBuilder({ page })
+        const visible = await workspaceSidebar.evaluate((nav, selector) => {
+          const bounds = nav.getBoundingClientRect();
+          const pixel = (value: number) => Math.round(value * devicePixelRatio);
+          return Array.from(nav.querySelectorAll(selector)).flatMap((label, index) => {
+            const rect = label.getBoundingClientRect();
+            const inView =
+              !label.closest('[inert]') &&
+              getComputedStyle(label).visibility === 'visible' &&
+              rect.width > 0 &&
+              rect.height > 0 &&
+              pixel(rect.top) >= pixel(Math.max(0, bounds.top)) &&
+              pixel(rect.bottom) <= pixel(Math.min(innerHeight, bounds.bottom));
+            label.toggleAttribute('data-contrast-visible', inView);
+            return inView ? [index] : [];
+          });
+        }, labelSelector);
+        expect(visible).toContain(index);
+        const navigation = await new AxeBuilder({
+          page,
+          ...(locale === 'fa' ? { axeSource: persianNavigationAxeSource } : {}),
+        })
           .include('#admin-navigation [data-contrast-visible]')
           .withRules(['color-contrast'])
           .analyze();
-        expect(result.violations).toEqual([]);
-        expect(result.incomplete).toEqual([]);
-        if (mobile) {
-          await menu.click();
-          await expect(page.locator('#admin-navigation')).toBeHidden();
-        }
-      };
-      const workspaceSidebar = page.locator('#admin-navigation');
-      if (await workspaceSidebar.isVisible()) {
-        const labels = workspaceSidebar.locator('nav .shell-sidebar-label, nav p');
-        const labelCount = await labels.count();
-        const checked = new Set<number>();
-        for (let index = 0; index < labelCount; index++) {
-          if (checked.has(index)) continue;
-          await labels
-            .nth(index)
-            .evaluate((label) =>
-              label.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-            );
-          const visible = await workspaceSidebar.evaluate((nav) => {
-            const bounds = nav.getBoundingClientRect();
-            const pixel = (value: number) => Math.round(value * devicePixelRatio);
-            return Array.from(nav.querySelectorAll('nav .shell-sidebar-label, nav p')).flatMap(
-              (label, index) => {
-                const rect = label.getBoundingClientRect();
-                const inView =
-                  pixel(rect.top) >= pixel(Math.max(0, bounds.top)) &&
-                  pixel(rect.bottom) <= pixel(Math.min(innerHeight, bounds.bottom));
-                label.toggleAttribute('data-contrast-visible', inView);
-                return inView ? [index] : [];
-              }
-            );
-          });
-          expect(visible).toContain(index);
-          const navigation = await new AxeBuilder({
-            page,
-            ...(locale === 'fa' ? { axeSource: persianNavigationAxeSource } : {}),
-          })
-            .include('#admin-navigation [data-contrast-visible]')
-            .withRules(['color-contrast'])
-            .analyze();
-          expect(navigation.violations).toEqual([]);
-          expect(navigation.incomplete).toEqual([]);
-          expect(navigation.passes.flatMap(({ nodes }) => nodes)).toHaveLength(visible.length);
-          for (const label of visible) checked.add(label);
-        }
-        expect(checked.size).toBe(labelCount);
-        await workspaceSidebar.evaluate((nav) => {
-          nav.scrollTop = 0;
-        });
+        expect(navigation.violations).toEqual([]);
+        expect(navigation.incomplete).toEqual([]);
+        expect(navigation.passes.flatMap(({ nodes }) => nodes)).toHaveLength(visible.length);
+        for (const label of visible) checked.add(label);
+      }
+      expect(checked.size).toBe(labelCount);
+      await workspaceSidebar.evaluate((nav) => {
+        nav.scrollTop = 0;
+      });
+      if (mobile) {
+        await menu.click();
+        await expect(workspaceSidebar).toBeHidden();
       }
       await checkContrast();
-      await checkContrast(true);
       const copy = (key: Parameters<typeof verificationConfigText>[0]) =>
         verificationConfigText(key, locale === 'fa' ? 'fa' : 'en');
       const modeForm = page.getByRole('form', { name: copy('title'), exact: true });
+      const summary = modeForm.locator('dl');
+      await expect(summary.getByText(copy('MANUAL'), { exact: true })).toBeVisible();
+      await expect(summary.getByText(copy('noSavedModeDraft'), { exact: true })).toBeVisible();
       const disabledMode = modeForm.locator('#verification-mode-DISABLED');
       await disabledMode.check();
       const save = modeForm.getByRole('button', {
@@ -2387,15 +2363,19 @@ for (const locale of ['en', 'fa']) {
       await save.hover();
       await checkContrast();
       await save.click();
-      await expect(page.getByRole('alert').filter({ hasText: copy('saveFailed') })).toBeVisible();
+      const recovery = modeForm.getByRole('alert').filter({ hasText: copy('saveFailed') });
+      await expect(recovery).toBeVisible();
       await expect(save).toBeDisabled();
       await expect(disabledMode).toBeChecked();
+      await expect(recovery.getByText(copy('modeReviewReady'), { exact: true })).toBeVisible();
       await checkContrast();
-      await page.getByRole('button', { name: copy('resetSaved'), exact: true }).click();
+      await recovery.getByRole('button', { name: copy('resetSaved'), exact: true }).click();
       await disabledMode.check();
       await save.click();
       await expect(page.getByRole('status').filter({ hasText: copy('saved') })).toBeVisible();
       await expect(disabledMode).toBeChecked();
+      await expect(summary.getByText(copy('MANUAL'), { exact: true })).toBeVisible();
+      await expect(summary.getByText(copy('DISABLED'), { exact: true })).toBeVisible();
       await checkContrast();
       await page
         .locator('main[data-area=admin]')
@@ -2480,7 +2460,7 @@ for (const locale of ['en', 'fa']) {
     await manual.check();
     await save.click();
     await expect.poll(() => writes).toBe(2);
-    await expect(alert('unverified')).toBeVisible();
+    await expect(alert('modeReviewReady')).toBeVisible();
     await expect(saved).toHaveCount(0);
     await expect(save).toBeDisabled();
     await reset.click();

@@ -28,3 +28,7 @@ const reloadMessages = {
 export function reloadText(key: keyof typeof reloadMessages.en, locale: 'en' | 'fa'): string {
   return reloadMessages[locale][key];
 }
+
+export function supportText(locale: 'en' | 'fa'): string {
+  return locale === 'fa' ? 'تماس با پشتیبانی' : 'Contact support';
+}

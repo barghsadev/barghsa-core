@@ -1,6 +1,7 @@
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { lazy, Suspense, useState, useEffect, useCallback, useRef, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
+import { RotateCw } from 'lucide-react';
 import type { TeamAction } from '../components/TeamActionDialog.js';
 import { verificationConfigText } from '@barghsa/i18n/verification-config';
 import { LoadingStatus, Alert, Button, buttonVariants } from '@barghsa/ui';
@@ -270,7 +271,9 @@ function VerificationSettings({
     []
   );
   const current = state.current;
-  const blocked = !state.ready || state.changed || state.uncertain;
+  const needsReview = state.changed || state.uncertain;
+  const canReview = state.ready && (!state.uncertain || state.recovered);
+  const blocked = !state.ready || needsReview;
   const busy = form.pending || !!action;
   const history = useCatalogueResource(
     { ...state.scope, deny: onReadDenied },
@@ -431,22 +434,6 @@ function VerificationSettings({
           </Button>
         </Alert>
       )}
-      {saveFailed && <Alert variant="destructive">{text('saveFailed')}</Alert>}
-      <CommandFeedback message={saved ? text('saved') : null} />
-      {activated && <p role="status">{text('activated')}</p>}
-      {(state.changed || state.uncertain) && (
-        <Alert variant="destructive">{text(state.uncertain ? 'unverified' : 'changedDraft')}</Alert>
-      )}
-      {(state.changed || state.uncertain) && (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy || !state.ready || (state.uncertain && !state.recovered)}
-          onClick={state.resetSaved}
-        >
-          {text('resetSaved')}
-        </Button>
-      )}
       <form
         noValidate
         aria-label={text('title')}
@@ -457,19 +444,22 @@ function VerificationSettings({
         <div className="space-y-3 px-4 py-4 sm:px-6">
           {current && !legacy && (
             <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">{text('activeMode')}</dt>
-                <dd className="mt-1 text-lg font-semibold">{text(current.mode)}</dd>
-                <dd className="mt-1 text-muted-foreground">
+                <dd className="mt-1 font-semibold">{text(current.mode)}</dd>
+              </div>
+              <div className="min-w-0 border-s ps-3">
+                <dt className="text-muted-foreground">{text('draftMode')}</dt>
+                <dd className="mt-1 font-semibold">{text(current.draft ?? 'noSavedModeDraft')}</dd>
+              </div>
+              <div className="col-span-full border-t pt-2 text-xs text-muted-foreground">
+                <dt className="sr-only">{text('rateLimitVersion')}</dt>
+                <dd>
                   {text('rateRecoveryVersion').replace(
                     '{version}',
                     numbers.number(current.version, { useGrouping: false })
                   )}
                 </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{text('proposedMode')}</dt>
-                <dd className="mt-1 font-medium">{text(form.values.mode)}</dd>
               </div>
             </dl>
           )}
@@ -486,7 +476,7 @@ function VerificationSettings({
               if (!event.currentTarget.contains(event.relatedTarget)) form.bind('mode').onBlur();
             }}
           >
-            <legend className="sr-only">{text('title')}</legend>
+            <legend className="mb-2 text-sm font-medium">{text('proposedMode')}</legend>
             {verificationModes.map((mode) => (
               <label
                 key={mode}
@@ -534,32 +524,68 @@ function VerificationSettings({
             message={text('invalidMode')}
             compact
           />
+          {needsReview ? (
+            <Alert variant="destructive" className="space-y-2">
+              {saveFailed && <p>{text('saveFailed')}</p>}
+              <p>
+                {text(
+                  state.changed ? 'changedDraft' : canReview ? 'modeReviewReady' : 'unverified'
+                )}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !canReview}
+                onClick={state.resetSaved}
+              >
+                {text('resetSaved')}
+              </Button>
+            </Alert>
+          ) : (
+            <>
+              {saveFailed && <Alert variant="destructive">{text('saveFailed')}</Alert>}
+              <CommandFeedback message={saved ? text('saved') : null} />
+              {activated && <p role="status">{text('activated')}</p>}
+            </>
+          )}
         </div>
-        <RecordEditorActions>
+        <RecordEditorActions
+          secondary={
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={text('reload')}
+              title={text('reload')}
+              className="min-h-11 min-w-11"
+              disabled={
+                state.resource.loading || pending || (form.pending && directPending.current)
+              }
+              onClick={refresh}
+            >
+              <RotateCw aria-hidden="true" className="size-4" />
+              <span className="hidden sm:inline">{text('reload')}</span>
+            </Button>
+          }
+        >
           <CatalogueSaveButton
             label={text('save')}
             pending={form.pending}
             disabled={blocked || busy || form.values.mode === (current?.draft ?? current?.mode)}
           />
+          {current?.draft && (
+            <Button
+              ref={activateRef}
+              type="button"
+              disabled={
+                blocked || busy || form.values.mode !== current.draft || current.draft === 'API'
+              }
+              onClick={() => void prepare('activate')}
+            >
+              {text('activate')}
+            </Button>
+          )}
         </RecordEditorActions>
       </form>
-      {current?.draft && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/35 px-4 py-3 text-sm">
-          <p>
-            {text('draftMode')}: {text(current.draft)}
-          </p>
-          <Button
-            ref={activateRef}
-            type="button"
-            disabled={
-              blocked || busy || form.values.mode !== current.draft || current.draft === 'API'
-            }
-            onClick={() => void prepare('activate')}
-          >
-            {text('activate')}
-          </Button>
-        </div>
-      )}
       {current && (
         <Button
           type="button"
@@ -633,14 +659,6 @@ function VerificationSettings({
           )}
         </section>
       )}
-      <Button
-        type="button"
-        variant="outline"
-        disabled={state.resource.loading || pending || (form.pending && directPending.current)}
-        onClick={refresh}
-      >
-        {text('reload')}
-      </Button>
       {action && (
         <Suspense fallback={<p role="status">{text('loading')}</p>}>
           <TeamActionDialog

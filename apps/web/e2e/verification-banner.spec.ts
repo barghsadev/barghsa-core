@@ -211,7 +211,9 @@ test('pending verification stays in the waiting state and does not offer auto-ap
   const notice = page.getByTestId('verification-notice');
   await expect(notice).toBeVisible();
   await expect(
-    notice.getByRole('link', { name: /^(تماس با پشتیبانی|Contact support)$/ })
+    notice.getByRole('link', {
+      name: /^(پیگیری تأیید از پشتیبانی|Contact support about verification)$/,
+    })
   ).toHaveAttribute('href', '/tickets');
   await expect(notice.getByRole('button', { name: /^(تأیید خودکار|Auto-verify)$/ })).toHaveCount(0);
 });

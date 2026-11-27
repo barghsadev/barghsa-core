@@ -1,4 +1,4 @@
-import { loadingText, reloadText } from './loading-feedback.js';
+import { loadingText, reloadText, supportText } from './loading-feedback.js';
 
 const messages = {
   en: {
@@ -10,7 +10,6 @@ const messages = {
     retry: 'Try again',
     notFound: 'Page not found',
     notFoundDescription: 'Check the address or go back to the home page.',
-    support: 'Contact support',
     home: 'Go home',
     details: 'Support details',
     reference: 'Reference',
@@ -24,7 +23,6 @@ const messages = {
     retry: 'تلاش دوباره',
     notFound: 'صفحه پیدا نشد',
     notFoundDescription: 'نشانی را بررسی کنید یا به صفحه اصلی برگردید.',
-    support: 'تماس با پشتیبانی',
     home: 'صفحه اصلی',
     details: 'جزئیات برای پشتیبانی',
     reference: 'شناسه پیگیری',
@@ -32,10 +30,11 @@ const messages = {
 } as const;
 
 export function feedbackText(
-  key: keyof typeof messages.en | 'loading' | 'loadingAdmin' | 'chunkTitle' | 'reload',
+  key: keyof typeof messages.en | 'loading' | 'loadingAdmin' | 'chunkTitle' | 'reload' | 'support',
   locale: 'en' | 'fa'
 ): string {
   if (key === 'chunkTitle' || key === 'reload') return reloadText(key, locale);
+  if (key === 'support') return supportText(locale);
   return key === 'loading' || key === 'loadingAdmin'
     ? loadingText(key, locale)
     : messages[locale][key];

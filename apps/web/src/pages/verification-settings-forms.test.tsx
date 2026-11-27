@@ -439,7 +439,8 @@ it('a draft receipt with an unexpected success status cannot announce a confirme
   writeStatus = 201;
   receipt = { mode: 'DISABLED', draft: 'MANUAL', version: 5 };
   await submit('verification');
-  await vi.waitFor(() => expect(host.textContent).toContain('could not be confirmed'));
+  await vi.waitFor(() => expect(host.textContent).toContain('Could not confirm the change'));
+  await vi.waitFor(() => expect(host.textContent).toContain('Saved settings are ready for review'));
   expect(host.textContent).not.toContain('Draft saved');
   expect(selected().checked).toBe(true);
 });

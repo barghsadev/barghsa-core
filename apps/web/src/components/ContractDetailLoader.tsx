@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Alert, AlertDescription, Button, PageLoading } from '@barghsa/ui';
 import { contractText } from '@barghsa/i18n/contracts';
-import { feedbackText } from '@barghsa/i18n/feedback';
+import { reloadText } from '@barghsa/i18n/loading-feedback';
 import { useLocale } from '../hooks/useLocale.js';
 import type { ContractDetail } from './ContractDetail.js';
 
@@ -27,7 +27,7 @@ export function ContractDetailLoader(props: ComponentProps<DetailComponent>) {
   if (!failed) return <PageLoading label={contractText('loading', locale)} />;
   return (
     <Alert variant="destructive">
-      <AlertDescription>{feedbackText('chunkTitle', locale)}</AlertDescription>
+      <AlertDescription>{reloadText('chunkTitle', locale)}</AlertDescription>
       {props.onClose && (
         <Button variant="outline" onClick={props.onClose}>
           {contractText('close', locale)}

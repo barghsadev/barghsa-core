@@ -8,7 +8,7 @@ import {
 } from '../lib/related-document-route.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
 import { staffOrderId } from '../lib/staff-order-list-query.js';
-import { feedbackText } from '@barghsa/i18n/feedback';
+import { supportText } from '@barghsa/i18n/loading-feedback';
 import { useOwnedDocumentRead } from '../hooks/useOwnedDocumentRead.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useAccountUser } from '../hooks/useAccountUser.js';
@@ -620,7 +620,7 @@ function OwnedDocumentDetail({
               expectedResponse={workflowFeedback('responseUnknown', locale)}
               help={
                 <Link to="/tickets" className="touch-action underline">
-                  {feedbackText('support', locale)}
+                  {supportText(locale)}
                 </Link>
               }
             />

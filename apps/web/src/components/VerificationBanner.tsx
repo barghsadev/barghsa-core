@@ -1,4 +1,3 @@
-import { feedbackText } from '@barghsa/i18n/feedback';
 import { useManualServerRead } from '../hooks/useServerQuery.js';
 import { queryKeys } from '../lib/query-keys.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
@@ -292,7 +291,9 @@ function VerificationWaiting({
             : workflowFeedback('submissionUnknown', locale)
         }
         expectedResponse={workflowFeedback('responseUnknown', locale)}
-        help={<VerificationLinks locale={locale} support={feedbackText('support', locale)} />}
+        help={
+          <VerificationLinks locale={locale} support={t('verification.banner.support', locale)} />
+        }
       />
       <button
         type="button"
