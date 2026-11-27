@@ -85,6 +85,7 @@ export function SavingAgreementEditor({
   const publishing = mode === 'activate-agreement';
   const [title, setTitle] = editor.field('title'),
     [body, setBody] = editor.field('body');
+  const titleBinding = editor.bind('title');
   const bodyBinding = editor.bind('body');
   const action = (
     path: string,
@@ -177,37 +178,44 @@ export function SavingAgreementEditor({
                     <Label htmlFor="saving-agreement-title">{label('agreementTitle')}</Label>
                     <Input
                       id="saving-agreement-title"
-                      dir="auto"
+                      dir={title === '' ? undefined : 'auto'}
                       aria-required="true"
-                      {...editor.bind('title')}
+                      {...titleBinding}
+                      aria-describedby={[
+                        'saving-agreement-title-help',
+                        titleBinding['aria-describedby'],
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                       value={title}
-                      placeholder={inline ? undefined : label('agreementTitleExample')}
                       onChange={(event) => setTitle(event.target.value)}
                     />
+                    <p id="saving-agreement-title-help" className="text-xs text-muted-foreground">
+                      {label('agreementTitleExample')}
+                    </p>
                     {(inline || editor.errors.title) && editor.feedback('title')}
                   </div>
                   <div className={recordEditorField}>
                     <Label htmlFor="saving-agreement-body">{label('agreementBody')}</Label>
-                    {!inline && (
-                      <p id="saving-agreement-body-help" className="text-sm text-muted-foreground">
-                        {label('agreementBodyHelp')}
-                      </p>
-                    )}
                     <Textarea
                       id="saving-agreement-body"
                       {...bodyBinding}
-                      aria-describedby={
-                        bodyBinding['aria-describedby'] ??
-                        (!inline ? 'saving-agreement-body-help' : undefined)
-                      }
+                      aria-describedby={[
+                        'saving-agreement-body-help',
+                        bodyBinding['aria-describedby'],
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                       value={body}
                       dir="auto"
                       aria-required="true"
-                      rows={inline ? 4 : 3}
-                      className="min-h-20 max-h-72 resize-y placeholder-shown:[direction:inherit]"
-                      placeholder={label('agreementBodyExample')}
+                      rows={3}
+                      className="min-h-20 max-h-72 resize-y"
                       onChange={(event) => setBody(event.target.value)}
                     />
+                    <p id="saving-agreement-body-help" className="text-xs text-muted-foreground">
+                      {label('agreementBodyHelp')} {label('agreementBodyExample')}
+                    </p>
                     {(inline || editor.errors.body) && editor.feedback('body')}
                   </div>
                 </RecordEditorSection>

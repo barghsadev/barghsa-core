@@ -229,11 +229,13 @@ for (const locale of ['en', 'fa'] as const)
       await englishTab.click();
       await expect(fa).toHaveCount(0);
       await en.fill('Retained English terms');
+      await expect(en).toHaveAccessibleDescription(text.contentHelp);
       await form.getByRole('button', { name: text.createDraft, exact: true }).click();
       await expect(id).toBeFocused();
       await expect(id).toHaveAttribute('aria-invalid', 'true');
       expect(termsWrites).toHaveLength(0);
       await id.fill('v2');
+      await expect(id).toHaveAccessibleDescription(text.versionExample);
       await form.getByRole('button', { name: text.createDraft, exact: true }).click();
       await expect(fa).toBeFocused();
       await expect(persianTab).toHaveAttribute('aria-selected', 'true');
@@ -248,10 +250,8 @@ for (const locale of ['en', 'fa'] as const)
       await expect(persianTab).toHaveAccessibleDescription(text.checkContent);
       await expect(form).not.toContainText('private-untrusted-content');
       expect(termsWrites).toHaveLength(1);
-      const errorId = await fa.getAttribute('aria-describedby');
-      expect(errorId).toBeTruthy();
-      await expect(page.locator(`[id="${errorId}"]`)).toContainText(
-        contentFormText('contentFa', locale)
+      await expect(fa).toHaveAccessibleDescription(
+        `${text.contentHelp} ${contentFormText('contentFa', locale)}`
       );
       expect((await new AxeBuilder({ page }).include('form').analyze()).violations).toEqual([]);
       if (locale === 'fa' && dark)

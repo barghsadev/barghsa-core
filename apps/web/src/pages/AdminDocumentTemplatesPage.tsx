@@ -930,14 +930,13 @@ function OwnedAdminDocumentTemplatesPage({
                           control={metadata.control}
                           name="title"
                           label={word('name')}
+                          description={word(`${draft.category}TitleExample`)}
                           id="document-template-title"
                           disabled={locked}
                           reserveMessageSpace={false}
                           inputProps={{
-                            dir: 'auto',
+                            dir: draft.title === '' ? undefined : 'auto',
                             maxLength: 200,
-                            placeholder: word(`${draft.category}TitleExample`),
-                            className: 'placeholder-shown:[direction:inherit]',
                             'aria-required': true,
                           }}
                         />
@@ -946,17 +945,15 @@ function OwnedAdminDocumentTemplatesPage({
                         control={metadata.control}
                         name="description"
                         label={word('details')}
-                        description={word('descriptionHelp')}
+                        description={`${word('descriptionHelp')} ${word(`${draft.category}DescriptionExample`)}`}
                         id="document-template-description"
                         disabled={locked}
                         reserveMessageSpace={false}
                         inputProps={{
-                          className:
-                            'max-h-40 min-h-14 resize-y placeholder-shown:[direction:inherit]',
+                          className: 'max-h-40 min-h-14 resize-y',
                           maxLength: 2000,
                           dir: 'auto',
                           rows: 2,
-                          placeholder: word(`${draft.category}DescriptionExample`),
                         }}
                       />
                     </RecordEditorSection>
@@ -1145,8 +1142,10 @@ function OwnedAdminDocumentTemplatesPage({
                             control={version.control}
                             name="changeSummary"
                             label={word('changeSummary')}
+                            description={word('changeSummaryHelp')}
                             id="document-template-summary"
                             disabled={locked}
+                            reserveMessageSpace={false}
                             inputProps={{ maxLength: 500, dir: 'auto' }}
                           />
                         </RecordEditorSection>

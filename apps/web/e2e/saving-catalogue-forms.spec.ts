@@ -160,9 +160,10 @@ for (const kind of ['agreement', 'inventory'] as const)
           .click();
         await expect(field).toBeFocused();
         await expect(field).toHaveAttribute('aria-invalid', 'true');
-        const errorId = await field.getAttribute('aria-describedby');
-        await expect(page.locator(`[id="${errorId}"]`)).toContainText(
-          label(kind === 'agreement' ? 'invalidAgreementTitle' : 'invalidStockCount')
+        await expect(field).toHaveAccessibleDescription(
+          kind === 'agreement'
+            ? `${label('agreementTitleExample')} ${label('invalidAgreementTitle')}`
+            : label('invalidStockCount')
         );
         expect(
           (

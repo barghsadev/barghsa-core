@@ -655,21 +655,30 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         <Input
                           {...editor.bind('name')}
                           id="template-name"
-                          dir="auto"
+                          dir={draft.name === '' ? undefined : 'auto'}
                           required
                           aria-required="true"
                           maxLength={200}
-                          placeholder={label('nameExample')}
-                          className="placeholder-shown:[direction:inherit]"
+                          aria-describedby={[
+                            'template-name-help',
+                            editor.errors.name && editor.errorId('name'),
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
                           value={draft.name}
                           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                         />
-                        <CatalogueFieldFeedback
-                          compact
-                          id={editor.errorId('name')}
-                          error={editor.errors.name}
-                          message={messages.name}
-                        />
+                        <p id="template-name-help" className="text-xs text-muted-foreground">
+                          {label('nameExample')}
+                        </p>
+                        {editor.errors.name && (
+                          <CatalogueFieldFeedback
+                            compact
+                            id={editor.errorId('name')}
+                            error={editor.errors.name}
+                            message={messages.name}
+                          />
+                        )}
                       </div>
                       <div className={recordEditorField}>
                         <Label htmlFor="template-description">{label('description')}</Label>
@@ -677,23 +686,31 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                           {...editor.bind('description')}
                           id="template-description"
                           dir="auto"
-                          className="max-h-40 min-h-14 resize-y placeholder-shown:[direction:inherit]"
+                          className="max-h-40 min-h-14 resize-y"
                           rows={2}
-                          placeholder={label('descriptionExample')}
-                          aria-describedby={editor.errorId('description')}
+                          aria-describedby={[
+                            'template-description-help',
+                            editor.errors.description && editor.errorId('description'),
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
                           maxLength={2000}
                           value={draft.description}
                           onChange={(event) =>
                             setDraft({ ...draft, description: event.target.value })
                           }
                         />
-                        <CatalogueFieldFeedback
-                          compact
-                          id={editor.errorId('description')}
-                          error={editor.errors.description}
-                          message={messages.description}
-                          hint={label('descriptionHelp')}
-                        />
+                        <p id="template-description-help" className="text-xs text-muted-foreground">
+                          {label('descriptionHelp')} {label('descriptionExample')}
+                        </p>
+                        {editor.errors.description && (
+                          <CatalogueFieldFeedback
+                            compact
+                            id={editor.errorId('description')}
+                            error={editor.errors.description}
+                            message={messages.description}
+                          />
+                        )}
                       </div>
                     </RecordEditorSection>
                     {selected !== 'new' && (

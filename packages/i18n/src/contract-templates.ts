@@ -23,8 +23,8 @@ const fa = {
   'admin.templates.name': 'نام',
   'admin.templates.description': 'توضیحات',
   'admin.templates.details': 'مشخصات قالب',
-  'admin.templates.nameExample': 'قرارداد مشاوره انرژی',
-  'admin.templates.descriptionExample': 'برای قراردادهای سالانه مشاوره انرژی.',
+  'admin.templates.nameExample': 'مثلاً «قرارداد مشاوره انرژی»',
+  'admin.templates.descriptionExample': 'مثلاً «برای قراردادهای سالانه مشاوره انرژی.»',
   'admin.templates.descriptionHelp': 'اختیاری. کاربرد قالب را توضیح دهید.',
   'admin.templates.firstVersionAfterSave':
     'پس از ذخیره مشخصات، یک فایل متنی UTF-8 برای نسخه اول بارگذاری کنید.',
@@ -92,8 +92,8 @@ const en: Record<keyof typeof fa, string> = {
   'admin.templates.name': 'Name',
   'admin.templates.description': 'Description',
   'admin.templates.details': 'Template details',
-  'admin.templates.nameExample': 'Energy advisory agreement',
-  'admin.templates.descriptionExample': 'For annual energy advisory agreements.',
+  'admin.templates.nameExample': 'For example, “Energy advisory agreement”',
+  'admin.templates.descriptionExample': 'For example, “For annual energy advisory agreements.”',
   'admin.templates.descriptionHelp': 'Optional. Explain when to use this template.',
   'admin.templates.firstVersionAfterSave':
     'After saving, upload a UTF-8 text file as the first version.',

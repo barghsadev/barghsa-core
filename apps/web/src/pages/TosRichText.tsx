@@ -3,12 +3,13 @@ import { useEffect, useId, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
+import { Textarea } from '@barghsa/ui';
 import { Bold, Heading2, Italic, List, ListOrdered, Quote, Redo2, Undo2 } from 'lucide-react';
 import type { adminTosText } from './admin-tos-text.js';
 
 const extensions = [StarterKit.configure({ underline: false }), Markdown];
 const toolbarButton =
-  'inline-flex size-8 items-center justify-center rounded-md border border-transparent text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:border-ring aria-pressed:bg-accent aria-pressed:text-accent-foreground disabled:opacity-50';
+  'inline-flex h-8 w-full items-center justify-center rounded-md border border-transparent text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:border-ring aria-pressed:bg-accent aria-pressed:text-accent-foreground disabled:opacity-50 sm:w-8';
 
 export default function TosRichText({
   text,
@@ -16,6 +17,7 @@ export default function TosRichText({
   onChange,
   label,
   language,
+  helpId,
   disabled = false,
   binding,
 }: {
@@ -24,10 +26,12 @@ export default function TosRichText({
   onChange: (value: string) => void;
   label: string;
   language: 'fa' | 'en';
+  helpId: string;
   disabled?: boolean;
   binding?: WizardFieldBinding;
 }) {
   const sourceHelpId = useId();
+  const describedBy = [helpId, binding?.['aria-describedby']].filter(Boolean).join(' ');
   // Preserve documents with constructs not represented by the editor schema.
   const [sourceOnly] = useState(() =>
     /<\/?[a-z][^>]*>|!\[|^.*\|.*$|^\s*[-*+] \[[ xX]\]|^\s*\[\^.+\]:/im.test(value)
@@ -48,7 +52,7 @@ export default function TosRichText({
         dir: language === 'fa' ? 'rtl' : 'ltr',
         lang: language,
         class:
-          'min-h-48 p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6 [&_blockquote]:border-s-4 [&_blockquote]:ps-3 [&_a]:underline [&_a]:text-primary',
+          'min-h-28 p-3 outline-none [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6 [&_blockquote]:border-s-4 [&_blockquote]:ps-3 [&_a]:underline [&_a]:text-primary',
       },
     },
     onBlur: () => binding?.onBlur(),
@@ -63,14 +67,12 @@ export default function TosRichText({
     binding?.ref(node ?? null);
     if (node) {
       node.setAttribute('aria-invalid', String(binding?.['aria-invalid'] ?? false));
-      if (binding?.['aria-describedby'])
-        node.setAttribute('aria-describedby', binding['aria-describedby']);
-      else node.removeAttribute('aria-describedby');
+      node.setAttribute('aria-describedby', describedBy);
     }
     return () => {
       binding?.ref(null);
     };
-  }, [editor, binding, sourceOnly]);
+  }, [editor, binding, describedBy, sourceOnly]);
   const actions = editor
     ? [
         {
@@ -117,18 +119,19 @@ export default function TosRichText({
         <p id={sourceHelpId} className="text-sm text-muted-foreground">
           {text.preserveSource}
         </p>
-        <textarea
+        <Textarea
           {...binding}
           aria-label={label}
           required
           aria-required="true"
-          aria-describedby={[sourceHelpId, binding?.['aria-describedby']].filter(Boolean).join(' ')}
+          aria-describedby={`${sourceHelpId} ${describedBy}`}
           dir={language === 'fa' ? 'rtl' : 'ltr'}
           lang={language}
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
-          className="min-h-48 w-full rounded border p-3 font-mono"
+          rows={4}
+          className="min-h-28 max-h-96 resize-y p-3 font-mono"
         />
       </div>
     );
@@ -140,7 +143,7 @@ export default function TosRichText({
       <div
         role="group"
         aria-label={`${label}: ${text.formatting}`}
-        className="flex flex-wrap gap-1 border-b bg-muted/35 p-1.5"
+        className="grid grid-cols-4 gap-1 border-b bg-muted/35 p-1.5 sm:flex sm:flex-wrap"
       >
         {actions.map((action) => (
           <button

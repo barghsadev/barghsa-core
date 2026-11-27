@@ -107,12 +107,12 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL('/admin/document-templates/new?category=contract');
     await expect(title).toHaveValue('');
     await expect(category).toHaveValue('contract');
-    await expect(title).toHaveAttribute('placeholder', word('contractTitleExample'));
+    await expect(title).toHaveAccessibleDescription(word('contractTitleExample'));
     await expect(title).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
     await title.fill('Keep draft title');
     await expect(title).toHaveCSS('direction', 'ltr');
     await category.selectOption('invoice');
-    await expect(title).toHaveAttribute('placeholder', word('invoiceTitleExample'));
+    await expect(title).toHaveAccessibleDescription(word('invoiceTitleExample'));
     await page.getByRole('button', { name: word('refresh'), exact: true }).click();
     await expect(category).toHaveValue('invoice');
     await expect(title).toHaveValue('Keep draft title');
@@ -213,7 +213,9 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await expect(category).toHaveAttribute('aria-required', 'true');
     await expect(details).not.toHaveAttribute('aria-required', 'true');
-    await expect(details).toHaveAccessibleDescription(word('descriptionHelp'));
+    await expect(details).toHaveAccessibleDescription(
+      `${word('descriptionHelp')} ${word('contractDescriptionExample')}`
+    );
     await title.fill('   ');
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     await expect(title).toHaveAttribute('aria-invalid', 'true');
@@ -318,6 +320,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(upload).toHaveAccessibleName(word('chooseFiles'));
     await expect(upload).toHaveAccessibleDescription(word('fileHelp'));
     const summary = page.locator('#document-template-summary');
+    await expect(summary).toHaveAccessibleDescription(word('changeSummaryHelp'));
     const retained = form.getByRole('checkbox');
     await expect(upload).not.toHaveAttribute('aria-required', 'true');
     await retained.uncheck();

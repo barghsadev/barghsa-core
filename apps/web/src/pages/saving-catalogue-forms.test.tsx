@@ -166,9 +166,13 @@ it('agreement errors focus linked fields and unsaved edits block activation', as
     );
     const el = document.activeElement!;
     expect(el.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(el.getAttribute('aria-describedby')!)?.textContent).toContain(
-      '1 to 300'
-    );
+    const description = el
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(' ');
+    expect(description).toContain('equipment delivery and installation terms');
+    expect(description).toContain('1 to 300');
     expect(dialog).toBeNull();
     expect(button(view.host, 'Activate agreement').disabled).toBe(true);
     await act(async () => fill(view.host, 'agreement-title', 'Saved terms'));

@@ -135,10 +135,11 @@ for (const locale of ['en', 'fa'] as const)
       .click();
     const name = page.getByRole('textbox', { name: fa ? 'نام' : 'Name', exact: true });
     await expect(name).toHaveAttribute('aria-required', 'true');
-    await expect(name).toHaveAttribute('placeholder', label('nameExample'));
+    await expect(name).toHaveAccessibleDescription(label('nameExample'));
     await expect(name).toHaveCSS('direction', fa ? 'rtl' : 'ltr');
     await expect(page.getByText(label('firstVersionAfterSave'), { exact: true })).toBeVisible();
     await name.fill('  Local contract  ');
+    await expect(name).toHaveAccessibleDescription(label('nameExample'));
     await page
       .getByRole('button', { name: fa ? 'ذخیره قالب' : 'Save template', exact: true })
       .click();

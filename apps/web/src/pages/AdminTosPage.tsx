@@ -1108,16 +1108,28 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                           dir="ltr"
                           autoComplete="off"
                           id="admintospage-field-1"
+                          aria-describedby={
+                            [
+                              !editId && 'terms-version-id-help',
+                              editor.errors.versionId && editor.errorId('versionId'),
+                            ]
+                              .filter(Boolean)
+                              .join(' ') || undefined
+                          }
                           type="text"
                           value={versionId}
                           onChange={(e) => editor.field('versionId')[1](e.target.value)}
                           className="max-w-40"
-                          placeholder={text.versionExample}
                           maxLength={50}
                           required
                           aria-required="true"
                           disabled={!!editId || draftLocked}
                         />
+                        {!editId && (
+                          <p id="terms-version-id-help" className="text-xs text-muted-foreground">
+                            {text.versionExample}
+                          </p>
+                        )}
                         {editor.errors.versionId && (
                           <p
                             id={editor.errorId('versionId')}
@@ -1166,6 +1178,9 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                               </TabsTrigger>
                             ))}
                           </TabsList>
+                          <p id="terms-content-help" className="text-xs text-muted-foreground">
+                            {text.contentHelp}
+                          </p>
                           {translations.map(({ language, field, label, value, change }) => (
                             <TabsContent
                               key={language}
@@ -1177,6 +1192,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                                 text={text}
                                 key={`${editId ?? 'new'}-${editRevision}-${editorGeneration.current}-${language}`}
                                 binding={editor.bind(field)}
+                                helpId="terms-content-help"
                                 value={value}
                                 onChange={change}
                                 label={label}
