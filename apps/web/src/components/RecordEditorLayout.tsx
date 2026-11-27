@@ -19,17 +19,23 @@ export function RecordNoteHelp({
   length,
   maxLength,
   locale,
+  invalid = false,
 }: {
   id: string;
   children: ReactNode;
   length: number;
   maxLength: number;
   locale: 'en' | 'fa';
+  invalid?: boolean;
 }) {
   const { number } = useNumberFormatting(locale);
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <p id={id} className="min-w-0 grow basis-40">
+      <p
+        id={id}
+        role={invalid ? 'alert' : undefined}
+        className={cn('min-w-0 grow basis-40', invalid && 'text-sm text-destructive')}
+      >
         {children}
       </p>
       <bdi dir="ltr" className="shrink-0 tabular-nums">

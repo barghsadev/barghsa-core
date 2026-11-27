@@ -352,8 +352,16 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
           ]
         );
         const amount = page.locator(`#return-${invoiceId}`);
-        if (surface === 'customer')
-          await page.locator(`#request-destination-${id}`).selectOption('external_bank');
+        if (surface === 'customer') {
+          const preference = form.getByRole('group', { name: w('cancellationRequestPreference') });
+          await expect(preference).toHaveAccessibleDescription(copy.refundPreferenceHelp);
+          const wallet = preference.getByRole('radio', { name: w('cancellation.wallet') });
+          await expect(wallet).toBeChecked();
+          await wallet.press('ArrowDown');
+          await expect(
+            preference.getByRole('radio', { name: w('cancellation.external_bank') })
+          ).toBeChecked();
+        }
         if (surface === 'decision') {
           const custom = form.getByRole('checkbox', { name: w('cancellationCustom'), exact: true });
           const destination = page.locator(`#destination-${invoiceId}`);
@@ -401,6 +409,12 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
         }
         await submit();
         const dialog = page.getByRole('dialog').last();
+        if (surface !== 'decision')
+          await expect(dialog.getByText('Raw reason', { exact: true })).toBeVisible();
+        if (surface === 'customer')
+          await expect(
+            dialog.getByText(w('cancellation.external_bank'), { exact: true })
+          ).toBeVisible();
         const confirm = () =>
           dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
         const confirmNew = async (

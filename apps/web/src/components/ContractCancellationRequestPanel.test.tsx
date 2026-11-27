@@ -155,9 +155,7 @@ for (const locale of ['en', 'fa'] as const)
       expect(container.textContent).toContain(w.cancellationReasonInvalid);
       await reason('Please end service');
       await act(async () => {
-        const select = container.querySelector('select')!;
-        select.value = 'external_bank';
-        select.dispatchEvent(new Event('change', { bubbles: true }));
+        container.querySelector<HTMLInputElement>('input[value="external_bank"]')!.click();
       });
       await submit();
       expect(h.action).toMatchObject({
@@ -292,9 +290,7 @@ it.each([false, true])(
     await reason('  Keep this exact draft  ');
     if (!staff)
       await act(async () => {
-        const select = container.querySelector('select')!;
-        select.value = 'external_bank';
-        select.dispatchEvent(new Event('change', { bubbles: true }));
+        container.querySelector<HTMLInputElement>('input[value="external_bank"]')!.click();
       });
     await click(en.refresh);
     expect(container.querySelector('textarea')?.value).toBe('  Keep this exact draft  ');
@@ -302,7 +298,10 @@ it.each([false, true])(
     const captured = h.action;
     await click('Dismiss');
     expect(container.querySelector('textarea')?.value).toBe('  Keep this exact draft  ');
-    if (!staff) expect(container.querySelector('select')?.value).toBe('external_bank');
+    if (!staff)
+      expect(container.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value).toBe(
+        'external_bank'
+      );
     await submit();
     expect(h.action?.body).not.toEqual(captured?.body);
     expect(changed).not.toHaveBeenCalled();
@@ -334,7 +333,9 @@ it('accepts only owned customer field errors and retains raw values', async () =
     expect(h.invalid!(['preferredDestination'])).toBe(true);
   });
   await click('Dismiss');
-  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('select')));
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(container.querySelector('input[type="radio"]:checked'))
+  );
   expect(container.querySelector('textarea')?.value).toBe('  Keep raw  ');
   expect(changed).not.toHaveBeenCalled();
 });
@@ -352,7 +353,7 @@ it('locks editor controls and keeps one exact command during duplicate submissio
   await submit();
   const captured = h.action;
   expect(container.querySelector('textarea')?.disabled).toBe(true);
-  expect(container.querySelector('select')?.disabled).toBe(true);
+  expect(container.querySelectorAll('input[type="radio"]:disabled')).toHaveLength(2);
   await submit();
   expect(h.action).toBe(captured);
 });

@@ -10,7 +10,6 @@ import {
   Field,
   FieldLabel,
   ListRefreshButton,
-  NativeSelect,
   PageLoading,
   StatusBadge,
   Textarea,
@@ -26,6 +25,7 @@ import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { CancellationReadNotice } from './CancellationReadNotice.js';
 import {
   RecordEditorActions,
+  RecordNoteHelp,
   recordEditorGrid,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
@@ -67,6 +67,7 @@ type RequestCommand = TeamAction & {
     expectedVersionId?: string;
   };
 };
+const reasonLimit = 1000;
 export function ContractCancellationRequestPanel(props: RequestPanelProps) {
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
@@ -108,6 +109,8 @@ function RequestWorkspace({
   const draft = useCancellationRequestForm(staff);
   const [reason, setReason] = draft.field('reason');
   const [destination, setDestination] = draft.field('preferredDestination');
+  const destinationField = draft.bind('preferredDestination');
+  const focusDestination = destination === 'external_bank' ? destination : 'wallet';
   const [action, setAction] = useState<RequestCommand | null>(null);
   const [needsRead, setNeedsRead] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -417,57 +420,92 @@ function RequestWorkspace({
                       aria-describedby={draft.errorId('reason')}
                       id={'request-reason-' + id}
                       value={reason}
-                      maxLength={1000}
+                      maxLength={reasonLimit}
                       dir="auto"
                       rows={2}
                       className="min-h-14 max-h-48"
                       onChange={(e) => setReason(e.target.value)}
                     />
-                    <p
+                    <RecordNoteHelp
                       id={draft.errorId('reason')}
-                      role={draft.errors.reason ? 'alert' : undefined}
-                      className={
-                        draft.errors.reason
-                          ? 'text-sm text-destructive'
-                          : 'text-xs text-muted-foreground'
-                      }
+                      locale={locale}
+                      length={reason.length}
+                      maxLength={reasonLimit}
+                      invalid={Boolean(draft.errors.reason)}
                     >
                       {draft.errors.reason
                         ? (draft.errors.reason.message ?? word('cancellationReasonInvalid'))
                         : staff
                           ? copy.declineExample
                           : copy.requestExample}
-                    </p>
+                    </RecordNoteHelp>
                   </Field>
                   {!staff ? (
-                    <Field className={view ? 'min-w-0 gap-1 sm:max-w-sm' : 'min-w-0 gap-1'}>
-                      <FieldLabel htmlFor={'request-destination-' + id}>
+                    <fieldset
+                      className="min-w-0 space-y-1.5"
+                      disabled={busy || needsRead}
+                      aria-describedby={`request-destination-${id}-help`}
+                    >
+                      <legend className="text-sm font-medium">
                         {word('cancellationRequestPreference')}
-                      </FieldLabel>
-                      <NativeSelect
-                        {...draft.bind('preferredDestination')}
-                        disabled={busy || needsRead}
-                        id={'request-destination-' + id}
-                        value={destination}
-                        className="w-full min-w-0"
-                        onChange={(e) =>
-                          setDestination(e.target.value as 'wallet' | 'external_bank')
-                        }
-                      >
-                        <option value="wallet">{word('cancellation.wallet')}</option>
-                        <option value="external_bank">{word('cancellation.external_bank')}</option>
-                      </NativeSelect>
+                      </legend>
                       <p
-                        id={draft.errorId('preferredDestination')}
-                        role={draft.errors.preferredDestination ? 'alert' : undefined}
-                        aria-hidden={!draft.errors.preferredDestination || undefined}
-                        hidden={!draft.errors.preferredDestination}
-                        className="text-sm text-destructive"
+                        id={`request-destination-${id}-help`}
+                        className="text-xs text-muted-foreground"
                       >
-                        {draft.errors.preferredDestination?.message ??
-                          word('cancellationDestinationInvalid')}
+                        {copy.refundPreferenceHelp}
                       </p>
-                    </Field>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {(['wallet', 'external_bank'] as const).map((value) => {
+                          const optionId = `request-destination-${id}-${value}`;
+                          return (
+                            <label
+                              key={value}
+                              className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-sm has-checked:border-primary has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                            >
+                              <input
+                                ref={value === focusDestination ? destinationField.ref : undefined}
+                                name={destinationField.name}
+                                type="radio"
+                                value={value}
+                                checked={destination === value}
+                                onBlur={destinationField.onBlur}
+                                onChange={() => setDestination(value)}
+                                aria-labelledby={`${optionId}-label`}
+                                aria-describedby={[
+                                  `${optionId}-hint`,
+                                  destinationField['aria-describedby'],
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ')}
+                                className="mt-0.5 size-4 shrink-0 accent-primary"
+                              />
+                              <span className="min-w-0">
+                                <span id={`${optionId}-label`} className="block font-medium">
+                                  {word(`cancellation.${value}`)}
+                                </span>
+                                <span
+                                  id={`${optionId}-hint`}
+                                  className="block text-xs text-muted-foreground"
+                                >
+                                  {value === 'wallet' ? copy.walletPreference : copy.bankPreference}
+                                </span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                      {draft.errors.preferredDestination && (
+                        <p
+                          id={draft.errorId('preferredDestination')}
+                          role="alert"
+                          className="text-sm text-destructive"
+                        >
+                          {draft.errors.preferredDestination.message ??
+                            word('cancellationDestinationInvalid')}
+                        </p>
+                      )}
+                    </fieldset>
                   ) : null}
                 </div>
                 {draft.errors.root?.validation ? (
@@ -506,6 +544,28 @@ function RequestWorkspace({
       {action ? (
         <TeamActionDialog
           action={action}
+          summary={
+            <dl className="space-y-3 rounded-lg border bg-muted/25 p-3 text-sm wrap-anywhere">
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {word(staff ? 'cancellationRequestRejectReason' : 'cancellationReason')}
+                </dt>
+                <dd dir="auto" className="whitespace-pre-wrap">
+                  {action.body.reason}
+                </dd>
+              </div>
+              {action.body.preferredDestination && (
+                <div className="border-t pt-2">
+                  <dt className="text-xs text-muted-foreground">
+                    {word('cancellationRequestPreference')}
+                  </dt>
+                  <dd className="font-medium">
+                    {word(`cancellation.${action.body.preferredDestination}`)}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          }
           toastErrors={false}
           confirmationDisabled={unavailable || loading || error || denied}
           finalFocus={() => document.getElementById('request-reason-' + id)}

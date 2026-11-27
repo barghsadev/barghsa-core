@@ -240,8 +240,8 @@ for (const locale of ['en', 'fa'] as const)
           .getByLabel(w.cancellationReason, { exact: true })
           .fill('Please end service');
         await requestPanel
-          .getByLabel(w.cancellationRequestPreference, { exact: true })
-          .selectOption('external_bank');
+          .getByRole('radio', { name: w['cancellation.external_bank'], exact: true })
+          .check();
         await requestPanel
           .getByRole('button', { name: w.cancellationRequestSubmit, exact: true })
           .click();

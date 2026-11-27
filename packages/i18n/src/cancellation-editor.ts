@@ -8,7 +8,11 @@ export const cancellationEditorMessages = {
     rejectionExample: 'For example, the meter ownership document is missing.',
     requestExample:
       'For example, our installation plans changed and we no longer need the service.',
-    requestHelp: 'Staff review your reason and refund preference before deciding on the request.',
+    requestHelp: 'Staff review this request before deciding whether to cancel the contract.',
+    refundPreferenceHelp:
+      'Electricity refunds go to the wallet. Staff review the preference for other contracts.',
+    walletPreference: 'Return funds to your Barghsa balance.',
+    bankPreference: 'Use a bank account if the contract permits it.',
     declineDetails: 'Decline the request',
     declineHelp: 'The customer will receive your explanation.',
     requestUnavailable: 'This request is unavailable for the selected action.',
@@ -25,7 +29,11 @@ export const cancellationEditorMessages = {
     decisionExample: 'مثلاً امکان شروع خدمت در تاریخ توافق‌شده وجود ندارد.',
     rejectionExample: 'مثلاً مدرک مالکیت کنتور ارائه نشده است.',
     requestExample: 'مثلاً برنامه نصب تغییر کرده و دیگر به این خدمت نیاز نداریم.',
-    requestHelp: 'کارکنان پیش از تصمیم‌گیری، دلیل و مقصد پیشنهادی بازپرداخت را بررسی می‌کنند.',
+    requestHelp: 'کارکنان این درخواست را پیش از تصمیم‌گیری درباره لغو قرارداد بررسی می‌کنند.',
+    refundPreferenceHelp:
+      'بازپرداخت قرارداد برق به کیف پول انجام می‌شود. کارکنان پیشنهاد شما را برای سایر قراردادها بررسی می‌کنند.',
+    walletPreference: 'بازگشت وجه به موجودی کیف پول برق‌آسا.',
+    bankPreference: 'در صورت مجاز بودن، بازگشت وجه به حساب بانکی.',
     declineDetails: 'رد درخواست لغو',
     declineHelp: 'توضیح شما برای مشتری ارسال می‌شود.',
     requestUnavailable: 'این درخواست برای اقدام انتخاب‌شده در دسترس نیست.',
