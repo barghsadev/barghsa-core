@@ -7,7 +7,6 @@ import {
 import type { SavingHardwareUpgrade } from '../components/SavingHardwareUpgradeHistory.js';
 import { sameFormData } from './form-receipt.js';
 export {
-  savingAddressUuid as savingHardwareUuid,
   publicSavingAddressError as publicSavingHardwareError,
   definitiveSavingAddressRejection as definitiveSavingHardwareRejection,
 } from './saving-address-amendment-form.js';

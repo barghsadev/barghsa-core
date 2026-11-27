@@ -1,5 +1,6 @@
 import { z } from 'zod/mini';
-import { savingAddressUuid, type SavingAddressDraft } from './saving-address-amendment-form.js';
+import type { SavingAddressDraft } from './saving-address-amendment-form.js';
+import { isSavingOrderUuid, SAVING_REASON_MAX_LENGTH } from './saving-order-input.js';
 export const inactiveSavingAddressSchema = z.custom<SavingAddressDraft>();
 export function savingAddressSchema(
   previousId: string,
@@ -16,7 +17,7 @@ export function savingAddressSchema(
         message: messages[name],
       });
     if (
-      !savingAddressUuid(values?.addressId) ||
+      !isSavingOrderUuid(values?.addressId) ||
       values.addressId === previousId ||
       !offeredIds.includes(values.addressId)
     )
@@ -24,7 +25,7 @@ export function savingAddressSchema(
     if (
       typeof values?.reason !== 'string' ||
       !values.reason.trim() ||
-      values.reason.trim().length > 1000
+      values.reason.trim().length > SAVING_REASON_MAX_LENGTH
     )
       invalid('reason');
   });

@@ -210,7 +210,18 @@ export default defineConfig(({ mode }) => {
       manifest: true,
       rollupOptions: {
         output: {
-          manualChunks: undefined, // let TanStack Router handle route-based splitting
+          onlyExplicitManualChunks: true,
+          manualChunks: (moduleId) => {
+            // Share these helpers without pulling the staff queue into the equipment editor.
+            if (
+              moduleId.endsWith('/src/lib/saving-address-amendment-form.ts') ||
+              moduleId.endsWith('/src/lib/saving-order-input.ts') ||
+              moduleId.endsWith('/i18n/dist/saving-staff-review.js')
+            ) {
+              return 'saving-order-form-shared';
+            }
+            return undefined;
+          },
           entryFileNames: 'assets/[name]-[hash].js',
           // Short URLs reduce the shared preload map as the route inventory grows.
           chunkFileNames: ({ facadeModuleId }) =>

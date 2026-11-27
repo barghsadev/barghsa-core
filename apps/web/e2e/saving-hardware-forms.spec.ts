@@ -113,6 +113,11 @@ for (const [locale, theme] of [
     release();
     await focusedError(reason);
     await reason.fill('  Higher-price device requested  ');
+    const digits = new Intl.NumberFormat(locale);
+    const reasonCount = hardwareForm.locator('[data-reason-count]');
+    await expect(reasonCount).toHaveText(
+      `${digits.format('Higher-price device requested'.length)}/${digits.format(1000)}`
+    );
     await expect(reason).toHaveAccessibleDescription(
       new RegExp(tSavingHardware('hardwareReasonExample', locale))
     );
@@ -125,6 +130,7 @@ for (const [locale, theme] of [
       copy('hardwareAdditionalCharge')
     );
     await reason.fill('x'.repeat(1001));
+    await expect(reasonCount).toHaveText(`${digits.format(1001)}/${digits.format(1000)}`);
     await preview().click();
     await focusedError(reason);
     expect(state.hardwarePreviews).toEqual([]);
@@ -274,6 +280,10 @@ for (const [locale, theme] of [
     await focusedError(rowReason);
     expect(state.cancelPreviews).toEqual([]);
     await rowReason.fill('  Customer declined unpaid charge  ');
+    const digits = new Intl.NumberFormat(locale);
+    await expect(row.locator('[data-reason-count]')).toHaveText(
+      `${digits.format('Customer declined unpaid charge'.length)}/${digits.format(1000)}`
+    );
     await expect(rowReason).toHaveAccessibleDescription(
       new RegExp(tSavingHardware('cancellationReasonExample', locale))
     );

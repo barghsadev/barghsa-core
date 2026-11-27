@@ -29,6 +29,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { withCsrf } from '../lib/csrf.js';
+import { SAVING_REASON_MAX_LENGTH } from '../lib/saving-order-input.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import type { SavingHardwareUpgrade } from './SavingHardwareUpgradeHistory.js';
 import {
@@ -497,8 +498,19 @@ function OwnedSavingHardwareCommandForm({
                       className="max-h-56 min-h-14 resize-y bg-background"
                     />
                   </FormControl>
-                  <p id={`${reasonId}-example`} className="text-xs text-muted-foreground">
-                    {formCopy(cancellation ? 'cancellationReasonExample' : 'hardwareReasonExample')}
+                  <p
+                    id={`${reasonId}-example`}
+                    className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground"
+                  >
+                    <span>
+                      {formCopy(
+                        cancellation ? 'cancellationReasonExample' : 'hardwareReasonExample'
+                      )}
+                    </span>
+                    <bdi data-reason-count="" dir="ltr" className="shrink-0 tabular-nums">
+                      {numbers.number(field.value.trim().length)}/
+                      {numbers.number(SAVING_REASON_MAX_LENGTH)}
+                    </bdi>
                   </p>
                   <CompactFieldFeedback
                     help={formCopy(cancellation ? 'cancellationReasonHelp' : 'hardwareReasonHelp')}

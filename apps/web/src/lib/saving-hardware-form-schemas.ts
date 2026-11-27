@@ -1,5 +1,6 @@
 import { z } from 'zod/mini';
-import { savingHardwareUuid, type SavingHardwareDraft } from './saving-hardware-form.js';
+import type { SavingHardwareDraft } from './saving-hardware-form.js';
+import { isSavingOrderUuid, SAVING_REASON_MAX_LENGTH } from './saving-order-input.js';
 export const inactiveSavingHardwareSchema = z.custom<SavingHardwareDraft>();
 export function savingHardwareSchema(
   previousId: string,
@@ -18,7 +19,7 @@ export function savingHardwareSchema(
       });
     if (
       !cancellation &&
-      (!savingHardwareUuid(values?.hardwareProductId) ||
+      (!isSavingOrderUuid(values?.hardwareProductId) ||
         values.hardwareProductId === previousId ||
         !offeredIds.includes(values.hardwareProductId))
     )
@@ -26,7 +27,7 @@ export function savingHardwareSchema(
     if (
       typeof values?.reason !== 'string' ||
       !values.reason.trim() ||
-      values.reason.trim().length > 1000
+      values.reason.trim().length > SAVING_REASON_MAX_LENGTH
     )
       invalid('reason');
   });
