@@ -24,6 +24,7 @@ import {
 
 export interface InvoiceBankReceiptUploadFormProps {
   invoiceId: string;
+  remainingAmount?: string | null;
   onSubmitted?: () => Promise<void>;
   recordPage?: boolean;
 }
@@ -57,6 +58,7 @@ export function InvoiceBankReceiptUploadForm(props: InvoiceBankReceiptUploadForm
 }
 function InvoiceReceiptForm({
   invoiceId,
+  remainingAmount = null,
   onSubmitted,
   recordPage,
 }: InvoiceBankReceiptUploadFormProps) {
@@ -304,6 +306,7 @@ function InvoiceReceiptForm({
 
           <CustomerReceiptFields
             kind="invoice"
+            invoiceRemainingAmount={remainingAmount}
             draft={draft}
             disabled={locked}
             maxDate={utcTodayIso()}

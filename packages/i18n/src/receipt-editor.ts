@@ -16,12 +16,16 @@ export const invoiceReceiptPageMessages = {
 export const receiptUploadMessages = {
   en: {
     amountHelp: 'Enter the amount shown on your bank receipt.',
+    invoiceBalanceHelp: 'Enter the receipt amount. Use the balance if it matches.',
+    useInvoiceBalance: 'Use invoice balance',
     tomanEquivalent: 'Equivalent to {amount} toman',
     bankReference: 'Bank reference',
     bankReferenceHelp: 'Copy the tracking number or payment reference from your bank receipt.',
   },
   fa: {
     amountHelp: 'مبلغ درج‌شده روی رسید بانکی را وارد کنید.',
+    invoiceBalanceHelp: 'مبلغ روی رسید را وارد کنید. اگر برابر است، از مانده استفاده کنید.',
+    useInvoiceBalance: 'استفاده از مانده فاکتور',
     tomanEquivalent: 'معادل {amount} تومان',
     bankReference: 'مرجع واریز',
     bankReferenceHelp: 'شماره پیگیری یا مرجع پرداخت روی رسید بانکی را وارد کنید.',

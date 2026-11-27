@@ -472,7 +472,12 @@ function InvoiceReceiptEditor({
         )}
       </dl>
       <Suspense fallback={<LoadingStatus>{t('invoices.receipts.loading', locale)}</LoadingStatus>}>
-        <ReceiptForm invoiceId={invoice.invoiceId} onSubmitted={refreshReceiptHistory} recordPage />
+        <ReceiptForm
+          invoiceId={invoice.invoiceId}
+          remainingAmount={progress?.remainingAmount ?? null}
+          onSubmitted={refreshReceiptHistory}
+          recordPage
+        />
       </Suspense>
       {refreshing && (
         <LoadingStatus className="text-sm text-muted-foreground">

@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { feedbackText } from '@barghsa/i18n/feedback';
 import { t } from '@barghsa/i18n/app';
-import { invoiceReceiptPageMessages } from '@barghsa/i18n/receipt-editor';
+import { invoiceReceiptPageMessages, receiptUploadMessages } from '@barghsa/i18n/receipt-editor';
 import { test, expect, type Page } from './coverage-fixture';
 import { selectCalendarDate } from './record-date-time-fixture';
 
@@ -492,10 +492,37 @@ for (const locale of ['en', 'fa'] as const) {
     page,
   }) => {
     await page.clock.setFixedTime(new Date('2026-11-25T12:00:00Z'));
-    const { invoice, submissions } = await setup(page, locale, 'invoice', false, 'light', false);
+    const { invoice, submissions, uploads } = await setup(
+      page,
+      locale,
+      'invoice',
+      false,
+      'light',
+      false
+    );
+    invoice.state = 'PartiallyFunded';
+    invoice.paidAmount = '20';
     await page.reload();
     await expect(page.getByTestId('invoice-receipt-form')).toBeVisible();
     await expect(page.locator('#invoice-payment-summary')).toHaveCount(0);
+    const transferAmount = page.getByTestId('invoice-receipt-amount');
+    const fullBalance = page.getByRole('button', {
+      name: receiptUploadMessages[locale].useInvoiceBalance,
+      exact: true,
+    });
+    await expect(transferAmount).toHaveValue('');
+    await expect(fullBalance).toHaveAccessibleDescription(
+      receiptUploadMessages[locale].invoiceBalanceHelp
+    );
+    await fullBalance.press('Enter');
+    await expect(transferAmount).toBeFocused();
+    await expect(transferAmount).toHaveValue('9999999999999981');
+    await expect(fullBalance).toBeDisabled();
+    await transferAmount.fill(locale === 'fa' ? '۱۲٬۳۴۵' : '12,345');
+    await expect(transferAmount).toHaveValue('12345');
+    await expect(fullBalance).toBeEnabled();
+    expect(uploads).toEqual([]);
+    expect(submissions).toEqual([]);
     const date = page.locator('#invoice-receipt-date');
     await expect(date).toHaveAttribute('aria-required', 'true');
     if (locale === 'fa') {

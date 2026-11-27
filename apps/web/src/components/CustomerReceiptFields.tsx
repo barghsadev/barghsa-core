@@ -1,5 +1,13 @@
 import { useCallback, type RefObject } from 'react';
-import { DatePicker, Input, Label, Textarea, cn, datePickerCalendarDate } from '@barghsa/ui';
+import {
+  Button,
+  DatePicker,
+  Input,
+  Label,
+  Textarea,
+  cn,
+  datePickerCalendarDate,
+} from '@barghsa/ui';
 import { FormField } from '@barghsa/ui/form';
 import { t } from '@barghsa/i18n/workspace';
 import { receiptUploadMessages } from '@barghsa/i18n/receipt-editor';
@@ -19,6 +27,7 @@ type ReceiptField = keyof ReceiptFormValues;
 
 export function CustomerReceiptFields({
   kind,
+  invoiceRemainingAmount,
   draft,
   disabled,
   maxDate,
@@ -26,6 +35,7 @@ export function CustomerReceiptFields({
   onEdit,
 }: {
   kind: 'wallet' | 'invoice';
+  invoiceRemainingAmount?: string | null;
   draft: ReturnType<typeof useReceiptForm>;
   disabled: boolean;
   maxDate: string;
@@ -42,9 +52,13 @@ export function CustomerReceiptFields({
   const file = draft.values.file;
   const AttachmentIcon = file ? FileCheck : Paperclip;
   const amountIrR = parseBankReceiptTopUpAmountIrR(normalizeIrrAmountDigits(draft.values.amount));
+  const remainingIrR =
+    kind === 'invoice' ? parseBankReceiptTopUpAmountIrR(invoiceRemainingAmount) : null;
   const amountHelp =
     amountIrR === null
-      ? copy.amountHelp
+      ? remainingIrR === null
+        ? copy.amountHelp
+        : copy.invoiceBalanceHelp
       : copy.tomanEquivalent.replace('{amount}', formatToman(amountIrR, locale, { numberStyle }));
   const { register } = draft.form;
   const noteRef = useCallback(
@@ -81,6 +95,7 @@ export function CustomerReceiptFields({
     const [value, setValue] = draft.field(name);
     const amount = name === 'amount';
     const date = name === 'paymentDate';
+    const canUseBalance = amount && remainingIrR !== null;
     const help = amount ? amountHelp : name === 'payerReference' ? copy.bankReferenceHelp : null;
     const { onBlur, ...binding } = draft.bind(name);
     return (
@@ -138,16 +153,39 @@ export function CustomerReceiptFields({
         )}
         {feedback(name)}
         {help && (
-          <p
-            id={`${fieldId}-hint`}
-            data-testid={amount && amountIrR !== null ? `${testId}-toman` : undefined}
-            className={cn(
-              'text-xs text-muted-foreground',
-              amount && amountIrR !== null && 'font-medium text-foreground'
-            )}
+          <div
+            className={
+              canUseBalance ? 'flex min-w-0 items-center justify-between gap-2' : undefined
+            }
           >
-            <bdi>{help}</bdi>
-          </p>
+            <p
+              id={`${fieldId}-hint`}
+              data-testid={amount && amountIrR !== null ? `${testId}-toman` : undefined}
+              className={cn(
+                'min-w-0 text-xs text-muted-foreground',
+                amount && amountIrR !== null && 'font-medium text-foreground'
+              )}
+            >
+              <bdi>{help}</bdi>
+            </p>
+            {canUseBalance && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 shrink-0 px-2 text-primary"
+                disabled={disabled || amountIrR === remainingIrR}
+                aria-describedby={amountIrR === null ? `${fieldId}-hint` : undefined}
+                onClick={() => {
+                  setValue(remainingIrR.toString());
+                  onEdit('amount');
+                  draft.form.setFocus('amount');
+                }}
+              >
+                {copy.useInvoiceBalance}
+              </Button>
+            )}
+          </div>
         )}
       </div>
     );
