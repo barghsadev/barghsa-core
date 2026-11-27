@@ -1097,13 +1097,7 @@ function PriceWorkspace({
                   <div className={recordEditorGrid}>
                     {(
                       [
-                        [
-                          'percentage',
-                          'price-percent',
-                          'percentage',
-                          copy('percentageHelp'),
-                          'percentageExample',
-                        ],
+                        ['percentage', 'price-percent', 'percentage', copy('percentageHelp')],
                         [
                           'effectiveFrom',
                           'price-effective',
@@ -1112,10 +1106,9 @@ function PriceWorkspace({
                             {formCopy('dateHelp')} {copy('dateZone')} ·{' '}
                             <bdi dir="ltr">{timezone ?? '—'}</bdi>
                           </>,
-                          undefined,
                         ],
                       ] as const
-                    ).map(([name, id, label, help, example]) => (
+                    ).map(([name, id, label, help]) => (
                       <FormField
                         key={name}
                         control={form.control}
@@ -1130,7 +1123,6 @@ function PriceWorkspace({
                                 dir="ltr"
                                 type={name === 'effectiveFrom' ? 'datetime-local' : 'text'}
                                 inputMode={name === 'percentage' ? 'decimal' : undefined}
-                                placeholder={example ? editorText(example, locale) : undefined}
                                 disabled={frozen || (name === 'effectiveFrom' && !timezone)}
                                 className={name === 'percentage' ? 'max-w-44' : undefined}
                               />

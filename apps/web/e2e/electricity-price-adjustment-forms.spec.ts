@@ -217,6 +217,7 @@ for (const [locale, theme] of [
     for (const field of [percentage, date, reason, basis])
       await expect(field).toHaveAttribute('aria-required', 'true');
     await percentage.fill('0');
+    await expect(percentage).toHaveAccessibleDescription(copy('percentageHelp'));
     await date.fill('2026-10-09T12:00');
     const draftReason = 'Draft <script> tariff\nApplies to the remaining delivery period.';
     await reason.fill(`  ${draftReason}  `);

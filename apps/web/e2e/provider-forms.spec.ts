@@ -30,7 +30,9 @@ test('new SMTP drafts follow the chosen security default until a custom port is 
   await security.selectOption('STARTTLS');
   await expect(port).toHaveValue('465');
   await page.locator('#email-provider-label').fill('SMTP defaults');
-  await page.locator('#email-provider-host').fill('smtp.example.test');
+  const host = page.locator('#email-provider-host');
+  await host.fill('smtp.example.test');
+  await expect(host).toHaveAccessibleDescription(providerFormText('hostHint', 'en'));
   await page.locator('#email-provider-fromEmail').fill('sender@example.test');
   await timeouts.press('Enter');
   await timeout.fill('601');

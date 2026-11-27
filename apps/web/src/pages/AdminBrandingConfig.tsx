@@ -33,7 +33,7 @@ import { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { brandingText } from '@barghsa/i18n/branding';
 import { t as authText } from '@barghsa/i18n/auth';
 import { dashboardText } from '@barghsa/i18n/dashboard';
-import { Bell, ChevronDown, CircleUserRound } from 'lucide-react';
+import { Bell, ChevronDown, CircleUserRound, ImagePlus } from 'lucide-react';
 import { shellText } from '@barghsa/i18n/shell';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formatInTimezone } from '@barghsa/i18n/date-time';
@@ -61,6 +61,9 @@ import {
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
+  recordFilePicker,
+  recordFilePickerAction,
+  recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
 
 // ---------------------------------------------------------------------------
@@ -117,6 +120,89 @@ const palettes = [
     ],
   },
 ] as const;
+
+function BrandImagePicker({
+  id,
+  label,
+  hint,
+  preview,
+  previewLabel,
+  fileName,
+  disabled,
+  removeDisabled,
+  removeLabel,
+  onUpload,
+  onRemove,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  preview: string | null | undefined;
+  previewLabel: string;
+  fileName: string | undefined;
+  disabled: boolean;
+  removeDisabled: boolean;
+  removeLabel: string;
+  onUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onRemove: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const hintId = `${id}-hint`;
+  return (
+    <div className="min-w-0 space-y-2">
+      <input
+        ref={input}
+        id={id}
+        type="file"
+        hidden
+        accept="image/png,image/jpeg,image/webp"
+        aria-label={label}
+        aria-describedby={hintId}
+        disabled={disabled}
+        onChange={onUpload}
+      />
+      <div className={recordFilePicker}>
+        <Button
+          id={`${id}-pick`}
+          type="button"
+          variant="outline"
+          className={recordFilePickerAction}
+          aria-describedby={hintId}
+          disabled={disabled}
+          onClick={() => input.current?.click()}
+        >
+          <ImagePlus aria-hidden="true" />
+          {label}
+        </Button>
+        <p id={hintId} className={recordFilePickerHelp}>
+          {hint}
+        </p>
+      </div>
+      {preview && (
+        <div className="flex min-w-0 items-center gap-2.5 rounded-lg border px-2 py-1">
+          <img
+            src={preview}
+            alt={previewLabel}
+            className="max-h-12 max-w-24 shrink-0 rounded object-contain"
+          />
+          {fileName && (
+            <bdi className="min-w-0 grow truncate text-xs text-muted-foreground">{fileName}</bdi>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ms-auto shrink-0 text-destructive"
+            disabled={removeDisabled}
+            onClick={onRemove}
+          >
+            {removeLabel}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ColorInput({
   label,
@@ -1021,147 +1107,75 @@ export default function AdminBrandingConfig({
                 {/* ── Logo ──────────────────────────────────────────────────────── */}
                 <section id="branding-assets" className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
                   <h2 id="branding-section-logo" tabIndex={-1} className={sectionHeading}>
-                    {text('logo')}
+                    {text('brandImages')}
                   </h2>
 
-                  <div className="flex flex-wrap items-start gap-6">
-                    <div className="min-w-0 flex-1">
-                      <label
-                        htmlFor="adminbrandingconfig-field-4"
-                        className="block text-sm font-medium text-foreground mb-2"
-                      >
-                        {text('upload')}
-                      </label>
-                      <input
-                        id="adminbrandingconfig-field-4"
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        aria-describedby="branding-logo-hint"
-                        disabled={action !== null}
-                        onChange={(event) => void handleImageUpload(event, 'logo')}
-                        className="block w-full text-sm text-muted-foreground file:me-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-muted file:text-foreground hover:file:underline"
-                      />
-                      <p id="branding-logo-hint" className="text-xs text-muted-foreground mt-1">
-                        {text('logoHint')}
-                      </p>
-                    </div>
-
-                    {displayedLogo && (
-                      <div className="shrink-0">
-                        <img
-                          src={displayedLogo}
-                          alt={text('logoPreview')}
-                          className="max-w-32 max-h-16 object-contain border border-border rounded"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={action !== null || uploading}
-                          onClick={() => {
-                            setLogoFile(null);
-                            setLogoUploadKey(null);
-                            updateConfig('logoUrl', null);
-                          }}
-                          className="text-xs text-destructive underline mt-1"
-                        >
-                          {text('remove')}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-
+                  <BrandImagePicker
+                    id="adminbrandingconfig-field-4"
+                    label={text('upload')}
+                    hint={text('logoHint')}
+                    preview={displayedLogo}
+                    previewLabel={text('logoPreview')}
+                    fileName={logoFile?.name}
+                    disabled={action !== null}
+                    removeDisabled={action !== null || uploading}
+                    removeLabel={text('remove')}
+                    onUpload={(event) => void handleImageUpload(event, 'logo')}
+                    onRemove={() => {
+                      setLogoFile(null);
+                      setLogoUploadKey(null);
+                      updateConfig('logoUrl', null);
+                    }}
+                  />
+                  <BrandImagePicker
+                    id="branding-dark-logo-upload"
+                    label={text('uploadDarkLogo')}
+                    hint={`${text('logoHint')} ${text('darkLogoHint')}`}
+                    preview={displayedLogoDark}
+                    previewLabel={text('darkLogoPreview')}
+                    fileName={logoDarkFile?.name}
+                    disabled={action !== null}
+                    removeDisabled={action !== null || uploading}
+                    removeLabel={text('remove')}
+                    onUpload={(event) => void handleImageUpload(event, 'logoDark')}
+                    onRemove={() => {
+                      setLogoDarkFile(null);
+                      setLogoDarkUploadKey(null);
+                      updateConfig('logoDarkUrl', null);
+                    }}
+                  />
                   <div className="space-y-2">
-                    <label
-                      htmlFor="branding-dark-logo-upload"
-                      className="block text-sm font-medium"
-                    >
-                      {text('uploadDarkLogo')}
-                    </label>
-                    <input
-                      id="branding-dark-logo-upload"
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      disabled={action !== null}
-                      onChange={(event) => void handleImageUpload(event, 'logoDark')}
-                      aria-describedby="branding-dark-logo-hint"
-                      className="block w-full text-sm file:me-4 file:rounded-lg file:border-0 file:bg-muted file:px-4 file:py-2 file:text-foreground"
-                    />
-                    <p id="branding-dark-logo-hint" className="text-xs text-muted-foreground">
-                      {text('logoHint')} {text('darkLogoHint')}
-                    </p>
-                    {displayedLogoDark && (
-                      <div>
-                        <img
-                          src={displayedLogoDark}
-                          alt={text('darkLogoPreview')}
-                          className="max-h-16 max-w-32 rounded border border-border object-contain"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={action !== null || uploading}
-                          onClick={() => {
-                            setLogoDarkFile(null);
-                            setLogoDarkUploadKey(null);
-                            updateConfig('logoDarkUrl', null);
-                          }}
-                        >
-                          {text('remove')}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="branding-favicon-upload"
-                      className="block text-sm font-medium text-foreground"
-                    >
-                      {text('uploadFavicon')}
-                    </label>
-                    <input
+                    <BrandImagePicker
                       id="branding-favicon-upload"
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
+                      label={text('uploadFavicon')}
+                      hint={text('logoHint')}
+                      preview={displayedFavicon}
+                      previewLabel={text('faviconPreview')}
+                      fileName={faviconFile?.name}
                       disabled={action !== null}
-                      onChange={(event) => void handleImageUpload(event, 'favicon')}
-                      aria-describedby="branding-favicon-hint"
-                      className="block w-full text-sm text-muted-foreground file:me-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-muted file:text-foreground hover:file:underline"
+                      removeDisabled={action !== null || uploading}
+                      removeLabel={text('remove')}
+                      onUpload={(event) => void handleImageUpload(event, 'favicon')}
+                      onRemove={() => {
+                        setFaviconFile(null);
+                        setFaviconUploadKey(null);
+                        updateConfig('faviconUrl', null);
+                      }}
                     />
-                    <p id="branding-favicon-hint" className="text-xs text-muted-foreground">
-                      {text('logoHint')}
-                    </p>
-                    {displayedFavicon && (
-                      <div>
-                        <img
-                          src={displayedFavicon}
-                          alt={text('faviconPreview')}
-                          className="size-8 object-contain border border-border rounded"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={action !== null || uploading}
-                          onClick={() => {
-                            setFaviconFile(null);
-                            setFaviconUploadKey(null);
-                            updateConfig('faviconUrl', null);
-                          }}
-                          className="text-xs text-destructive underline mt-1"
-                        >
-                          {text('remove')}
-                        </Button>
-                      </div>
-                    )}
                     <label
                       htmlFor="adminbrandingconfig-field-5"
                       className="block text-sm font-medium text-foreground mb-1"
                     >
                       {text('favicon')}
                     </label>
-                    <input
+                    <Input
                       id="adminbrandingconfig-field-5"
                       type="text"
+                      dir="ltr"
+                      inputMode="url"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      aria-describedby="branding-favicon-url-hint"
                       disabled={action !== null || uploading}
                       value={config.faviconUrl ?? ''}
                       onChange={(e) => {
@@ -1169,9 +1183,13 @@ export default function AdminBrandingConfig({
                         setFaviconUploadKey(null);
                         updateConfig('faviconUrl', e.target.value || null);
                       }}
-                      className="w-full bg-background text-foreground border border-input rounded-lg px-3 py-2 text-sm font-mono"
-                      placeholder="https://cdn.example.com/favicon.ico"
                     />
+                    <p
+                      id="branding-favicon-url-hint"
+                      className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
+                    >
+                      {text('faviconUrlHint')}
+                    </p>
                   </div>
                 </section>
 

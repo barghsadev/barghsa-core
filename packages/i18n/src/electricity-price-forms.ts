@@ -111,7 +111,7 @@ export const adminFA: I18nDictionary = {
   'admin.electricityPrice.newProposal': 'پیشنهاد جدید',
   'admin.electricityPrice.percentage': 'درصد تغییر قیمت',
   'admin.electricityPrice.percentageHelp':
-    'برای کاهش قیمت از عدد منفی استفاده کنید. دقت تا دو رقم اعشار است.',
+    'حداکثر دو رقم اعشار وارد کنید. مثلاً برای کاهش ۲٫۵ درصدی، عدد ‎-۲٫۵‎ را وارد کنید.',
   'admin.electricityPrice.effective': 'شروع اثرگذاری',
   'admin.electricityPrice.reason': 'دلیل',
   'admin.electricityPrice.basis': 'مبنای قراردادی',
@@ -196,7 +196,7 @@ export const adminEN: I18nDictionary = {
   'admin.electricityPrice.newProposal': 'New proposal',
   'admin.electricityPrice.percentage': 'Price change percentage',
   'admin.electricityPrice.percentageHelp':
-    'Use a negative number for a decrease. Up to two decimal places.',
+    'Use up to two decimal places. Enter -2.5 for a 2.5% decrease.',
   'admin.electricityPrice.effective': 'Effective from',
   'admin.electricityPrice.reason': 'Reason',
   'admin.electricityPrice.basis': 'Contractual basis',
@@ -236,14 +236,12 @@ export function adminText(key: string, locale: Locale = 'fa'): string {
 const editorMessages = {
   fa: {
     changeDetails: 'مقدار و زمان تغییر قیمت',
-    percentageExample: '-2.5',
     customerDisclosure: 'پس از انتشار، مشتری هر دو مورد را می‌بیند.',
     reasonExample: 'مثلاً «تعرفه جدید تأمین برق از دوره تحویل بعد اعمال می‌شود.»',
     basisExample: 'مثلاً «ماده ۴ قرارداد اجازه تعدیل قیمت را برای تحویل‌های آینده می‌دهد.»',
   },
   en: {
     changeDetails: 'Price change and timing',
-    percentageExample: '-2.5',
     customerDisclosure: 'The customer can see both fields after you publish.',
     reasonExample:
       'For example, “A new electricity supply tariff applies from the next delivery period.”',

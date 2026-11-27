@@ -478,7 +478,7 @@ for (const requiresStepUp of [false, true]) {
     await expect(destination).toBeFocused();
     await expect(destination).toHaveValue('unverified@example.test');
     await expect(destination).toHaveAccessibleDescription(
-      notificationFormText('testDestinationForbidden', locale)
+      `${notificationFormText('testDestinationForbidden', locale)} ${notificationFormText('testEmailHint', locale)}`
     );
     expect(requests).toEqual(
       Array(requiresStepUp ? 2 : 1).fill({ destination: 'unverified@example.test' })

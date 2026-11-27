@@ -1220,13 +1220,15 @@ function SmtpFields({
             error={feedback.errors.host?.message}
             errorId={feedback.errorId('host')}
             label={sec('host')}
+            description={providerFormText('hostHint', uiLocale)}
             className="col-span-2 sm:col-span-1"
             required
           >
             <Input
               type="text"
               dir="ltr"
-              placeholder="smtp.example.com"
+              autoCapitalize="none"
+              spellCheck={false}
               value={form.host}
               onChange={(e) => set('host', e.target.value)}
             />

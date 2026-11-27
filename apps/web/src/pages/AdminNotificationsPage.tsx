@@ -1331,7 +1331,9 @@ function OwnedNotificationsPage({
               id="test-destination"
               ref={testDestinationRef}
               aria-describedby={
-                testDestinationIssue ? 'test-destination-error' : 'test-destination-hint'
+                testDestinationIssue
+                  ? 'test-destination-error test-destination-hint'
+                  : 'test-destination-hint'
               }
               aria-invalid={testDestinationIssue ? true : undefined}
               disabled={testSending || !!protectedAction}
@@ -1351,20 +1353,20 @@ function OwnedNotificationsPage({
                 event.preventDefault();
                 void handleTestSend();
               }}
-              placeholder={channel === 'email' ? 'name@example.com' : '+989123456789'}
               required
               dir="ltr"
             />
           </div>
-          <p
-            id={testDestinationIssue ? 'test-destination-error' : 'test-destination-hint'}
-            role={testDestinationIssue ? 'alert' : undefined}
-            className={`text-xs sm:col-span-2 sm:row-start-2 ${testDestinationIssue ? 'text-destructive' : 'text-muted-foreground'}`}
-          >
-            {editorCopy(
-              testDestinationIssue ?? (channel === 'email' ? 'testEmailHint' : 'testPhoneHint')
+          <div className="space-y-1 text-xs sm:col-span-2 sm:row-start-2">
+            {testDestinationIssue && (
+              <p id="test-destination-error" role="alert" className="text-destructive">
+                {editorCopy(testDestinationIssue)}
+              </p>
             )}
-          </p>
+            <p id="test-destination-hint" className="text-muted-foreground">
+              {editorCopy(channel === 'email' ? 'testEmailHint' : 'testPhoneHint')}
+            </p>
+          </div>
           <div className="sm:col-start-2 sm:row-start-1">{sendTestButton}</div>
         </div>
       )}
