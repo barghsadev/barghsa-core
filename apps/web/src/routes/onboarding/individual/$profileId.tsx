@@ -21,6 +21,7 @@ import { t } from '@barghsa/i18n/app';
 import { validateNationalId, validatePostalCode } from '@barghsa/shared/validation';
 import { Input, Label, Textarea } from '@barghsa/ui';
 import { addressesText } from '@barghsa/i18n/addresses';
+import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 
 export const Route = createFileRoute('/onboarding/individual/$profileId')({
   // Presentation-only input is bounded when the wizard component loads.
@@ -322,20 +323,19 @@ function IndividualProfileForm({ profileId }: { profileId: string }) {
                         inputMode="numeric"
                         required
                         aria-required="true"
-                        maxLength={10}
                         value={nationalId}
-                        onChange={(e) => {
-                          const val = normalizeProfileDigits(e.target.value)
-                            .replace(/\D/g, '')
-                            .slice(0, 10);
-                          setNationalId(val);
-                        }}
+                        onChange={(e) =>
+                          setNationalId(
+                            normalizeProfileDigits(stripDigitSeparators(e.target.value))
+                          )
+                        }
                         onBlur={() => handleBlur('nationalId')}
                         disabled={locked}
-                        placeholder={t('onboarding.individual.nationalId.placeholder', locale)}
                         aria-invalid={touched.nationalId && !!errors.nationalId}
                         aria-describedby={
-                          touched.nationalId && errors.nationalId ? 'nationalId-error' : undefined
+                          touched.nationalId && errors.nationalId
+                            ? 'nationalId-error nationalId-hint'
+                            : 'nationalId-hint'
                         }
                       />
                       {touched.nationalId && errors.nationalId && (
@@ -343,6 +343,9 @@ function IndividualProfileForm({ profileId }: { profileId: string }) {
                           {errors.nationalId}
                         </p>
                       )}
+                      <p id="nationalId-hint" className="text-xs text-muted-foreground">
+                        {tSettingsForms('nationalIdHelp', locale)}
+                      </p>
                     </div>
                     {/* Title (optional) */}
                     <div className="min-w-0 space-y-1">
@@ -359,15 +362,19 @@ function IndividualProfileForm({ profileId }: { profileId: string }) {
                         onChange={(e) => setTitle(e.target.value)}
                         onBlur={() => handleBlur('title')}
                         disabled={locked}
-                        placeholder={t('onboarding.individual.title.placeholder', locale)}
                         aria-invalid={touched.title && !!errors.title}
-                        aria-describedby={touched.title && errors.title ? 'title-error' : undefined}
+                        aria-describedby={
+                          touched.title && errors.title ? 'title-error title-hint' : 'title-hint'
+                        }
                       />
                       {touched.title && errors.title && (
                         <p id="title-error" className="text-sm text-destructive" role="alert">
                           {errors.title}
                         </p>
                       )}
+                      <p id="title-hint" className="text-xs text-muted-foreground">
+                        {tSettingsForms('personalTitleHelp', locale)}
+                      </p>
                     </div>
                   </div>
                 </>

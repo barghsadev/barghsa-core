@@ -302,7 +302,8 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(field).not.toHaveAttribute('aria-required', 'true');
     await full.fill('  Retained main address  ');
     await postal.fill(locale === 'fa' ? '۲۳۴۵۶۷۸۹۰۱' : '2345678901');
-    await national.fill(locale === 'fa' ? '۱۰۱۲۳۴۵۶۷۸۹' : '10123456789');
+    await national.fill(locale === 'fa' ? '۱۰۱۲۳-۴۵۶۷۸۹' : '10123-456789');
+    await expect(national).toHaveValue(locale === 'fa' ? '۱۰۱۲۳۴۵۶۷۸۹' : '10123456789');
     await expect(national).toHaveAccessibleDescription(
       tSettingsForms('nationalIdentifierHelp', locale)
     );

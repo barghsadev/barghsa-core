@@ -1,6 +1,7 @@
 import { selectAddressLocation } from './address-location-fixture';
 import { t } from '@barghsa/i18n/app';
 import { addressesText } from '@barghsa/i18n/addresses';
+import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { t as crmText } from '@barghsa/i18n/crm';
 import { verificationConfigText } from '@barghsa/i18n/verification-config';
@@ -819,6 +820,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(firstName).toHaveAttribute('required', '');
     await expect(firstName).toHaveAttribute('aria-required', 'true');
     await expect(page.locator('#title')).not.toHaveAttribute('aria-required', 'true');
+    await expect(page.locator('#title')).toHaveAccessibleDescription(
+      tSettingsForms('personalTitleHelp', locale)
+    );
     for (const field of ['lastName', 'nationalId'] as const) {
       const input = page.locator(`#${field}`);
       await expect(input).toHaveAccessibleName(t(`onboarding.individual.${field}`, locale));
@@ -831,7 +835,19 @@ for (const locale of ['en', 'fa'] as const) {
     expect(state.submissions).toHaveLength(0);
     await firstName.fill(individual.firstName);
     await page.locator('#lastName').fill(individual.lastName);
-    await page.locator('#nationalId').fill(locale === 'fa' ? '۱۲۳۴۵۶۷۸۹۱' : '١٢٣٤٥٦٧٨٩١');
+    const national = page.locator('#nationalId');
+    await national.fill('');
+    await page.keyboard.insertText('12345678910');
+    await next(page, locale, false);
+    await expect(national).toHaveValue('12345678910');
+    await expect(national).toHaveAttribute('aria-invalid', 'true');
+    await expect(national).toHaveAccessibleDescription(
+      `${t('onboarding.individual.error.invalidNationalId', locale)} ${tSettingsForms('nationalIdHelp', locale)}`
+    );
+    expect(state.saveRequests).toHaveLength(0);
+    await national.fill('');
+    await page.keyboard.insertText(locale === 'fa' ? '۱۲۳۴۵-۶۷۸۹۱' : '١٢٣٤٥-٦٧٨٩١');
+    await expect(national).toHaveValue('1234567891');
     state.saveStatus = 503;
     await next(page, locale, false);
     await expect(
@@ -948,6 +964,16 @@ for (const locale of ['en', 'fa'] as const) {
     for (const field of ['representativeTitle', 'representativeRelationship']) {
       await expect(page.locator(`#${field}`)).toHaveAttribute('aria-required', 'true');
     }
+    const representativeNational = page.locator('#representativeNationalId');
+    await representativeNational.fill('');
+    await page.keyboard.insertText(locale === 'fa' ? '۱۲۳۴۵-۶۷۸۹۱' : '12345-67891');
+    await expect(representativeNational).toHaveValue('1234567891');
+    await expect(representativeNational).toHaveAccessibleDescription(
+      tSettingsForms('nationalIdHelp', locale)
+    );
+    await expect(page.locator('#representativeTitle')).toHaveAccessibleDescription(
+      tSettingsForms('representativeRoleHelp', locale)
+    );
     const representativePostal = page.locator('#representativePostalCode');
     await representativePostal.fill(locale === 'fa' ? '۱۲۳۴۵ - ۶۷۸۹۰' : '12345-67890');
     await expect(representativePostal).toHaveValue('1234567890');
@@ -956,6 +982,16 @@ for (const locale of ['en', 'fa'] as const) {
     for (const field of ['legalName', 'nationalIdentifier', 'registrationNumber']) {
       await expect(page.locator(`#${field}`)).toHaveAttribute('aria-required', 'true');
     }
+    const companyNational = page.locator('#nationalIdentifier');
+    await companyNational.fill('');
+    await page.keyboard.insertText(locale === 'fa' ? '۱۲۳۴۵-۶۷۸۹۰۱' : '12345-678901');
+    await expect(companyNational).toHaveValue('12345678901');
+    await expect(companyNational).toHaveAccessibleDescription(
+      tSettingsForms('nationalIdentifierHelp', locale)
+    );
+    await expect(page.locator('#registrationNumber')).toHaveAccessibleDescription(
+      tSettingsForms('registrationNumberHelp', locale)
+    );
     const companyType = page.locator('#companyTypeId');
     await expect(companyType).toHaveAccessibleName(locale === 'fa' ? 'نوع شرکت' : 'Company Type');
     await expect(companyType).toHaveAttribute('aria-required', 'true');

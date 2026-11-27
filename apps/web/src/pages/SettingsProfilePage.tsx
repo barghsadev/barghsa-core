@@ -485,7 +485,10 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                                   inputMode="numeric"
                                   value={nationalIdentifier}
                                   onChange={(event) =>
-                                    change('nationalIdentifier', event.target.value)
+                                    change(
+                                      'nationalIdentifier',
+                                      stripDigitSeparators(event.target.value)
+                                    )
                                   }
                                   disabled={locked}
                                 />
@@ -607,7 +610,9 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                                 dir="ltr"
                                 inputMode="numeric"
                                 value={nationalId}
-                                onChange={(e) => change('nationalId', e.target.value)}
+                                onChange={(e) =>
+                                  change('nationalId', stripDigitSeparators(e.target.value))
+                                }
                                 disabled={locked}
                                 className="text-sm"
                               />

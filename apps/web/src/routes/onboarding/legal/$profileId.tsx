@@ -30,6 +30,7 @@ import {
 import { FileText, Trash2, UploadIcon } from 'lucide-react';
 import { Button, Input, Label, NativeSelect, Textarea, datePickerCalendarDate } from '@barghsa/ui';
 import { addressesText } from '@barghsa/i18n/addresses';
+import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 
 export const Route = createFileRoute('/onboarding/legal/$profileId')({
   // Presentation-only input is bounded when the wizard component loads.
@@ -568,24 +569,21 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
             placeholder={options?.placeholder}
             aria-invalid={isTouched && !!error}
             aria-describedby={
-              isTouched && error
-                ? `${field}-error`
-                : options?.description
-                  ? `${field}-hint`
-                  : undefined
+              [isTouched && error && `${field}-error`, options?.description && `${field}-hint`]
+                .filter(Boolean)
+                .join(' ') || undefined
             }
           />
         )}
-        {isTouched && error ? (
+        {isTouched && error && (
           <p id={`${field}-error`} className="text-sm text-destructive" role="alert">
             {error}
           </p>
-        ) : (
-          options?.description && (
-            <p id={field + '-hint'} className="text-xs text-muted-foreground">
-              {options.description}
-            </p>
-          )
+        )}
+        {options?.description && (
+          <p id={field + '-hint'} className="text-xs text-muted-foreground">
+            {options.description}
+          </p>
         )}
       </div>
     );
@@ -653,19 +651,17 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                                 ...prev,
                                 [field]:
                                   field === 'representativeNationalId'
-                                    ? normalizeProfileDigits(value)
+                                    ? normalizeProfileDigits(stripDigitSeparators(value))
                                     : value,
                               })),
                             {
                               required: field !== 'representativeHonorific',
-                              maxLength:
-                                field === 'representativeNationalId'
-                                  ? 10
-                                  : field === 'representativeHonorific'
-                                    ? 50
-                                    : 100,
-                              inputMode:
-                                field === 'representativeNationalId' ? 'numeric' : undefined,
+                              ...(field === 'representativeNationalId'
+                                ? {
+                                    inputMode: 'numeric',
+                                    description: tSettingsForms('nationalIdHelp', locale),
+                                  }
+                                : { maxLength: field === 'representativeHonorific' ? 50 : 100 }),
                               autoComplete:
                                 field === 'representativeFirstName'
                                   ? 'given-name'
@@ -686,9 +682,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                         {
                           required: true,
                           maxLength: 100,
-                          placeholder: isRtl
-                            ? 'مدیرعامل، رئیس هیئت مدیره، ...'
-                            : 'CEO, Board Chair, ...',
+                          description: tSettingsForms('representativeRoleHelp', locale),
                         }
                       )}
                       {renderField(
@@ -699,7 +693,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                         {
                           required: true,
                           maxLength: 100,
-                          placeholder: isRtl ? 'رابطه با شخص حقوقی' : 'Relationship to the entity',
+                          description: tSettingsForms('representativeRelationshipHelp', locale),
                         }
                       )}
                     </div>
@@ -862,16 +856,11 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                           isRtl ? 'شناسه ملی' : 'National Identifier',
                           nationalIdentifier,
                           (v) =>
-                            setNationalIdentifier(
-                              normalizeProfileDigits(v).replace(/\D/g, '').slice(0, 11)
-                            ),
+                            setNationalIdentifier(normalizeProfileDigits(stripDigitSeparators(v))),
                           {
                             required: true,
                             inputMode: 'numeric',
-                            maxLength: 11,
-                            placeholder: isRtl
-                              ? 'شناسه ملی ۱۱ رقمی'
-                              : '11-digit national identifier',
+                            description: tSettingsForms('nationalIdentifierHelp', locale),
                           }
                         )}
                         {renderField(
@@ -882,7 +871,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                           {
                             required: true,
                             maxLength: 50,
-                            placeholder: isRtl ? 'شماره ثبت شرکت' : 'Company registration number',
+                            description: tSettingsForms('registrationNumberHelp', locale),
                           }
                         )}
                       </div>
