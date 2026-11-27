@@ -44,6 +44,7 @@ for (const locale of ['en', 'fa'] as const)
         kbStatus = 200,
         verified = false;
       const kbWrites: Record<string, unknown>[] = [];
+      const apiWrites: Record<string, unknown>[] = [];
       await page.route('**/api/admin/knowledge-bases', (route) =>
         route.fulfill({
           status: kbStatus,
@@ -57,6 +58,10 @@ for (const locale of ['en', 'fa'] as const)
             json: kbStatus === 200 ? { ...kb, documents: [] } : {},
           });
         const body = route.request().postDataJSON();
+        if (body.sourceType === 'api') {
+          apiWrites.push(body);
+          return route.fulfill(invalid('sourceUrl'));
+        }
         kbWrites.push(body);
         if (kbWrites.length === 1) return route.fulfill(invalid('chunkSize'));
         if (!verified)
@@ -149,6 +154,7 @@ for (const locale of ['en', 'fa'] as const)
       await expect(webPages).toBeVisible();
       await expect(api).toBeVisible();
       await api.check();
+      await expect(source).toHaveValue('');
       await expect(source).toHaveAttribute('aria-required', 'true');
       await expect(source).toHaveAccessibleName(kbText('sourceApi'));
       await expect(source).toHaveAccessibleDescription(copy('apiSourceHint'));
@@ -156,10 +162,20 @@ for (const locale of ['en', 'fa'] as const)
       await button(kbText('save')).click();
       await expect(source).toBeFocused();
       await expect(source).toHaveAttribute('aria-invalid', 'true');
-      await expect(source).toHaveAccessibleDescription(copy('sourceUrl'));
+      await expect(source).toHaveAccessibleDescription(
+        `${copy('apiSourceUrl')} ${copy('apiSourceHint')}`
+      );
       await page.screenshot({ path: info.outputPath('knowledge-source-url-feedback.png') });
-      await source.fill('https://one.example.test');
+      await source.fill('https://api.example.test/help');
       await expect(source).toHaveAccessibleDescription(copy('apiSourceHint'));
+      await button(kbText('save')).click();
+      await confirm();
+      expect(apiWrites).toHaveLength(1);
+      expect(apiWrites[0]?.sourceConfig).toEqual({ apiUrl: 'https://api.example.test/help' });
+      await expect(source).toBeFocused();
+      await expect(source).toHaveAccessibleDescription(
+        `${copy('apiSourceUrl')} ${copy('apiSourceHint')}`
+      );
       await files.check();
       await expect(source).toHaveCount(0);
       await expect(page.locator('#kb-document-source-help')).toHaveText(copy('sourceFilesNext'));
@@ -167,18 +183,26 @@ for (const locale of ['en', 'fa'] as const)
       await expect(webPages).toBeChecked();
       await expect(source).toHaveAccessibleName(copy('sourceWebAddresses'));
       await expect(source).toHaveAttribute('aria-required', 'true');
-      await expect(source).toHaveAccessibleDescription(copy('urlRowsHelp'));
+      await expect(source).toHaveValue(knowledgeBase.sourceConfig.urls[0]!);
+      await expect(source).toHaveAccessibleDescription(
+        `${copy('webSourceExample')} ${copy('urlRowsHelp')}`
+      );
       await source.fill('');
       await button(kbText('save')).click();
       await expect(source).toBeFocused();
       await expect(source).toHaveAccessibleDescription(
-        `${copy('sourceUrl')} ${copy('urlRowsHelp')}`
+        `${copy('sourceUrl')} ${copy('webSourceExample')} ${copy('urlRowsHelp')}`
       );
       await source.fill('https://one.example.test');
       await source.press('Enter');
       const secondAddress = page.locator('#kb-source-url-2');
       await expect(secondAddress).toBeFocused();
       await secondAddress.fill('https://two.example.test');
+      await api.check();
+      await expect(source).toHaveValue('https://api.example.test/help');
+      await webPages.check();
+      await expect(source).toHaveValue('https://one.example.test');
+      await expect(secondAddress).toHaveValue('https://two.example.test');
       await adjustPassages.press('Enter');
       await expect(size).toBeHidden();
       await button(kbText('save')).click();

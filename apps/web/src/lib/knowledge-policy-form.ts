@@ -20,6 +20,7 @@ export interface KnowledgeDraft {
   audience: 'admin' | 'staff' | 'customer' | 'public';
   sourceType: 'document' | 'url' | 'api';
   sourceUrl: string;
+  apiSourceUrl: string;
   chunkSize: string;
   chunkOverlap: string;
   vectorEmbeddingModel: string;
@@ -79,8 +80,8 @@ export function invalidKnowledgeFields(
     const sources = urls(value.sourceUrl);
     if (!sources.length || sources.length > 20 || !sources.every(httpsUrl))
       errors.push('sourceUrl');
-  } else if (value.sourceType === 'api' && !httpsUrl(value.sourceUrl.trim()))
-    errors.push('sourceUrl');
+  } else if (value.sourceType === 'api' && !httpsUrl(value.apiSourceUrl.trim()))
+    errors.push('apiSourceUrl');
   const size = boundedCatalogueInteger(value.chunkSize, 100, 4000),
     overlap = boundedCatalogueInteger(value.chunkOverlap, 0, 1000);
   if (size === null) errors.push('chunkSize');
@@ -100,7 +101,7 @@ export function knowledgeBody(value: KnowledgeDraft, kind: KnowledgeKind) {
             value.sourceType === 'url'
               ? { urls: urls(value.sourceUrl) }
               : value.sourceType === 'api'
-                ? { apiUrl: value.sourceUrl.trim() }
+                ? { apiUrl: value.apiSourceUrl.trim() }
                 : {},
           chunkingStrategy: {
             size: boundedCatalogueInteger(value.chunkSize, 100, 4000),

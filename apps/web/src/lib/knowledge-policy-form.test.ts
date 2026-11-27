@@ -15,6 +15,7 @@ const knowledge: KnowledgeDraft = {
   audience: 'admin',
   sourceType: 'document',
   sourceUrl: '',
+  apiSourceUrl: '',
   chunkSize: '800',
   chunkOverlap: '100',
   vectorEmbeddingModel: '',
@@ -52,14 +53,16 @@ it('preserves localized integer source settings and enforces overlap smaller tha
     ...knowledge,
     sourceType: 'url' as const,
     sourceUrl: ' https://one.test\r\n\n https://two.test ',
+    apiSourceUrl: 'not an API address',
     chunkSize: '۸۰۰',
     chunkOverlap: '۱۰۰',
   };
   expect(invalidKnowledgeFields(value, 'knowledge-bases')).toEqual([]);
-  expect(knowledgeBody(value, 'knowledge-bases')).toMatchObject({
-    sourceConfig: { urls: ['https://one.test', 'https://two.test'] },
-    chunkingStrategy: { size: 800, overlap: 100 },
+  const body = knowledgeBody(value, 'knowledge-bases');
+  expect(body.sourceConfig).toEqual({
+    urls: ['https://one.test', 'https://two.test'],
   });
+  expect(body.chunkingStrategy).toEqual({ size: 800, overlap: 100 });
   for (const chunkSize of ['', '99', '4001', '1e3', '800.0'])
     expect(invalidKnowledgeFields({ ...value, chunkSize }, 'knowledge-bases')).toContain(
       'chunkSize'
@@ -70,18 +73,22 @@ it('preserves localized integer source settings and enforces overlap smaller tha
     );
 });
 it('validates one HTTPS API source and ignores inactive source work for a group', () => {
+  const api = {
+    ...knowledge,
+    sourceType: 'api' as const,
+    sourceUrl: 'https://one.test\nhttps://two.test',
+    apiSourceUrl: ' https://api.test/v1 ',
+  };
+  expect(invalidKnowledgeFields(api, 'knowledge-bases')).toEqual([]);
+  expect(knowledgeBody(api, 'knowledge-bases').sourceConfig).toEqual({
+    apiUrl: 'https://api.test/v1',
+  });
   expect(
     invalidKnowledgeFields(
-      { ...knowledge, sourceType: 'api', sourceUrl: 'https://api.test/v1' },
+      { ...api, apiSourceUrl: 'https://one.test\nhttps://two.test' },
       'knowledge-bases'
     )
-  ).toEqual([]);
-  expect(
-    invalidKnowledgeFields(
-      { ...knowledge, sourceType: 'api', sourceUrl: 'https://one.test\nhttps://two.test' },
-      'knowledge-bases'
-    )
-  ).toContain('sourceUrl');
+  ).toContain('apiSourceUrl');
   expect(
     invalidKnowledgeFields({ ...knowledge, chunkSize: '', sourceType: 'api' }, 'kb-groups')
   ).toEqual([]);

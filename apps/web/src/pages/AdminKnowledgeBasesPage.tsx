@@ -227,7 +227,8 @@ function draftFor(entry?: Entry): Draft {
     description: entry?.description ?? '',
     audience: entry?.audience ?? 'admin',
     sourceType: entry?.sourceType ?? 'document',
-    sourceUrl: entry?.sourceConfig?.urls?.join('\n') ?? entry?.sourceConfig?.apiUrl ?? '',
+    sourceUrl: entry?.sourceType === 'url' ? (entry.sourceConfig?.urls?.join('\n') ?? '') : '',
+    apiSourceUrl: entry?.sourceType === 'api' ? (entry.sourceConfig?.apiUrl ?? '') : '',
     chunkSize: String(entry?.chunkingStrategy?.size ?? 800),
     chunkOverlap: String(entry?.chunkingStrategy?.overlap ?? 100),
     vectorEmbeddingModel: entry?.vectorEmbeddingModel ?? '',
@@ -1246,7 +1247,7 @@ function OwnedKnowledgeBasesPage({
                                         className="size-3.5 shrink-0 accent-primary"
                                         onChange={() => {
                                           form.field('sourceType')[1](type);
-                                          form.form.clearErrors('sourceUrl');
+                                          form.form.clearErrors(['sourceUrl', 'apiSourceUrl']);
                                         }}
                                       />
                                       <span>{copy(title)}</span>
@@ -1286,6 +1287,7 @@ function OwnedKnowledgeBasesPage({
                                             onBlur={form.bind('sourceUrl').onBlur}
                                             onChange={form.field('sourceUrl')[1]}
                                             limit={20}
+                                            guidance={copy('webSourceExample')}
                                             rowHelp={copy('urlRowsHelp')}
                                             bulkHelp={label('sourceUrlsHelp')}
                                             descriptionId={
@@ -1309,28 +1311,35 @@ function OwnedKnowledgeBasesPage({
                                     <>
                                       <Label htmlFor="kb-source-url">{label('sourceApi')}</Label>
                                       <Input
-                                        {...form.bind('sourceUrl')}
+                                        {...form.bind('apiSourceUrl')}
                                         id="kb-source-url"
                                         type="url"
                                         dir="ltr"
                                         required
                                         aria-required="true"
-                                        aria-describedby={form.errorId('sourceUrl')}
+                                        aria-describedby={[
+                                          form.errors.apiSourceUrl && form.errorId('apiSourceUrl'),
+                                          'kb-api-source-help',
+                                        ]
+                                          .filter(Boolean)
+                                          .join(' ')}
                                         maxLength={2048}
-                                        placeholder="https://"
-                                        value={draft.sourceUrl}
+                                        value={draft.apiSourceUrl}
                                         onChange={(event) =>
-                                          form.field('sourceUrl')[1](
-                                            event.target.value as Draft['sourceUrl']
-                                          )
+                                          form.field('apiSourceUrl')[1](event.target.value)
                                         }
                                       />
+                                      <p
+                                        id="kb-api-source-help"
+                                        className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
+                                      >
+                                        {copy('apiSourceHint')}
+                                      </p>
                                       <CatalogueFieldFeedback
                                         compact
-                                        id={form.errorId('sourceUrl')}
-                                        error={form.errors.sourceUrl}
-                                        message={messages.sourceUrl}
-                                        hint={copy('apiSourceHint')}
+                                        id={form.errorId('apiSourceUrl')}
+                                        error={form.errors.apiSourceUrl}
+                                        message={messages.apiSourceUrl}
                                       />
                                     </>
                                   )}
@@ -2209,7 +2218,13 @@ function OwnedKnowledgeBasesPage({
           onValidationError={(fields) => {
             const owner = operationCapture.current?.owner ?? documentCapture.current?.owner;
             if (owner) return owner.fields(fields);
-            if (!formCapture.current || !ownedFields(fields)) return false;
+            const submitted = formCapture.current?.body;
+            if (!submitted) return false;
+            const owned =
+              submitted.sourceType === 'api'
+                ? fields.map((field) => (field === 'sourceUrl' ? 'apiSourceUrl' : field))
+                : fields;
+            if (!ownedFields(owned)) return false;
             revealPassageErrors(fields);
             return true;
           }}

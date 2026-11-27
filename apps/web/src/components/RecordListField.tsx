@@ -121,7 +121,6 @@ export function RecordListField({
                   }
                   className="min-w-0"
                   value={line}
-                  placeholder={urls ? 'https://' : undefined}
                   aria-required={lines.length === 1 || undefined}
                   aria-invalid={index === 0 && invalid ? true : undefined}
                   aria-describedby={describedBy}
