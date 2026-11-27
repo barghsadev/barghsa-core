@@ -11,7 +11,6 @@ import { pdfPreviewFixture } from './upload-fixture';
 import {
   setupTicketForms,
   profileId,
-  otherProfileId,
   relatedId,
   ticketId,
   otherTicketId,
@@ -33,6 +32,10 @@ const retry = (page: Page, locale: 'en' | 'fa') =>
 const submit = (owner: Locator) => owner.locator('button[type=submit]');
 async function chooseRecord(page: Page, name: string | RegExp) {
   await page.locator('#ticket-record').click();
+  await page.getByRole('option', { name, exact: true }).click();
+}
+async function chooseProfile(page: Page, name: string) {
+  await page.locator('#ticket-profile').click();
   await page.getByRole('option', { name, exact: true }).click();
 }
 async function linkedError(field: Locator, message: string) {
@@ -58,7 +61,10 @@ async function quality(page: Page, owner: Locator, selector: string) {
     ).violations
   ).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await owner.locator('input,textarea,select,button').all()) {
+  const controls = owner.locator(
+    ':is(input, textarea, select, button):not([type="hidden"]):not([aria-hidden="true"])'
+  );
+  for (const control of await controls.all()) {
     const box = await control.boundingBox();
     if (box) {
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -290,7 +296,7 @@ for (const [locale, theme] of [
     expect(state.writes).toHaveLength(0);
 
     await page.goto('/tickets/new?identityCorrectionFor=' + profileId);
-    await expect(profile).toHaveValue(profileId);
+    await expect(profile).toHaveValue('Owned profile');
     await expect(submit(intake)).toBeEnabled();
     for (const id of ['ticket-record', 'ticket-category', 'ticket-priority'])
       await expect(intake.locator('#' + id)).toHaveCount(0);
@@ -320,30 +326,37 @@ for (const [locale, theme] of [
     const record = intake.locator('#ticket-record');
     await expect(profile).toBeEnabled();
     state.holdOptions = true;
-    await profile.focus();
-    await profile.selectOption(profileId);
+    await chooseProfile(page, 'Owned profile');
     await expect.poll(() => Boolean(state.heldOptions)).toBe(true);
     await expect(profile).toBeFocused();
-    await expect(profile).toHaveValue(profileId);
+    await expect(profile).toHaveValue('Owned profile');
     await expect(record).toBeDisabled();
     await expect(record).toHaveCSS('opacity', '1');
     await expect(record).toHaveValue(tTicketForms('recordsLoading', locale));
     await expect(submit(intake)).toBeDisabled();
 
     state.holdOptions = false;
-    await profile.selectOption(otherProfileId);
+    await profile.fill('Second');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await page.getByRole('option', { name: 'Second owned profile', exact: true }).click();
     await expect(record).toHaveValue(tTicketForms('recordsEmpty', locale));
     await fixture.releaseOldOptionsDenied();
-    await expect(profile).toHaveValue(otherProfileId);
+    await expect(profile).toHaveValue('Second owned profile');
     await expect(intake.locator('#ticket-subject')).toHaveValue('Private request in progress');
 
     state.optionsMode = 'failed';
-    await profile.selectOption(profileId);
+    await profile.fill('No matching profile');
+    await expect(
+      page.getByText(tTicketForms('profileNoMatches', locale), { exact: true })
+    ).toBeVisible();
+    await profile.press('Escape');
+    await expect(profile).toHaveValue('Second owned profile');
+    await chooseProfile(page, 'Owned profile');
     await expect(record).toHaveValue(tTicketForms('recordsUnavailable', locale));
     await expect(profile).toBeEnabled();
     await expect(submit(intake)).toBeDisabled();
     state.optionsMode = 'success';
-    await profile.selectOption('');
+    await chooseProfile(page, t('tickets.noProfile', locale));
     await expect(record).toHaveCount(0);
     await expect(submit(intake)).toBeEnabled();
     expect(state.writes).toHaveLength(0);
@@ -386,7 +399,7 @@ for (const [locale, theme] of [
     const record = intake.locator('#ticket-record');
     await intake.locator('#ticket-subject').fill('Contract question');
     await intake.locator('#ticket-body').fill('Please explain the delivery charge.');
-    await intake.locator('#ticket-profile').selectOption(profileId);
+    await chooseProfile(page, 'Owned profile');
     await expect(record).toHaveAttribute('placeholder', tTicketForms('recordSearch', locale));
     await record.click();
     await record.fill(locale === 'fa' ? '۱۰۴۸۲' : '10482');
@@ -473,17 +486,17 @@ for (const [locale, theme] of [
       tTicketForms('subjectExample', locale)
     );
     await intake.locator('#ticket-category').selectOption('orders');
-    await intake.locator('#ticket-profile').selectOption(profileId);
+    await chooseProfile(page, 'Owned profile');
     await chooseRecord(page, /10482/);
     await expect(intake.locator('#ticket-record')).toHaveValue(/10482/);
     await chooseRecord(page, tTicketForms('recordNone', locale));
     await expect(intake.locator('#ticket-record')).toHaveValue('');
     await chooseRecord(page, /10482/);
-    await intake.locator('#ticket-profile').selectOption(otherProfileId);
+    await chooseProfile(page, 'Second owned profile');
     await expect(intake.locator('#ticket-record')).toHaveValue(
       tTicketForms('recordsEmpty', locale)
     );
-    await intake.locator('#ticket-profile').selectOption(profileId);
+    await chooseProfile(page, 'Owned profile');
     await chooseRecord(page, /10482/);
     await intake
       .locator('#ticket-files')
@@ -628,7 +641,7 @@ for (const [locale, theme] of [
     await intake.locator('#ticket-subject').fill('Old private draft');
     await expect(intake.locator('#ticket-profile')).toBeEnabled();
     state.holdOptions = true;
-    await intake.locator('#ticket-profile').selectOption(profileId);
+    await chooseProfile(page, 'Owned profile');
     await expect.poll(() => !!state.heldOptions).toBe(true);
     state.holdOptions = false;
     await page.evaluate(() => {

@@ -1447,7 +1447,7 @@ for (const locale of ['en', 'fa']) {
     );
     await correction.click();
     await expect(page).toHaveURL('/tickets/new?identityCorrectionFor=' + detail.id);
-    await expect(page.locator('#ticket-profile')).toHaveValue(detail.id);
+    await expect(page.locator('#ticket-profile')).toHaveValue('Company');
     await expect(page.locator('#ticket-subject')).toHaveValue(
       profileCorrectionText('identityCorrectionSubject', locale === 'fa' ? 'fa' : 'en')
     );

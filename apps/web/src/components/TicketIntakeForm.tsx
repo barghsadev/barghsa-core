@@ -49,6 +49,7 @@ const empty: TicketIntakeValues = {
   files: [],
 };
 const noLinkedRecord = 'none';
+const generalSupport = 'general-support';
 export function TicketIntakeForm({
   actor,
   scope,
@@ -394,44 +395,27 @@ export function TicketIntakeForm({
     }
   }
   function field(
-    name: Exclude<keyof TicketIntakeValues, 'files' | 'record'>,
+    name: Exclude<keyof TicketIntakeValues, 'files' | 'record' | 'profileId'>,
     label: string,
     choices?: { value: string; label: string }[],
-    context?: { disabled?: boolean; help?: ReactNode }
+    context?: { help?: ReactNode }
   ) {
     return (
       <FormField
         control={form.control}
         name={name}
         render={({ field }) => (
-          <FormItem id={'ticket-' + (name === 'profileId' ? 'profile' : name)} className="min-w-0">
+          <FormItem id={'ticket-' + name} className="min-w-0">
             <FormLabel>{text(label)}</FormLabel>
             <FormControl>
               {choices ? (
                 <NativeSelect
                   {...field}
-                  className={
-                    context?.disabled
-                      ? 'w-full min-w-0 has-[select:disabled]:opacity-100 [&_select]:border-border [&_select]:text-muted-foreground'
-                      : 'w-full min-w-0'
-                  }
-                  aria-required={
-                    name === 'category' ||
-                    name === 'priority' ||
-                    (name === 'profileId' && !!identityCorrectionFor) ||
-                    undefined
-                  }
-                  disabled={pending || context?.disabled}
+                  className="w-full min-w-0"
+                  aria-required="true"
+                  disabled={pending}
                   onChange={(e) => {
-                    if (coordination.isLocked()) return;
-                    field.onChange(e);
-                    if (name === 'profileId') {
-                      form.setValue('record', '');
-                      setRecordPage(1);
-                      setRecordResult(null);
-                      uploaded.current.clear();
-                      setPreview(null);
-                    }
+                    if (!coordination.isLocked()) field.onChange(e);
                   }}
                 >
                   {choices.map((c) => (
@@ -524,35 +508,62 @@ export function TicketIntakeForm({
               </p>
             )}
             <div className={identityCorrectionFor ? 'max-w-sm' : recordEditorGrid}>
-              {field(
-                'profileId',
-                'profile',
-                profiles
-                  ? [
-                      {
-                        value: '',
-                        label: identityCorrectionFor
-                          ? profileCorrectionText('chooseCorrectionProfile', locale)
-                          : text('noProfile'),
-                      },
-                      ...profiles.map((p) => ({
-                        value: p.id,
-                        label: p.title ?? text('unnamed'),
-                      })),
-                    ]
-                  : [
-                      {
-                        value: profileId,
-                        label: copy(loading ? 'profilesLoading' : 'profilesUnavailable'),
-                      },
-                    ],
-                {
-                  disabled: !profiles,
-                  ...(!identityCorrectionFor && !profileId && profiles?.length
-                    ? { help: copy('recordLinkHelp') }
-                    : {}),
-                }
-              )}
+              <FormField
+                control={form.control}
+                name="profileId"
+                render={({ field }) => (
+                  <FormItem id="ticket-profile" className="min-w-0">
+                    <FormLabel>{text('profile')}</FormLabel>
+                    <FormControl>
+                      {profiles ? (
+                        <CatalogueChoicePicker
+                          id="ticket-profile"
+                          field={field}
+                          locale={locale}
+                          options={[
+                            ...(identityCorrectionFor
+                              ? []
+                              : [{ id: generalSupport, title: text('noProfile') }]),
+                            ...profiles.map((row) => ({
+                              id: row.id,
+                              title: row.title ?? text('unnamed'),
+                            })),
+                          ]}
+                          selected={field.value || (identityCorrectionFor ? '' : generalSupport)}
+                          required={!!identityCorrectionFor}
+                          disabled={pending}
+                          labels={{
+                            search: copy('profileSearch'),
+                            noMatches: copy('profileNoMatches'),
+                            empty: copy('profilesEmpty'),
+                            unavailable: copy('profilesUnavailable'),
+                          }}
+                          onChange={(id) => {
+                            const next = id === generalSupport ? '' : id;
+                            if (coordination.isLocked() || next === field.value) return;
+                            field.onChange(next);
+                            form.setValue('record', '');
+                            setRecordPage(1);
+                            setRecordResult(null);
+                            uploaded.current.clear();
+                            setPreview(null);
+                          }}
+                        />
+                      ) : (
+                        <Input
+                          disabled
+                          className="text-muted-foreground disabled:opacity-100"
+                          value={copy(loading ? 'profilesLoading' : 'profilesUnavailable')}
+                        />
+                      )}
+                    </FormControl>
+                    {!identityCorrectionFor && !profileId && !!profiles?.length && (
+                      <FormDescription>{copy('recordLinkHelp')}</FormDescription>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               {profileId && !identityCorrectionFor && (
                 <div className="min-w-0 space-y-1.5">
                   <FormField

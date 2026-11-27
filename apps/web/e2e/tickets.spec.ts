@@ -587,7 +587,7 @@ test('new support requests select only context returned by the owner-scoped opti
     });
   });
   await page.goto('/tickets/new?relatedType=invoice&relatedId=' + ticketId);
-  await expect(page.locator('#ticket-profile')).toHaveValue(profileId);
+  await expect(page.locator('#ticket-profile')).toHaveValue('Example profile');
   await expect(page.locator('#ticket-record')).toHaveValue(new RegExp(ticketId.slice(-8)));
   await expect(page.locator('#ticket-record')).toHaveAccessibleDescription(
     `${tTicketForms('recordReference', 'en')} ${ticketId}`
@@ -598,7 +598,7 @@ test('new support requests select only context returned by the owner-scoped opti
   ]);
   await page.goto('/tickets/new?relatedType=invoice&relatedId=' + profileId);
   await expect(page.getByText(tTicketForms('relatedUnavailable', 'en'))).toBeVisible();
-  await expect(page.locator('#ticket-profile')).toHaveValue('');
+  await expect(page.locator('#ticket-profile')).toHaveValue(t('tickets.noProfile', 'en'));
   await expect(page.locator('#ticket-record')).toHaveCount(0);
 });
 
@@ -708,7 +708,8 @@ for (const locale of ['en', 'fa'])
     await page.locator('#ticket-body').fill(item.body);
     await expect(page.locator('#ticket-category')).toHaveValue('general');
     await page.locator('#ticket-category').selectOption(category);
-    await page.locator('#ticket-profile').selectOption(profileId);
+    await page.locator('#ticket-profile').click();
+    await page.getByRole('option', { name: 'Example profile', exact: true }).click();
     await page.locator('#ticket-record').click();
     await page.getByRole('option', { name: new RegExp(profileId.slice(-8)) }).click();
     await page.locator('#ticket-files').setInputFiles({

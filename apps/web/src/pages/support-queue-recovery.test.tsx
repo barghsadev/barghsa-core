@@ -1,6 +1,7 @@
 import { QueryProvider } from '../test/query-provider.js';
 import { act, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { fireEvent, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CustomerTicketsPage, StaffTicketsPage } from './TicketsPage.js';
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
@@ -690,14 +691,20 @@ it('rejects malformed fresh profile options and preserves intake drafts through 
     await change(host, '#ticket-subject', 'Preserved draft');
     expect(host.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
     malformed = true;
-    await change(host, '#ticket-profile', profile);
+    const picker = host.querySelector<HTMLInputElement>('#ticket-profile')!;
+    await act(async () => picker.focus());
+    fireEvent.keyDown(picker, { key: 'ArrowDown' });
+    const option = await within(document.body).findByRole('option', {
+      name: /^Profile$/,
+    });
+    await act(async () => fireEvent.click(option));
     expect(calls.at(-1)).toBe('/api/tickets/options?profileId=' + profile + '&recordPage=1');
     expect(host.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
     malformed = false;
     await act(async () => button(host, 'Retry').click());
     expect(host.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
     expect(host.querySelector<HTMLInputElement>('#ticket-subject')!.value).toBe('Preserved draft');
-    expect(host.querySelector<HTMLSelectElement>('#ticket-profile')!.value).toBe(profile);
+    expect(host.querySelector<HTMLInputElement>('#ticket-profile')!.value).toBe('Profile');
   } finally {
     await close();
   }

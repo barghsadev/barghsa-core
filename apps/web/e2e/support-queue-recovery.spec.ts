@@ -221,11 +221,9 @@ for (const staff of [false, true])
         await expect(page.locator('#ticket-profile')).toBeVisible();
         await expect(page.locator('#ticket-subject')).toHaveValue('Creation draft');
         await expect(page.locator('#ticket-body')).toHaveValue('Creation explanation');
-        expect(
-          await page
-            .locator('#ticket-files')
-            .evaluate((input: HTMLInputElement) => input.files?.[0]?.name)
-        ).toBe('draft.pdf');
+        await expect(
+          main.locator('[data-slot=ticket-intake-form]').getByText('draft.pdf', { exact: true })
+        ).toBeVisible();
         await back.click();
         await expect(subject).toBeVisible();
       }
