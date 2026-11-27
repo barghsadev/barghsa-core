@@ -182,6 +182,11 @@
       "import": "./dist/crm.js",
       "default": "./dist/crm.js"
     },
+    "./crm-correction-forms": {
+      "types": "./dist/crm-correction-forms.d.ts",
+      "import": "./dist/crm-correction-forms.js",
+      "default": "./dist/crm-correction-forms.js"
+    },
     "./crm-forms": {
       "types": "./dist/crm-forms.d.ts",
       "import": "./dist/crm-forms.js",

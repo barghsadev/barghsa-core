@@ -1,7 +1,7 @@
 import { useRef, type RefObject } from 'react';
 import { Button, cn } from '@barghsa/ui';
 import { FileText, Paperclip, X } from 'lucide-react';
-import { tCrmForm } from '@barghsa/i18n/crm-forms';
+import { tCorrectionForm } from '@barghsa/i18n/crm-correction-forms';
 import type { Locale } from '@barghsa/i18n/app';
 import { isAllowedInvoiceReceiptFile } from '../lib/invoice-bank-receipt-fields.js';
 import {
@@ -36,7 +36,7 @@ export function VerificationEvidencePicker({
   onChange: (files: File[]) => void;
 }) {
   const picker = useRef<HTMLButtonElement>(null);
-  const text = (key: string) => tCrmForm('crm.evidence.' + key, locale);
+  const text = (key: string) => tCorrectionForm('crm.evidence.' + key, locale);
   return (
     <div className="min-w-0 space-y-2">
       <input

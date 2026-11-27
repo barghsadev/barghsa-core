@@ -584,6 +584,7 @@ for (const staff of [false, true])
         releaseRemoval = () => {};
       const heldRemoval = new Promise<void>((resolve) => (releaseRemoval = resolve));
       const removals: unknown[] = [];
+      const confirmations: unknown[] = [];
       await page.route(
         (url) => url.pathname === base,
         async (route) => {
@@ -616,10 +617,13 @@ for (const staff of [false, true])
         return route.fulfill({ status: 200 });
       });
       await page.route(`**${base}/${next.id}/confirm`, (route) => {
-        expect(route.request().postDataJSON()).toMatchObject({
+        const body = route.request().postDataJSON();
+        confirmations.push(body);
+        expect(body).toMatchObject({
           expectedRevision: 1,
           idempotencyKey: expect.any(String),
         });
+        if (confirmations.length === 1) return route.fulfill({ status: 503, json: {} });
         documents = [next, old, readonly];
         return route.fulfill({ json: next });
       });
@@ -705,12 +709,24 @@ for (const staff of [false, true])
         buffer: Buffer.from('%PDF-1.7'),
       });
       await upload.getByRole('button', { name: word('replace'), exact: true }).click();
-      await page
-        .getByRole('dialog')
+      const replacementReview = page.getByRole('dialog');
+      await expect(
+        replacementReview.getByText(replace.originalName, { exact: true })
+      ).toBeVisible();
+      await expect(replacementReview.getByText(next.originalName, { exact: true })).toBeVisible();
+      expect(putCount).toBe(0);
+      await replacementReview
         .getByRole('button', { name: appText('team.confirm', locale), exact: true })
         .click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(replacementReview).toHaveCount(0);
+      await expect(upload.getByText(word('uploadFailed'), { exact: true })).toBeVisible();
+      await expect(upload.getByRole('progressbar')).toHaveCount(0);
+      await expect(upload.getByText(replace.originalName, { exact: true })).toBeVisible();
+      await expect(upload.getByText(next.originalName, { exact: true })).toBeVisible();
+      expect(putCount).toBe(1);
+      await upload.getByRole('button', { name: word('retryUpload'), exact: true }).click();
       await expect(page.getByText(word('uploadComplete'), { exact: true })).toBeVisible();
+      expect(confirmations).toEqual([confirmations[0], confirmations[0]]);
       const back = main.getByRole('link', { name: word('backToDocuments'), exact: true });
       await expect.poll(() => new URL(page.url()).pathname).toBe(`${docsRoute}/${next.id}`);
       await detail.getByRole('link', { name: word('predecessor'), exact: true }).click();

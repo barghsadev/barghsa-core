@@ -2,7 +2,7 @@ import { CommandFeedback } from '../components/CommandFeedback.js';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/crm';
-import { tCrmForm } from '@barghsa/i18n/crm-forms';
+import { tCorrectionForm } from '@barghsa/i18n/crm-correction-forms';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
@@ -632,14 +632,14 @@ function Corrections({
     requestedValue === (isIdentifier ? normalizeProfileDigits(currentValue) : currentValue);
   const displayCurrent = (
     <bdi dir={isIdentifier && currentValue ? 'ltr' : 'auto'}>
-      {currentValue ?? tCrmForm('crm.corrections.noCurrentValue', locale)}
+      {currentValue ?? tCorrectionForm('crm.corrections.noCurrentValue', locale)}
     </bdi>
   );
   const invalidIdentifier = isNationalId
     ? !validateNationalId(requestedValue)
     : isCompanyIdentifier && !validateLegalNationalIdentifier(requestedValue);
   const valueError = sameValue
-    ? tCrmForm('crm.corrections.sameValue', locale)
+    ? tCorrectionForm('crm.corrections.sameValue', locale)
     : valueBlurred && requestedValue && invalidIdentifier
       ? tSettingsForms(isNationalId ? 'nationalIdInvalid' : 'nationalIdentifierInvalid', locale)
       : undefined;
@@ -684,7 +684,7 @@ function Corrections({
       setBusy(false);
       captured({
         title: t('crm.corrections.request', locale),
-        description: tCrmForm('crm.corrections.requestReview', locale),
+        description: tCorrectionForm('crm.corrections.requestReview', locale),
         path: `/api/crm/profiles/${encodeURIComponent(profileId)}/verification-cases`,
         method: 'POST',
         expected: { profileId, status: 'Open' },
@@ -794,7 +794,7 @@ function Corrections({
             }
           >
             {caseId && !reviewing
-              ? tCrmForm('crm.corrections.caseDetails', locale)
+              ? tCorrectionForm('crm.corrections.caseDetails', locale)
               : t(
                   caseId
                     ? 'crm.corrections.details'
@@ -821,7 +821,7 @@ function Corrections({
                 className={buttonVariants({ variant: 'ghost' })}
                 disabled={busy || !!action || !!reviewRecovery}
               >
-                {tCrmForm('crm.corrections.caseDetails', locale)}
+                {tCorrectionForm('crm.corrections.caseDetails', locale)}
               </Link>
             )}
             <ListRefreshButton
@@ -867,7 +867,9 @@ function Corrections({
           {profileId && profileType && canCreate && (
             <form onSubmit={(event) => void create(event)} className={recordEditorSurface}>
               <fieldset disabled={busy || !!action || !!creationRecovery}>
-                <RecordEditorSection title={tCrmForm('crm.corrections.changeDetails', locale)}>
+                <RecordEditorSection
+                  title={tCorrectionForm('crm.corrections.changeDetails', locale)}
+                >
                   <div className={`${recordEditorField} max-w-xs`}>
                     <Label htmlFor="correction-field">{t('crm.corrections.field', locale)}</Label>
                     <NativeSelect
@@ -892,7 +894,7 @@ function Corrections({
                   <div className={recordEditorGrid}>
                     <dl id="correction-current-value" className={recordEditorField}>
                       <dt className="text-sm leading-none font-medium">
-                        {tCrmForm('crm.corrections.onFile', locale)}
+                        {tCorrectionForm('crm.corrections.onFile', locale)}
                       </dt>
                       <dd className="flex min-h-11 items-center rounded-lg bg-muted/50 px-3 py-1.5 text-sm [overflow-wrap:anywhere]">
                         {displayCurrent}
@@ -952,11 +954,11 @@ function Corrections({
                       className="min-h-14 resize-y"
                     />
                     <p id="correction-reason-help" className="text-xs text-muted-foreground">
-                      {tCrmForm('crm.corrections.reasonExample', locale)}
+                      {tCorrectionForm('crm.corrections.reasonExample', locale)}
                     </p>
                   </div>
                 </RecordEditorSection>
-                <RecordEditorSection title={tCrmForm('crm.corrections.attachments', locale)}>
+                <RecordEditorSection title={tCorrectionForm('crm.corrections.attachments', locale)}>
                   <VerificationEvidencePicker
                     key={fileVersion}
                     id="correction-files"
@@ -1315,7 +1317,7 @@ function Corrections({
               {detail.reviewerNotes && <p>{detail.reviewerNotes}</p>}
               {reviewer?.userId === detail.createdBy && <p>{t('crm.corrections.self', locale)}</p>}
               {reviewing && !canReview && reviewer?.userId !== detail.createdBy && (
-                <p role="status">{tCrmForm('crm.corrections.reviewUnavailable', locale)}</p>
+                <p role="status">{tCorrectionForm('crm.corrections.reviewUnavailable', locale)}</p>
               )}
               {caseId && !reviewing && canReview && (
                 <Link
@@ -1339,11 +1341,11 @@ function Corrections({
             >
               <RecordEditorSection
                 anchorId="case-review-heading"
-                title={tCrmForm('crm.corrections.decision', locale)}
+                title={tCorrectionForm('crm.corrections.decision', locale)}
               >
                 <fieldset id="case-decision" disabled={busy || !!action}>
                   <legend className="sr-only">
-                    {tCrmForm('crm.corrections.decision', locale)}
+                    {tCorrectionForm('crm.corrections.decision', locale)}
                   </legend>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {choices.map((value) => (
@@ -1363,10 +1365,10 @@ function Corrections({
                         />
                         <span>
                           <span className="block font-medium">
-                            {tCrmForm(`crm.corrections.decision.${value}`, locale)}
+                            {tCorrectionForm(`crm.corrections.decision.${value}`, locale)}
                           </span>
                           <span className="block text-xs text-muted-foreground">
-                            {tCrmForm(`crm.corrections.decisionHelp.${value}`, locale)}
+                            {tCorrectionForm(`crm.corrections.decisionHelp.${value}`, locale)}
                           </span>
                         </span>
                       </label>
@@ -1375,7 +1377,7 @@ function Corrections({
                 </fieldset>
                 <div className={recordEditorField}>
                   <Label htmlFor="case-notes">
-                    {tCrmForm(
+                    {tCorrectionForm(
                       decision === 'Rejected'
                         ? 'crm.corrections.rejectionNote'
                         : 'crm.corrections.optionalNote',
@@ -1396,7 +1398,7 @@ function Corrections({
                     className="min-h-14 resize-y"
                   />
                   <p id="case-notes-help" className="text-xs text-muted-foreground">
-                    {tCrmForm(
+                    {tCorrectionForm(
                       decision === 'Rejected'
                         ? 'crm.corrections.rejectionExample'
                         : 'crm.corrections.noteExample',
@@ -1474,7 +1476,7 @@ function Corrections({
                     </div>
                     <div>
                       <dt className="text-xs text-muted-foreground">
-                        {tCrmForm('crm.corrections.onFile', locale)}
+                        {tCorrectionForm('crm.corrections.onFile', locale)}
                       </dt>
                       <dd>{displayCurrent}</dd>
                     </div>

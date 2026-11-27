@@ -213,7 +213,7 @@ function UploadForm({
       : { ...(association ?? { businessRecordType: 'standalone' }), profileId };
     setAction({
       title: recordTitle ?? word(replacement ? 'replace' : 'upload'),
-      description: file.name,
+      description: replacement ? word('replacementLink') : file.name,
       path: documentBase(staff),
       method: 'POST',
       body: {
@@ -320,6 +320,14 @@ function UploadForm({
   const submitLabel = word(replacement ? 'replace' : 'upload');
   const title = recordTitle ?? submitLabel;
   const Heading = recordPage ? 'h1' : 'h2';
+  const currentFile = replacement && (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{word('replacingFile')}</dt>
+      <dd className="text-sm font-medium [overflow-wrap:anywhere]">
+        <bdi>{replacement.originalName}</bdi>
+      </dd>
+    </div>
+  );
   function matchesAttachment(document: BusinessDocument | undefined) {
     if (
       association?.businessRecordType !== 'contract' &&
@@ -369,17 +377,17 @@ function UploadForm({
       <form onSubmit={submit}>
         <div className="space-y-4 px-4 py-4 sm:px-6">
           {!denied && replacement && (
-            <div className="space-y-1 rounded-lg border bg-muted/30 px-3 py-2.5">
-              <p className="text-xs text-muted-foreground">{word('replacingFile')}</p>
-              <p className="text-sm font-medium [overflow-wrap:anywhere]">
-                <bdi>{replacement.originalName}</bdi>
-              </p>
+            <dl className="space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5">
+              {currentFile}
               {replacement.state === 'Rejected' && replacement.rejectionReason && (
-                <p dir="auto" className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                  {replacement.rejectionReason}
-                </p>
+                <div className="border-t pt-2">
+                  <dt className="text-xs text-muted-foreground">{word('reason')}</dt>
+                  <dd dir="auto" className="text-sm [overflow-wrap:anywhere]">
+                    {replacement.rejectionReason}
+                  </dd>
+                </div>
               )}
-            </div>
+            </dl>
           )}
           {!denied && staff && recordPage && !replacement && !association && (
             <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
@@ -478,6 +486,20 @@ function UploadForm({
       {action && (
         <TeamActionDialog
           action={action}
+          summary={
+            replacement &&
+            file && (
+              <dl className="grid gap-2 rounded-lg border bg-muted/30 p-3">
+                {currentFile}
+                <div className="min-w-0 border-t pt-2">
+                  <dt className="text-xs text-muted-foreground">{word('replacementFile')}</dt>
+                  <dd className="text-sm font-semibold [overflow-wrap:anywhere]">
+                    <bdi>{file.name}</bdi>
+                  </dd>
+                </div>
+              </dl>
+            )
+          }
           onClose={() => setAction(null)}
           onSuccess={async (result) => {
             if (!mounted.current || denied) return;

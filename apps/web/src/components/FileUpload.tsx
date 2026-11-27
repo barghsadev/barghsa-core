@@ -229,7 +229,7 @@ export function FileUpload({
                   onAccessDenied={onAccessDenied}
                 />
               )}
-              {transfer && (
+              {transfer && transfer.phase !== 'failed' && (
                 <>
                   <div
                     role="progressbar"

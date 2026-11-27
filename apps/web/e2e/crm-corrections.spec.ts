@@ -1,6 +1,6 @@
 import { verifyClippedContrast } from './clipped-contrast';
 import { t as crmText } from '@barghsa/i18n/crm';
-import { tCrmForm } from '@barghsa/i18n/crm-forms';
+import { tCorrectionForm } from '@barghsa/i18n/crm-correction-forms';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { crmShell } from './crm-shell-fixture';
@@ -188,7 +188,7 @@ for (const [locale, darkMode] of [
     await page.locator('#correction-reason').fill('Document checked');
     await expect(page.locator('#correction-reason')).toHaveCSS('direction', 'ltr');
     await expect(page.locator('#correction-reason')).toHaveAccessibleDescription(
-      tCrmForm('crm.corrections.reasonExample', locale)
+      tCorrectionForm('crm.corrections.reasonExample', locale)
     );
     const chooserPromise = page.waitForEvent('filechooser');
     await picker.press('Enter');
@@ -222,7 +222,7 @@ for (const [locale, darkMode] of [
     await value.fill(company ? '۱۰۱۲۳۴۵۶۷۸۱' : locale === 'fa' ? '۰۰۱۲۳۴۵۶۸۷' : ' Before ');
     await expect(value).toHaveAttribute('aria-invalid', 'true');
     await expect(value).toHaveAccessibleDescription(
-      new RegExp(tCrmForm('crm.corrections.sameValue', locale))
+      new RegExp(tCorrectionForm('crm.corrections.sameValue', locale))
     );
     await expect(create).toBeDisabled();
     await page
