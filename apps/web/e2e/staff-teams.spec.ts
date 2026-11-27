@@ -131,7 +131,8 @@ for (const locale of ['en', 'fa'] as const)
     await expect(dialog).toHaveCount(0);
     expect(teams[0].name).toBe('Support revised');
     await page.goto('/admin/staff-teams/assignment');
-    await page.getByLabel(text.team, { exact: true }).first().selectOption(id);
+    await page.getByLabel(text.team, { exact: true }).first().click();
+    await page.getByRole('option', { name: 'Support revised', exact: true }).click();
     await page.getByLabel(text.strategy, { exact: true }).first().selectOption('load');
     await page.getByRole('button', { name: text.rules, exact: true }).click();
     await dialog.getByRole('button', { name: text.confirm, exact: true }).click();
@@ -145,7 +146,9 @@ for (const locale of ['en', 'fa'] as const)
     await expect(dialog).toHaveCount(0);
     expect(teams).toEqual([]);
     await page.goto('/admin/staff-teams/assignment');
-    await expect(page.getByLabel(text.team, { exact: true }).first()).toHaveValue(id);
+    await expect(page.getByLabel(text.team, { exact: true }).first()).toHaveValue(
+      t('admin.teams.unavailable', locale)
+    );
   });
 
 test('denied team settings show a retry without mutation controls', async ({ page }) => {
@@ -232,39 +235,57 @@ for (const locale of ['en', 'fa'] as const) {
       })
       .first();
     const rank = (value: number) => new Intl.NumberFormat(locale).format(value);
+    const save = page.getByRole('button', {
+      name: locale === 'fa' ? 'ذخیره قوانین تخصیص' : 'Save assignment rules',
+      exact: true,
+    });
     const movePriority = (direction: 'moveUp' | 'moveDown', value: number) =>
       page.getByRole('button', {
         name: `${t(`admin.teams.${direction}`, locale)} ${rank(value)}`,
         exact: true,
       });
+    const primary = page.locator('#team-ticket');
+    await expect(primary).toHaveValue('Alpha');
+    await primary.click();
+    await page.getByRole('option', { name: 'Alpha', exact: true }).click();
+    rules = { ...rules, consultation: { teamId: first, strategy: 'round_robin' } };
+    await page
+      .getByRole('button', { name: t('admin.teams.refreshRules', locale), exact: true })
+      .click();
+    await expect(page.locator('#team-consultation')).toHaveValue('Alpha');
     await expect(add).toHaveValue('');
-    await add.selectOption(third);
-    await expect(page.locator('#fallback-team-ticket-2')).toHaveValue(third);
+    await add.click();
+    await expect(page.getByRole('option', { name: 'Alpha', exact: true })).toHaveCount(0);
+    await add.fill('missing');
+    await expect(
+      page.getByText(t('admin.teams.noMatchingTeams', locale), { exact: true })
+    ).toBeVisible();
+    await add.fill('gam');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await add.press('Enter');
+    await expect(page.locator('#fallback-team-ticket-2')).toHaveValue('Gamma');
     await expect(page.locator('#fallback-strategy-ticket-2')).toBeFocused();
-    await add.selectOption(second);
+    await add.click();
+    await page.getByRole('option', { name: 'Beta', exact: true }).click();
     await expect(add).toBeDisabled();
     await page.locator('#fallback-strategy-ticket-3').selectOption('expertise');
     await movePriority('moveUp', 3).click();
-    await expect(page.locator('#fallback-team-ticket-2')).toHaveValue(second);
+    await expect(page.locator('#fallback-team-ticket-2')).toHaveValue('Beta');
     await movePriority('moveDown', 2).click();
     await movePriority('moveUp', 2).click();
-    await expect(page.locator('#team-ticket')).toHaveValue(third);
+    await expect(page.locator('#team-ticket')).toHaveValue('Gamma');
     await movePriority('moveDown', 1).click();
-    await expect(page.locator('#team-ticket')).toHaveValue(first);
+    await expect(page.locator('#team-ticket')).toHaveValue('Alpha');
     await page
       .getByRole('button', {
         name: `${t('admin.teams.removeFallback', locale)} ${rank(2)}`,
         exact: true,
       })
       .click();
-    await expect(page.locator('#fallback-team-ticket-2')).toHaveValue(second);
+    await expect(page.locator('#fallback-team-ticket-2')).toHaveValue('Beta');
     await expect(page.locator('#fallback-strategy-ticket-2')).toHaveValue('expertise');
     for (const select of await page.locator('form select').all())
       await expect(select).toHaveAccessibleName(/.+/);
-    const save = page.getByRole('button', {
-      name: locale === 'fa' ? 'ذخیره قوانین تخصیص' : 'Save assignment rules',
-      exact: true,
-    });
     await save.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Alpha');
@@ -319,8 +340,9 @@ for (const locale of ['en', 'fa'] as const) {
     await page.locator('#fallback-strategy-ticket-2').selectOption('load');
     await expect(savedStatus).toHaveCount(0);
     await page.reload();
-    await expect(page.locator('#fallback-team-ticket-2')).toHaveValue(second);
-    await page.locator('#team-ticket').selectOption('');
+    await expect(page.locator('#fallback-team-ticket-2')).toHaveValue('Beta');
+    await page.locator('#team-ticket').click();
+    await page.getByRole('option', { name: t('admin.teams.manual', locale), exact: true }).click();
     await expect(page.locator('#fallback-team-ticket-2')).toHaveCount(0);
     await save.click();
     await confirm.click();

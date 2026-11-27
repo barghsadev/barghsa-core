@@ -1,6 +1,6 @@
 import { Button, Label, NativeSelect } from '@barghsa/ui';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef } from 'react';
 import {
   STAFF_ASSIGNMENT_MAX_FALLBACKS,
   STAFF_ASSIGNMENT_STRATEGIES,
@@ -8,6 +8,11 @@ import {
   type StaffAssignmentRule,
   type StaffAssignmentStrategy,
 } from '@barghsa/shared/admin';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
+import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
+
+const manualAssignment = 'manual';
 
 export function AssignmentFallbackEditor({
   workType,
@@ -16,7 +21,9 @@ export function AssignmentFallbackEditor({
   label,
   onChange,
   feedback,
-  children,
+  locale,
+  disabled,
+  primaryField,
   number,
 }: {
   workType: string;
@@ -25,9 +32,12 @@ export function AssignmentFallbackEditor({
   label: (key: string) => string;
   onChange: (rule: StaffAssignmentRule) => void;
   feedback?: { 'aria-invalid': boolean | undefined; 'aria-describedby': string };
-  children: ReactNode;
+  locale: 'en' | 'fa';
+  disabled: boolean;
+  primaryField: WizardFieldBinding;
   number: (value: number) => string;
 }) {
+  const editor = useRef<HTMLDivElement>(null);
   const choices: StaffAssignmentChoice[] = rule.teamId
     ? [{ teamId: rule.teamId, strategy: rule.strategy }, ...(rule.fallbacks ?? [])]
     : [];
@@ -43,13 +53,25 @@ export function AssignmentFallbackEditor({
     [next[index], next[target]] = [next[target]!, next[index]!];
     replace(next);
   };
-  const available = teams.filter(
-    (team) => team.isActive && !choices.some((choice) => choice.teamId === team.id)
-  );
+  const activeTeams = teams
+    .filter((team) => team.isActive)
+    .map((team) => ({ id: team.id, title: team.name }));
+  const availableTeams = (position: number) =>
+    activeTeams.filter(
+      (team) => !choices.some((choice, index) => index !== position && choice.teamId === team.id)
+    );
+  const available = availableTeams(choices.length);
   const canAdd = available.length > 0 && choices.length <= STAFF_ASSIGNMENT_MAX_FALLBACKS;
   const addId = `add-fallback-team-${workType}`;
+  const primaryId = `team-${workType}`;
+  const teamLabels = {
+    search: label('searchTeams'),
+    noMatches: label('noMatchingTeams'),
+    empty: label('fallbackUnavailable'),
+    unavailable: label('unavailable'),
+  };
   return (
-    <div className="min-w-0 space-y-3">
+    <div ref={editor} className="min-w-0 space-y-3">
       <div className="min-w-0 space-y-1.5">
         {rule.teamId && (
           <div className="flex items-center justify-between gap-2">
@@ -70,7 +92,46 @@ export function AssignmentFallbackEditor({
             )}
           </div>
         )}
-        {children}
+        <div className={recordEditorGrid}>
+          <div className={recordEditorField}>
+            <Label htmlFor={primaryId}>{label('team')}</Label>
+            <CatalogueChoicePicker
+              {...feedback}
+              id={primaryId}
+              field={primaryField}
+              locale={locale}
+              options={[{ id: manualAssignment, title: label('manual') }, ...availableTeams(0)]}
+              selected={rule.teamId ?? manualAssignment}
+              disabled={disabled}
+              labels={teamLabels}
+              onChange={(id) => {
+                const teamId = id === manualAssignment ? null : id;
+                if (teamId === rule.teamId) return;
+                onChange(teamId ? { ...rule, teamId } : { teamId, strategy: rule.strategy });
+              }}
+            />
+          </div>
+          {rule.teamId && (
+            <div className={recordEditorField}>
+              <Label htmlFor={`strategy-${workType}`}>{label('strategy')}</Label>
+              <NativeSelect
+                {...feedback}
+                id={`strategy-${workType}`}
+                className="w-full"
+                value={rule.strategy}
+                onChange={(event) =>
+                  onChange({ ...rule, strategy: event.target.value as StaffAssignmentStrategy })
+                }
+              >
+                {STAFF_ASSIGNMENT_STRATEGIES.map((strategy) => (
+                  <option key={strategy} value={strategy}>
+                    {label(strategy)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          )}
+        </div>
       </div>
       {choices.slice(1).map((choice, index) => {
         const position = index + 1;
@@ -90,36 +151,21 @@ export function AssignmentFallbackEditor({
               <Label htmlFor={teamId}>
                 {label('team')} {rankLabel}
               </Label>
-              <NativeSelect
+              <CatalogueChoicePicker
                 {...feedback}
                 id={teamId}
-                className="w-full"
-                value={choice.teamId}
-                onChange={(event) =>
+                locale={locale}
+                options={availableTeams(position)}
+                selected={choice.teamId}
+                disabled={disabled}
+                labels={teamLabels}
+                onChange={(id) => {
+                  if (id === choice.teamId) return;
                   replace(
-                    choices.map((item, i) =>
-                      i === position ? { ...item, teamId: event.target.value } : item
-                    )
-                  )
-                }
-              >
-                {teams
-                  .filter((team) => team.isActive)
-                  .map((team) => (
-                    <option
-                      key={team.id}
-                      value={team.id}
-                      disabled={choices.some(
-                        (item, i) => i !== position && item.teamId === team.id
-                      )}
-                    >
-                      {team.name}
-                    </option>
-                  ))}
-                {!teams.some((team) => team.id === choice.teamId && team.isActive) && (
-                  <option value={choice.teamId}>{label('unavailable')}</option>
-                )}
-              </NativeSelect>
+                    choices.map((item, i) => (i === position ? { ...item, teamId: id } : item))
+                  );
+                }}
+              />
             </div>
             <div className="min-w-0 space-y-1">
               <Label htmlFor={strategyId}>
@@ -186,32 +232,28 @@ export function AssignmentFallbackEditor({
       {rule.teamId && (
         <div className="max-w-sm space-y-1">
           <Label htmlFor={addId}>{label('addFallback')}</Label>
-          <NativeSelect
+          <CatalogueChoicePicker
             id={addId}
-            value=""
-            disabled={!canAdd}
-            className="w-full"
-            onChange={(event) => {
-              const team = available.find((candidate) => candidate.id === event.target.value);
-              if (!canAdd || !team) return;
-              const form = event.currentTarget.form;
-              replace([...choices, { teamId: team.id, strategy: 'round_robin' }]);
+            locale={locale}
+            options={available}
+            selected=""
+            required={false}
+            disabled={disabled || !canAdd}
+            labels={{
+              ...teamLabels,
+              search: canAdd ? teamLabels.search : label('fallbackUnavailable'),
+            }}
+            onChange={(id) => {
+              replace([...choices, { teamId: id, strategy: 'round_robin' }]);
               requestAnimationFrame(() => {
-                form
+                editor.current
                   ?.querySelector<HTMLElement>(
                     `#fallback-strategy-${workType}-${choices.length + 1}`
                   )
                   ?.focus();
               });
             }}
-          >
-            <option value="">{label(canAdd ? 'chooseFallback' : 'fallbackUnavailable')}</option>
-            {available.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </NativeSelect>
+          />
         </div>
       )}
     </div>

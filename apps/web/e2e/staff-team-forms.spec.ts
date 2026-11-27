@@ -283,11 +283,13 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('button', { name: text('resetTeam'), exact: true }).click();
       await expect(page.locator('#staff-team-name')).toHaveValue('Concurrent team');
       await page.goto('/admin/staff-teams/assignment');
-      await page.locator('#team-consultation').selectOption(staffTeamId);
+      await page.locator('#team-consultation').click();
+      await page.getByRole('option', { name: 'Concurrent team', exact: true }).click();
       await page
         .getByRole('group', { name: text('consultation'), exact: true })
         .getByRole('combobox', { name: text('addFallback'), exact: true })
-        .selectOption(alternate);
+        .click();
+      await page.getByRole('option', { name: 'Fallback team', exact: true }).click();
       await page.locator('#fallback-strategy-consultation-2').selectOption('expertise');
       const save = page.getByRole('button', { name: text('saveRules'), exact: true });
       await save.click();
@@ -305,11 +307,12 @@ for (const locale of ['en', 'fa'] as const)
       rules = { ...staffRoutingRules, consultation: { teamId: null, strategy: 'load' } };
       await dialog.getByRole('button', { name: text('refreshRules'), exact: true }).click();
       await expect(dialog).toHaveCount(0);
-      await expect(page.locator('#team-consultation')).toHaveValue(staffTeamId);
+      await expect(page.locator('#team-consultation')).toHaveValue('Concurrent team');
       await expect(save).toBeDisabled();
       await expect(page.getByRole('alert').filter({ hasText: text('staleRules') })).toBeVisible();
       await page.getByRole('button', { name: text('resetRules'), exact: true }).click();
-      await page.locator('#team-consultation').selectOption(staffTeamId);
+      await page.locator('#team-consultation').click();
+      await page.getByRole('option', { name: 'Concurrent team', exact: true }).click();
       await save.click();
       dialog = page.getByRole('dialog');
       await dialog.locator('button[type=submit]').click();
@@ -321,7 +324,8 @@ for (const locale of ['en', 'fa'] as const)
       await expect(save).toBeDisabled();
       await page.getByRole('button', { name: text('refreshRules'), exact: true }).click();
       await page.getByRole('button', { name: text('resetRules'), exact: true }).click();
-      await page.locator('#team-consultation').selectOption(staffTeamId);
+      await page.locator('#team-consultation').click();
+      await page.getByRole('option', { name: 'Concurrent team', exact: true }).click();
       wrongReceipt = false;
       await save.click();
       await page.getByRole('dialog').locator('button[type=submit]').click();
@@ -331,7 +335,7 @@ for (const locale of ['en', 'fa'] as const)
         ...staffRoutingRules,
         consultation: { teamId: staffTeamId, strategy: 'load' },
       });
-      await expect(page.locator('#team-consultation')).toHaveValue(staffTeamId);
+      await expect(page.locator('#team-consultation')).toHaveValue('Concurrent team');
       expect(
         (await new AxeBuilder({ page }).include('form:has(#team-consultation)').analyze())
           .violations

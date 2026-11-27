@@ -2,7 +2,12 @@ import { QueryProvider } from '../test/query-provider.js';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { fireEvent, render as renderWithTestingLibrary, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render as renderWithTestingLibrary,
+  screen,
+  within,
+} from '@testing-library/react';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { t } from '@barghsa/i18n/admin-ui';
 import Users from './AdminStaffUsersPage.js';
@@ -14,7 +19,6 @@ import {
   staffRoles,
   staffTeam,
   staffMember,
-  staffTeamId,
   staffRoutingRules,
 } from '../test/staff-directory-fixtures.js';
 const captured = vi.hoisted(() => ({
@@ -87,6 +91,14 @@ async function click(label: string) {
     await vi.dynamicImportSettled();
     await act(async () => {});
   }
+}
+async function selectTicketTeam(name: string) {
+  const input = host.querySelector<HTMLInputElement>('#team-ticket')!;
+  await act(async () => {
+    input.focus();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+  });
+  await act(async () => fireEvent.click(screen.getByRole('option', { name })));
 }
 async function fill(selector: string, value: string) {
   const el = host.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
@@ -298,7 +310,7 @@ it('team retry keeps the mounted editor and does not reread or overwrite dirty r
   await click('Edit team');
   await tick();
   await fill('#staff-team-description', 'Keep team notes');
-  await fill('#team-ticket', staffTeamId);
+  await selectTicketTeam(staffTeam.name);
   const input = host.querySelector('#staff-team-description');
   const rulesReads = fetcher.mock.calls.filter(([url]) =>
     String(url).includes('/assignment-rules')
@@ -310,7 +322,7 @@ it('team retry keeps the mounted editor and does not reread or overwrite dirty r
   fail = false;
   await click('Try again');
   expect((input as HTMLTextAreaElement).value).toBe('Keep team notes');
-  expect(host.querySelector<HTMLSelectElement>('#team-ticket')!.value).toBe(staffTeamId);
+  expect(host.querySelector<HTMLInputElement>('#team-ticket')!.value).toBe(staffTeam.name);
   expect(
     fetcher.mock.calls.filter(([url]) => String(url).includes('/assignment-rules'))
   ).toHaveLength(rulesReads);
@@ -324,13 +336,13 @@ it('routing recovery keeps a dirty draft and never reloads the team directory', 
   );
   vi.stubGlobal('fetch', fetcher);
   await render(Teams);
-  await fill('#team-ticket', staffTeamId);
+  await selectTicketTeam(staffTeam.name);
   const teamReads = fetcher.mock.calls.filter(
     ([url]) => String(url) === '/api/admin/staff-teams'
   ).length;
   fail = false;
   await click('Retry assignment rules');
-  expect(host.querySelector<HTMLSelectElement>('#team-ticket')!.value).toBe(staffTeamId);
+  expect(host.querySelector<HTMLInputElement>('#team-ticket')!.value).toBe(staffTeam.name);
   expect(
     fetcher.mock.calls.filter(([url]) => String(url) === '/api/admin/staff-teams')
   ).toHaveLength(teamReads);
@@ -422,13 +434,13 @@ it('a successful team edit does not discard an unrelated unsaved routing draft',
   const fetcher = vi.fn(async (url: RequestInfo | URL) => read(url));
   vi.stubGlobal('fetch', fetcher);
   await render(Teams);
-  await fill('#team-ticket', staffTeamId);
+  await selectTicketTeam(staffTeam.name);
   await click('Edit team');
   await tick();
   await fill('#staff-team-name', 'Edited finance');
   await click('Save team');
   await act(async () => captured.success!({ ...staffTeam, ...(captured.action!.body as object) }));
-  expect(host.querySelector<HTMLSelectElement>('#team-ticket')!.value).toBe(staffTeamId);
+  expect(host.querySelector<HTMLInputElement>('#team-ticket')!.value).toBe(staffTeam.name);
   expect(
     fetcher.mock.calls.filter(([url]) => String(url).endsWith('/assignment-rules'))
   ).toHaveLength(1);

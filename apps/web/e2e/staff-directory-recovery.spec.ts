@@ -250,13 +250,14 @@ for (const locale of ['en', 'fa'] as const) {
     });
     await page.clock.install();
     await page.goto('/admin/staff-teams/assignment');
-    await page.locator('#team-ticket').selectOption(staffTeamId);
+    await page.locator('#team-ticket').click();
+    await page.getByRole('option', { name: staffTeam.name, exact: true }).click();
     await expect.poll(() => rulesReads).toBe(1);
     await page.clock.fastForward(15_001);
     rulesStatus = 200;
     await page.getByRole('button', { name: g('rulesRetry'), exact: true }).click();
     await expect(page.getByRole('button', { name: g('rulesRetry'), exact: true })).toHaveCount(0);
-    await expect(page.locator('#team-ticket')).toHaveValue(staffTeamId);
+    await expect(page.locator('#team-ticket')).toHaveValue(staffTeam.name);
     await page.goto(`/admin/staff-teams/${staffTeamId}/edit`);
     await expect(page.locator('#staff-team-lead')).toHaveValue(staffMember.id);
     await page.locator('#staff-team-description').fill('Keep team explanation');

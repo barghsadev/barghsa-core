@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { createRoot, type Root } from 'react-dom/client';
@@ -97,6 +98,14 @@ async function mount() {
     expect(host.textContent).toContain(staffMember.name);
   });
 }
+async function selectTicketTeam(name: string) {
+  const input = host.querySelector<HTMLInputElement>('#team-ticket')!;
+  await act(async () => {
+    input.focus();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+  });
+  await act(async () => fireEvent.click(screen.getByRole('option', { name })));
+}
 async function fill(selector: string, value: string) {
   await act(async () => {
     const element = input(selector),
@@ -176,7 +185,7 @@ for (const kind of ['team', 'rules'] as const)
     if (kind === 'team') {
       await click('Edit team');
       await fill('#staff-team-name', 'Draft team');
-    } else await fill('#team-ticket', staffTeamId);
+    } else await selectTicketTeam(staffTeam.name);
     await submit(kind);
     const old = harness.command!;
     const refresh = kind === 'team' ? 'Refresh team list' : 'Refresh assignment rules';
@@ -205,17 +214,17 @@ for (const kind of ['team', 'rules'] as const)
       await click(tStaffTeams('admin.teams.resetTeam', 'en'));
       expect(input('#staff-team-name').value).toBe('Server team');
     } else {
-      expect(input('#team-ticket').value).toBe(staffTeamId);
+      expect(input('#team-ticket').value).toBe(staffTeam.name);
       expect(input('#team-ticket').matches(':disabled')).toBe(true);
       await click('Reset to current rules');
-      expect(input('#team-ticket').value).toBe('');
+      expect(input('#team-ticket').value).toBe(tStaffTeams('admin.teams.manual', harness.locale));
     }
   });
 for (const kind of ['team', 'rules'] as const)
   it(`${kind}: unverified success cannot be resubmitted until authoritative refresh and reset`, async () => {
     await mount();
     if (kind === 'team') await fill('#staff-team-name', 'Uncertain');
-    else await fill('#team-ticket', staffTeamId);
+    else await selectTicketTeam(staffTeam.name);
     await submit(kind);
     const old = harness.command!;
     await act(async () => {
@@ -232,13 +241,14 @@ for (const kind of ['team', 'rules'] as const)
       tStaffTeams(kind === 'team' ? 'admin.teams.resetTeam' : 'admin.teams.resetRules', 'en')
     );
     if (kind === 'team') expect(input('#staff-team-name').value).toBe('');
-    else expect(input('#team-ticket').value).toBe('');
+    else
+      expect(input('#team-ticket').value).toBe(tStaffTeams('admin.teams.manual', harness.locale));
   });
 for (const kind of ['team', 'rules'] as const)
   it(`${kind}: a read started before the lost reply cannot unlock the captured write`, async () => {
     await mount();
     if (kind === 'team') await fill('#staff-team-name', 'Retained team');
-    else await fill('#team-ticket', staffTeamId);
+    else await selectTicketTeam(staffTeam.name);
     await submit(kind);
     const previous = harness.command!;
     expect(previous.action.responseDeadline).toBe(true);
@@ -315,18 +325,18 @@ it('missing validation is visible and a retry validates the retained draft', asy
 it('a first recovered rule read cannot silently overwrite unseen saved defaults', async () => {
   ruleStatus = 503;
   await mount();
-  await fill('#team-ticket', staffTeamId);
+  await selectTicketTeam(staffTeam.name);
   rules = {
     ...staffRoutingRules,
     verification_case: { teamId: staffTeamId, strategy: 'expertise' },
   };
   ruleStatus = 200;
   await click('Refresh assignment rules');
-  expect(input('#team-ticket').value).toBe(staffTeamId);
+  expect(input('#team-ticket').value).toBe(staffTeam.name);
   expect(input('#team-ticket').matches(':disabled')).toBe(true);
   expect(host.textContent).toContain('Saved assignment rules changed');
   await click('Reset to current rules');
-  expect(input('#team-verification_case').value).toBe(staffTeamId);
+  expect(input('#team-verification_case').value).toBe(staffTeam.name);
 });
 it('conflicting candidate reads keep the draft and selected lead, but block confirmation', async () => {
   await mount();
@@ -364,16 +374,16 @@ it('an implicitly eligible search row does not cancel a captured deletion after 
 });
 it('withdrawn teams produce linked rule feedback and never reach confirmation', async () => {
   await mount();
-  await fill('#team-ticket', staffTeamId);
+  await selectTicketTeam(staffTeam.name);
   teams = [{ ...staffTeam, isActive: false }];
   await click('Refresh team list');
   await submit('rules');
   expect(host.querySelector('[data-testid=confirmation]')).toBeNull();
-  expect(input('#team-ticket').value).toBe(staffTeamId);
+  expect(input('#team-ticket').value).toBe(tStaffTeams('admin.teams.unavailable', harness.locale));
   expect(input('#team-ticket').closest('fieldset')?.getAttribute('aria-invalid')).toBe('true');
   await vi.waitFor(() => expect(document.activeElement?.id).toBe('team-ticket'));
   expect(input('#team-ticket').closest('fieldset')?.getAttribute('aria-invalid')).toBe('true');
-  await fill('#team-ticket', '');
+  await selectTicketTeam(tStaffTeams('admin.teams.manual', harness.locale));
   await submit('rules');
   expect(harness.command!.action.body).toEqual(staffRoutingRules);
 });
@@ -422,14 +432,14 @@ it('fresh ineligible members block save with feedback while keeping member and l
 });
 it('verified receipts clear their own drafts and obsolete close callbacks cannot cancel newer proposals', async () => {
   await mount();
-  await fill('#team-ticket', staffTeamId);
+  await selectTicketTeam(staffTeam.name);
   await fill('#staff-team-name', 'Created team');
   await submit('team');
   const old = harness.command!;
   const receipt = { ...staffTeam, ...(old.action.body as object) };
   teams = [receipt];
   await act(async () => old.onSuccess(receipt));
-  expect(input('#team-ticket').value).toBe(staffTeamId);
+  expect(input('#team-ticket').value).toBe('Created team');
   expect(input('#staff-team-name').value).toBe('');
   await submit('rules');
   const next = harness.command!;

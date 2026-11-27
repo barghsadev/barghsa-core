@@ -13,11 +13,7 @@ import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { useCompactRecords } from '../hooks/useCompactRecords.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
-import {
-  RecordEditorSection,
-  recordEditorField,
-  recordEditorGrid,
-} from '../components/RecordEditorLayout.js';
+import { RecordEditorSection, recordEditorField } from '../components/RecordEditorLayout.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -45,10 +41,8 @@ import {
 import {
   DEFAULT_STAFF_ASSIGNMENT_RULES,
   STAFF_ASSIGNMENT_WORK_TYPES,
-  STAFF_ASSIGNMENT_STRATEGIES,
   STAFF_TEAM_SKILL_TAGS_MAX,
   type StaffAssignmentRules,
-  type StaffAssignmentStrategy,
 } from '@barghsa/shared/admin';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { useLocale } from '../hooks/useLocale.js';
@@ -1519,82 +1513,10 @@ export default function AdminStaffTeamsPage({
                           label={label}
                           number={numbers.number}
                           onChange={(rule) => updateRule(type, rule)}
-                        >
-                          <div className={recordEditorGrid}>
-                            <div className={recordEditorField}>
-                              <Label htmlFor={`team-${type}`}>{label('team')}</Label>
-                              <NativeSelect
-                                id={`team-${type}`}
-                                {...routingForm.bind(`${ruleField(type)}.teamId`)}
-                                aria-invalid={
-                                  routingForm.form.getFieldState(ruleField(type)).invalid ||
-                                  undefined
-                                }
-                                aria-describedby={routingForm.errorId(ruleField(type))}
-                                className="w-full"
-                                value={rules[type].teamId ?? ''}
-                                onChange={(event) =>
-                                  updateRule(
-                                    type,
-                                    event.target.value
-                                      ? { ...rules[type], teamId: event.target.value }
-                                      : { teamId: null, strategy: rules[type].strategy }
-                                  )
-                                }
-                              >
-                                <option value="">{label('manual')}</option>
-                                {teams
-                                  .filter((team) => team.isActive)
-                                  .map((team) => (
-                                    <option
-                                      key={team.id}
-                                      value={team.id}
-                                      disabled={rules[type].fallbacks?.some(
-                                        (choice) => choice.teamId === team.id
-                                      )}
-                                    >
-                                      {team.name}
-                                    </option>
-                                  ))}
-                                {rules[type].teamId &&
-                                  !teams.some(
-                                    (team) => team.id === rules[type].teamId && team.isActive
-                                  ) && (
-                                    <option value={rules[type].teamId!}>
-                                      {label('unavailable')}
-                                    </option>
-                                  )}
-                              </NativeSelect>
-                            </div>
-                            {rules[type].teamId && (
-                              <div className={recordEditorField}>
-                                <Label htmlFor={`strategy-${type}`}>{label('strategy')}</Label>
-                                <NativeSelect
-                                  id={`strategy-${type}`}
-                                  aria-invalid={
-                                    routingForm.form.getFieldState(ruleField(type)).invalid ||
-                                    undefined
-                                  }
-                                  aria-describedby={routingForm.errorId(ruleField(type))}
-                                  className="w-full"
-                                  value={rules[type].strategy}
-                                  onChange={(event) =>
-                                    updateRule(type, {
-                                      ...rules[type],
-                                      strategy: event.target.value as StaffAssignmentStrategy,
-                                    })
-                                  }
-                                >
-                                  {STAFF_ASSIGNMENT_STRATEGIES.map((strategy) => (
-                                    <option key={strategy} value={strategy}>
-                                      {label(strategy)}
-                                    </option>
-                                  ))}
-                                </NativeSelect>
-                              </div>
-                            )}
-                          </div>
-                        </AssignmentFallbackEditor>
+                          locale={locale}
+                          disabled={!!action || pending || rulesStale || rulesUncertain}
+                          primaryField={routingForm.bind(`${ruleField(type)}.teamId`)}
+                        />
                         {feedback('rules', ruleField(type))}
                       </fieldset>
                     </div>
