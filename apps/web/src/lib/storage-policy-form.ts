@@ -102,6 +102,14 @@ export function validStorageConnection(value: unknown): value is StorageConnecti
 }
 export const storageConnectionBasis = (value: StorageConnectionSettings) =>
   JSON.stringify([...storageConnectionFields.map((field) => value[field]), value.forcePathStyle]);
+export function storageLocationChanged(draft: StorageDraft, saved: StorageConfigView) {
+  return storageConnectionFields.some(
+    (field) =>
+      (field === 'bucket' || field === 'region' ? draft[field].trim() : draft[field]) !==
+      saved[field]
+  );
+}
+
 export function storageInvalidFields(
   draft: StorageDraft,
   saved: StorageConfigView | null
@@ -119,11 +127,7 @@ export function storageInvalidFields(
     saved?.hasSecretKey &&
     !draft.clearSecret &&
     !draft.secretAccessKey &&
-    (['endpoint', 'privateEndpointUrl', 'publicEndpointUrl', 'bucket', 'region'] as const).some(
-      (field) =>
-        (field === 'bucket' || field === 'region' ? draft[field].trim() : draft[field]) !==
-        saved[field]
-    )
+    storageLocationChanged(draft, saved)
   )
     invalid.push('secretAccessKey');
   return [...new Set(invalid)];

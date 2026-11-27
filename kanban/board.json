@@ -13091,9 +13091,9 @@
             4238539401660696,
             2127978434758322,
             4094723231664904,
-            894180400112160,
+            129618181358788,
             2433369058809904,
-            1151308047791868,
+            3973680249563467,
             2061851461993880,
             2395685314513022,
             1992079692138688,
@@ -21361,7 +21361,7 @@
             2238645071536023,
             4238539401660696,
             2127978434758322,
-            1151308047791868,
+            3973680249563467,
             876734561838477,
             4469472979020306
           ],
@@ -366010,15 +366010,17 @@
             2503464806377817,
             348206933757557,
             2300838331056287,
-            1151308047791868,
+            3973680249563467,
             2433369058809904,
             2061851461993880,
             4094723231664904,
-            894180400112160,
+            129618181358788,
             3108623938713492,
             1230063180731605,
             2953013127405089,
-            876734561838477
+            876734561838477,
+            3866097580712810,
+            2651417068721406
           ],
           "checks": [
             2692934888669956,
@@ -366055,7 +366057,8 @@
             1675071305457009,
             2473549546466470,
             236994289988159,
-            2777115060869069
+            2777115060869069,
+            2372854080095356
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/storage-foundations-current-acceptance",
@@ -366274,11 +366277,11 @@
             2503464806377817,
             348206933757557,
             2300838331056287,
-            1151308047791868,
+            3973680249563467,
             2433369058809904,
             2061851461993880,
             4094723231664904,
-            894180400112160,
+            129618181358788,
             3108623938713492,
             2953013127405089,
             876734561838477
@@ -374226,7 +374229,10 @@
             3786658778968735,
             4231286687294450,
             876734561838477,
-            376948829298022
+            376948829298022,
+            129618181358788,
+            3973680249563467,
+            2651417068721406
           ],
           "checks": [
             552331988545799,
@@ -374254,7 +374260,8 @@
             3062641131844408,
             253090249689773,
             2473549546466470,
-            2777115060869069
+            2777115060869069,
+            2103540959127491
           ],
           "limitations": [],
           "operational_limits": [
@@ -403937,7 +403944,7 @@
             2144625136656789,
             3858444681722924,
             1945784380305630,
-            894180400112160,
+            129618181358788,
             2251341301403496,
             467629475983147,
             4246472177189539,
@@ -431584,7 +431591,7 @@
             3440200681210274,
             2579461986704347,
             886216823548776,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             1275645218875623,
             4314650208572088,
@@ -435999,7 +436006,7 @@
             3671527782980231,
             3440200681210274,
             2579461986704347,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             526242493799403,
             1693444109226352,
@@ -448911,7 +448918,7 @@
             3440200681210274,
             2579461986704347,
             886216823548776,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             1275645218875623,
             4314650208572088,
@@ -450749,7 +450756,7 @@
             2479051554377210,
             2651707971222281,
             2355168525026724,
-            894180400112160,
+            129618181358788,
             3269823540525609,
             433160911139741,
             85369601800892,
@@ -450760,7 +450767,7 @@
             365372439380422,
             4353667903982030,
             3905279575319458,
-            1151308047791868,
+            3973680249563467,
             1442963926521645,
             526242493799403,
             3257800810148862,
@@ -452560,7 +452567,7 @@
             123490084254617,
             1945784380305630,
             491104638867312,
-            894180400112160,
+            129618181358788,
             4112185770556167,
             3365499838239156,
             3251697888354177,
@@ -452735,7 +452742,7 @@
             3440200681210274,
             2579461986704347,
             886216823548776,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             1275645218875623,
             4314650208572088,
@@ -487585,7 +487592,7 @@
             2579461986704347,
             886216823548776,
             2433369058809904,
-            1151308047791868,
+            3973680249563467,
             1261727566493504,
             3132593078112367,
             1275645218875623,
@@ -499989,7 +499996,7 @@
             3671527782980231,
             3440200681210274,
             2579461986704347,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             526242493799403,
             1693444109226352,
@@ -502934,7 +502941,7 @@
             3440200681210274,
             2579461986704347,
             886216823548776,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             1275645218875623,
             4314650208572088,
@@ -571553,7 +571560,7 @@
           "kind": "verified-admin-safety-and-team-ui-journeys",
           "base_commit": "6c5f15f635c512e4261186331061d2c99a70569d",
           "source_evidence": [
-            894180400112160,
+            129618181358788,
             3621011097895638,
             335271907751690,
             1390248513371371,
@@ -571563,7 +571570,7 @@
             3793871213304600,
             3989726944265378,
             3295993150676670,
-            1523970391432949,
+            3866097580712810,
             1275645218875623,
             2061851461993880,
             2387050658107757,
@@ -581534,7 +581541,7 @@
             1048522500637247,
             1431628260773368,
             4094723231664904,
-            894180400112160,
+            129618181358788,
             4369484607712820,
             852627010966933,
             2247234263820953,
@@ -581649,7 +581656,7 @@
             455076463949573,
             2066797539451853,
             2433369058809904,
-            1151308047791868,
+            3973680249563467,
             1693444109226352,
             999537264760293,
             1406614466202517,
@@ -583642,7 +583649,7 @@
             3169978709790875,
             1048522500637247,
             4094723231664904,
-            894180400112160,
+            129618181358788,
             4369484607712820,
             852627010966933,
             2247234263820953,
@@ -583755,7 +583762,7 @@
             455076463949573,
             2066797539451853,
             2433369058809904,
-            1151308047791868,
+            3973680249563467,
             1693444109226352,
             999537264760293,
             1406614466202517,
@@ -585751,7 +585758,7 @@
             3440200681210274,
             2579461986704347,
             886216823548776,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             1275645218875623,
             4314650208572088,
@@ -585904,7 +585911,7 @@
             2329467198924355,
             3961212097510357,
             3419943478869105,
-            2438693470829558,
+            2651417068721406,
             4480880588204533,
             17491757723886,
             4153336002400261,
@@ -586623,7 +586630,7 @@
             3440200681210274,
             2579461986704347,
             886216823548776,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             1275645218875623,
             4314650208572088,
@@ -591109,7 +591116,7 @@
             3440200681210274,
             2579461986704347,
             886216823548776,
-            1151308047791868,
+            3973680249563467,
             3132593078112367,
             1275645218875623,
             4314650208572088,
@@ -801400,6 +801407,7 @@
       "4456219975016676": "Configured versioned app_config matches tested private storage without disclosing secrets. Existing native helper enabled previously unconfigured staging versioning and installed exact tagged lifecycle policy after compatibility proof in an isolated empty bucket. Existing object tags and business files untouched.",
       "578238866950386": "Live native storage: two distinct versions; one held/one disposable classification; provider hold refuses deletion and preserves both bytes; release only synthetic hold then exact physical deletion leaves no versions/markers. Fresh private write/public signed exact-content read succeeds; anonymous403; synthetic version physically cleaned.",
       "4278250910901813": "All native storage sources/dependency lock match current deployed2ac708c11225a1239156787cddfdd3ab094fb8f8. Stale dependency pointer reconciled to existing current-hash catalogue/storage-form acceptance plus fresh deployed native checks. No new UI suite claimed. Existing local config/admin authority checks retained. Elapsed-day lifecycle expiry and full business destruction manifest not inferred.",
+      "2372854080095356": "Storage address, region and bucket examples remain visible during entry. Secret guidance distinguishes retaining the saved value, re-entry after a location change and removing the credential pair. StageShow compares five form states at Farsi 320 and 390 pixels and English 1280 pixels. Passed 15 viewport checks, five direct preview fixtures, 16 Chromium cases, 24 web tests, the admin locale suite and all 212 bundle budgets.",
       "2032179694895608": "19 distinct current cases pass:6 real PDF/DOCX extraction andMinIO/migrated-HTTP template cases,9 native page/form/receipt tests and4 productionChromium FA/EN authoring journeys. Exact selectedfiles/cases allran, zero failures/skips/stopped/unavailable cases. No implementation/output changes; matching verified API/web/shared outputs reused withPREBUILT, no duplicatebuild orunrelatedbrowser/coverage/budget/security/contract runs.",
       "3515393338780844": "Existing document_templates/document_template_versions/document_template_files schema andactual migration0204 contain title/description/category/author/timestamps, immutable version/files links, JSONB extractednames/contexts/checksum/MIME/size andunique template/version/file constraints. Existing version_number andsize_bytes implementspecified version/size concepts. Database timestamptriggers retained. Per-template FOR UPDATE serializes nextversion read/write, monotonically numberedversions andaudits commitwithcurrentmutationpermission/step-up; nofinancialorprofileengine changed.",
       "3851529903908730": "Uploads real PDF/DOCX files underunique serverdocument-templates prefix afterdurable provisionalcleanupreservation; eachfile becomesimmutabletrackedbyte/checksum evidence. Historicalfileversion downloads stayavailable throughauthorizedstaff300sec URLs. Extension/MIME/signature/structure/size/filecount/name checks retained. ParserboundedDOCX500entries/2MiB text, PDF20pages/10sec/2MiB text and500placeholder occurrences. XMLrun-split names decodewithout executingentities; actualPDFparser passes.",
@@ -801449,6 +801457,7 @@
       "1025455066620022": "The retention approval note keeps its localized example visible while writing. StageShow compares ten decision and note views at Farsi 320 and 390 pixels and English 1280 pixels. Passed 26 Chromium and mobile Safari cases covering validation, draft preservation, exact decisions and scope, 73 web unit tests and all 212 bundle budgets.",
       "2407025249746432": "Legal hold creation and release keep the matching note examples visible and preserve field-specific error feedback. StageShow compares ten decision and note views at Farsi 320 and 390 pixels and English 1280 pixels. Passed 26 Chromium and mobile Safari cases covering validation, draft preservation, exact decisions and scope, 73 web unit tests and all 212 bundle budgets.",
       "3129748835117794": "The destruction approval note keeps the localized example visible while writing. StageShow compares ten decision and note views at Farsi 320 and 390 pixels and English 1280 pixels. Passed 26 Chromium and mobile Safari cases covering validation, draft preservation, exact decisions and scope, 73 web unit tests and all 212 bundle budgets.",
+      "2103540959127491": "The multipart cleanup field shows its allowed age range and the saved policy during editing. StageShow compares five form states at Farsi 320 and 390 pixels and English 1280 pixels. Passed 15 viewport checks, five direct preview fixtures, 16 Chromium cases, 24 web tests, the admin locale suite and all 212 bundle budgets.",
       "217049410375369": "Knowledge bases show localized description guidance beneath the control on create and edit. The input keeps its accessible description after typing and the existing error text takes precedence during validation. Opened both routes with local fixtures in Farsi at 320 and 390 pixels and in English at 1280 pixels. StageShow compares captures before and after an identical draft. Empty fields inherit the interface direction and filled fields follow the text. All 8 Chromium cases, 118 unit tests and 212 bundle budgets passed.",
       "423966608026779": "Knowledge base groups show localized description guidance beneath the control on create and edit. The input keeps its accessible description after typing and the existing error text takes precedence during validation. Opened both routes with local fixtures in Farsi at 320 and 390 pixels and in English at 1280 pixels. StageShow compares captures before and after an identical draft. Empty fields inherit the interface direction and filled fields follow the text. All 8 Chromium cases, 118 unit tests and 212 bundle budgets passed.",
       "400547415914988": "Policies show localized description guidance beneath the control on create and edit. The input keeps its accessible description after typing and the existing error text takes precedence during validation. Opened both routes with local fixtures in Farsi at 320 and 390 pixels and in English at 1280 pixels. StageShow compares captures before and after an identical draft. Empty fields inherit the interface direction and filled fields follow the text. All 8 Chromium cases, 118 unit tests and 212 bundle budgets passed.",
@@ -804298,17 +804307,17 @@
         "path": "apps/web/e2e/storage-config.spec.ts",
         "sha256": "9320b576ce59c35c0c3fdfc72688e76a8ffce0c74d0f612400540ad0516c73c6"
       },
-      "894180400112160": {
+      "129618181358788": {
         "path": "apps/web/e2e/storage-policy-forms.spec.ts",
-        "sha256": "b1aa081b74408a5d3b95ddd6d704c71f10c5dc041572f0f8e0cd31b8a4d82b55"
+        "sha256": "7e465d7096953d8b7c9fa486547bb5e173a0a5044c1f85add6758961f0f73156"
       },
       "2433369058809904": {
         "path": "apps/web/src/pages/AdminStorageConfig.test.tsx",
         "sha256": "c671e552352688d56004f9787c0b6ebbe858e14cb8033f017001ee7d202fcf24"
       },
-      "1151308047791868": {
+      "3973680249563467": {
         "path": "apps/web/src/pages/AdminStorageConfig.tsx",
-        "sha256": "f3f866a9b511429bf2bf37368d58247aca8ec21d787e64774b33efb2eec23582"
+        "sha256": "693bca7e924954cf47eaf52be608ad80777af50ba87a62afecc7595e4a7adee0"
       },
       "2061851461993880": {
         "path": "apps/web/src/pages/storage-policy-forms.test.tsx",
@@ -814442,6 +814451,14 @@
         "path": "apps/api/src/wallet/customer-wallet-receipt-http.integration.test.ts",
         "sha256": "42599919151118761d1a13d717d4d1648a4456389776e55ecf83eb5dcfce87f0"
       },
+      "3866097580712810": {
+        "path": "apps/web/src/lib/storage-policy-form.ts",
+        "sha256": "11e70b4289f1e1d8ec51240736737f62b7b42e8f23c0e3e97d1f6ea2dc56d8f9"
+      },
+      "2651417068721406": {
+        "path": "packages/i18n/src/storage-policy-forms.ts",
+        "sha256": "9f518401093c0cdc517598200126d82a6afbdf7140bfbce5e6ab48167aabee5c"
+      },
       "3443093127002339": {
         "path": "packages/db/drizzle/production/0204_document_templates.sql",
         "sha256": "1c280d548c4b8cb14047aa9f2682504eea870894cb61e3101bab8b7c24b7ec5e"
@@ -818726,10 +818743,6 @@
         "path": "apps/web/e2e/upload-policies.spec.ts",
         "sha256": "56206879e0830551df4e9f7333371d5fe0b6bf2378c9b44f48fbe365a74a4440"
       },
-      "1523970391432949": {
-        "path": "apps/web/src/lib/storage-policy-form.ts",
-        "sha256": "dab0355671753f236503b8b6623cc79105559c15c8743abef4dd3f0a93780161"
-      },
       "4073832850222874": {
         "path": "docs/decisions/admin-configuration-expansion.md",
         "sha256": "662f70c0891fc070a1dc5ea83cea21c55b68b17a6d3ed69956c722e9c9e4e9a8"
@@ -818877,10 +818890,6 @@
       "4403100391611488": {
         "path": "apps/web/src/lib/service-intake-records.ts",
         "sha256": "d935d915455c6e8b50f3776d2e0c5e9c03676ec1936ab88a0aba21400a7f590f"
-      },
-      "2438693470829558": {
-        "path": "packages/i18n/src/storage-policy-forms.ts",
-        "sha256": "2938325e2025982d5b5572532533ddc2346e16bacb9f3e450947dda3cff2c190"
       },
       "3536641456264976": {
         "path": "apps/web/src/pages/AdminInvoiceToolsPage.tsx",

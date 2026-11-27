@@ -215,6 +215,10 @@ for (const locale of ['en', 'fa'] as const)
       const bucket = page.locator('#storage-bucket'),
         secret = page.locator('#storage-secret');
       await expect(secret).toBeVisible();
+      await expect(secret).toHaveAccessibleDescription(storage('secretStored'));
+      await expect(page.locator('#storage-endpoint')).toHaveAccessibleDescription(
+        /objects\.example\.com/
+      );
       await checkRoutePresentation(page, info, locale);
       for (const id of ['storage-bucket', 'storage-region'])
         await expect(page.locator(`#${id}`)).toHaveAttribute('aria-required', 'true');
@@ -234,16 +238,16 @@ for (const locale of ['en', 'fa'] as const)
       await expect(bucket).toBeFocused();
       expect(storageWrites).toHaveLength(0);
       await bucket.fill('new-documents');
+      await expect(secret).toHaveAccessibleDescription(storage('secretReentry'));
+      await expect(bucket).toHaveAccessibleDescription(/customer-documents/);
       await page.getByRole('button', { name: storage('save'), exact: true }).click();
       await confirm();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(bucket).toBeFocused();
       await expect(secret).toHaveValue('retained-secret');
       await expect(page.locator('main')).not.toContainText('private-server-value');
-      const error = await bucket.getAttribute('aria-describedby');
-      expect(error).toBeTruthy();
-      await expect(page.locator(`[id="${error}"]`)).toContainText(
-        storagePolicyFormText('bucket', locale)
+      await expect(bucket).toHaveAccessibleDescription(
+        `${storagePolicyFormText('bucket', locale)} ${storagePolicyFormText('example', locale)} customer-documents`
       );
       expect((await new AxeBuilder({ page }).include('form').analyze()).violations).toEqual([]);
       await expect

@@ -39,6 +39,7 @@ import {
   emptyStorageDraft,
   storageDraft,
   storageInvalidFields,
+  storageLocationChanged,
   storageCommand,
   matchesStorageReceipt,
   validStorageConnection,
@@ -66,13 +67,13 @@ const CleanupRecovery = lazy(async () => {
   return { default: Recovery<CleanupSettings> };
 });
 type Owner = 'config' | 'cleanup';
-const storageExamples = {
+const storageExamples: Partial<Record<(typeof storageTextFields)[number], string>> = {
   endpoint: 'https://objects.example.com',
   region: 'eu-central-1',
   bucket: 'customer-documents',
   privateEndpointUrl: 'https://private.example.com',
   publicEndpointUrl: 'https://files.example.com',
-} satisfies Partial<Record<(typeof storageTextFields)[number], string>>;
+};
 type StorageSection = 'overview' | 'edit' | 'cleanup';
 type ConnectionCheck = {
   at: string;
@@ -405,41 +406,64 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
       )}
     </>
   );
-  const storageField = (field: (typeof storageTextFields)[number]) => (
-    <div key={field} className={recordEditorField}>
-      <Label htmlFor={`storage-${field}`}>{label(field)}</Label>
-      <Input
-        {...configForm.bind(field)}
-        id={`storage-${field}`}
-        dir="ltr"
-        placeholder={field === 'accessKeyId' ? undefined : storageExamples[field]}
-        value={draft[field]}
-        autoComplete="off"
-        spellCheck={false}
-        required={field === 'region' || field === 'bucket'}
-        aria-required={field === 'region' || field === 'bucket' || undefined}
-        maxLength={
-          field.includes('Endpoint') || field === 'endpoint'
-            ? 2048
-            : field === 'region'
-              ? 128
-              : field === 'bucket'
-                ? 255
-                : 256
-        }
-        onChange={(event) => {
-          configForm.field(field)[1](event.target.value);
-          setNotice(null);
-        }}
-      />
-      <CatalogueFieldFeedback
-        id={configForm.errorId(field)}
-        error={configForm.errors[field]}
-        message={messages[field]}
-        compact
-      />
-    </div>
-  );
+  const storageField = (field: (typeof storageTextFields)[number]) => {
+    const binding = configForm.bind(field);
+    const example = storageExamples[field];
+    const required = field === 'region' || field === 'bucket';
+    const endpoint = field === 'endpoint' || field.includes('Endpoint');
+    const helpId = example ? `storage-${field}-help` : undefined;
+    const guidance =
+      field === 'endpoint'
+        ? text('endpointFormat')
+        : field === 'privateEndpointUrl'
+          ? text('privateEndpointHelp')
+          : field === 'publicEndpointUrl'
+            ? text('publicEndpointHelp')
+            : undefined;
+    return (
+      <div className={recordEditorField}>
+        <Label htmlFor={`storage-${field}`}>{label(field)}</Label>
+        <Input
+          {...binding}
+          id={`storage-${field}`}
+          dir="ltr"
+          inputMode={endpoint ? 'url' : undefined}
+          value={draft[field]}
+          autoComplete="off"
+          spellCheck={false}
+          required={required}
+          aria-required={required || undefined}
+          aria-describedby={
+            [binding['aria-describedby'], helpId].filter(Boolean).join(' ') || undefined
+          }
+          maxLength={endpoint ? 2048 : field === 'region' ? 128 : field === 'bucket' ? 255 : 256}
+          onChange={(event) => {
+            configForm.field(field)[1](event.target.value);
+            setNotice(null);
+          }}
+        />
+        {example && (
+          <p id={helpId} className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            {guidance && <>{guidance} </>}
+            {text('example')} <bdi dir="ltr">{example}</bdi>
+          </p>
+        )}
+        <CatalogueFieldFeedback
+          id={configForm.errorId(field)}
+          error={configForm.errors[field]}
+          message={messages[field]}
+          compact
+        />
+      </div>
+    );
+  };
+  const pathStyleBinding = configForm.bind('forcePathStyle');
+  const secretBinding = configForm.bind('secretAccessKey');
+  const secretHelp = draft.clearSecret
+    ? text('clearingSecret')
+    : config.data?.hasSecretKey && storageLocationChanged(draft, config.data)
+      ? label('secretReentry')
+      : label(config.data?.hasSecretKey ? 'secretStored' : 'secretMissing');
   return (
     <section
       className={
@@ -634,16 +658,25 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
               </div>
               <div className="flex items-center gap-2">
                 <input
-                  {...configForm.bind('forcePathStyle')}
+                  {...pathStyleBinding}
                   id="storage-path-style"
                   type="checkbox"
                   checked={draft.forcePathStyle}
+                  aria-describedby={[
+                    pathStyleBinding['aria-describedby'],
+                    'storage-path-style-help',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                   onChange={(event) => configForm.field('forcePathStyle')[1](event.target.checked)}
                 />
                 <Label className="touch-label" htmlFor="storage-path-style">
                   {label('forcePathStyle')}
                 </Label>
               </div>
+              <p id="storage-path-style-help" className="ps-5 text-xs text-muted-foreground">
+                {text('pathStyleHelp')}
+              </p>
               <CatalogueFieldFeedback
                 id={configForm.errorId('forcePathStyle')}
                 error={configForm.errors.forcePathStyle}
@@ -657,7 +690,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
                 <div className={recordEditorField}>
                   <Label htmlFor="storage-secret">{label('secret')}</Label>
                   <Input
-                    {...configForm.bind('secretAccessKey')}
+                    {...secretBinding}
                     id="storage-secret"
                     type="password"
                     dir="ltr"
@@ -669,15 +702,12 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
                       configForm.field('clearSecret')[1](false);
                       setNotice(null);
                     }}
-                    aria-describedby={[
-                      configForm.bind('secretAccessKey')['aria-describedby'],
-                      'storage-secret-help',
-                    ]
+                    aria-describedby={[secretBinding['aria-describedby'], 'storage-secret-help']
                       .filter(Boolean)
                       .join(' ')}
                   />
-                  <p id="storage-secret-help" className="text-sm text-muted-foreground">
-                    {label(config.data.hasSecretKey ? 'secretStored' : 'secretMissing')}
+                  <p id="storage-secret-help" className="text-xs text-muted-foreground">
+                    {secretHelp}
                   </p>
                   <CatalogueFieldFeedback
                     id={configForm.errorId('secretAccessKey')}
@@ -819,6 +849,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
                   max={168}
                   required
                   aria-required="true"
+                  aria-describedby={cleanupForm.errorId('hours')}
                   value={hours}
                   onChange={(value) => cleanupForm.field('hours')[1](value)}
                 />
@@ -835,6 +866,8 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
                 id={cleanupForm.errorId('hours')}
                 error={cleanupForm.errors.hours}
                 message={text('hours')}
+                hint={text('hours')}
+                compact
               />
             </fieldset>
           </div>
