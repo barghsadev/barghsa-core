@@ -696,7 +696,7 @@ export function AdvancedElectricityOrderPage() {
     return (
       <>
         {statusHeading}
-        <LoadingStatus>{t('electricity.order.draftLoading', locale)}</LoadingStatus>
+        <LoadingStatus>{simpleElectricityOrderText('draftLoading', locale)}</LoadingStatus>
       </>
     );
   if (loadError || !profileId || !options)
@@ -704,7 +704,7 @@ export function AdvancedElectricityOrderPage() {
       <>
         {statusHeading}
         <div role="alert" className="space-y-3">
-          <p>{t('electricity.order.draftLoadFailed', locale)}</p>
+          <p>{simpleElectricityOrderText('draftLoadFailed', locale)}</p>
           <Button
             type="button"
             variant="outline"
