@@ -309,19 +309,19 @@ test('a profile switch clears old policy metadata and ignores a late answer', as
     await page.getByLabel('Write your question').fill('Old profile question');
     await page.getByLabel('Write your question').press('Enter');
     await expect.poll(() => requests.length).toBe(1);
-    const navigationToggle = page.locator('[aria-controls="dashboard-navigation"]');
-    if (await navigationToggle.isVisible()) await navigationToggle.click();
-    await page.locator('#profile-switcher').click();
+    const profilePicker = page.getByLabel('Switch active profile');
+    const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+    if (!(await profilePicker.isVisible()))
+      await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await profilePicker.click();
     await page
       .getByRole('radiogroup')
       .locator(`[role=radio][data-profile-id="${company}"]`)
       .click();
     await expect(page.getByText("You're asking as Nova Energy.")).toBeVisible();
-    if (
-      (await navigationToggle.isVisible()) &&
-      (await navigationToggle.getAttribute('aria-expanded')) === 'true'
-    )
-      await navigationToggle.click();
+    if (await drawer.isVisible())
+      await drawer.getByRole('button', { name: 'Close menu', exact: true }).click();
+    await expect(drawer).toBeHidden();
     await expect(
       page.getByRole('button', { name: t('assistant.suggestion.legalDocuments', 'en') })
     ).toBeVisible();

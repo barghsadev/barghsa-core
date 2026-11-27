@@ -3,6 +3,8 @@ import { fulfillDashboard } from './dashboard-fixture';
 import { productionManifest } from './production-manifest';
 import { test, expect } from './coverage-fixture';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
+import { t } from '@barghsa/i18n/app';
+import { assistantChatFormText } from '@barghsa/i18n/assistant-chat-forms';
 import type { Route } from '@playwright/test';
 
 for (const locale of ['fa', 'en'] as const) {
@@ -107,6 +109,7 @@ for (const locale of ['fa', 'en'] as const) {
     await expect(dialog).toBeVisible();
     await expect(loading).toHaveCount(0);
     await expect(dialog).toHaveAttribute('data-side', locale === 'fa' ? 'left' : 'right');
+    await expect(dialog).toHaveAccessibleDescription(t('assistant.scope', locale));
     await expect(dialog).toContainText(
       locale === 'fa' ? 'در اختیار مدل قرار نمی‌گیرد' : 'is not sent to the model'
     );
@@ -136,6 +139,9 @@ for (const locale of ['fa', 'en'] as const) {
     const question = locale === 'fa' ? 'مدارک لازم چیست؟' : 'What documents do I need?';
     const input = dialog.getByLabel(
       locale === 'fa' ? 'پرسش خود را بنویسید' : 'Write your question'
+    );
+    await expect(input).toHaveAccessibleDescription(
+      `${assistantChatFormText('questionGuidance', locale)} ${t('assistant.scope', locale)}`
     );
     await input.fill(question);
     await input.press('Enter');
@@ -356,11 +362,14 @@ test('the full-page guide answers with sources and handles an unassigned profile
   await expect(page.getByRole('heading', { name: 'Barghsa knowledge guide' })).toBeVisible();
   await expect(page.getByText("You're asking as Ari Buyer.")).toBeVisible();
   const guideLink = page.getByRole('link', { name: 'Ask Barghsa guide' });
-  const guideNavigationToggle = page.locator('[aria-controls="dashboard-navigation"]');
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+  const closeMenu = drawer.getByRole('button', { name: 'Close menu', exact: true });
   const expandedGuideNavigation = !(await guideLink.isVisible());
-  if (expandedGuideNavigation) await guideNavigationToggle.click();
+  if (expandedGuideNavigation) await menu.click();
   await expect(guideLink).toBeVisible();
-  if (expandedGuideNavigation) await guideNavigationToggle.click();
+  if (expandedGuideNavigation) await closeMenu.click();
+  await expect(drawer).toBeHidden();
   await expect(page.getByRole('button', { name: 'Ask Barghsa guide' })).toHaveCount(0);
   const input = page.getByLabel('Write your question');
   const initialHeight = await input.evaluate((element) => element.getBoundingClientRect().height);
@@ -375,16 +384,12 @@ test('the full-page guide answers with sources and handles an unassigned profile
   await expect(page.getByText('invoice-guide.pdf')).toBeVisible();
 
   const profilePicker = page.getByLabel('Switch active profile');
-  const navigationToggle = page.locator('[aria-controls="dashboard-navigation"]');
-  const openedNavigation =
-    (await navigationToggle.isVisible()) &&
-    (await navigationToggle.getAttribute('aria-expanded')) === 'false';
-  if (openedNavigation) await navigationToggle.click();
+  if (!(await profilePicker.isVisible())) await menu.click();
   await expect(profilePicker).toBeVisible();
   await profilePicker.click();
   await page.getByRole('radiogroup').locator(`[role=radio][data-profile-id="${second}"]`).click();
-  if (openedNavigation && (await navigationToggle.getAttribute('aria-expanded')) === 'true')
-    await navigationToggle.click();
+  if (await drawer.isVisible()) await closeMenu.click();
+  await expect(drawer).toBeHidden();
   await expect(page.getByText("You're asking as Nova Energy.")).toBeVisible();
   await expect(page.getByText('Pay an issued invoice from its detail page.')).toHaveCount(0);
 

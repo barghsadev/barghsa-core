@@ -52,6 +52,7 @@ type Turn = {
 type PendingRequest = { requestId: string; message: string };
 // Retrieval and checked inference can run before the first byte of the answer.
 const KNOWLEDGE_ANSWER_DEADLINE_MS = 300_000;
+const questionLimit = 1_000;
 
 type AssistantPanelProps = {
   locale: Locale;
@@ -85,6 +86,7 @@ function OwnedKnowledgeAssistantPanel({
 }: AssistantPanelProps) {
   const client = useQueryClient();
   const reader = useId();
+  const questionScopeId = `${reader}-question-scope`;
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
   const copy = (key: Parameters<typeof assistantChatFormText>[0]) =>
@@ -93,7 +95,7 @@ function OwnedKnowledgeAssistantPanel({
     async () => {
       const { contentFormSchema } = await import('../lib/catalogue-form-schemas.js');
       return contentFormSchema<{ message: string }>({ message: copy('question') }, (value) =>
-        !value.message.trim() || value.message.trim().length > 1000 ? ['message'] : []
+        !value.message.trim() || value.message.trim().length > questionLimit ? ['message'] : []
       );
     },
     { message: '' },
@@ -410,6 +412,7 @@ function OwnedKnowledgeAssistantPanel({
   };
 
   const messageError = serverMessageError ? { message: copy('question') } : form.errors.message;
+  const messageField = form.bind('message');
   const lastAnswer = turns.at(-1)?.answer;
   const conversation = (
     <>
@@ -585,19 +588,20 @@ function OwnedKnowledgeAssistantPanel({
           busy={busy || form.pending}
           disabled={denied || busy || form.pending || !!retry || cooldown.seconds > 0}
           active={open}
+          guidance={{ locale, text: copy('questionGuidance'), limit: questionLimit }}
           textareaProps={{
-            ...form.bind('message'),
+            ...messageField,
             'aria-required': true,
-            'aria-invalid': serverMessageError || form.bind('message')['aria-invalid'],
-            'aria-describedby': serverMessageError
-              ? form.errorId('message')
-              : form.bind('message')['aria-describedby'],
+            'aria-invalid': serverMessageError || messageField['aria-invalid'],
+            'aria-describedby': messageError
+              ? `${questionScopeId} ${form.errorId('message')}`
+              : questionScopeId,
             onBlur: () => {
-              if (!form.isPending() && !controller.current) form.bind('message').onBlur();
+              if (!form.isPending() && !controller.current) messageField.onBlur();
             },
             ref: (node) => {
               input.current = node;
-              form.bind('message').ref(node);
+              messageField.ref(node);
             },
             id: 'knowledge-question',
             value: draft,
@@ -664,7 +668,10 @@ function OwnedKnowledgeAssistantPanel({
               {serviceFeedback('support', locale)}
             </Link>
           </div>
-          <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground">
+          <p
+            id={questionScopeId}
+            className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground"
+          >
             {label('scope')}
           </p>
         </header>
@@ -685,7 +692,7 @@ function OwnedKnowledgeAssistantPanel({
             {label('title')}
           </SheetTitle>
           <SheetDescription className="max-w-prose leading-relaxed">
-            {label('scope')}
+            <span id={questionScopeId}>{label('scope')}</span>
           </SheetDescription>
         </SheetHeader>
         {conversation}

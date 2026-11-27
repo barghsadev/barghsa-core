@@ -143,7 +143,14 @@ for (const kind of ['customer', 'admin'] as const)
         form = chat.locator('form');
       const send = chat.getByRole('button', { name: label('send'), exact: true });
       const sendQuestion = () => (info.project.use.isMobile ? send.tap() : send.click());
+      const guidance = copy(kind === 'admin' ? 'testMessageGuidance' : 'questionGuidance');
+      const scope = label(kind === 'admin' ? 'scopeHelp' : 'scope');
+      const limit = kind === 'admin' ? 4000 : 1000;
+      const counter = (length: number) =>
+        chat.getByText(`${digits(length)} / ${digits(limit)}`, { exact: true });
       await expect(input).toHaveAttribute('aria-required', 'true');
+      await expect(input).toHaveAccessibleDescription(`${guidance} ${scope}`);
+      await expect(counter(0)).toBeVisible();
       await sendQuestion();
       const first = kind === 'admin' ? chat.locator('#test-chat-agent') : input;
       await expect(first).toBeFocused();
@@ -158,11 +165,15 @@ for (const kind of ['customer', 'admin'] as const)
         await expect(input).toBeFocused();
         expect(sent).toHaveLength(0);
       }
-      const long = 'x'.repeat(kind === 'admin' ? 4001 : 1001);
+      const long = 'x'.repeat(limit + 1);
       await input.fill(long);
+      await expect(counter(limit + 1)).toBeVisible();
       await sendQuestion();
       await expect(input).toBeFocused();
       await expect(input).toHaveValue(long);
+      await expect(input).toHaveAccessibleDescription(
+        `${guidance} ${scope} ${copy(kind === 'admin' ? 'message' : 'question')}`
+      );
       expect(sent).toHaveLength(0);
       await chat.getByRole('alert').scrollIntoViewIfNeeded();
       await expect(chat.getByRole('alert')).toBeInViewport();

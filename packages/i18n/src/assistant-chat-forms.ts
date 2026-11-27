@@ -2,6 +2,8 @@ import type { Locale } from './app.js';
 const en = {
   question: 'Enter a question from 1 to 1000 characters.',
   message: 'Enter a test message from 1 to 4000 characters.',
+  questionGuidance: 'Ask one question about a Barghsa service.',
+  testMessageGuidance: 'Try a sample question for the selected agent.',
   questionExample: 'How do I pay an invoice?',
   staffQuestionExample: 'What are the profile verification steps?',
   messageExample: 'What documents do I need?',
@@ -50,6 +52,8 @@ const en = {
 const fa: Record<keyof typeof en, string> = {
   question: 'پرسش خود را با ۱ تا ۱۰۰۰ نویسه وارد کنید.',
   message: 'پیام آزمایشی را با ۱ تا ۴۰۰۰ نویسه وارد کنید.',
+  questionGuidance: 'یک پرسش درباره یکی از خدمات برقسا بنویسید.',
+  testMessageGuidance: 'یک پرسش نمونه برای عامل انتخاب‌شده بنویسید.',
   questionExample: 'چطور فاکتور را پرداخت کنم؟',
   staffQuestionExample: 'مراحل تأیید پروفایل چیست؟',
   messageExample: 'چه مدارکی لازم است؟',

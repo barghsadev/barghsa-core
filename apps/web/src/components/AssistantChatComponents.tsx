@@ -10,6 +10,7 @@ import { t, type Locale } from '@barghsa/i18n/app';
 import { assistantChatFormText } from '@barghsa/i18n/assistant-chat-forms';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import type { KnowledgeAnswer } from '../lib/assistant-chat.js';
+import { RecordNoteHelp } from './RecordEditorLayout.js';
 
 export function ChatMessage({
   sender,
@@ -131,6 +132,7 @@ export function ChatInput({
   busy,
   disabled,
   active = true,
+  guidance,
   feedback,
   footer,
   children,
@@ -141,11 +143,14 @@ export function ChatInput({
   busy: boolean;
   disabled: boolean;
   active?: boolean;
+  guidance?: { locale: Locale; text: string; limit: number };
   feedback?: ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
 }) {
   const input = useRef<HTMLTextAreaElement | null>(null);
+  const guidanceId = `${textareaProps.id}-guidance`;
+  const description = textareaProps['aria-describedby'];
   useLayoutEffect(() => {
     if (!active || !input.current) return;
     if (!textareaProps.value) {
@@ -164,6 +169,7 @@ export function ChatInput({
         </label>
         <textarea
           {...textareaProps}
+          aria-describedby={guidance ? [guidanceId, description].join(' ').trimEnd() : description}
           ref={(node) => {
             input.current = node;
             const ref = textareaProps.ref;
@@ -210,6 +216,16 @@ export function ChatInput({
           )}
         </button>
       </div>
+      {guidance && (
+        <RecordNoteHelp
+          id={guidanceId}
+          length={textareaProps.value.trim().length}
+          maxLength={guidance.limit}
+          locale={guidance.locale}
+        >
+          {guidance.text}
+        </RecordNoteHelp>
+      )}
       {feedback}
       {footer}
     </div>

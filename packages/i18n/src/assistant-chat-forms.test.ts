@@ -34,6 +34,8 @@ it('provides bilingual metadata and every known rule outcome', () => {
 it('provides distinct bilingual feedback and stable placeholders', () => {
   for (const key of [
     'question',
+    'questionGuidance',
+    'testMessageGuidance',
     'yourMessage',
     'assistantMessage',
     'accountMessage',

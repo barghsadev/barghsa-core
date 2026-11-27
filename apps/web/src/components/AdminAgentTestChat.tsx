@@ -34,6 +34,7 @@ type Request = {
 };
 const blank = () => ({ agentId: '', slotKey: '', message: '' });
 const TEST_CHAT_DEADLINE_MS = 300_000;
+const testMessageLimit = 4_000;
 const testChatSelect =
   'w-full pointer-coarse:[&>select]:appearance-auto pointer-coarse:[&>select]:pe-2.5 pointer-coarse:[&>[data-slot=native-select-icon]]:hidden';
 interface Turn {
@@ -74,7 +75,8 @@ export function AdminAgentTestChat({
           invalid.push('agentId');
         if (value.slotKey && !chatSlots.some((key) => key === value.slotKey))
           invalid.push('slotKey');
-        if (!value.message.trim() || value.message.trim().length > 4000) invalid.push('message');
+        if (!value.message.trim() || value.message.trim().length > testMessageLimit)
+          invalid.push('message');
         return invalid;
       });
     },
@@ -462,10 +464,14 @@ export function AdminAgentTestChat({
           sendLabel={busy ? label('sending') : label('send')}
           busy={busy || form.pending}
           disabled={locked || !!pending || cooldown.seconds > 0}
+          guidance={{ locale, text: copy('testMessageGuidance'), limit: testMessageLimit }}
           textareaProps={{
             ...bind('message'),
             id: 'test-chat-message',
             'aria-required': true,
+            'aria-describedby': messageError
+              ? `test-chat-scope-help ${form.errorId('message')}`
+              : 'test-chat-scope-help',
             value: message,
             disabled: locked || !!pending,
             placeholder: label('message'),
