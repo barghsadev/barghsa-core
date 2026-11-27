@@ -3,6 +3,7 @@ import { test, expect } from './coverage-fixture';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
 import { tWalletReceipts as text } from '@barghsa/i18n/wallet-receipts';
 import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
+import { confirmationText } from '@barghsa/i18n/confirmation';
 import { crmShell } from './crm-shell-fixture';
 import { confirmFinancialReview } from './confirmation-fixture';
 
@@ -73,6 +74,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto(`/admin/wallet-receipts/${first}/emergency`);
     const action = page.getByTestId('wallet-receipt-emergency-confirm');
     await expect(action).toBeEnabled();
+    await expect(action).toHaveAccessibleName(text('admin.walletReceipts.emergencyReview', locale));
     await expect(page.getByTestId('admin-wallet-receipts-page')).toHaveAttribute(
       'dir',
       locale === 'fa' ? 'rtl' : 'ltr'
@@ -86,10 +88,19 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('alert')).toContainText(
       text('admin.walletReceipts.error.emergencyReason', locale)
     );
-    expect(actions).toEqual([]);
-    await reason.fill('  Bank deadline; second reviewer unavailable  ');
+    const example = receiptEditorMessages[locale].emergencyReasonExample;
+    await expect(page.getByText(example, { exact: true })).toBeVisible();
     await expect(reason).toHaveAccessibleDescription(
-      `${text('admin.walletReceipts.emergencyHint', locale)} ${receiptEditorMessages[locale].emergencyReasonExample}`
+      `${text('admin.walletReceipts.emergencyHint', locale)} ${example} ${text('admin.walletReceipts.error.emergencyReason', locale)}`
+    );
+    const counter = reason.locator('..').locator('bdi');
+    await expect(counter).toHaveText(/^[0۰٠] \/ /);
+    expect(actions).toEqual([]);
+    const capturedReason = 'Bank deadline; second reviewer unavailable';
+    await reason.fill(`  ${capturedReason}  `);
+    await expect(counter).not.toHaveText(/^[0۰٠] \/ /);
+    await expect(reason).toHaveAccessibleDescription(
+      `${text('admin.walletReceipts.emergencyHint', locale)} ${example}`
     );
     expect(
       (
@@ -98,6 +109,17 @@ for (const locale of ['en', 'fa'] as const) {
           .analyze()
       ).violations
     ).toEqual([]);
+    const dialog = page.getByRole('dialog');
+    await action.click();
+    await expect(dialog.getByText(capturedReason, { exact: true })).toBeVisible();
+    await expect(dialog).toContainText(
+      text('admin.walletReceipts.review.emergencyOverride', locale)
+    );
+    expect(actions).toEqual([]);
+    await dialog.getByRole('button', { name: confirmationText('cancel', locale) }).click();
+    await expect(dialog).toBeHidden();
+    await expect(reason).toHaveValue(`  ${capturedReason}  `);
+    expect(actions).toEqual([]);
     await action.click();
     await confirmFinancialReview(page, locale);
     await expect.poll(() => actions.length).toBe(1);
@@ -108,7 +130,6 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL(new RegExp(`/admin/wallet-receipts/${first}/emergency$`));
     await expect(reason).toBeDisabled();
     release();
-    const dialog = page.getByRole('dialog');
     const password = page.getByTestId('wallet-receipt-step-up-password');
     await expect(password).toBeFocused();
     await password.fill('Test-password-123!');
@@ -130,7 +151,7 @@ for (const locale of ['en', 'fa'] as const) {
         url: `${base}/${first}/confirm`,
         body: {
           expectedReviewHash: 'a'.repeat(64),
-          emergencyOverrideReason: 'Bank deadline; second reviewer unavailable',
+          emergencyOverrideReason: capturedReason,
         },
       })
     );

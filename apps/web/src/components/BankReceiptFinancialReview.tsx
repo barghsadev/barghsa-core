@@ -52,10 +52,12 @@ export function BankReceiptFinancialReview({
   review,
   formatDate,
   formatPaymentDate,
+  emergency = false,
 }: {
   review: BankReceiptConfirmationReview;
   formatDate: (value: string) => string;
   formatPaymentDate: (value: string | null) => string;
+  emergency?: boolean;
 }) {
   const locale = useLocale(),
     numbers = useFinancialFormatting(locale),
@@ -131,7 +133,9 @@ export function BankReceiptFinancialReview({
         {
           id: 'approval',
           label: text('review.approval'),
-          value: text(data.approval.required ? 'review.twoPeople' : 'review.onePerson'),
+          value: emergency
+            ? text('review.emergencyOverride')
+            : text(data.approval.required ? 'review.twoPeople' : 'review.onePerson'),
         },
         ...(data.approval.overrideReason
           ? [

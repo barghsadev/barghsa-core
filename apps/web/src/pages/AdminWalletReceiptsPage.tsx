@@ -279,6 +279,8 @@ function WalletReceiptsWorkspace({
   const [invoiceId, setInvoiceId] = confirmation.invoice.field('invoiceId');
   const [emergencyReason, setEmergencyReason] =
     confirmation.emergency.field('emergencyOverrideReason');
+  const emergencyReasonError = confirmation.emergency.errors.emergencyOverrideReason;
+  const emergencyReasonErrorId = confirmation.emergency.errorId('emergencyOverrideReason');
   const confirmationBusy =
     confirmation.invoice.form.formState.isSubmitting ||
     confirmation.emergency.form.formState.isSubmitting;
@@ -811,11 +813,22 @@ function WalletReceiptsWorkspace({
           : {}),
         children:
           action.kind === 'confirm' ? (
-            <BankReceiptFinancialReview
-              review={action.review}
-              formatDate={time.format}
-              formatPaymentDate={(value) => formatPaymentDate(value, locale)}
-            />
+            <>
+              <BankReceiptFinancialReview
+                review={action.review}
+                formatDate={time.format}
+                formatPaymentDate={(value) => formatPaymentDate(value, locale)}
+                emergency={action.emergencyOverrideReason !== undefined}
+              />
+              {action.emergencyOverrideReason !== undefined && (
+                <dl className="min-w-0 space-y-1 rounded-lg border bg-muted/30 px-4 py-3 text-sm">
+                  <dt className="font-semibold">{copy('emergencyReasonLabel')}</dt>
+                  <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                    {action.emergencyOverrideReason}
+                  </dd>
+                </dl>
+              )}
+            </>
           ) : (
             <BankReceiptRejectionSummary
               amount={receipt.amount}
@@ -1337,36 +1350,39 @@ function WalletReceiptsWorkspace({
                 </p>
                 <div className={recordEditorField}>
                   <Label htmlFor="receipt-emergency-reason">{copy('emergencyReason')}</Label>
+                  {/* Validate on review so an error cannot move the review button mid-click. */}
                   <Textarea
                     id="receipt-emergency-reason"
                     {...confirmation.emergency.bind('emergencyOverrideReason')}
+                    onBlur={undefined}
                     rows={2}
                     dir="auto"
                     required
                     aria-required="true"
-                    aria-describedby={`receipt-emergency-hint ${confirmation.emergency.errorId('emergencyOverrideReason')}`}
+                    aria-describedby={`receipt-emergency-hint receipt-emergency-example${emergencyReasonError ? ` ${emergencyReasonErrorId}` : ''}`}
                     maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
                     value={emergencyReason}
                     onChange={(event) => setEmergencyReason(event.target.value)}
                     disabled={controlsLocked}
                     className="min-h-14 max-h-48"
                   />
-                  <p
-                    id={confirmation.emergency.errorId('emergencyOverrideReason')}
-                    role={
-                      confirmation.emergency.errors.emergencyOverrideReason ? 'alert' : undefined
-                    }
-                    className={
-                      confirmation.emergency.errors.emergencyOverrideReason
-                        ? 'text-sm text-destructive'
-                        : 'text-xs text-muted-foreground'
-                    }
+                  <RecordNoteHelp
+                    id="receipt-emergency-example"
+                    locale={locale}
+                    length={emergencyReason.length}
+                    maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
                   >
-                    {confirmation.emergency.errors.emergencyOverrideReason
-                      ? (confirmation.emergency.errors.emergencyOverrideReason.message ??
-                        copy('error.emergencyReason'))
-                      : receiptEditorMessages[locale].emergencyReasonExample}
-                  </p>
+                    {receiptEditorMessages[locale].emergencyReasonExample}
+                  </RecordNoteHelp>
+                  {emergencyReasonError && (
+                    <p
+                      id={emergencyReasonErrorId}
+                      role="alert"
+                      className="text-sm text-destructive"
+                    >
+                      {emergencyReasonError.message ?? copy('error.emergencyReason')}
+                    </p>
+                  )}
                 </div>
                 {recordAction && (
                   <>
@@ -1404,7 +1420,7 @@ function WalletReceiptsWorkspace({
                   className="h-auto min-h-11 max-w-full whitespace-normal border-warning/40 text-start"
                 >
                   {confirmationWorking && receiptCommandSpinner}
-                  {copy('emergencyConfirm')}
+                  {copy('emergencyReview')}
                 </Button>
               </RecordEditorActions>
             </form>

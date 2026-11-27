@@ -38,6 +38,8 @@ const fa: Record<string, string> = {
   'admin.walletReceipts.review.walletCredit': 'واریز به کیف پول',
   'admin.walletReceipts.review.approval': 'شرط تأیید',
   'admin.walletReceipts.review.twoPeople': 'تأیید دو کارشناس مجاز لازم است.',
+  'admin.walletReceipts.review.emergencyOverride':
+    'تأیید اضطراری جایگزین تأیید کارشناس دوم می‌شود.',
   'admin.walletReceipts.review.onePerson': 'تأیید یک کارشناس مجاز کافی است.',
   'admin.walletReceipts.review.threshold': 'آستانه تأیید دو نفره',
   'admin.walletReceipts.review.notice':
@@ -76,9 +78,10 @@ const fa: Record<string, string> = {
   'admin.walletReceipts.emergencyHint':
     'فقط همین رسید بدون تأیید کارشناس دوم تسویه می\u200cشود. دلیل ثبت می\u200cشود و کارشناسان مالی فوراً در برنامه مطلع می\u200cشوند.',
   'admin.walletReceipts.emergencyReason': 'دلیل تأیید اضطراری (الزامی)',
+  'admin.walletReceipts.emergencyReasonLabel': 'دلیل تأیید اضطراری',
   'admin.walletReceipts.error.emergencyReason':
     'دلیل تأیید اضطراری باید بین ۱ تا ۲۰۰۰ نویسه داشته باشد.',
-  'admin.walletReceipts.emergencyConfirm': 'تأیید اضطراری و تسویه رسید',
+  'admin.walletReceipts.emergencyReview': 'بررسی تسویه اضطراری',
   'admin.walletReceipts.emergencyConfirmed':
     'رسید با تأیید اضطراری تسویه شد. کارشناسان مالی مطلع شدند.',
   'admin.walletReceipts.nav': 'رسیدهای کیف پول',
@@ -183,6 +186,8 @@ const en: Record<string, string> = {
   'admin.walletReceipts.review.walletCredit': 'Wallet credit',
   'admin.walletReceipts.review.approval': 'Approval requirement',
   'admin.walletReceipts.review.twoPeople': 'Two authorized staff members must approve.',
+  'admin.walletReceipts.review.emergencyOverride':
+    'Emergency override replaces the required second approval.',
   'admin.walletReceipts.review.onePerson': 'One authorized staff member may confirm.',
   'admin.walletReceipts.review.threshold': 'Two-person approval threshold',
   'admin.walletReceipts.review.notice':
@@ -221,9 +226,10 @@ const en: Record<string, string> = {
   'admin.walletReceipts.emergencyHint':
     'Settle only this receipt without a second reviewer. The reason is recorded and finance staff are alerted immediately in the app.',
   'admin.walletReceipts.emergencyReason': 'Emergency override reason (required)',
+  'admin.walletReceipts.emergencyReasonLabel': 'Emergency override reason',
   'admin.walletReceipts.error.emergencyReason':
     'Enter an emergency override reason of 1–2000 characters.',
-  'admin.walletReceipts.emergencyConfirm': 'Confirm emergency override and settle receipt',
+  'admin.walletReceipts.emergencyReview': 'Review emergency settlement',
   'admin.walletReceipts.emergencyConfirmed':
     'Receipt settled with emergency override. Finance staff alerted.',
   'admin.walletReceipts.nav': 'Wallet receipts',
