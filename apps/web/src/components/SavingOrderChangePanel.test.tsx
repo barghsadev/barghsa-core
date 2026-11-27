@@ -88,17 +88,10 @@ async function settled(check: () => void) {
     check();
   });
 }
-const hardware = () => host.querySelector<HTMLSelectElement>('#saving-change-hardware')!;
+const hardware = () => host.querySelector<HTMLInputElement>('#saving-change-hardware')!;
 const address = () => host.querySelector<HTMLInputElement>('#saving-change-address')!;
-async function selectHardware(value: string) {
-  await act(async () => {
-    const node = hardware();
-    node.value = value;
-    node.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-}
 async function choose() {
-  await selectHardware(ids.nextHardware);
+  await chooseComboboxOption(hardware(), 'Next');
   await chooseComboboxOption(address(), 'New street');
 }
 async function submit() {
@@ -162,9 +155,14 @@ it('previews and confirms one equipment and address change with the reviewed dig
       : options(url)
   );
   await render(fetchMock);
-  expect(
-    (host.querySelector(`option[value="${ids.emptyHardware}"]`) as HTMLOptionElement).disabled
-  ).toBe(true);
+  await act(async () => {
+    hardware().focus();
+    fireEvent.keyDown(hardware(), { key: 'ArrowDown' });
+  });
+  const unavailable = within(document.body).getByRole('option', { name: 'Empty' });
+  expect(unavailable.getAttribute('aria-disabled')).toBe('true');
+  expect(unavailable.getAttribute('aria-description')).toBe('Out of stock');
+  await act(async () => fireEvent.keyDown(hardware(), { key: 'Escape' }));
   await choose();
   await click('Review new price');
   await settled(() =>
@@ -195,14 +193,14 @@ it('links touched unchanged/address feedback, focuses the actual fields and pres
   expect(hardware().getAttribute('aria-describedby')).toContain(
     'saving-change-hardware-description'
   );
-  await selectHardware(ids.nextHardware);
+  await chooseComboboxOption(hardware(), 'Next');
   const clear = within(address().parentElement!).getByRole('button', {
     name: 'Clear selected address',
   });
   await act(async () => fireEvent.click(clear));
   await submit();
   await settled(() => expect(document.activeElement).toBe(address()));
-  expect(hardware().value).toBe(ids.nextHardware);
+  expect(hardware().value).toBe('Next');
   expect(writes(fetchMock, 'change-quote')).toHaveLength(0);
 });
 it.each(['hardwareProductId', 'installationAddressId'] as const)(
@@ -217,7 +215,7 @@ it.each(['hardwareProductId', 'installationAddressId'] as const)(
     await settled(() =>
       expect(document.activeElement).toBe(field === 'hardwareProductId' ? hardware() : address())
     );
-    expect(hardware().value).toBe(ids.nextHardware);
+    expect(hardware().value).toBe('Next');
     expect(address().value).toBe('New street');
     expect(host.textContent).not.toContain('Invalid input');
   }
@@ -233,7 +231,7 @@ it.each([{ fields: ['hardwareProductId', 'expectedQuoteDigest'] }, { fields: ['i
     await submit();
     await settled(() => expect(host.querySelector('[role="alert"]')).not.toBeNull());
     expect(host.querySelector('[aria-invalid="true"]')).toBeNull();
-    expect(hardware().value).toBe(ids.nextHardware);
+    expect(hardware().value).toBe('Next');
   }
 );
 it.each([201, 400])('discards held preview%s success/error after draft edits', async (status) => {
@@ -245,7 +243,7 @@ it.each([201, 400])('discards held preview%s success/error after draft edits', a
   await choose();
   await submit();
   await settled(() => expect(writes(fetchMock, 'change-quote')).toHaveLength(1));
-  await selectHardware(ids.hardware);
+  await chooseComboboxOption(hardware(), 'Current');
   await act(async () =>
     held.resolve(
       Response.json(status === 201 ? fullQuote() : publicError(['hardwareProductId']), { status })
@@ -253,7 +251,7 @@ it.each([201, 400])('discards held preview%s success/error after draft edits', a
   );
   expect(host.querySelector('[data-testid="saving-change-quote"]')).toBeNull();
   expect(hardware().getAttribute('aria-invalid')).not.toBe('true');
-  expect(hardware().value).toBe(ids.hardware);
+  expect(hardware().value).toBe('Current');
 });
 it('rejects a foreign quote before exposing its private address/agreement or confirming', async () => {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) =>
@@ -273,7 +271,7 @@ it('rejects a foreign quote before exposing its private address/agreement or con
   await submit();
   expect(host.textContent).not.toContain('Foreign private address');
   expect(host.textContent).not.toContain('Confirm changes');
-  expect(hardware().value).toBe(ids.nextHardware);
+  expect(hardware().value).toBe('Next');
 });
 it('retains exact captured body/key through unknown receipt, attempted edits, duplicate confirms and rejected uncertain retry', async () => {
   const held = deferred<Response>();
@@ -303,8 +301,9 @@ it('retains exact captured body/key through unknown receipt, attempted edits, du
   });
   expect(writes(fetchMock, 'change')).toHaveLength(1);
   expect(hardware().disabled).toBe(true);
-  await selectHardware(ids.hardware);
-  expect(hardware().value).toBe(ids.nextHardware);
+  await act(async () => fireEvent.keyDown(hardware(), { key: 'ArrowDown' }));
+  expect(within(document.body).queryByRole('listbox')).toBeNull();
+  expect(hardware().value).toBe('Next');
   await act(async () =>
     held.resolve(Response.json({ savingOrderId: ids.orderId }, { status: 201 }))
   );
@@ -368,7 +367,7 @@ it.each([401, 403, 404])(
     await submit();
     await settled(() => expect(host.textContent).toContain('Confirm changes'));
     await click('Confirm changes');
-    expect(host.querySelector('select')).toBeNull();
+    expect(host.querySelector('#saving-change-hardware, #saving-change-address')).toBeNull();
     expect(host.textContent).not.toContain('Original accepted agreement body');
     expect(host.textContent).not.toContain('New street');
     expect(locks).toHaveBeenLastCalledWith(false);
@@ -389,7 +388,7 @@ it('withdraws private choices on current denied read and preserves drafts throug
   await rerender({}, 'new buyer');
   status = 403;
   await rerender({}, 'third buyer');
-  expect(host.querySelector('select')).toBeNull();
+  expect(host.querySelector('#saving-change-hardware, #saving-change-address')).toBeNull();
   expect(host.textContent).toContain('You cannot change this order.');
 });
 it.each(['actor', 'profileId', 'orderId', 'currentVersionId', 'invoiceId'] as const)(
@@ -415,7 +414,7 @@ it.each(['actor', 'profileId', 'orderId', 'currentVersionId', 'invoiceId'] as co
     await act(async () => held.resolve(Response.json({}, { status: 403 })));
     expect(host.textContent).not.toContain('You cannot change this order.');
     expect(host.querySelector('[data-testid="saving-change-quote"]')).toBeNull();
-    expect(hardware().value).toBe(ids.hardware);
+    expect(hardware().value).toBe('Current');
   }
 );
 it('clears old captured private work synchronously after confirmed active profile revision and ignores its late receipt', async () => {
@@ -434,10 +433,10 @@ it('clears old captured private work synchronously after confirmed active profil
   await click('Confirm changes');
   await act(async () => refreshProfileContext());
   expect(host.textContent).not.toContain('Original accepted agreement body');
-  expect(hardware().value).toBe(ids.hardware);
+  expect(hardware().value).toBe('Current');
   await act(async () => held.resolve(Response.json(receipt(), { status: 201 })));
   expect(changed).not.toHaveBeenCalled();
-  expect(hardware().value).toBe(ids.hardware);
+  expect(hardware().value).toBe('Current');
 });
 
 it('rejects an explicit foreign profile address before exposing private options', async () => {
@@ -458,6 +457,6 @@ it('rejects an explicit foreign profile address before exposing private options'
   );
   await render(fetchMock);
   expect(host.textContent).not.toContain('Foreign private choice');
-  expect(host.querySelector('select')).toBeNull();
+  expect(host.querySelector('#saving-change-hardware, #saving-change-address')).toBeNull();
   expect(host.textContent).toContain('Reload available choices');
 });

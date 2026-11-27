@@ -13,11 +13,9 @@ import {
   setupSavingChangeAddressForms,
   savingChangeOrder,
   otherSavingChangeOrder,
-  currentHardware,
   hardwareTitle,
   replacementTitle,
   replacementHardware,
-  unavailableHardware,
   currentAddress,
   replacementAddress,
   changeVersion,
@@ -159,10 +157,31 @@ for (const [locale, theme] of [
     const hardware = page.locator('#saving-change-hardware');
     const address = page.locator('#saving-change-address');
     const preview = () => form.getByRole('button', { name: copy('previewChange'), exact: true });
-    await expect(hardware).toHaveValue(currentHardware);
+    await expect(hardware).toHaveValue(hardwareTitle[locale]);
     await expect(address).toHaveValue(currentAddressLabel);
     await expect(acknowledge).toHaveCount(0);
-    await expect(hardware.locator(`option[value="${unavailableHardware}"]`)).toBeDisabled();
+    await hardware.click();
+    const unavailable = page.getByRole('option', {
+      name: locale === 'fa' ? 'ناموجود' : 'Unavailable device',
+      exact: true,
+    });
+    await expect(unavailable).toBeDisabled();
+    await expect(unavailable).toHaveAccessibleDescription(copy('unavailable'));
+    await expect(
+      page.getByRole('option', { name: hardwareTitle[locale], exact: true })
+    ).toHaveAccessibleDescription(formCopy('customerPreviousSelection'));
+    await hardware.fill(locale === 'fa' ? 'ناموجود' : 'Unavailable');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await form.evaluate((node) => {
+      node.addEventListener('submit', () => node.setAttribute('data-keyboard-submitted', ''), {
+        once: true,
+      });
+    });
+    await hardware.press('Enter');
+    expect(await form.getAttribute('data-keyboard-submitted')).toBeNull();
+    await hardware.press('Escape');
+    await expect(hardware).toHaveValue(hardwareTitle[locale]);
+    await expect(preview()).toBeEnabled();
     await preview().click();
     await expect(form.locator('button[type=submit]')).toBeDisabled();
     await form.dispatchEvent('submit');
@@ -170,7 +189,9 @@ for (const [locale, theme] of [
     release();
     await focusedError(hardware);
     await expect(panel).toContainText(formCopy('customerUnchanged'));
-    await hardware.selectOption(replacementHardware);
+    await hardware.click();
+    await hardware.fill(replacementTitle[locale]);
+    await page.getByRole('option', { name: replacementTitle[locale], exact: true }).click();
     await chooseAddress(
       page,
       address,
@@ -180,7 +201,7 @@ for (const [locale, theme] of [
     await expect(address).toHaveAccessibleDescription(/9876543210/);
     await preview().click();
     await focusedError(address);
-    await expect(hardware).toHaveValue(replacementHardware);
+    await expect(hardware).toHaveValue(replacementTitle[locale]);
     await expect(address).toHaveValue(replacementAddressLabel);
     expect(state.customerQuotes[0]).toEqual({
       hardwareProductId: replacementHardware,
@@ -193,7 +214,7 @@ for (const [locale, theme] of [
     await preview().click();
     await expect(panel.getByRole('alert')).toContainText(copy('quoteError'));
     await expect(panel.getByTestId('saving-change-quote')).toHaveCount(0);
-    await expect(hardware).toHaveValue(replacementHardware);
+    await expect(hardware).toHaveValue(replacementTitle[locale]);
     await expect(address).toHaveValue(replacementAddressLabel);
     state.customerQuoteMode = 'success';
     await preview().click();
@@ -233,7 +254,7 @@ for (const [locale, theme] of [
       .getByRole('button', { name: formCopy('customerBackToEditing'), exact: true })
       .click();
     await expect(hardware).toBeFocused();
-    await expect(hardware).toHaveValue(replacementHardware);
+    await expect(hardware).toHaveValue(replacementTitle[locale]);
     await expect(address).toHaveValue(replacementAddressLabel);
     expect(state.customerQuotes).toHaveLength(quotes);
     expect(state.customerWrites).toEqual([]);
@@ -298,12 +319,14 @@ for (const [locale, theme] of [
     await expect(panel.getByTestId('saving-change-retry')).toHaveCount(0);
     await expect(panel.getByTestId('saving-change-quote')).toHaveCount(0);
     await expect(hardware).toBeEnabled();
-    await expect(hardware).toHaveValue(replacementHardware);
+    await expect(hardware).toHaveValue(replacementTitle[locale]);
     await expect(address).toHaveValue(replacementAddressLabel);
     expect(state.customerWrites).toEqual(Array.from({ length: 4 }, () => captured));
     expect(state.customerSerializedWrites).toEqual(Array.from({ length: 4 }, () => serialized));
     // Current access loss withdraws the accepted parent detail and its private change workspace.
-    await hardware.selectOption(currentHardware);
+    await hardware.click();
+    await hardware.fill(hardwareTitle[locale]);
+    await page.getByRole('option', { name: hardwareTitle[locale], exact: true }).click();
     await chooseAddress(page, address, currentAddressLabel);
     state.customerQuoteMode = locale === 'en' ? 'denied' : 'missing';
     await preview().click();

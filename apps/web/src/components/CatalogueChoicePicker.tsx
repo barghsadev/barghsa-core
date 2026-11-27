@@ -9,6 +9,7 @@ export type CatalogueChoice = {
   title: string;
   detail?: string | undefined;
   searchText?: string;
+  disabled?: boolean;
 };
 
 export function CatalogueChoicePicker({
@@ -66,7 +67,7 @@ export function CatalogueChoicePicker({
         if (
           disabled ||
           (option
-            ? !options.some((row) => row.id === option.id)
+            ? !options.some((row) => row.id === option.id && !row.disabled)
             : !clearLabel || details.reason !== 'clear-press')
         ) {
           if (details.reason === 'escape-key' && !search.searching) details.allowPropagation();
@@ -108,7 +109,8 @@ export function CatalogueChoicePicker({
           <ComboBoxItem
             key={option.id}
             value={option}
-            className="min-h-11 data-highlighted:bg-primary/10 data-highlighted:text-foreground"
+            disabled={option.disabled}
+            className="min-h-11 data-highlighted:bg-primary/10 data-highlighted:text-foreground data-disabled:opacity-75"
             aria-label={option.title}
             aria-description={option.detail}
           >

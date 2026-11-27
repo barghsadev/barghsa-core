@@ -25,14 +25,13 @@ export function usePickerSearch(selectedLabel: string, onBlur?: () => void) {
         onBlur?.();
       },
       onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-        // Keep Enter local to the picker until an option is active.
-        if (
-          event.key === 'Enter' &&
-          !event.nativeEvent.isComposing &&
-          !event.currentTarget.getAttribute('aria-activedescendant')
-        ) {
-          event.preventDefault();
-        }
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+        const input = event.currentTarget;
+        const active = input.ownerDocument.getElementById(
+          input.getAttribute('aria-activedescendant') ?? ''
+        );
+        // An unavailable option can receive keyboard focus, but Enter must not submit the form.
+        if (!active || active.getAttribute('aria-disabled') === 'true') event.preventDefault();
       },
     },
   };

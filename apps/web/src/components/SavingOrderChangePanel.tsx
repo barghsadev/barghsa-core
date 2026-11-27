@@ -1,6 +1,7 @@
 import { toast } from '../lib/toast-api.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
-import { ConfirmationFields, NativeSelect } from '@barghsa/ui';
+import { ConfirmationFields } from '@barghsa/ui';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import { SavingInstallationAddressPicker } from './SavingInstallationAddressPicker.js';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
@@ -428,6 +429,24 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
   const frozen = !!command.current;
   const hardwareChanged = quote && quote.hardware.id !== props.currentHardwareId;
   const addressChanged = quote && quote.address.id !== props.currentAddressId;
+  const hardwareChoices = hardware.map((item) => {
+    const currentDevice = item.id === props.currentHardwareId;
+    const available = availableSavingHardware(item, props.currentHardwareId);
+    const availability = available
+      ? undefined
+      : item.status === 'active' && item.stock_tracking && item.available_count <= 0
+        ? copy('outOfStock')
+        : copy('unavailable');
+    const detail = [currentDevice && formCopy('customerPreviousSelection'), availability]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      id: item.id,
+      title: item.title[locale],
+      detail: detail || undefined,
+      disabled: !available,
+    };
+  });
   return (
     <section className="min-w-0 space-y-4" data-testid="saving-change-panel">
       {status === 'loading' && <LoadingStatus>{copy('loading')}</LoadingStatus>}
@@ -468,29 +487,22 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
                   <FormItem id="saving-change-hardware">
                     <FormLabel>{copy('stepHardware')}</FormLabel>
                     <FormControl>
-                      <NativeSelect
-                        {...field}
-                        aria-required="true"
-                        className="w-full scroll-mt-20"
+                      <CatalogueChoicePicker
+                        id={field.name}
+                        field={field}
+                        locale={locale}
+                        options={hardwareChoices}
+                        selected={field.value}
                         disabled={frozen}
-                        onChange={(event) => edit('hardwareProductId', event.target.value)}
-                      >
-                        <option value="">{copy('stepHardware')}</option>
-                        {hardware.map((item) => (
-                          <option
-                            key={item.id}
-                            value={item.id}
-                            disabled={!availableSavingHardware(item, props.currentHardwareId)}
-                          >
-                            {item.title[locale]}
-                            {item.status !== 'active'
-                              ? ` · ${copy('unavailable')}`
-                              : item.stock_tracking && item.available_count <= 0
-                                ? ` · ${copy('outOfStock')}`
-                                : ''}
-                          </option>
-                        ))}
-                      </NativeSelect>
+                        clearLabel={formCopy('clearHardware')}
+                        labels={{
+                          search: formCopy('hardwareSearch'),
+                          noMatches: formCopy('hardwareNoMatches'),
+                          empty: formCopy('hardwareEmpty'),
+                          unavailable: messages.hardwareProductId,
+                        }}
+                        onChange={(id) => edit('hardwareProductId', id)}
+                      />
                     </FormControl>
                     <FormDescription>{formCopy('customerHardwareHelp')}</FormDescription>
                     <FormMessage />
