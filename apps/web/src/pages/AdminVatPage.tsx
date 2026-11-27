@@ -1,6 +1,7 @@
 import { CalendarX as TableCalendarXIcon } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -371,10 +372,9 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
       : kind === 'endOverride'
         ? overrideDisabled
         : rateDisabled;
-  const productTitle = (id: string) => {
-    const product = products.find((row) => row.id === id);
-    return product?.title[locale] || product?.title.en || product?.title.fa || label('product');
-  };
+  const productName = (product: Product | undefined) =>
+    product?.title[locale] || product?.title.en || product?.title.fa || label('product');
+  const productTitle = (id: string) => productName(products.find((row) => row.id === id));
   const selectedRecord =
     page && page.view !== 'create'
       ? (page.kind === 'rates' ? rates : overrides).find((row) => row.id === page.recordId)
@@ -760,6 +760,27 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
       : label('chooseDate')
     : label('afterConfirmation');
   const percentText = (basis: number) => numbers.percent(basis / 10000);
+  const overrideRateOptions =
+    editor?.kind === 'override'
+      ? (overrideStart ? (['available', 'later', 'unavailable'] as const) : [undefined]).flatMap(
+          (choice) =>
+            rates
+              .filter((rate) => rateChoices.get(rate.id) === choice)
+              .map((rate) => {
+                const starts = dateText(rate.effectiveFrom);
+                const availability = choice ? label(`rateChoice.${choice}`) : undefined;
+                return {
+                  id: rate.id,
+                  title: `${percentText(rate.rateBasisPoints)} · ${label(`category.${rate.category}`)}`,
+                  description: starts,
+                  detail: availability,
+                  searchText: [rate.rateBasisPoints / 100, starts, availability].join(' '),
+                  disabled: choice === 'unavailable',
+                };
+              })
+        )
+      : [];
+  const editorLocked = locked || action !== null;
   const endingAction =
     recordKind === 'overrides' || editor?.kind === 'endOverride' ? 'endOverride' : 'end';
   const endingEditor = editor?.kind === 'endRate' || editor?.kind === 'endOverride';
@@ -993,7 +1014,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
               aria-busy={locked || undefined}
               className={recordEditorSurface}
             >
-              <fieldset disabled={locked || action !== null} className="m-0 min-w-0 border-0 p-0">
+              <fieldset disabled={editorLocked} className="m-0 min-w-0 border-0 p-0">
                 <div className="space-y-4 px-4 py-4 sm:px-6">
                   {!formPage && (
                     <h2
@@ -1054,27 +1075,31 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                   {editor.kind === 'override' && (
                     <div className={recordEditorField}>
                       <Label htmlFor="vat-product">{label('product')}</Label>
-                      <NativeSelect
+                      <CatalogueChoicePicker
                         id="vat-product"
-                        {...draft.bind('productId')}
-                        className="w-full"
-                        required
-                        aria-required="true"
-                        value={productId}
-                        onChange={(event) => setProductId(event.target.value)}
-                      >
-                        <option value="">{label('chooseProduct')}</option>
-                        {productId && !products.some((row) => row.id === productId) && (
-                          <option value={productId}>
-                            {label('unavailable')} ({productId})
-                          </option>
-                        )}
-                        {products.map((product) => (
-                          <option key={product.id} value={product.id}>
-                            {productTitle(product.id)}
-                          </option>
-                        ))}
-                      </NativeSelect>
+                        locale={locale}
+                        field={draft.bind('productId')}
+                        options={products.map((product) => {
+                          const detail = categories.some((value) => value === product.type)
+                            ? label(`category.${product.type}`)
+                            : undefined;
+                          return {
+                            id: product.id,
+                            title: productName(product),
+                            detail,
+                            searchText: [...Object.values(product.title), detail].join(' '),
+                          };
+                        })}
+                        selected={productId}
+                        disabled={editorLocked}
+                        labels={{
+                          search: label('searchProduct'),
+                          noMatches: label('noMatchingProducts'),
+                          empty: label(productRead.error ? 'productsError' : 'noProducts'),
+                          unavailable: label('unavailable'),
+                        }}
+                        onChange={setProductId}
+                      />
                       {feedback('productId', false)}
                     </div>
                   )}
@@ -1167,51 +1192,36 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                       <p id="vat-override-help" className="text-sm text-muted-foreground">
                         {label(overrideStart ? 'overrideHelp' : 'chooseStartForRates')}
                       </p>
-                      <NativeSelect
+                      <CatalogueChoicePicker
                         id="vat-rate"
-                        {...draft.bind('rateId')}
-                        aria-describedby={`vat-override-help ${draft.bind('rateId')['aria-describedby'] ?? ''}`}
-                        className="w-full"
-                        required
-                        aria-required="true"
-                        value={rateId}
-                        onChange={(event) => setRateId(event.target.value)}
-                      >
-                        <option value="">{label('chooseRate')}</option>
-                        {rateId && !proposedRate && (
-                          <option value={rateId}>
-                            {label('unavailable')} ({rateId})
-                          </option>
-                        )}
-                        {(overrideStart
-                          ? (['available', 'later', 'unavailable'] as const)
-                          : [null]
-                        ).map((choice) => {
-                          const options = rates
-                            .filter(
-                              (rate) => choice === null || rateChoices.get(rate.id) === choice
-                            )
-                            .map((rate) => (
-                              <option
-                                key={rate.id}
-                                value={rate.id}
-                                disabled={choice === 'unavailable'}
-                              >
-                                {percentText(rate.rateBasisPoints)} ·{' '}
-                                {label(`category.${rate.category}`)} ·{' '}
-                                {dateText(rate.effectiveFrom)}
-                              </option>
-                            ));
-                          if (choice === null) return options;
-                          return (
-                            options.length > 0 && (
-                              <optgroup key={choice} label={label(`rateChoice.${choice}`)}>
-                                {options}
-                              </optgroup>
-                            )
-                          );
-                        })}
-                      </NativeSelect>
+                        locale={locale}
+                        field={draft.bind('rateId')}
+                        aria-describedby={[
+                          'vat-override-help',
+                          proposedRate && 'vat-selected-rate-start',
+                          draft.bind('rateId')['aria-describedby'],
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        options={overrideRateOptions}
+                        selected={rateId}
+                        disabled={editorLocked}
+                        labels={{
+                          search: label('searchRate'),
+                          noMatches: label('noMatchingRates'),
+                          empty: label(rateRead.error ? 'ratesError' : 'noRates'),
+                          unavailable: label('unavailable'),
+                        }}
+                        onChange={setRateId}
+                      />
+                      {proposedRate && (
+                        <p id="vat-selected-rate-start" className="text-xs text-muted-foreground">
+                          {label('from')}{' '}
+                          <time dateTime={proposedRate.effectiveFrom}>
+                            {dateText(proposedRate.effectiveFrom)}
+                          </time>
+                        </p>
+                      )}
                       {rateChoice === 'unavailable' && !draft.errors.rateId && (
                         <p className="text-sm text-muted-foreground" role="status">
                           {label('inactiveRate')}

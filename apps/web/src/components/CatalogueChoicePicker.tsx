@@ -7,6 +7,7 @@ import { catalogueSearchText } from '../lib/catalogue-search.js';
 export type CatalogueChoice = {
   id: string;
   title: string;
+  description?: string;
   detail?: string | undefined;
   searchText?: string;
   disabled?: boolean;
@@ -115,10 +116,19 @@ export function CatalogueChoicePicker({
             disabled={option.disabled}
             className="min-h-11 data-highlighted:bg-primary/10 data-highlighted:text-foreground data-disabled:opacity-75"
             aria-label={option.title}
-            aria-description={option.detail}
+            aria-description={
+              [option.description, option.detail].filter(Boolean).join(' · ') || undefined
+            }
           >
             <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <bdi className="min-w-0 [overflow-wrap:anywhere]">{option.title}</bdi>
+              <span className="min-w-0">
+                <bdi className="block [overflow-wrap:anywhere]">{option.title}</bdi>
+                {option.description && (
+                  <bdi className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                    {option.description}
+                  </bdi>
+                )}
+              </span>
               {option.detail && (
                 <bdi className="min-w-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                   {option.detail}

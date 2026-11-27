@@ -87,13 +87,22 @@ test('VAT override checks linked rates at the requested start and explains a lat
   );
   await page.goto('/admin/vat');
   await page.getByRole('link', { name: 'Add product override', exact: true }).click();
-  await page.locator('#vat-product').selectOption(vatProduct.id);
+  const product = page.locator('#vat-product');
+  await product.click();
+  await product.fill('no such product');
+  await expect(page.getByText('No products match your search.', { exact: true })).toBeVisible();
+  await product.fill('meter');
+  await expect(page.getByRole('option', { name: vatProduct.title.en, exact: true })).toBeVisible();
+  await product.press('Enter');
+  await expect(product).toHaveValue(vatProduct.title.en);
   const rates = page.locator('#vat-rate');
-  await expect(rates.locator(`option[value="${ended.id}"]`)).toBeDisabled();
-  await expect(
-    rates.locator(`optgroup[label="Product-specific rates that start later"] option`)
-  ).toHaveAttribute('value', later.id);
-  await rates.selectOption(later.id);
+  const availableRate = page.getByRole('option', { name: /Hardware/ });
+  const laterRate = page.getByRole('option', { name: /Product-specific rate/ });
+  await rates.click();
+  await rates.fill('9');
+  await expect(page.getByRole('option', { name: /Electricity/ })).toBeDisabled();
+  await expect(laterRate).toHaveAccessibleDescription(/Starts later/);
+  await laterRate.click();
   await expect(page.getByTestId('config-preview')).toContainText(
     'The selected rate starts later than the override.'
   );
@@ -102,7 +111,8 @@ test('VAT override checks linked rates at the requested start and explains a lat
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Selected rate starts later');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await rates.selectOption(expiring.id);
+  await rates.click();
+  await availableRate.click();
   await expect(page.getByTestId('config-preview')).toContainText('Selected rate ends');
 
   await page.getByRole('checkbox', { name: 'Use a specific effective date' }).check();
@@ -112,17 +122,17 @@ test('VAT override checks linked rates at the requested start and explains a lat
     .getByRole('button', { name: /November 26/ })
     .click();
   await page.locator('#vat-time').fill('22:00');
-  await expect(rates).toHaveValue(expiring.id);
-  await expect(rates.locator(`option[value="${expiring.id}"]`)).toBeDisabled();
-  await expect(rates.locator(`optgroup[label="Available at the start"] option`)).toHaveAttribute(
-    'value',
-    later.id
-  );
+  await expect(rates).toHaveValue(/Hardware/);
+  await rates.click();
+  await expect(availableRate).toBeDisabled();
+  await expect(laterRate).toHaveAccessibleDescription(/Available at start/);
+  await rates.press('Escape');
   await save.click();
   await expect(rates).toBeFocused();
   await expect(rates).toHaveAccessibleDescription(/The selected rate is not eligible/);
   await expect(dialog).toHaveCount(0);
-  await rates.selectOption(later.id);
+  await rates.click();
+  await laterRate.click();
   await save.click();
   await expect(dialog).toBeVisible();
   await expect(dialog).not.toContainText('Selected rate starts later');
@@ -291,8 +301,10 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('button', { name: label('save'), exact: true }).click();
       await expect(page.locator('#vat-product')).toBeFocused();
       await expect(page.locator('#vat-rate')).toHaveAttribute('aria-invalid', 'true');
-      await page.locator('#vat-product').selectOption(vatProduct.id);
-      await page.locator('#vat-rate').selectOption(vatRate.id);
+      await page.locator('#vat-product').click();
+      await page.getByRole('option', { name: vatProduct.title[locale], exact: true }).click();
+      await page.locator('#vat-rate').click();
+      await page.getByRole('option', { name: new RegExp(label('category.hardware')) }).click();
       await page.route('**/api/admin/finance/vat/overrides', (route) =>
         route.fulfill(
           route.request().method() === 'GET'

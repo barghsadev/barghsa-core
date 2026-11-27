@@ -1,3 +1,4 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { QueryProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -106,6 +107,9 @@ async function click(text: string) {
   if (text === 'Save rate' || text === 'End rate')
     await vi.waitFor(() => expect(host.querySelector('form[aria-busy="true"]')).toBeNull());
 }
+async function choose(selector: string, title: string) {
+  await chooseComboboxOption(host.querySelector<HTMLInputElement>(selector)!, title);
+}
 async function fill(selector: string, value: string) {
   const node = host.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
   expect(node, selector).not.toBeNull();
@@ -173,8 +177,8 @@ it('override recovery preserves product/rate and a scheduled date/time without r
   );
   await render();
   await click('Add product override');
-  await fill('#vat-product', vatProduct.id);
-  await fill('#vat-rate', vatRate.id);
+  await choose('#vat-product', vatProduct.title.en);
+  await choose('#vat-rate', '9% · Hardware');
   await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
   await click('Pick date');
   await fill('#vat-time', '10:15');
@@ -197,11 +201,11 @@ it('product recovery retains choices while rate creation stays available through
   mock((path) => response(data(path), path.endsWith('/products') && fail ? 503 : 200));
   await render();
   await click('Add product override');
-  await fill('#vat-product', vatProduct.id);
-  await fill('#vat-rate', vatRate.id);
+  await choose('#vat-product', vatProduct.title.en);
+  await choose('#vat-rate', '9% · Hardware');
   fail = true;
   await click('Refresh');
-  expect(host.querySelector<HTMLSelectElement>('#vat-product')!.value).toBe(vatProduct.id);
+  expect(host.querySelector<HTMLInputElement>('#vat-product')!.value).toBe(vatProduct.title.en);
   fail = false;
   await click('Retry product choices');
   await click('Save rate');
@@ -220,15 +224,16 @@ it('withdrawn product selections stay visible and invalidate frozen override con
   mock((path) => response(path.endsWith('/products') && removed ? [] : data(path)));
   await render();
   await click('Add product override');
-  await fill('#vat-product', vatProduct.id);
-  await fill('#vat-rate', vatRate.id);
+  await choose('#vat-product', vatProduct.title.en);
+  await choose('#vat-rate', '9% · Hardware');
   await click('Save rate');
   const old = captured.success!;
   removed = true;
   await click('Refresh');
   expect(host.querySelector('[data-testid="confirmation"]')).toBeNull();
-  expect(host.querySelector<HTMLSelectElement>('#vat-product')!.value).toBe(vatProduct.id);
-  expect(host.textContent).toContain('Choice no longer available');
+  expect(host.querySelector<HTMLInputElement>('#vat-product')!.value).toBe(
+    'Choice no longer available'
+  );
   await act(async () => old());
   expect(host.querySelector('#vat-product')).not.toBeNull();
   expect(host.textContent).not.toContain('Changes saved.');
@@ -248,8 +253,8 @@ it.each(['', '/overrides'])(
     );
     await render();
     await click('Add product override');
-    await fill('#vat-product', vatProduct.id);
-    await fill('#vat-rate', vatRate.id);
+    await choose('#vat-product', vatProduct.title.en);
+    await choose('#vat-rate', '9% · Hardware');
     await click('Save rate');
     changed = true;
     await click('Refresh');
@@ -288,8 +293,8 @@ it('display title changes and rate ordering keep a valid frozen override', async
   );
   await render();
   await click('Add product override');
-  await fill('#vat-product', vatProduct.id);
-  await fill('#vat-rate', vatRate.id);
+  await choose('#vat-product', vatProduct.title.en);
+  await choose('#vat-rate', '9% · Hardware');
   await click('Save rate');
   changed = true;
   await click('Refresh');
@@ -381,9 +386,9 @@ it('cancelled save cannot erase a newer editor or report success', async () => {
   await act(async () => captured.close!());
   await click('Cancel');
   await click('Add product override');
-  await fill('#vat-product', vatProduct.id);
+  await choose('#vat-product', vatProduct.title.en);
   await act(async () => old());
-  expect(host.querySelector<HTMLSelectElement>('#vat-product')!.value).toBe(vatProduct.id);
+  expect(host.querySelector<HTMLInputElement>('#vat-product')!.value).toBe(vatProduct.title.en);
   expect(host.textContent).not.toContain('Changes saved.');
 });
 it.each(['', '/overrides', '/products'])(
@@ -399,12 +404,12 @@ it.each(['', '/overrides', '/products'])(
     );
     await render();
     await click('Add product override');
-    await fill('#vat-product', vatProduct.id);
-    await fill('#vat-rate', vatRate.id);
+    await choose('#vat-product', vatProduct.title.en);
+    await choose('#vat-rate', '9% · Hardware');
     malformed = true;
     await click('Refresh');
     expect(host.querySelectorAll('tbody tr')).toHaveLength(3);
-    expect(host.querySelector<HTMLSelectElement>('#vat-product')!.value).toBe(vatProduct.id);
+    expect(host.querySelector<HTMLInputElement>('#vat-product')!.value).toBe(vatProduct.title.en);
     await click('Save rate');
     expect(host.querySelector('[data-testid="confirmation"]')).toBeNull();
   }
@@ -461,8 +466,8 @@ it('denied writes clear all private work and invalidate a previous successful ca
   mock((path) => response(data(path)));
   await render();
   await click('Add product override');
-  await fill('#vat-product', vatProduct.id);
-  await fill('#vat-rate', vatRate.id);
+  await choose('#vat-product', vatProduct.title.en);
+  await choose('#vat-rate', '9% · Hardware');
   await click('Save rate');
   const success = captured.success!;
   await act(async () => captured.denied!());

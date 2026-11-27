@@ -273,8 +273,14 @@ for (const locale of ['en', 'fa'] as const) {
       .toBeGreaterThan(0);
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await page.getByRole('link', { name: label('addOverride'), exact: true }).click();
-    await page.getByLabel(label('product'), { exact: true }).selectOption('product');
-    await page.getByLabel(label('rate'), { exact: true }).selectOption('current');
+    await page.getByRole('combobox', { name: label('product'), exact: true }).click();
+    await page.getByRole('option', { name: product, exact: true }).click();
+    await page.getByRole('combobox', { name: label('rate'), exact: true }).click();
+    const hardwareCategory = new RegExp(label('category.hardware'));
+    const hardwareRates = page.getByRole('option', { name: hardwareCategory });
+    await expect(hardwareRates).toHaveCount(2);
+    await expect(hardwareRates.nth(1)).toBeDisabled();
+    await hardwareRates.first().click();
     await page.getByRole('button', { name: label('save'), exact: true }).click();
     const confirm = async (destructive = false) => {
       const button = page
