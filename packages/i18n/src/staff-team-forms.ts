@@ -2,6 +2,7 @@ import type { Locale } from './index.js';
 export const fa: Record<string, string> = {
   'admin.teams.lead': 'سرپرست تیم',
   'admin.teams.noLead': 'بدون سرپرست — ارجاع هشدار به مدیران',
+  'admin.teams.leaveLeadUnassigned': 'بدون سرپرست',
   'admin.teams.leadHelp':
     'هشدار سطح دوم به سرپرست فعال می‌رسد. اگر سرپرست در دسترس نیست یا مسئول کار است، هشدار به مدیران می‌رسد.',
   'admin.teams.refresh': 'تازه‌سازی فهرست تیم‌ها',
@@ -65,6 +66,7 @@ export const fa: Record<string, string> = {
   'admin.teams.addMember': 'افزودن {name}',
   'admin.teams.remove': 'برداشتن',
   'admin.teams.saveTeam': 'ذخیره تیم',
+  'admin.teams.reviewTeam': 'اعضا، سرپرست و مهارت‌های تیم را پیش از ذخیره مرور کنید.',
   'admin.teams.saveRules': 'ذخیره قوانین تخصیص',
   'admin.teams.rules': 'تخصیص خودکار کار جدید',
   'admin.teams.newWorkHelp': 'قوانین تخصیص فقط برای کارهای جدید اعمال می‌شوند.',
@@ -112,6 +114,7 @@ export const fa: Record<string, string> = {
 export const en: Record<string, string> = {
   'admin.teams.lead': 'Team lead',
   'admin.teams.noLead': 'No lead — escalate to administrators',
+  'admin.teams.leaveLeadUnassigned': 'No lead',
   'admin.teams.leadHelp':
     'Level-two alerts go to the active lead. If the lead is unavailable or owns the work, administrators get the alert.',
   'admin.teams.refresh': 'Refresh team list',
@@ -175,6 +178,7 @@ export const en: Record<string, string> = {
   'admin.teams.addMember': 'Add {name}',
   'admin.teams.remove': 'Remove',
   'admin.teams.saveTeam': 'Save team',
+  'admin.teams.reviewTeam': 'Review the members, lead and routing skills before saving.',
   'admin.teams.saveRules': 'Save assignment rules',
   'admin.teams.rules': 'Automatic assignment of new work',
   'admin.teams.newWorkHelp': 'Assignment rules apply to new work only.',

@@ -664,7 +664,7 @@ export default function AdminStaffTeamsPage({
             title: label(kind === 'team' ? 'saveTeam' : 'saveRules'),
             description:
               kind === 'team'
-                ? `${(body as ReturnType<typeof teamBody>).name} · ${(body as ReturnType<typeof teamBody>).memberUserIds.map((id) => knownRef.current[id]?.name ?? unavailableMember).join(', ')}`
+                ? label('reviewTeam')
                 : STAFF_ASSIGNMENT_WORK_TYPES.map((type) => {
                     const rule = (body as StaffAssignmentRules)[type];
                     return `${label(type)}: ${
@@ -709,6 +709,10 @@ export default function AdminStaffTeamsPage({
     }
   }
   const actionGeneration = workGeneration.current;
+  const teamToSave =
+    action?.path.startsWith('/api/admin/staff-teams') && action.method !== 'DELETE'
+      ? (action.body as ReturnType<typeof teamBody>)
+      : null;
   const record = teamId ? teams[0] : undefined;
   const heading =
     mode === 'assignment'
@@ -1232,82 +1236,6 @@ export default function AdminStaffTeamsPage({
                       </RecordEditorSection>
                     </div>
                     <RecordEditorSection title={label('membership')}>
-                      <div className="space-y-2 rounded-lg border bg-muted/20 p-2.5">
-                        <p
-                          className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
-                          aria-live="polite"
-                        >
-                          {label('selected')}
-                          <bdi className="rounded-md bg-muted px-1.5 py-0.5 tabular-nums">
-                            {numbers.number(draft.members.length)}
-                          </bdi>
-                        </p>
-                        {draft.members.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">{label('emptySelection')}</p>
-                        ) : (
-                          // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops unmarked list semantics.
-                          <ul
-                            role="list"
-                            aria-label={label('selected')}
-                            className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto"
-                          >
-                            {draft.members.map((id) => (
-                              <li
-                                key={id}
-                                className="flex max-w-full min-w-0 items-center gap-1 rounded-md border bg-card ps-2 text-sm"
-                              >
-                                <span className="min-w-0 [overflow-wrap:anywhere]" dir="auto">
-                                  {known[id]?.name ?? unknownMember}
-                                  {known[id]?.eligible === false ? ` · ${label('inactive')}` : ''}
-                                </span>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  aria-label={`${label('remove')} ${known[id]?.name ?? unknownMember}`}
-                                  title={label('remove')}
-                                  onClick={(event) => {
-                                    if (event.detail === 0) memberSearch.current?.focus();
-                                    toggleMember(id, false);
-                                  }}
-                                >
-                                  <X aria-hidden="true" />
-                                </Button>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        <div className={recordEditorField}>
-                          <Label htmlFor="staff-team-lead">{label('lead')}</Label>
-                          <NativeSelect
-                            id="staff-team-lead"
-                            {...teamForm.bind('leadUserId')}
-                            aria-describedby={[
-                              'staff-team-lead-help',
-                              teamForm.bind('leadUserId')['aria-describedby'],
-                            ]
-                              .filter(Boolean)
-                              .join(' ')}
-                            className="w-full"
-                            value={draft.leadUserId ?? ''}
-                            disabled={draft.members.length === 0}
-                            onChange={(event) =>
-                              setDraft({ ...draft, leadUserId: event.target.value || null })
-                            }
-                          >
-                            <option value="">{label('noLead')}</option>
-                            {draft.members.map((id) => (
-                              <option key={id} value={id} disabled={known[id]?.eligible === false}>
-                                {known[id]?.name ?? unknownMember}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                          <p id="staff-team-lead-help" className="text-xs text-muted-foreground">
-                            {label('leadHelp')}
-                          </p>
-                          {feedback('team', 'leadUserId', false)}
-                        </div>
-                      </div>
                       <div className={recordEditorField}>
                         <Label htmlFor="staff-team-search">{label('search')}</Label>
                         <div className="relative">
@@ -1349,7 +1277,7 @@ export default function AdminStaffTeamsPage({
                             {...teamForm.bind('members')}
                             ref={membersRef}
                             tabIndex={-1}
-                            className="min-w-0 rounded-lg border bg-muted/20 px-1.5 pb-1.5"
+                            className="min-w-0 rounded-lg border px-1.5 pb-1.5"
                           >
                             <legend className="ms-1 px-1 text-xs font-medium text-muted-foreground">
                               {label('members')}
@@ -1361,7 +1289,7 @@ export default function AdminStaffTeamsPage({
                                 )}
                               </p>
                             )}
-                            <div className="max-h-52 space-y-1 overflow-y-auto">
+                            <div className="max-h-52 divide-y overflow-y-auto">
                               {visibleMembers.map((member) => (
                                 <Button
                                   key={member.id}
@@ -1378,7 +1306,9 @@ export default function AdminStaffTeamsPage({
                                   <bdi className="min-w-0 [overflow-wrap:anywhere]">
                                     {member.name}
                                   </bdi>
-                                  <Plus className="size-4 text-primary" aria-hidden="true" />
+                                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/8 text-primary">
+                                    <Plus className="size-4" aria-hidden="true" />
+                                  </span>
                                 </Button>
                               ))}
                             </div>
@@ -1389,6 +1319,82 @@ export default function AdminStaffTeamsPage({
                         </>
                       )}
                       {feedback('team', 'members', false)}
+                      <div className="space-y-2.5 rounded-lg border bg-muted/20 p-2.5">
+                        <p
+                          className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
+                          aria-live="polite"
+                        >
+                          {label('selected')}
+                          <bdi className="rounded-md bg-muted px-1.5 py-0.5 tabular-nums">
+                            {numbers.number(draft.members.length)}
+                          </bdi>
+                        </p>
+                        {draft.members.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">{label('emptySelection')}</p>
+                        ) : (
+                          // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops unmarked list semantics.
+                          <ul
+                            role="list"
+                            aria-label={label('selected')}
+                            className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto"
+                          >
+                            {draft.members.map((id) => (
+                              <li
+                                key={id}
+                                className="flex max-w-full min-w-0 items-center gap-1 rounded-md border border-border/60 bg-card ps-2 text-sm"
+                              >
+                                <span className="min-w-0 [overflow-wrap:anywhere]" dir="auto">
+                                  {known[id]?.name ?? unknownMember}
+                                  {known[id]?.eligible === false ? ` · ${label('inactive')}` : ''}
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={`${label('remove')} ${known[id]?.name ?? unknownMember}`}
+                                  title={label('remove')}
+                                  onClick={(event) => {
+                                    if (event.detail === 0) memberSearch.current?.focus();
+                                    toggleMember(id, false);
+                                  }}
+                                >
+                                  <X aria-hidden="true" />
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <div className={recordEditorField}>
+                          <Label htmlFor="staff-team-lead">{label('lead')}</Label>
+                          <NativeSelect
+                            id="staff-team-lead"
+                            {...teamForm.bind('leadUserId')}
+                            aria-describedby={[
+                              'staff-team-lead-help',
+                              teamForm.bind('leadUserId')['aria-describedby'],
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                            className="w-full"
+                            value={draft.leadUserId ?? ''}
+                            disabled={draft.members.length === 0}
+                            onChange={(event) =>
+                              setDraft({ ...draft, leadUserId: event.target.value || null })
+                            }
+                          >
+                            <option value="">{label('leaveLeadUnassigned')}</option>
+                            {draft.members.map((id) => (
+                              <option key={id} value={id} disabled={known[id]?.eligible === false}>
+                                {known[id]?.name ?? unknownMember}
+                              </option>
+                            ))}
+                          </NativeSelect>
+                          <p id="staff-team-lead-help" className="text-xs text-muted-foreground">
+                            {label('leadHelp')}
+                          </p>
+                          {feedback('team', 'leadUserId', false)}
+                        </div>
+                      </div>
                     </RecordEditorSection>
                   </div>
                 </fieldset>
@@ -1659,6 +1665,72 @@ export default function AdminStaffTeamsPage({
           }
           summary={
             <div className="space-y-2">
+              {teamToSave && (
+                <dl className="grid gap-2 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{label('name')}</dt>
+                    <dd className="font-medium" dir="auto">
+                      {teamToSave.name}
+                    </dd>
+                  </div>
+                  {teamToSave.description && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">{label('teamDescription')}</dt>
+                      <dd className="whitespace-pre-wrap" dir="auto">
+                        {teamToSave.description}
+                      </dd>
+                    </div>
+                  )}
+                  {teamToSave.skillTags.length > 0 && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">{label('tags')}</dt>
+                      <dd className="mt-1 flex flex-wrap gap-1">
+                        {teamToSave.skillTags.map((skill) => (
+                          <bdi
+                            key={skill}
+                            className="max-w-full rounded bg-muted px-2 py-0.5 text-xs"
+                          >
+                            {skillLabel(skill)}
+                          </bdi>
+                        ))}
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{label('lead')}</dt>
+                    <dd>
+                      <bdi>
+                        {teamToSave.leadUserId
+                          ? (known[teamToSave.leadUserId]?.name ?? unavailableMember)
+                          : label('noLead')}
+                      </bdi>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      {label('selected')}{' '}
+                      <bdi>({numbers.number(teamToSave.memberUserIds.length)})</bdi>
+                    </dt>
+                    <dd>
+                      {teamToSave.memberUserIds.length ? (
+                        // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops unmarked list semantics.
+                        <ul role="list" className="mt-1 flex flex-wrap gap-1">
+                          {teamToSave.memberUserIds.map((id) => (
+                            <li
+                              key={id}
+                              className="max-w-full rounded bg-muted px-2 py-0.5 text-xs"
+                            >
+                              <bdi>{known[id]?.name ?? unavailableMember}</bdi>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        label('emptySelection')
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              )}
               <Button
                 type="button"
                 variant="outline"

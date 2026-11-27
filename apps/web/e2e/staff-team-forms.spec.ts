@@ -158,6 +158,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.locator('#staff-team-lead')).toHaveValue(staffMember.id);
       const search = form.locator('#staff-team-search');
+      await search.focus();
+      await page.keyboard.press('Tab');
+      await expect(
+        form.getByRole('button', { name: `${text('remove')} ${staffMember.name}`, exact: true })
+      ).toBeFocused();
       const add = form.getByRole('button', {
         name: text('addMember').replace('{name}', staffMember.name),
         exact: true,
@@ -184,6 +189,12 @@ for (const locale of ['en', 'fa'] as const)
       await tags.fill(' finance, billing ');
       await save.click();
       let dialog = page.getByRole('dialog');
+      await expect(dialog.getByText(staffTeam.description, { exact: true })).toBeVisible();
+      await expect(dialog.getByText(text('skill.invoice'), { exact: true })).toBeVisible();
+      const lead = dialog
+        .locator('dl > div')
+        .filter({ has: page.getByText(text('lead'), { exact: true }) });
+      await expect(lead.locator('dd')).toHaveText(staffMember.name);
       await expect(page.locator('#team-ticket')).toHaveCount(0);
       await dialog.locator('button[type=submit]').click();
       await dialog.locator('input[type=password]').fill('synthetic-password');
@@ -405,6 +416,8 @@ for (const locale of ['en', 'fa'] as const) {
       })
       .click();
     await save.click();
+    await expect(dialog.getByText(text('consultation'), { exact: true })).toBeVisible();
+    await expect(dialog.getByText(text('noLead'), { exact: true })).toBeVisible();
     await confirm.click();
     await expect.poll(() => writes).toEqual(['create']);
     await expect(refresh).toBeDisabled();
