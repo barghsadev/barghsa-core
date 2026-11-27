@@ -935,7 +935,8 @@ for (const locale of ['en', 'fa'] as const)
       .getByRole('link', { name: solarCopy('solarCreateContract', locale), exact: true })
       .click();
     await expect(page).toHaveURL(`/admin/solar-requests/${requestId}/postal/create-contract`);
-    await contractSource.selectOption(`template:${templateVersionId}`);
+    await contractSource.click();
+    await page.getByRole('option', { name: 'Solar construction template', exact: true }).click();
     await page
       .getByLabel(solarCopy('solarContractTitle', locale), { exact: true })
       .fill('Solar agreement');
@@ -1376,7 +1377,8 @@ test('staff confirms the reviewed solar contract and exact initial invoice', asy
 
   await page.getByRole('link', { name: /Buyer/ }).click();
   await page.getByRole('link', { name: 'Create solar contract and invoice', exact: true }).click();
-  await page.getByLabel('Contract source').selectOption(`template:${templateVersionId}`);
+  await page.getByRole('combobox', { name: 'Contract source', exact: true }).click();
+  await page.getByRole('option', { name: 'Solar agreement', exact: true }).click();
   await page.getByLabel('Contract title').fill('Solar agreement');
   await page
     .getByRole('textbox', { name: 'Contract terms', exact: true })

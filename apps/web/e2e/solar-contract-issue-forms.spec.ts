@@ -36,7 +36,10 @@ async function inspect(page: Page, region: Locator, selector: string, button: Lo
   expect(await page.evaluate(() => document.activeElement?.id)).toBe(focused);
   expect((await new AxeBuilder({ page }).include(selector).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await region.locator('input,textarea,select,button').all()) {
+  const controls = region.locator(
+    ':is(input,textarea,select,button):not([type=hidden]):not([aria-hidden=true])'
+  );
+  for (const control of await controls.all()) {
     const box = await control.boundingBox();
     if (box) {
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -126,9 +129,11 @@ for (const [locale, theme] of [
         await page.getByRole('link', { name: /Older solar buyer/ }).click();
         await openEditor();
         await expect(field('source')).toBeEnabled();
+        await field('source').click();
         await expect(
-          field('source').locator('option', { hasText: 'signed-solar-terms.pdf' })
+          page.getByRole('option', { name: 'signed-solar-terms.pdf', exact: true })
         ).toHaveCount(1);
+        await field('source').press('Escape');
         await field('title').fill('Fresh selected private contract');
         await error(old, 403, ErrorCodes.AUTHZ_FORBIDDEN.code);
         await expect(field('title')).toHaveValue('Fresh selected private contract');
@@ -140,12 +145,26 @@ for (const [locale, theme] of [
       await expect(field('source')).toBeEnabled();
       for (const name of ['source', 'title', 'text', 'reason', 'value-kind'])
         await expect(field(name)).toHaveAttribute('aria-required', 'true');
+      const source = field('source');
+      await source.click();
+      await source.fill('No matching source');
       await expect(
-        field('source').locator('option', { hasText: 'Solar construction template' })
-      ).toHaveCount(1);
-      await field('source').selectOption(
-        kind === 'template' ? `template:${templateVersion}` : `document:${contractDocument}`
-      );
+        page.getByText(tSolarContract('noSourceMatches', locale), { exact: true })
+      ).toBeVisible();
+      const sourceType =
+        kind === 'template'
+          ? tSolarContract('sourceTemplateVersion', locale).replace('{version}', typedNumber('3'))
+          : tSolarContract('sourceDocument', locale);
+      const sourceName =
+        kind === 'template' ? options.templates[0]!.name : options.documents[0]!.original_name;
+      await source.fill(sourceType);
+      await expect(page.getByRole('option')).toHaveCount(1);
+      const option = page.getByRole('option', { name: sourceName, exact: true });
+      await expect(option).toHaveAccessibleDescription(sourceType);
+      await option.click();
+      await expect(source).toHaveValue(sourceName);
+      await expect(source).toHaveAccessibleDescription(sourceType);
+      expect(state.previews).toEqual([]);
       // Native blur starts validation while the same lazy schema is held for duplicate submits.
       await field('title').focus();
       await field('title').fill('x'.repeat(201));
@@ -313,9 +332,7 @@ for (const [locale, theme] of [
       if (kind === 'document')
         expect(quoted.data.invoiceLines.map((row) => row.vatAmount)).toEqual(['2', '0', '9']);
       await expect(dialog).toContainText(
-        kind === 'template'
-          ? options.templates[0]!.name + ' · v3'
-          : options.documents[0]!.original_name
+        kind === 'template' ? options.templates[0]!.name : options.documents[0]!.original_name
       );
       await expect(dialog).toContainText(quoted.data.title);
       await expect(dialog).toContainText(quoted.data.changeDescription);
@@ -439,7 +456,8 @@ for (const [locale, theme] of [
       await expect(field('source')).toBeEnabled();
       await field('title').fill('PRIVATE_CURRENT_SOLAR_DRAFT');
       state.previewMode = 'denied';
-      await field('source').selectOption(`template:${templateVersion}`);
+      await field('source').click();
+      await page.getByRole('option', { name: 'Solar construction template', exact: true }).click();
       await field('text').fill(terms);
       await field('reason').fill('Current denial proof');
       await field('value-kind').selectOption('fixed');

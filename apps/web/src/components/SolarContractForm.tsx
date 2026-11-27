@@ -33,6 +33,7 @@ import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { toast } from '../lib/toast-api.js';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { withCsrf } from '../lib/csrf.js';
@@ -52,6 +53,7 @@ import {
   type SolarContractReview,
 } from '../lib/solar-contract-form.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
@@ -102,6 +104,7 @@ function OwnedSolarContractForm({
   const readSequence = useRef(0);
   const locale = useLocale(),
     actor = useAccountUser();
+  const { number } = useNumberFormatting(locale);
   const copy = (key: string) => tSolar(key, locale);
   const fieldCopy = (key: string) => tSolarContract(key, locale);
   const contractCopy = (key: string) => contractText(key, locale);
@@ -117,6 +120,7 @@ function OwnedSolarContractForm({
   const callbacks = useRef({ onCreated, onDenied, coordination });
   callbacks.current = { onCreated, onDenied, coordination };
   const [options, setOptions] = useState<SolarContractOptions | null>(null);
+  const [loadingSources, setLoadingSources] = useState(false);
   const optionsRef = useRef<SolarContractOptions | null>(null);
   const [acceptedScope, setAcceptedScope] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -179,6 +183,7 @@ function OwnedSolarContractForm({
     command.current = null;
     optionsRef.current = null;
     setOptions(null);
+    setLoadingSources(false);
     setAcceptedScope(null);
     setAction(null);
     setUnconfirmed(false);
@@ -214,6 +219,7 @@ function OwnedSolarContractForm({
     const controller = new AbortController(),
       token = generation.current;
     setError(null);
+    setLoadingSources(true);
     const key = queryKeys.solar.detail(
       { context: 'staff', ownerId: profileId, accountId: actor, revision: profileRevision },
       JSON.stringify([requestId, 'contract-options', reader, ++readSequence.current])
@@ -263,6 +269,14 @@ function OwnedSolarContractForm({
           scope.current === scopeKey
         )
           setError('options');
+      })
+      .finally(() => {
+        if (
+          !controller.signal.aborted &&
+          token === generation.current &&
+          scope.current === scopeKey
+        )
+          setLoadingSources(false);
       });
     return () => {
       controller.abort();
@@ -420,6 +434,38 @@ function OwnedSolarContractForm({
   const captured = command.current,
     review = captured?.review;
   const locked = !!captured;
+  const sources = [
+    ...(options?.templates.map((item) => ({
+      id: 'template:' + item.version_id,
+      title: item.name,
+      detail: fieldCopy('sourceTemplateVersion').replace('{version}', number(item.version_number)),
+      searchText: fieldCopy('sourceTemplateVersion').replace(
+        '{version}',
+        String(item.version_number)
+      ),
+    })) ?? []),
+    ...(options?.documents.map((item) => ({
+      id: 'document:' + item.id,
+      title: item.original_name,
+      detail: fieldCopy('sourceDocument'),
+      searchText: fieldCopy('sourceDocument'),
+    })) ?? []),
+  ];
+  const retrySources = (
+    <Button
+      type="button"
+      variant="outline"
+      data-testid="solar-contract-options-retry"
+      loading={loadingSources}
+      disabled={loadingSources || preparing || locked}
+      onClick={() => {
+        if (scope.current === scopeKey && !command.current && !preparingRef.current)
+          setRevision((value) => value + 1);
+      }}
+    >
+      {fieldCopy('reloadOptions')}
+    </Button>
+  );
   const draftTotals = editorPage ? draftSolarInvoiceTotals(draft.invoiceLines) : undefined;
   const fixedAmount = draft.valueKind === 'fixed' ? solarFixedAmount(draft.fixedAmount) : null;
   const renderField = (
@@ -523,19 +569,7 @@ function OwnedSolarContractForm({
               <AlertDescription>{copy('solarContractError')}</AlertDescription>
             </Alert>
           )}
-          {error === 'options' && (
-            <Button
-              type="button"
-              data-testid="solar-contract-options-retry"
-              disabled={preparing || locked}
-              onClick={() => {
-                if (scope.current === scopeKey && !command.current && !preparingRef.current)
-                  setRevision((value) => value + 1);
-              }}
-            >
-              {fieldCopy('reloadOptions')}
-            </Button>
-          )}
+          {error === 'options' && retrySources}
           {shown && options && (
             <>
               <div className={recordEditorGrid}>
@@ -546,26 +580,29 @@ function OwnedSolarContractForm({
                     <FormItem id="solar-contract-source" className={recordEditorField}>
                       <FormLabel>{copy('solarContractSource')}</FormLabel>
                       <FormControl>
-                        <NativeSelect
-                          {...field}
-                          aria-required="true"
-                          disabled={locked}
-                          className="w-full"
-                        >
-                          <option value="">{copy('solarSelectSource')}</option>
-                          {options.templates.map((item) => (
-                            <option key={item.version_id} value={'template:' + item.version_id}>
-                              {item.name} · v{item.version_number}
-                            </option>
-                          ))}
-                          {options.documents.map((item) => (
-                            <option key={item.id} value={'document:' + item.id}>
-                              {item.original_name}
-                            </option>
-                          ))}
-                        </NativeSelect>
+                        <CatalogueChoicePicker
+                          id="solar-contract-source"
+                          field={field}
+                          locale={locale}
+                          options={sources}
+                          selected={field.value}
+                          disabled={locked || loadingSources || !sources.length}
+                          onChange={field.onChange}
+                          labels={{
+                            search: fieldCopy('findSource'),
+                            noMatches: fieldCopy('noSourceMatches'),
+                            empty: fieldCopy('noSources'),
+                            unavailable: fieldCopy('sourceInvalid'),
+                          }}
+                        />
                       </FormControl>
-                      <FormDescription>{fieldCopy('sourceHelp')}</FormDescription>
+                      <FormDescription>
+                        {sources.length
+                          ? (sources.find((source) => source.id === field.value)?.detail ??
+                            fieldCopy('sourceHelp'))
+                          : fieldCopy('noSources')}
+                      </FormDescription>
+                      {!sources.length && error !== 'options' && retrySources}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -782,7 +819,13 @@ function OwnedSolarContractForm({
               <Button
                 type="submit"
                 loading={preparing}
-                disabled={preparing || locked || coordination?.blocked()}
+                disabled={
+                  preparing ||
+                  locked ||
+                  loadingSources ||
+                  !sources.length ||
+                  coordination?.blocked()
+                }
               >
                 {editorPage ? fieldCopy('reviewIssuance') : copy('solarCreateContract')}
               </Button>

@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { QueryProvider } from '../test/query-provider.js';
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -143,8 +144,14 @@ async function valid() {
     await act(async () => {});
     expect(host.querySelector('#solar-contract-source')).not.toBeNull();
   });
+  const source = host.querySelector<HTMLInputElement>('#solar-contract-source')!;
+  await act(async () => {
+    source.focus();
+    fireEvent.keyDown(source, { key: 'ArrowDown' });
+  });
+  const option = await screen.findByRole('option', { name: contractOptions.templates[0]!.name });
+  await act(async () => fireEvent.click(option));
   for (const [id, value] of [
-    ['source', 'template:' + contractOptions.templates[0]!.version_id],
     ['title', 'Solar agreement'],
     ['text', 'Build the station.'],
     ['reason', 'Initial draft'],
@@ -174,6 +181,29 @@ async function click(testid: string) {
     host.querySelector<HTMLButtonElement>('[data-testid="' + testid + '"]')!.click()
   );
 }
+it('keeps draft terms when retrying a request with no eligible contract sources', async () => {
+  respond = async () => Response.json({ templates: [], documents: [] });
+  await mount();
+  await screen.findByText(
+    'No eligible template or uploaded document is available for this request.'
+  );
+  const source = host.querySelector<HTMLInputElement>('#solar-contract-source')!;
+  const review = host.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  expect(source.disabled).toBe(true);
+  expect(review.disabled).toBe(true);
+  await set('solar-contract-title', 'Retained solar terms');
+  respond = defaultResponse;
+  await click('solar-contract-options-retry');
+  await vi.waitFor(() => expect(source.disabled).toBe(false));
+  expect(review.disabled).toBe(false);
+  expect(host.querySelector<HTMLInputElement>('#solar-contract-title')?.value).toBe(
+    'Retained solar terms'
+  );
+  expect(calls).toHaveLength(2);
+  expect(
+    calls.every(({ url, body }) => url.endsWith('/contract-options') && body === undefined)
+  ).toBe(true);
+});
 it('native blur with held validation and companion edits cannot erase later authoritative submit errors', async () => {
   await mount();
   await valid();

@@ -17,7 +17,7 @@ import {
   setupConsultationFeeOffers,
   informationRequest,
 } from './consultation-fee-offer-form-fixture';
-import { setupSolarContractIssue, templateVersion } from './solar-contract-issue-form-fixture';
+import { setupSolarContractIssue } from './solar-contract-issue-form-fixture';
 
 async function balanceRoute(page: Page) {
   const reads: string[] = [];
@@ -130,7 +130,8 @@ for (const locale of ['en', 'fa'] as const) {
     await page
       .getByRole('link', { name: tSolar('solarCreateContract', locale), exact: true })
       .click();
-    await page.locator('#solar-contract-source').selectOption(`template:${templateVersion}`);
+    await page.locator('#solar-contract-source').click();
+    await page.getByRole('option', { name: 'Solar construction template', exact: true }).click();
     await page.locator('#solar-contract-title').fill('Solar installation agreement');
     await page.locator('#solar-contract-text').fill('Install the agreed solar equipment.');
     await page.locator('#solar-contract-reason').fill('Initial contract and invoice');

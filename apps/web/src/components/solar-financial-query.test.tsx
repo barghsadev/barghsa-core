@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
 import { refreshProfileContext } from '../lib/profile-context.js';
@@ -108,8 +109,14 @@ async function render(present = true, actor = 'staff-one', request = solarReques
 }
 async function valid() {
   await vi.waitFor(() => expect(host.querySelector('#solar-contract-source')).not.toBeNull());
+  const source = host.querySelector<HTMLInputElement>('#solar-contract-source')!;
+  await act(async () => {
+    source.focus();
+    fireEvent.keyDown(source, { key: 'ArrowDown' });
+  });
+  const option = await screen.findByRole('option', { name: contractOptions.templates[0]!.name });
+  await act(async () => fireEvent.click(option));
   for (const [id, value] of [
-    ['source', 'template:' + contractOptions.templates[0]!.version_id],
     ['title', 'Solar agreement'],
     ['text', 'Build the station.'],
     ['reason', 'Initial draft'],
