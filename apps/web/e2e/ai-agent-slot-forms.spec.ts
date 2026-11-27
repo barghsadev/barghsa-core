@@ -83,6 +83,9 @@ for (const locale of ['en', 'fa'] as const)
         copy('descriptionPlaceholder')
       );
       const max = page.locator('#agent-max-tokens'),
+        temperature = page.locator('#agent-temperature'),
+        inheritMax = page.locator('button[aria-controls="agent-max-tokens"]'),
+        inheritTemperature = page.locator('button[aria-controls="agent-temperature"]'),
         prompt = page.locator('#agent-system-prompt'),
         group = page
           .locator('fieldset')
@@ -111,11 +114,29 @@ for (const locale of ['en', 'fa'] as const)
         [copy('promptGuidance'), copy('promptHelp'), count].join(' ')
       );
       await expect(max).not.toHaveAttribute('aria-required', 'true');
+      await expect(inheritMax).toHaveCount(0);
+      await expect(inheritTemperature).toHaveCount(0);
+      await max.fill('256');
+      await temperature.fill(locale === 'fa' ? '۰' : '0');
+      await expect(temperature).toHaveValue('0');
+      await inheritTemperature.press('Enter');
+      await expect(temperature).toHaveValue('');
+      await expect(temperature).toBeFocused();
+      await expect(max).toHaveValue('256');
+      await inheritMax.press('Enter');
+      await expect(max).toHaveValue('');
+      await expect(max).toBeFocused();
+      const limitDescription = [
+        copy('maxTokens'),
+        copy('maxTokensMeaning'),
+        copy('responseInheritance'),
+      ].join(' ');
+      await expect(max).toHaveAccessibleDescription(limitDescription);
       await max.fill('1.5');
       await button(agentText('save')).click();
       await expect(max).toBeFocused();
       await expect(max).toHaveAttribute('aria-invalid', 'true');
-      await expect(max).toHaveAccessibleDescription(copy('maxTokens'));
+      await expect(max).toHaveAccessibleDescription(limitDescription);
       expect(agentWrites).toHaveLength(0);
       await max.fill('512');
       await prompt.fill('Preserve my instructions');

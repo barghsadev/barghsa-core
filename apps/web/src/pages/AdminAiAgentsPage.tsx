@@ -1011,33 +1011,60 @@ function OwnedAiAgentsPage({
                       />
                     </div>
                   </RecordEditorSection>
-                  <RecordEditorSection title={copy('responseSettings')}>
+                  <RecordEditorSection
+                    title={copy('responseSettings')}
+                    description={
+                      <span id="agent-response-inheritance">{copy('responseInheritance')}</span>
+                    }
+                  >
                     <div className={recordEditorGrid}>
                       {(
                         [
-                          ['temperature', 'agent-temperature', 0, 2, 'any'],
-                          ['maxTokens', 'agent-max-tokens', 1, 8192, '1'],
+                          ['maxTokens', 'agent-max-tokens', 1, 8192, '1', 'maxTokensMeaning'],
+                          ['temperature', 'agent-temperature', 0, 2, 'any', 'temperatureMeaning'],
                         ] as const
-                      ).map(([key, id, min, max, step]) => (
+                      ).map(([key, id, min, max, step, meaning]) => (
                         <div key={key} className={recordEditorField}>
                           <Label htmlFor={id}>{label(key)}</Label>
-                          <RecordNumberInput
-                            {...form.bind(key)}
-                            id={id}
-                            locale={locale}
-                            min={min}
-                            max={max}
-                            step={step}
-                            placeholder={label('modelDefault')}
-                            value={draft[key]}
-                            onChange={(value) => form.field(key)[1](value)}
-                          />
+                          <div className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-center gap-2">
+                            <RecordNumberInput
+                              {...form.bind(key)}
+                              id={id}
+                              locale={locale}
+                              min={min}
+                              max={max}
+                              step={step}
+                              aria-describedby={`${form.errorId(key)} ${id}-meaning agent-response-inheritance`}
+                              value={draft[key]}
+                              onChange={(value) => form.field(key)[1](value)}
+                            />
+                            {!!draft[key].trim() && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="max-w-full justify-self-start px-2 whitespace-normal"
+                                aria-controls={id}
+                                aria-label={`${copy('useModelDefault')} · ${label(key)}`}
+                                onClick={() => {
+                                  form.field(key)[1]('');
+                                  form.form.setFocus(key);
+                                }}
+                              >
+                                {copy('useModelDefault')}
+                              </Button>
+                            )}
+                          </div>
                           <CatalogueFieldFeedback
                             compact
                             id={form.errorId(key)}
                             error={form.errors[key]}
                             message={messages[key]}
+                            hint={messages[key]}
                           />
+                          <p id={`${id}-meaning`} className="text-xs text-muted-foreground">
+                            {copy(meaning)}
+                          </p>
                         </div>
                       ))}
                     </div>
