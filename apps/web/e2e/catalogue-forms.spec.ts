@@ -180,12 +180,16 @@ for (const locale of ['en', 'fa'] as const)
       await expect(disclosure).toHaveAccessibleName(label('descriptionEn'));
       await disclosure.press('Enter');
       await expect(description).toHaveValue(catalogueProduct().description.en);
+      const example = tCatalogue('descriptionExample_consultation', 'en');
+      await expect(description).toHaveAccessibleDescription(example);
       await description.fill('x'.repeat(4001));
       await disclosure.press('Enter');
       await expect(description).toBeHidden();
       await page.getByRole('button', { name: label('save'), exact: true }).click();
       await expect(description).toBeFocused();
-      await expect(description).toHaveAccessibleDescription(label('invalidDescription'));
+      await expect(description).toHaveAccessibleDescription(
+        `${label('invalidDescription')} ${example}`
+      );
       expect(writes).toEqual([]);
       await description.fill(catalogueProduct().description.en);
       await disclosure.press('Enter');

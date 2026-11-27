@@ -31,7 +31,14 @@ const en: Record<string, string> = {
   productName: 'Product',
   productDetails: 'Product details',
   productCopyHelp: 'Enter a product title in each language. Descriptions are optional.',
-  productDescriptionExample: 'Describe what this product includes.',
+  descriptionExample_consultation:
+    'For example, “We review your workshop’s electricity use and suggest ways to lower costs.”',
+  descriptionExample_hardware:
+    'For example, “Includes a three-phase meter and mounting accessories.”',
+  descriptionExample_saving_plan:
+    'For example, “We assess your electricity use and install energy-saving equipment.”',
+  descriptionExample_electricity:
+    'For example, “Supply for your workshop during the contract period.”',
   currentPrice: 'Current price',
   launchStatus: 'New products are saved as inactive.',
   stockSettings: 'Stock and reservations',
@@ -241,7 +248,12 @@ const fa: Record<string, string> = {
   productName: 'محصول',
   productDetails: 'مشخصات محصول',
   productCopyHelp: 'عنوان محصول را به هر دو زبان وارد کنید. توضیحات اختیاری است.',
-  productDescriptionExample: 'بنویسید این محصول شامل چه مواردی است.',
+  descriptionExample_consultation:
+    'مثلاً «مصرف برق کارگاه را بررسی می‌کنیم و راهکارهای کاهش هزینه را پیشنهاد می‌دهیم.»',
+  descriptionExample_hardware: 'مثلاً «شامل کنتور سه‌فاز و لوازم نصب است.»',
+  descriptionExample_saving_plan:
+    'مثلاً «مصرف برق شما را بررسی و تجهیزات کاهنده مصرف را نصب می‌کنیم.»',
+  descriptionExample_electricity: 'مثلاً «تأمین برق کارگاه شما در دوره قرارداد.»',
   currentPrice: 'قیمت فعلی',
   launchStatus: 'محصول جدید در وضعیت غیرفعال ذخیره می‌شود.',
   stockSettings: 'موجودی و رزرو',

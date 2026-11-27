@@ -109,7 +109,12 @@ for (const locale of ['en', 'fa'] as const) {
     await add.click();
     await expect(name).toBeFocused();
     await name.fill('user.name');
-    await editor.locator('[data-variable-description]').fill(description);
+    const variableDescription = editor.locator('[data-variable-description]');
+    await variableDescription.fill(description);
+    await expect(name).toHaveAccessibleDescription(/\{\{customer\.name\}\}/);
+    await expect(variableDescription).toHaveAccessibleDescription(
+      notificationFormText('variableDescriptionExample', locale)
+    );
     const body = editor.locator('#notification-template-bodyTemplate');
     await body.fill('Hello ');
     const variable = editor.getByRole('button', { name: '{{user.name}}', exact: true });
@@ -130,6 +135,7 @@ for (const locale of ['en', 'fa'] as const) {
     await name.last().fill('user.name');
     await editor.locator('button[type=submit]').click();
     await expect(name.last()).toHaveAttribute('aria-invalid', 'true');
+    await expect(name.last()).toHaveAccessibleDescription(/\{\{customer\.name\}\}/);
     await expect(name.last()).toBeFocused();
     expect(saved).toBeNull();
     await editor

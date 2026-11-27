@@ -1076,6 +1076,7 @@ export default function AdminCataloguePage({
                               ).map(([titleField, descriptionField, language, direction]) => {
                                 const description = draft[descriptionField];
                                 const id = `catalogue-${descriptionField}`;
+                                const binding = productForm.bind(descriptionField);
                                 return (
                                   <div key={titleField} className="min-w-0 space-y-1.5">
                                     <div className={recordEditorField}>
@@ -1132,17 +1133,19 @@ export default function AdminCataloguePage({
                                           {label(descriptionField)}
                                         </Label>
                                         <Textarea
-                                          {...productForm.bind(descriptionField)}
+                                          {...binding}
                                           ref={descriptionRefs[descriptionField]}
                                           id={id}
                                           dir={direction}
                                           lang={language}
+                                          aria-describedby={[
+                                            binding['aria-describedby'],
+                                            `${id}-help`,
+                                          ]
+                                            .filter(Boolean)
+                                            .join(' ')}
                                           rows={2}
                                           className="max-h-40 min-h-14 resize-y"
-                                          placeholder={tCatalogue(
-                                            'productDescriptionExample',
-                                            language
-                                          )}
                                           value={description}
                                           onChange={(event) =>
                                             setDraft({
@@ -1151,6 +1154,14 @@ export default function AdminCataloguePage({
                                             })
                                           }
                                         />
+                                        <p
+                                          id={`${id}-help`}
+                                          lang={language}
+                                          dir={direction}
+                                          className="mt-1 text-xs text-muted-foreground"
+                                        >
+                                          {tCatalogue(`descriptionExample_${type}`, language)}
+                                        </p>
                                       </div>
                                     </details>
                                     {productForm.errors[descriptionField] &&
