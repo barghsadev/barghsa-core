@@ -8,6 +8,7 @@ import { TableActionIcon } from '../components/TableActionIcon.js';
 import { Link } from '@tanstack/react-router';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
+import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import {
   RecordEditorDisclosure,
   RecordEditorSection,
@@ -981,6 +982,7 @@ function PriceWorkspace({
   const proposed =
     data?.adjustments.some((adjustment) => adjustment.status === 'proposed') ?? false;
   const record = adjustmentId ? data?.adjustments[0] : null;
+  const quote = record?.calculation.quote;
   useEffect(() => {
     if (decision && record && !loading && !loadError) confirm(record, decision);
   }, [record, decision, loading, loadError]);
@@ -1099,7 +1101,7 @@ function PriceWorkspace({
                     <FormField
                       control={form.control}
                       name="percentage"
-                      render={({ field }) => (
+                      render={({ field, fieldState }) => (
                         <FormItem id="price-percent" className={recordEditorField}>
                           <FormLabel>{copy('percentage')}</FormLabel>
                           <FormControl>
@@ -1112,8 +1114,11 @@ function PriceWorkspace({
                               className="max-w-44"
                             />
                           </FormControl>
-                          <FormDescription>{copy('percentageHelp')}</FormDescription>
-                          <FormMessage />
+                          <CompactFieldFeedback
+                            help={copy('percentageHelp')}
+                            validationMessage={messages.percentage}
+                            invalid={!!fieldState.error?.message}
+                          />
                         </FormItem>
                       )}
                     />
@@ -1504,25 +1509,58 @@ function PriceWorkspace({
           )}
         </div>
       ) : null}
-      {record && data && decision && (
-        <section data-slot="electricity-price-decision" className={recordEditorSurface}>
+      {record && data && decision && quote && (
+        <section
+          data-slot="electricity-price-decision"
+          className={`${recordEditorSurface} @container`}
+        >
           <RecordEditorSection
-            title={copy('reviewTitle')}
-            {...(decisionReady ? { description: copy(`${decision}Confirm`) } : {})}
+            title={copy('decisionSummary')}
+            description={
+              decisionReady
+                ? copy(
+                    decision === 'cancel'
+                      ? 'cancelConfirm'
+                      : quote.kind === 'charge'
+                        ? 'finalizeCharge'
+                        : 'finalizeCredit'
+                  )
+                : undefined
+            }
           >
             {!decisionReady && (
               <StatusCell state={record.status} label={copy(`status.${record.status}`)} />
             )}
-            <dl className="grid gap-x-6 gap-y-3 rounded-lg bg-muted/35 p-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground">{copy('amount')}</dt>
-                <dd className="text-lg font-semibold">
-                  <CurrencyCell amount={record.adjustmentAmountIrR} format={numbers.reviewMoney} />
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg border bg-muted/35 px-3 py-2.5 text-sm @min-[34rem]:grid-cols-3">
+              <div className="min-w-0 space-y-0.5">
+                <dt className="text-muted-foreground">{copy('oldFuture')}</dt>
+                <dd className="font-medium">
+                  <CurrencyCell amount={quote.oldFutureIrR} format={numbers.reviewMoney} />
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0 space-y-0.5 border-s ps-3">
+                <dt className="text-muted-foreground">{copy('newFuture')}</dt>
+                <dd className="font-semibold">
+                  <CurrencyCell amount={quote.newFutureIrR} format={numbers.reviewMoney} />
+                </dd>
+              </div>
+              <div className="col-span-full flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t pt-2 @min-[34rem]:col-span-1 @min-[34rem]:block @min-[34rem]:border-s @min-[34rem]:border-t-0 @min-[34rem]:ps-3 @min-[34rem]:pt-0">
+                <dt className="text-muted-foreground">{copy('amount')}</dt>
+                <dd className="min-w-0 font-semibold">
+                  <CurrencyCell amount={quote.amountIrR} format={numbers.reviewMoney} />
+                </dd>
+                <dd className="flex basis-full flex-wrap gap-x-1.5 text-xs text-muted-foreground">
+                  <span>{copy(quote.kind)}</span>
+                  <bdi className="wrap-anywhere">
+                    {bpsToPercent(quote.percentageBps, numbers.number)}
+                  </bdi>
+                </dd>
+              </div>
+            </dl>
+            <dl className="grid gap-x-6 gap-y-2 text-sm @min-[34rem]:grid-cols-2">
+              <div className="min-w-0 @min-[34rem]:col-span-2">
                 <dt className="text-muted-foreground">{copy('effective')}</dt>
-                <dd>
+                <dd className="font-medium">
                   <DateCell value={record.effectiveFrom} format={(value) => time.format(value)} />
                 </dd>
               </div>

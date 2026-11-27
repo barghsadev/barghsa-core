@@ -32,7 +32,7 @@ import { useWizardStep } from '../hooks/useWizardStep.js';
 import { useWizardDraftProtection } from '../hooks/useWizardDraftProtection.js';
 import { useReviewedSubmission } from '../hooks/useReviewedSubmission.js';
 import { uuidReference } from '../lib/form-receipt.js';
-import { tSaving } from '@barghsa/i18n/saving';
+import { tSavingIntake } from '@barghsa/i18n/saving-intake';
 import { withCsrf } from '../lib/csrf.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
 import { useLocale } from '../hooks/useLocale.js';
@@ -170,11 +170,11 @@ function OptionalBillVerification({
         disabled={!valid || !profileId || status === 'verifyingBill'}
         onClick={() => void verify()}
       >
-        {tSaving('verifyBill', locale)}
+        {tSavingIntake('verifyBill', locale)}
       </Button>
       {status && (
         <p role="status" className="text-xs text-muted-foreground">
-          {tSaving(status, locale)}
+          {tSavingIntake(status, locale)}
         </p>
       )}
     </div>
@@ -197,7 +197,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   const locale = useLocale();
   const numbers = useNumberFormatting(locale);
   const navigate = useNavigate();
-  const copy = (key: string) => tSaving(key, locale);
+  const copy = (key: string) => tSavingIntake(key, locale);
   const title = (product: Pick<Product, 'title'>) =>
     product.title[locale] || product.title.en || product.title.fa;
   const [profileId, setProfileId] = useState<string | null>(null);

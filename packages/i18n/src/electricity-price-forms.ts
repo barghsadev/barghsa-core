@@ -97,6 +97,7 @@ export const adminFA: I18nDictionary = {
   'admin.electricityPrice.save': 'ثبت پیشنهاد ممکن نشد. اطلاعات و تاریخ را بررسی کنید.',
   'admin.electricityPrice.reviewError': 'محاسبه و بررسی پیشنهاد ممکن نشد. اطلاعات را تازه کنید.',
   'admin.electricityPrice.reviewTitle': 'بررسی مالی تغییر قیمت برق',
+  'admin.electricityPrice.decisionSummary': 'تغییر قیمت پیشنهادی',
   'admin.electricityPrice.reviewProposal': 'بررسی محاسبه پیشنهاد',
   'admin.electricityPrice.reviewLoading': 'در حال محاسبه قیمت و آماده‌سازی بررسی…',
   'admin.electricityPrice.publishConfirm':
@@ -133,6 +134,10 @@ export const adminFA: I18nDictionary = {
   'admin.electricityPrice.finalizePermission': 'برای صدور تعدیل، مجوز قرارداد و فاکتور لازم است.',
   'admin.electricityPrice.finalizeConfirm':
     'جزئیات منتشرشده و مبلغ را بررسی کنید. این اقدام فاکتور افزایش یا بستانکاری صادر می‌کند.',
+  'admin.electricityPrice.finalizeCharge':
+    'با نهایی‌سازی، برای این افزایش فاکتور تعدیل صادر می‌شود.',
+  'admin.electricityPrice.finalizeCredit':
+    'با نهایی‌سازی، برای این کاهش فاکتور بستانکاری صادر می‌شود.',
   'admin.electricityPrice.cancel': 'لغو پیشنهاد',
   'admin.electricityPrice.cancelConfirm': 'پیشنهاد برای مشتری لغو می‌شود و فاکتوری صادر نمی‌شود.',
   'admin.electricityPrice.conflict':
@@ -181,6 +186,7 @@ export const adminEN: I18nDictionary = {
   'admin.electricityPrice.reviewError':
     'Could not price or review this proposal. Refresh and retry.',
   'admin.electricityPrice.reviewTitle': 'Electricity price financial review',
+  'admin.electricityPrice.decisionSummary': 'Proposed price change',
   'admin.electricityPrice.reviewProposal': 'Review calculated proposal',
   'admin.electricityPrice.reviewLoading': 'Calculating the price for review…',
   'admin.electricityPrice.publishConfirm':
@@ -219,6 +225,9 @@ export const adminEN: I18nDictionary = {
     'Finalization requires contract and invoice permissions.',
   'admin.electricityPrice.finalizeConfirm':
     'Check the disclosed terms and amount. This issues a charge invoice or credit note.',
+  'admin.electricityPrice.finalizeCharge':
+    'Finalizing issues an adjustment invoice for this increase.',
+  'admin.electricityPrice.finalizeCredit': 'Finalizing issues a credit note for this decrease.',
   'admin.electricityPrice.cancel': 'Cancel proposal',
   'admin.electricityPrice.cancelConfirm':
     'The customer will see the cancelled proposal. No invoice will be issued.',

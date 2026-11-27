@@ -1,6 +1,6 @@
 import { savingOperationLink } from './saving-operation-navigation';
 import { createHash } from 'node:crypto';
-import { tSaving as savingCopy } from '@barghsa/i18n/saving';
+import { tSavingIntake as savingCopy } from '@barghsa/i18n/saving-intake';
 import { tSavingOperations as savingOperationCopy } from '@barghsa/i18n/saving-operations';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { pasteOverlongStreet, streetCount } from './street-address-fixture';

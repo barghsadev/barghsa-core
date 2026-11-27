@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SavingsOrderPage } from './SavingsOrderPage.js';
-import { tSaving } from '@barghsa/i18n/saving';
+import { tSavingIntake as tSaving } from '@barghsa/i18n/saving-intake';
 
 const router = vi.hoisted(() => ({
   step: undefined as unknown,

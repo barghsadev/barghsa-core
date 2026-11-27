@@ -42,6 +42,11 @@
       "import": "./dist/saving.js",
       "default": "./dist/saving.js"
     },
+    "./saving-intake": {
+      "types": "./dist/saving-intake.d.ts",
+      "import": "./dist/saving-intake.js",
+      "default": "./dist/saving-intake.js"
+    },
     "./saving-staff-review": {
       "types": "./dist/saving-staff-review.d.ts",
       "import": "./dist/saving-staff-review.js",

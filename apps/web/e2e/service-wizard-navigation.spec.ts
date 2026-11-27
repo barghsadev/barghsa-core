@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Locator, type Page } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
 import { t as workspaceCopy } from '@barghsa/i18n/workspace';
-import { tSaving } from '@barghsa/i18n/saving';
+import { tSavingIntake as tSaving } from '@barghsa/i18n/saving-intake';
 import { tSolar } from '@barghsa/i18n/solar';
 import { solarIntakeText } from '@barghsa/i18n/solar-intake';
 import { fullNavigation } from './navigation-fixture';

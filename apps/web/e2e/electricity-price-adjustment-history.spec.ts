@@ -25,6 +25,7 @@ const digits = (value: string) =>
     .replace(/٫/g, '.')
     .replace(/−/g, '-')
     .replace(/(?:IRR|ریال)\s*/g, '');
+const rials = (value: string) => digits(value.split('·', 1)[0]!).trim();
 for (const locale of ['en', 'fa'] as const)
   for (const dark of [false, true]) {
     test(`staff price history keeps exact calculations and scoped actions (${locale}, dark=${dark})`, async ({
@@ -196,6 +197,15 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page).toHaveURL(`${path}/finalize`);
       const decision = page.locator('[data-slot=electricity-price-decision]');
       expect(digits(await decision.innerText())).toContain(charge.adjustmentAmountIrR);
+      await expect(decision.getByText(copy('finalizeCharge'), { exact: true })).toBeVisible();
+      const summary = decision.getByRole('region', { name: copy('decisionSummary'), exact: true });
+      for (const [label, value] of [
+        ['oldFuture', charge.calculation.quote.oldFutureIrR],
+        ['newFuture', charge.calculation.quote.newFutureIrR],
+      ] as const) {
+        const amount = summary.getByText(copy(label), { exact: true }).locator('..');
+        expect(rials(await amount.locator('dd').innerText())).toBe(value);
+      }
       await expect(decision).toContainText(defaultPriceInput.contractualBasis);
       await decision.getByText(copy('viewCalculation'), { exact: true }).click();
       await expect(decision.getByText(contractId, { exact: true })).toBeVisible();
@@ -273,3 +283,63 @@ for (const locale of ['en', 'fa'] as const)
       expect(state.previews).toEqual([]);
     });
   }
+
+for (const locale of ['en', 'fa'] as const) {
+  test(`staff review a proposed credit and cancel the correct adjustment (${locale})`, async ({
+    page,
+  }) => {
+    const copy = (key: string) => t(`admin.electricityPrice.${key}`, locale);
+    const state = await setupElectricityPriceAdjustmentForms(page, locale, false);
+    state.auth.context = 'staff';
+    state.writeMode = 'success';
+    const credit = priceRow({ ...defaultPriceInput, percentageBps: '-500' }, creditAdjustmentId);
+    state.rows = [credit];
+    await page.setViewportSize({ width: 320, height: 900 });
+    const path = `/admin/electricity-price-adjustments/${contractId}/${creditAdjustmentId}`;
+    await page.goto(`${path}/finalize`);
+    const decision = page.locator('[data-slot=electricity-price-decision]');
+    await expect(decision.getByText(copy('finalizeCredit'), { exact: true })).toBeVisible();
+    const review = decision.getByRole('region', { name: copy('decisionSummary'), exact: true });
+    const quote = credit.calculation.quote;
+    for (const [label, value] of [
+      ['oldFuture', quote.oldFutureIrR],
+      ['newFuture', quote.newFutureIrR],
+      ['amount', quote.amountIrR],
+    ] as const) {
+      const cell = review.getByText(copy(label), { exact: true }).locator('..');
+      expect(rials(await cell.locator('dd').first().innerText())).toBe(value);
+    }
+    await expect(review.getByText(copy('credit'), { exact: true })).toBeVisible();
+    await expect(decision.locator('details[open]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+    expect(state.writes).toEqual([]);
+    await page.getByRole('link', { name: copy('backToAdjustment'), exact: true }).click();
+    await page.getByRole('link', { name: copy('cancel'), exact: true }).click();
+    await expect(page).toHaveURL(`${path}/cancel`);
+    await expect(decision.getByText(copy('cancelConfirm'), { exact: true })).toBeVisible();
+    await expect(review.getByText(copy('credit'), { exact: true })).toBeVisible();
+    const confirm = page
+      .getByRole('form', { name: copy('cancel'), exact: true })
+      .locator('button[type=submit]');
+    await expect(confirm).toBeDisabled();
+    await approveRiskConfirmation(page, locale, 'both');
+    await confirm.click();
+    await expect(page).toHaveURL(path);
+    await expect(page.locator('[data-slot=electricity-price-record]')).toContainText(
+      copy('status.cancelled')
+    );
+    expect(state.writes).toEqual([
+      {
+        kind: 'cancel',
+        path: expect.stringContaining(
+          `/api/staff/electricity/price-adjustments/${creditAdjustmentId}/cancel`
+        ),
+        body: { idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+      },
+    ]);
+    expect(state.rows[0]?.adjustmentInvoiceId).toBeNull();
+    expect(state.previews).toEqual([]);
+  });
+}
