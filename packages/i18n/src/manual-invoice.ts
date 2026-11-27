@@ -36,7 +36,8 @@ const fa: Record<string, string> = {
   'admin.manualInvoice.lines': 'ردیف‌های فاکتور',
   'admin.manualInvoice.linesHelp':
     'برای هر خدمت یا کالا یک ردیف وارد کنید. برای ردیف بدون مالیات، نرخ را صفر بگذارید.',
-  'admin.manualInvoice.lineExample': 'مثلاً تأمین برق کارگاه',
+  'admin.manualInvoice.lineDescriptionHelp':
+    'شرح ردیف را طوری بنویسید که برای مشتری روشن باشد. مثلاً تأمین برق کارگاه.',
   'admin.manualInvoice.quantity': 'تعداد',
   'admin.manualInvoice.unitPrice': 'قیمت واحد (ریال)',
   'admin.manualInvoice.vat': 'نرخ مالیات (%)',
@@ -119,7 +120,8 @@ const en: Record<string, string> = {
   'admin.manualInvoice.lineDescription': 'Description',
   'admin.manualInvoice.lines': 'Invoice lines',
   'admin.manualInvoice.linesHelp': 'Add one line per service or item. Use 0% for untaxed lines.',
-  'admin.manualInvoice.lineExample': 'For example, workshop electricity supply',
+  'admin.manualInvoice.lineDescriptionHelp':
+    'Use a description the customer will recognize, such as workshop electricity supply.',
   'admin.manualInvoice.quantity': 'Quantity',
   'admin.manualInvoice.unitPrice': 'Unit price (IRR)',
   'admin.manualInvoice.vat': 'VAT (%)',

@@ -635,7 +635,7 @@ function OwnedInvoiceDueAtPanel({
                       aria-required="true"
                       maxLength={2000}
                       rows={2}
-                      placeholder={t('admin.invoices.deadlineReasonExample', locale)}
+                      dir="auto"
                       disabled={locked || loading || unavailable}
                       value={reason}
                       onChange={(e) => {
@@ -648,10 +648,11 @@ function OwnedInvoiceDueAtPanel({
                       ]
                         .filter(Boolean)
                         .join(' ')}
-                      className="min-h-14 resize-y"
+                      className="max-h-56 min-h-14 resize-y"
                     />
                     <p id="override-reason-hint" className="text-xs text-muted-foreground mt-1">
-                      {t('admin.invoices.reasonHint', locale)}
+                      {t('admin.invoices.reasonHint', locale)}{' '}
+                      {t('admin.invoices.deadlineReasonExample', locale)}
                     </p>
                     <FieldFeedback
                       reserveSpace={false}

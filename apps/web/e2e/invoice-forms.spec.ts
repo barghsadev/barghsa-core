@@ -136,6 +136,8 @@ for (const locale of ['fa', 'en'] as const)
       await price.fill('۴۰');
       await panel.getByRole('button', { name: m('addLine'), exact: true }).click();
       await description.nth(1).fill('  Second line  ');
+      await expect(description.first()).toHaveAccessibleDescription(m('lineDescriptionHelp'));
+      await expect(description.nth(1)).toHaveAccessibleDescription(m('lineDescriptionHelp'));
       await price.nth(1).fill('۵۰');
       const secondId = await quantity.nth(1).getAttribute('id');
       await panel.locator('[data-array-action=up]').nth(1).click();
@@ -323,16 +325,25 @@ for (const locale of ['fa', 'en'] as const)
         reason: 'Credit explanation',
         amount: '-25',
       });
-      await panel
-        .locator('header p')
-        .first()
-        .evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      const totalFooter = panel.locator('.record-editor-sticky-actions');
+      await expect(totalFooter.locator('strong')).toBeInViewport({ ratio: 1 });
+      const viewport = page.viewportSize()!;
+      const contentHeight = await panel.evaluate((element) => {
+        const main = element.closest('main')!;
+        return Math.ceil(main.getBoundingClientRect().top + main.scrollHeight);
+      });
+      // Include the whole editor in the contrast scan without the sticky footer over the fields.
+      await page.setViewportSize({
+        ...viewport,
+        height: Math.max(viewport.height, contentHeight),
+      });
       const scan = await new AxeBuilder({ page })
         .include('#invoice-corrections-panel')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
         .analyze();
       expect(scan.violations).toEqual([]);
       expect(scan.incomplete.filter((item) => item.id === 'color-contrast')).toEqual([]);
+      await page.setViewportSize(viewport);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true
       );

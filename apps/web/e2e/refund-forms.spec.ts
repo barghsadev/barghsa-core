@@ -5,6 +5,7 @@ import { contractText } from '@barghsa/i18n/contracts';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { t } from '@barghsa/i18n/app';
+import { refundEditorMessages } from '@barghsa/i18n/refund-editor';
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import { fullNavigation } from './navigation-fixture';
@@ -156,6 +157,8 @@ for (const locale of ['en', 'fa'] as const)
       await expect(amount).toHaveAttribute('aria-describedby', /.+/);
       await amount.fill('۴۰');
       await reason.fill('  Raw request reason  ');
+      const copy = refundEditorMessages[locale];
+      await expect(reason).toHaveAccessibleDescription(`${copy.reasonHelp} ${copy.reasonExample}`);
       await expect(panel.locator('#wallet-refund-invoice')).toHaveCount(0);
       await expect(page).toHaveURL(`/admin/invoices/${invoiceId}/refunds/wallet/new`);
       await expect(amount).toHaveValue('۴۰');

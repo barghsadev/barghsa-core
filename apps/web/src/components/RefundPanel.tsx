@@ -873,37 +873,30 @@ function RefundWorkspace({
                     </Field>
                     <Field className="min-w-0 gap-1">
                       <FieldLabel htmlFor={fieldPrefix + '-reason'}>{word('reason')}</FieldLabel>
-                      {requestView && (
-                        <p
-                          id={fieldPrefix + '-reason-help'}
-                          className="text-sm text-muted-foreground"
-                        >
-                          {editorText.reasonHelp}
-                        </p>
-                      )}
                       <ReasonInput
                         id={fieldPrefix + '-reason'}
                         maxLength={1000}
                         rows={requestView ? 2 : undefined}
                         dir={requestView ? 'auto' : undefined}
-                        className={
-                          requestView
-                            ? `min-h-12 ${locale === 'fa' ? 'placeholder:text-right' : ''}`
-                            : undefined
-                        }
-                        placeholder={editorText.reasonExample}
+                        className={requestView ? 'max-h-56 min-h-12 resize-y' : undefined}
                         value={reason}
                         {...reasonField}
-                        aria-describedby={
-                          requestView
-                            ? [fieldPrefix + '-reason-help', reasonField['aria-describedby']]
-                                .filter(Boolean)
-                                .join(' ')
-                            : reasonField['aria-describedby']
-                        }
+                        aria-describedby={[
+                          reasonField['aria-describedby'],
+                          fieldPrefix + '-reason-help',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
                         disabled={unavailable}
                         onChange={(event) => setReason(event.target.value)}
                       />
+                      <p
+                        id={fieldPrefix + '-reason-help'}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {requestView && `${editorText.reasonHelp} `}
+                        {editorText.reasonExample}
+                      </p>
                       <RefundFieldFeedback
                         id={draft.errorId('reason')}
                         error={draft.errors.reason}

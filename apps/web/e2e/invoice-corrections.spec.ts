@@ -295,6 +295,9 @@ for (const locale of ['fa', 'en'] as const)
           await expect(reason).toHaveAttribute('aria-invalid', 'true');
           expect(requests).toHaveLength(0);
           await reason.fill(fa ? 'اصلاح مصرف' : 'Usage correction');
+          await expect(reason).toHaveAccessibleDescription(
+            correctionText('reasonExample', locale)!
+          );
           if (kind === 'replacement') {
             const price = panel.getByLabel(fa ? 'قیمت واحد (ریال)' : 'Unit price (IRR)', {
               exact: true,
@@ -315,6 +318,7 @@ for (const locale of ['fa', 'en'] as const)
             await amount.fill('0');
             await issue.click();
             await expect(amount).toHaveAttribute('aria-invalid', 'true');
+            await expect(amount).toBeFocused();
             expect(requests).toHaveLength(0);
             const chargeChoice = panel.getByRole('radio', {
               name: correctionText('reviewCharge', locale),
@@ -325,7 +329,11 @@ for (const locale of ['fa', 'en'] as const)
               exact: true,
             });
             await expect(chargeChoice).toBeChecked();
-            if (credit) await chargeChoice.press('ArrowDown');
+            if (credit) {
+              await chargeChoice.focus();
+              await expect(chargeChoice).toBeFocused();
+              await page.keyboard.press('ArrowDown');
+            }
             await expect(credit ? creditChoice : chargeChoice).toBeChecked();
             await amount.fill(fa ? '۲۵۰۰۰' : '25000');
           }
@@ -343,16 +351,25 @@ for (const locale of ['fa', 'en'] as const)
               element.getAnimations().map((animation) => animation.finished.catch(() => {}))
             );
           });
-          await panel
-            .locator('header p')
-            .first()
-            .evaluate((element) => element.scrollIntoView({ block: 'center' }));
+          const totalFooter = panel.locator('.record-editor-sticky-actions');
+          await expect(totalFooter.getByText(total, { exact: true })).toBeInViewport({ ratio: 1 });
+          const viewport = page.viewportSize()!;
+          const contentHeight = await panel.evaluate((element) => {
+            const main = element.closest('main')!;
+            return Math.ceil(main.getBoundingClientRect().top + main.scrollHeight);
+          });
+          // Review contrast with the whole form visible and the sticky footer in its normal flow.
+          await page.setViewportSize({
+            ...viewport,
+            height: Math.max(viewport.height, contentHeight),
+          });
           const scan = await new AxeBuilder({ page })
             .include('#invoice-corrections-panel')
             .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
             .analyze();
           expect(scan.violations).toEqual([]);
           expect(scan.incomplete.filter((item) => item.id === 'color-contrast')).toEqual([]);
+          await page.setViewportSize(viewport);
           await issue.click();
           if (kind === 'adjustment') {
             const review = page.getByRole('dialog', {

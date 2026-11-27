@@ -1,6 +1,7 @@
 import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { ErrorCodes } from '@barghsa/shared/errors';
+import { tWorkspace as workspaceText } from '@barghsa/i18n/workspace-admin';
 import { test, expect } from './coverage-fixture';
 
 const invoiceId = '11111111-1111-7111-8111-111111111111';
@@ -123,7 +124,11 @@ for (const locale of ['fa', 'en'] as const)
       await expect(preview).toHaveCount(0);
       await dateField.fill('2026-09-25T12:30');
       const reason = fa ? 'تمدید مهلت به درخواست مشتری' : 'Customer requested more time';
-      await panel.locator('#override-reason').fill(reason);
+      const reasonField = panel.locator('#override-reason');
+      await reasonField.fill(reason);
+      await expect(reasonField).toHaveAccessibleDescription(
+        `${workspaceText('admin.invoices.reasonHint', locale)} ${workspaceText('admin.invoices.deadlineReasonExample', locale)}`
+      );
       expect(
         (await new AxeBuilder({ page }).include('#invoice-deadline-panel').analyze()).violations
       ).toEqual([]);

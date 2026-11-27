@@ -19,7 +19,7 @@ export function RecordEditorSection({
   anchorId,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
   children?: ReactNode;
   anchorId?: string;
 }) {

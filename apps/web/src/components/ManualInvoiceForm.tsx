@@ -1063,11 +1063,18 @@ function OwnedManualInvoiceForm({
                 required
                 aria-required="true"
                 maxLength={1000}
-                placeholder={text('reasonExample')}
+                aria-describedby={
+                  draft.errors.reason
+                    ? `${draft.errorId('reason')} correction-reason-help`
+                    : 'correction-reason-help'
+                }
                 disabled={locked || unavailable}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
+              <p id="correction-reason-help" className="text-xs text-muted-foreground">
+                {text('reasonExample')}
+              </p>
               <InvoiceFieldFeedback
                 reserveSpace={false}
                 id={draft.errorId('reason')}
@@ -1153,7 +1160,15 @@ function OwnedManualInvoiceForm({
           </RecordEditorSection>
         )}
         {correction?.kind !== 'adjustment' && (
-          <RecordEditorSection title={text('lines')} description={text('linesHelp')}>
+          <RecordEditorSection
+            title={text('lines')}
+            description={
+              <>
+                {text('linesHelp')}{' '}
+                <span id="manual-line-description-help">{text('lineDescriptionHelp')}</span>
+              </>
+            }
+          >
             <DynamicFieldArray
               value={lines}
               onChange={setLines}
@@ -1185,7 +1200,11 @@ function OwnedManualInvoiceForm({
                         required
                         aria-required="true"
                         maxLength={1000}
-                        placeholder={text('lineExample')}
+                        aria-describedby={
+                          draft.errors.lines?.[line.id]?.description
+                            ? `${draft.errorId(`lines.${line.id}.description`)} manual-line-description-help`
+                            : 'manual-line-description-help'
+                        }
                         value={line.description}
                         onChange={(event) => updateLine(line.id, 'description', event.target.value)}
                       />
@@ -1317,8 +1336,12 @@ function OwnedManualInvoiceForm({
                         : 'draftTotal'
                     )}
                   </p>
-                  <strong className="text-sm tabular-nums [overflow-wrap:anywhere] sm:text-base">
-                    {numbers.money(correction?.kind === 'adjustment' ? signed : calculation.total)}
+                  <strong className="block text-sm tabular-nums [overflow-wrap:anywhere] sm:text-base">
+                    <bdi>
+                      {numbers.money(
+                        correction?.kind === 'adjustment' ? signed : calculation.total
+                      )}
+                    </bdi>
                   </strong>
                 </>
               ) : (
