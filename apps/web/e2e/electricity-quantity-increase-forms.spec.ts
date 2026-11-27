@@ -109,7 +109,11 @@ for (const [locale, theme] of [
     expect(state.requestWrites).toEqual([]);
     releaseSchema();
     await focusedError(quantity);
-    await quantity.fill('13');
+    await quantity.fill(locale === 'fa' ? '۱٬۲۰۰' : '1,200');
+    await expect(quantity).toHaveValue('1200');
+    await expect(quantity).toHaveAccessibleDescription(
+      new RegExp(locale === 'fa' ? '۱٬۲۰۰' : '1,200')
+    );
     await expect(additional).toHaveText(/—/);
     await submit.click();
     await focusedError(quantity);

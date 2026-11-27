@@ -790,9 +790,10 @@ test('advanced electricity updates the visible total after a quantity edit', asy
   try {
     const request = page.waitForRequest('**/api/electricity/preview/advanced');
     const amount = field(page, 'advanced');
-    await amount.fill('۱۲۳');
-    await expect(amount).toHaveValue('123');
-    expect((await request).postDataJSON().quantities.thermal).toBe('123');
+    await amount.fill('۱٬۲۳۴');
+    await expect(amount).toHaveValue('1234');
+    await expect(amount).toHaveAccessibleDescription(/۱٬۲۰۰/);
+    expect((await request).postDataJSON().quantities.thermal).toBe('1234');
     await expect(price).toHaveCount(0);
     await expect(continueOrder).toBeDisabled();
   } finally {
@@ -827,7 +828,7 @@ for (const locale of ['en', 'fa'] as const) {
     const quantity = field(page, 'simple');
     await expect(retry).toBeEnabled();
     await expect(period).toBeDisabled();
-    await quantity.fill(locale === 'fa' ? '۱۲۳' : '123');
+    await quantity.fill(locale === 'fa' ? '۱٬۲۳۴' : '1,234');
     await retry.press('Enter');
     await expect.poll(() => reads).toBe(2);
     await expect(retry).toBeEnabled();
@@ -835,7 +836,10 @@ for (const locale of ['en', 'fa'] as const) {
     await retry.press('Enter');
     await expect(period).toHaveValue('next_week');
     await expect(period).toBeFocused();
-    await expect(quantity).toHaveValue('123');
+    await expect(quantity).toHaveValue('1234');
+    await expect(quantity).toHaveAccessibleDescription(
+      new RegExp(locale === 'fa' ? '۱٬۲۰۰' : '1,200')
+    );
     await expect(next(page, 'simple', locale)).toBeEnabled();
     const dates = page.locator('#electricity-period-dates');
     for (const calendar of ['jalaliCalendar', 'gregorianCalendar'] as const)
@@ -1032,16 +1036,21 @@ for (const locale of ['en', 'fa'] as const)
         )
       ).toBe(true);
       await expect(next(page, mode, locale)).toBeDisabled();
-      await quantity.fill(locale === 'fa' ? '۱۲۰' : '120');
-      await expect(quantity).toHaveValue('120');
+      if (mode === 'simple') {
+        await quantity.fill(locale === 'fa' ? '۱۲٬۵' : '12,5');
+        await expect(quantity).toHaveValue(locale === 'fa' ? '12٬5' : '12,5');
+        await expect(next(page, mode, locale)).toBeDisabled();
+      }
+      await quantity.fill(locale === 'fa' ? '۱٬۲۰۰' : '1,200');
+      await expect(quantity).toHaveValue('1200');
       await expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
       await next(page, mode, locale).click();
       await expect(page).toHaveURL(mode === 'simple' ? /step=2$/ : /step=4$/);
       expect(state.saves.at(-1)?.data[mode === 'simple' ? 'totalKwh' : 'quantities']).toEqual(
-        mode === 'simple' ? '120' : expect.objectContaining({ thermal: '120' })
+        mode === 'simple' ? '1200' : expect.objectContaining({ thermal: '1200' })
       );
       await back(page, mode, locale).click();
-      await expect(quantity).toHaveValue('120');
+      await expect(quantity).toHaveValue('1200');
     });
 
     test(`${mode} restores safe steps and browser history without dropping fields (${locale})`, async ({

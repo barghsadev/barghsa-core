@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { LoadingStatus, Button, Card, CardContent, DateTimePicker, Input } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/app';
+import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { toast } from '../lib/toast-api.js';
 import { AdvancedElectricityReview } from '../components/AdvancedElectricityReview.js';
 import {
@@ -44,7 +45,7 @@ import {
 import { useReviewedSubmission } from '../hooks/useReviewedSubmission.js';
 import { SubmissionRecovery } from '../components/SubmissionRecovery.js';
 import { formatJalaliDateTime, parseJalaliDateTime } from '../lib/jalali-date-time.js';
-import { normalizeProfileDigits } from '../lib/profile-digits.js';
+import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
 import {
   ElectricityQuotePreviewError,
   electricityQuoteError,
@@ -955,8 +956,9 @@ export function AdvancedElectricityOrderPage() {
                       <h2 className="text-base font-semibold">
                         {t('electricity.advanced.productQuantities', locale)}
                       </h2>
-                      <p className="text-sm text-muted-foreground">
-                        {t('electricity.advanced.productQuantitiesHint', locale)}
+                      <p id="advanced-quantity-help" className="text-sm text-muted-foreground">
+                        {t('electricity.advanced.productQuantitiesHint', locale)}{' '}
+                        {simpleElectricityOrderText('quantityHint', locale)}
                       </p>
                     </div>
                     <div className="divide-y divide-border">
@@ -1022,7 +1024,11 @@ export function AdvancedElectricityOrderPage() {
                                 <Input
                                   id={`advanced-${key}`}
                                   {...binding}
-                                  aria-describedby={[detailsId, binding?.['aria-describedby']]
+                                  aria-describedby={[
+                                    detailsId,
+                                    !locked && 'advanced-quantity-help',
+                                    binding?.['aria-describedby'],
+                                  ]
                                     .filter(Boolean)
                                     .join(' ')}
                                   type="text"
@@ -1034,7 +1040,7 @@ export function AdvancedElectricityOrderPage() {
                                   disabled={locked || unavailable}
                                   aria-readonly={locked}
                                   onChange={(event) => {
-                                    const next = normalizeProfileDigits(event.target.value);
+                                    const next = normalizeElectricityQuantity(event.target.value);
                                     if (/^\d{0,19}$/.test(next))
                                       setQuantities((current) => ({ ...current, [key]: next }));
                                   }}

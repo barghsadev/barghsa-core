@@ -35,7 +35,7 @@ import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { withCsrf } from '../lib/csrf.js';
-import { normalizeProfileDigits } from '../lib/profile-digits.js';
+import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
 import {
   boundIncreaseSigningReview,
   confirmedIncreaseRequest,
@@ -710,7 +710,9 @@ export function ElectricityIncreasePanel({
                                     inputMode="numeric"
                                     disabled={!!captured}
                                     onChange={(event) =>
-                                      field.onChange(normalizeProfileDigits(event.target.value))
+                                      field.onChange(
+                                        normalizeElectricityQuantity(event.target.value)
+                                      )
                                     }
                                   />
                                 </FormControl>
@@ -732,7 +734,7 @@ export function ElectricityIncreasePanel({
                               </output>
                             </div>
                             <FormDescription>
-                              {t('electricity.increase.future', locale)}
+                              {t('electricity.increase.future', locale)} {copy('quantityHint')}
                               <span className="sr-only"> {copy('preserved')}</span>
                             </FormDescription>
                             <FormMessage />

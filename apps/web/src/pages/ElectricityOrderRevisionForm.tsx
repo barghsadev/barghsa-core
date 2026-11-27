@@ -25,6 +25,7 @@ import {
   type AriaAttributes,
 } from 'react';
 import { t } from '@barghsa/i18n/app';
+import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { Button, Input, LoadingStatus, Textarea, DateTimePicker, NativeSelect } from '@barghsa/ui';
 import { useGeographyOptions } from '../hooks/useGeographyOptions.js';
@@ -34,6 +35,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { withCsrf } from '../lib/csrf.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
+import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
 import { formatJalaliDateTime, parseJalaliDateTime } from '../lib/jalali-date-time.js';
 import {
   Form,
@@ -726,14 +728,19 @@ export function ElectricityOrderRevisionForm({
                   maxLength={maxLength}
                   inputMode={numeric ? 'numeric' : 'text'}
                   dir={numeric ? 'ltr' : 'auto'}
+                  aria-describedby={
+                    numeric && advanced && name !== 'postalCode'
+                      ? 'revision-quantities-help'
+                      : undefined
+                  }
                   onChange={(event) => {
                     const value = event.target.value;
                     field.onChange(
-                      numeric
-                        ? normalizeProfileDigits(
-                            name === 'postalCode' ? stripDigitSeparators(value) : value
-                          )
-                        : value
+                      name === 'postalCode'
+                        ? normalizeProfileDigits(stripDigitSeparators(value))
+                        : numeric
+                          ? normalizeElectricityQuantity(value)
+                          : value
                     );
                   }}
                 />
@@ -744,7 +751,9 @@ export function ElectricityOrderRevisionForm({
             ) : name === 'postalCode' ? (
               <FormDescription>{tSettingsForms('postalCodeHelp', locale)}</FormDescription>
             ) : name === 'totalKwh' ? (
-              <FormDescription>{t('electricity.order.quantityInvalid', locale)}</FormDescription>
+              <FormDescription>
+                {simpleElectricityOrderText('quantityHint', locale)}
+              </FormDescription>
             ) : (
               <FormDescription className="sr-only">{copy('help')}</FormDescription>
             )}
@@ -837,7 +846,7 @@ export function ElectricityOrderRevisionForm({
                     {t('electricity.advanced.stepProducts', locale)}
                   </legend>
                   <p id="revision-quantities-help" className="text-sm text-muted-foreground">
-                    {copy('quantitiesHelp')}
+                    {copy('quantitiesHelp')} {simpleElectricityOrderText('quantityHint', locale)}
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {systemKeys.map((key) =>

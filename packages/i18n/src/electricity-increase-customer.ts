@@ -4,6 +4,7 @@ import type { I18nDictionary, Locale } from './app.js';
 export const fa: I18nDictionary = {
   'electricity.increaseForm.additionalEnergy': 'مقدار افزایش',
   'electricity.increaseForm.quantityInvalid': 'عدد صحیح مثبت با حداکثر ۱۹ رقم وارد کنید.',
+  'electricity.increaseForm.quantityHint': 'می‌توانید مقداری مانند ۱٬۲۰۰ را جای‌گذاری کنید.',
   'electricity.increaseForm.backToOrder': 'بازگشت به سفارش برق',
   'electricity.increaseForm.openRequest': 'درخواست افزایش مقدار برق',
   'electricity.increaseForm.requestUnavailable':
@@ -75,6 +76,7 @@ export const fa: I18nDictionary = {
 export const en: I18nDictionary = {
   'electricity.increaseForm.additionalEnergy': 'Additional energy',
   'electricity.increaseForm.quantityInvalid': 'Enter a positive whole number of at most 19 digits.',
+  'electricity.increaseForm.quantityHint': 'You can paste a total such as 1,200.',
   'electricity.increaseForm.backToOrder': 'Back to electricity order',
   'electricity.increaseForm.openRequest': 'Request an electricity increase',
   'electricity.increaseForm.requestUnavailable':

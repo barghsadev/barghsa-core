@@ -29,6 +29,7 @@ import { t } from '@barghsa/i18n/workspace';
 import { addressFormText, addressesText } from '@barghsa/i18n/addresses';
 import { validatePostalCode } from '@barghsa/shared/validation';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
+import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
 import { MapPinIcon, PlusIcon, Loader2Icon, CheckIcon, HomeIcon, PackageIcon } from 'lucide-react';
 import {
   SkeletonText,
@@ -1733,7 +1734,7 @@ function OwnedSimpleElectricityOrderPage() {
                               value={totalKwh}
                               disabled={submitting}
                               onChange={(event) =>
-                                setTotalKwh(normalizeProfileDigits(event.target.value))
+                                setTotalKwh(normalizeElectricityQuantity(event.target.value))
                               }
                               aria-describedby={[
                                 'electricity-kwh-hint',
@@ -1756,10 +1757,15 @@ function OwnedSimpleElectricityOrderPage() {
                               {simpleElectricityOrderText('quantityHint', locale)}{' '}
                               {selectedProduct && (
                                 <bdi dir="ltr" className="whitespace-nowrap">
-                                  {selectedProduct.limits.minKwh}–
+                                  {numbers.irrDigits(
+                                    selectedProduct.limits.minKwh === '0'
+                                      ? '1'
+                                      : selectedProduct.limits.minKwh
+                                  )}
+                                  –
                                   {selectedProduct.limits.maxKwh === '0'
                                     ? '∞'
-                                    : selectedProduct.limits.maxKwh}{' '}
+                                    : numbers.irrDigits(selectedProduct.limits.maxKwh)}{' '}
                                   kWh
                                 </bdi>
                               )}

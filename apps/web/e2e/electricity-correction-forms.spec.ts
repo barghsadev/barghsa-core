@@ -3,6 +3,7 @@ import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
+import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
 import {
@@ -495,7 +496,7 @@ for (const [locale, theme] of [
           exact: true,
         });
         await expect(products).toHaveAccessibleDescription(
-          copy('electricity.correctionForm.quantitiesHelp')
+          `${copy('electricity.correctionForm.quantitiesHelp')} ${simpleElectricityOrderText('quantityHint', locale)}`
         );
         await expect(products.getByRole('textbox')).toHaveCount(3);
         for (const field of await products.getByRole('textbox').all())
@@ -516,6 +517,11 @@ for (const [locale, theme] of [
       }
       // Isolate each local error so focus follows its owned field.
       await note.fill('Quantity validation companion note');
+      await quantity.fill(locale === 'fa' ? '۱٬۲۰۰' : '1,200');
+      await expect(quantity).toHaveValue('1200');
+      await expect(quantity).toHaveAccessibleDescription(
+        new RegExp(locale === 'fa' ? '۱٬۲۰۰' : '1,200')
+      );
       const overlong = '12345678901234567890';
       await quantity.fill(overlong);
       await expect(quantity).toHaveValue(overlong);
