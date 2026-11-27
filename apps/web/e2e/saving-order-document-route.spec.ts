@@ -137,8 +137,11 @@ for (const staff of [false, true]) {
       buffer: pdf,
     });
     await editor.getByRole('button', { name: word('replace'), exact: true }).click();
-    await page
-      .getByRole('dialog')
+    const review = page.getByRole('dialog');
+    await expect(review.getByText('1234567890123', { exact: true })).toBeVisible();
+    await expect(review.getByText(original.originalName, { exact: true })).toBeVisible();
+    await expect(review.getByText(next.originalName, { exact: true })).toBeVisible();
+    await review
       .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
       .click();
     await assertReturn();

@@ -220,8 +220,13 @@ for (const staff of [false, true]) {
       .locator('input[type=file]')
       .setInputFiles({ name: replacement.originalName, mimeType: 'application/pdf', buffer: pdf });
     await editor.getByRole('button', { name: word('replace'), exact: true }).click();
-    await page
-      .getByRole('dialog')
+    const review = page.getByRole('dialog');
+    await expect(review.getByText(contract.contractNumber, { exact: true })).toBeVisible();
+    await expect(review.locator('dl').first().locator('dd').last()).toHaveText(
+      staff ? /^[3۳]$/ : /^[2۲]$/
+    );
+    await expect(review.getByText(replacement.originalName, { exact: true })).toBeVisible();
+    await review
       .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
       .click();
     const retry = editor.getByRole('button', { name: word('retryUpload'), exact: true });

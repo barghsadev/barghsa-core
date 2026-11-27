@@ -863,19 +863,17 @@ function ShipmentReceiptEditor({
           recordTitle={title}
           recordHeadingRef={heading}
           recordContext={
-            <>
-              {siteAddress && (
-                <dl className="mt-3 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
-                  <dt className="text-xs text-muted-foreground">{copy('address')}</dt>
-                  <dd dir="auto" className="mt-1 font-medium wrap-anywhere">
-                    {siteAddress}
-                  </dd>
-                </dl>
-              )}
-              <p className="mt-2 text-sm text-muted-foreground">
-                {copy('postalReceiptUploadHelp')}
-              </p>
-            </>
+            siteAddress && (
+              <dl className="mt-3 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
+                <dt className="text-xs text-muted-foreground">{copy('address')}</dt>
+                <dd dir="auto" className="mt-1 font-medium wrap-anywhere">
+                  {siteAddress}
+                </dd>
+              </dl>
+            )
+          }
+          recordHelp={
+            <p className="mt-2 text-sm text-muted-foreground">{copy('postalReceiptUploadHelp')}</p>
           }
           onClose={() => void navigate(shipment)}
           onUploaded={(document) => {

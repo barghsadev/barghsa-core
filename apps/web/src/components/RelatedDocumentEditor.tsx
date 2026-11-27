@@ -23,6 +23,7 @@ export function RelatedDocumentEditor({
   replacementId,
   title,
   recordContext,
+  recordHelp,
   onUploaded,
 }: {
   context: RelatedDocumentContext;
@@ -30,6 +31,7 @@ export function RelatedDocumentEditor({
   replacementId: string | null;
   title: string;
   recordContext?: ReactNode;
+  recordHelp?: ReactNode;
   onUploaded?: (document: BusinessDocument) => void;
 }) {
   const locale = useLocale();
@@ -131,6 +133,7 @@ export function RelatedDocumentEditor({
         recordTitle={title}
         recordHeadingRef={heading}
         recordContext={recordContext}
+        recordHelp={recordHelp}
         onClose={() =>
           void navigate(replacementId ? relatedDocumentLocation(context, replacementId) : queue)
         }

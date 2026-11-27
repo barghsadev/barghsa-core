@@ -175,8 +175,11 @@ test('solar site document pages keep replacement and upload bound to the same re
     buffer: file,
   });
   await editor.getByRole('button', { name: docs('replace'), exact: true }).click();
-  await page
-    .getByRole('dialog')
+  const confirmation = page.getByRole('dialog');
+  await expect(confirmation.getByText(postalSiteAddress.fa, { exact: true })).toBeVisible();
+  await expect(confirmation.getByText(successor.originalName, { exact: true })).toBeVisible();
+  await expect(confirmation.getByText(wanted, { exact: true })).toHaveCount(0);
+  await confirmation
     .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
     .click();
   await expect(page).toHaveURL(queue);

@@ -33,15 +33,17 @@ export function SolarSiteDocumentEditor({
         replacementId={replacementId}
         title={title}
         recordContext={
+          siteAddress && (
+            <dl className="mt-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
+              <dt className="text-xs text-muted-foreground">{copy('address')}</dt>
+              <dd className="wrap-anywhere font-medium" dir="auto">
+                {siteAddress}
+              </dd>
+            </dl>
+          )
+        }
+        recordHelp={
           <div className="mt-2 space-y-2 text-sm">
-            {siteAddress && (
-              <dl className="rounded-lg bg-muted/40 px-3 py-2.5">
-                <dt className="text-xs text-muted-foreground">{copy('address')}</dt>
-                <dd className="wrap-anywhere font-medium" dir="auto">
-                  {siteAddress}
-                </dd>
-              </dl>
-            )}
             {guidance.trim() && (
               <p className="whitespace-pre-wrap wrap-anywhere text-muted-foreground">{guidance}</p>
             )}

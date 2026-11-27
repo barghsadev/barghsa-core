@@ -184,23 +184,23 @@ function OwnedContractAttachment({
           recordTitle={title}
           recordHeadingRef={heading}
           recordContext={
-            <>
-              <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">{word('contractNumber')}</dt>
-                  <dd className="wrap-anywhere font-medium">
-                    <bdi>{source.contract.contractNumber ?? contractId}</bdi>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">{word('version')}</dt>
-                  <dd className="font-medium">{numbers.number(source.version.versionNumber)}</dd>
-                </div>
-              </dl>
-              {role === 'signed' && (
-                <p className="mt-3 text-sm text-muted-foreground">{word('copyNotice')}</p>
-              )}
-            </>
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{word('contractNumber')}</dt>
+                <dd className="wrap-anywhere font-medium">
+                  <bdi>{source.contract.contractNumber ?? contractId}</bdi>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">{word('version')}</dt>
+                <dd className="font-medium">{numbers.number(source.version.versionNumber)}</dd>
+              </div>
+            </dl>
+          }
+          recordHelp={
+            role === 'signed' && (
+              <p className="mt-3 text-sm text-muted-foreground">{word('copyNotice')}</p>
+            )
           }
           onClose={() => void navigate(back)}
           onUploaded={() => void navigate({ ...back, replace: true })}

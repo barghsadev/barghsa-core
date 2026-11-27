@@ -60,6 +60,7 @@ interface DocumentUploadProps {
   recordPage?: boolean;
   recordTitle?: string;
   recordContext?: ReactNode;
+  recordHelp?: ReactNode;
   profileLabel?: string;
   recordHeadingRef?: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
@@ -94,6 +95,7 @@ function UploadForm({
   recordPage = false,
   recordTitle,
   recordContext,
+  recordHelp,
   profileLabel,
   recordHeadingRef,
   onClose,
@@ -376,6 +378,7 @@ function UploadForm({
           <p className="text-sm text-muted-foreground">{word('uploadAfterReview')}</p>
         )}
         {!denied && recordContext}
+        {!denied && recordHelp}
       </header>
       <form onSubmit={submit}>
         <div className="space-y-4 px-4 py-4 sm:px-6">
@@ -491,18 +494,20 @@ function UploadForm({
         <TeamActionDialog
           action={action}
           summary={
-            replacement &&
-            file && (
-              <dl className="grid gap-2 rounded-lg border bg-muted/30 p-3">
-                {currentFile}
-                <div className="min-w-0 border-t pt-2">
-                  <dt className="text-xs text-muted-foreground">{word('replacementFile')}</dt>
-                  <dd className="text-sm font-semibold [overflow-wrap:anywhere]">
-                    <bdi>{file.name}</bdi>
-                  </dd>
-                </div>
-              </dl>
-            )
+            <>
+              {recordContext}
+              {replacement && file && (
+                <dl className="grid gap-2 rounded-lg border bg-muted/30 p-3">
+                  {currentFile}
+                  <div className="min-w-0 border-t pt-2">
+                    <dt className="text-xs text-muted-foreground">{word('replacementFile')}</dt>
+                    <dd className="text-sm font-semibold [overflow-wrap:anywhere]">
+                      <bdi>{file.name}</bdi>
+                    </dd>
+                  </div>
+                </dl>
+              )}
+            </>
           }
           onClose={() => setAction(null)}
           onSuccess={async (result) => {
