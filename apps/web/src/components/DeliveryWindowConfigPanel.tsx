@@ -1,6 +1,5 @@
 import { CommandFeedback } from './CommandFeedback.js';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
-import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import { timezoneCityName, timezoneText } from '@barghsa/i18n/timezone';
 import { tPreferenceSettingsForms } from '@barghsa/i18n/preference-settings-forms';
 import { SearchIcon } from 'lucide-react';
@@ -429,6 +428,11 @@ export default function DeliveryWindowConfigPanel({
                 </ComboBox>
                 {feedback('timezone')}
               </div>
+              {uiLocale === 'fa' && (
+                <p id="delivery-window-clock-format" className="text-xs text-muted-foreground">
+                  {notificationFormText('windowTimeExample', uiLocale)}
+                </p>
+              )}
               <div className={recordEditorGrid}>
                 {(['startHour', 'endHour'] as const).map((name) => {
                   const field = editor.bind(name);
@@ -463,11 +467,6 @@ export default function DeliveryWindowConfigPanel({
                   );
                 })}
               </div>
-              {uiLocale === 'fa' && (
-                <p id="delivery-window-clock-format" className="text-xs text-muted-foreground">
-                  {accountTimeInputText('time24', uiLocale)}
-                </p>
-              )}
               {config && (
                 <dl className="rounded-lg bg-muted/45 p-3 text-sm">
                   <dt className="text-muted-foreground">{label('current')}</dt>

@@ -369,7 +369,7 @@ test('notification protected test send stays unconfirmed until catalogue refresh
     page.getByText(t('admin.notifications.testSentEmail', locale), { exact: true })
   ).toHaveCount(0);
   await page
-    .getByRole('button', { name: t('admin.notifications.refresh', locale), exact: true })
+    .getByRole('button', { name: notificationFormText('refreshTestTemplate', locale), exact: true })
     .click();
   await expect(notice).toHaveCount(0);
   await expect(send).toBeEnabled();
@@ -528,7 +528,7 @@ for (const locale of ['en', 'fa'] as const) {
     const subject = page.locator('#notification-template-subject');
     await expect(subject).toBeFocused();
     await expect(subject).toHaveAccessibleDescription(
-      notificationFormText('emailPublishSubjectHint', locale)
+      `${notificationFormText('emailPublishSubjectHint', locale)} ${new Intl.NumberFormat(locale).format(0)}/${new Intl.NumberFormat(locale).format(200)}`
     );
     await subject.fill('Invoice ready');
     await page

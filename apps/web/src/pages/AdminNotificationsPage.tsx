@@ -62,6 +62,8 @@ import {
   CatalogueSaveButton,
 } from '../components/CatalogueEditorFeedback.js';
 import {
+  NOTIFICATION_SUBJECT_LIMIT,
+  NOTIFICATION_TEST_EMAIL_LIMIT,
   emptyNotificationDraft,
   normalizeNotificationVariables,
   notificationVariableIssues,
@@ -304,6 +306,7 @@ function OwnedNotificationsPage({
     null
   );
   const testDestinationRef = useRef<HTMLInputElement>(null);
+  const testDeliveryRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const parsedVariables = normalizeNotificationVariables(variableRows);
@@ -697,6 +700,7 @@ function OwnedNotificationsPage({
     } catch {
       if (current()) {
         const message = t(errorKey, uiLocale);
+        if (outcomeUnconfirmed && action.path.endsWith('/test-send')) return;
         if (outcomeUnconfirmed) sendToast('warning', confirmationText('unconfirmed', uiLocale));
         else toast.error(message);
         throw new Error(message);
@@ -840,6 +844,7 @@ function OwnedNotificationsPage({
     let issue: NotificationFormKey | null = null;
     if (expectedChannel === 'email') {
       if (!destination) issue = 'testEmailRequired';
+      else if (destination.length > NOTIFICATION_TEST_EMAIL_LIMIT) issue = 'testEmailTooLong';
       else if (testDestinationRef.current?.validity.typeMismatch) issue = 'testEmailInvalid';
     } else if (expectedChannel === 'sms') {
       destination = destination.replace(/[۰-۹٠-٩]/g, (digit) =>
@@ -1311,8 +1316,34 @@ function OwnedNotificationsPage({
         : t('admin.notifications.testSend', uiLocale)}
     </Button>
   );
+  const testRecovery = unconfirmed === 'test' && showEditor && !!editId;
+  const unconfirmedNotice = unconfirmed && (
+    <Alert variant="destructive">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p>
+          {unconfirmed === 'test'
+            ? editorCopy('testUnconfirmed')
+            : confirmationText('unconfirmed', uiLocale)}
+        </p>
+        {testRecovery && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() => {
+              testDeliveryRef.current?.focus({ preventScroll: true });
+              void fetchTemplates();
+            }}
+          >
+            {editorCopy('refreshTestTemplate')}
+          </Button>
+        )}
+      </div>
+    </Alert>
+  );
   const testSendControls = (
-    <div className="space-y-2.5">
+    <div ref={testDeliveryRef} tabIndex={-1} className="space-y-2.5">
       {channel === 'in_app' ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -1341,7 +1372,6 @@ function OwnedNotificationsPage({
               autoComplete={channel === 'email' ? 'email' : 'tel'}
               autoCapitalize="none"
               spellCheck={false}
-              maxLength={channel === 'email' ? 320 : 32}
               value={testDestination}
               onChange={(event) => {
                 setTestSendMsg(null);
@@ -1373,6 +1403,7 @@ function OwnedNotificationsPage({
       {unsavedContent && (
         <p className="text-sm text-warning">{t('admin.notifications.saveBeforeTest', uiLocale)}</p>
       )}
+      {testRecovery && unconfirmedNotice}
       {testSendMsg && !unsavedContent && (
         <p role="status" className="text-sm text-success">
           {testSendMsg}
@@ -1701,13 +1732,7 @@ function OwnedNotificationsPage({
             </div>
           }
         >
-          {unconfirmed && (
-            <Alert variant="destructive">
-              {unconfirmed === 'test'
-                ? notificationFormText('testUnconfirmed', uiLocale)
-                : confirmationText('unconfirmed', uiLocale)}
-            </Alert>
-          )}
+          {!testRecovery && unconfirmedNotice}
           {error && (
             <div
               role="alert"
@@ -2137,25 +2162,28 @@ function OwnedNotificationsPage({
                                   }}
                                   aria-describedby={
                                     editorForm.errors.subject
-                                      ? editorForm.errorId('subject')
+                                      ? `notification-subject-hint ${editorForm.errorId('subject')}`
                                       : 'notification-subject-hint'
                                   }
                                   readOnly={viewOnly || testSending}
                                   value={subject}
                                   onChange={(e) => setSubject(e.target.value)}
                                   className="w-full"
-                                  maxLength={200}
                                 />
-                                {editorForm.errors.subject ? (
-                                  feedback('subject')
-                                ) : (
-                                  <p
-                                    id="notification-subject-hint"
-                                    className="text-xs text-muted-foreground"
+                                <p
+                                  id="notification-subject-hint"
+                                  className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-muted-foreground"
+                                >
+                                  <span>{editorCopy(subjectHint)}</span>
+                                  <bdi
+                                    dir="ltr"
+                                    className={`shrink-0 tabular-nums ${subject.length > NOTIFICATION_SUBJECT_LIMIT ? 'text-destructive' : ''}`}
                                   >
-                                    {editorCopy(subjectHint)}
-                                  </p>
-                                )}
+                                    {numbers.number(subject.length)}/
+                                    {numbers.number(NOTIFICATION_SUBJECT_LIMIT)}
+                                  </bdi>
+                                </p>
+                                {editorForm.errors.subject && feedback('subject')}
                               </div>
                             )}
 

@@ -8,6 +8,8 @@ import {
 import type { NotificationVariable } from './content-catalogues.js';
 
 export const NOTIFICATION_VARIABLE_LIMIT = 100;
+export const NOTIFICATION_SUBJECT_LIMIT = 200;
+export const NOTIFICATION_TEST_EMAIL_LIMIT = 320;
 export const NOTIFICATION_VARIABLE_NAME_LIMIT = 100;
 export const NOTIFICATION_VARIABLE_DESCRIPTION_LIMIT = 500;
 
@@ -74,7 +76,10 @@ export function notificationInvalidFields(draft: NotificationDraft): (keyof Noti
     fields.push('eventKey');
   if (!['email', 'sms', 'in_app'].includes(draft.channel)) fields.push('channel');
   if (!['en', 'fa'].includes(draft.locale)) fields.push('locale');
-  if (draft.subject.length > 200 || validateTemplate(draft.subject, allowed).length)
+  if (
+    draft.subject.length > NOTIFICATION_SUBJECT_LIMIT ||
+    validateTemplate(draft.subject, allowed).length
+  )
     fields.push('subject');
   if (!draft.bodyTemplate.trim() || validateTemplate(draft.bodyTemplate, allowed).length)
     fields.push('bodyTemplate');

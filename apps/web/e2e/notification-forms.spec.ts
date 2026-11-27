@@ -117,6 +117,22 @@ for (const locale of ['en', 'fa'] as const)
       await expect(form.locator('#test-destination')).toHaveAccessibleDescription(
         notificationFormText('testEmailHint', locale)
       );
+      const subject = page.locator('#notification-template-subject');
+      const initialSubject = await subject.inputValue();
+      const rawTitle = 'x'.repeat(201);
+      await subject.fill('');
+      await subject.focus();
+      await page.keyboard.insertText(rawTitle);
+      await expect(subject).toHaveValue(rawTitle);
+      await form.locator('button[type=submit]').click();
+      await expect(subject).toBeFocused();
+      await expect(subject).toHaveAttribute('aria-invalid', 'true');
+      const numbers = new Intl.NumberFormat(locale);
+      await expect(subject).toHaveAccessibleDescription(
+        `${notificationFormText('emailPublishSubjectHint', locale)} ${numbers.format(201)}/${numbers.format(200)} ${notificationFormText('subject', locale)}`
+      );
+      expect(writes).toHaveLength(0);
+      await subject.fill(initialSubject);
       await body.fill('Hello {{unknown}}');
       await form.locator('button[type=submit]').click();
       await expect(body).toBeFocused();
@@ -161,13 +177,21 @@ for (const locale of ['en', 'fa'] as const)
       const start = page.locator('#delivery-window-start');
       const end = page.locator('#delivery-window-end');
       await expect(start).toHaveAttribute('dir', 'ltr');
+      if (locale === 'fa') {
+        await expect(start).toHaveAccessibleDescription(
+          notificationFormText('windowTimeExample', locale)
+        );
+        await start.fill('۹۱۵');
+        await start.press('Tab');
+        await expect(start).toHaveValue('09:15');
+      }
       await start.fill(locale === 'fa' ? '۱۰۱۵' : '10:15');
       await expect(start).toHaveValue('10:15');
       await end.fill(locale === 'fa' ? '۱۲:۱۵' : '12:15');
       await windowForm.locator('button[type=submit]').click();
       await expect(end).toBeFocused();
       expect(windowWrites).toHaveLength(0);
-      await end.fill(locale === 'fa' ? '۱۴:۱۵' : '14:15');
+      await end.fill(locale === 'fa' ? '۱۴：۱۵' : '14:15');
       await windowForm.locator('button[type=submit]').click();
       await expect(windowForm).toContainText(text('window.saved'));
       expect(windowWrites).toEqual([

@@ -1388,7 +1388,9 @@ for (const locale of ['en', 'fa']) {
     const windowForm = page
       .locator('form')
       .filter({ has: page.locator('#delivery-window-timezone') });
-    for (const control of await windowForm.locator('select, input[type=time]').all()) {
+    for (const id of ['delivery-window-timezone', 'delivery-window-start', 'delivery-window-end']) {
+      const control = windowForm.locator(`#${id}`);
+      await expect(control).toBeVisible();
       await expect(control).toHaveAccessibleName(/.+/);
     }
     await page
@@ -1433,8 +1435,9 @@ for (const locale of ['en', 'fa']) {
     const editor = page
       .locator('form')
       .filter({ has: page.locator('#notification-template-eventKey') });
-    await expect(editor.locator('select, input, textarea')).toHaveCount(5);
-    for (const control of await editor.locator('select, input, textarea').all()) {
+    for (const field of ['eventKey', 'channel', 'locale', 'subject', 'bodyTemplate']) {
+      const control = editor.locator(`#notification-template-${field}`);
+      await expect(control).toBeVisible();
       await expect(control).toHaveAccessibleName(/.+/);
     }
     const subject = page.locator('#notification-template-subject');
@@ -2409,7 +2412,7 @@ for (const locale of ['en', 'fa']) {
     });
     await expect(panel.getByRole('alert')).toBeVisible();
     await expect(save).toBeDisabled();
-    await expect(panel.locator('select').first()).toBeDisabled();
+    await expect(panel.locator('#delivery-window-timezone')).toBeDisabled();
     const refresh = panel.getByRole('button', {
       name: notificationFormText('refresh', locale as 'en' | 'fa'),
       exact: true,
@@ -2559,8 +2562,15 @@ for (const locale of ['en', 'fa']) {
       name: locale === 'fa' ? 'ذخیره' : 'Save',
       exact: true,
     });
-    await expect(start).toHaveAttribute('type', 'time');
-    await expect(end).toHaveAttribute('step', '60');
+    if (locale === 'fa') {
+      await expect(start).toHaveAttribute('inputmode', 'numeric');
+      await expect(end).toHaveAccessibleDescription(
+        notificationFormText('windowTimeExample', locale)
+      );
+    } else {
+      await expect(start).toHaveAttribute('type', 'time');
+      await expect(end).toHaveAttribute('step', '60');
+    }
     await expect(panel).toContainText(locale === 'fa' ? 'هر کاربر' : 'each user');
     await expect(panel).toContainText('OTP');
     await start.fill('09:15');
@@ -2569,7 +2579,12 @@ for (const locale of ['en', 'fa']) {
     await expect(panel.getByRole('alert')).toBeVisible();
     expect(writes).toBe(0);
     await end.fill('21:45');
-    await save.click();
+    if (locale === 'fa') {
+      await start.fill('۹۱۵');
+      await start.press('Enter');
+    } else {
+      await save.click();
+    }
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     // The modal correctly removes the background region from the accessibility tree.
@@ -3328,14 +3343,16 @@ for (const locale of ['en', 'fa'] as const) {
     const editor = page
       .locator('form')
       .filter({ has: page.locator('#notification-template-eventKey') });
-    const refresh = page.getByRole('button', {
-      name: settingsText('admin.notifications.refresh', locale),
+    const testDelivery = editor.getByRole('region', {
+      name: notificationFormText('testDelivery', locale),
+    });
+    const refresh = testDelivery.getByRole('button', {
+      name: notificationFormText('refreshTestTemplate', locale),
       exact: true,
     });
-    const uncertain = page.getByText(
-      notificationFormText('testUnconfirmed', locale === 'fa' ? 'fa' : 'en'),
-      { exact: true }
-    );
+    const uncertain = testDelivery.getByText(notificationFormText('testUnconfirmed', locale), {
+      exact: true,
+    });
     const edit = (id: string) => page.goto(`/admin/notifications/${id}/edit`);
     for (const template of templates) {
       await edit(template.id);
@@ -3369,17 +3386,30 @@ for (const locale of ['en', 'fa'] as const) {
           notificationFormText(email ? 'testEmail' : 'testPhone', locale)
         );
         await expect(destination).toHaveAttribute('required', '');
+        const hint = notificationFormText(email ? 'testEmailHint' : 'testPhoneHint', locale);
         await send.click();
         await expect(destination).toBeFocused();
         await expect(destination).toHaveAttribute('aria-invalid', 'true');
         await expect(destination).toHaveAccessibleDescription(
-          notificationFormText(email ? 'testEmailRequired' : 'testPhoneRequired', locale)
+          `${notificationFormText(email ? 'testEmailRequired' : 'testPhoneRequired', locale)} ${hint}`
         );
         await destination.fill('invalid');
         await destination.press('Enter');
         await expect(destination).toHaveAccessibleDescription(
-          notificationFormText(email ? 'testEmailInvalid' : 'testPhoneInvalid', locale)
+          `${notificationFormText(email ? 'testEmailInvalid' : 'testPhoneInvalid', locale)} ${hint}`
         );
+        if (email) {
+          const raw = 'a'.repeat(311) + '@example.test';
+          await destination.fill('');
+          await destination.focus();
+          await page.keyboard.insertText(raw);
+          await expect(destination).toHaveValue(raw);
+          await destination.press('Enter');
+          await expect(destination).toBeFocused();
+          await expect(destination).toHaveAccessibleDescription(
+            `${notificationFormText('testEmailTooLong', locale)} ${hint}`
+          );
+        }
         expect(writes).toBe(before);
         await destination.fill(email ? 'own@example.test' : '+۹۸۹۱۲۱۲۳۴۵۶۷');
         await expect(destination).not.toHaveAttribute('aria-invalid', 'true');
@@ -3412,6 +3442,9 @@ for (const locale of ['en', 'fa'] as const) {
         await refresh.click();
         await expect.poll(() => reads).toBe(readsBeforeRefresh + 1);
         await expect(send).toBeEnabled();
+        await expect
+          .poll(() => testDelivery.evaluate((section) => section.contains(document.activeElement)))
+          .toBe(true);
         expect(writes).toBe(before + 1);
       }
       response = { ok: true, destination: template.channel, lastTestStatus: 'delivered' };
