@@ -1,4 +1,5 @@
-import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, Link, notFound } from '@tanstack/react-router';
+import { contractText } from '@barghsa/i18n/contracts';
 import { ContractDetailLoader } from '../../components/ContractDetailLoader.js';
 import { useLocale } from '../../hooks/useLocale.js';
 import { customerContractId, customerContractSearch } from '../../lib/customer-contract-search.js';
@@ -44,6 +45,16 @@ function ContractDecision() {
           ? { acceptanceVersionId: version }
           : { signingOperation: 'record' as const, initialVersionId: version })}
         customerRecordSearch={search}
+        recoveryLink={
+          <Link
+            to="/contracts/$contractId/{-$action}"
+            params={{ contractId: id }}
+            search={search}
+            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+          >
+            {contractText('backToContract', locale)}
+          </Link>
+        }
       />
     </div>
   );

@@ -1,12 +1,15 @@
-import { useEffect, useState, type ComponentProps } from 'react';
-import { Alert, AlertDescription, Button, PageLoading } from '@barghsa/ui';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { Button, PageLoading } from '@barghsa/ui';
 import { contractText } from '@barghsa/i18n/contracts';
-import { reloadText } from '@barghsa/i18n/loading-feedback';
 import { useLocale } from '../hooks/useLocale.js';
+import { ChunkReloadNotice } from './RouteFallbackLandmark.js';
 import type { ContractDetail } from './ContractDetail.js';
 
 type DetailComponent = typeof ContractDetail;
-export function ContractDetailLoader(props: ComponentProps<DetailComponent>) {
+export function ContractDetailLoader({
+  recoveryLink,
+  ...props
+}: ComponentProps<DetailComponent> & { recoveryLink?: ReactNode }) {
   const locale = useLocale();
   const [Detail, setDetail] = useState<DetailComponent | null>(null);
   const [failed, setFailed] = useState(false);
@@ -26,13 +29,13 @@ export function ContractDetailLoader(props: ComponentProps<DetailComponent>) {
   if (Detail) return <Detail {...props} />;
   if (!failed) return <PageLoading label={contractText('loading', locale)} />;
   return (
-    <Alert variant="destructive">
-      <AlertDescription>{reloadText('chunkTitle', locale)}</AlertDescription>
-      {props.onClose && (
-        <Button variant="outline" onClick={props.onClose}>
-          {contractText('close', locale)}
-        </Button>
-      )}
-    </Alert>
+    <ChunkReloadNotice heading={props.recordPage ? 'h1' : 'h2'}>
+      {recoveryLink ??
+        (props.onClose && (
+          <Button variant="outline" onClick={props.onClose}>
+            {contractText('close', locale)}
+          </Button>
+        ))}
+    </ChunkReloadNotice>
   );
 }

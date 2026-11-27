@@ -67,29 +67,30 @@ export default function AdminContractRecordPage({
     });
   };
 
-  if (entry.mode === 'request-changes')
+  if ('versionId' in entry)
     return (
       <div className="mx-auto max-w-3xl" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
         <ContractDetailLoader
           id={entry.contractId}
           staff
           recordPage
-          requestChangesVersionId={entry.versionId}
+          {...(entry.mode === 'request-changes'
+            ? { requestChangesVersionId: entry.versionId }
+            : {
+                signingOperation: entry.mode === 'signature-request' ? 'request' : 'record',
+                initialVersionId: entry.versionId,
+              })}
           staffRecordSearch={search}
-        />
-      </div>
-    );
-
-  if (entry.mode === 'signature-request' || entry.mode === 'record-signature')
-    return (
-      <div className="mx-auto max-w-3xl" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
-        <ContractDetailLoader
-          id={entry.contractId}
-          staff
-          recordPage
-          signingOperation={entry.mode === 'signature-request' ? 'request' : 'record'}
-          initialVersionId={entry.versionId}
-          staffRecordSearch={search}
+          recoveryLink={
+            <Link
+              to="/admin/contracts/$contractId/{-$action}/{-$item}"
+              params={{ contractId: entry.contractId, action: undefined, item: undefined }}
+              search={search}
+              className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+            >
+              {word('backToContract')}
+            </Link>
+          }
         />
       </div>
     );

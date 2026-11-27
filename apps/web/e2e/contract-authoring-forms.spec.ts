@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/app';
 import { contractText } from '@barghsa/i18n/contracts';
+import { feedbackText } from '@barghsa/i18n/feedback';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { test, expect } from './coverage-fixture';
 import {
@@ -25,6 +26,38 @@ const keyPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f
 const uuidPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 for (const locale of ['en', 'fa'] as const) {
+  for (const mode of ['new', 'edit'] as const) {
+    test(`contract draft ${mode} reloads the form after a failed download (${locale})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const { state } = await setupContractAuthoring(page, locale, false);
+      const manifest = await productionManifest();
+      const asset = manifest['src/components/ContractDraftForm.tsx'].file;
+      await page.route('**/' + asset, (route) => route.abort('failed'), { times: 1 });
+      const path =
+        mode === 'new' ? '/admin/contracts/new' : `/admin/contracts/${draftContractId}/edit`;
+      const url = `${path}?state=Draft`;
+      await page.goto(url);
+      const notice = page
+        .getByRole('alert')
+        .filter({ hasText: feedbackText('chunkTitle', locale) });
+      await expect(notice).toBeVisible();
+      await expect(notice).toContainText(feedbackText('chunkDescription', locale));
+      expect(state.writes).toEqual([]);
+      await notice.getByRole('button', { name: feedbackText('reload', locale) }).click();
+      await expect(page).toHaveURL(url);
+      const terms = page.getByRole('textbox', {
+        name: contractText('draftTerms', locale),
+        exact: true,
+      });
+      await expect(terms).toBeEditable();
+      if (mode === 'edit') await expect(terms).toHaveValue(originalContent.text);
+      await expect(notice).toHaveCount(0);
+      expect(state.writes).toEqual([]);
+    });
+  }
+
   test(`contract invoice choices survive a failed page and retry the same cursor (${locale})`, async ({
     page,
   }) => {

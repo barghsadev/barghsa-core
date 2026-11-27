@@ -21,8 +21,16 @@ export function loadingText(key: keyof typeof messages.en, locale: 'en' | 'fa'):
 }
 
 const reloadMessages = {
-  en: { chunkTitle: 'Failed to load this page', reload: 'Reload page' },
-  fa: { chunkTitle: 'بارگذاری صفحه ناموفق بود', reload: 'بارگذاری دوباره صفحه' },
+  en: {
+    chunkTitle: 'Failed to load this page',
+    chunkDescription: 'Check your connection and try again.',
+    reload: 'Reload page',
+  },
+  fa: {
+    chunkTitle: 'بارگذاری صفحه ناموفق بود',
+    chunkDescription: 'اتصال اینترنت خود را بررسی و دوباره تلاش کنید.',
+    reload: 'بارگذاری دوباره صفحه',
+  },
 } as const;
 
 export function reloadText(key: keyof typeof reloadMessages.en, locale: 'en' | 'fa'): string {

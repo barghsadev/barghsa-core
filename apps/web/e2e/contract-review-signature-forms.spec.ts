@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/app';
 import { contractText } from '@barghsa/i18n/contracts';
+import { feedbackText } from '@barghsa/i18n/feedback';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
@@ -81,6 +82,37 @@ for (const [locale, theme] of [
 ] as const) {
   const word = (key: string) => contractText(key, locale);
   const copy = (key: string) => tContractReviewSignature(key, locale);
+  for (const staff of [true, false]) {
+    test(`${staff ? 'staff' : 'customer'} can return from an unavailable contract operation (${locale})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const { state } = await setupContractReviewSignatures(page, locale, staff);
+      const manifest = await productionManifest();
+      await page.route('**/' + manifest['src/components/ContractDetail.tsx'].file, (route) =>
+        route.abort('failed')
+      );
+      const record = staff ? `/admin/contracts/${contractId}` : `/contracts/${contractId}`;
+      const operation = staff
+        ? `request-changes/${reviewVersion}`
+        : `record-signature/${acceptedVersion}`;
+      const filters = staff ? '?state=AwaitingStaffReview' : '?q=BR-2048';
+      await page.goto(`${record}/${operation}${filters}`);
+      const notice = page
+        .getByRole('alert')
+        .filter({ hasText: feedbackText('chunkTitle', locale) });
+      await expect(notice).toBeVisible();
+      await notice.getByRole('link', { name: word('backToContract'), exact: true }).click();
+      await expect(page).toHaveURL(record + filters);
+      const queue = staff ? '/admin/contracts' : '/contracts';
+      const back = page.getByRole('link', { name: word('backToContracts'), exact: true });
+      await expect(back).toBeVisible();
+      await back.click();
+      await expect(page).toHaveURL(queue + filters);
+      expect(state.writes).toEqual([]);
+    });
+  }
+
   const rowName = (number: number) =>
     `${word('electricity')} · ${word('version')} ${number.toLocaleString(locale)}`;
   const panel = (page: Page) => page.locator('#contract-signature');

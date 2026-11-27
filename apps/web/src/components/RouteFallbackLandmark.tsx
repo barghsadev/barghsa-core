@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { reloadText } from '@barghsa/i18n/loading-feedback';
 import { useLocale } from '../hooks/useLocale.js';
+import './route-fallback.css';
 
 export const InsideRouteMain = createContext(false);
 
@@ -15,9 +16,30 @@ export function RouteFallbackLandmark({ children }: { children: ReactNode }) {
   );
 }
 
+export function ChunkReloadNotice({
+  heading: Heading = 'h1',
+  children,
+}: {
+  heading?: 'h1' | 'h2';
+  children?: ReactNode;
+}) {
+  const locale = useLocale();
+  return (
+    <section role="alert" className="chunk-reload-notice">
+      <Heading>{reloadText('chunkTitle', locale)}</Heading>
+      <p>{reloadText('chunkDescription', locale)}</p>
+      <div className="chunk-reload-actions">
+        <button type="button" onClick={() => location.reload()}>
+          {reloadText('reload', locale)}
+        </button>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 /** This recovery action is available even when the lazy error UI cannot load. */
 export function RouteEmergencyReload() {
-  const locale = useLocale();
   useEffect(() => {
     // A preload can fail while the router is already reloading the document.
     let mounted = true;
@@ -33,12 +55,9 @@ export function RouteEmergencyReload() {
   }, []);
   return (
     <RouteFallbackLandmark>
-      <section role="alert" className="mx-auto max-w-lg space-y-4 p-6">
-        <h1 className="text-2xl font-semibold">{reloadText('chunkTitle', locale)}</h1>
-        <button type="button" className="touch-action underline" onClick={() => location.reload()}>
-          {reloadText('reload', locale)}
-        </button>
-      </section>
+      <div className="mx-auto max-w-lg p-6">
+        <ChunkReloadNotice />
+      </div>
     </RouteFallbackLandmark>
   );
 }

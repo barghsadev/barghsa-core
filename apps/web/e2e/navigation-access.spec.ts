@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
@@ -197,8 +196,7 @@ test('contract detail downloads only after selection and a failed download prese
   await page.route('**/api/staff/contracts{,?*}', (route) =>
     route.fulfill({ json: { contracts: [], nextBefore: null } })
   );
-  const dist = process.env['BARGHSA_BROWSER_COVERAGE'] === '1' ? 'dist-coverage' : 'dist';
-  const manifest = JSON.parse(readFileSync(resolve(dist, '.vite/manifest.json'), 'utf8'));
+  const manifest = await productionManifest();
   const chunk = manifest['src/components/ContractDetail.tsx'];
   expect(chunk?.file).toBeTruthy();
   let downloads = 0;
@@ -217,10 +215,17 @@ test('contract detail downloads only after selection and a failed download prese
   const recovery = page.getByRole('alert').filter({ hasText: feedbackText('chunkTitle', 'en') });
   await expect(recovery).toBeVisible();
   expect(downloads).toBe(1);
-  await recovery.getByRole('button', { name: contractText('close', 'en'), exact: true }).click();
+  await expect(recovery.getByRole('button', { name: feedbackText('reload', 'en') })).toBeEnabled();
+  await page
+    .getByRole('link', { name: contractText('backToContracts', 'en'), exact: true })
+    .click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === '/admin/contracts' &&
+      JSON.parse(url.searchParams.get('contractNumber') ?? 'null') === '12345' &&
+      !url.searchParams.has('contractId')
+  );
   await expect(recovery).toHaveCount(0);
-  await expect.poll(() => new URL(page.url()).searchParams.has('contractId')).toBe(false);
-  expect(JSON.parse(new URL(page.url()).searchParams.get('contractNumber')!)).toBe('12345');
   await expect(
     page.getByRole('textbox', { name: contractText('contractNumber', 'en'), exact: true })
   ).toHaveValue('12345');

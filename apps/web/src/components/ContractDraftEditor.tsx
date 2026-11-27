@@ -7,6 +7,7 @@ import { contractText } from '@barghsa/i18n/contracts';
 import { useLocale } from '../hooks/useLocale.js';
 import type { ContractDetailData, ContractVersion } from '../lib/contracts.js';
 import { contractAuthoringSource } from '../lib/contract-authoring-form.js';
+import { ChunkReloadNotice } from './RouteFallbackLandmark.js';
 import type DraftForm from './ContractDraftForm.js';
 
 type ExistingDraft = { contract: ContractDetailData; version: ContractVersion };
@@ -97,6 +98,8 @@ function DraftEditor({
               onSaved(id);
             }}
           />
+        ) : failed && recordPage ? (
+          <ChunkReloadNotice heading="h2" />
         ) : failed ? (
           <Alert variant="destructive">
             <AlertDescription>{word('error')}</AlertDescription>
