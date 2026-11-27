@@ -327,16 +327,16 @@ for (const locale of ['en', 'fa'] as const)
       const size = page.locator('#upload-policy-size'),
         pdf = page.getByLabel('.pdf', { exact: true });
       await pdf.uncheck();
-      await page.getByRole('button', { name: policy('save'), exact: true }).click();
+      await page.getByRole('button', { name: policy('review'), exact: true }).click();
       await expect(pdf).toBeFocused();
       expect(policyWrites).toHaveLength(0);
       await pdf.check();
       await size.fill('0.0000001');
-      await page.getByRole('button', { name: policy('save'), exact: true }).click();
+      await page.getByRole('button', { name: policy('review'), exact: true }).click();
       await expect(size).toBeFocused();
       await expect(pdf).toBeChecked();
       await size.fill('1');
-      await page.getByRole('button', { name: policy('save'), exact: true }).click();
+      await page.getByRole('button', { name: policy('review'), exact: true }).click();
       await confirm();
       await expect(size).toBeFocused();
       await expect(pdf).toBeChecked();
@@ -347,7 +347,7 @@ for (const locale of ['en', 'fa'] as const)
         await page
           .getByRole('form')
           .screenshot({ path: `/tmp/barghsa-upload-policy-form-fa-dark-${info.project.name}.png` });
-      await page.getByRole('button', { name: policy('save'), exact: true }).click();
+      await page.getByRole('button', { name: policy('review'), exact: true }).click();
       await confirm();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page).toHaveURL(`/admin/upload-policies/document/versions/${savedPolicy.id}`);
@@ -420,7 +420,7 @@ for (const locale of ['en', 'fa'] as const)
       })
       .click();
     await page.locator('#upload-policy-size').fill('1');
-    await page.getByRole('button', { name: policy('save'), exact: true }).click();
+    await page.getByRole('button', { name: policy('review'), exact: true }).click();
     await confirm();
     await expect(
       page
@@ -437,5 +437,5 @@ for (const locale of ['en', 'fa'] as const)
       .getByRole('button', { name: storagePolicyFormText('reset', locale), exact: true })
       .click();
     await expect(page.locator('#upload-policy-size')).toHaveValue('2');
-    await expect(page.getByRole('button', { name: policy('save'), exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: policy('review'), exact: true })).toBeEnabled();
   });

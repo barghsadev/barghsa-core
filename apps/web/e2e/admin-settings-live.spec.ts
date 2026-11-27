@@ -745,7 +745,7 @@ for (const locale of ['en', 'fa'])
         await main.locator('#upload-policy-size').fill(value);
       }
       await main
-        .getByRole('button', { name: fa ? 'ذخیره سیاست' : 'Save policy', exact: true })
+        .getByRole('button', { name: fa ? 'بازبینی سیاست' : 'Review policy', exact: true })
         .click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toHaveCount(1);

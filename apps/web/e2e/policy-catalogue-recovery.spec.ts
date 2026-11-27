@@ -196,6 +196,11 @@ for (const locale of ['en', 'fa'] as const) {
     const dialog = page.getByRole('main');
     const size = dialog.locator('#upload-policy-size');
     const formats = dialog.getByRole('group', { name: u('formats'), exact: true });
+    await expect(
+      dialog
+        .getByRole('region', { name: u('currentEffective'), exact: true })
+        .getByText(u('configured'), { exact: true })
+    ).toBeVisible();
     await expect(size).toHaveAttribute('aria-required', 'true');
     await expect(size).toHaveAccessibleDescription(
       [
@@ -209,11 +214,11 @@ for (const locale of ['en', 'fa'] as const) {
     await dialog.getByRole('button', { name: refresh, exact: true }).click();
     await expect(dialog.getByRole('alert')).toContainText(u('loadError'));
     await expect(dialog.locator('#upload-policy-size')).toHaveValue('1.5');
-    await expect(dialog.getByRole('button', { name: u('save'), exact: true })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: u('review'), exact: true })).toBeDisabled();
     fail = false;
     const reads = accesses;
     await dialog.getByRole('button', { name: retry, exact: true }).click();
-    await expect(dialog.getByRole('button', { name: u('save'), exact: true })).toBeEnabled();
+    await expect(dialog.getByRole('button', { name: u('review'), exact: true })).toBeEnabled();
     expect(accesses).toBe(reads);
     await expect(dialog.locator('#upload-policy-size')).toHaveValue('1.5');
     await dialog.locator('#upload-policy-size').fill('1');
@@ -228,13 +233,13 @@ for (const locale of ['en', 'fa'] as const) {
     await dialog.getByRole('button', { name: refresh, exact: true }).click();
     await expect(dialog.getByRole('alert')).toContainText(storagePolicyFormText('changed', locale));
     await expect(dialog.locator('#upload-policy-size')).toHaveValue('1');
-    await expect(dialog.getByRole('button', { name: u('save'), exact: true })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: u('review'), exact: true })).toBeDisabled();
     await dialog
       .getByRole('button', { name: storagePolicyFormText('reset', locale), exact: true })
       .click();
     await expect(dialog.locator('#upload-policy-size')).toHaveValue('1');
-    await expect(dialog.getByRole('button', { name: u('save'), exact: true })).toBeEnabled();
-    await dialog.getByRole('button', { name: u('save'), exact: true }).click();
+    await expect(dialog.getByRole('button', { name: u('review'), exact: true })).toBeEnabled();
+    await dialog.getByRole('button', { name: u('review'), exact: true }).click();
     const confirm = page
       .getByRole('dialog')
       .getByRole('button', { name: appT('team.confirm', locale), exact: true });

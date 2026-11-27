@@ -325,10 +325,10 @@ for (const locale of ['en', 'fa'] as const) {
     await dialog.getByRole('button', { name: refresh, exact: true }).click();
     await expect(dialog.getByRole('alert')).toContainText(label('loadError'));
     await expect(raw).toHaveValue('1.25');
-    await expect(dialog.getByRole('button', { name: label('save'), exact: true })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: label('review'), exact: true })).toBeDisabled();
     status = 200;
     await dialog.getByRole('button', { name: t('admin.jobs.reload', locale), exact: true }).click();
-    await expect(dialog.getByRole('button', { name: label('save'), exact: true })).toBeEnabled();
+    await expect(dialog.getByRole('button', { name: label('review'), exact: true })).toBeEnabled();
     await dialog.getByRole('button', { name: label('cancel'), exact: true }).click();
     await expect(page).toHaveURL('/admin/upload-policies/document');
     await expect(raw).toHaveCount(0);

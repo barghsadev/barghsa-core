@@ -601,8 +601,14 @@ export default function AdminUploadPoliciesPage({
     params: { category: value, action },
   });
   const subAction = buttonVariants({ variant: 'outline', className: 'min-h-11' });
-  const valuesSummary = (extensions: string[], bytes: number) => (
-    <dl className="grid gap-3 rounded-lg bg-muted/45 p-3 text-sm sm:grid-cols-2">
+  const comparisonValues =
+    'grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-sm @min-[23rem]:grid-cols-1';
+  const valuesSummary = (
+    extensions: string[],
+    bytes: number,
+    className = 'grid gap-3 rounded-lg bg-muted/45 p-3 text-sm sm:grid-cols-2'
+  ) => (
+    <dl className={className}>
       <div>
         <dt className="text-muted-foreground">{label('formats')}</dt>
         <dd className="mt-1 font-medium [overflow-wrap:anywhere]">
@@ -673,18 +679,29 @@ export default function AdminUploadPoliciesPage({
       className={workspace ? recordEditorSurface : 'space-y-4'}
       aria-label={title}
     >
-      <div className={workspace ? 'space-y-3 px-4 py-4 sm:px-6' : 'space-y-3'}>
+      <div className={workspace ? '@container space-y-4 px-4 py-4 sm:px-6' : 'space-y-3'}>
         {workspace ? (
           <>
             {effectivePolicy && (
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-muted/55 px-3 py-2.5 text-sm">
-                <p className="text-muted-foreground">{label('currentEffective')}</p>
-                <p className="min-w-0 font-medium [overflow-wrap:anywhere]">
-                  <bdi>{effectivePolicy.allowedExtensions.join(', ') || '—'}</bdi>
-                  <span aria-hidden="true"> · </span>
-                  {editorSize(effectivePolicy.maxSizeBytes)}
-                </p>
-              </div>
+              <section
+                aria-label={label('currentEffective')}
+                className="space-y-2 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <h2 className="font-medium">{label('currentEffective')}</h2>
+                  <Badge variant="outline">
+                    {label(currentVersion ? 'configured' : 'deployment')}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-muted-foreground">
+                  <bdi dir="ltr" className="min-w-0 wrap-anywhere">
+                    {effectivePolicy.allowedExtensions.join(', ') || '—'}
+                  </bdi>
+                  <bdi className="font-medium text-foreground">
+                    {size(effectivePolicy.maxSizeBytes)}
+                  </bdi>
+                </div>
+              </section>
             )}
             <p className="text-sm text-muted-foreground">{label('warning')}</p>
           </>
@@ -707,140 +724,152 @@ export default function AdminUploadPoliciesPage({
         {catalogueRootMessage(form.errors) && (
           <Alert variant="destructive">{catalogueRootMessage(form.errors)}</Alert>
         )}
-        <fieldset
-          ref={extensionsRef}
-          className="m-0 min-w-0 space-y-2 border-0 p-0"
-          disabled={draftLocked}
-          aria-invalid={form.bind('extensions')['aria-invalid']}
-          aria-describedby={
-            form.bind('extensions')['aria-describedby'] ?? 'upload-policy-formats-help'
-          }
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget))
-              form.bind('extensions').onBlur();
-          }}
-        >
-          <legend className="font-medium">{label('formats')}</legend>
-          {!form.errors.extensions && (
-            <p id="upload-policy-formats-help" className="text-sm text-muted-foreground">
-              {text('extensions')}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {editor.limit.allowedExtensions.map((ext) => (
-              <label
-                key={ext}
-                className="touch-label flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-sm has-[:checked]:border-primary/45 has-[:checked]:bg-primary/5"
-              >
-                <input
-                  type="checkbox"
-                  checked={form.values.extensions.includes(ext)}
-                  onChange={(event) =>
-                    form.field('extensions')[1](
-                      event.target.checked
-                        ? [...form.values.extensions, ext]
-                        : form.values.extensions.filter((value) => value !== ext)
-                    )
-                  }
-                />
-                <bdi>{ext}</bdi>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <CatalogueFieldFeedback
-          id={form.errorId('extensions')}
-          error={form.errors.extensions}
-          message={text('extensions')}
-          compact
-        />
-        <div className={recordEditorField}>
-          <Label htmlFor="upload-policy-size">
-            {label('maxSize')}
-            <span className="sr-only">
-              {' '}
-              ({sizeUnit === 'mib' ? label('mib') : text('sizeUnitBytes')})
-            </span>
-          </Label>
-          <div className="flex w-72 max-w-full items-center gap-2">
-            <Input
-              {...form.bind('size')}
-              id="upload-policy-size"
-              inputMode={sizeUnit === 'mib' ? 'decimal' : 'numeric'}
-              maxLength={32}
-              dir="ltr"
-              className="min-w-0 flex-1 tabular-nums"
-              required
-              aria-required="true"
-              aria-describedby={[
-                form.bind('size')['aria-describedby'],
-                'upload-policy-size-ceiling',
-                sizeUnit === 'mib' && enteredBytes !== null && 'upload-policy-size-preview',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              value={form.values.size}
+        <div className="grid min-w-0 gap-4 @min-[33rem]:grid-cols-2 @min-[33rem]:gap-6">
+          <div className="min-w-0 space-y-2">
+            <fieldset
+              ref={extensionsRef}
+              className="m-0 min-w-0 space-y-2 border-0 p-0"
               disabled={draftLocked}
-              onChange={(event) => form.field('size')[1](event.target.value)}
-            />
-            <NativeSelect
-              id="upload-policy-size-unit"
-              aria-label={text('sizeUnit')}
-              value={sizeUnit}
-              disabled={draftLocked}
-              onChange={(event) => {
-                const unit = event.target.value === 'bytes' ? 'bytes' : 'mib';
-                form.form.setValue('sizeUnit', unit, { shouldDirty: true });
-                form.field('size')[1](
-                  enteredBytes === null
-                    ? form.values.size
-                    : String(unit === 'mib' ? enteredBytes / mib : enteredBytes)
-                );
+              aria-invalid={form.bind('extensions')['aria-invalid']}
+              aria-describedby={
+                form.bind('extensions')['aria-describedby'] ?? 'upload-policy-formats-help'
+              }
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget))
+                  form.bind('extensions').onBlur();
               }}
             >
-              <option value="mib">{label('mib')}</option>
-              <option value="bytes">{text('sizeUnitBytes')}</option>
-            </NativeSelect>
+              <legend className="font-medium">{label('formats')}</legend>
+              {!form.errors.extensions && (
+                <p id="upload-policy-formats-help" className="text-sm text-muted-foreground">
+                  {text('extensions')}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {editor.limit.allowedExtensions.map((ext) => (
+                  <label
+                    key={ext}
+                    className="touch-label flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-sm has-[:checked]:border-primary/45 has-[:checked]:bg-primary/5"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form.values.extensions.includes(ext)}
+                      onChange={(event) =>
+                        form.field('extensions')[1](
+                          event.target.checked
+                            ? [...form.values.extensions, ext]
+                            : form.values.extensions.filter((value) => value !== ext)
+                        )
+                      }
+                    />
+                    <bdi>{ext}</bdi>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <CatalogueFieldFeedback
+              id={form.errorId('extensions')}
+              error={form.errors.extensions}
+              message={text('extensions')}
+              compact
+            />
           </div>
-          {sizeUnit === 'mib' && enteredBytes !== null && (
-            <p id="upload-policy-size-preview" className="text-sm text-muted-foreground">
-              {text('sizeExact').replace('{count}', numbers.number(enteredBytes))}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-x-2">
-            <p id="upload-policy-size-ceiling" className="text-sm text-muted-foreground">
-              {label('ceiling')} {editorSize(editor.limit.maxSizeBytes)}
-            </p>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="text-primary"
-              disabled={draftLocked || enteredBytes === editor.limit.maxSizeBytes}
-              onClick={() =>
-                form.field('size')[1](
-                  String(
-                    sizeUnit === 'mib' ? editor.limit.maxSizeBytes / mib : editor.limit.maxSizeBytes
-                  )
-                )
-              }
-            >
-              {text('sizeUseCeiling')}
-            </Button>
+          <div className="min-w-0 space-y-2 border-t pt-3 @min-[33rem]:border-t-0 @min-[33rem]:border-s @min-[33rem]:ps-5 @min-[33rem]:pt-0">
+            <div className={recordEditorField}>
+              <Label htmlFor="upload-policy-size">
+                {label('maxSize')}
+                <span className="sr-only">
+                  {' '}
+                  ({sizeUnit === 'mib' ? label('mib') : text('sizeUnitBytes')})
+                </span>
+              </Label>
+              <div className="flex w-72 max-w-full items-center gap-2">
+                <Input
+                  {...form.bind('size')}
+                  id="upload-policy-size"
+                  inputMode={sizeUnit === 'mib' ? 'decimal' : 'numeric'}
+                  maxLength={32}
+                  dir="ltr"
+                  className="min-w-0 flex-1 tabular-nums"
+                  required
+                  aria-required="true"
+                  aria-describedby={[
+                    form.bind('size')['aria-describedby'],
+                    'upload-policy-size-ceiling',
+                    sizeUnit === 'mib' && enteredBytes !== null && 'upload-policy-size-preview',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  value={form.values.size}
+                  disabled={draftLocked}
+                  onChange={(event) => form.field('size')[1](event.target.value)}
+                />
+                <NativeSelect
+                  id="upload-policy-size-unit"
+                  aria-label={text('sizeUnit')}
+                  value={sizeUnit}
+                  disabled={draftLocked}
+                  onChange={(event) => {
+                    const unit = event.target.value === 'bytes' ? 'bytes' : 'mib';
+                    form.form.setValue('sizeUnit', unit, { shouldDirty: true });
+                    form.field('size')[1](
+                      enteredBytes === null
+                        ? form.values.size
+                        : String(unit === 'mib' ? enteredBytes / mib : enteredBytes)
+                    );
+                  }}
+                >
+                  <option value="mib">{label('mib')}</option>
+                  <option value="bytes">{text('sizeUnitBytes')}</option>
+                </NativeSelect>
+              </div>
+              {sizeUnit === 'mib' && enteredBytes !== null && (
+                <p id="upload-policy-size-preview" className="text-sm text-muted-foreground">
+                  {text('sizeExact').replace('{count}', numbers.number(enteredBytes))}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-x-2">
+                <p id="upload-policy-size-ceiling" className="text-sm text-muted-foreground">
+                  {label('ceiling')} · {editorSize(editor.limit.maxSizeBytes)}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="text-primary"
+                  disabled={draftLocked || enteredBytes === editor.limit.maxSizeBytes}
+                  onClick={() =>
+                    form.field('size')[1](
+                      String(
+                        sizeUnit === 'mib'
+                          ? editor.limit.maxSizeBytes / mib
+                          : editor.limit.maxSizeBytes
+                      )
+                    )
+                  }
+                >
+                  {text('sizeUseCeiling')}
+                </Button>
+              </div>
+            </div>
+            <CatalogueFieldFeedback
+              id={form.errorId('size')}
+              error={form.errors.size}
+              message={text('size')}
+              compact
+            />
           </div>
         </div>
-        <CatalogueFieldFeedback
-          id={form.errorId('size')}
-          error={form.errors.size}
-          message={text('size')}
-          compact
-        />
       </div>
       <EditorActions>
         <Button type="button" variant="outline" onClick={() => cancelEditor()}>
           {label('cancel')}
         </Button>
-        <CatalogueSaveButton label={label('save')} pending={form.pending} disabled={draftLocked} />
+        <CatalogueSaveButton
+          label={label(workspace ? 'review' : 'save')}
+          pending={form.pending}
+          disabled={draftLocked}
+        />
       </EditorActions>
     </form>
   );
@@ -1254,23 +1283,25 @@ export default function AdminUploadPoliciesPage({
           summary={
             <>
               {action.comparison && (
-                <section aria-label={label('comparison')} className="space-y-2">
+                <section aria-label={label('comparison')} className="@container space-y-2">
                   <p className="text-sm font-medium">
                     {label(`category.${action.comparison.proposed.category}`)}
                   </p>
-                  <div className="grid min-w-0 grid-cols-2 overflow-hidden rounded-lg border">
-                    <div className="min-w-0 space-y-2 px-3 py-2.5">
+                  <div className="grid min-w-0 gap-2 @min-[23rem]:grid-cols-2">
+                    <div className="min-w-0 space-y-2 rounded-lg border bg-muted/25 px-3 py-2.5">
                       <h3 className="text-sm font-semibold">{label('currentEffective')}</h3>
                       {valuesSummary(
                         action.comparison.current.allowedExtensions,
-                        action.comparison.current.maxSizeBytes
+                        action.comparison.current.maxSizeBytes,
+                        comparisonValues
                       )}
                     </div>
-                    <div className="min-w-0 space-y-2 border-s bg-primary/5 px-3 py-2.5">
+                    <div className="min-w-0 space-y-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5">
                       <h3 className="text-sm font-semibold">{label('nextVersion')}</h3>
                       {valuesSummary(
                         action.comparison.proposed.allowedExtensions,
-                        action.comparison.proposed.maxSizeBytes
+                        action.comparison.proposed.maxSizeBytes,
+                        comparisonValues
                       )}
                     </div>
                   </div>

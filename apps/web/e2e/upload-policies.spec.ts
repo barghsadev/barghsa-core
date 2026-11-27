@@ -77,11 +77,13 @@ for (const locale of ['en', 'fa'])
       .click();
     await expect(page).toHaveURL('/admin/upload-policies/document/new');
     const form = page.getByRole('form');
+    const label = (key: string) => t(`admin.uploadPolicies.${key}`, locale);
+    const active = form.getByRole('region', { name: label('currentEffective'), exact: true });
+    await expect(active.getByText(label('deployment'), { exact: true })).toBeVisible();
+    const review = form.getByRole('button', { name: label('review'), exact: true });
     await form.getByLabel('.pdf', { exact: true }).uncheck();
     await form.getByLabel('.docx', { exact: true }).uncheck();
-    await form
-      .getByRole('button', { name: fa ? 'ذخیره سیاست' : 'Save policy', exact: true })
-      .click();
+    await review.click();
     await expect(form.getByRole('alert').first()).toBeVisible();
     expect(attempts).toHaveLength(0);
     await form.getByLabel('.pdf', { exact: true }).check();
@@ -106,12 +108,9 @@ for (const locale of ['en', 'fa'])
     await unit.selectOption('bytes');
     await expect(size).toHaveValue('1');
     await size.fill(fa ? '۱۰۴۸۵۷۶' : '1048576');
-    await form
-      .getByRole('button', { name: fa ? 'ذخیره سیاست' : 'Save policy', exact: true })
-      .click();
+    await review.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toHaveCount(1);
-    const label = (key: string) => t(`admin.uploadPolicies.${key}`, locale);
     const comparison = dialog.getByRole('region', { name: label('comparison'), exact: true });
     const current = comparison
       .getByRole('heading', { name: label('currentEffective') })
