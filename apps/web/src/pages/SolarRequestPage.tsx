@@ -948,9 +948,10 @@ export function SolarRequestPage() {
                                 compactLabel
                                 maxDate={new Date()}
                                 value={datePickerCalendarDate(buildingCompletionDate, 'UTC')}
-                                onChange={(date) =>
-                                  setBuildingCompletionDate(date?.toISOString().slice(0, 10) ?? '')
-                                }
+                                onChange={(date) => {
+                                  if (date)
+                                    setBuildingCompletionDate(date.toISOString().slice(0, 10));
+                                }}
                                 triggerProps={completionDateAttributes}
                                 onBlur={blurCompletionDate}
                                 className="min-h-11 border-border"

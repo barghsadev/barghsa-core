@@ -1,5 +1,6 @@
 import { t } from '@barghsa/i18n/app';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
+import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { BANK_RECEIPT_STORAGE_PURPOSE } from '@barghsa/shared/finance/browser';
 import type { InvoiceBankReceiptSubmissionReview } from '@barghsa/shared/finance';
@@ -358,7 +359,7 @@ export async function runElectricityBankRefund(
     .click();
   await page.locator('#electricity-review-reason').fill(bankRefundReason);
   await page
-    .getByRole('button', { name: admin('admin.electricityOrders.reject'), exact: true })
+    .getByRole('button', { name: electricityStaffDecisionText(locale).reject.review, exact: true })
     .click();
   await expect(dialog).toContainText(bankRefundReason);
   const refundAmount = dialog.getByText(admin('admin.electricityOrders.reviewRefund'), {

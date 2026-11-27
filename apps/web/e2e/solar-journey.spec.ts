@@ -648,6 +648,13 @@ for (const locale of ['en', 'fa'] as const)
       'datetime',
       '2020-01-01'
     );
+    await completion.click();
+    await calendar.locator('[role=gridcell][aria-selected="true"] button').click();
+    await expect(completion).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#solar-completion-hint time')).toHaveAttribute(
+      'datetime',
+      '2020-01-01'
+    );
     await page
       .getByRole('button', { name: appCopy('onboarding.type.continue', locale), exact: true })
       .click();

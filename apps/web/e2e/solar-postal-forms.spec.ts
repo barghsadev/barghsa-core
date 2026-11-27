@@ -1,4 +1,5 @@
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
+import { formatNumber } from '@barghsa/i18n/numbers';
 import type { Locator, Page, Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
@@ -45,7 +46,8 @@ for (const [locale, theme] of settings) {
     page,
   }, info) => {
     const { state, firstSolar } = await setupSolarPostalForms(page, locale, theme === 'dark', true);
-    let firstRead: Route | undefined;
+    const initialReads: Route[] = [];
+    let retryReady = false;
     let reads = 0;
     await page.route(
       (url) =>
@@ -53,7 +55,8 @@ for (const [locale, theme] of settings) {
         url.searchParams.get('businessRecordId') === firstSolar &&
         url.searchParams.get('category') === 'image',
       async (route) => {
-        if (++reads === 1) firstRead = route;
+        reads++;
+        if (!retryReady) initialReads.push(route);
         else await route.fulfill({ json: { documents: [], nextBefore: null } });
       }
     );
@@ -65,23 +68,26 @@ for (const [locale, theme] of settings) {
     await expect(loading).toBeVisible();
     await expect(empty).toHaveCount(0);
     await courier.fill('  Unsent postal draft  ');
-    await expect.poll(() => Boolean(firstRead)).toBe(true);
+    await expect.poll(() => initialReads.length).toBeGreaterThan(0);
     if (locale === 'fa' && info.project.name === 'mobile-safari') {
       await form.screenshot({ path: info.outputPath('solar-receipt-images-loading.png') });
     }
-    await firstRead!.fulfill({ status: 503, json: {} });
+    retryReady = true;
+    // The development build can cancel an initial read during Strict Mode remounting.
+    await Promise.all(initialReads.map((route) => route.fulfill({ status: 503, json: {} })));
     const error = form.getByRole('alert').filter({ hasText: copy('postalReceiptLoadError') });
     await expect(error).toBeVisible();
     await expect(loading).toHaveCount(0);
     await expect(empty).toHaveCount(0);
     const postalReads = state.customerReads.length;
+    const readsBeforeRetry = reads;
     const retry = error.getByRole('button', { name: copy('retry'), exact: true });
     await retry.focus();
     await retry.press('Enter');
     await expect(empty).toBeVisible();
     await expect(error).toHaveCount(0);
     await expect(courier).toHaveValue('  Unsent postal draft  ');
-    expect(reads).toBe(2);
+    expect(reads).toBe(readsBeforeRetry + 1);
     expect(state.customerReads).toHaveLength(postalReads);
     expect(state.shipmentWrites).toEqual([]);
   });
@@ -396,10 +402,17 @@ for (const [locale, theme] of settings) {
     await page.getByRole('link', { name: copy('postal_mark-incomplete'), exact: true }).click();
     await expect(page).toHaveURL(/\/postal\/mark-incomplete$/);
     await expect(reason).toHaveAttribute('aria-required', 'true');
+    const example = tSolarStaffRecord('shipmentNoteExample', locale);
+    await expect(reason).toHaveAccessibleDescription(example);
     const submitDecision = page.locator('main form button[type=submit]');
     await reason.fill('ر'.repeat(1001));
     await submitDecision.click();
     await focusedError(reason);
+    await expect(reason).toHaveAccessibleDescription(`${example} ${copy('postalReasonInvalid')}`);
+    const numberStyle = locale === 'fa' ? 'persian' : 'western';
+    await expect(reason.locator('..').locator('bdi')).toHaveText(
+      `${formatNumber(1001, locale, { numberStyle })} / ${formatNumber(1000, locale, { numberStyle })}`
+    );
     expect(state.postalPreviews).toEqual([]);
     await reason.fill('ر'.repeat(1000));
     await submitDecision.click();
@@ -410,6 +423,9 @@ for (const [locale, theme] of settings) {
     state.postalPreviewMode = 'success';
     await submitDecision.click();
     dialog = page.getByRole('dialog', { name: copy('postal_mark-incomplete'), exact: true });
+    await expect(
+      dialog.getByText(tSolarStaffRecord('incompleteReason', locale), { exact: true })
+    ).toBeVisible();
     const capturedIssue = { reason: 'ر'.repeat(1000), expectedReviewHash: 'a'.repeat(64) };
     await dialog.locator('button[type=submit]').click();
     await dialog.locator('input[type=password]').fill('synthetic-password');
@@ -493,8 +509,12 @@ for (const [locale, theme] of settings) {
     ).toHaveCount(0);
     await page.getByRole('link', { name: copy('solarCloseNoContract'), exact: true }).click();
     await expect(reason).toHaveAttribute('aria-required', 'true');
+    await reason.fill('  ');
     await page.locator('main form button[type=submit]').click();
     await focusedError(reason);
+    await expect(reason).toHaveAccessibleDescription(
+      `${tSolarStaffRecord('closureExample', locale)} ${copy('postalReasonInvalid')}`
+    );
     expect(state.finalPreviews).toEqual([]);
     expect(state.finalWrites).toEqual([]);
   });

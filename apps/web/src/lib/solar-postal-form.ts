@@ -3,6 +3,9 @@ import {
   type SolarGuidanceDraft,
   type SolarGuidanceItem,
 } from './solar-document-form.js';
+
+export const SOLAR_POSTAL_REASON_MAX_LENGTH = 1000;
+
 export interface ShipmentDraft {
   courier: string;
   trackingNumber: string;

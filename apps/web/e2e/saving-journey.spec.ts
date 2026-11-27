@@ -159,6 +159,13 @@ for (const locale of ['en', 'fa'] as const)
                   price: '200000',
                   status: 'active',
                 },
+                {
+                  id: 'ae000000-0000-4000-8000-000000000003',
+                  title: { en: 'Alternative device', fa: 'دستگاه جایگزین' },
+                  description: null,
+                  price: '250000',
+                  status: 'active',
+                },
               ],
               agreement: {
                 versionId: agreementVersionId,

@@ -1,6 +1,7 @@
 import { z } from 'zod/mini';
 import {
   receiptUuid,
+  SOLAR_POSTAL_REASON_MAX_LENGTH,
   utcCalendarDay,
   type ShipmentDraft,
   type PostalGuidanceDraft,
@@ -46,7 +47,11 @@ export function postalGuidanceSchema(messages: Record<keyof PostalGuidanceDraft,
 export function postalReasonSchema(message: string) {
   return z.custom<{ reason: string }>().check((ctx) => {
     const value = ctx.value?.reason;
-    if (typeof value !== 'string' || !value.trim() || value.trim().length > 1000)
+    if (
+      typeof value !== 'string' ||
+      !value.trim() ||
+      value.trim().length > SOLAR_POSTAL_REASON_MAX_LENGTH
+    )
       ctx.issues.push({ code: 'custom', input: value, path: ['reason'], message });
   });
 }

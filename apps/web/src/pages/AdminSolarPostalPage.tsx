@@ -38,6 +38,7 @@ import {
   emptyPostalGuidance,
   postalGuidanceBody,
   postalGuidanceDraft,
+  SOLAR_POSTAL_REASON_MAX_LENGTH,
   validPostalGuidance,
   type PostalGuidanceDraft,
 } from '../lib/solar-postal-form.js';
@@ -48,6 +49,7 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
@@ -603,6 +605,43 @@ function AdminSolarPostalWorkspace({
     return () => cancelAnimationFrame(frame);
   }, [decisionEditor, editorLocked, reasonError, focusReason]);
 
+  function reasonField(label: string, example: string, required: boolean, disabled: boolean) {
+    return (
+      <FormField
+        control={reasonForm.control}
+        name="reason"
+        render={({ field }) => (
+          <FormItem id="solar-postal-reason" className={recordEditorField}>
+            <FormLabel>{label}</FormLabel>
+            <FormControl>
+              <Textarea
+                {...field}
+                onBlur={undefined}
+                dir="auto"
+                rows={2}
+                required={required}
+                aria-required={required || undefined}
+                aria-describedby="solar-postal-reason-example"
+                disabled={disabled}
+                className="min-h-14 max-h-36 resize-y"
+              />
+            </FormControl>
+            {!decisionEditor && <FormDescription>{copy('postalReasonHelp')}</FormDescription>}
+            <RecordNoteHelp
+              id="solar-postal-reason-example"
+              locale={locale}
+              length={field.value.trim().length}
+              maxLength={SOLAR_POSTAL_REASON_MAX_LENGTH}
+            >
+              {example}
+            </RecordNoteHelp>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    );
+  }
+
   function startFinalReview() {
     if (!row || busy() || decisionUnconfirmed) return;
     propose({
@@ -1050,32 +1089,13 @@ function AdminSolarPostalWorkspace({
                       <AlertDescription>{copy('documentValidationUnavailable')}</AlertDescription>
                     </Alert>
                   )}
-                  {reason && (
-                    <FormField
-                      control={reasonForm.control}
-                      name="reason"
-                      render={({ field }) => (
-                        <FormItem id="solar-postal-reason" className={recordEditorField}>
-                          <FormLabel>{tSolarStaffRecord(reason.reason, locale)}</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              {...field}
-                              dir="auto"
-                              rows={2}
-                              required
-                              aria-required="true"
-                              disabled={commandPending || decisionUnconfirmed}
-                              className="max-h-36 overflow-y-auto"
-                            />
-                          </FormControl>
-                          <FormDescription>
-                            {tSolarStaffRecord(reason.example, locale)}
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
+                  {reason &&
+                    reasonField(
+                      tSolarStaffRecord(reason.reason, locale),
+                      tSolarStaffRecord(reason.example, locale),
+                      true,
+                      commandPending || decisionUnconfirmed
+                    )}
                 </>
               ) : (
                 <p role="alert" className="text-sm">
@@ -1286,40 +1306,17 @@ function AdminSolarPostalWorkspace({
                             </AlertDescription>
                           </Alert>
                         )}
-                        <FormField
-                          control={reasonForm.control}
-                          name="reason"
-                          render={({ field }) => (
-                            <FormItem id="solar-postal-reason" className={recordEditorField}>
-                              <FormLabel>{copy('reason')}</FormLabel>
-                              <FormControl>
-                                <Textarea
-                                  {...field}
-                                  aria-required={row.request_status === 'approved' || undefined}
-                                  disabled={editorLocked || decisionUnconfirmed}
-                                  rows={2}
-                                  className="min-h-14 resize-y"
-                                  placeholder={tSolarStaffRecord(
-                                    row.postal_status === 'shipped'
-                                      ? 'shipmentNoteExample'
-                                      : 'finalNoteExample',
-                                    locale
-                                  )}
-                                />
-                              </FormControl>
-                              <FormDescription>{copy('postalReasonHelp')}</FormDescription>
-                              <div className="grid">
-                                <p
-                                  aria-hidden="true"
-                                  className="invisible col-start-1 row-start-1 text-sm"
-                                >
-                                  {copy('postalReasonInvalid')}
-                                </p>
-                                <FormMessage className="col-start-1 row-start-1" />
-                              </div>
-                            </FormItem>
-                          )}
-                        />
+                        {reasonField(
+                          copy('reason'),
+                          tSolarStaffRecord(
+                            row.postal_status === 'shipped'
+                              ? 'shipmentNoteExample'
+                              : 'finalNoteExample',
+                            locale
+                          ),
+                          row.request_status === 'approved',
+                          editorLocked || decisionUnconfirmed
+                        )}
                       </Form>
                     )}
                   </RecordEditorSection>
@@ -1641,8 +1638,12 @@ function AdminSolarPostalWorkspace({
                     ? [
                         {
                           id: 'reason',
-                          label: copy('reason'),
-                          value: action.review.data.reason,
+                          label: reason ? tSolarStaffRecord(reason.reason, locale) : copy('reason'),
+                          value: (
+                            <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                              {action.review.data.reason}
+                            </span>
+                          ),
                         },
                       ]
                     : []),
@@ -1697,8 +1698,12 @@ function AdminSolarPostalWorkspace({
                     ? [
                         {
                           id: 'reason',
-                          label: copy('reason'),
-                          value: action.postalReview.data.reason,
+                          label: reason ? tSolarStaffRecord(reason.reason, locale) : copy('reason'),
+                          value: (
+                            <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                              {action.postalReview.data.reason}
+                            </span>
+                          ),
                         },
                       ]
                     : []),
