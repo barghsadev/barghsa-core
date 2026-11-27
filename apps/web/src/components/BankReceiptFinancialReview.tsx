@@ -3,9 +3,50 @@ import type { BankReceiptConfirmationReview } from '@barghsa/shared/finance';
 import { tWalletReceipts as t } from '@barghsa/i18n/wallet-receipts';
 import { tWorkspace as adminText } from '@barghsa/i18n/workspace-admin';
 import { t as appText } from '@barghsa/i18n/workspace';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { useLocale } from '../hooks/useLocale.js';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { invoiceFinancialReviewRows } from './InvoiceFinancialReviewRows.js';
+
+export function BankReceiptRejectionSummary({
+  amount,
+  receiptId,
+  reference,
+  reason,
+}: {
+  amount: string;
+  receiptId: string;
+  reference: string | null;
+  reason: string;
+}) {
+  const locale = useLocale();
+  const numbers = useFinancialFormatting(locale);
+  return (
+    <FinancialReviewSummary
+      title={receiptEditorMessages[locale].rejectionDetails}
+      compact
+      totalFirst
+      total={{
+        label: adminText('admin.invoiceReceipts.amount', locale),
+        value: numbers.reviewMoney(amount),
+      }}
+      rows={[
+        {
+          id: 'receipt',
+          label: reference
+            ? adminText('admin.invoiceReceipts.reference', locale)
+            : adminText('admin.invoiceReceipts.receipt', locale),
+          value: <span className="wrap-anywhere">{reference || receiptId}</span>,
+        },
+        {
+          id: 'reason',
+          label: adminText('admin.invoiceReceipts.reason', locale),
+          value: <span className="whitespace-pre-wrap wrap-anywhere">{reason}</span>,
+        },
+      ]}
+    />
+  );
+}
 
 export function BankReceiptFinancialReview({
   review,

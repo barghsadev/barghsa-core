@@ -40,7 +40,10 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { InvoiceBankReceiptHistory } from './InvoiceBankReceiptHistory.js';
-import { BankReceiptFinancialReview } from './BankReceiptFinancialReview.js';
+import {
+  BankReceiptFinancialReview,
+  BankReceiptRejectionSummary,
+} from './BankReceiptFinancialReview.js';
 import { withCsrf } from '../lib/csrf.js';
 import { useListView } from '../hooks/useListView.js';
 import { StaffInvoiceReceiptList } from './StaffInvoiceReceiptList.js';
@@ -48,6 +51,7 @@ import { ReceiptDepositDate } from './ReceiptDepositDate.js';
 import { StaffReceiptAttachmentPreview } from './StaffReceiptAttachmentPreview.js';
 import {
   RecordEditorActions,
+  RecordNoteHelp,
   RecordEditorSection,
   recordEditorField,
   recordEditorSurface,
@@ -79,10 +83,8 @@ interface Receipt {
   statusHistory?: InvoiceReceiptActivity['statusHistory'];
 }
 type ReceiptAction = TeamAction & {
-  kind: 'confirm' | 'reject';
   target: Pick<Receipt, 'receiptId' | 'invoiceId' | 'profileId' | 'amount'>;
-  reason?: string;
-};
+} & ({ kind: 'confirm' } | { kind: 'reject'; reason: string; reference: string });
 
 function matchesReceiptDecision(value: unknown, action: ReceiptAction) {
   if (!value || typeof value !== 'object') return false;
@@ -420,14 +422,12 @@ function OwnedInvoiceBankReceiptQueue({
       }
     }
     const proposal: ReceiptAction = {
-      kind,
       target: {
         receiptId: detail.receiptId,
         invoiceId: detail.invoiceId,
         profileId: detail.profileId,
         amount: detail.amount,
       },
-      ...(kind === 'reject' ? { reason: reasonText } : {}),
       risk: kind === 'confirm' ? 'financial' : 'both',
       title: word(kind),
       description: kind === 'confirm' ? word('confirmNotice') : word('rejectNotice'),
@@ -435,8 +435,13 @@ function OwnedInvoiceBankReceiptQueue({
       method: 'POST',
       responseDeadline: true,
       ...(kind === 'reject'
-        ? { body: { reason: reasonText } }
-        : { body: { expectedReviewHash: confirmation!.hash } }),
+        ? {
+            kind,
+            reason: reasonText,
+            reference: detail.payerReference,
+            body: { reason: reasonText },
+          }
+        : { kind, body: { expectedReviewHash: confirmation!.hash } }),
       conflictMessage: word('conflict'),
       forbiddenMessage: word('forbidden'),
     };
@@ -905,9 +910,14 @@ function OwnedInvoiceBankReceiptQueue({
                         dir="auto"
                         className="min-h-14 max-h-48"
                       />
-                      <p id="invoice-receipt-reason-hint" className="text-xs text-muted-foreground">
+                      <RecordNoteHelp
+                        id="invoice-receipt-reason-hint"
+                        locale={locale}
+                        length={reason.length}
+                        maxLength={BANK_RECEIPT_REJECT_REASON_MAX_LENGTH}
+                      >
                         {`${word('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`}
-                      </p>
+                      </RecordNoteHelp>
                       {rejection.errors.reason && (
                         <p
                           id={rejection.errorId('reason')}
@@ -956,7 +966,14 @@ function OwnedInvoiceBankReceiptQueue({
         <TeamActionDialog
           action={action}
           summary={
-            financialReview && action.path.endsWith('/confirm') ? (
+            action.kind === 'reject' ? (
+              <BankReceiptRejectionSummary
+                amount={action.target.amount}
+                receiptId={action.target.receiptId}
+                reference={action.reference}
+                reason={action.reason}
+              />
+            ) : financialReview ? (
               <BankReceiptFinancialReview
                 review={financialReview}
                 formatDate={time.format}

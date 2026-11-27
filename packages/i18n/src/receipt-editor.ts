@@ -37,6 +37,7 @@ export const receiptEditorMessages = {
     applyPayment: 'Allocate the payment',
     rejectionDetails: 'Rejection details',
     rejectionExample: 'For example, the amount is unreadable. Please upload a clearer receipt.',
+    walletRejectNotice: 'The customer will receive this reason. The wallet balance stays the same.',
     emergencyReasonExample:
       'For example, settlement is due today and no second reviewer is available.',
     backToReceipt: 'Back to receipt review',
@@ -70,6 +71,7 @@ export const receiptEditorMessages = {
     applyPayment: 'تخصیص مبلغ رسید',
     rejectionDetails: 'جزئیات رد رسید',
     rejectionExample: 'مثلاً مبلغ خوانا نیست. لطفاً تصویر واضح‌تری بفرستید.',
+    walletRejectNotice: 'دلیل رد برای مشتری ارسال می‌شود. موجودی کیف پول ثابت می‌ماند.',
     emergencyReasonExample: 'مثلاً مهلت تسویه امروز است و کارشناس دوم در دسترس نیست.',
     backToReceipt: 'بازگشت به بررسی رسید',
     confirmTitle: 'بررسی و تأیید پرداخت',

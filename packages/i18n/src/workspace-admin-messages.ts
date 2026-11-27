@@ -243,7 +243,7 @@ export const fa: Record<string, string> = {
   'admin.invoiceReceipts.overrideReason': 'دلیل تأیید اضطراری',
   'admin.invoiceReceipts.paymentDate': 'تاریخ انتقال',
   'admin.invoiceReceipts.reason': 'دلیل رد برای مشتری',
-  'admin.invoiceReceipts.reasonHint': 'این دلیل برای مشتری نمایش داده می‌شود. حداکثر ۲۰۰۰ نویسه.',
+  'admin.invoiceReceipts.reasonHint': 'این دلیل برای مشتری نمایش داده می‌شود.',
   'admin.invoiceReceipts.receipt': 'شناسه رسید',
   'admin.invoiceReceipts.reference': 'شماره پیگیری',
   'admin.invoiceReceipts.refresh': 'تازه‌سازی',
@@ -1144,8 +1144,7 @@ export const en: Record<string, string> = {
   'admin.invoiceReceipts.overrideReason': 'Emergency override reason',
   'admin.invoiceReceipts.paymentDate': 'Transfer date',
   'admin.invoiceReceipts.reason': 'Reason shown to customer',
-  'admin.invoiceReceipts.reasonHint':
-    'This reason is shown to the customer. Maximum 2000 characters.',
+  'admin.invoiceReceipts.reasonHint': 'This reason is shown to the customer.',
   'admin.invoiceReceipts.receipt': 'Receipt ID',
   'admin.invoiceReceipts.reference': 'Tracking reference',
   'admin.invoiceReceipts.refresh': 'Refresh',

@@ -235,11 +235,19 @@ for (const locale of ['en', 'fa'] as const)
         await expect(field).toHaveAccessibleDescription(
           `${word('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`
         );
+        await expect(field.locator('..').locator('bdi')).toContainText(/2,000|۲٬۰۰۰|2000|۲۰۰۰/);
         const submit = async () => {
           await reject.click();
+          const dialog = page.locator('[role=dialog], [role=alertdialog]');
+          const summary = dialog.getByRole('region', {
+            name: receiptEditorMessages[locale].rejectionDetails,
+          });
+          await expect(summary.getByText('BANK-REF', { exact: true })).toBeVisible();
+          await expect(
+            summary.getByText((await field.inputValue()).trim(), { exact: true })
+          ).toBeVisible();
           await approveRiskConfirmation(page, locale, 'both');
-          await page
-            .locator('[role=dialog], [role=alertdialog]')
+          await dialog
             .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
             .click();
         };

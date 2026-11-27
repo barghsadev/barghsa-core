@@ -36,7 +36,10 @@ import {
   type WalletBankReceiptTimeline,
 } from '@barghsa/shared/finance';
 import { WalletReceiptTimeline } from '../components/WalletReceiptTimeline.js';
-import { BankReceiptFinancialReview } from '../components/BankReceiptFinancialReview.js';
+import {
+  BankReceiptFinancialReview,
+  BankReceiptRejectionSummary,
+} from '../components/BankReceiptFinancialReview.js';
 import {
   LoadingStatus,
   Alert,
@@ -59,7 +62,7 @@ import { StaffReceiptAttachmentPreview } from '../components/StaffReceiptAttachm
 import { useLocale } from '../hooks/useLocale.js';
 import { withCsrf } from '../lib/csrf.js';
 import { isTransactionUuid } from '../lib/bank-receipt-confirmation.js';
-import { useConfirm, FinancialReviewSummary } from '@barghsa/ui';
+import { useConfirm } from '@barghsa/ui';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { staffQueryJson, useStaffQueryRead } from '../hooks/useStaffQueryRead.js';
@@ -72,6 +75,7 @@ import { walletReceiptActions, type WalletReceiptAction } from '../lib/wallet-re
 import { WalletReceiptInvoicePicker } from '../components/WalletReceiptInvoicePicker.js';
 import {
   RecordEditorActions,
+  RecordNoteHelp,
   RecordEditorSection,
   recordEditorField,
   recordEditorSurface,
@@ -791,7 +795,8 @@ function WalletReceiptsWorkspace({
               ? editorText.confirmTitle
               : editorText.emergencyTitle
             : copy('reject'),
-        description: action.transactionId,
+        description:
+          action.kind === 'reject' ? editorText.walletRejectNotice : action.transactionId,
         confirmLabel: confirmationText('confirm', locale),
         cancelLabel: confirmationText('cancel', locale),
         variant: action.kind === 'reject' ? 'destructive' : 'warning',
@@ -812,24 +817,11 @@ function WalletReceiptsWorkspace({
               formatPaymentDate={(value) => formatPaymentDate(value, locale)}
             />
           ) : (
-            <FinancialReviewSummary
-              title={copy('reason')}
-              rows={[
-                {
-                  id: 'receipt',
-                  label: copy('review.refresh'),
-                  value: action.transactionId,
-                },
-                {
-                  id: 'reason',
-                  label: copy('reason'),
-                  value: action.reason,
-                },
-              ]}
-              total={{
-                label: copy('amount'),
-                value: numbers.reviewMoney(receipt.amount),
-              }}
+            <BankReceiptRejectionSummary
+              amount={receipt.amount}
+              receiptId={action.transactionId}
+              reference={receipt.payerReference}
+              reason={action.reason}
             />
           ),
       });
@@ -1455,9 +1447,14 @@ function WalletReceiptsWorkspace({
                       {rejection.errors.reason.message}
                     </p>
                   )}
-                  <p id="reject-reason-hint" className="text-xs text-muted-foreground mt-1">
+                  <RecordNoteHelp
+                    id="reject-reason-hint"
+                    locale={locale}
+                    length={reason.length}
+                    maxLength={BANK_RECEIPT_REJECT_REASON_MAX_LENGTH}
+                  >
                     {`${copy('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`}
-                  </p>
+                  </RecordNoteHelp>
                 </div>
               </RecordEditorSection>
               <RecordEditorActions>
