@@ -1,3 +1,6 @@
+import { fireEvent, within } from '@testing-library/react';
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
+import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
 import { QueryProvider } from '../test/query-provider.js';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -146,24 +149,28 @@ async function click(text: string) {
   await act(async () => vi.dynamicImportSettled());
 }
 async function value(selector: string, text: string) {
-  const input = container.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-    selector
-  )!;
-  const prototype =
-    input instanceof HTMLSelectElement
-      ? HTMLSelectElement.prototype
-      : input instanceof HTMLTextAreaElement
-        ? HTMLTextAreaElement.prototype
-        : HTMLInputElement.prototype;
+  const input = container.querySelector<HTMLInputElement>(selector)!;
+  if (text) await chooseComboboxOption(input, text + '.pdf');
+  else {
+    const clear = within(input.parentElement!).getByRole('button', {
+      name: tContractReviewSignature('clearSigningDocument', harness.locale),
+    });
+    await act(async () => fireEvent.click(clear));
+  }
+}
+
+async function openDocuments(selector: string, names: string[]) {
+  const input = container.querySelector<HTMLInputElement>(selector)!;
   await act(async () => {
-    Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(
-      input,
-      input instanceof HTMLSelectElement ? (ids[text] ?? text) : text
-    );
-    input.dispatchEvent(
-      new Event(input instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })
-    );
+    input.focus();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
   });
+  expect(
+    within(document.body)
+      .getAllByRole('option')
+      .map((item) => item.getAttribute('aria-label'))
+  ).toEqual(names);
+  await act(async () => input.blur());
 }
 
 const ID = '11111111-1111-4111-8111-111111111111',
@@ -247,10 +254,7 @@ for (const locale of ['en', 'fa'] as const)
     stubFetch(fetcher);
     await render(panel());
     expect(container.textContent).toContain('original.pdf');
-    expect([...container.querySelectorAll('option')].map((item) => item.value)).toEqual([
-      '',
-      ids.signed!,
-    ]);
+    await openDocuments('#signature-signed', ['signed.pdf']);
     expect(button(words.recordSignature).disabled).toBe(false);
     await value('#signature-signed', 'signed');
     expect(button(words.recordSignature).disabled).toBe(false);
@@ -269,9 +273,11 @@ for (const locale of ['en', 'fa'] as const)
     });
     await click('Close confirmation');
     await value('#signature-signed', '');
-    expect(container.querySelector<HTMLInputElement>('input')!.checked).toBe(false);
+    expect(container.querySelector<HTMLInputElement>('input[type=checkbox]')!.checked).toBe(false);
     await value('#signature-signed', 'signed');
-    await act(async () => container.querySelector<HTMLInputElement>('input')!.click());
+    await act(async () =>
+      container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click()
+    );
     await click(words.recordSignature);
     await click('Confirm action');
     expect(changed).toHaveBeenCalled();
@@ -339,11 +345,7 @@ it('selects the pending amendment PDF for a new signing request', async () => {
     )
   );
   await render(panel(true));
-  expect(
-    [...container.querySelectorAll<HTMLOptionElement>('#signature-original option')].map(
-      (item) => item.value
-    )
-  ).toEqual(['', ids.amendment]);
+  await openDocuments('#signature-original', ['amendment.pdf']);
   await value('#signature-original', 'amendment');
   await click(en.prepareSignature);
   await vi.waitFor(() => expect(harness.action).not.toBeNull());
@@ -374,7 +376,7 @@ it('shows historical evidence with separate recorder and uploader roles without 
   await render(panel());
   expect(container.textContent).toContain('Recorded by: Staff');
   expect(container.textContent).toContain('Uploaded by: Customer');
-  expect(container.querySelector('select')).toBeNull();
+  expect(container.querySelector('#signature-original, #signature-signed')).toBeNull();
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
 it('retries failed loads and paginated documents, deduplicating repeated rows', async () => {
@@ -406,12 +408,8 @@ it('retries failed loads and paginated documents, deduplicating repeated rows', 
   expect(container.querySelector('[role=alert]')).not.toBeNull();
   moreFail = false;
   await click(en.next);
-  expect([...container.querySelectorAll('option')].map((item) => item.value)).toEqual([
-    '',
-    ids.first!,
-    ids.second!,
-  ]);
   expect(container.querySelector('[role=alert]')).toBeNull();
+  await openDocuments('#signature-signed', ['first.pdf', 'second.pdf']);
 });
 it('aborts old version loads and closes any confirmation when scope changes', async () => {
   const signals: AbortSignal[] = [];
@@ -425,7 +423,7 @@ it('aborts old version loads and closes any confirmation when scope changes', as
   );
   await render(panel());
   await value('#signature-signed', 'signed');
-  await act(async () => container.querySelector<HTMLInputElement>('input')!.click());
+  await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
   await click(en.recordSignature);
   await vi.waitFor(() => expect(container.querySelector('[role=dialog]')).not.toBeNull());
   const old = signals[0]!;
@@ -459,7 +457,7 @@ it('keeps the accepted page after a malformed cursor reply and withdraws it on d
   );
   await click(en.next);
   expect(container.querySelector('[role=alert]')).not.toBeNull();
-  expect(container.querySelector(`option[value="${ids.first}"]`)).not.toBeNull();
+  await openDocuments('#signature-signed', ['first.pdf']);
   expect(onDenied).not.toHaveBeenCalled();
 
   denied = true;
@@ -467,7 +465,7 @@ it('keeps the accepted page after a malformed cursor reply and withdraws it on d
   expect(fetcher.mock.calls.at(-1)?.[0]).toBe(fetcher.mock.calls.at(-2)?.[0]);
   expect(onDenied).toHaveBeenCalledOnce();
   expect(onStatus).toHaveBeenLastCalledWith(null);
-  expect(container.querySelector('select')).toBeNull();
+  expect(container.querySelector('#signature-original, #signature-signed')).toBeNull();
   expect(container.textContent).not.toContain('original.pdf');
   expect(container.textContent).not.toContain(en.loading);
   expect(container.querySelector('[role=alert]')).not.toBeNull();
@@ -476,7 +474,7 @@ it('keeps the accepted page after a malformed cursor reply and withdraws it on d
   await click(en.refresh);
   expect(onDenied).toHaveBeenCalledTimes(2);
   expect(container.textContent).not.toContain(en.loading);
-  expect(container.querySelector('select')).toBeNull();
+  expect(container.querySelector('#signature-original, #signature-signed')).toBeNull();
 });
 
 it('checks the current review claim before paging, refreshing or preparing a signature', async () => {
@@ -515,5 +513,5 @@ it('checks the current review claim before paging, refreshing or preparing a sig
     button(en.refresh).click();
   });
   expect(fetcher).toHaveBeenCalledTimes(2);
-  expect(container.querySelector<HTMLSelectElement>('#signature-signed')?.value).toBe(ids.first);
+  expect(container.querySelector<HTMLInputElement>('#signature-signed')?.value).toBe('first.pdf');
 });

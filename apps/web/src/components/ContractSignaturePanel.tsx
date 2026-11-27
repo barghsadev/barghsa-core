@@ -7,7 +7,6 @@ import {
   AlertDescription,
   Button,
   ListRefreshButton,
-  NativeSelect,
   PageLoading,
   buttonVariants,
 } from '@barghsa/ui';
@@ -46,6 +45,7 @@ import {
   type SignatureRecordDraft,
 } from '../lib/contract-review-signature-form.js';
 import { ContractFinancialReviewDialog } from './ContractFinancialReviewDialog.js';
+import { CatalogueChoicePicker, type CatalogueChoice } from './CatalogueChoicePicker.js';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import type { TeamAction } from './TeamActionDialog.js';
@@ -569,8 +569,14 @@ export function ContractSignaturePanel({
   }
   const captured = command.current,
     locked = !!captured;
-  const originals = data ? signingDocuments(documents, data, profileId, true) : [],
-    signed = data ? signingDocuments(documents, data, profileId, false) : [];
+  const originals =
+    data?.canRequest && requestFormVisible
+      ? signingDocuments(documents, data, profileId, true).map(documentChoice)
+      : [];
+  const signed =
+    data?.canRecord && recordFormVisible
+      ? signingDocuments(documents, data, profileId, false).map(documentChoice)
+      : [];
   const requestLinkVisible = navigation && !operation && data?.canRequest;
   const recordLinkVisible =
     navigation &&
@@ -614,19 +620,34 @@ export function ContractSignaturePanel({
       {word(request ? 'prepareSignature' : 'recordSignature')}
     </Link>
   );
-  function fileDetails(doc: BusinessDocument | undefined) {
-    if (!operation || !doc) return null;
-    return (
-      <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-        {doc.detectedMime && (
-          <>
-            <bdi>{doc.detectedMime.split('/').at(-1)?.toUpperCase()}</bdi> ·{' '}
-          </>
-        )}
-        {copy('selectedFileDate').replace(
+  const pickerLabels = {
+    search: copy('findSigningDocument'),
+    noMatches: copy('noMatchingSigningDocuments'),
+    empty: copy('noLoadedSigningDocuments'),
+    unavailable: copy('documentInvalid'),
+  };
+  function documentChoice(doc: BusinessDocument): CatalogueChoice {
+    const type = doc.detectedMime?.split('/').at(-1)?.toUpperCase();
+    const createdAt = typeof doc.createdAt === 'string' ? doc.createdAt : '';
+    const uploaded = createdAt
+      ? copy('selectedFileDate').replace(
           '{date}',
-          time.format(doc.createdAt, { dateStyle: 'medium' })
-        )}
+          time.format(createdAt, { dateStyle: 'medium', timeStyle: 'short' })
+        )
+      : undefined;
+    const detail = [uploaded, type].filter(Boolean).join(' · ');
+    return {
+      id: doc.id,
+      title: doc.originalName,
+      detail: detail || undefined,
+      searchText: [detail, createdAt.slice(0, 10)].filter(Boolean).join(' '),
+    };
+  }
+  function fileDetails(id: string, detail: string | undefined) {
+    if (!detail) return null;
+    return (
+      <p id={id} className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+        <bdi>{detail}</bdi>
       </p>
     );
   }
@@ -720,32 +741,35 @@ export function ContractSignaturePanel({
                   <FormField
                     control={requestForm.control}
                     name="originalDocumentId"
-                    render={({ field, fieldState }) => (
-                      <FormItem id="signature-original">
-                        <FormLabel>{word('approvedOriginal')}</FormLabel>
-                        <FormControl>
-                          <NativeSelect
-                            {...field}
-                            className="w-full"
-                            aria-required="true"
-                            disabled={locked}
-                          >
-                            <option value="">{word('selectDocument')}</option>
-                            {originals.map((doc) => (
-                              <option key={doc.id} value={doc.id}>
-                                {doc.originalName}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        </FormControl>
-                        {fileDetails(originals.find((doc) => doc.id === field.value))}
-                        <CompactFieldFeedback
-                          help={copy(originals.length ? 'documentHelp' : 'noOriginal')}
-                          validationMessage={copy('documentInvalid')}
-                          invalid={fieldState.invalid}
-                        />
-                      </FormItem>
-                    )}
+                    render={({ field, fieldState }) => {
+                      const detail =
+                        operation && originals.find((doc) => doc.id === field.value)?.detail;
+                      return (
+                        <FormItem id="signature-original">
+                          <FormLabel>{word('approvedOriginal')}</FormLabel>
+                          <FormControl>
+                            <CatalogueChoicePicker
+                              id={field.name}
+                              field={field}
+                              locale={locale}
+                              options={originals}
+                              selected={field.value}
+                              disabled={locked}
+                              clearLabel={copy('clearSigningDocument')}
+                              aria-describedby={detail ? 'signature-original-details' : undefined}
+                              labels={pickerLabels}
+                              onChange={field.onChange}
+                            />
+                          </FormControl>
+                          {fileDetails('signature-original-details', detail)}
+                          <CompactFieldFeedback
+                            help={copy(originals.length ? 'documentHelp' : 'noOriginal')}
+                            validationMessage={copy('documentInvalid')}
+                            invalid={fieldState.invalid}
+                          />
+                        </FormItem>
+                      );
+                    }}
                   />
                   {requestForm.formState.errors.root && (
                     <p role="alert">{copy('validationUnavailable')}</p>
@@ -778,36 +802,39 @@ export function ContractSignaturePanel({
                   <FormField
                     control={recordForm.control}
                     name="signedDocumentId"
-                    render={({ field, fieldState }) => (
-                      <FormItem id="signature-signed">
-                        <FormLabel>{word('approvedSigned')}</FormLabel>
-                        <FormControl>
-                          <NativeSelect
-                            {...field}
-                            className="w-full"
-                            aria-required="true"
-                            disabled={locked}
-                            onChange={(event) => {
-                              field.onChange(event);
-                              recordForm.setValue('acknowledged', false, { shouldDirty: true });
-                            }}
-                          >
-                            <option value="">{word('selectDocument')}</option>
-                            {signed.map((doc) => (
-                              <option key={doc.id} value={doc.id}>
-                                {doc.originalName}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        </FormControl>
-                        {fileDetails(signed.find((doc) => doc.id === field.value))}
-                        <CompactFieldFeedback
-                          help={copy(signed.length ? 'documentHelp' : 'noSignedCopy')}
-                          validationMessage={copy('documentInvalid')}
-                          invalid={fieldState.invalid}
-                        />
-                      </FormItem>
-                    )}
+                    render={({ field, fieldState }) => {
+                      const detail =
+                        operation && signed.find((doc) => doc.id === field.value)?.detail;
+                      return (
+                        <FormItem id="signature-signed">
+                          <FormLabel>{word('approvedSigned')}</FormLabel>
+                          <FormControl>
+                            <CatalogueChoicePicker
+                              id={field.name}
+                              field={field}
+                              locale={locale}
+                              options={signed}
+                              selected={field.value}
+                              disabled={locked}
+                              clearLabel={copy('clearSigningDocument')}
+                              aria-describedby={detail ? 'signature-signed-details' : undefined}
+                              labels={pickerLabels}
+                              onChange={(id) => {
+                                if (id === field.value) return;
+                                field.onChange(id);
+                                recordForm.setValue('acknowledged', false, { shouldDirty: true });
+                              }}
+                            />
+                          </FormControl>
+                          {fileDetails('signature-signed-details', detail)}
+                          <CompactFieldFeedback
+                            help={copy(signed.length ? 'documentHelp' : 'noSignedCopy')}
+                            validationMessage={copy('documentInvalid')}
+                            invalid={fieldState.invalid}
+                          />
+                        </FormItem>
+                      );
+                    }}
                   />
                   <FormField
                     control={recordForm.control}

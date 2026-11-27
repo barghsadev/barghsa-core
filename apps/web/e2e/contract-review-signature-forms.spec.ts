@@ -17,7 +17,6 @@ import {
   amendmentVersion,
   originalDocument,
   signedDocument,
-  amendmentDocument,
   amendmentSignedDocument,
   jsonbOrder,
 } from './contract-review-signature-form-fixture';
@@ -34,7 +33,9 @@ async function inspect(page: Page, region: Locator, selector: string, button: Lo
   expect(await page.evaluate(() => document.activeElement?.id)).toBe(focused);
   expect((await new AxeBuilder({ page }).include(selector).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await region.locator('input,textarea,select,button').all()) {
+  for (const control of await region
+    .locator('input:not([aria-hidden=true]):not([type=hidden]),textarea,select,button')
+    .all()) {
     const box = await control.boundingBox();
     if (box) {
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -43,7 +44,7 @@ async function inspect(page: Page, region: Locator, selector: string, button: Lo
   }
 }
 async function fieldCapture(field: Locator, path: string) {
-  const region = field.locator('..');
+  const region = field.locator('xpath=ancestor::*[@data-slot="form-item"][1]');
   await region.scrollIntoViewIfNeeded();
   await region.evaluate((node) => window.scrollBy(0, node.getBoundingClientRect().top - 180));
   await region.screenshot({ path });
@@ -96,6 +97,15 @@ for (const [locale, theme] of [
   const acknowledgement = (page: Page) => page.locator('#signature-acknowledgement');
   const requestForm = (page: Page) => page.getByTestId('contract-signature-request-form');
   const recordForm = (page: Page) => page.getByTestId('contract-signature-record-form');
+  const fileOption = (page: Page, name: string) => page.getByRole('option', { name, exact: true });
+  async function chooseFile(page: Page, field: Locator, name: string) {
+    await field.fill(name);
+    await fileOption(page, name).click();
+    await expect(field).toHaveValue(name);
+  }
+  async function clearFile(form: Locator) {
+    await form.getByRole('button', { name: copy('clearSigningDocument') }).click();
+  }
   async function openSigning(page: Page, request: boolean, version = acceptedVersion) {
     await page
       .getByRole('link', {
@@ -281,17 +291,18 @@ for (const [locale, theme] of [
     expect(
       state.writes.slice(2).every((command) => command.csrf === 'contract-signature-rotated')
     ).toBe(true);
-    await expect(
-      original(page).locator('option', { hasText: 'ineligible-original.png' })
-    ).toHaveCount(0);
+    await original(page).click();
+    await expect(fileOption(page, 'approved-original.pdf')).toBeVisible();
+    await expect(fileOption(page, 'ineligible-original.png')).toHaveCount(0);
+    await original(page).press('Escape');
     await requestForm(page).dispatchEvent('submit');
     await focusedError(original(page));
-    await original(page).selectOption(originalDocument);
-    await expect(requestForm(page).getByText('PDF', { exact: true })).toBeVisible();
+    await chooseFile(page, original(page), 'approved-original.pdf');
+    await expect(original(page)).toHaveAccessibleDescription(/PDF/);
     state.previewMode = 'owned';
     await requestForm(page).locator('button[type=submit]').click();
     await focusedError(original(page));
-    await expect(original(page)).toHaveValue(originalDocument);
+    await expect(original(page)).toHaveValue('approved-original.pdf');
     await expect(panel(page)).not.toContainText('PRIVATE_CONTRACT_SERVER_TEXT');
     for (const mode of ['mixed', 'foreign', 'checksum'] as const) {
       state.previewMode = mode;
@@ -305,11 +316,11 @@ for (const [locale, theme] of [
     await requestForm(page).locator('button[type=submit]').click();
     await expect.poll(() => !!state.heldPreview).toBe(true);
     const oldInput = state.previews.at(-1)!.body;
-    await original(page).selectOption('');
+    await clearFile(requestForm(page));
     await state.heldPreview!.fulfill({ json: fixture.financialReview(oldInput) });
     await expect(requestForm(page).locator('button[type=submit]')).toBeEnabled();
     await expect(dialog(page)).toHaveCount(0);
-    await original(page).selectOption(originalDocument);
+    await chooseFile(page, original(page), 'approved-original.pdf');
     state.previewMode = 'success';
     await requestForm(page).locator('button[type=submit]').click();
     await financialDisclosure(page, false, null);
@@ -324,7 +335,7 @@ for (const [locale, theme] of [
     await expect(dialog(page)).toHaveCount(0);
     await openSigning(page, false);
     await expect(signed(page)).toBeEnabled();
-    await signed(page).selectOption(signedDocument);
+    await chooseFile(page, signed(page), 'approved-signed.png');
     await acknowledgement(page).check();
     await recordForm(page).locator('button[type=submit]').click();
     await financialDisclosure(page, false, 'approved-signed.png');
@@ -343,10 +354,10 @@ for (const [locale, theme] of [
     await page.getByRole('button', { name: word('amendmentReview'), exact: true }).click();
     await openSigning(page, true, amendmentVersion);
     await expect(original(page)).toBeEnabled();
-    await expect(
-      original(page).locator('option', { hasText: 'approved-original.pdf' })
-    ).toHaveCount(0);
-    await original(page).selectOption(amendmentDocument);
+    await original(page).click();
+    await expect(fileOption(page, 'approved-amendment.pdf')).toBeVisible();
+    await expect(fileOption(page, 'approved-original.pdf')).toHaveCount(0);
+    await chooseFile(page, original(page), 'approved-amendment.pdf');
     await requestForm(page).locator('button[type=submit]').click();
     await financialDisclosure(page, true, null);
     await approveSignatureReview(page);
@@ -354,7 +365,7 @@ for (const [locale, theme] of [
     await expect(dialog(page)).toHaveCount(0);
     await openSigning(page, false, amendmentVersion);
     await expect(signed(page)).toBeEnabled();
-    await signed(page).selectOption(amendmentSignedDocument);
+    await chooseFile(page, signed(page), 'approved-amendment-signed.png');
     await acknowledgement(page).check();
     state.writeMode = 'held';
     state.heldWrite = undefined;
@@ -414,7 +425,7 @@ for (const [locale, theme] of [
     expect(initialView.request).not.toHaveProperty('requestedBy');
     expect(initialView.canRequest).toBe(false);
     await signed(page).focus();
-    await signed(page).selectOption('');
+    await expect(signed(page)).toHaveValue('');
     await acknowledgement(page).focus();
     await recordForm(page).dispatchEvent('submit');
     await expect(recordForm(page).locator('button[type=submit]')).toBeDisabled();
@@ -422,15 +433,22 @@ for (const [locale, theme] of [
     expect(state.previews).toEqual([]);
     release();
     await focusedError(signed(page));
-    await signed(page).selectOption(signedDocument);
-    await expect(recordForm(page).getByText('PNG', { exact: true })).toBeVisible();
+    await chooseFile(page, signed(page), 'approved-signed.png');
+    await expect(signed(page)).toHaveAccessibleDescription(/PNG/);
     await recordForm(page).locator('button[type=submit]').click();
     await focusedError(acknowledgement(page));
-    await expect(signed(page)).toHaveValue(signedDocument);
+    await expect(signed(page)).toHaveValue('approved-signed.png');
     await acknowledgement(page).check();
     state.previewMode = 'owned';
     await recordForm(page).locator('button[type=submit]').click();
     await focusedError(signed(page));
+    await expect(acknowledgement(page)).toBeChecked();
+    await signed(page).fill('PNG');
+    await expect(fileOption(page, 'approved-signed.png')).toBeVisible();
+    await signed(page).fill('no-matching-file');
+    await expect(page.getByText(copy('noMatchingSigningDocuments'), { exact: true })).toBeVisible();
+    await signed(page).press('Escape');
+    await expect(signed(page)).toHaveValue('approved-signed.png');
     await expect(acknowledgement(page)).toBeChecked();
     await expect(panel(page)).not.toContainText('PRIVATE_CONTRACT_SERVER_TEXT');
     await inspect(
@@ -447,11 +465,11 @@ for (const [locale, theme] of [
     await recordForm(page).locator('button[type=submit]').click();
     await expect.poll(() => !!state.heldPreview).toBe(true);
     const oldInput = state.previews.at(-1)!.body;
-    await signed(page).selectOption('');
+    await clearFile(recordForm(page));
     await state.heldPreview!.fulfill({ json: fixture.financialReview(oldInput) });
     await expect(recordForm(page).locator('button[type=submit]')).toBeEnabled();
     await expect(dialog(page)).toHaveCount(0);
-    await signed(page).selectOption(signedDocument);
+    await chooseFile(page, signed(page), 'approved-signed.png');
     await acknowledgement(page).check();
     state.previewMode = 'success';
     state.writeMode = 'held';

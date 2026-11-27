@@ -1,3 +1,4 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { QueryProvider } from '../test/query-provider.js';
 import { act } from 'react';
@@ -77,13 +78,11 @@ it('actual password step-up and unknown recovery resend the same immutable comma
         </QueryProvider>
       )
     );
-    const select = host.querySelector<HTMLSelectElement>('#signature-signed')!;
+    await chooseComboboxOption(
+      host.querySelector<HTMLInputElement>('#signature-signed')!,
+      doc.originalName
+    );
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(
-        select,
-        documentId(2)
-      );
-      select.dispatchEvent(new Event('change', { bubbles: true }));
       host.querySelector<HTMLInputElement>('#signature-acknowledgement')!.click();
     });
     await act(async () => button('Record signed copy').click());

@@ -182,7 +182,8 @@ for (const locale of ['en', 'fa'] as const)
         await expect(page).toHaveURL(`/admin/contracts/${ID}/signature-request/${VERSION}`);
         const original = panel.getByLabel(words.approvedOriginal, { exact: true });
         await expect(original).toHaveAttribute('aria-required', 'true');
-        await original.selectOption(ORIGINAL);
+        await original.click();
+        await page.getByRole('option', { name: 'original.pdf', exact: true }).click();
         await panel.getByRole('button', { name: words.prepareSignature, exact: true }).click();
         await expect(confirm).toBeDisabled();
         await approveRiskConfirmation(page, locale, 'financial');
@@ -196,7 +197,8 @@ for (const locale of ['en', 'fa'] as const)
       await expect(panel.getByText('original.pdf', { exact: false }).first()).toBeVisible();
       const signed = panel.getByLabel(words.approvedSigned, { exact: true });
       await expect(signed).toHaveAttribute('aria-required', 'true');
-      await signed.selectOption(SIGNED);
+      await signed.click();
+      await page.getByRole('option', { name: 'signed.pdf', exact: true }).click();
       await panel.getByRole('button', { name: words.recordSignature, exact: true }).click();
       const acknowledgement = panel.getByRole('checkbox', { name: words.signatureAcknowledgement });
       await expect(acknowledgement).toHaveAttribute('aria-required', 'true');

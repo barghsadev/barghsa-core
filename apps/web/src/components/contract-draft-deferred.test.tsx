@@ -1,3 +1,4 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import type * as RouterModule from '@tanstack/react-router';
 import { QueryProvider } from '../test/query-provider.js';
 import { act, type ComponentProps, type ReactNode } from 'react';
@@ -348,7 +349,10 @@ it('blocks an opened local amendment and retained legacy callbacks while an orig
   await value(en.draftTerms, 'Independent replacement terms');
   await value(en.contextReason, 'Independent amendment reason');
   const oldCancellation = harness.cancellation!;
-  await value(en.approvedOriginal, document.id);
+  await chooseComboboxOption(
+    host.querySelector<HTMLInputElement>('#signature-original')!,
+    document.originalName
+  );
   await click(en.prepareSignature);
   await vi.waitFor(() => expect(harness.review).not.toBeNull());
   const captured = harness.review!,

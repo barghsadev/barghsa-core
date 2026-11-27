@@ -1,3 +1,6 @@
+import { fireEvent, within } from '@testing-library/react';
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
+import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
 import { QueryProvider } from '../test/query-provider.js';
 import { act, StrictMode, useState, type ComponentProps, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -170,22 +173,21 @@ async function click(text: string) {
   await act(async () => button(text).click());
 }
 async function value(id: string, text: string) {
-  const input = host.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-    '#' + id
-  )!;
+  const input = host.querySelector<HTMLInputElement | HTMLTextAreaElement>('#' + id)!;
   expect(input).not.toBeNull();
-  const proto =
-    input instanceof HTMLSelectElement
-      ? HTMLSelectElement.prototype
-      : input instanceof HTMLTextAreaElement
-        ? HTMLTextAreaElement.prototype
-        : HTMLInputElement.prototype;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(input, text);
-    input.dispatchEvent(
-      new Event(input instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })
-    );
-  });
+  if (input instanceof HTMLInputElement && input.getAttribute('role') === 'combobox') {
+    if (text) {
+      const filename = signingDocument(text === documentId(1) ? 1 : 2).originalName;
+      await chooseComboboxOption(input, filename);
+    } else {
+      const clear = within(input.parentElement!).getByRole('button', {
+        name: tContractReviewSignature('clearSigningDocument', harness.locale),
+      });
+      await act(async () => fireEvent.click(clear));
+    }
+    return;
+  }
+  await act(async () => fireEvent.input(input, { target: { value: text } }));
 }
 async function selectRecord() {
   await value('signature-signed', documentId(2));
@@ -256,7 +258,7 @@ it('suppresses duplicate read-only previews and stale edited success while keepi
   await value('signature-signed', '');
   await act(async () => finish(response(signingReview(saved.view, saved.docs[1]!))));
   expect(harness.dialog).toBeNull();
-  expect(host.querySelector<HTMLSelectElement>('#signature-signed')!.value).toBe('');
+  expect(host.querySelector<HTMLInputElement>('#signature-signed')!.value).toBe('');
 });
 it('suppresses stale edited owned preview errors but withdraws current denied source', async () => {
   let finish!: (response: Response) => void;
@@ -318,7 +320,7 @@ it('retires a pending signature preview when the account changes', async () => {
   await act(async () => finish(response(signingReview(saved.view, saved.docs[1]!))));
   expect(denied).not.toHaveBeenCalled();
   expect(host.querySelector('[role=dialog]')).toBeNull();
-  expect(host.querySelector<HTMLSelectElement>('#signature-signed')?.value).toBe('');
+  expect(host.querySelector<HTMLInputElement>('#signature-signed')?.value).toBe('');
   expect(button(en.refresh).disabled).toBe(false);
 });
 
@@ -355,7 +357,9 @@ it.each([false, true])(
     });
     expect(host.querySelector('[role=dialog]')).toBeNull();
     expect(host.querySelector(`#${id}`)?.getAttribute('aria-invalid')).toBe('true');
-    expect(host.querySelector<HTMLSelectElement>(`#${id}`)?.value).toBe(documentId(staff ? 1 : 2));
+    expect(host.querySelector<HTMLInputElement>(`#${id}`)?.value).toBe(
+      staff ? 'original.pdf' : 'signed.pdf'
+    );
     expect(saved.fetcher.mock.calls.length).toBe(reads);
     expect(button(en.refresh).disabled).toBe(false);
   }
@@ -467,8 +471,8 @@ it('clears only the owning original selection after a valid new request', async 
   await act(async () =>
     props.onSuccess(signingReceipt(saved.view, saved.docs[0]!, props.review!, true))
   );
-  expect(host.querySelector<HTMLSelectElement>('#signature-signed')?.value).toBe(documentId(2));
-  expect(host.querySelector<HTMLSelectElement>('#signature-original')?.value).toBe('');
+  expect(host.querySelector<HTMLInputElement>('#signature-signed')?.value).toBe('signed.pdf');
+  expect(host.querySelector<HTMLInputElement>('#signature-original')?.value).toBe('');
 });
 it.each(['actor', 'profile'] as const)(
   'fences obsolete signature callbacks after %s changes',

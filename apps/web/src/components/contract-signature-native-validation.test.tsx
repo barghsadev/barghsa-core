@@ -28,7 +28,7 @@ vi.mock('../hooks/useLocale.js', () => ({ useLocale: () => 'en' }));
 vi.mock('../hooks/useAccountTime.js', () => ({
   useAccountTime: () => ({ status: 'ready', notice: null, format: String }),
 }));
-it('keeps the authoritative empty signed-copy error after native blur, companion acknowledgement and duplicate held-import submits', async () => {
+it('keeps the authoritative empty signed-copy error after picker blur, companion acknowledgement and duplicate held-import submits', async () => {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
@@ -61,21 +61,21 @@ it('keeps the authoritative empty signed-copy error after native blur, companion
         </QueryProvider>
       )
     );
-    const select = host.querySelector<HTMLSelectElement>('#signature-signed')!,
+    const input = host.querySelector<HTMLInputElement>('#signature-signed')!,
       checkbox = host.querySelector<HTMLInputElement>('#signature-acknowledgement')!,
       form = host.querySelector('form')!;
     await act(async () => {
-      select.focus();
-      select.blur();
+      input.focus();
+      input.blur();
       checkbox.click();
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
     await act(async () => held.release());
     await vi.waitFor(() => {
-      expect(select.getAttribute('aria-invalid')).toBe('true');
-      expect(select.getAttribute('aria-describedby')).toBeTruthy();
-      expect(document.activeElement).toBe(select);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(input.getAttribute('aria-describedby')).toBeTruthy();
+      expect(document.activeElement).toBe(input);
     });
     expect(host.textContent).toContain('Select an eligible approved document.');
     expect(fetcher.mock.calls.every(([path]) => !path.includes('/signature/review'))).toBe(true);
