@@ -1619,17 +1619,26 @@ for (const locale of ['en', 'fa']) {
     await expect(singleDialog.getByRole('alert')).toHaveText(
       securitySettingsText('uncertain', locale)
     );
-    await expect(singleSubmit).toBeDisabled();
-    await singleDialog
-      .getByRole('button', { name: securitySettingsText('check', locale), exact: true })
-      .click();
+    await expect(singleSubmit).toHaveCount(0);
+    const checkSingle = singleDialog.getByRole('button', {
+      name: securitySettingsText('check', locale),
+      exact: true,
+    });
+    await expect(checkSingle).toBeFocused();
+    await singleDialog.locator('form').evaluate((form: HTMLFormElement) => form.requestSubmit());
+    expect(singleWrites).toBe(1);
+    await checkSingle.press('Enter');
     await expect(singleDialog.getByRole('alert')).toHaveText(
       securitySettingsText('stillPresent', locale)
     );
     expect(singleWrites).toBe(1);
-    await singleDialog
-      .getByRole('button', { name: securitySettingsText('restart', locale), exact: true })
-      .click();
+    const restartSingle = singleDialog.getByRole('button', {
+      name: securitySettingsText('restart', locale),
+      exact: true,
+    });
+    await expect(restartSingle).toBeFocused();
+    await restartSingle.press('Enter');
+    expect(singleWrites).toBe(1);
     await expect(
       singleDialog.getByRole('button', {
         name: locale === 'fa' ? 'قطع دسترسی' : 'Revoke',
@@ -1669,19 +1678,28 @@ for (const locale of ['en', 'fa']) {
     ).toBeDisabled();
     finish!();
     await expect(dialog.getByRole('alert')).toHaveText(securitySettingsText('uncertain', locale));
-    await expect(allSubmit).toBeDisabled();
+    await expect(allSubmit).toHaveCount(0);
     await expect(password).toBeDisabled();
-    await dialog
-      .getByRole('button', { name: securitySettingsText('check', locale), exact: true })
-      .click();
+    await expect(password).toBeHidden();
+    const checkAll = dialog.getByRole('button', {
+      name: securitySettingsText('check', locale),
+      exact: true,
+    });
+    await expect(checkAll).toBeFocused();
+    await checkAll.press('Enter');
     await expect(dialog.getByRole('alert')).toHaveText(
       securitySettingsText('stillPresent', locale)
     );
     expect(writes).toBe(1);
-    await dialog
-      .getByRole('button', { name: securitySettingsText('restart', locale), exact: true })
-      .click();
+    const restartAll = dialog.getByRole('button', {
+      name: securitySettingsText('restart', locale),
+      exact: true,
+    });
+    await expect(restartAll).toBeFocused();
+    await restartAll.press('Enter');
     await expect(password).toBeEnabled();
+    await expect(password).toBeFocused();
+    expect(writes).toBe(1);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(all).toBeFocused();
@@ -1800,7 +1818,8 @@ for (const locale of ['en', 'fa']) {
     await submit.click();
     await expect(dialog.getByRole('alert')).toHaveText(securitySettingsText('uncertain', locale));
     await expect(password).toBeDisabled();
-    await expect(submit).toBeDisabled();
+    await expect(password).toBeHidden();
+    await expect(submit).toHaveCount(0);
     expect(attempts).toBe(2);
     await expect(page.locator('time[datetime="2026-09-02T12:00:00.000Z"]')).toBeVisible();
     expect(sessionReads).toBe(2);

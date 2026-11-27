@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { ShieldMinus } from 'lucide-react';
 import {
   Button,
@@ -52,6 +52,27 @@ export function SecurityRevocationDialog({
     () => authorized.current
   );
   const text = (key: string) => securitySettingsText(key, locale);
+  const check = useRef<HTMLButtonElement>(null);
+  const restart = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const password = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const restoreFocus = useRef(false);
+  const { busy, checked, needsPassword, uncertain } = model;
+  const { locked } = scope;
+  useLayoutEffect(() => {
+    if (uncertain) {
+      restoreFocus.current = true;
+      if (!busy) (checked ? restart : check).current?.focus();
+      return;
+    }
+    if (!restoreFocus.current || locked) return;
+    const frame = requestAnimationFrame(() => {
+      restoreFocus.current = false;
+      (needsPassword ? password : cancel).current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [busy, checked, locked, needsPassword, uncertain]);
   const changesTrust = operation.kind === 'trust' || operation.kind === 'allTrust';
   const title = changesTrust
     ? trustedDeviceText(operation.kind === 'allTrust' ? 'removeAll' : 'remove', locale)
@@ -66,6 +87,7 @@ export function SecurityRevocationDialog({
           ip: operation.target.ip,
           date: operation.target.trustedAt,
           dateLabel: trustedDeviceText('trustedAt', locale),
+          latest: null,
         }
       : operation.kind === 'session'
         ? {
@@ -73,6 +95,7 @@ export function SecurityRevocationDialog({
             ip: operation.target.deviceInfo?.ip,
             date: operation.target.createdAt,
             dateLabel: text('signedInAt'),
+            latest: operation.target.updatedAt,
           }
         : null;
   const passwordId =
@@ -99,7 +122,13 @@ export function SecurityRevocationDialog({
             <ShieldMinus aria-hidden="true" className="size-4" />
           </span>
           <div className="space-y-1">
-            <DialogTitle className="text-base leading-snug font-semibold">{title}</DialogTitle>
+            <DialogTitle
+              ref={heading}
+              tabIndex={-1}
+              className="text-base leading-snug font-semibold"
+            >
+              {title}
+            </DialogTitle>
             <DialogDescription className="leading-relaxed">
               {changesTrust
                 ? trustedDeviceText(
@@ -136,36 +165,64 @@ export function SecurityRevocationDialog({
                       </>
                     )}
                     <dt>{target.dateLabel}</dt>
-                    <dd>{formatTimestamp(target.date)}</dd>
+                    <dd>
+                      <time dateTime={target.date}>{formatTimestamp(target.date)}</time>
+                    </dd>
+                    {target.latest && (
+                      <>
+                        <dt>{t('settings.security.updatedAt', locale)}</dt>
+                        <dd>
+                          <time dateTime={target.latest}>{formatTimestamp(target.latest)}</time>
+                        </dd>
+                      </>
+                    )}
                   </dl>
                 </div>
               )}
-              {model.needsPassword && (
-                <FormField
-                  control={model.form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem id={passwordId}>
-                      <FormLabel>{t('settings.security.passwordLabel', locale)}</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="password"
-                          aria-required="true"
-                          autoComplete="current-password"
-                          autoFocus
-                          disabled={scope.locked}
-                          onChange={(event) => {
-                            if (scope.isCurrent() && !scope.isLocked()) field.onChange(event);
-                          }}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <div hidden={uncertain} className="space-y-3">
+                {needsPassword && (
+                  <FormField
+                    control={model.form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem id={passwordId}>
+                        <FormLabel>{t('settings.security.passwordLabel', locale)}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            ref={(node) => {
+                              field.ref(node);
+                              password.current = node;
+                            }}
+                            type="password"
+                            aria-required="true"
+                            autoComplete="current-password"
+                            autoFocus
+                            disabled={scope.locked}
+                            onChange={(event) => {
+                              if (scope.isCurrent() && !scope.isLocked()) field.onChange(event);
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                <ConfirmationFields gate={gate} disabled={scope.locked} />
+              </div>
+              {busy && !uncertain && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {changesTrust
+                    ? text('updatingTrust')
+                    : t(
+                        operation.kind === 'others'
+                          ? 'settings.security.revokingAll'
+                          : 'settings.security.revoking',
+                        locale
+                      )}
+                </p>
               )}
-              <ConfirmationFields gate={gate} disabled={scope.locked} />
               {model.error && (
                 <p
                   role="alert"
@@ -176,48 +233,64 @@ export function SecurityRevocationDialog({
               )}
             </div>
             <DialogFooter className="m-0 flex-row flex-wrap justify-end gap-2 bg-muted/35 px-4 py-3 sm:px-5">
-              <Button
-                type="button"
-                variant="ghost"
-                autoFocus={!model.needsPassword}
-                disabled={scope.locked}
-                onClick={() => {
-                  if (scope.isCurrent() && !scope.isLocked()) close();
-                }}
-              >
-                {t('settings.security.cancel', locale)}
-              </Button>
-              {model.uncertain ? (
+              {uncertain ? (
                 <>
-                  {model.checked && (
+                  <Button
+                    key="check"
+                    ref={check}
+                    type="button"
+                    variant={checked ? 'ghost' : 'default'}
+                    className="h-auto min-h-11 min-w-0 whitespace-normal"
+                    loading={busy}
+                    onClick={() => void model.confirm()}
+                  >
+                    {text(busy ? 'checking' : 'check')}
+                  </Button>
+                  {checked && (
                     <Button
+                      key="restart"
+                      ref={restart}
                       type="button"
-                      variant="ghost"
-                      disabled={model.busy}
-                      onClick={model.restart}
+                      className="h-auto min-h-11 min-w-0 whitespace-normal"
+                      disabled={busy}
+                      onClick={(event) => {
+                        // Returning to confirmation can mount the submit button during this click.
+                        event.preventDefault();
+                        // Keep focus inside the dialog while the recovery controls unmount.
+                        heading.current?.focus({ preventScroll: true });
+                        model.restart();
+                      }}
                     >
                       {text('restart')}
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    className="h-auto min-h-11 min-w-0 whitespace-normal"
-                    loading={model.busy}
-                    onClick={() => void model.confirm()}
-                  >
-                    {text(model.busy ? 'checking' : 'check')}
-                  </Button>
                 </>
               ) : (
-                <Button
-                  type="submit"
-                  variant="destructive"
-                  className="h-auto min-h-11 min-w-0 whitespace-normal"
-                  loading={model.busy}
-                  disabled={scope.locked || !gate.allowed}
-                >
-                  {title}
-                </Button>
+                <>
+                  <Button
+                    key="cancel"
+                    ref={cancel}
+                    type="button"
+                    variant="ghost"
+                    autoFocus={!needsPassword}
+                    disabled={scope.locked}
+                    onClick={() => {
+                      if (scope.isCurrent() && !scope.isLocked()) close();
+                    }}
+                  >
+                    {t('settings.security.cancel', locale)}
+                  </Button>
+                  <Button
+                    key="submit"
+                    type="submit"
+                    variant="destructive"
+                    className="h-auto min-h-11 min-w-0 whitespace-normal"
+                    loading={busy}
+                    disabled={scope.locked || !gate.allowed}
+                  >
+                    {title}
+                  </Button>
+                </>
               )}
             </DialogFooter>
           </form>

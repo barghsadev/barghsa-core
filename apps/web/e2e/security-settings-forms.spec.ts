@@ -432,6 +432,7 @@ for (const locale of ['en', 'fa'] as const) {
     await capture(dialog, info.outputPath(`security-all-checked-${locale}.png`));
     await dialog.getByRole('button', { name: copy('restart', locale), exact: true }).click();
     await expect(password).toHaveValue(' retained uncertain password ');
+    expect(state.requests.filter((v) => v.path.endsWith('revoke-all'))).toHaveLength(1);
     state.mode = 'success';
     await submit(dialog.locator('form'));
     await expect(dialog).toHaveCount(0);
