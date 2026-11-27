@@ -111,7 +111,17 @@ function validAsset(value: unknown): value is string | null {
     return false;
   }
 }
-function validPhone(value: unknown): value is string {
+export function isBrandName(value: unknown, locale: 'en' | 'fa'): value is string {
+  return (
+    typeof value === 'string' && !!(locale === 'fa' ? value.trim() : value) && value.length <= 100
+  );
+}
+export function isBrandSupportEmail(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  );
+}
+export function isBrandSupportPhone(value: unknown): value is string {
   return typeof value === 'string' && /^\+?[0-9 ()-]{7,25}$/.test(value);
 }
 export function isBrandHexColor(value: unknown): value is string {
@@ -126,17 +136,11 @@ export function parseBrandConfig(value: unknown): BrandConfig | null {
   if (!value || typeof value !== 'object') return null;
   const data = value as Record<string, unknown>;
   if (
-    typeof data.appTitle !== 'string' ||
-    !data.appTitle.length ||
-    data.appTitle.length > 100 ||
-    typeof data.appTitleFa !== 'string' ||
-    !data.appTitleFa.trim() ||
-    data.appTitleFa.length > 100 ||
-    typeof data.supportEmail !== 'string' ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.supportEmail) ||
-    data.supportEmail.length > 254 ||
-    !validPhone(data.supportPhone) ||
-    !validPhone(data.supportMobile) ||
+    !isBrandName(data.appTitle, 'en') ||
+    !isBrandName(data.appTitleFa, 'fa') ||
+    !isBrandSupportEmail(data.supportEmail) ||
+    !isBrandSupportPhone(data.supportPhone) ||
+    !isBrandSupportPhone(data.supportMobile) ||
     typeof data.slogan !== 'string' ||
     data.slogan.length > 200 ||
     typeof data.darkMode !== 'boolean'

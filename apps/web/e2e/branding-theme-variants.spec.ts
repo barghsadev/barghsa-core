@@ -1,6 +1,6 @@
 import { test, expect } from './upload-fixture';
 import { crmShell } from './crm-shell-fixture';
-import { brandSettings } from '../src/test/branding-settings-fixtures';
+import { brandSettings, publishedBrand } from '../src/test/branding-settings-fixtures';
 import { brandingText } from '@barghsa/i18n/branding';
 import { t as settingsText } from '@barghsa/i18n/admin-ui';
 
@@ -9,6 +9,62 @@ const png = Buffer.from(
   'base64'
 );
 for (const locale of ['fa', 'en'] as const) {
+  test(`branding editor waits for saved values and shows field-specific errors (${locale})`, async ({
+    page,
+  }) => {
+    await crmShell(page, locale);
+    const text = (key: Parameters<typeof brandingText>[0]) => brandingText(key, locale);
+    await page.route('**/api/admin/branding/config', (route) =>
+      route.fulfill({ json: publishedBrand })
+    );
+    let releaseHistory!: () => void;
+    const waitForHistory = new Promise<void>((resolve) => (releaseHistory = resolve));
+    let attempts = 0;
+    await page.route('**/api/admin/branding/configs', async (route) => {
+      if (attempts++ === 0) {
+        await waitForHistory;
+        return route.fulfill({ status: 503, json: {} });
+      }
+      return route.fulfill({ json: [publishedBrand] });
+    });
+    const configRead = page.waitForResponse(
+      (response) => response.url().endsWith('/api/admin/branding/config') && response.ok()
+    );
+    await page.goto('/admin/branding/edit');
+    await configRead;
+    await expect.poll(() => attempts).toBe(1);
+    const title = page.getByRole('textbox', { name: text('appTitle'), exact: true });
+    const email = page.getByRole('textbox', { name: text('supportEmail'), exact: true });
+    const save = page.getByRole('button', { name: text('save'), exact: true });
+    await expect(page.getByRole('status', { name: text('loading'), exact: true })).toBeVisible();
+    await expect(title).toHaveCount(0);
+    await expect(page.getByText(text('invalidTheme'), { exact: true })).toHaveCount(0);
+    releaseHistory();
+    const retry = page.getByRole('button', {
+      name: settingsText('admin.settings.retryHistory', locale),
+      exact: true,
+    });
+    await expect(retry).toBeVisible();
+    await expect(title).toHaveCount(0);
+    await retry.click();
+    await expect(title).toHaveValue(publishedBrand.config.appTitle);
+    await expect(email).toHaveValue(publishedBrand.config.supportEmail);
+    await title.fill('');
+    await expect(title).toHaveAttribute('aria-invalid', 'true');
+    await expect(title).toHaveAccessibleDescription(text('invalidBrandName'));
+    await title.fill('Updated brand');
+    await email.fill('help@');
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveAccessibleDescription(text('invalidSupportEmail'));
+    const mobile = page.getByRole('textbox', { name: text('supportMobile'), exact: true });
+    await mobile.fill('no contact');
+    await expect(mobile).toHaveAccessibleDescription(text('invalidSupportPhone'));
+    await expect(page.getByText(text('invalidTheme'), { exact: true })).toHaveCount(0);
+    await expect(save).toBeDisabled();
+    await email.fill(publishedBrand.config.supportEmail);
+    await mobile.fill(publishedBrand.config.supportMobile);
+    await expect(save).toBeEnabled();
+  });
   test(`dark palette and logo stay private until their reviewed revision is activated (${locale})`, async ({
     page,
     uploadReceiver,

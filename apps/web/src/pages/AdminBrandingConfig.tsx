@@ -4,6 +4,9 @@ import {
   brandColor,
   getBrandTextColor,
   isBrandHexColor,
+  isBrandName,
+  isBrandSupportEmail,
+  isBrandSupportPhone,
   isReadableBrandBackground,
   BRAND_SURFACES,
 } from '../lib/brand-config.js';
@@ -82,6 +85,11 @@ const DEFAULT_CONFIG = DEFAULT_BRAND_CONFIG;
 const brandNames = [
   { key: 'appTitle', id: 'adminbrandingconfig-field-2', language: 'en', direction: 'ltr' },
   { key: 'appTitleFa', id: 'branding-title-fa', language: 'fa', direction: 'rtl' },
+] as const;
+const contactFields = [
+  { key: 'supportEmail', error: 'invalidSupportEmail', valid: isBrandSupportEmail },
+  { key: 'supportPhone', error: 'invalidSupportPhone', valid: isBrandSupportPhone },
+  { key: 'supportMobile', error: 'invalidSupportPhone', valid: isBrandSupportPhone },
 ] as const;
 const brandingSections = [
   'identity',
@@ -328,7 +336,8 @@ export default function AdminBrandingConfig({
   const [previewSurface, setPreviewSurface] = useState<'workspace' | 'signin'>('workspace');
   const [previewLanguage, setPreviewLanguage] = useState<'fa' | 'en' | null>(null);
   const sectionDestination = useRef<HTMLElement | null>(null);
-  const [config, setConfig] = useState<BrandConfig>(DEFAULT_CONFIG);
+  const [draftConfig, setConfig] = useState<BrandConfig | null>(null);
+  const config = draftConfig ?? DEFAULT_CONFIG;
   const locale = useLocale();
   const text = (key: Parameters<typeof brandingText>[0]) => brandingText(key, locale);
   const timezone = useTimezone();
@@ -418,7 +427,7 @@ export default function AdminBrandingConfig({
     setFaviconFile(null);
     setFaviconUploadKey(null);
     setMessage(null);
-    setConfig(DEFAULT_CONFIG);
+    setConfig(null);
     setEditing(false);
     setNeedsReset(false);
   }, [closeAction, setEditing]);
@@ -437,6 +446,8 @@ export default function AdminBrandingConfig({
   const historyMismatch = readsReady && !coherent;
   const coherentRead = readsReady && coherent;
   const ready = coherentRead && requiredRead === null;
+  const preparingEditor =
+    !draftConfig && !scope.denied && !loadError && !historyRead.error && !historyMismatch;
   const commandPending = action !== null && action === pendingAction;
   const draftInfo =
     activeConfig?.status === 'draft' && activeConfig.version > 0 ? activeConfig : null;
@@ -542,11 +553,15 @@ export default function AdminBrandingConfig({
   const updateConfig = useCallback(
     (key: keyof BrandConfig, value: string | number | boolean | null) => {
       setMessage(null);
-      setConfig((prev) => ({
-        ...prev,
-        [key]: value,
-        ...(key === 'themeMode' ? { darkMode: value === 'dark' } : {}),
-      }));
+      setConfig((prev) =>
+        prev
+          ? {
+              ...prev,
+              [key]: value,
+              ...(key === 'themeMode' ? { darkMode: value === 'dark' } : {}),
+            }
+          : prev
+      );
     },
     []
   );
@@ -631,6 +646,9 @@ export default function AdminBrandingConfig({
     Boolean(faviconUploadKey) ||
     (activeConfig && activeConfig.version > 0 ? changedConfig : true);
   const validConfig = parseBrandConfig(config) !== null;
+  const invalidIdentity =
+    brandNames.some(({ key, language }) => !isBrandName(config[key], language)) ||
+    contactFields.some(({ key, valid }) => !valid(config[key]));
 
   const displayedLogo = logoPreview ?? staffBrandImage(config.logoUrl);
   const displayedLogoDark = logoDarkPreview ?? staffBrandImage(config.logoDarkUrl);
@@ -781,8 +799,8 @@ export default function AdminBrandingConfig({
           </Button>
         </div>
       )}
-      {loading && !activeConfig ? (
-        <div className="mx-auto flex h-64 w-full max-w-md flex-col justify-center">
+      {preparingEditor ? (
+        <div className={`${recordEditorSurface} w-full max-w-2xl p-4 sm:p-6`}>
           <LoadingSkeleton label={text('loading')} variant="form" />
         </div>
       ) : (
@@ -896,7 +914,7 @@ export default function AdminBrandingConfig({
           </Button>
         </div>
       )}
-      {!scope.denied && activeConfig && (
+      {!scope.denied && activeConfig && draftConfig && (
         <div
           className={`grid min-w-0 items-start gap-6 ${historyRead.data ? 'xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''}`}
         >
@@ -1002,21 +1020,36 @@ export default function AdminBrandingConfig({
                   </h2>
                   <div className={recordEditorGrid}>
                     {(locale === 'fa' ? [brandNames[1], brandNames[0]] : brandNames).map(
-                      ({ key, id, language, direction }) => (
-                        <div key={key} className={recordEditorField}>
-                          <label htmlFor={id} className="block text-sm font-medium text-foreground">
-                            {text(key)}
-                          </label>
-                          <Input
-                            id={id}
-                            dir={direction}
-                            lang={language}
-                            type="text"
-                            value={config[key]}
-                            onChange={(event) => updateConfig(key, event.target.value)}
-                          />
-                        </div>
-                      )
+                      ({ key, id, language, direction }) => {
+                        const invalid = !isBrandName(config[key], language);
+                        return (
+                          <div key={key} className={recordEditorField}>
+                            <label
+                              htmlFor={id}
+                              className="block text-sm font-medium text-foreground"
+                            >
+                              {text(key)}
+                            </label>
+                            <Input
+                              id={id}
+                              dir={direction}
+                              lang={language}
+                              type="text"
+                              required
+                              maxLength={100}
+                              aria-invalid={invalid || undefined}
+                              aria-describedby={invalid ? `${id}-error` : undefined}
+                              value={config[key]}
+                              onChange={(event) => updateConfig(key, event.target.value)}
+                            />
+                            {invalid && (
+                              <p id={`${id}-error`} className="text-xs text-destructive">
+                                {text('invalidBrandName')}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      }
                     )}
                   </div>
                   <div className={recordEditorField}>
@@ -1050,20 +1083,33 @@ export default function AdminBrandingConfig({
                     {text('supportContacts')}
                   </h2>
                   <div className={recordEditorGrid}>
-                    {(['supportEmail', 'supportPhone', 'supportMobile'] as const).map((field) => (
-                      <div key={field} className={recordEditorField}>
-                        <label htmlFor={field} className="block text-sm font-medium mb-1">
-                          {text(field)}
-                        </label>
-                        <Input
-                          id={field}
-                          type={field === 'supportEmail' ? 'email' : 'tel'}
-                          dir="ltr"
-                          value={config[field]}
-                          onChange={(e) => updateConfig(field, e.target.value)}
-                        />
-                      </div>
-                    ))}
+                    {contactFields.map(({ key, valid, error }) => {
+                      const email = key === 'supportEmail';
+                      const invalid = !valid(config[key]);
+                      return (
+                        <div key={key} className={recordEditorField}>
+                          <label htmlFor={key} className="block text-sm font-medium mb-1">
+                            {text(key)}
+                          </label>
+                          <Input
+                            id={key}
+                            type={email ? 'email' : 'tel'}
+                            required
+                            maxLength={email ? 254 : 25}
+                            aria-invalid={invalid || undefined}
+                            aria-describedby={invalid ? `${key}-error` : undefined}
+                            dir="ltr"
+                            value={config[key]}
+                            onChange={(e) => updateConfig(key, e.target.value)}
+                          />
+                          {invalid && (
+                            <p id={`${key}-error`} className="text-xs text-destructive">
+                              {text(error)}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </section>
 
@@ -1181,7 +1227,7 @@ export default function AdminBrandingConfig({
                       </NativeSelect>
                     </div>
                   </div>
-                  {!validConfig && (
+                  {!validConfig && !invalidIdentity && (
                     <p role="alert" className="text-sm text-destructive">
                       {text('invalidTheme')}
                     </p>
