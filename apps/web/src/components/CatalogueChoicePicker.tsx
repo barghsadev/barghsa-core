@@ -23,6 +23,7 @@ export function CatalogueChoicePicker({
   defaultOpen,
   clearLabel,
   field,
+  'aria-label': ariaLabel,
   'aria-invalid': invalid,
   'aria-describedby': describedBy,
   labels,
@@ -37,6 +38,7 @@ export function CatalogueChoicePicker({
   defaultOpen?: boolean;
   clearLabel?: string;
   field?: Partial<WizardFieldBinding>;
+  'aria-label'?: string;
   'aria-invalid'?: boolean | undefined;
   'aria-describedby'?: string | undefined;
   labels: { search: string; noMatches: string; empty: string; unavailable: string };
@@ -90,6 +92,7 @@ export function CatalogueChoicePicker({
         ref={field?.ref}
         {...search.inputProps}
         placeholder={labels.search}
+        aria-label={ariaLabel}
         aria-required={required || undefined}
         aria-invalid={invalid ?? field?.['aria-invalid']}
         aria-describedby={describedBy ?? field?.['aria-describedby']}

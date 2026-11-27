@@ -11,6 +11,7 @@ import {
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { Link } from '@tanstack/react-router';
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import {
   providerDestination,
   providerSelectionKey,
@@ -242,6 +243,24 @@ export default function AdminSmsProvidersPage({
     loading || loadFailed || scope.denied || busy || !!protectedAction || !!command.pending;
   const eventsReady =
     eventKeys.data !== null && !eventKeys.loading && !eventKeys.error && !scope.denied;
+  const editorLocked =
+    busy || form.pending || !!protectedAction || scope.denied || staleEditor || uncertain;
+  const eventPickerLabels = {
+    search: providerFormText('searchEvent', locale),
+    noMatches: providerFormText('noMatchingEvents', locale),
+    empty: providerFormText('noEvents', locale),
+    unavailable: providerFormText('unavailableEvent', locale),
+  };
+  const eventChoice = (id: string) => {
+    const title = smsProviderEventLabel(id, locale);
+    return {
+      id,
+      title,
+      description: title === id ? '' : id,
+      searchText: `${id} ${smsProviderEventLabel(id, locale === 'fa' ? 'en' : 'fa')}`,
+    };
+  };
+  const eventOptions = editor ? events.map(eventChoice) : [];
   useEffect(() => {
     if (protectedAction && protectedAction.basis !== basis && !protectedDispatched.current)
       setProtectedAction(null);
@@ -934,12 +953,7 @@ export default function AdminSmsProvidersPage({
               )}
             </div>
           )}
-          <fieldset
-            disabled={
-              busy || form.pending || !!protectedAction || scope.denied || staleEditor || uncertain
-            }
-            className="min-w-0"
-          >
+          <fieldset disabled={editorLocked} className="min-w-0">
             <legend className="sr-only">{text(editor.id ? 'edit' : 'new')}</legend>
             <RecordEditorSection title={providerFormText('providerDetails', locale)}>
               <div className={recordEditorGrid}>
@@ -1081,10 +1095,10 @@ export default function AdminSmsProvidersPage({
                     <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
                       <div className={recordEditorField}>
                         <Label htmlFor={`${id}-event`}>{text('event')}</Label>
-                        <NativeSelect
-                          {...(index === 0 ? { ...form.bind('mappings'), ref: mappingRef } : {})}
+                        <CatalogueChoicePicker
                           id={`${id}-event`}
-                          className="w-full min-w-0"
+                          locale={locale}
+                          field={index === 0 ? { ...form.bind('mappings'), ref: mappingRef } : {}}
                           aria-invalid={form.errors.mappings ? true : undefined}
                           aria-describedby={
                             [
@@ -1095,27 +1109,25 @@ export default function AdminSmsProvidersPage({
                               .join(' ') || undefined
                           }
                           aria-label={`${text('event')} ${index + 1}`}
-                          disabled={!eventsReady}
-                          value={m.event}
-                          required
-                          aria-required="true"
-                          onChange={(e) => changeMapping(m.id, { event: e.target.value })}
-                        >
-                          <option value="" disabled>
-                            {providerFormText('chooseEvent', locale)}
-                          </option>
-                          {m.event && !events.includes(m.event) && (
-                            <option value={m.event} disabled>
-                              {eventLabel}
-                              {eventsReady && ` · ${providerFormText('unavailableEvent', locale)}`}
-                            </option>
-                          )}
-                          {events.map((event) => (
-                            <option key={event} value={event}>
-                              {smsProviderEventLabel(event, locale)}
-                            </option>
-                          ))}
-                        </NativeSelect>
+                          disabled={editorLocked || !eventsReady}
+                          selected={m.event}
+                          options={
+                            m.event && !events.includes(m.event)
+                              ? [
+                                  {
+                                    ...eventChoice(m.event),
+                                    title: eventsReady
+                                      ? `${eventLabel} · ${eventPickerLabels.unavailable}`
+                                      : eventLabel,
+                                    disabled: true,
+                                  },
+                                  ...eventOptions,
+                                ]
+                              : eventOptions
+                          }
+                          labels={eventPickerLabels}
+                          onChange={(event) => changeMapping(m.id, { event })}
+                        />
                         {eventKeyId && (
                           <p id={eventKeyId} className="text-xs text-muted-foreground">
                             {providerFormText('eventKey', locale)} <bdi dir="ltr">{m.event}</bdi>
@@ -1335,24 +1347,22 @@ export default function AdminSmsProvidersPage({
               </h2>
               <div className={recordEditorField}>
                 <Label htmlFor="sms-test-event">{text('firstEvent')}</Label>
-                <NativeSelect
-                  id="sms-test-event"
-                  aria-describedby={
-                    firstEventLabel !== firstEvent ? 'sms-test-event-key' : undefined
-                  }
-                  disabled={disabled}
-                  value={firstEvent}
-                  onChange={(e) => setFirstEvent(e.target.value)}
-                  className="w-full max-w-sm"
-                >
-                  {[...new Set(testProvider.config.template_mappings.map((m) => m.event_key))].map(
-                    (event) => (
-                      <option key={event} value={event}>
-                        {smsProviderEventLabel(event, locale)}
-                      </option>
-                    )
-                  )}
-                </NativeSelect>
+                <div className="w-full max-w-sm">
+                  <CatalogueChoicePicker
+                    id="sms-test-event"
+                    locale={locale}
+                    aria-describedby={
+                      firstEventLabel !== firstEvent ? 'sms-test-event-key' : undefined
+                    }
+                    disabled={disabled}
+                    selected={firstEvent}
+                    options={[
+                      ...new Set(testProvider.config.template_mappings.map((m) => m.event_key)),
+                    ].map(eventChoice)}
+                    labels={eventPickerLabels}
+                    onChange={setFirstEvent}
+                  />
+                </div>
                 {firstEventLabel !== firstEvent && (
                   <p id="sms-test-event-key" className="text-xs text-muted-foreground">
                     {providerFormText('eventKey', locale)} <bdi dir="ltr">{firstEvent}</bdi>

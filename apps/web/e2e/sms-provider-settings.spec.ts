@@ -5,7 +5,7 @@ import {
   pressProviderControl,
 } from './provider-otp-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
-import { providerFormText } from '@barghsa/i18n/provider-forms';
+import { providerFormText, smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
 import { crmShell } from './crm-shell-fixture';
 import { cookieResponse } from './cookie-response';
 import { test, expect } from './coverage-fixture';
@@ -13,6 +13,16 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
 test.use({ viewport: { width: 390, height: 844 } });
+
+async function pickSmsEvent(page: Page, field: Locator, event: string, locale: 'en' | 'fa') {
+  await field.click();
+  await field.fill(event);
+  const option = page.getByRole('option', {
+    name: smsProviderEventLabel(event, locale),
+    exact: true,
+  });
+  await option.click();
+}
 
 function provider(id = 'sms-draft', status = 'draft') {
   return {
@@ -161,18 +171,26 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     const otpLabel = locale === 'fa' ? 'کد یک‌بارمصرف تأیید' : 'One-time verification code';
-    await expect(firstMappingEvent.locator('option:checked')).toHaveText(otpLabel);
+    await expect(firstMappingEvent).toHaveValue(otpLabel);
     await expect(firstMappingEvent).toHaveAccessibleDescription(/auth\.otp/);
-    await expect(firstMappingEvent.locator('option[value="custom.reminder"]')).toHaveText(
-      'custom.reminder'
-    );
+    await firstMappingEvent.click();
+    await expect(page.getByRole('option', { name: 'custom.reminder', exact: true })).toBeVisible();
+    await firstMappingEvent.fill('no matching event');
+    await expect(page.getByText(providerFormText('noMatchingEvents', locale))).toBeVisible();
+    await firstMappingEvent.fill(otpLabel.slice(0, 5));
+    await expect(page.getByRole('option', { name: otpLabel, exact: true })).toBeVisible();
+    await firstMappingEvent.press('Escape');
+    await expect(firstMappingEvent).toHaveValue(otpLabel);
     await page
       .getByRole('combobox', { name: `${text('language')} 1`, exact: true })
       .selectOption('fa');
     await panel.getByRole('button', { name: text('addMapping'), exact: true }).click();
-    await page
-      .getByRole('combobox', { name: `${text('event')} 2`, exact: true })
-      .selectOption('auth.otp');
+    await pickSmsEvent(
+      page,
+      page.getByRole('combobox', { name: `${text('event')} 2`, exact: true }),
+      'auth.otp',
+      locale
+    );
     await page
       .getByRole('combobox', { name: `${text('language')} 2`, exact: true })
       .selectOption('en');
@@ -199,9 +217,12 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('combobox', { name: `${text('language')} 1`, exact: true })
       .selectOption('fa');
     await panel.getByRole('button', { name: text('addMapping'), exact: true }).click();
-    await page
-      .getByRole('combobox', { name: `${text('event')} 2`, exact: true })
-      .selectOption('auth.otp');
+    await pickSmsEvent(
+      page,
+      page.getByRole('combobox', { name: `${text('event')} 2`, exact: true }),
+      'auth.otp',
+      locale
+    );
     await page
       .getByRole('combobox', { name: `${text('language')} 2`, exact: true })
       .selectOption('en');
@@ -211,7 +232,10 @@ for (const locale of ['en', 'fa'] as const) {
     await panel.getByRole('button', { name: text('save'), exact: true }).click();
     await expect(panel.getByRole('status').filter({ hasText: text('saved') })).toBeVisible();
     await panel.getByRole('link', { name: text('preview'), exact: true }).click();
-    await expect(page.locator('#sms-test-event option')).toHaveCount(1);
+    const testEvent = page.locator('#sms-test-event');
+    await testEvent.click();
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await testEvent.press('Escape');
     await expect(panel.getByRole('heading', { level: 3, name: otpLabel, exact: true })).toHaveCount(
       2
     );
@@ -276,9 +300,12 @@ for (const locale of ['en', 'fa'] as const) {
     await page.locator('#sms-timeout').fill('25');
     await panel.getByRole('button', { name: text('addMapping'), exact: true }).click();
     await expect(panel.getByText(text('eventsChanged'), { exact: true })).toHaveCount(0);
-    await page
-      .getByRole('combobox', { name: `${text('event')} 2`, exact: true })
-      .selectOption('invoice.created');
+    await pickSmsEvent(
+      page,
+      page.getByRole('combobox', { name: `${text('event')} 2`, exact: true }),
+      'invoice.created',
+      locale
+    );
     await page.getByRole('textbox', { name: `${text('template')} 2`, exact: true }).fill('43');
     await page
       .getByRole('combobox', { name: `${text('variable')} 2.1`, exact: true })
@@ -296,9 +323,12 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     await page.locator('#sms-timeout').fill('25');
     await panel.getByRole('button', { name: text('addMapping'), exact: true }).click();
-    await page
-      .getByRole('combobox', { name: `${text('event')} 2`, exact: true })
-      .selectOption('invoice.created');
+    await pickSmsEvent(
+      page,
+      page.getByRole('combobox', { name: `${text('event')} 2`, exact: true }),
+      'invoice.created',
+      locale
+    );
     await page.getByRole('textbox', { name: `${text('template')} 2`, exact: true }).fill('43');
     await page
       .getByRole('combobox', { name: `${text('variable')} 2.1`, exact: true })
@@ -312,7 +342,7 @@ for (const locale of ['en', 'fa'] as const) {
       text('saved')
     );
     await panel.getByRole('link', { name: text('preview'), exact: true }).click();
-    await page.locator('#sms-test-event').selectOption('invoice.created');
+    await pickSmsEvent(page, page.locator('#sms-test-event'), 'invoice.created', locale);
     await expect(panel).toContainText('test-amount');
     await expect(panel).not.toContainText('********live');
     expect(writes).toBe(2);
@@ -346,9 +376,12 @@ for (const locale of ['en', 'fa'] as const) {
     await page.locator('#sms-label').fill('Created SMS');
     await page.locator('#sms-sender').fill('3001');
     await page.locator('#sms-key').fill('new-test-secret');
-    await page
-      .getByRole('combobox', { name: `${text('event')} 1`, exact: true })
-      .selectOption('auth.otp');
+    await pickSmsEvent(
+      page,
+      page.getByRole('combobox', { name: `${text('event')} 1`, exact: true }),
+      'auth.otp',
+      locale
+    );
     await page.getByRole('textbox', { name: `${text('template')} 1`, exact: true }).fill('42');
     await page.getByRole('combobox', { name: `${text('variable')} 1.1`, exact: true }).fill('code');
     await page.getByRole('textbox', { name: `${text('parameter')} 1.1`, exact: true }).fill('CODE');
@@ -363,9 +396,12 @@ for (const locale of ['en', 'fa'] as const) {
     await page.locator('#sms-label').fill('Created SMS');
     await page.locator('#sms-sender').fill('3001');
     await page.locator('#sms-key').fill('new-test-secret');
-    await page
-      .getByRole('combobox', { name: `${text('event')} 1`, exact: true })
-      .selectOption('auth.otp');
+    await pickSmsEvent(
+      page,
+      page.getByRole('combobox', { name: `${text('event')} 1`, exact: true }),
+      'auth.otp',
+      locale
+    );
     await page.getByRole('textbox', { name: `${text('template')} 1`, exact: true }).fill('42');
     await page.getByRole('combobox', { name: `${text('variable')} 1.1`, exact: true }).fill('code');
     await page.getByRole('textbox', { name: `${text('parameter')} 1.1`, exact: true }).fill('CODE');
@@ -458,7 +494,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(panel.getByRole('button', { name: text('activate'), exact: true })).toBeDisabled();
     await press(previewLink);
     await expect(page).toHaveURL(/\/admin\/providers\/sms\/sms-draft\/test$/);
-    await page.locator('#sms-test-event').selectOption('invoice.created');
+    await pickSmsEvent(page, page.locator('#sms-test-event'), 'invoice.created', locale);
     const preview = page.locator('section[aria-labelledby="sms-preview-title"]');
     await expect(page.locator('#sms-test-event')).toHaveAccessibleDescription(/invoice\.created/);
     await expect(preview).toContainText(
@@ -495,7 +531,7 @@ for (const locale of ['en', 'fa'] as const) {
     await press(backToDetail);
     await expect(panel.getByRole('button', { name: text('activate'), exact: true })).toBeDisabled();
     await press(previewLink);
-    await page.locator('#sms-test-event').selectOption('invoice.created');
+    await pickSmsEvent(page, page.locator('#sms-test-event'), 'invoice.created', locale);
     await preview.getByLabel(text('testRecipient'), { exact: true }).fill('+989121234567');
     await press(preview.getByRole('button', { name: text('test'), exact: true }));
     await expect(panel.getByRole('status').filter({ hasText: text('passed') })).toHaveText(
@@ -550,7 +586,7 @@ for (const locale of ['en', 'fa'] as const) {
     expect(activations).toBe(2);
     expect(rollbacks).toBe(2);
     await press(previewLink);
-    await page.locator('#sms-test-event').selectOption('invoice.created');
+    await pickSmsEvent(page, page.locator('#sms-test-event'), 'invoice.created', locale);
     await expect(preview.getByLabel(text('testRecipient'), { exact: true })).toHaveValue('');
     await preview.getByLabel(text('testRecipient'), { exact: true }).fill('+989121234567');
     await press(preview.getByRole('button', { name: text('test'), exact: true }));

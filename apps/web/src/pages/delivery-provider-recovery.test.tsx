@@ -1,3 +1,5 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
+import { fireEvent, within } from '@testing-library/react';
 import { QueryProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -166,7 +168,7 @@ for (const scenario of scenarios) {
     expect(host.querySelector<HTMLButtonElement>('form button[type=submit]')!.disabled).toBe(false);
     expect(host.querySelectorAll('tbody tr')).toHaveLength(1);
     if (scenario.name === 'sms') {
-      expect(host.querySelectorAll('form select[id$="-event"]')).toHaveLength(1);
+      expect(host.querySelectorAll('form input[id$="-event"]')).toHaveLength(1);
     }
   });
   it(`${scenario.name}: changed saved version retains draft but blocks saving`, async () => {
@@ -334,16 +336,22 @@ it('SMS event-key retry is independent and preserves mappings through withdrawal
   await click('Retry event keys');
   expect(host.querySelector<HTMLInputElement>('#sms-key')!.value).toBe('synthetic-secret');
   expect(host.querySelector<HTMLButtonElement>('form button[type=submit]')!.disabled).toBe(true);
-  const event = host.querySelector<HTMLSelectElement>('form select[id$="-event"]')!;
-  expect(event.value).toBe('auth.otp');
+  const event = host.querySelector<HTMLInputElement>('form input[id$="-event"]')!;
+  expect(event.value).toBe('One-time verification code');
   expect(event.disabled).toBe(true);
   failed = false;
   withdrawn = true;
   await click('Retry event keys');
   expect(host.textContent).toContain('Some mapped events are no longer available');
-  expect(event.value).toBe('auth.otp');
-  expect(event.selectedOptions[0]?.disabled).toBe(true);
-  expect(event.selectedOptions[0]?.textContent).toContain('Unavailable');
+  expect(event.value).toBe('One-time verification code · Unavailable');
+  await act(async () => {
+    event.focus();
+    fireEvent.keyDown(event, { key: 'ArrowDown' });
+  });
+  const unavailable = await within(document.body).findByRole('option', {
+    name: 'One-time verification code · Unavailable',
+  });
+  expect(unavailable.getAttribute('aria-disabled')).toBe('true');
   expect(
     fetcher.mock.calls.filter(
       ([u]) =>
@@ -351,11 +359,8 @@ it('SMS event-key retry is independent and preserves mappings through withdrawal
         !String(u).endsWith('/template-variable-choices')
     )
   ).toHaveLength(1);
-  await act(async () => {
-    event.value = 'invoice.created';
-    event.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  expect(event.value).toBe('invoice.created');
+  await chooseComboboxOption(event, 'Invoice created');
+  expect(event.value).toBe('Invoice created');
   expect(host.querySelector<HTMLButtonElement>('form button[type=submit]')!.disabled).toBe(false);
 });
 it('SMS event permission denial hides catalogue and cancels a pending provider read', async () => {
@@ -399,8 +404,8 @@ it('SMS event-key failure does not hide the catalogue or prevent opening a local
   await act(async () => root.render(<QueryProvider>{<Sms />}</QueryProvider>));
   expect(host.textContent).toContain('Saved provider');
   await click('Edit draft');
-  expect(host.querySelector<HTMLSelectElement>('form select[id$="-event"]')!.value).toBe(
-    'auth.otp'
+  expect(host.querySelector<HTMLInputElement>('form input[id$="-event"]')!.value).toBe(
+    'One-time verification code'
   );
   expect(host.querySelector<HTMLButtonElement>('form button[type=submit]')!.disabled).toBe(true);
   await fill('#sms-key', 'synthetic-secret');
@@ -427,17 +432,16 @@ it('SMS preview keeps the selected test event during catalogue recovery', async 
   );
   await act(async () => root.render(<QueryProvider>{<Sms />}</QueryProvider>));
   await click('Test preview');
-  await act(async () => {
-    const select = host.querySelector<HTMLSelectElement>('#sms-test-event')!;
-    select.value = 'invoice.created';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  await chooseComboboxOption(
+    host.querySelector<HTMLInputElement>('#sms-test-event')!,
+    'Invoice created'
+  );
   fail = true;
   await click('Refresh providers');
-  expect(host.querySelector<HTMLSelectElement>('#sms-test-event')!.value).toBe('invoice.created');
+  expect(host.querySelector<HTMLInputElement>('#sms-test-event')!.value).toBe('Invoice created');
   fail = false;
   await click('Try again');
-  expect(host.querySelector<HTMLSelectElement>('#sms-test-event')!.value).toBe('invoice.created');
+  expect(host.querySelector<HTMLInputElement>('#sms-test-event')!.value).toBe('Invoice created');
 });
 it('SMS masked credential rotation invalidates a saved draft without copying it into the editor', async () => {
   let changed = false;

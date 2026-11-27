@@ -2,6 +2,7 @@ import { test, expect } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
+import { smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
 
 test.use({ viewport: { width: 390, height: 844 } });
 const email = {
@@ -341,7 +342,7 @@ for (const locale of ['en', 'fa'] as const)
         expect(field!.x).toBeGreaterThanOrEqual(bounds!.x);
         expect(field!.x + field!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width);
       }
-      const eventField = page.locator('form select[id$="-event"]');
+      const eventField = page.getByRole('combobox', { name: `${text('event')} 1`, exact: true });
       const language = page.getByRole('combobox', { name: `${text('language')} 1`, exact: true });
       const template = page.getByRole('textbox', { name: `${text('template')} 1`, exact: true });
       for (const control of [eventField, language, template]) {
@@ -360,7 +361,7 @@ for (const locale of ['en', 'fa'] as const)
       fail = true;
       await page.getByRole('button', { name: text('retryEvents'), exact: true }).click();
       await expect(page.getByRole('alert').filter({ hasText: text('eventsFailed') })).toBeVisible();
-      await expect(eventField).toHaveValue('auth.otp');
+      await expect(eventField).toHaveValue(smsProviderEventLabel('auth.otp', locale));
       await expect(eventField).toBeDisabled();
       await expect(page.locator('#sms-key')).toHaveValue('synthetic-secret');
       await expect(page.locator('form button[type=submit]')).toBeDisabled();
