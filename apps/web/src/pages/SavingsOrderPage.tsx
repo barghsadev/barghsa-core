@@ -23,10 +23,10 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LoadingStatus, Button, Card, CardContent, Input, Textarea } from '@barghsa/ui';
 import { addressesText } from '@barghsa/i18n/addresses';
-import { validatePostalCode } from '@barghsa/shared/validation';
+import { STREET_ADDRESS_LIMIT, validatePostalCode } from '@barghsa/shared/validation';
 import { useGeographyOptions } from '../hooks/useGeographyOptions.js';
 import { GeographyLoadError } from '../components/GeographyLoadError.js';
-import { GeographyPicker } from '../components/GeographyPicker.js';
+import { GeographyPicker, StreetAddressCount } from '../components/GeographyPicker.js';
 import { t } from '@barghsa/i18n/app';
 import { useWizardStep } from '../hooks/useWizardStep.js';
 import { useWizardDraftProtection } from '../hooks/useWizardDraftProtection.js';
@@ -368,6 +368,9 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       getProfileContextRevision() === contextRevision
   );
   const savingAddress = addressCommand.busy;
+  const streetLength = fullAddress.trim().length;
+  const addressTooLong = streetLength > STREET_ADDRESS_LIMIT;
+  const validStreet = streetLength > 0 && !addressTooLong;
   const addressErrorMessage = addressErrors.length
     ? t('settings.addresses.error.create', locale)
     : null;
@@ -377,7 +380,11 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     return {
       ...fields.bind(name),
       'aria-required': true,
-      'aria-invalid': rejected || (postal && invalidPostalCode) || undefined,
+      'aria-invalid':
+        rejected ||
+        (postal && invalidPostalCode) ||
+        (name === 'fullAddress' && addressTooLong) ||
+        undefined,
       'aria-describedby':
         rejected || postal || name === 'fullAddress' ? fields.errorId(name) : undefined,
     };
@@ -387,13 +394,16 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   function addressFieldError(name: AddressDraftField) {
     const rejected = addressErrors.includes(name);
     if (name === 'fullAddress') {
-      const hint = addressesText('streetExample', locale);
+      const hint = addressTooLong
+        ? t('settings.addresses.validation.fullAddress', locale)
+        : addressesText('streetExample', locale);
       return (
         <p
           id={fields.errorId(name)}
-          className={rejected ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
+          className={`flex flex-wrap items-baseline justify-between gap-x-2 text-xs ${rejected || addressTooLong ? 'text-destructive' : 'text-muted-foreground'}`}
         >
-          {rejected ? `${invalidField} ${hint}` : hint}
+          <span>{rejected && !addressTooLong ? `${invalidField} ${hint}` : hint}</span>
+          <StreetAddressCount length={streetLength} locale={locale} />
         </p>
       );
     }
@@ -618,7 +628,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     if (
       !profileId ||
       !addressLocationReady ||
-      !fullAddress.trim() ||
+      !validStreet ||
       !validPostalCode ||
       protection.busy ||
       addressCommand.coordination.isLocked()
@@ -1451,7 +1461,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                   dir="auto"
                                   className="max-h-44 min-h-14 resize-y"
                                   rows={2}
-                                  maxLength={500}
                                   {...bindAddressField('fullAddress')}
                                   value={fullAddress}
                                   onChange={(event) => setFullAddress(event.target.value)}
@@ -1511,7 +1520,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                 disabled={
                                   savingAddress ||
                                   !addressLocationReady ||
-                                  !fullAddress.trim() ||
+                                  !validStreet ||
                                   !validPostalCode
                                 }
                                 onClick={() => void saveAddress()}

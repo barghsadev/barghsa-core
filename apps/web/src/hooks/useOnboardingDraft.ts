@@ -1,3 +1,4 @@
+import { STREET_ADDRESS_LIMIT } from '@barghsa/shared/validation';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useServerDetailQuery } from './useServerQuery.js';
@@ -6,6 +7,10 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { queryKeys } from '../lib/query-keys.js';
 import { withCsrf } from '../lib/csrf.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
+
+const savedAddressFields = ['fullAddress', 'representativeFullAddress', 'officialFullAddress'];
+const streetAddressBlocked = (values: Record<string, string>) =>
+  savedAddressFields.some((field) => (values[field]?.length ?? 0) > STREET_ADDRESS_LIMIT);
 
 type DraftStatus = 'loading' | 'saved' | 'saving' | 'error' | 'conflict';
 export function useOnboardingDraft(
@@ -141,6 +146,7 @@ export function useOnboardingDraft(
       currentIdentity.current !== identity
     )
       return;
+    if (streetAddressBlocked(current.current)) return;
     const snapshot = JSON.stringify(current.current);
     if (snapshot === saved.current) return version.current;
     const expectedVersion = version.current;
@@ -189,13 +195,14 @@ export function useOnboardingDraft(
   }, [profileId, identity]);
 
   const serialized = JSON.stringify(values);
+  const addressTooLong = streetAddressBlocked(values);
   useEffect(() => {
-    if (!ready || serialized === saved.current || conflicted.current) return;
+    if (!ready || addressTooLong || serialized === saved.current || conflicted.current) return;
     const timer = setTimeout(() => {
       void flush();
     }, 1000);
     return () => clearTimeout(timer);
-  }, [serialized, ready, flush]);
+  }, [serialized, ready, flush, addressTooLong]);
   const hasUnsavedChanges = useCallback(
     () =>
       loaded.current &&
@@ -221,6 +228,7 @@ export function useOnboardingDraft(
     status:
       status === 'saved' && ready && serialized !== saved.current ? ('editing' as const) : status,
     ready: ready && loadedIdentity.current === identity,
+    addressTooLong,
     flush,
     reload: () => setReloadCount((value) => value + 1),
   };

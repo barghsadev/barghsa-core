@@ -212,7 +212,7 @@ export function OnboardingWizard({
                 onSave={async () =>
                   (await draft.flush()) !== undefined && !draft.hasUnsavedChanges()
                 }
-                saveDisabled={!draft.ready || draft.status === 'conflict'}
+                saveDisabled={!draft.ready || draft.status === 'conflict' || draft.addressTooLong}
                 errorMessage={
                   draft.status === 'error' || draft.status === 'conflict'
                     ? t(`onboarding.draft.${draft.status}`, locale)
@@ -276,7 +276,7 @@ export function OnboardingWizard({
             submittingLabel={t('onboarding.wizard.submitting', locale)}
             saving={pending || saving || draft.status === 'saving'}
             submitting={submitting}
-            saveDisabled={unavailable || draft.status === 'conflict'}
+            saveDisabled={unavailable || draft.status === 'conflict' || draft.addressTooLong}
             nextDisabled={unavailable || draft.status === 'conflict'}
             submitDisabled={unavailable || draft.status === 'conflict'}
             backDisabled={unavailable || draft.status === 'conflict'}

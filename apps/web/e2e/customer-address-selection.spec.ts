@@ -6,6 +6,7 @@ import { t as crmText } from '@barghsa/i18n/crm';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { selectAddressLocation } from './address-location-fixture';
+import { pasteOverlongStreet, streetCount } from './street-address-fixture';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
 const p1 = '22222222-2222-4222-8222-222222222222';
@@ -244,7 +245,9 @@ for (const locale of ['en', 'fa'] as const)
         surface === 'addresses' ? '#addresses-field-4' : '#profile-postal-code'
       );
       await full.fill('Retained address draft');
-      await expect(full).toHaveAccessibleDescription(addressesText('streetExample', locale));
+      await expect(full).toHaveAccessibleDescription(
+        `${addressesText('streetExample', locale)} ${streetCount(22, locale)}`
+      );
       await expect(full).toHaveAttribute('dir', 'auto');
       await postal.fill('23456–78901');
       await expect(postal).toHaveValue('2345678901');
@@ -285,6 +288,13 @@ for (const locale of ['en', 'fa'] as const)
       await expect(city).toBeEnabled();
       await selectAddressLocation(page, city, locale === 'fa' ? 'شیراز' : 'Shiraz');
       await expect(full).toHaveValue('Retained address draft');
+      await pasteOverlongStreet(page, full);
+      await save().click();
+      await expect(full).toBeFocused();
+      await expect(full).toHaveAttribute('aria-invalid', 'true');
+      await expect(full).toHaveAccessibleDescription(new RegExp(streetCount(501, locale)));
+      expect(state.writes).toHaveLength(0);
+      await full.fill('Retained address draft');
       await expect(city).toHaveAttribute('data-slot', 'combobox-input');
       const editor = `[data-slot=settings-${surface === 'addresses' ? 'address' : 'profile'}-form]`;
       const scan = new AxeBuilder({ page }).include(editor);
@@ -444,7 +454,7 @@ for (const locale of ['en', 'fa'] as const)
       await expect(full).toBeFocused();
       await expect(full).toHaveAttribute('aria-invalid', 'true');
       await expect(full).toHaveAccessibleDescription(
-        `${addressesText('streetExample', locale)} ${t('settings.addresses.validation.fullAddress', locale)}`
+        `${addressesText('streetExample', locale)} ${streetCount(0, locale)} ${t('settings.addresses.validation.fullAddress', locale)}`
       );
       await expect(
         editor

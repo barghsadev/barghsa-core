@@ -1,5 +1,6 @@
 import { z } from 'zod/mini';
 import {
+  STREET_ADDRESS_LIMIT,
   validateNationalId,
   validateLegalNationalIdentifier,
   validatePostalCode,
@@ -37,7 +38,7 @@ function addressIssues(
     add('provinceId', raw.provinceId);
   if (!uuid(raw.cityId.trim()) || !city(raw.cityId.trim(), raw.provinceId.trim()))
     add('cityId', raw.cityId);
-  if (!raw.fullAddress.trim() || raw.fullAddress.trim().length > 500)
+  if (!raw.fullAddress.trim() || raw.fullAddress.trim().length > STREET_ADDRESS_LIMIT)
     add('fullAddress', raw.fullAddress);
   if (!validatePostalCode(normalizeProfileDigits(raw.postalCode.trim())))
     add('postalCode', raw.postalCode);

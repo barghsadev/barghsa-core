@@ -1,3 +1,4 @@
+import { STREET_ADDRESS_LIMIT } from '@barghsa/shared/validation';
 import { useId, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
@@ -9,7 +10,7 @@ import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-dig
 import { useLocale } from '../hooks/useLocale.js';
 import { useGeographyOptions } from '../hooks/useGeographyOptions.js';
 import { GeographyLoadError } from './GeographyLoadError.js';
-import { GeographyPicker } from './GeographyPicker.js';
+import { GeographyPicker, StreetAddressCount } from './GeographyPicker.js';
 import { TeamActionDialog } from './TeamActionDialog.js';
 import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
 import {
@@ -92,7 +93,7 @@ export function CrmAddressEditor({
           if (!cities.ready || !cities.options.some((c) => c.id === values.cityId))
             context.addIssue({ code: 'custom', path: ['cityId'], message: messages.cityId });
         }
-        if (!values.fullAddress.trim() || values.fullAddress.trim().length > 500)
+        if (!values.fullAddress.trim() || values.fullAddress.trim().length > STREET_ADDRESS_LIMIT)
           context.addIssue({
             code: 'custom',
             path: ['fullAddress'],
@@ -286,15 +287,18 @@ export function CrmAddressEditor({
                   aria-describedby={[fieldId + '-full-help', streetField['aria-describedby']]
                     .filter(Boolean)
                     .join(' ')}
-                  maxLength={500}
                   dir="auto"
                   rows={2}
                   value={fields.fullAddress}
                   onChange={(event) => draft.field('fullAddress')[1](event.target.value)}
                   className="max-h-44 min-h-14 resize-y"
                 />
-                <p id={fieldId + '-full-help'} className="text-xs text-muted-foreground">
-                  {t('crm.address.fullExample', locale)}
+                <p
+                  id={fieldId + '-full-help'}
+                  className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-muted-foreground"
+                >
+                  <span>{t('crm.address.fullExample', locale)}</span>
+                  <StreetAddressCount length={fields.fullAddress.trim().length} locale={locale} />
                 </p>
                 {errors.fullAddress && (
                   <p

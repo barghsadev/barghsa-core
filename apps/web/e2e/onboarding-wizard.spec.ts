@@ -1,4 +1,5 @@
 import { selectAddressLocation } from './address-location-fixture';
+import { pasteOverlongStreet, streetCount } from './street-address-fixture';
 import { t } from '@barghsa/i18n/app';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
@@ -219,6 +220,7 @@ for (const locale of ['en', 'fa'] as const)
       const field = (suffix: string) =>
         prefix ? prefix + suffix[0]!.toUpperCase() + suffix.slice(1) : suffix;
       const stage = address === 'personal' ? 2 : address === 'official' ? 3 : 1;
+      await page.clock.install();
       await page.goto(`/onboarding/${type.toLowerCase()}/${profileId}?step=${stage}`);
       const city = page.locator('#' + field('cityId'));
       const province = page.locator('#' + field('provinceId'));
@@ -232,8 +234,17 @@ for (const locale of ['en', 'fa'] as const)
       await expect(retry).toBeVisible();
       await expect(city).toBeDisabled();
       await expect(connectionNotice).toHaveCount(0);
+      await pasteOverlongStreet(page, full);
+      await expect(full).toHaveAccessibleDescription(new RegExp(streetCount(503, locale)));
+      await expect(
+        page.getByRole('button', { name: t('onboarding.wizard.save', locale), exact: true })
+      ).toBeDisabled();
+      await page.clock.runFor(1_100);
+      expect(state.saveRequests).toHaveLength(0);
       await full.fill('Retained address draft');
-      await expect(full).toHaveAccessibleDescription(addressesText('streetExample', locale));
+      await expect(full).toHaveAccessibleDescription(
+        `${addressesText('streetExample', locale)} ${streetCount(22, locale)}`
+      );
       await expect(full).toHaveAttribute('dir', 'auto');
       await expect(page.locator('#' + field('postalCode'))).toHaveAccessibleDescription(
         addressesText('postalCodeFormat', locale)

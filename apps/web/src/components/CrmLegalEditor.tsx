@@ -5,12 +5,16 @@ import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { Button, Input, Label, NativeSelect, Textarea } from '@barghsa/ui';
 import { tCrmForm as t } from '@barghsa/i18n/crm-forms';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
-import { validateNationalId, validatePostalCode } from '@barghsa/shared/validation';
+import {
+  STREET_ADDRESS_LIMIT,
+  validateNationalId,
+  validatePostalCode,
+} from '@barghsa/shared/validation';
 import { useLocale } from '../hooks/useLocale.js';
 import { useGeographyOptions } from '../hooks/useGeographyOptions.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
 import { GeographyLoadError } from './GeographyLoadError.js';
-import { GeographyPicker } from './GeographyPicker.js';
+import { GeographyPicker, StreetAddressCount } from './GeographyPicker.js';
 import { TeamActionDialog } from './TeamActionDialog.js';
 import { CompanyRegistrationDateField } from './CompanyRegistrationDateField.js';
 import type { LegalInfo } from '../pages/CrmProfileDetail.js';
@@ -30,7 +34,7 @@ const specs = {
   officialEmail: [254, 'email', true],
   officialProvinceId: [36, 'select', false],
   officialCityId: [36, 'select', false],
-  officialFullAddress: [500, 'textarea', false],
+  officialFullAddress: [STREET_ADDRESS_LIMIT, 'textarea', false],
   officialPostalCode: [10, 'postal', false],
   representativeHonorific: [50, 'text', true],
   representativeFirstName: [100, 'text', false],
@@ -40,7 +44,7 @@ const specs = {
   representativeRelationship: [100, 'text', false],
   representativeProvinceId: [36, 'select', false],
   representativeCityId: [36, 'select', false],
-  representativeFullAddress: [500, 'textarea', false],
+  representativeFullAddress: [STREET_ADDRESS_LIMIT, 'textarea', false],
   representativePostalCode: [10, 'postal', false],
 } as const;
 type Field = keyof typeof specs;
@@ -251,20 +255,23 @@ export function CrmLegalEditor({
       invalid = !!errors[field];
     const list = options[field as keyof typeof options];
     const binding = draft.bind(field);
+    const value = values[field];
+    const savedLabel = value && legalInfo[field] === value ? display(field, value) : undefined;
+    const numeric = kind === 'national' || kind === 'postal';
+    const inputType = kind === 'tel' || kind === 'email' ? kind : 'text';
     const help =
       kind === 'textarea'
         ? t('crm.address.fullExample', locale)
-        : kind === 'national' || kind === 'postal'
+        : numeric
           ? tSettingsForms(kind === 'national' ? 'nationalIdHelp' : 'postalCodeHelp', locale)
           : null;
     const description =
       [help && fieldId + '-help', binding['aria-describedby']].filter(Boolean).join(' ') ||
       undefined;
-    const currentName = display(field, legalInfo[field]);
     const inputProps = {
       ...binding,
       id: fieldId,
-      value: values[field],
+      value,
       onChange: (
         event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
       ) =>
@@ -287,11 +294,9 @@ export function CrmLegalEditor({
             {field === 'companyTypeId' ? (
               <NativeSelect {...inputProps} disabled={!list.ready} className="w-full">
                 <option value="">{label(field)}</option>
-                {values[field] === legalInfo[field] &&
-                  values[field] &&
-                  !list.options.some((row) => row.id === values[field]) && (
-                    <option value={values[field]}>{currentName}</option>
-                  )}
+                {savedLabel && !list.options.some((row) => row.id === value) && (
+                  <option value={value}>{savedLabel}</option>
+                )}
                 {list.options.map((row) => (
                   <option key={row.id} value={row.id}>
                     {locale === 'fa' ? row.nameFa : row.nameEn}
@@ -309,13 +314,11 @@ export function CrmLegalEditor({
                 aria-invalid={binding['aria-invalid']}
                 aria-describedby={binding['aria-describedby']}
                 options={list.options}
-                selected={values[field]}
+                selected={value}
                 hasProvince={!dependencyField || !!values[dependencyField]}
                 savedLabel={
-                  values[field] &&
-                  values[field] === legalInfo[field] &&
-                  (!dependencyField || values[dependencyField] === legalInfo[dependencyField])
-                    ? currentName
+                  !dependencyField || values[dependencyField] === legalInfo[dependencyField]
+                    ? savedLabel
                     : undefined
                 }
                 loading={list.loading}
@@ -337,7 +340,7 @@ export function CrmLegalEditor({
             label={label(field)}
             locale={locale}
             disabled={disabled}
-            value={values[field]}
+            value={value}
             inputRef={binding.ref}
             aria-invalid={binding['aria-invalid']}
             aria-describedby={binding['aria-describedby']}
@@ -348,7 +351,6 @@ export function CrmLegalEditor({
           <Textarea
             {...inputProps}
             aria-describedby={description}
-            maxLength={max}
             dir="auto"
             rows={2}
             className="max-h-44 min-h-14 resize-y"
@@ -358,20 +360,22 @@ export function CrmLegalEditor({
             {...inputProps}
             aria-describedby={description}
             maxLength={kind === 'postal' ? undefined : max}
-            dir={
-              kind === 'email' || kind === 'tel' || kind === 'postal' || kind === 'national'
-                ? 'ltr'
-                : undefined
-            }
-            inputMode={kind === 'postal' || kind === 'national' ? 'numeric' : undefined}
+            dir={numeric || inputType !== 'text' ? 'ltr' : undefined}
+            inputMode={numeric ? 'numeric' : undefined}
             autoComplete="off"
-            type={kind === 'email' || kind === 'tel' ? kind : 'text'}
+            type={inputType}
             className={help ? 'max-w-xs' : undefined}
           />
         )}
         {help && (
-          <p id={fieldId + '-help'} className="text-xs text-muted-foreground">
+          <p
+            id={fieldId + '-help'}
+            className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-muted-foreground"
+          >
             {help}
+            {kind === 'textarea' && (
+              <StreetAddressCount length={value.trim().length} locale={locale} />
+            )}
           </p>
         )}
         {invalid && (

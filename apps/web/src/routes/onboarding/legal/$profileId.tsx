@@ -1,4 +1,4 @@
-import { GeographyPicker } from '../../../components/GeographyPicker.js';
+import { GeographyPicker, StreetAddressCount } from '../../../components/GeographyPicker.js';
 import { CompanyRegistrationDateField } from '../../../components/CompanyRegistrationDateField.js';
 import { Skeleton } from '@barghsa/ui';
 import { useOnboardingForm } from '../../../hooks/useOnboardingForm.js';
@@ -23,6 +23,7 @@ import { useState, useCallback, useRef, useMemo } from 'react';
 import { createFileRoute, useRouter, useParams } from '@tanstack/react-router';
 import { useLocale } from '../../../hooks/useLocale.js';
 import {
+  STREET_ADDRESS_LIMIT,
   validateLegalNationalIdentifier,
   validatePostalCode,
   validateNationalId,
@@ -318,7 +319,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
           return t('onboarding.individual.error.invalidNationalId', locale);
         if (field === 'representativePostalCode' && !validatePostalCode(value.trim()))
           return t('onboarding.individual.error.invalidPostalCode', locale);
-        const max = field === 'representativeFullAddress' ? 500 : 100;
+        const max = field === 'representativeFullAddress' ? STREET_ADDRESS_LIMIT : 100;
         return value.length > max
           ? t('onboarding.individual.error.maxChars', locale).replace(
               '{count}',
@@ -378,10 +379,10 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
             : t('onboarding.legal.required.city', locale);
         case 'officialFullAddress':
           if (!value.trim()) return t('onboarding.legal.required.fullAddress', locale);
-          if (value && value.length > 500)
+          if (value && value.length > STREET_ADDRESS_LIMIT)
             return t('onboarding.individual.error.maxChars', locale).replace(
               '{count}',
-              numbers.number(500)
+              numbers.number(STREET_ADDRESS_LIMIT)
             );
           return undefined;
         case 'officialPostalCode':
@@ -515,7 +516,6 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
               required
               aria-required="true"
               rows={2}
-              maxLength={500}
               dir="auto"
               autoComplete="section-representative street-address"
               value={value}
@@ -524,15 +524,15 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
               disabled={locked}
               aria-invalid={isTouched && !!error}
               aria-describedby={
-                isTouched && error ? `${field}-error ${field}-hint` : `${field}-hint`
+                isTouched && error
+                  ? `${field}-error ${field}-hint ${field}-count`
+                  : `${field}-hint ${field}-count`
               }
               className="max-h-44 min-h-14 resize-y"
             />
             <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
               <p id={field + '-hint'}>{addressesText('streetExample', locale)}</p>
-              <span className="tabular-nums">
-                {numbers.number(value.length)}/{numbers.number(500)}
-              </span>
+              <StreetAddressCount id={field + '-count'} length={value.length} locale={locale} />
             </div>
           </>
         ) : field === 'registrationDate' ? (
@@ -1110,7 +1110,6 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                           ref={form.register('officialFullAddress').ref}
                           required
                           aria-required="true"
-                          maxLength={500}
                           rows={2}
                           value={officialFullAddress}
                           onChange={(e) => setOfficialFullAddress(e.target.value)}
@@ -1122,17 +1121,19 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                           aria-invalid={touched.officialFullAddress && !!errors.officialFullAddress}
                           aria-describedby={
                             touched.officialFullAddress && errors.officialFullAddress
-                              ? 'officialFullAddress-error officialFullAddress-hint'
-                              : 'officialFullAddress-hint'
+                              ? 'officialFullAddress-error officialFullAddress-hint officialFullAddress-count'
+                              : 'officialFullAddress-hint officialFullAddress-count'
                           }
                         />
                         <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
                           <p id="officialFullAddress-hint">
                             {addressesText('streetExample', locale)}
                           </p>
-                          <span className="tabular-nums">
-                            {numbers.number(officialFullAddress.length)}/{numbers.number(500)}
-                          </span>
+                          <StreetAddressCount
+                            id="officialFullAddress-count"
+                            length={officialFullAddress.length}
+                            locale={locale}
+                          />
                         </div>
                         {touched.officialFullAddress && errors.officialFullAddress && (
                           <p

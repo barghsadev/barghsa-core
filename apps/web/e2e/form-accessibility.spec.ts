@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { addressesText } from '@barghsa/i18n/addresses';
+import { pasteOverlongStreet, streetCount } from './street-address-fixture';
 import { verifyClippedContrast } from './clipped-contrast';
 import { securitySettingsText } from '@barghsa/i18n/security-settings-forms';
 import { DEFAULT_VERIFICATION_POLICY } from '@barghsa/shared/verification';
@@ -101,7 +102,7 @@ for (const locale of ['en', 'fa']) {
     await expect(province).toHaveAccessibleDescription(message);
     await expect(address).toHaveAttribute('aria-invalid', 'true');
     await expect(address).toHaveAccessibleDescription(
-      `${message} ${addressesText('streetExample', locale)}`
+      `${message} ${addressesText('streetExample', locale)} ${streetCount(0, locale)}`
     );
     await expect(postal).toHaveAttribute('aria-invalid', 'true');
     await expect(postal).toHaveAccessibleDescription(addressesText('postalCodeFormat', locale));
@@ -115,14 +116,24 @@ for (const locale of ['en', 'fa']) {
     await expect(city).toHaveAccessibleDescription(message);
     expect(writes).toHaveLength(0);
     await selectAddressLocation(page, city, locale === 'fa' ? 'شهر' : 'City');
-    await address.fill('Saved delivery address');
     await postal.fill('1234567890');
+    await pasteOverlongStreet(page, address);
+    await save.click();
+    await expect(address).toBeFocused();
+    await expect(address).toHaveAttribute('aria-invalid', 'true');
+    await expect(address).toHaveAccessibleDescription(
+      `${t('settings.addresses.validation.fullAddress', locale)} ${streetCount(501, locale)}`
+    );
+    expect(writes).toHaveLength(0);
+    await address.fill('Saved delivery address');
     for (const field of [province, city, address, postal]) {
       await expect(field).not.toHaveAttribute('aria-invalid', 'true');
     }
     for (const field of [province, city])
       await expect(field).not.toHaveAttribute('aria-describedby');
-    await expect(address).toHaveAccessibleDescription(addressesText('streetExample', locale));
+    await expect(address).toHaveAccessibleDescription(
+      `${addressesText('streetExample', locale)} ${streetCount(22, locale)}`
+    );
     await expect(address).toHaveAttribute('dir', 'auto');
     await expect(postal).toHaveAccessibleDescription(addressesText('postalCodeFormat', locale));
     try {
@@ -3891,7 +3902,10 @@ for (const locale of ['en', 'fa'])
       await expect(
         page.getByText(locale === 'fa' ? '500/500' : '۵۰۰/۵۰۰', { exact: true })
       ).toBeVisible();
-      await expect(address).toHaveAttribute('maxlength', '500');
+      await pasteOverlongStreet(page, address);
+      await expect(
+        page.getByText(locale === 'fa' ? '503/500' : '۵۰۳/۵۰۰', { exact: true })
+      ).toBeVisible();
     });
 
 for (const locale of ['en', 'fa'])

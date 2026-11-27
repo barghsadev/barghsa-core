@@ -1,24 +1,11 @@
+import { STREET_ADDRESS_LIMIT } from '@barghsa/shared/validation';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import type { ComponentProps, Ref } from 'react';
 import { SearchIcon } from 'lucide-react';
 import { ComboBox, ComboBoxClear, ComboBoxInput, ComboBoxItem, ComboBoxPopup } from '@barghsa/ui';
 import { addressesText } from '@barghsa/i18n/addresses';
 import type { GeographyOption } from '../hooks/useGeographyOptions.js';
 import { usePickerSearch } from '../hooks/usePickerSearch.js';
-
-const locationMessages = {
-  en: {
-    province: 'Search or choose a province',
-    city: 'Search or choose a city',
-    loadingProvinces: 'Loading provinces…',
-    noMatch: 'No matching locations',
-  },
-  fa: {
-    province: 'جستجو یا انتخاب استان',
-    city: 'جستجو یا انتخاب شهر',
-    loadingProvinces: 'در حال دریافت استان‌ها…',
-    noMatch: 'موردی پیدا نشد',
-  },
-};
 
 function matchableName(value: string) {
   return value
@@ -63,15 +50,17 @@ export function GeographyPicker({
     (savedLabel ? { id: selected, nameFa: savedLabel, nameEn: savedLabel } : null);
   const search = usePickerSearch(value ? label(value) : '', onBlur);
   const direction = locale === 'fa' ? 'rtl' : 'ltr';
-  const text = locationMessages[locale];
   const clearLabel = addressesText(kind === 'province' ? 'clearProvince' : 'clearCity', locale);
-  const placeholder = !hasProvince
-    ? addressesText('provinceFirst', locale)
-    : loading
-      ? kind === 'city'
-        ? addressesText('loadingCities', locale)
-        : text.loadingProvinces
-      : text[kind];
+  const placeholder = addressesText(
+    !hasProvince
+      ? 'provinceFirst'
+      : loading
+        ? kind === 'city'
+          ? 'loadingCities'
+          : 'loadingProvinces'
+        : kind,
+    locale
+  );
 
   return (
     <ComboBox
@@ -124,7 +113,7 @@ export function GeographyPicker({
       />
       <ComboBoxPopup
         dir={direction}
-        emptyMessage={text.noMatch}
+        emptyMessage={addressesText('noMatch', locale)}
         className="w-(--anchor-width) min-w-0 p-1"
       >
         {(option: GeographyOption) => (
@@ -146,5 +135,26 @@ export function GeographyPicker({
         )}
       </ComboBoxPopup>
     </ComboBox>
+  );
+}
+
+export function StreetAddressCount({
+  id,
+  length,
+  locale,
+}: {
+  id?: string;
+  length: number;
+  locale: 'en' | 'fa';
+}) {
+  const { number } = useNumberFormatting(locale);
+  return (
+    <bdi
+      id={id}
+      dir="ltr"
+      className={`shrink-0 tabular-nums ${length > STREET_ADDRESS_LIMIT ? 'text-destructive' : ''}`}
+    >
+      {number(length)}/{number(STREET_ADDRESS_LIMIT)}
+    </bdi>
   );
 }

@@ -89,3 +89,5 @@ export * from './date-range-filter.js';
 export * from './history-query.js';
 export * from './invoice-list-query.js';
 export * from './contract-list-query.js';
+
+export const STREET_ADDRESS_LIMIT = 500;

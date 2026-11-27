@@ -4,6 +4,7 @@ import type { Page, Route } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
 import { selectAddressLocation } from './address-location-fixture';
+import { pasteOverlongStreet, streetCount } from './street-address-fixture';
 const profileId = '11111111-1111-4111-8111-111111111111';
 const addressId = '22222222-2222-4222-8222-222222222222';
 const p1 = '33333333-3333-4333-8333-333333333333',
@@ -181,7 +182,9 @@ for (const locale of ['fa', 'en'] as const) {
     expect(writes).toEqual([]);
     await edit.click();
     await full.fill('New street');
-    await expect(full).toHaveAccessibleDescription(tCrmForm('crm.address.fullExample', locale));
+    await expect(full).toHaveAccessibleDescription(
+      `${tCrmForm('crm.address.fullExample', locale)} ${streetCount(10, locale)}`
+    );
     await expect(page).toHaveURL(`/admin/crm/profiles/${profileId}/addresses/${addressId}/edit`);
     await expect(page.getByRole('tablist')).toHaveCount(0);
     const viewport = page.viewportSize()!;
@@ -220,6 +223,13 @@ for (const locale of ['fa', 'en'] as const) {
     );
     expect(writes).toEqual([]);
     await postal.fill(locale === 'fa' ? '۲۳۴۵۶ - ۷۸۹۰۱' : '23456-78901');
+    await pasteOverlongStreet(page, full);
+    await save.click();
+    await expect(full).toBeFocused();
+    await expect(full).toHaveAttribute('aria-invalid', 'true');
+    await expect(full).toHaveAccessibleDescription(new RegExp(streetCount(501, locale)));
+    expect(writes).toHaveLength(0);
+    await full.fill('New street');
     await panel.getByRole('form').screenshot({
       path: '/tmp/barghsa-crm-address-' + locale + '-' + test.info().project.name + '.png',
     });

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { tSaving as savingCopy } from '@barghsa/i18n/saving';
 import { tSavingOperations as savingOperationCopy } from '@barghsa/i18n/saving-operations';
 import { addressesText } from '@barghsa/i18n/addresses';
+import { pasteOverlongStreet, streetCount } from './street-address-fixture';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { contractText as contractCopy } from '@barghsa/i18n/contracts';
 import { tSavingStaffReview as savingReviewCopy } from '@barghsa/i18n/saving-staff-review';
@@ -755,7 +756,9 @@ for (const locale of ['en', 'fa'] as const)
       exact: true,
     });
     await fullAddress.fill(savedAddress.fullAddress);
-    await expect(fullAddress).toHaveAccessibleDescription(addressesText('streetExample', locale));
+    await expect(fullAddress).toHaveAccessibleDescription(
+      `${addressesText('streetExample', locale)} ${streetCount(savedAddress.fullAddress.length, locale)}`
+    );
     await expect(fullAddress).toHaveAttribute('dir', 'auto');
     const postalCode = page.getByRole('textbox', {
       name: savingCopy('postalCode', locale),
@@ -769,6 +772,13 @@ for (const locale of ['en', 'fa'] as const)
     await expect(postalCode).toHaveAttribute('aria-invalid', 'true');
     await expect(saveAddress).toBeDisabled();
     await postalCode.fill(savedAddress.postalCode);
+    await pasteOverlongStreet(page, fullAddress);
+    await expect(saveAddress).toBeDisabled();
+    await expect(fullAddress).toHaveAttribute('aria-invalid', 'true');
+    await expect(fullAddress).toHaveAccessibleDescription(
+      `${appCopy('settings.addresses.validation.fullAddress', locale)} ${streetCount(501, locale)}`
+    );
+    await fullAddress.fill(savedAddress.fullAddress);
     for (const field of [province, city, fullAddress, postalCode])
       await expect(field).toHaveAttribute('aria-required', 'true');
     const addressError = appCopy('settings.addresses.error.create', locale);

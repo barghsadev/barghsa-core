@@ -39,7 +39,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { stripDigitSeparators } from '../lib/profile-digits.js';
 import { RecordEditorSection, recordEditorGrid } from '../components/RecordEditorLayout.js';
-import { GeographyPicker } from '../components/GeographyPicker.js';
+import { GeographyPicker, StreetAddressCount } from '../components/GeographyPicker.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -767,15 +767,15 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                             disabled={locked}
                             value={fullAddress}
                             onChange={(e) => change('fullAddress', e.target.value)}
-                            maxLength={500}
                             rows={2}
                             autoComplete="street-address"
                             className="max-h-44 min-h-14 resize-y"
                             dir="auto"
                           />
                         </FormControl>
-                        <FormDescription className="text-xs">
-                          {addressesText('streetExample', locale)}
+                        <FormDescription className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+                          <span>{addressesText('streetExample', locale)}</span>
+                          <StreetAddressCount length={fullAddress.trim().length} locale={locale} />
                         </FormDescription>
                         <FormMessage />
                       </FormItem>

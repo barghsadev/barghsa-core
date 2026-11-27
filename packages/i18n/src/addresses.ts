@@ -5,6 +5,10 @@ const en = {
   loadingCities: 'Loading cities…',
   clearProvince: 'Clear province',
   clearCity: 'Clear city',
+  province: 'Search or choose a province',
+  city: 'Search or choose a city',
+  loadingProvinces: 'Loading provinces…',
+  noMatch: 'No matching locations',
 };
 const fa: Record<keyof typeof en, string> = {
   streetExample: 'خیابان، پلاک، طبقه و واحد',
@@ -13,6 +17,10 @@ const fa: Record<keyof typeof en, string> = {
   loadingCities: 'در حال دریافت شهرها…',
   clearProvince: 'پاک کردن استان',
   clearCity: 'پاک کردن شهر',
+  province: 'جستجو یا انتخاب استان',
+  city: 'جستجو یا انتخاب شهر',
+  loadingProvinces: 'در حال دریافت استان‌ها…',
+  noMatch: 'موردی پیدا نشد',
 };
 
 export function addressesText(key: keyof typeof en, locale: 'fa' | 'en'): string {
@@ -26,6 +34,7 @@ const addressFieldsEn = {
   'settings.addresses.form.cityPlaceholder': 'Select city',
   'settings.addresses.form.fullAddress': 'Full Address',
   'settings.addresses.form.fullAddressPlaceholder': 'Enter your full address',
+  'settings.addresses.validation.fullAddress': 'Enter a full address between 1 and 500 characters.',
   'settings.addresses.form.postalCode': 'Postal Code',
   'settings.addresses.form.postalCodePlaceholder': '10-digit postal code',
   'settings.addresses.form.saving': 'Saving…',
@@ -39,6 +48,7 @@ const addressFieldsFa: Record<keyof typeof addressFieldsEn, string> = {
   'settings.addresses.form.cityPlaceholder': 'شهر را انتخاب کنید',
   'settings.addresses.form.fullAddress': 'آدرس کامل',
   'settings.addresses.form.fullAddressPlaceholder': 'آدرس خود را وارد کنید',
+  'settings.addresses.validation.fullAddress': 'آدرس کامل باید بین ۱ تا ۵۰۰ نویسه باشد.',
   'settings.addresses.form.postalCode': 'کد پستی',
   'settings.addresses.form.postalCodePlaceholder': 'کد پستی ۱۰ رقمی',
   'settings.addresses.form.saving': 'در حال ذخیره…',

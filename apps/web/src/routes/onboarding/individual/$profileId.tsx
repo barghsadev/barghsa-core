@@ -1,4 +1,4 @@
-import { GeographyPicker } from '../../../components/GeographyPicker.js';
+import { GeographyPicker, StreetAddressCount } from '../../../components/GeographyPicker.js';
 import { useOnboardingForm } from '../../../hooks/useOnboardingForm.js';
 import {
   OnboardingWizard,
@@ -18,7 +18,11 @@ import { normalizeProfileDigits, stripDigitSeparators } from '../../../lib/profi
 import { useCallback } from 'react';
 import { createFileRoute, useRouter, useParams } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/app';
-import { validateNationalId, validatePostalCode } from '@barghsa/shared/validation';
+import {
+  STREET_ADDRESS_LIMIT,
+  validateNationalId,
+  validatePostalCode,
+} from '@barghsa/shared/validation';
 import { Input, Label, Textarea } from '@barghsa/ui';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
@@ -167,10 +171,10 @@ function IndividualProfileForm({ profileId }: { profileId: string }) {
           return undefined;
         case 'fullAddress':
           if (!value.trim()) return t('onboarding.individual.error.required', locale);
-          if (value.length > 500)
+          if (value.length > STREET_ADDRESS_LIMIT)
             return t('onboarding.individual.error.maxChars', locale).replace(
               '{count}',
-              numbers.number(500)
+              numbers.number(STREET_ADDRESS_LIMIT)
             );
           return undefined;
         case 'postalCode':
@@ -476,7 +480,6 @@ function IndividualProfileForm({ profileId }: { profileId: string }) {
                         ref={form.register('fullAddress').ref}
                         required
                         aria-required="true"
-                        maxLength={500}
                         rows={2}
                         value={fullAddress}
                         onChange={(e) => setFullAddress(e.target.value)}
@@ -488,15 +491,17 @@ function IndividualProfileForm({ profileId }: { profileId: string }) {
                         aria-invalid={touched.fullAddress && !!errors.fullAddress}
                         aria-describedby={
                           touched.fullAddress && errors.fullAddress
-                            ? 'fullAddress-error fullAddress-hint'
-                            : 'fullAddress-hint'
+                            ? 'fullAddress-error fullAddress-hint fullAddress-count'
+                            : 'fullAddress-hint fullAddress-count'
                         }
                       />
                       <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
                         <p id="fullAddress-hint">{addressesText('streetExample', locale)}</p>
-                        <span className="tabular-nums">
-                          {numbers.number(fullAddress.length)}/{numbers.number(500)}
-                        </span>
+                        <StreetAddressCount
+                          id="fullAddress-count"
+                          length={fullAddress.length}
+                          locale={locale}
+                        />
                       </div>
                       {touched.fullAddress && errors.fullAddress && (
                         <p id="fullAddress-error" className="text-sm text-destructive" role="alert">

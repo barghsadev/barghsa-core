@@ -6,6 +6,7 @@ import { tCrmForm } from '@barghsa/i18n/crm-forms';
 import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
 import { selectAddressLocation } from './address-location-fixture';
+import { pasteOverlongStreet, streetCount } from './street-address-fixture';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
 const p1 = '33333333-3333-4333-8333-333333333333',
@@ -349,7 +350,7 @@ for (const locale of ['fa', 'en'] as const) {
           else await control.fill(value);
           if (field.endsWith('FullAddress'))
             await expect(control).toHaveAccessibleDescription(
-              tCrmForm('crm.address.fullExample', locale)
+              `${tCrmForm('crm.address.fullExample', locale)} ${streetCount(value.length, locale)}`
             );
           if (field === 'officialProvinceId') {
             await expect(
@@ -372,6 +373,16 @@ for (const locale of ['fa', 'en'] as const) {
         await expect(postal).toHaveAttribute('aria-invalid', 'true');
         expect(writes).toEqual([]);
         await postal.fill(locale === 'fa' ? '۲۳۴۵۶ - ۷۸۹۰۱' : '23456-78901');
+        for (const field of ['officialFullAddress', 'representativeFullAddress'] as const) {
+          const address = form.getByLabel(label(field, locale), { exact: true });
+          await pasteOverlongStreet(page, address);
+          await save.click();
+          await expect(address).toBeFocused();
+          await expect(address).toHaveAttribute('aria-invalid', 'true');
+          await expect(address).toHaveAccessibleDescription(new RegExp(streetCount(501, locale)));
+          expect(writes).toHaveLength(0);
+          await address.fill(changes[field]);
+        }
         const widths = await form.evaluate((element) => ({
           editor: element.clientWidth,
           available:

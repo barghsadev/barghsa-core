@@ -27,7 +27,7 @@ import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { toast } from '../lib/toast-api.js';
 import { t } from '@barghsa/i18n/workspace';
 import { addressFormText, addressesText } from '@barghsa/i18n/addresses';
-import { validatePostalCode } from '@barghsa/shared/validation';
+import { STREET_ADDRESS_LIMIT, validatePostalCode } from '@barghsa/shared/validation';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
 import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
 import { MapPinIcon, PlusIcon, Loader2Icon, CheckIcon, HomeIcon, PackageIcon } from 'lucide-react';
@@ -878,15 +878,18 @@ function OwnedSimpleElectricityOrderPage() {
   // ── Save new address ─────────────────────────────────────────────────
 
   const postalCode = normalizeProfileDigits(formPostalCode.trim());
+  const streetLength = formFullAddress.trim().length;
+  const streetTooLong = streetLength > STREET_ADDRESS_LIMIT;
   const addressValidity = {
     formProvinceId: provinces.some((province) => province.id === formProvinceId),
     formCityId: cities.some((city) => city.id === formCityId && city.provinceId === formProvinceId),
-    formFullAddress: !!formFullAddress.trim(),
+    formFullAddress: streetLength > 0 && !streetTooLong,
     formPostalCode: validatePostalCode(postalCode),
   };
   type AddressField = keyof typeof addressValidity;
 
   function addressFieldInvalid(name: AddressField) {
+    if (name === 'formFullAddress' && streetTooLong) return true;
     return (
       addressChecked &&
       !addressValidity[name] &&
@@ -917,13 +920,24 @@ function OwnedSimpleElectricityOrderPage() {
       const hint =
         name === 'formPostalCode'
           ? addressesText('postalCodeFormat', locale)
-          : addressesText('streetExample', locale);
+          : streetTooLong
+            ? addressFormText('settings.addresses.validation.fullAddress', locale)
+            : addressesText('streetExample', locale);
       return (
         <p
           id={fields.errorId(name)}
-          className={invalid ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
+          className={`flex flex-wrap items-baseline justify-between gap-x-2 text-xs ${invalid ? 'text-destructive' : 'text-muted-foreground'}`}
         >
-          {invalid && name === 'formFullAddress' ? `${invalidField} ${hint}` : hint}
+          <span>
+            {invalid && name === 'formFullAddress' && streetLength === 0
+              ? `${invalidField} ${hint}`
+              : hint}
+          </span>
+          {name === 'formFullAddress' && (
+            <bdi dir="ltr" className="shrink-0 tabular-nums">
+              {numbers.number(streetLength)}/{numbers.number(STREET_ADDRESS_LIMIT)}
+            </bdi>
+          )}
         </p>
       );
     }
@@ -2111,7 +2125,6 @@ function OwnedSimpleElectricityOrderPage() {
                                       dir="auto"
                                       rows={2}
                                       className="max-h-44 min-h-14 resize-y"
-                                      maxLength={500}
                                     />
                                     {addressFieldError('formFullAddress')}
                                   </div>

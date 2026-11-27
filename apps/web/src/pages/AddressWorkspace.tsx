@@ -44,7 +44,7 @@ import {
 } from '@barghsa/ui/form';
 
 import { useLocale } from '../hooks/useLocale.js';
-import { GeographyPicker } from '../components/GeographyPicker.js';
+import { GeographyPicker, StreetAddressCount } from '../components/GeographyPicker.js';
 import { addressWorkspaceText } from './address-workspace-text.js';
 import { type AddressReturn } from '../lib/address-return.js';
 import { RecordEditorSection, recordEditorGrid } from '../components/RecordEditorLayout.js';
@@ -598,13 +598,20 @@ export function AddressWorkspace({
                     name="fullAddress"
                     id="addresses-field-3"
                     label={t('settings.addresses.form.fullAddress', locale)}
-                    description={addressesText('streetExample', locale)}
+                    description={
+                      <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+                        <span>{addressesText('streetExample', locale)}</span>
+                        <StreetAddressCount
+                          length={(form.watch('fullAddress') ?? '').trim().length}
+                          locale={locale}
+                        />
+                      </span>
+                    }
                     reserveMessageSpace={false}
                     inputProps={{
                       'aria-required': true,
                       dir: 'auto',
                       autoComplete: 'street-address',
-                      maxLength: 500,
                       rows: 2,
                       className: 'max-h-44 min-h-14 resize-y',
                     }}
