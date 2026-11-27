@@ -94,6 +94,19 @@ interface Draft {
 }
 type AddressDraftField = 'provinceId' | 'cityId' | 'fullAddress' | 'postalCode';
 const billIdentifierPattern = /^[0-9]{6,13}$/;
+
+function canChooseHardware(hardware: Product | undefined) {
+  return (
+    hardware?.status === 'active' &&
+    (!hardware.stock_tracking || (hardware.available_count ?? 0) > 0)
+  );
+}
+
+function onlyHardwareId(plan: Plan | undefined) {
+  const choices = plan?.available ? plan.hardware.filter(canChooseHardware) : [];
+  return choices.length === 1 ? choices[0]?.id : undefined;
+}
+
 const draftSchema: DraftSchema<Draft> = {
   safeParse(value) {
     if (!value || typeof value !== 'object') return { success: false };
@@ -245,11 +258,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
         if (!plan?.available)
           context.addIssue({ code: 'custom', path: ['planId'], message: invalidField });
         const hardware = plan?.hardware.find((item) => item.id === value.hardwareId);
-        if (
-          !hardware ||
-          hardware.status !== 'active' ||
-          (hardware.stock_tracking && (hardware.available_count ?? 0) < 1)
-        )
+        if (!canChooseHardware(hardware))
           context.addIssue({ code: 'custom', path: ['hardwareId'], message: invalidField });
         if (!value.hardwareConfirmed)
           context.addIssue({ code: 'custom', path: ['hardwareConfirmed'], message: invalidField });
@@ -289,6 +298,8 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   const [planId, setPlanId] = fields.field('planId');
   const [suggestedPlanId, setSuggestedPlanId] = useState<string>();
   const [hardwareId, setHardwareId] = fields.field('hardwareId');
+  // Keep the saved equipment value independent of disabled radios.
+  const hardwareBinding = fields.bind('hardwareId');
   const [hardwareConfirmed, setHardwareConfirmed] = fields.field('hardwareConfirmed');
   const [billIdentifier, setBillIdentifier] = fields.field('billIdentifier');
   const validBill = billIdentifierPattern.test(billIdentifier);
@@ -463,9 +474,8 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   const selectedPlan = useMemo(() => plans.find((plan) => plan.id === planId), [plans, planId]);
   const suggestedPlan = plans.find((plan) => plan.id === suggestedPlanId && plan.available);
   const selectedHardware = selectedPlan?.hardware.find((item) => item.id === hardwareId);
-  const canConfirmHardware =
-    selectedHardware?.status === 'active' &&
-    (!selectedHardware.stock_tracking || (selectedHardware.available_count ?? 0) > 0);
+  const canConfirmHardware = canChooseHardware(selectedHardware);
+  const singleHardwareSelected = onlyHardwareId(selectedPlan) === hardwareId;
   const steps = ['stepPackage', 'stepInstallation', 'stepReview'];
   const agreementVersionId = selectedPlan?.agreement?.versionId;
   const quoteKey = JSON.stringify([
@@ -567,6 +577,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     const availablePlans = plans.filter((item) => item.available);
     const linkedPlan = availablePlans.find((item) => item.id === preferredPlanId);
     const initialPlan = linkedPlan ?? (availablePlans.length === 1 ? availablePlans[0] : undefined);
+    const initialHardwareId = onlyHardwareId(initialPlan) ?? '';
     if (saved) {
       setPlanId(saved.planId);
       setHardwareId(saved.hardwareId);
@@ -576,12 +587,13 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       if (linkedPlan && linkedPlan.id !== saved.planId) setSuggestedPlanId(linkedPlan.id);
     } else if (initialPlan) {
       setPlanId(initialPlan.id);
+      setHardwareId(initialHardwareId);
     }
     // Renew equipment confirmation and acceptance when restoring a draft.
     wizard.restore(1);
     const baseline = saved
       ? { ...saved, addressId: saved.addressId || currentDraft.addressId }
-      : { ...currentDraft, planId: initialPlan?.id ?? '' };
+      : { ...currentDraft, planId: initialPlan?.id ?? '', hardwareId: initialHardwareId };
     protection.markSaved(baseline, 1);
   }, [
     profileId,
@@ -597,7 +609,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   function choosePlan(id: string) {
     setPlanId(id);
     setSuggestedPlanId(undefined);
-    setHardwareId('');
+    setHardwareId(onlyHardwareId(plans.find((plan) => plan.id === id)) ?? '');
     setHardwareConfirmed(false);
     setAgreementAccepted(false);
   }
@@ -1169,12 +1181,24 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                       {selectedPlan?.available && (
                         <section className="min-w-0 space-y-2 border-t pt-3 lg:border-s lg:border-t-0 lg:ps-4 lg:pt-0">
                           <h2 id="saving-hardware-title" className="text-base font-semibold">
-                            {copy('chooseHardware')}
+                            {copy(singleHardwareSelected ? 'compatibleHardware' : 'chooseHardware')}
                           </h2>
+                          {singleHardwareSelected && (
+                            <p className="text-sm text-muted-foreground">
+                              {copy('singleHardware')}
+                            </p>
+                          )}
+                          {hardwareId && !canConfirmHardware && (
+                            <p role="status" className="text-sm text-muted-foreground">
+                              {copy('savedHardwareUnavailable')}
+                            </p>
+                          )}
                           <div
                             role="radiogroup"
                             aria-labelledby="saving-hardware-title"
                             aria-required="true"
+                            aria-invalid={hardwareBinding['aria-invalid']}
+                            aria-describedby={hardwareBinding['aria-describedby']}
                             className="space-y-2"
                           >
                             {selectedPlan.hardware.map((item) => {
@@ -1184,11 +1208,12 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                 <label key={item.id} className={choiceCard}>
                                   <input
                                     type="radio"
-                                    {...fields.bind('hardwareId')}
+                                    name={hardwareBinding.name}
+                                    onBlur={hardwareBinding.onBlur}
                                     className={choiceRadio}
                                     value={item.id}
                                     checked={hardwareId === item.id}
-                                    disabled={item.status !== 'active' || outOfStock}
+                                    disabled={!canChooseHardware(item)}
                                     onChange={() => {
                                       setHardwareId(item.id);
                                       setHardwareConfirmed(false);

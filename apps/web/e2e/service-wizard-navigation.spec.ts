@@ -86,7 +86,7 @@ async function fixture(
   const state = {
     draft: { currentStep: savedStep, data: mode === 'solar' ? solarData : savingData } as {
       currentStep: number;
-      data: Record<string, unknown>;
+      data: Record<string, unknown> | null;
     },
     saves: [] as Record<string, unknown>[],
     orders: [] as Record<string, unknown>[],
@@ -792,6 +792,69 @@ test('optional saving bill verification lets customers edit and continue to revi
 });
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`saving proposes the sole available device without confirming it (${locale})`, async ({
+    page,
+  }) => {
+    const state = await fixture(page, 'saving', locale);
+    const outOfStock = {
+      ...savingPlan.hardware[0]!,
+      id: 'ae000000-0000-4000-8000-000000000001',
+      stock_tracking: true,
+      available_count: 0,
+    };
+    const inactive = {
+      ...savingPlan.hardware[0]!,
+      id: 'ae000000-0000-4000-8000-000000000002',
+      status: 'inactive',
+    };
+    await page.route('**/api/saving/plans', (route) =>
+      route.fulfill({
+        json: {
+          plans: [{ ...savingPlan, hardware: [...savingPlan.hardware, outOfStock, inactive] }],
+        },
+      })
+    );
+    state.draft = { currentStep: 1, data: null };
+    const next = page.getByRole('button', { name: tSaving('next', locale), exact: true });
+    const confirmation = page.getByRole('checkbox', {
+      name: tSaving('confirmHardware', locale),
+      exact: true,
+    });
+    const choice = (id: string) => page.locator(`input[name=hardwareId][value="${id}"]`);
+    await page.goto(path('saving'));
+    await expect(choice(hardwareId)).toBeChecked();
+    await expect(choice(outOfStock.id)).toBeDisabled();
+    await expect(choice(inactive.id)).toBeDisabled();
+    await expect(page.getByText(tSaving('singleHardware', locale), { exact: true })).toBeVisible();
+    await expect(confirmation).not.toBeChecked();
+    await expect(next).toBeDisabled();
+    expect(state.saves).toEqual([]);
+    await page.getByRole('main').locator('a[href="/savings"]').click();
+    await expect(page).toHaveURL('/savings');
+    await expect(
+      page.getByRole('main').getByRole('heading', { name: tSaving('title', locale), exact: true })
+    ).toBeVisible();
+    expect(state.saves).toEqual([]);
+    await page.goto(path('saving'));
+    await confirmation.check();
+    await next.click();
+    await expect(input(page, 'saving', locale)).toBeVisible();
+    expect(state.saves).toMatchObject([{ data: { planId, hardwareId } }]);
+    expect(state.orders).toEqual([]);
+
+    state.draft = { currentStep: 1, data: { ...savingData, hardwareId: outOfStock.id } };
+    await page.goto(path('saving'));
+    await expect(choice(outOfStock.id)).toBeDisabled();
+    await expect(choice(outOfStock.id)).toBeChecked();
+    await expect(
+      page.getByText(tSaving('savedHardwareUnavailable', locale), { exact: true })
+    ).toBeVisible();
+    await expect(choice(hardwareId)).not.toBeChecked();
+    await expect(next).toBeDisabled();
+    await choice(hardwareId).check();
+    await expect(confirmation).not.toBeChecked();
+  });
+
   test(`saving keeps equipment confirmation in view and clears it for a new choice (${locale})`, async ({
     page,
   }, info) => {
@@ -872,11 +935,11 @@ for (const locale of ['en', 'fa'] as const) {
     await switchButton.click();
     await expect(linkedChoice).toBeChecked();
     await expect(linkedChoice).toBeFocused();
-    await expect(linkedDevice).not.toBeChecked();
+    await expect(linkedDevice).toBeChecked();
+    await expect(confirmation).not.toBeChecked();
     await expect(savedDevice).toHaveCount(0);
     await expect(switchButton).toHaveCount(0);
     expect(state.saves).toEqual([]);
-    await linkedDevice.check();
     await confirmation.check();
     await page.getByRole('button', { name: tSaving('next', locale), exact: true }).click();
     await expect(input(page, 'saving', locale)).toHaveValue(savingData.billIdentifier);
@@ -1125,7 +1188,9 @@ for (const mode of ['saving', 'solar'] as const)
       await expect(page).toHaveURL(
         new RegExp(`${mode === 'saving' ? '/savings' : '/solar/requests'}$`)
       );
-      expect(state.draft.data[mode === 'saving' ? 'billIdentifier' : 'usableAreaSqm']).toBe(value);
+      expect(state.draft.data?.[mode === 'saving' ? 'billIdentifier' : 'usableAreaSqm']).toBe(
+        value
+      );
     });
     test(`${mode} locks Save and leave until its single write completes (${locale})`, async ({
       page,
