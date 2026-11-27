@@ -78,9 +78,18 @@ export async function uploadTicketAttachment(
 
 export async function uploadLegalProfileDocument(
   file: File,
-  profileId: string
+  profileId: string,
+  signal?: AbortSignal,
+  attempt?: { verifiedKey?: string }
 ): Promise<string | null> {
-  return uploadVerifiedAttachment(file, profileId, 'legal_profile_document');
+  return uploadVerifiedAttachment(
+    file,
+    profileId,
+    'legal_profile_document',
+    undefined,
+    signal,
+    attempt
+  );
 }
 
 export async function uploadTicketReplyAttachment(
@@ -96,7 +105,8 @@ async function uploadVerifiedAttachment(
   profileId: string | null,
   purpose: string,
   ticketId?: string,
-  ownerSignal = new AbortController().signal
+  ownerSignal = new AbortController().signal,
+  attempt?: { verifiedKey?: string }
 ): Promise<string | null> {
   const evaluated = evaluateInvoiceBankReceiptClientFile({
     name: file.name,
@@ -118,6 +128,31 @@ async function uploadVerifiedAttachment(
   };
   const jsonHeaders = () =>
     withCsrf({ Accept: 'application/json', 'Content-Type': 'application/json' });
+  const key =
+    attempt?.verifiedKey ?? (await putAndVerifyAttachment(fields, jsonHeaders, file, ownerSignal));
+  if (!key) return null;
+  if (attempt) attempt.verifiedKey = key;
+
+  const recordRes = await recordVerifiedUpload(ownerSignal, (signal) =>
+    readWithDeadline(signal, (request) =>
+      fetch(`/api/upload/${encodeURIComponent(key)}/record`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: jsonHeaders(),
+        body: JSON.stringify(fields),
+        signal: request,
+      })
+    )
+  );
+  return recordRes.ok ? key : null;
+}
+
+async function putAndVerifyAttachment(
+  fields: object & { contentType: string },
+  jsonHeaders: () => HeadersInit,
+  file: File,
+  ownerSignal: AbortSignal
+): Promise<string | null> {
   const presign = await readWithDeadline(ownerSignal, async (signal) => {
     const response = await fetch('/api/upload/presigned-url', {
       method: 'POST',
@@ -145,7 +180,7 @@ async function uploadVerifiedAttachment(
         method: 'PUT',
         body: file,
         headers: {
-          'Content-Type': contentType,
+          'Content-Type': fields.contentType,
           'If-None-Match': '*',
         },
         signal,
@@ -164,20 +199,7 @@ async function uploadVerifiedAttachment(
     });
     return response.ok ? readResponseObject(response) : null;
   });
-  if (verify?.status !== 'confirmed') return null;
-
-  const recordRes = await recordVerifiedUpload(ownerSignal, (signal) =>
-    readWithDeadline(signal, (request) =>
-      fetch(`/api/upload/${encodedKey}/record`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: jsonHeaders(),
-        body: JSON.stringify(fields),
-        signal: request,
-      })
-    )
-  );
-  return recordRes.ok ? key : null;
+  return verify?.status === 'confirmed' ? key : null;
 }
 
 export async function submitInvoiceBankReceipt(input: {

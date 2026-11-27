@@ -1004,50 +1004,96 @@ test('legal document upload reports record failures and keeps successful files a
   await page.route('**/api/geography/provinces', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/geography/company-types', (route) => route.fulfill({ json: [] }));
   const key = 'uploads/document/11111111-1111-4111-8111-111111111111.pdf';
-  await page.route('**/api/upload/presigned-url', (route) =>
-    route.fulfill({ json: { key, presignedUrl: '/test-document-put' } })
-  );
+  const goodKey = 'uploads/document/22222222-2222-4222-8222-222222222222.pdf';
+  const reserved: string[] = [];
+  const recorded: string[] = [];
+  await page.route('**/api/upload/presigned-url', (route) => {
+    const { fileName } = route.request().postDataJSON();
+    reserved.push(fileName);
+    return route.fulfill({
+      json: {
+        key: fileName === 'gazette.pdf' ? key : goodKey,
+        presignedUrl: '/test-document-put',
+      },
+    });
+  });
   await page.route('**/test-document-put', (route) => route.fulfill({ status: 200 }));
   await page.route('**/api/upload/*/verify', (route) =>
     route.fulfill({ json: { status: 'confirmed' } })
   );
   let fail = true;
-  await page.route('**/api/upload/*/record', (route) =>
-    route.fulfill(fail ? { status: 503, json: {} } : { json: { status: 'recorded' } })
-  );
+  await page.route('**/api/upload/*/record', (route) => {
+    const { fileName } = route.request().postDataJSON();
+    recorded.push(decodeURIComponent(new URL(route.request().url()).pathname));
+    return route.fulfill(
+      fail && fileName === 'gazette.pdf'
+        ? { status: 503, json: {} }
+        : { json: { status: 'recorded' } }
+    );
+  });
   await legalGeography(page);
   await page.goto('/onboarding/legal/profile-one');
   for (let step = 0; step < 3; step++) await wizardNext(page);
   await expect(page.locator('#document-upload')).toBeEnabled();
-  const browse = page.getByRole('button', {
-    name: 'Drop files here or click to browse',
-    exact: true,
-  });
-  await expect(browse).toHaveAccessibleDescription('Up to 5 PDF or image files, 10 MB each.');
+  const group = page.getByRole('group', { name: 'Document Upload', exact: true });
+  const browse = group.getByRole('button', { name: 'Choose files', exact: true });
+  await expect(browse).toHaveAccessibleDescription(/Attach up to 5 files.*PDF up to 10 MB/);
   const file = {
     name: 'gazette.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.7 test document'),
   };
+  await page
+    .locator('#document-upload')
+    .setInputFiles(
+      Array.from({ length: 6 }, (_, index) => ({ ...file, name: `extra-${index}.pdf` }))
+    );
+  await expect(group.getByRole('alert')).toHaveText(/You can attach up to 5 files/);
+  expect(reserved).toEqual([]);
   const chooser = page.waitForEvent('filechooser');
   await browse.press('Enter');
-  await (await chooser).setFiles(file);
+  await (
+    await chooser
+  ).setFiles([
+    file,
+    { ...file, name: 'registration.pdf' },
+    { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('notes') },
+  ]);
+  await expect(browse).toHaveAccessibleDescription(/notes\.txt.*Choose a PDF/);
   await expect(
-    page.getByText('Upload failed. Select a valid file and retry.', { exact: true })
+    group.getByRole('alert').filter({ hasText: 'Some files could not be attached' })
   ).toBeVisible();
-  await expect(browse).toHaveAccessibleDescription(
-    /Upload failed\. Select a valid file and retry\./
+  await expect(
+    group.getByRole('button', { name: 'Dismiss gazette.pdf', exact: true })
+  ).toBeVisible();
+  await expect(group.getByRole('button', { name: 'Remove gazette.pdf', exact: true })).toHaveCount(
+    0
   );
-  await expect(page.locator('ul').getByText('gazette.pdf', { exact: true })).toHaveCount(0);
+  await expect(
+    group.getByRole('button', { name: 'Remove registration.pdf', exact: true })
+  ).toBeVisible();
+  await expect.poll(() => stored.data.documentKeys).toContain('registration.pdf');
+  expect(stored.data.documentKeys).not.toContain('gazette.pdf');
   fail = false;
-  await page.locator('#document-upload').setInputFiles(file);
-  await expect(page.locator('ul').getByText('gazette.pdf', { exact: true })).toBeVisible();
+  await group.getByRole('button', { name: 'Retry', exact: true }).press('Enter');
+  await expect(
+    group.getByRole('button', { name: 'Remove gazette.pdf', exact: true })
+  ).toBeVisible();
+  expect(reserved).toEqual(['gazette.pdf', 'registration.pdf']);
+  expect(recorded).toEqual([
+    `/api/upload/${key}/record`,
+    `/api/upload/${goodKey}/record`,
+    `/api/upload/${key}/record`,
+  ]);
   await expect.poll(() => stored.data.documentKeys).toContain('gazette.pdf');
   await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('group', { name: 'Document Upload', exact: true })).toBeVisible();
-  await expect(page.locator('ul').getByText('gazette.pdf', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Remove gazette.pdf', exact: true }).click();
+  await expect(group).toBeVisible();
+  await expect(
+    group.getByRole('button', { name: 'Remove gazette.pdf', exact: true })
+  ).toBeVisible();
+  await group.getByRole('button', { name: 'Remove gazette.pdf', exact: true }).click();
+  await group.getByRole('button', { name: 'Remove registration.pdf', exact: true }).click();
   await expect.poll(() => stored.data.documentKeys).toBe('[]');
 });
 

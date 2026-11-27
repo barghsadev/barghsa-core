@@ -13,13 +13,19 @@ import { useProfileContextRevision } from '../../../lib/profile-context.js';
 import { wizardStepSearch } from '../../../lib/wizard-step.js';
 import { useGeographyOptions } from '../../../hooks/useGeographyOptions.js';
 import { GeographyLoadError } from '../../../components/GeographyLoadError.js';
+import {
+  recordFilePicker,
+  recordFilePickerAction,
+  recordFilePickerHelp,
+} from '../../../components/RecordEditorLayout.js';
 import { useNumberFormatting } from '../../../hooks/useNumberFormatting.js';
 import { uploadLegalProfileDocument } from '../../../lib/invoice-bank-receipt-upload.js';
 import { useOnboardingDraft } from '../../../hooks/useOnboardingDraft.js';
 import { t } from '@barghsa/i18n/app';
+import { companyUploadText } from '@barghsa/i18n/company-upload';
 import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 import { normalizeProfileDigits, stripDigitSeparators } from '../../../lib/profile-digits.js';
-import { useState, useCallback, useRef, useMemo } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { createFileRoute, useRouter, useParams } from '@tanstack/react-router';
 import { useLocale } from '../../../hooks/useLocale.js';
 import {
@@ -28,8 +34,20 @@ import {
   validatePostalCode,
   validateNationalId,
 } from '@barghsa/shared/validation';
-import { FileText, Trash2, UploadIcon } from 'lucide-react';
-import { Button, Input, Label, NativeSelect, Textarea, datePickerCalendarDate } from '@barghsa/ui';
+import {
+  evaluateInvoiceBankReceiptClientFile,
+  INVOICE_BANK_RECEIPT_FILE_ACCEPT,
+} from '@barghsa/shared/finance/browser';
+import { FileText, RotateCw, Trash2, UploadIcon, X } from 'lucide-react';
+import {
+  Button,
+  Input,
+  Label,
+  NativeSelect,
+  Textarea,
+  cn,
+  datePickerCalendarDate,
+} from '@barghsa/ui';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 
@@ -65,6 +83,13 @@ interface FormErrors {
   representativeRelationship?: string | undefined;
 }
 
+const maximumDocuments = 5;
+type CompanyUpload = { file: File; attempt: { verifiedKey?: string } };
+type RejectedCompanyFile = {
+  name: string;
+  reason: Extract<ReturnType<typeof evaluateInvoiceBankReceiptClientFile>, { ok: false }>['reason'];
+};
+
 function documentList(value: string): Array<{ key: string; name: string }> {
   try {
     const parsed: unknown = JSON.parse(value);
@@ -74,7 +99,7 @@ function documentList(value: string): Array<{ key: string; name: string }> {
             (item): item is { key: string; name: string } =>
               !!item && typeof item.key === 'string' && typeof item.name === 'string'
           )
-          .slice(0, 5)
+          .slice(0, maximumDocuments)
       : [];
   } catch {
     return [];
@@ -217,8 +242,12 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
   };
   const [uploading, setUploading] = useState(false);
   const documentInput = useRef<HTMLInputElement>(null);
-  const uploadInFlight = useRef(false);
-  const [uploadError, setUploadError] = useState(false);
+  const uploadInFlight = useRef<AbortController | null>(null);
+  const [failedUploads, setFailedUploads] = useState<CompanyUpload[]>([]);
+  const [rejectedFiles, setRejectedFiles] = useState<RejectedCompanyFile[]>([]);
+  const [documentCapacityError, setDocumentCapacityError] = useState(false);
+  const [documentDrag, setDocumentDrag] = useState(false);
+  useEffect(() => () => uploadInFlight.current?.abort(), []);
   const restoreDraft = useCallback(
     (data: Record<string, string>) => {
       if (
@@ -445,38 +474,65 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
     });
   }
 
-  async function uploadDocuments(files: File[]) {
+  const uploadWord = (key: Parameters<typeof companyUploadText>[0]) =>
+    companyUploadText(key, locale).replace('{limit}', numbers.number(maximumDocuments));
+  const documentCapacityFull = documents.length + failedUploads.length >= maximumDocuments;
+
+  async function uploadDocuments(batch: CompanyUpload[]) {
+    if (uploadInFlight.current || locked || !draft.ready || !batch.length) return;
+    const controller = new AbortController();
+    uploadInFlight.current = controller;
+    setUploading(true);
+    try {
+      for (const upload of batch) {
+        const { file, attempt } = upload;
+        const key = await uploadLegalProfileDocument(
+          file,
+          profileId,
+          controller.signal,
+          attempt
+        ).catch(() => null);
+        if (controller.signal.aborted) return;
+        if (key) {
+          setDocuments((previous) => [...previous, { key, name: file.name }]);
+          setFailedUploads((previous) => previous.filter((item) => item !== upload));
+        } else {
+          setFailedUploads((previous) =>
+            previous.includes(upload) ? previous : [...previous, upload]
+          );
+        }
+      }
+    } finally {
+      uploadInFlight.current = null;
+      if (!controller.signal.aborted) setUploading(false);
+    }
+  }
+  function chooseDocuments(files: File[]) {
     if (uploadInFlight.current || locked || !draft.ready || !files.length) return;
-    if (documents.length + files.length > 5) {
-      setUploadError(true);
+    setRejectedFiles([]);
+    if (documents.length + failedUploads.length + files.length > maximumDocuments) {
+      setDocumentCapacityError(true);
       return;
     }
-    uploadInFlight.current = true;
-    setUploading(true);
-    setUploadError(false);
-    try {
-      for (const file of files) {
-        const key = await uploadLegalProfileDocument(file, profileId);
-        if (!key) {
-          setUploadError(true);
-          continue;
-        }
-        setDocuments((previous) => [...previous, { key, name: file.name }]);
-      }
-    } catch {
-      setUploadError(true);
-    } finally {
-      uploadInFlight.current = false;
-      setUploading(false);
+    setDocumentCapacityError(false);
+    const batch: CompanyUpload[] = [];
+    const rejected: RejectedCompanyFile[] = [];
+    for (const file of files) {
+      const validation = evaluateInvoiceBankReceiptClientFile(file);
+      if (validation.ok) batch.push({ file, attempt: {} });
+      else rejected.push({ name: file.name, reason: validation.reason });
     }
+    setRejectedFiles(rejected);
+    void uploadDocuments(batch);
   }
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
-    void uploadDocuments(files);
+    chooseDocuments(files);
   }
   function removeDocument(index: number) {
     setDocuments((previous) => previous.filter((_, i) => i !== index));
+    setDocumentCapacityError(false);
   }
 
   // ── Render helpers ──────────────────────────────────────
@@ -1201,69 +1257,153 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
             {
               label: t('onboarding.wizard.documents', locale),
               content: (
-                <>
-                  {' '}
-                  <fieldset disabled={!draft.ready || locked}>
-                    <legend className="mb-3 w-full border-b pb-2 text-base font-semibold">
-                      {isRtl ? 'بارگذاری مدارک' : 'Document Upload'}
-                    </legend>
-                    <p className="mb-2 text-sm text-muted-foreground">
-                      {t('onboarding.documents.optional', locale)}
-                    </p>
+                <fieldset disabled={!draft.ready || locked} className="min-w-0 space-y-3">
+                  <legend className="mb-3 w-full border-b pb-2 text-base font-semibold">
+                    {uploadWord('title')}
+                  </legend>
+                  <p className="text-sm text-muted-foreground">
+                    {t('onboarding.documents.optional', locale)}
+                  </p>
 
-                    {uploading && (
-                      <p role="status">{t('onboarding.documents.uploading', locale)}</p>
-                    )}
-                    {uploadError && (
-                      <p id="document-upload-error" role="alert" className="text-destructive">
-                        {t('onboarding.documents.error', locale)}
-                      </p>
-                    )}
-                    <div
-                      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-dashed bg-muted/25 px-3 py-3 sm:px-4"
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        void uploadDocuments(Array.from(event.dataTransfer.files));
-                      }}
+                  <div
+                    className={cn(recordFilePicker, documentDrag && 'border-primary bg-accent')}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      if (!locked && !uploading && !documentCapacityFull && draft.ready)
+                        setDocumentDrag(true);
+                    }}
+                    onDragLeave={(event) => {
+                      if (
+                        !(event.relatedTarget instanceof Node) ||
+                        !event.currentTarget.contains(event.relatedTarget)
+                      )
+                        setDocumentDrag(false);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setDocumentDrag(false);
+                      chooseDocuments(Array.from(event.dataTransfer.files));
+                    }}
+                  >
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => documentInput.current?.click()}
+                      disabled={uploading || documentCapacityFull}
+                      className={recordFilePickerAction}
+                      aria-describedby={
+                        documentCapacityError || rejectedFiles.length
+                          ? 'document-upload-rules document-selection-error'
+                          : 'document-upload-rules'
+                      }
                     >
-                      <div
-                        id="document-upload-rules"
-                        className="space-y-0.5 text-sm text-muted-foreground"
-                      >
-                        <p>{t('onboarding.documents.limit', locale)}</p>
-                        <p className="hidden text-xs sm:block pointer-coarse:hidden">
-                          {t('onboarding.documents.dropHint', locale)}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => documentInput.current?.click()}
-                        disabled={locked || uploading}
-                        aria-describedby={
-                          uploadError
-                            ? 'document-upload-rules document-upload-error'
-                            : 'document-upload-rules'
-                        }
-                      >
-                        <UploadIcon aria-hidden="true" />
-                        {t('onboarding.documents.choose', locale)}
-                      </Button>
-                      <input
-                        ref={documentInput}
-                        id="document-upload"
-                        type="file"
-                        hidden
-                        multiple
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        onChange={handleFileChange}
-                        disabled={locked || uploading}
-                      />
+                      <UploadIcon aria-hidden="true" className="size-4 shrink-0" />
+                      {t('onboarding.documents.choose', locale)}
+                    </Button>
+                    <div
+                      id="document-upload-rules"
+                      className={cn(recordFilePickerHelp, 'basis-full sm:basis-20')}
+                    >
+                      <p>
+                        {uploadWord(documentCapacityFull ? 'capacity' : 'max')}{' '}
+                        {!documentCapacityFull && (
+                          <span className="hidden [@media(pointer:fine)]:inline">
+                            {t('onboarding.documents.dropHint', locale)}
+                          </span>
+                        )}
+                      </p>
+                      <p>{uploadWord('formats')}</p>
                     </div>
+                    <input
+                      ref={documentInput}
+                      id="document-upload"
+                      type="file"
+                      hidden
+                      multiple
+                      accept={INVOICE_BANK_RECEIPT_FILE_ACCEPT}
+                      onChange={handleFileChange}
+                      disabled={uploading || documentCapacityFull}
+                    />
+                  </div>
 
-                    {documents.length > 0 && (
-                      <ul className="mt-3 divide-y rounded-lg border">
+                  {uploading && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {t('onboarding.documents.uploading', locale)}
+                    </p>
+                  )}
+                  {(documentCapacityError || rejectedFiles.length > 0) && (
+                    <div
+                      id="document-selection-error"
+                      role="alert"
+                      className="text-sm text-destructive"
+                    >
+                      {documentCapacityError ? (
+                        <p>{uploadWord('capacity')}</p>
+                      ) : (
+                        <ul className="space-y-1">
+                          {rejectedFiles.map(({ name, reason }, index) => (
+                            <li key={index} className="[overflow-wrap:anywhere]">
+                              <bdi className="font-medium">{name}</bdi> · {uploadWord(reason)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  {failedUploads.length > 0 && (
+                    <div className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p role="alert" className="text-sm font-medium text-destructive">
+                          {uploadWord('failed')}
+                        </p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="border-border bg-card"
+                          disabled={uploading}
+                          onClick={() => void uploadDocuments(failedUploads)}
+                        >
+                          <RotateCw aria-hidden="true" /> {uploadWord('retry')}
+                        </Button>
+                      </div>
+                      <ul className="mt-1 divide-y">
+                        {failedUploads.map((upload, index) => (
+                          <li
+                            key={index}
+                            className="flex items-center justify-between gap-2 text-sm"
+                          >
+                            <bdi className="min-w-0 [overflow-wrap:anywhere]">
+                              {upload.file.name}
+                            </bdi>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              disabled={uploading}
+                              className="shrink-0"
+                              aria-label={uploadWord('dismiss').replace('{name}', upload.file.name)}
+                              onClick={() => {
+                                setFailedUploads((previous) =>
+                                  previous.filter((item) => item !== upload)
+                                );
+                                setDocumentCapacityError(false);
+                              }}
+                            >
+                              <X aria-hidden="true" />
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {documents.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p role="status" className="text-sm font-medium">
+                        {uploadWord('count').replace('{count}', numbers.number(documents.length))}
+                      </p>
+                      <ul className="divide-y rounded-lg border bg-card">
                         {documents.map((doc, idx) => (
                           <li
                             key={`${doc.name}-${idx}`}
@@ -1274,9 +1414,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                                 aria-hidden="true"
                                 className="size-4 shrink-0 text-muted-foreground"
                               />
-                              <bdi className="min-w-0 truncate" title={doc.name}>
-                                {doc.name}
-                              </bdi>
+                              <bdi className="min-w-0 [overflow-wrap:anywhere]">{doc.name}</bdi>
                             </span>
                             <Button
                               type="button"
@@ -1299,9 +1437,9 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                           </li>
                         ))}
                       </ul>
-                    )}
-                  </fieldset>
-                </>
+                    </div>
+                  )}
+                </fieldset>
               ),
             },
             {
