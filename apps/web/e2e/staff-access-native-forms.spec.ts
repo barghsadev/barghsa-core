@@ -1,6 +1,7 @@
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/admin-ui';
+import { staffAccessText } from '@barghsa/i18n/staff-access-forms';
 import { staffAccess, staffUser, staffRoles } from '../src/test/staff-directory-fixtures';
 
 for (const locale of ['en', 'fa'] as const) {
@@ -68,8 +69,32 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(form.locator('#staff-lastName')).toHaveValue('  Retained surname  ');
     expect(writes).toBe(0);
     await form.screenshot({ path: testInfo.outputPath('staff-create-validation.png') });
+    await form.locator('#staff-firstName').fill('First name');
+    const longEmail = 'a'.repeat(245) + '@example.test';
+    await username.focus();
+    await page.keyboard.insertText(longEmail);
+    await expect(username).toHaveValue(longEmail);
+    await form.getByRole('button', { name: label('create'), exact: true }).click();
+    await expect(username).toBeFocused();
+    await expect(username).toHaveAccessibleDescription(staffAccessText('usernameTooLong', locale));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(writes).toBe(0);
     await username.fill('  Staff@Example.Test  ');
-    await form.locator('#staff-firstName').fill('  First name  ');
+    for (const field of ['firstName', 'lastName'] as const) {
+      const name = form.locator(`#staff-${field}`);
+      const original = await name.inputValue();
+      const raw = ' ' + 'ن'.repeat(101) + ' ';
+      await name.fill('');
+      await name.focus();
+      await page.keyboard.insertText(raw);
+      await expect(name).toHaveValue(raw);
+      await form.getByRole('button', { name: label('create'), exact: true }).click();
+      await expect(name).toBeFocused();
+      await expect(name).toHaveAccessibleDescription(label('invalidName'));
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(writes).toBe(0);
+      await name.fill(original);
+    }
     await form.getByRole('button', { name: label('create'), exact: true }).click();
     await page
       .getByRole('dialog')
@@ -107,6 +132,19 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(selected).not.toContainText(/مالی|Finance/);
     await form.getByText(label('chooseRoles'), { exact: true }).click();
     await form.getByRole('checkbox', { name: /Operations/ }).check();
+    const reasonInput = form.locator('#staff-role-reason');
+    const longReason = ' ' + 'ن'.repeat(501) + ' ';
+    const numbers = new Intl.NumberFormat(locale);
+    const count = (length: number) => `${numbers.format(length)}/${numbers.format(500)}`;
+    await reasonInput.focus();
+    await page.keyboard.insertText(longReason);
+    await expect(reasonInput).toHaveValue(longReason);
+    await form.getByRole('button', { name: label('saveRoles'), exact: true }).click();
+    await expect(reasonInput).toBeFocused();
+    await expect(reasonInput).toHaveAccessibleDescription(
+      `${label('reasonExample')} ${count(501)} ${label('invalidReason')}`
+    );
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const reason =
       locale === 'fa'
         ? 'مسئولیت بررسی سفارش‌ها به این کارمند واگذار شد.'
@@ -116,8 +154,8 @@ for (const locale of ['en', 'fa'] as const) {
       'direction',
       locale === 'fa' ? 'rtl' : 'ltr'
     );
-    await expect(form.locator('#staff-role-reason')).toHaveAccessibleDescription(
-      label('reasonExample')
+    await expect(reasonInput).toHaveAccessibleDescription(
+      `${label('reasonExample')} ${count(reason.length)}`
     );
     await form.getByRole('button', { name: label('saveRoles'), exact: true }).click();
     const review = page.getByRole('dialog');

@@ -29,6 +29,7 @@ import { StaffPermissionHistory } from '../components/StaffPermissionHistory.js'
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/admin-ui';
+import { staffAccessText } from '@barghsa/i18n/staff-access-forms';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import {
   LoadingStatus,
@@ -57,6 +58,7 @@ import {
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
 import type { StaffCreationDraft, StaffRoleDraft } from '../lib/staff-access-form-schemas.js';
+import { STAFF_ROLE_REASON_LIMIT } from '../lib/staff-access-limits.js';
 
 type StaffAction = TeamAction & { pageOffset: number } & (
     | { kind: 'create'; body: StaffCreationDraft }
@@ -158,7 +160,8 @@ export default function AdminStaffUsersPage({
     async () =>
       (await import('../lib/staff-access-form-schemas.js')).staffCreationSchema(
         createMessages,
-        roles.map((role) => role.roleId)
+        roles.map((role) => role.roleId),
+        staffAccessText('usernameTooLong', locale)
       ),
     blank,
     label('validationUnavailable')
@@ -176,6 +179,7 @@ export default function AdminStaffUsersPage({
   const setDraft = (value: StaffCreationDraft) => createForm.form.reset(value);
   const [roleIds, setRoleIds] = roleForm.field('roleIds');
   const [reason, setReason] = roleForm.field('reason');
+  const reasonLength = reason.trim().length;
   const [showCreate, setShowCreate] = useState(mode === 'create');
   const [editing, setEditing] = useState<Staff | null>(null);
   const [missing, setMissing] = useState(false);
@@ -1390,7 +1394,11 @@ export default function AdminStaffUsersPage({
                               required
                               aria-required="true"
                               {...createForm.bind(field)}
-                              maxLength={field === 'username' ? 255 : 100}
+                              aria-describedby={
+                                field === 'username' || createForm.errors[field]
+                                  ? createForm.errorId(field)
+                                  : undefined
+                              }
                               inputMode={
                                 field === 'username' && draft.activationMethod === 'link'
                                   ? 'email'
@@ -1398,13 +1406,6 @@ export default function AdminStaffUsersPage({
                               }
                               value={draft[field]}
                               dir={field === 'username' ? 'ltr' : 'auto'}
-                              placeholder={
-                                field === 'username'
-                                  ? draft.activationMethod === 'link'
-                                    ? 'name@example.com'
-                                    : '+989121234567'
-                                  : undefined
-                              }
                               onChange={(event) => {
                                 if (!validationOwner.current && !actionRef.current)
                                   createForm.field(field)[1](event.target.value);
@@ -1415,6 +1416,16 @@ export default function AdminStaffUsersPage({
                               id={createForm.errorId(field)}
                               error={createForm.errors[field]}
                               message={createMessages[field]}
+                              hint={
+                                field === 'username'
+                                  ? staffAccessText(
+                                      draft.activationMethod === 'link'
+                                        ? 'emailExample'
+                                        : 'usernameExample',
+                                      locale
+                                    )
+                                  : undefined
+                              }
                             />
                           </div>
                         ))}
@@ -1549,14 +1560,25 @@ export default function AdminStaffUsersPage({
                   </div>
                   <RecordEditorSection title={label('auditReason')}>
                     <div className={recordEditorField}>
-                      <Label htmlFor="staff-role-reason">{label('reason')}</Label>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                        <Label htmlFor="staff-role-reason">{label('reason')}</Label>
+                        <bdi
+                          id="staff-role-reason-count"
+                          dir="ltr"
+                          className={`shrink-0 text-xs tabular-nums ${reasonLength > STAFF_ROLE_REASON_LIMIT ? 'text-destructive' : 'text-muted-foreground'}`}
+                        >
+                          {numbers.number(reasonLength)}/{numbers.number(STAFF_ROLE_REASON_LIMIT)}
+                        </bdi>
+                      </div>
+                      <p id="staff-role-reason-example" className="text-xs text-muted-foreground">
+                        {label('reasonExample')}
+                      </p>
                       <Textarea
                         id="staff-role-reason"
                         {...roleForm.bind('reason')}
                         required
                         aria-required="true"
-                        aria-describedby={roleForm.errorId('reason')}
-                        maxLength={500}
+                        aria-describedby={`staff-role-reason-example staff-role-reason-count${roleForm.errors.reason ? ` ${roleForm.errorId('reason')}` : ''}`}
                         rows={2}
                         dir="auto"
                         className="max-h-32 min-h-16 resize-y"
@@ -1571,7 +1593,6 @@ export default function AdminStaffUsersPage({
                         id={roleForm.errorId('reason')}
                         error={roleForm.errors.reason}
                         message={roleMessages.reason}
-                        hint={label('reasonExample')}
                       />
                     </div>
                   </RecordEditorSection>

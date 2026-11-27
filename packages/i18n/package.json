@@ -297,6 +297,11 @@
       "import": "./dist/invoice-financial-review.js",
       "default": "./dist/invoice-financial-review.js"
     },
+    "./staff-access-forms": {
+      "types": "./dist/staff-access-forms.d.ts",
+      "import": "./dist/staff-access-forms.js",
+      "default": "./dist/staff-access-forms.js"
+    },
     "./staff-team-forms": {
       "types": "./dist/staff-team-forms.d.ts",
       "import": "./dist/staff-team-forms.js",
