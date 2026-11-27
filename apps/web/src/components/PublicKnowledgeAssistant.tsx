@@ -8,7 +8,7 @@ import { t, type Locale } from '@barghsa/i18n/app';
 import { assistantChatFormText } from '@barghsa/i18n/assistant-chat-forms';
 import { formatInTimezone } from '@barghsa/i18n/date-time';
 import { Button } from '@barghsa/ui';
-import { ChatInput, ChatMessage } from './AssistantChatComponents.js';
+import { ChatInput, ChatMessage, ChatPromptSuggestions } from './AssistantChatComponents.js';
 import { chatRecord, readKnowledgeAnswer, type KnowledgeAnswer } from '../lib/assistant-chat.js';
 import { authErrorCode } from '../lib/auth-errors.js';
 import { useChatRetryAfter } from '../hooks/useChatRetryAfter.js';
@@ -61,6 +61,11 @@ function OwnedKnowledgeQuestionAssistant({ locale, staff }: { locale: Locale; st
   const sending = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const cooldown = useChatRetryAfter();
+  const example = assistantChatFormText(staff ? 'staffQuestionExample' : 'questionExample', locale);
+  function updateDraft(value: string) {
+    setDraft(value);
+    setFieldError(false);
+  }
   const numbers = useNumberFormatting(locale);
   const timestamp = (value: string | number) =>
     formatInTimezone(value, 'Asia/Tehran', locale, { timeStyle: 'short' });
@@ -293,14 +298,11 @@ function OwnedKnowledgeQuestionAssistant({ locale, staff }: { locale: Locale; st
                   required: true,
                   'aria-required': true,
                   maxLength: 1000,
-                  placeholder: assistantChatFormText('questionExample', locale),
+                  placeholder: copy('question'),
                   'aria-invalid': fieldError || undefined,
                   'aria-describedby':
                     'public-knowledge-scope' + (fieldError ? ' public-knowledge-error' : ''),
-                  onChange: (event) => {
-                    setDraft(event.target.value);
-                    setFieldError(false);
-                  },
+                  onChange: (event) => updateDraft(event.target.value),
                 }}
                 feedback={
                   fieldError && (
@@ -320,7 +322,19 @@ function OwnedKnowledgeQuestionAssistant({ locale, staff }: { locale: Locale; st
                     </p>
                   )
                 }
-              />
+              >
+                {!question && !draft && (
+                  <ChatPromptSuggestions
+                    label={t('assistant.suggestions', locale)}
+                    suggestions={[{ key: example, label: example }]}
+                    disabled={busy || cooldown.seconds > 0}
+                    onPick={(value) => {
+                      updateDraft(value);
+                      input.current?.focus();
+                    }}
+                  />
+                )}
+              </ChatInput>
             </form>
           </>
         )}

@@ -396,21 +396,18 @@ function OwnedKnowledgeAssistantPanel({
     }
   }
 
-  const promptChips = (
-    <ChatPromptSuggestions
-      label={label('suggestions')}
-      suggestions={suggestions.map((key) => ({ key, label: t(key, locale) }))}
-      disabled={denied || busy || form.pending || !!retry}
-      disclosureRef={promptDisclosure}
-      onPick={(key) => {
-        setDraft(t(key, locale));
-        setServerMessageError(false);
-        setRetry(null);
-        setError(null);
-        input.current?.focus();
-      }}
-    />
-  );
+  const promptChoices = {
+    label: label('suggestions'),
+    suggestions: suggestions.map((key) => ({ key, label: t(key, locale) })),
+    disabled: denied || busy || form.pending || !!retry || cooldown.seconds > 0,
+    onPick: (key: string) => {
+      setDraft(t(key, locale));
+      setServerMessageError(false);
+      setRetry(null);
+      setError(null);
+      input.current?.focus();
+    },
+  };
 
   const messageError = serverMessageError ? { message: copy('question') } : form.errors.message;
   const lastAnswer = turns.at(-1)?.answer;
@@ -431,7 +428,7 @@ function OwnedKnowledgeAssistantPanel({
               profileName ?? label(slotKey === 'legal_entity_chatbot' ? 'legal' : 'individual')
             )}
           >
-            {promptChips}
+            <ChatPromptSuggestions {...promptChoices} />
           </ChatWelcome>
         )}
         {turns.map((turn) => (
@@ -604,7 +601,7 @@ function OwnedKnowledgeAssistantPanel({
             },
             id: 'knowledge-question',
             value: draft,
-            placeholder: copy('questionExample'),
+            placeholder: label('input'),
             disabled: denied || busy || form.pending || !!retry,
             onChange: (event) => {
               setDraft(event.target.value);
@@ -641,7 +638,9 @@ function OwnedKnowledgeAssistantPanel({
               <Wallet className="size-4" aria-hidden="true" />
               {label('account.action')}
             </button>
-            {turns.length > 0 && promptChips}
+            {turns.length > 0 && (
+              <ChatPromptSuggestions {...promptChoices} disclosureRef={promptDisclosure} />
+            )}
           </div>
         </ChatInput>
       </form>

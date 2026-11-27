@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Button, Label, NativeSelect } from '@barghsa/ui';
+import { t as appText } from '@barghsa/i18n/app';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import { assistantChatFormText } from '@barghsa/i18n/assistant-chat-forms';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -14,7 +15,7 @@ import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useChatRetryAfter } from '../hooks/useChatRetryAfter.js';
 import { ResponseMetadataPanel } from './ResponseMetadataPanel.js';
-import { ChatInput, ChatMessage } from './AssistantChatComponents.js';
+import { ChatInput, ChatMessage, ChatPromptSuggestions } from './AssistantChatComponents.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { CatalogueFieldFeedback, catalogueRootMessage } from './CatalogueEditorFeedback.js';
 
@@ -281,6 +282,11 @@ export function AdminAgentTestChat({
   const locked = disabled || denied || busy || form.pending;
   const canRetry = pending !== null && !busy;
   const messageError = feedback('message');
+  const example = copy('messageExample');
+  function updateMessage(value: string) {
+    setServerFields((fields) => fields.filter((field) => field !== 'message'));
+    form.field('message')[1](value);
+  }
 
   return (
     <section aria-label={label('title')} className="overflow-hidden rounded-xl border bg-card">
@@ -462,14 +468,11 @@ export function AdminAgentTestChat({
             'aria-required': true,
             value: message,
             disabled: locked || !!pending,
-            placeholder: copy('messageExample'),
+            placeholder: label('message'),
             onBlur: () => {
               if (!form.isPending() && !controller.current) form.bind('message').onBlur();
             },
-            onChange: (event) => {
-              setServerFields((fields) => fields.filter((field) => field !== 'message'));
-              form.field('message')[1](event.target.value);
-            },
+            onChange: (event) => updateMessage(event.target.value),
           }}
           feedback={
             messageError && (
@@ -488,7 +491,19 @@ export function AdminAgentTestChat({
               </p>
             )
           }
-        />
+        >
+          {!turns.length && !message && (
+            <ChatPromptSuggestions
+              label={appText('assistant.suggestions', locale)}
+              suggestions={[{ key: example, label: example }]}
+              disabled={locked || !!pending || cooldown.seconds > 0}
+              onPick={(value) => {
+                updateMessage(value);
+                form.form.setFocus('message');
+              }}
+            />
+          )}
+        </ChatInput>
       </form>
     </section>
   );

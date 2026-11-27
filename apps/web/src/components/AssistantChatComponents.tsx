@@ -250,26 +250,31 @@ export function ChatPromptSuggestions({
   suggestions: { key: string; label: string }[];
   disabled: boolean;
   onPick: (key: string) => void;
-  disclosureRef: Ref<HTMLDetailsElement>;
+  disclosureRef?: Ref<HTMLDetailsElement>;
 }) {
-  return (
-    <details ref={disclosureRef}>
+  const prompts = (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+      {suggestions.map((suggestion) => (
+        <button
+          key={suggestion.key}
+          type="button"
+          disabled={disabled}
+          className="touch-action min-h-9 rounded-full border bg-background px-3 py-1.5 text-start text-xs text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 pointer-coarse:min-h-[45px]!"
+          onClick={() => onPick(suggestion.key)}
+        >
+          {suggestion.label}
+        </button>
+      ))}
+    </div>
+  );
+  return disclosureRef ? (
+    <details ref={disclosureRef} className="space-y-2">
       <summary className="min-h-9 cursor-pointer py-2 text-xs font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm pointer-coarse:min-h-[45px]!">
         {label}
       </summary>
-      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={label}>
-        {suggestions.map((suggestion) => (
-          <button
-            key={suggestion.key}
-            type="button"
-            disabled={disabled}
-            className="touch-action min-h-9 rounded-full border bg-background pointer-coarse:min-h-[45px]! px-3 py-1.5 text-start text-xs text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
-            onClick={() => onPick(suggestion.key)}
-          >
-            {suggestion.label}
-          </button>
-        ))}
-      </div>
+      {prompts}
     </details>
+  ) : (
+    prompts
   );
 }

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/app';
+import { assistantChatFormText } from '@barghsa/i18n/assistant-chat-forms';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 
@@ -53,6 +54,11 @@ for (const locale of ['en', 'fa'] as const) {
       ).toBeVisible();
       const input = guide.getByLabel(t('assistant.public.question', locale), { exact: true });
       await expect(input).toHaveAttribute('aria-required', 'true');
+      const example = assistantChatFormText('questionExample', locale);
+      await guide.getByRole('button', { name: example, exact: true }).press('Enter');
+      await expect(input).toHaveValue(example);
+      await expect(input).toBeFocused();
+      expect(sent).toEqual([]);
       const question =
         locale === 'fa' ? 'درباره خدمات برقسا توضیح دهید.' : 'Explain Barghsa services.';
       await input.fill(question);

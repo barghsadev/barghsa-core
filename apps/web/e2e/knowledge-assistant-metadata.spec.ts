@@ -121,8 +121,8 @@ for (const locale of ['en', 'fa'] as const) {
       await page.goto('/invoices');
       await page.getByRole('button', { name: copy('open'), exact: true }).click();
       const dialog = page.getByRole('dialog');
-      await dialog.getByText(copy('suggestions'), { exact: true }).click();
       const prompts = dialog.getByRole('group', { name: copy('suggestions') });
+      await expect(prompts).toBeVisible();
       await expect(prompts.getByRole('button')).toHaveCount(4);
       await prompts.getByRole('button', { name: copy('suggestion.invoiceStatus') }).click();
       const input = dialog.getByLabel(copy('input'));
@@ -322,7 +322,6 @@ test('a profile switch clears old policy metadata and ignores a late answer', as
       (await navigationToggle.getAttribute('aria-expanded')) === 'true'
     )
       await navigationToggle.click();
-    await page.getByText(t('assistant.suggestions', 'en'), { exact: true }).click();
     await expect(
       page.getByRole('button', { name: t('assistant.suggestion.legalDocuments', 'en') })
     ).toBeVisible();

@@ -149,7 +149,15 @@ for (const kind of ['customer', 'admin'] as const)
       await expect(first).toBeFocused();
       await expect(first).toHaveAttribute('aria-invalid', 'true');
       expect(sent).toHaveLength(0);
-      if (kind === 'admin') await first.selectOption(id);
+      if (kind === 'admin') {
+        await first.selectOption(id);
+        await chat
+          .getByRole('button', { name: copy('messageExample'), exact: true })
+          .press('Enter');
+        await expect(input).toHaveValue(copy('messageExample'));
+        await expect(input).toBeFocused();
+        expect(sent).toHaveLength(0);
+      }
       const long = 'x'.repeat(kind === 'admin' ? 4001 : 1001);
       await input.fill(long);
       await sendQuestion();
@@ -388,13 +396,9 @@ for (const kind of ['customer', 'admin'] as const)
       const chat = page.getByRole('region', { name: label('title'), exact: true });
       if (kind === 'admin') await chat.locator('#test-chat-agent').selectOption(id);
       else {
-        const prompts = chat.getByText(appText('assistant.suggestions', locale), { exact: true });
-        await prompts.click();
-        await expect(
-          chat
-            .getByRole('group', { name: appText('assistant.suggestions', locale) })
-            .getByRole('button')
-        ).toHaveCount(4);
+        const prompts = chat.getByRole('group', { name: appText('assistant.suggestions', locale) });
+        await expect(prompts).toBeVisible();
+        await expect(prompts.getByRole('button')).toHaveCount(4);
         await expect(
           chat.getByText(appText('assistant.welcomeNamed', locale).replace('{name}', 'Ari Buyer'), {
             exact: true,
