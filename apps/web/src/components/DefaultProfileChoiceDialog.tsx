@@ -5,6 +5,8 @@ import { t } from '@barghsa/i18n/workspace';
 import { useLocale } from '../hooks/useLocale.js';
 import type { SwitcherProfile } from './ProfileSwitcher.js';
 import {
+  Badge,
+  Button,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -12,7 +14,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@barghsa/ui';
-import { Button } from '@barghsa/ui';
 
 export default function DefaultProfileChoiceDialog({
   profiles,
@@ -52,18 +53,12 @@ export default function DefaultProfileChoiceDialog({
     }
   }
 
-  function formatProfileName(profile: SwitcherProfile): string {
-    const name =
+  function profileName(profile: SwitcherProfile): string {
+    return (
       profile.displayName?.trim() ||
       [profile.title, profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
-      t('dashboard.profile.unnamed', locale);
-    const type = t(
-      profile.profileType === 'LEGAL'
-        ? 'dashboard.profile.typeLegal'
-        : 'dashboard.profile.typeIndividual',
-      locale
+      t('dashboard.profile.unnamed', locale)
     );
-    return `${name} (${type})`;
   }
 
   // Auto-select the first profile so there's always a valid selection.
@@ -76,52 +71,63 @@ export default function DefaultProfileChoiceDialog({
         // Intentionally no-op: the modal is forced and non-dismissible.
       }}
     >
-      <DialogContent className="sm:max-w-md" showCloseButton={false} dir={isRtl ? 'rtl' : 'ltr'}>
-        <DialogHeader>
+      <DialogContent
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 sm:max-w-md"
+        showCloseButton={false}
+        dir={isRtl ? 'rtl' : 'ltr'}
+      >
+        <DialogHeader className="shrink-0 pe-0">
           <DialogTitle>{t('dashboard.profile.default.title', locale)}</DialogTitle>
           <DialogDescription>
             {t('dashboard.profile.default.description', locale)}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="py-2">
-          <div
-            role="radiogroup"
-            aria-label={t('dashboard.profile.default.title', locale)}
-            className="grid w-full gap-2"
-          >
-            {profiles.map((profile) => (
-              <label
-                key={profile.id}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/5"
-              >
-                <input
-                  type="radio"
-                  name="default-profile"
-                  value={profile.id}
-                  checked={resolvedSelected === profile.id}
-                  onChange={() => setSelectedId(profile.id)}
-                  className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                />
-                {formatProfileName(profile)}
-              </label>
-            ))}
-          </div>
+        <div
+          role="radiogroup"
+          aria-label={t('dashboard.profile.default.title', locale)}
+          className="grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1"
+        >
+          {profiles.map((profile) => (
+            <label
+              key={profile.id}
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+            >
+              <input
+                type="radio"
+                name="default-profile"
+                value={profile.id}
+                checked={resolvedSelected === profile.id}
+                onChange={() => setSelectedId(profile.id)}
+                className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              />
+              <bdi className="min-w-0 flex-1 [overflow-wrap:anywhere]">{profileName(profile)}</bdi>
+              <Badge variant="secondary">
+                {t(
+                  profile.profileType === 'LEGAL'
+                    ? 'dashboard.profile.typeLegal'
+                    : 'dashboard.profile.typeIndividual',
+                  locale
+                )}
+              </Badge>
+            </label>
+          ))}
         </div>
 
-        {error && (
-          <p className="text-xs text-destructive" role="alert">
-            {error}
-          </p>
-        )}
-
-        <DialogFooter>
-          <Button onClick={handleSetDefault} disabled={!resolvedSelected || setting}>
-            {setting
-              ? t('dashboard.profile.default.setting', locale)
-              : t('dashboard.profile.default.setAsDefault', locale)}
-          </Button>
-        </DialogFooter>
+        <div className="shrink-0 space-y-2 border-t pt-3">
+          {error && (
+            <p className="text-xs text-destructive" role="alert">
+              {error}
+            </p>
+          )}
+          <DialogFooter>
+            <Button onClick={handleSetDefault} disabled={!resolvedSelected || setting}>
+              {setting
+                ? t('dashboard.profile.default.setting', locale)
+                : t('dashboard.profile.default.setAsDefault', locale)}
+            </Button>
+          </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

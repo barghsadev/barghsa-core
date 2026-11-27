@@ -5,6 +5,7 @@ import { cookieResponse } from './cookie-response';
 import { test, expect, type Page } from './coverage-fixture';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { t } from '@barghsa/i18n/app';
+import { t as workspaceText } from '@barghsa/i18n/workspace';
 
 const profile = (id: string) => ({
   id,
@@ -50,6 +51,76 @@ async function pickProfile(page: Page, id: string) {
     .getByRole('radiogroup')
     .locator('[role=radio][data-profile-id="' + id + '"]')
     .click();
+}
+
+for (const locale of ['fa', 'en'] as const) {
+  test(`default profile chooser keeps its title and save action visible with a long list (${locale})`, async ({
+    page,
+    baseURL,
+  }) => {
+    const width = locale === 'fa' ? 320 : 1280;
+    await page.setViewportSize({ width, height: 640 });
+    await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
+    await shell(page);
+    await page
+      .context()
+      .addCookies([{ url: baseURL!, name: 'barghsa_csrf', value: 'choice-token' }]);
+    const profiles = Array.from({ length: 12 }, (_entry, index) => ({
+      ...profile(`70000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`),
+      title: index === 11 ? 'LongCompanyName'.repeat(7) : `Example company ${index + 1}`,
+    }));
+    const last = profiles.at(-1)!.id;
+    let active: string | null = null;
+    const attempts: string[] = [];
+    await page.route('**/api/profiles', (route) =>
+      route.fulfill({
+        json: {
+          profiles: profiles.map((record) => ({ ...record, isDefault: record.id === active })),
+          hasDefault: active !== null,
+          activeProfileId: active,
+        },
+      })
+    );
+    await page.route('**/api/profiles/switch/*', (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      expect(route.request().headers()['x-csrf-token']).toBe('choice-token');
+      attempts.push(new URL(route.request().url()).pathname.split('/').at(-1)!);
+      if (attempts.length === 1) return route.fulfill({ status: 503, json: {} });
+      active = last;
+      return route.fulfill({ json: { activeProfileId: active } });
+    });
+    await page.goto('/app');
+    const title = workspaceText('dashboard.profile.default.title', locale);
+    const dialog = page.getByRole('dialog', { name: title, exact: true });
+    const list = dialog.getByRole('radiogroup');
+    const choice = list.getByRole('radio').last();
+    const save = dialog.getByRole('button', {
+      name: workspaceText('dashboard.profile.default.setAsDefault', locale),
+      exact: true,
+    });
+    await expect(list.getByRole('radio')).toHaveCount(12);
+    await expect(dialog.getByRole('heading', { name: title, exact: true })).toBeInViewport();
+    await expect(save).toBeInViewport();
+    expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+      true
+    );
+    expect(
+      await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)
+    ).toBeLessThanOrEqual(1);
+    await choice.check();
+    await expect(choice).toBeChecked();
+    await expect(save).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    expect(attempts).toEqual([]);
+    await save.click();
+    await expect(dialog.getByRole('alert')).toBeInViewport();
+    await expect(choice).toBeChecked();
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(dialog).toHaveCount(0);
+    expect(attempts).toEqual([last, last]);
+  });
 }
 
 for (const locale of ['fa', 'en'] as const) {
