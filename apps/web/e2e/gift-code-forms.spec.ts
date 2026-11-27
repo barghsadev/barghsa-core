@@ -223,10 +223,16 @@ for (const locale of ['en', 'fa'] as const) {
     for (const id of ['gift-code', 'gift-type', 'gift-value', 'gift-eligibility', 'gift-minimum']) {
       await expect(form.locator(`#${id}`)).toHaveAttribute('aria-required', 'true');
     }
+    const codeHelp = `${word('codeHelp')} WORKSHOP-25`;
+    await expect(code).toHaveAccessibleDescription(codeHelp);
+    for (const limit of ['gift-totalLimit', 'gift-perProfileLimit']) {
+      await expect(form.locator(`#${limit}`)).toHaveAccessibleDescription(word('usageHelp'));
+    }
     await code.fill('   ');
     await value.fill('-1');
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     await expect(code).toHaveAttribute('aria-invalid', 'true');
+    await expect(code).toHaveAccessibleDescription(`${codeHelp} ${word('invalidCode')}`);
     await expect(value).toHaveAttribute('aria-invalid', 'true');
     await expect(code).toBeFocused();
     expect(writes).toHaveLength(0);
@@ -326,6 +332,9 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     await expect(value).toHaveAttribute('aria-invalid', 'true');
+    await expect(value).toHaveAccessibleDescription(
+      `${word('percentHelp')} ${word('invalidPercent')}`
+    );
     await expect(value).toBeFocused();
     await expect(form.getByText(word('capSubtotal'))).toHaveCount(0);
     await value.fill('۱۲٫۳۴');

@@ -227,11 +227,15 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('link', { name: label('addRate'), exact: true }).click();
       const percent = page.locator('#vat-percent');
       await expect(percent).toHaveAttribute('aria-required', 'true');
+      await expect(percent).toHaveAccessibleDescription(label('percentHelp'));
       await expect(page.locator('#vat-category')).toHaveAttribute('aria-required', 'true');
       await percent.fill('1.234');
       await page.getByRole('button', { name: label('save'), exact: true }).click();
       await expect(percent).toBeFocused();
       await expect(percent).toHaveAttribute('aria-invalid', 'true');
+      await expect(percent).toHaveAccessibleDescription(
+        `${label('percentHelp')} ${label('invalidPercent')}`
+      );
       await expect(page.getByRole('alert')).toContainText(label('invalidPercent'));
       expect(writes).toEqual([]);
       const raw = locale === 'fa' ? '۰۷٫۲۵' : ' 7.25 ';

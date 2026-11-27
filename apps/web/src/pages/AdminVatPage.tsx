@@ -1026,19 +1026,27 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                         </NativeSelect>
                         {feedback('category')}
                       </div>
-                      <div className={`${recordEditorField} sm:w-40`}>
+                      <div className={`${recordEditorField} sm:w-52`}>
                         <Label htmlFor="vat-percent">{label('percent')}</Label>
                         <Input
                           id="vat-percent"
                           aria-required="true"
                           {...draft.bind('percent')}
+                          aria-describedby={[
+                            'vat-percent-help',
+                            draft.bind('percent')['aria-describedby'],
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
                           type="text"
                           inputMode="decimal"
-                          placeholder="10.5"
                           dir="ltr"
                           value={percent}
                           onChange={(event) => setPercent(event.target.value)}
                         />
+                        <p id="vat-percent-help" className="text-xs text-muted-foreground">
+                          {label('percentHelp')}
+                        </p>
                         {feedback('percent')}
                       </div>
                     </div>

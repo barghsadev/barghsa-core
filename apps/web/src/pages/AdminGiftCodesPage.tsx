@@ -802,12 +802,19 @@ export default function AdminGiftCodesPage({
                             name="code"
                             id="gift-code"
                             label={label('code')}
+                            description={
+                              <>
+                                {label('codeHelp')}{' '}
+                                <bdi className="whitespace-nowrap">WORKSHOP-25</bdi>
+                              </>
+                            }
                             disabled={locked}
                             inputProps={{
                               dir: 'ltr',
                               maxLength: 64,
                               'aria-required': true,
-                              placeholder: 'AUTUMN-25',
+                              spellCheck: false,
+                              autoCapitalize: 'characters',
                             }}
                           />
                           <FormField
@@ -853,7 +860,7 @@ export default function AdminGiftCodesPage({
                             description={
                               draft.discountType === 'fixed_irr'
                                 ? amountDescription(draft.value)
-                                : undefined
+                                : label('percentHelp')
                             }
                             itemClassName={
                               draft.discountType === 'fixed_irr' ? 'max-sm:col-span-full' : ''
@@ -978,6 +985,9 @@ export default function AdminGiftCodesPage({
                         )}
                       </RecordEditorSection>
                       <RecordEditorSection title={label('usageLimits')}>
+                        <p id="gift-usage-help" className="text-sm text-muted-foreground">
+                          {label('usageHelp')}
+                        </p>
                         <div className={recordEditorGrid}>
                           {(['totalLimit', 'perProfileLimit'] as const).map((field) => (
                             <FormInput
@@ -990,7 +1000,7 @@ export default function AdminGiftCodesPage({
                               inputProps={{
                                 inputMode: 'numeric',
                                 maxLength: 10,
-                                placeholder: label('unlimited'),
+                                'aria-describedby': 'gift-usage-help',
                                 dir: 'ltr',
                               }}
                             />
