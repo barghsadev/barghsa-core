@@ -228,6 +228,28 @@ export function GeographyDialog({
         (locale === 'fa' ? modal.province?.nameFa : modal.province?.nameEn) ?? ''
       )
     : t('formDescription');
+  const nameFields = [
+    {
+      key: 'nameFa',
+      lang: 'fa',
+      direction: 'rtl',
+      value: nameFa,
+      setValue: setNameFa,
+      example: provinceId ? 'کرج' : 'البرز',
+      help: 'nameFaFormat',
+      invalid: 'invalidFa',
+    },
+    {
+      key: 'nameEn',
+      lang: 'en',
+      direction: 'ltr',
+      value: nameEn,
+      setValue: setNameEn,
+      example: provinceId ? 'Karaj' : 'Alborz',
+      help: 'nameEnFormat',
+      invalid: 'invalidEn',
+    },
+  ] as const;
   const actions = (
     <>
       <Button
@@ -279,7 +301,9 @@ export function GeographyDialog({
             <h2 className="text-base font-semibold">
               {t(deactivating ? 'status' : modal.kind === 'edit' ? 'namesAndStatus' : 'names')}
             </h2>
-            {deactivating && <p className="text-sm text-muted-foreground">{description}</p>}
+            <p className="text-sm text-muted-foreground">
+              {deactivating ? description : t('nameLength')}
+            </p>
           </div>
         )}
         {error && (
@@ -294,64 +318,58 @@ export function GeographyDialog({
           <fieldset disabled={busy} className="min-w-0 space-y-3 border-0 p-0">
             <legend className="sr-only">{t(modal.kind === 'add' ? 'add' : 'editTitle')}</legend>
             <div className={recordEditorGrid}>
-              <div className={recordEditorField}>
-                <Label htmlFor="province-name-fa">{t('nameFa')}</Label>
-                <Input
-                  {...native.bind('nameFa')}
-                  id="province-name-fa"
-                  ref={(node) => {
-                    firstField.current = node;
-                    native.bind('nameFa').ref(node);
-                  }}
-                  dir="rtl"
-                  lang="fa"
-                  placeholder={provinceId ? 'کرج' : 'البرز'}
-                  value={nameFa}
-                  onChange={(event) => {
-                    if (!inFlight.current) setNameFa(event.target.value);
-                  }}
-                  maxLength={100}
-                  required
-                  aria-required="true"
-                />
-                <CatalogueFieldFeedback
-                  id={native.errorId('nameFa')}
-                  error={native.errors.nameFa}
-                  message={t('invalidFa')}
-                  compact
-                />
-              </div>
-              <div className={recordEditorField}>
-                <Label htmlFor="province-name-en">{t('nameEn')}</Label>
-                <Input
-                  {...native.bind('nameEn')}
-                  id="province-name-en"
-                  dir="ltr"
-                  lang="en"
-                  placeholder={provinceId ? 'Karaj' : 'Alborz'}
-                  value={nameEn}
-                  onChange={(event) => {
-                    if (!inFlight.current) setNameEn(event.target.value);
-                  }}
-                  maxLength={100}
-                  required
-                  aria-required="true"
-                />
-                <CatalogueFieldFeedback
-                  id={native.errorId('nameEn')}
-                  error={native.errors.nameEn}
-                  message={t('invalidEn')}
-                  compact
-                />
-              </div>
+              {nameFields.map(
+                ({ key, lang, direction, value, setValue, example, help, invalid }) => {
+                  const id = `province-name-${lang}`;
+                  const field = native.bind(key);
+                  return (
+                    <div key={key} className={recordEditorField}>
+                      <Label htmlFor={id}>{t(key)}</Label>
+                      <Input
+                        {...field}
+                        id={id}
+                        ref={(node) => {
+                          if (key === 'nameFa') firstField.current = node;
+                          field.ref(node);
+                        }}
+                        dir={direction}
+                        lang={lang}
+                        value={value}
+                        onChange={(event) => {
+                          if (!inFlight.current) setValue(event.target.value);
+                        }}
+                        maxLength={100}
+                        required
+                        aria-required="true"
+                        aria-describedby={native.errorId(key)}
+                      />
+                      <CatalogueFieldFeedback
+                        id={native.errorId(key)}
+                        error={native.errors[key]}
+                        message={t(invalid)}
+                        hint={
+                          <>
+                            {t(help)}{' '}
+                            <bdi dir={direction} lang={lang}>
+                              {example}
+                            </bdi>
+                          </>
+                        }
+                        compact
+                      />
+                    </div>
+                  );
+                }
+              )}
             </div>
             {modal.kind === 'edit' && (
-              <div className={`${recordEditorField} max-w-xs`}>
+              <div className={`${recordEditorField} border-t pt-3`}>
                 <Label htmlFor="province-status">{t('status')}</Label>
                 <NativeSelect
                   {...native.bind('status')}
                   id="province-status"
-                  className="w-full"
+                  className="w-full sm:max-w-xs"
+                  aria-describedby={native.errorId('status')}
                   value={status}
                   onChange={(event) => {
                     if (!inFlight.current) setStatus(event.target.value as 'active' | 'inactive');
@@ -364,6 +382,7 @@ export function GeographyDialog({
                   id={native.errorId('status')}
                   error={native.errors.status}
                   message={t('invalidStatus')}
+                  hint={t('addressStatusHelp')}
                   compact
                 />
               </div>

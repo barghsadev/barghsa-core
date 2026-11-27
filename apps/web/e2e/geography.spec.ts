@@ -301,11 +301,14 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(main.getByRole('heading', { name: addName, level: 1, exact: true })).toBeFocused();
     await nameFa.fill('تجریش');
     await nameEn.fill('Tajrish');
+    await expect(nameFa).toHaveAccessibleDescription(/کرج/);
+    await expect(nameEn).toHaveAccessibleDescription(/Karaj/);
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await form.getByRole('button', { name: fa ? 'ایجاد' : 'Create', exact: true }).click();
     await expect(page).toHaveURL('/admin/geography/provinces/p1/cities/new-city');
     await main.getByRole('link', { name: editName, exact: true }).click();
     await nameEn.fill('Tajrish City');
+    await expect(nameEn).toHaveAccessibleDescription(/Karaj/);
     await form.getByRole('button', { name: fa ? 'ذخیره' : 'Save', exact: true }).click();
     await expect(form).toHaveCount(0);
     await expect(main).toContainText('Tajrish City');

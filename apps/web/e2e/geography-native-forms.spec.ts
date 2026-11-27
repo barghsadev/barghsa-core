@@ -44,6 +44,8 @@ for (const locale of ['en', 'fa'] as const) {
     const nameEn = dialog.getByLabel(t('nameEn'), { exact: true });
     await expect(nameFa).toHaveAttribute('aria-required', 'true');
     await expect(nameEn).toHaveAttribute('aria-required', 'true');
+    await expect(nameFa).toHaveAccessibleDescription(`${t('nameFaFormat')} البرز`);
+    await expect(nameEn).toHaveAccessibleDescription(`${t('nameEnFormat')} Alborz`);
     await dialog.getByRole('button', { name: t('create'), exact: true }).click();
     await expect(nameFa).toHaveAttribute('aria-invalid', 'true');
     await expect(nameEn).toHaveAttribute('aria-invalid', 'true');
@@ -84,6 +86,7 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     dialog = page.getByRole('form', { name: t('editTitle'), exact: true });
     const status = dialog.getByLabel(t('status'), { exact: true });
+    await expect(status).toHaveAccessibleDescription(t('addressStatusHelp'));
     await status.selectOption('inactive');
     const save = dialog.getByRole('button', { name: t('save'), exact: true });
     await expect(save).toBeDisabled();
