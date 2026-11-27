@@ -17,7 +17,6 @@ export function RecordListField({
   rowHelp,
   bulkHelp,
   guidance,
-  placeholder,
   descriptionId,
   invalid,
   urls = false,
@@ -32,7 +31,6 @@ export function RecordListField({
   rowHelp: string;
   bulkHelp: string;
   guidance?: string;
-  placeholder?: string;
   descriptionId?: string | undefined;
   invalid: boolean;
   urls?: boolean;
@@ -95,9 +93,8 @@ export function RecordListField({
           ref={focusRef}
           value={value}
           rows={3}
-          className="max-h-48 resize-y placeholder-shown:[direction:inherit]"
+          className="max-h-48 resize-y"
           dir={urls ? 'ltr' : 'auto'}
-          placeholder={placeholder}
           aria-required="true"
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
@@ -116,17 +113,15 @@ export function RecordListField({
                   id={rowId(index)}
                   ref={index === 0 ? focusRef : undefined}
                   type={urls ? 'url' : 'text'}
-                  dir={urls ? 'ltr' : 'auto'}
+                  dir={urls ? 'ltr' : line ? 'auto' : undefined}
                   aria-label={
                     index
                       ? copy('listItemNumber').replace('{number}', number(index + 1))
                       : undefined
                   }
-                  className={
-                    placeholder ? 'min-w-0 placeholder-shown:[direction:inherit]' : 'min-w-0'
-                  }
+                  className="min-w-0"
                   value={line}
-                  placeholder={urls ? 'https://' : index === 0 ? placeholder : undefined}
+                  placeholder={urls ? 'https://' : undefined}
                   aria-required={lines.length === 1 || undefined}
                   aria-invalid={index === 0 && invalid ? true : undefined}
                   aria-describedby={describedBy}

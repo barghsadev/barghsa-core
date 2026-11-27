@@ -428,11 +428,17 @@ export function TicketIntakeForm({
                   {...field}
                   aria-required="true"
                   disabled={pending}
-                  placeholder={name === 'subject' ? copy('subjectExample') : undefined}
+                  dir={field.value ? 'auto' : undefined}
                 />
               )}
             </FormControl>
-            {context?.help && <FormDescription>{context.help}</FormDescription>}
+            {context?.help && (
+              <FormDescription
+                className={name === 'subject' || name === 'body' ? 'text-xs' : undefined}
+              >
+                {context.help}
+              </FormDescription>
+            )}
             <FormMessage />
           </FormItem>
         )}
@@ -451,8 +457,10 @@ export function TicketIntakeForm({
       >
         <fieldset disabled={pending || !actor} className="min-w-0 border-0 p-0">
           <RecordEditorSection title={copy('requestDetails')}>
-            {field('subject', 'subject')}
-            {field('body', 'body', undefined, { help: copy('bodyExample') })}
+            {field('subject', 'subject', undefined, { help: copy('subjectExample') })}
+            {field('body', 'body', undefined, {
+              help: `${copy('bodyHelp')} ${copy('bodyExample')}`,
+            })}
           </RecordEditorSection>
           <RecordEditorSection title={copy('routingDetails')}>
             <div className="grid min-w-0 grid-cols-2 gap-3">

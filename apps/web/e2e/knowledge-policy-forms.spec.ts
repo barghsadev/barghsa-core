@@ -257,9 +257,8 @@ for (const locale of ['en', 'fa'] as const)
         await expect(field).toHaveAttribute('aria-required', 'true');
       }
       const items = page.locator('#policy-items');
-      const itemHelp = `${copy('topicMatchHelp')} ${copy('phraseCaseHelp')} ${copy('policyRowsHelp')}`;
+      const itemHelp = `${copy('topicMatchHelp')} ${copy('phraseCaseHelp')} ${copy('topicExample')} ${copy('policyRowsHelp')}`;
       await expect(items).toHaveAccessibleDescription(itemHelp);
-      await expect(items).toHaveAttribute('placeholder', copy('topicExample'));
       await items.fill('');
       await button(policyText('save')).click();
       await expect(items).toBeFocused();
@@ -290,6 +289,7 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#policy-language')).not.toHaveAttribute('aria-required', 'true');
       await expect(page.locator('#policy-length')).not.toHaveAttribute('aria-required', 'true');
       await page.locator('#policy-tone').fill('Friendly');
+      await expect(page.locator('#policy-tone')).toHaveAccessibleDescription(copy('toneExample'));
       const language = page.getByRole('combobox', { name: copy('responseLanguage'), exact: true });
       await language.selectOption('custom');
       const customLanguage = page.getByRole('textbox', {
@@ -299,7 +299,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(customLanguage).toHaveAttribute('aria-required', 'true');
       await button(policyText('save')).click();
       await expect(customLanguage).toBeFocused();
-      await expect(customLanguage).toHaveAccessibleDescription(copy('language'));
+      await expect(customLanguage).toHaveAccessibleDescription(
+        `${copy('language')} ${copy('languageExample')}`
+      );
       expect(policyWrites).toHaveLength(0);
       await language.selectOption('');
       await expect(customLanguage).toHaveCount(0);

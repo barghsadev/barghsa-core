@@ -84,9 +84,9 @@ const types = [
 ] as const;
 type PolicyType = (typeof types)[number];
 const termCopy = {
-  allowed_topics: { guidance: 'topicMatchHelp', placeholder: 'topicExample' },
-  disallowed_actions: { guidance: 'actionMatchHelp', placeholder: 'actionExample' },
-  content_filter: { guidance: 'filterMatchHelp', placeholder: 'filterExample' },
+  allowed_topics: { guidance: 'topicMatchHelp', example: 'topicExample' },
+  disallowed_actions: { guidance: 'actionMatchHelp', example: 'actionExample' },
+  content_filter: { guidance: 'filterMatchHelp', example: 'filterExample' },
 } as const;
 type Kind = 'policies' | 'policy-groups';
 interface PolicyRow {
@@ -1086,8 +1086,12 @@ function OwnedAiPoliciesPage({
                             <Input
                               {...form.bind('tone')}
                               id="policy-tone"
-                              dir="auto"
-                              placeholder={copy('toneExample')}
+                              dir={draft.tone ? 'auto' : undefined}
+                              aria-describedby={
+                                form.errors.tone
+                                  ? `${form.errorId('tone')} policy-tone-help`
+                                  : 'policy-tone-help'
+                              }
                               required
                               aria-required="true"
                               maxLength={200}
@@ -1096,12 +1100,17 @@ function OwnedAiPoliciesPage({
                                 form.field('tone')[1](event.target.value as Draft['tone'])
                               }
                             />
-                            <CatalogueFieldFeedback
-                              compact
-                              id={form.errorId('tone')}
-                              error={form.errors.tone}
-                              message={messages.tone}
-                            />
+                            <p id="policy-tone-help" className="text-xs text-muted-foreground">
+                              {copy('toneExample')}
+                            </p>
+                            {form.errors.tone && (
+                              <CatalogueFieldFeedback
+                                compact
+                                id={form.errorId('tone')}
+                                error={form.errors.tone}
+                                message={messages.tone}
+                              />
+                            )}
                           </div>
                           <div className={recordEditorField}>
                             <Label htmlFor="policy-language">{copy('responseLanguage')}</Label>
@@ -1130,25 +1139,36 @@ function OwnedAiPoliciesPage({
                                 <Input
                                   {...form.bind('language')}
                                   id="policy-custom-language"
-                                  dir="auto"
+                                  dir={draft.language ? 'auto' : undefined}
                                   maxLength={50}
                                   required
                                   aria-required="true"
-                                  placeholder={copy('languageExample')}
-                                  className="placeholder-shown:[direction:inherit]"
+                                  aria-describedby={
+                                    form.errors.language
+                                      ? `${form.errorId('language')} policy-language-help`
+                                      : 'policy-language-help'
+                                  }
                                   value={draft.language}
                                   onChange={(event) =>
                                     form.field('language')[1](event.target.value)
                                   }
                                 />
+                                <p
+                                  id="policy-language-help"
+                                  className="text-xs text-muted-foreground"
+                                >
+                                  {copy('languageExample')}
+                                </p>
                               </div>
                             )}
-                            <CatalogueFieldFeedback
-                              compact
-                              id={form.errorId('language')}
-                              error={form.errors.language}
-                              message={messages.language}
-                            />
+                            {form.errors.language && (
+                              <CatalogueFieldFeedback
+                                compact
+                                id={form.errorId('language')}
+                                error={form.errors.language}
+                                message={messages.language}
+                              />
+                            )}
                           </div>
                           <div className={recordEditorField}>
                             <Label htmlFor="policy-length">{copy('responseLength')}</Label>
@@ -1396,8 +1416,7 @@ function OwnedAiPoliciesPage({
                                   onBlur={form.bind('items').onBlur}
                                   onChange={form.field('items')[1]}
                                   limit={200}
-                                  guidance={`${copy(termRule.guidance)} ${copy('phraseCaseHelp')}`}
-                                  placeholder={copy(termRule.placeholder)}
+                                  guidance={`${copy(termRule.guidance)} ${copy('phraseCaseHelp')} ${copy(termRule.example)}`}
                                   rowHelp={copy('policyRowsHelp')}
                                   bulkHelp={label('itemsHelp')}
                                   descriptionId={

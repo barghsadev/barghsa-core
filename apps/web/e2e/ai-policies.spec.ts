@@ -68,12 +68,8 @@ for (const locale of ['en', 'fa'])
       await expect(page.getByText(listText('scopeReadDenied'), { exact: true })).toBeVisible();
       await page.getByRole('button', { name: listText('scopeManual'), exact: true }).click();
     } else {
-      await expect(page.locator('#policy-items')).toHaveAttribute(
-        'placeholder',
-        listText('actionExample')
-      );
       await expect(page.locator('#policy-items')).toHaveAccessibleDescription(
-        `${listText('actionMatchHelp')} ${listText('phraseCaseHelp')} ${listText('policyRowsHelp')}`
+        `${listText('actionMatchHelp')} ${listText('phraseCaseHelp')} ${listText('actionExample')} ${listText('policyRowsHelp')}`
       );
     }
     await page.getByRole('button', { name: listText('editPastedList') }).click();
@@ -278,9 +274,8 @@ for (const locale of ['en', 'fa'] as const)
     await page.getByLabel(label('name'), { exact: true }).fill('Filter');
     await page.getByLabel(label('type'), { exact: true }).selectOption('content_filter');
     const blockedTerms = page.getByLabel(label('content_filter'), { exact: true });
-    await expect(blockedTerms).toHaveAttribute('placeholder', copy('filterExample'));
     await expect(blockedTerms).toHaveAccessibleDescription(
-      `${copy('filterMatchHelp')} ${copy('phraseCaseHelp')} ${copy('policyRowsHelp')}`
+      `${copy('filterMatchHelp')} ${copy('phraseCaseHelp')} ${copy('filterExample')} ${copy('policyRowsHelp')}`
     );
     await blockedTerms.fill('secret');
     await click('save');

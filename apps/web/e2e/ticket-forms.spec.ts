@@ -410,7 +410,7 @@ for (const [locale, theme] of [
     await intake.locator('#ticket-subject').fill('   ');
     await intake.locator('#ticket-body').fill('  Explain this contract and attachment  ');
     await expect(intake.locator('#ticket-body')).toHaveAccessibleDescription(
-      tTicketForms('bodyExample', locale)
+      `${tTicketForms('bodyHelp', locale)} ${tTicketForms('bodyExample', locale)}`
     );
     await intake.locator('#ticket-subject').press('Enter');
     await expect(submit(intake)).toBeDisabled();
@@ -425,6 +425,9 @@ for (const [locale, theme] of [
     );
     await quality(page, intake, '[data-slot=ticket-intake-form]');
     await intake.locator('#ticket-subject').fill('  Ticket form journey  ');
+    await expect(intake.locator('#ticket-subject')).toHaveAccessibleDescription(
+      tTicketForms('subjectExample', locale)
+    );
     await intake.locator('#ticket-category').selectOption('orders');
     await intake.locator('#ticket-profile').selectOption(profileId);
     await chooseRecord(page, /10482/);
