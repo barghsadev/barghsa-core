@@ -1,11 +1,12 @@
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedFinancialRead } from '../hooks/useOwnedFinancialRead.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Alert, Button, FinancialReviewSummary, NativeSelect, Textarea } from '@barghsa/ui';
+import { Alert, Button, FinancialReviewSummary, Textarea } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/workspace';
 import type {
   SavingHardwareAmendmentReview,
@@ -386,11 +387,17 @@ function OwnedSavingHardwareCommandForm({
   const selectedId = form.watch('hardwareProductId');
   const selected = order.hardwareOptions.find((option) => option.id === selectedId);
   const delta = selected ? BigInt(selected.priceDeltaIrR) : 0n;
-  const priceImpact = !selected
-    ? formCopy('hardwareHelp')
-    : delta === 0n
-      ? formCopy('samePrice')
-      : `${delta < 0n ? formCopy('expectedCredit') : copy('hardwareAdditionalCharge')} · ${numbers.money((delta < 0n ? -delta : delta).toString())}`;
+  function priceImpact(delta: bigint) {
+    if (delta === 0n) return formCopy('samePrice');
+    const amount = numbers.money((delta < 0n ? -delta : delta).toString());
+    return `${delta < 0n ? formCopy('expectedCredit') : copy('hardwareAdditionalCharge')} · ${amount}`;
+  }
+  const equipmentChoices = cancellation
+    ? []
+    : order.hardwareOptions.map((hardware) => {
+        const detail = priceImpact(BigInt(hardware.priceDeltaIrR));
+        return { id: hardware.id, title: hardware.title[locale], detail, searchText: detail };
+      });
   return (
     <div
       className="space-y-3"
@@ -444,19 +451,22 @@ function OwnedSavingHardwareCommandForm({
                       {dedicated ? formCopy('replacementDevice') : copy('stepHardware')}
                     </FormLabel>
                     <FormControl>
-                      <NativeSelect
-                        {...field}
-                        aria-required="true"
+                      <CatalogueChoicePicker
+                        id={field.name}
+                        field={field}
+                        locale={locale}
+                        options={equipmentChoices}
+                        selected={field.value}
                         disabled={frozen}
-                        className="w-full rounded-lg bg-background"
-                      >
-                        <option value="">{copy('chooseHardware')}</option>
-                        {order.hardwareOptions.map((hardware) => (
-                          <option key={hardware.id} value={hardware.id}>
-                            {hardware.title[locale]}
-                          </option>
-                        ))}
-                      </NativeSelect>
+                        clearLabel={formCopy('clearReplacement')}
+                        labels={{
+                          search: formCopy('findReplacement'),
+                          noMatches: formCopy('noMatchingReplacements'),
+                          empty: formCopy('noReplacements'),
+                          unavailable: formCopy('hardwareInvalid'),
+                        }}
+                        onChange={field.onChange}
+                      />
                     </FormControl>
                     <FormDescription className="text-sm" aria-live="polite">
                       <span
@@ -464,7 +474,7 @@ function OwnedSavingHardwareCommandForm({
                           selected && dedicated ? 'font-medium text-foreground' : undefined
                         }
                       >
-                        {priceImpact}
+                        {selected ? priceImpact(delta) : formCopy('hardwareHelp')}
                       </span>
                       {dedicated && delta !== 0n && (
                         <span className="block text-xs">

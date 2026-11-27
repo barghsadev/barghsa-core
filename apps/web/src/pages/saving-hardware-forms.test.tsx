@@ -1,3 +1,5 @@
+import { fireEvent, within } from '@testing-library/react';
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { QueryProvider } from '../test/query-provider.js';
 import { act, useState, type ComponentProps, type ReactNode } from 'react';
@@ -264,12 +266,16 @@ it.each(['en', 'fa'] as const)(
           .join(' ')
       ).toContain(tSavingHardware('reasonInvalid', locale));
     });
-    await fill('saving-amend-hardware', '');
+    const hardware = host.querySelector<HTMLInputElement>('#saving-amend-hardware')!;
+    const clear = within(hardware.parentElement!).getByRole('button', {
+      name: tSavingHardware('clearReplacement', locale),
+    });
+    await act(async () => fireEvent.click(clear));
     await submit();
     await settled(() =>
       expect(document.activeElement).toBe(document.getElementById('saving-amend-hardware'))
     );
-    await fill('saving-amend-hardware', order.hardwareOptions[0]!.id);
+    await chooseComboboxOption(hardware, order.hardwareOptions[0]!.title[locale]);
     await fill(reasonId('hardware'), 'x'.repeat(1001));
     await submit();
     await settled(() => expect(document.activeElement).toBe(field));

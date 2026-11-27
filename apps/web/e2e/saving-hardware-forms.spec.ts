@@ -38,7 +38,9 @@ async function inspect(page: Page, region: Locator, selector: string, hover: Loc
   expect(await page.evaluate(() => document.activeElement?.id)).toBe(focus);
   expect((await new AxeBuilder({ page }).include(selector).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await region.locator('select,input,textarea,button').all()) {
+  for (const control of await region
+    .locator('select,input:not([aria-hidden=true]):not([type=hidden]),textarea,button')
+    .all()) {
     const box = await control.boundingBox();
     if (box) {
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -83,6 +85,13 @@ for (const [locale, theme] of [
   };
   const cancel = (page: Page) =>
     page.getByRole('dialog').getByRole('button', { name: t('team.cancel', locale), exact: true });
+  const device = (page: Page, title: string) =>
+    page.getByRole('option', { name: title, exact: true });
+  async function chooseDevice(page: Page, field: Locator, title: string) {
+    await field.fill(title);
+    await device(page, title).click();
+    await expect(field).toHaveValue(title);
+  }
   test(`paid saving hardware charge retains independent reasons and exact commands (${locale}, ${theme})`, async ({
     page,
   }, info) => {
@@ -121,11 +130,25 @@ for (const [locale, theme] of [
     await expect(reason).toHaveAccessibleDescription(
       new RegExp(tSavingHardware('hardwareReasonExample', locale))
     );
-    await hardware.selectOption('');
+    await hardwareForm.getByRole('button', { name: formCopy('clearReplacement') }).click();
     await preview().click();
     await focusedError(hardware);
     expect(state.hardwarePreviews).toEqual([]);
-    await hardware.selectOption(replacementHardware);
+    const options = state.details.get(savingChangeOrder)!.hardwareOptions;
+    const title = options.find(({ id }) => id === replacementHardware)!.title[locale];
+    await hardware.click();
+    await expect(device(page, title)).toHaveAccessibleDescription(
+      new RegExp(copy('hardwareAdditionalCharge'))
+    );
+    await expect(
+      device(page, options.find(({ id }) => id === cheaperHardware)!.title[locale])
+    ).toHaveAccessibleDescription(new RegExp(formCopy('expectedCredit')));
+    await expect(
+      device(page, options.find(({ id }) => id === equalHardware)!.title[locale])
+    ).toHaveAccessibleDescription(formCopy('samePrice'));
+    await hardware.fill(formCopy('samePrice'));
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await chooseDevice(page, hardware, title);
     await expect(page.locator('#saving-amend-hardware-description')).toContainText(
       copy('hardwareAdditionalCharge')
     );
@@ -137,7 +160,7 @@ for (const [locale, theme] of [
     await reason.fill('  Higher-price device requested  ');
     await preview().click();
     await focusedError(reason);
-    await expect(hardware).toHaveValue(replacementHardware);
+    await expect(hardware).toHaveValue(title);
     await expect(reason).toHaveValue('  Higher-price device requested  ');
     expect(state.hardwarePreviews[0]).toEqual({
       expectedVersionId: changeVersion,
@@ -404,7 +427,10 @@ for (const [locale, theme] of [
     await backToSavingOrder(page, locale).click();
     await savingOperationLink(page, 'hardware').click();
     await expect(form).toBeVisible();
-    await hardware.selectOption(target);
+    const title = state.details
+      .get(savingChangeOrder)!
+      .hardwareOptions.find(({ id }) => id === target)!.title[locale];
+    await chooseDevice(page, hardware, title);
     await preview().click();
     await expect(form.locator('button[type=submit]')).toBeDisabled();
     await form.locator('form').dispatchEvent('submit');
@@ -414,7 +440,7 @@ for (const [locale, theme] of [
     await reason.fill('  Customer chose immediate replacement  ');
     await preview().click();
     await focusedError(reason);
-    await expect(hardware).toHaveValue(target);
+    await expect(hardware).toHaveValue(title);
     await expect(reason).toHaveValue('  Customer chose immediate replacement  ');
     await inspect(page, form, '[data-testid="saving-staff-hardware-form"]', preview());
     await capture(form, info.outputPath(`saving-immediate-hardware-fields-${locale}-${theme}.png`));
@@ -517,7 +543,10 @@ for (const [locale, theme] of [
       info.outputPath(`saving-immediate-hardware-result-${locale}-${theme}.png`)
     );
     await savingOperationLink(page, 'hardware').click();
-    await hardware.selectOption(replacementHardware);
+    const replacement = state.details
+      .get(savingChangeOrder)!
+      .hardwareOptions.find(({ id }) => id === replacementHardware)!.title[locale];
+    await chooseDevice(page, hardware, replacement);
     await reason.fill('Old source private replacement');
     state.hardwarePreviewMode = 'held';
     await preview().click();
