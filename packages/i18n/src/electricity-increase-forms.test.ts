@@ -11,7 +11,8 @@ it('localizes the independent increase editors and captured retries in both lang
       .filter((key) => /electricity\.(increaseForm|increaseDecisionForm)\./.test(key))
       .sort()
   );
-  expect(keys).toHaveLength(19);
+  expect(keys).toHaveLength(20);
+  expect(keys).toContain('electricity.increaseDecisionForm.approvalReasonHelp');
   for (const key of keys) {
     expect(t(key, 'en')).not.toBe(key);
     expect(t(key, 'fa')).not.toBe(key);
