@@ -8,6 +8,7 @@ import { t } from '@barghsa/i18n/app';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { tConsultationFee } from '@barghsa/i18n/consultation-fee';
 import { test, expect } from './coverage-fixture';
+import { manualRecordDateTime } from './record-date-time-fixture';
 import {
   setupConsultationFeeOffers,
   informationRequest,
@@ -101,6 +102,7 @@ for (const [locale, theme] of [
     await page.locator(`a[href="${path}"], a[href^="${path}?"]`).click();
     await expect(page).toHaveURL(new RegExp(path + '([?].*)?$'));
     await expect(form(page)).toBeVisible();
+    await manualRecordDateTime(page, 'consultation-valid-until');
   }
   const openRejection = (page: Page) => page.locator('a[href*="/decisions/reject"]').click();
   async function fillStaffReason(page: Page, draft: string) {
@@ -461,6 +463,7 @@ for (const [locale, theme] of [
     await expect(retry(page)).toHaveCount(0);
     await expect(submit(page)).toHaveText(copy('adjustPaidFee'));
     await expect(fee(page)).toHaveValue('700000');
+    await manualRecordDateTime(page, 'consultation-valid-until');
     await expect(deadline(page)).toHaveValue('2030-01-01T23:00');
     await expect(reason(page)).toHaveValue('');
     await checkStaffReason(page, '  Independent paid consultation decision  ');

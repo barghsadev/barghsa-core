@@ -1,4 +1,5 @@
 import { approveVisibleConfirmation } from '../test/confirmation.js';
+import { openManualRecordDateTime } from '../test/record-date-time.js';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act, useState, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -184,7 +185,10 @@ async function mount(
   await vi.waitFor(() => expect(container.querySelector('#consultation-reason')).not.toBeNull());
   const field = (name: string) =>
     container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#consultation-${name}`)!;
-  const change = async (name: string, value: string) => act(async () => fill(field(name), value));
+  const change = async (name: string, value: string) => {
+    if (name === 'valid-until') await openManualRecordDateTime('consultation-valid-until');
+    await act(async () => fill(field(name), value));
+  };
   const click = async (label: string, owner: ParentNode = container) =>
     act(async () => button(owner, label).click());
   const prepare = async (intent: 'cancel' | 'reject' | 'recover_refund' = 'cancel') =>

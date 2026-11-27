@@ -1,4 +1,5 @@
 import { approveVisibleConfirmation } from '../test/confirmation.js';
+import { openManualRecordDateTime } from '../test/record-date-time.js';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -617,6 +618,7 @@ it('blocks fee preparation through a held or failed timezone read and enables it
     await vi.waitFor(() =>
       expect(button(view.container, tConsultation('issueFee', 'en')).disabled).toBe(false)
     );
+    await openManualRecordDateTime('consultation-valid-until');
     expect(view.field('valid-until').value).toBe('2099-01-01T12:30');
     await view.submit();
     await view.dialog();
@@ -646,6 +648,7 @@ it('preserves an uncertain command across actual account timezone loading/change
     },
   });
   try {
+    await openManualRecordDateTime('consultation-valid-until');
     await view.submit();
     await view.confirm();
     await vi.waitFor(() =>

@@ -1,3 +1,4 @@
+import { openManualRecordDateTime } from '../test/record-date-time.js';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -68,6 +69,7 @@ it('keeps the authoritative invalid fee error after native touched blurs and dup
     const deliverables = container.querySelector<HTMLTextAreaElement>(
       '#consultation-deliverables'
     )!;
+    await openManualRecordDateTime('consultation-valid-until');
     const deadline = container.querySelector<HTMLInputElement>('#consultation-valid-until')!;
     await act(async () => {
       fee.focus();

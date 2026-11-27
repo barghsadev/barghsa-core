@@ -1,3 +1,4 @@
+import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
@@ -218,7 +219,13 @@ for (const [locale, theme] of [
       await expect(field).toHaveAttribute('aria-required', 'true');
     await percentage.fill('0');
     await expect(percentage).toHaveAccessibleDescription(copy('percentageHelp'));
-    await date.fill('2026-10-09T12:00');
+    if (locale === 'fa') {
+      await selectRecordDateTime(page, 'price-effective', '2026-10-09T12:00', locale);
+      await manualRecordDateTime(page, 'price-effective');
+      await expect(date).toHaveValue('2026-10-09T12:00');
+    } else {
+      await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-09T12:00');
+    }
     const draftReason = 'Draft <script> tariff\nApplies to the remaining delivery period.';
     await reason.fill(`  ${draftReason}  `);
     await basis.fill('  Contract clause 7  ');
@@ -356,7 +363,7 @@ for (const [locale, theme] of [
     await expect(reason).toHaveValue('');
     // A negative percentage publishes a credit. Finalize must use that actual calculation digest.
     await percentage.fill(' -10.25 ');
-    await date.fill('2026-10-09T12:00');
+    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-09T12:00');
     await reason.fill('  Credit tariff  ');
     await basis.fill('  Contract clause 7  ');
     state.nextAdjustmentId = creditAdjustmentId;
@@ -419,7 +426,7 @@ for (const [locale, theme] of [
       exact: true,
     });
     await page.locator('#price-percent').fill('10.25');
-    await page.locator('#price-effective').fill('2026-10-09T12:00');
+    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-09T12:00');
     const reason = page.locator('#price-reason');
     await reason.fill('Tariff reviewed');
     await page.locator('#price-basis').fill('Contract clause 7');
@@ -461,7 +468,7 @@ for (const [locale, theme] of [
     const form = page.getByTestId('electricity-price-proposal-form');
     const review = form.getByRole('button', { name: copy('reviewProposal'), exact: true });
     await page.locator('#price-percent').fill('10.25');
-    await page.locator('#price-effective').fill('2026-10-09T12:00');
+    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-09T12:00');
     const reason = page.locator('#price-reason');
     await reason.fill('  Tariff reviewed  ');
     await page.locator('#price-basis').fill('Contract clause 7');

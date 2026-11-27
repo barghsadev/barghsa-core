@@ -105,7 +105,8 @@ async function click(label: string) {
   await act(async () => button!.click());
 }
 async function set(id: string, value: string) {
-  if (id.startsWith('increase-effective-')) await openManualRecordDateTime(id);
+  if (id === 'price-effective' || id.startsWith('increase-effective-'))
+    await openManualRecordDateTime(id);
   const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
   expect(input).not.toBeNull();
   await act(async () => {

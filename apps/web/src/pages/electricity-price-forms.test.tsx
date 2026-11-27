@@ -1,4 +1,5 @@
 import { approveVisibleConfirmation } from '../test/confirmation.js';
+import { openManualRecordDateTime } from '../test/record-date-time.js';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act, useLayoutEffect, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -156,6 +157,7 @@ async function click(label: string) {
   await act(async () => button!.click());
 }
 async function fill(id: string, value: string) {
+  if (id === 'price-effective') await openManualRecordDateTime(id);
   const input = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
   expect(input, id).not.toBeNull();
   const prototype =

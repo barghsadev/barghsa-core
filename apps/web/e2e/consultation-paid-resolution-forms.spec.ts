@@ -8,6 +8,7 @@ import { t } from '@barghsa/i18n/app';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { tConsultationResolution } from '@barghsa/i18n/consultation-resolution';
 import { test, expect } from './coverage-fixture';
+import { manualRecordDateTime } from './record-date-time-fixture';
 import {
   setupConsultationPaidResolution,
   closureRequest,
@@ -114,6 +115,7 @@ for (const [locale, theme] of [
     if (await link.count()) {
       await link.click();
       await expect(feeForm(page)).toBeVisible();
+      await manualRecordDateTime(page, 'consultation-valid-until');
       await check();
       await backToRequest(page).click();
     }

@@ -7,6 +7,7 @@ import { tWalletInvoicePayment as walletCopy } from '@barghsa/i18n/wallet-invoic
 import type { WalletPaymentReviewData } from '@barghsa/shared/finance';
 import { fullNavigation } from './navigation-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { selectRecordDateTime } from './record-date-time-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page, type Route } from './coverage-fixture';
 import { shellText } from '@barghsa/i18n/shell';
@@ -526,7 +527,7 @@ for (const locale of ['en', 'fa'] as const)
       page.getByRole('button', { name: consultationCopy('issueFee', locale) })
     ).toBeVisible();
     await page.getByLabel(consultationCopy('feeIrr', locale)).fill('500000');
-    await page.getByLabel(consultationCopy('offerValidUntil', locale)).fill('2030-01-01T12:30');
+    await selectRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30', locale);
     await page.getByLabel(consultationCopy('scope', locale)).fill(scope.value);
     await page.getByLabel(consultationCopy('deliverables', locale)).fill(deliverables.value);
     await page.getByRole('button', { name: consultationCopy('issueFee', locale) }).click();

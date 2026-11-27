@@ -4,6 +4,7 @@ import type { Page, Locator } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
+import { manualRecordDateTime } from './record-date-time-fixture';
 import {
   setupElectricityCorrectionForms,
   correctionOrder,
@@ -109,7 +110,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.locator('#consultation-fee').fill('600000');
     await page.locator('#consultation-scope').fill('Supply assessment');
     await page.locator('#consultation-deliverables').fill('Written energy report');
-    await page.locator('#consultation-valid-until').fill('2030-03-01T12:17');
+    await (await manualRecordDateTime(page, 'consultation-valid-until')).fill('2030-03-01T12:17');
     await page.getByTestId('consultation-fee-form').locator('button[type=submit]').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await inspect(

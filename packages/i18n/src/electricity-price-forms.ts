@@ -76,7 +76,7 @@ export const adminFA: I18nDictionary = {
   'admin.electricityPrice.source.original_invoice': 'صورتحساب اولیه',
   'admin.electricityPrice.source.quantity_increase': 'افزایش مقدار برق',
   'admin.electricityPrice.source.price_adjustment': 'تعدیل قیمت قبلی',
-  'admin.electricityPrice.dateZone': 'زمان ورودی به تقویم میلادی در منطقه زمانی حساب',
+  'admin.electricityPrice.dateZone': 'منطقه زمانی حساب',
   'admin.electricityPrice.description':
     'قرارداد را برای بررسی تعدیل‌های قیمت یا ثبت پیشنهاد جدید باز کنید.',
   'admin.electricityPrice.contractId': 'شناسه قرارداد برق',
@@ -159,7 +159,7 @@ export const adminEN: I18nDictionary = {
   'admin.electricityPrice.source.original_invoice': 'Initial invoice',
   'admin.electricityPrice.source.quantity_increase': 'Quantity increase',
   'admin.electricityPrice.source.price_adjustment': 'Earlier price adjustment',
-  'admin.electricityPrice.dateZone': 'Gregorian input in the account timezone',
+  'admin.electricityPrice.dateZone': 'Account timezone',
   'admin.electricityPrice.description':
     'Open a contract to review price adjustments or start a proposal.',
   'admin.electricityPrice.contractId': 'Electricity contract ID',

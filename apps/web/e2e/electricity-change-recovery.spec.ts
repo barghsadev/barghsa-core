@@ -142,7 +142,7 @@ for (const locale of ['en', 'fa'] as const) {
     status = 200;
     await list.getByRole('button', { name: copy('retry'), exact: true }).click();
     await page.locator('#price-percent').fill('10');
-    await page.locator('#price-effective').fill('2026-10-06T12:00');
+    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-06T12:00');
     await page.locator('#price-reason').fill('Tariff draft');
     await page.locator('#price-basis').fill('Clause draft');
     status = 503;
@@ -184,7 +184,7 @@ for (const locale of ['en', 'fa'] as const) {
     version = priceState.versionId;
     await page.goto(`/admin/electricity-price-adjustments/${changeContractId}/new`);
     await page.locator('#price-percent').fill('10');
-    await page.locator('#price-effective').fill('2026-10-06T12:00');
+    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-06T12:00');
     await page.locator('#price-reason').fill('Tariff draft');
     await page.locator('#price-basis').fill('Clause draft');
     await list.getByRole('button', { name: copy('reviewProposal'), exact: true }).click();

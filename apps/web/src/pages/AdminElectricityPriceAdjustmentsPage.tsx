@@ -7,6 +7,7 @@ import {
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { Link } from '@tanstack/react-router';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import {
   RecordEditorDisclosure,
   RecordEditorSection,
@@ -1095,44 +1096,51 @@ function PriceWorkspace({
                   description={`${copy('termEnds')} · ${time.format(data.periodEnd)}`}
                 >
                   <div className={recordEditorGrid}>
-                    {(
-                      [
-                        ['percentage', 'price-percent', 'percentage', copy('percentageHelp')],
-                        [
-                          'effectiveFrom',
-                          'price-effective',
-                          'effective',
-                          <>
+                    <FormField
+                      control={form.control}
+                      name="percentage"
+                      render={({ field }) => (
+                        <FormItem id="price-percent" className={recordEditorField}>
+                          <FormLabel>{copy('percentage')}</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              aria-required="true"
+                              dir="ltr"
+                              inputMode="decimal"
+                              disabled={frozen}
+                              className="max-w-44"
+                            />
+                          </FormControl>
+                          <FormDescription>{copy('percentageHelp')}</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="effectiveFrom"
+                      render={({ field }) => (
+                        <FormItem id="price-effective" className={recordEditorField}>
+                          <FormLabel>{copy('effective')}</FormLabel>
+                          <FormControl>
+                            <RecordDateTimeField
+                              {...field}
+                              label={copy('effective')}
+                              locale={locale}
+                              timezone={timezone}
+                              aria-required="true"
+                              disabled={frozen}
+                            />
+                          </FormControl>
+                          <FormDescription>
                             {formCopy('dateHelp')} {copy('dateZone')} ·{' '}
                             <bdi dir="ltr">{timezone ?? '—'}</bdi>
-                          </>,
-                        ],
-                      ] as const
-                    ).map(([name, id, label, help]) => (
-                      <FormField
-                        key={name}
-                        control={form.control}
-                        name={name}
-                        render={({ field }) => (
-                          <FormItem id={id} className={recordEditorField}>
-                            <FormLabel>{copy(label)}</FormLabel>
-                            <FormControl>
-                              <Input
-                                {...field}
-                                aria-required="true"
-                                dir="ltr"
-                                type={name === 'effectiveFrom' ? 'datetime-local' : 'text'}
-                                inputMode={name === 'percentage' ? 'decimal' : undefined}
-                                disabled={frozen || (name === 'effectiveFrom' && !timezone)}
-                                className={name === 'percentage' ? 'max-w-44' : undefined}
-                              />
-                            </FormControl>
-                            <FormDescription>{help}</FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    ))}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 </RecordEditorSection>
                 <RecordEditorSection

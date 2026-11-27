@@ -2,6 +2,7 @@ import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { Eye as TableEyeIcon } from 'lucide-react';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -1452,67 +1453,67 @@ function OwnedAdminConsultationsPage({
     help: string,
     kind: 'input' | 'date' | 'textarea'
   ) {
+    const disabled =
+      !!action ||
+      !!feeCommand.current ||
+      !!resolutionCommand.current ||
+      commandPending ||
+      reasonForm.formState.isSubmitting ||
+      unconfirmed ||
+      feeUncertain;
     return (
       <FormField
         control={feeForm.control}
         name={name}
-        render={({ field, fieldState }) => (
-          <FormItem id={id} className="space-y-1 text-sm">
-            <FormLabel>{label}</FormLabel>
-            <FormControl>
-              {kind === 'textarea' ? (
-                <Textarea
-                  {...field}
-                  rows={2}
-                  dir="auto"
-                  aria-required="true"
-                  disabled={
-                    !!action ||
-                    !!feeCommand.current ||
-                    !!resolutionCommand.current ||
-                    commandPending ||
-                    reasonForm.formState.isSubmitting ||
-                    unconfirmed ||
-                    feeUncertain
-                  }
-                  onChange={(event) => {
-                    offerDirty.current = true;
-                    field.onChange(event);
-                  }}
-                  className="max-h-56 min-h-14"
-                />
-              ) : (
-                <Input
-                  {...field}
-                  dir="ltr"
-                  aria-required="true"
-                  type={kind === 'date' ? 'datetime-local' : 'text'}
-                  inputMode={kind === 'input' ? 'numeric' : undefined}
-                  disabled={
-                    !!action ||
-                    !!feeCommand.current ||
-                    !!resolutionCommand.current ||
-                    commandPending ||
-                    reasonForm.formState.isSubmitting ||
-                    unconfirmed ||
-                    feeUncertain ||
-                    (kind === 'date' && time.status !== 'ready')
-                  }
-                  onChange={(event) => {
-                    offerDirty.current = true;
-                    field.onChange(event);
-                  }}
-                  className="min-w-0"
-                />
-              )}
-            </FormControl>
-            <CompactFieldFeedback
-              help={feeCopy(help)}
-              validationMessage={feeMessages[name]}
-              invalid={!!fieldState.error?.message}
-            />
-          </FormItem>
-        )}
+        render={({ field, fieldState }) => {
+          const change = (value: string) => {
+            offerDirty.current = true;
+            field.onChange(value);
+          };
+          return (
+            <FormItem id={id} className="space-y-1 text-sm">
+              <FormLabel>{label}</FormLabel>
+              <FormControl>
+                {kind === 'textarea' ? (
+                  <Textarea
+                    {...field}
+                    rows={2}
+                    dir="auto"
+                    aria-required="true"
+                    disabled={disabled}
+                    onChange={(event) => change(event.target.value)}
+                    className="max-h-56 min-h-14"
+                  />
+                ) : kind === 'date' ? (
+                  <RecordDateTimeField
+                    {...field}
+                    label={label}
+                    locale={locale}
+                    timezone={time.status === 'ready' ? time.timezone : null}
+                    aria-required="true"
+                    disabled={disabled}
+                    onChange={change}
+                  />
+                ) : (
+                  <Input
+                    {...field}
+                    dir="ltr"
+                    aria-required="true"
+                    inputMode="numeric"
+                    disabled={disabled}
+                    onChange={(event) => change(event.target.value)}
+                    className="min-w-0"
+                  />
+                )}
+              </FormControl>
+              <CompactFieldFeedback
+                help={feeCopy(help)}
+                validationMessage={feeMessages[name]}
+                invalid={!!fieldState.error?.message}
+              />
+            </FormItem>
+          );
+        }}
       />
     );
   }
