@@ -1,3 +1,4 @@
+import { profileCorrectionText } from '@barghsa/i18n/profile-correction';
 import { checkRoutePresentation } from './route-presentation';
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
@@ -262,6 +263,49 @@ for (const [locale, theme] of [
     await expect(intake).toHaveCount(0);
     expect(state.uploadedNames).toEqual(['payment.pdf', 'invoice.pdf']);
     expect(state.writes.at(-1)?.body.attachments).toEqual(state.verifiedKeys);
+  });
+
+  test(`identity correction prepares the requested profile and confirms a reviewed support request (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupTicketForms(page, locale, false);
+    const unavailable = '86000000-0000-4000-8000-0000000000ff';
+    await page.goto('/tickets/new?identityCorrectionFor=' + unavailable);
+    const intake = form(page, 'ticket-intake-form');
+    const subject = intake.locator('#ticket-subject');
+    const body = intake.locator('#ticket-body');
+    const profile = intake.locator('#ticket-profile');
+    await expect(intake.getByRole('status')).toHaveText(
+      profileCorrectionText('correctionProfileUnavailable', locale)
+    );
+    await expect(profile).toHaveValue('');
+    await expect(profile).toHaveAttribute('aria-required', 'true');
+    await expect(subject).toHaveValue(profileCorrectionText('identityCorrectionSubject', locale));
+    await expect(body).toHaveAccessibleDescription(
+      profileCorrectionText('identityCorrectionBodyHelp', locale)
+    );
+    await body.fill('The company name needs to match the new registration.');
+    await submit(intake).click();
+    await linkedError(profile, profileCorrectionText('chooseCorrectionProfile', locale));
+    expect(state.writes).toHaveLength(0);
+
+    await page.goto('/tickets/new?identityCorrectionFor=' + profileId);
+    await expect(profile).toHaveValue(profileId);
+    await expect(submit(intake)).toBeEnabled();
+    for (const id of ['ticket-record', 'ticket-category', 'ticket-priority'])
+      await expect(intake.locator('#' + id)).toHaveCount(0);
+    expect(state.writes).toHaveLength(0);
+    await body.fill('The company name needs to match the new registration.');
+    await submit(intake).click();
+    await expect(page).toHaveURL('/tickets/' + ticketId);
+    expect(state.writes).toHaveLength(1);
+    expect(state.writes[0]?.body).toMatchObject({
+      subject: profileCorrectionText('identityCorrectionSubject', locale),
+      body: 'The company name needs to match the new registration.',
+      category: 'general',
+      priority: 'normal',
+      profileId,
+    });
   });
 
   test(`ticket profile stays usable while its related records load (${locale})`, async ({

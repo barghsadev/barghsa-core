@@ -81,7 +81,14 @@ export type TicketRelatedRecord = {
   relatedId: string;
 };
 export function newTicketSearch(raw: Record<string, unknown>) {
-  return { ...customerTicketFilters(raw), ...ticketRelatedRecord(raw) };
+  const related = ticketRelatedRecord(raw);
+  return {
+    ...customerTicketFilters(raw),
+    ...related,
+    identityCorrectionFor: related
+      ? undefined
+      : staffOrderId(raw.identityCorrectionFor) || undefined,
+  };
 }
 export function ticketRelatedRecord(raw: Record<string, unknown>): TicketRelatedRecord | undefined {
   const relatedId = staffOrderId(raw.relatedId);

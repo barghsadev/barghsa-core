@@ -297,6 +297,11 @@
       "import": "./dist/invoice-financial-review.js",
       "default": "./dist/invoice-financial-review.js"
     },
+    "./profile-correction": {
+      "types": "./dist/profile-correction.d.ts",
+      "import": "./dist/profile-correction.js",
+      "default": "./dist/profile-correction.js"
+    },
     "./staff-access-forms": {
       "types": "./dist/staff-access-forms.d.ts",
       "import": "./dist/staff-access-forms.js",

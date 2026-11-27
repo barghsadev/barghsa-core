@@ -15,6 +15,7 @@ const navigate = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
+  useBlocker: () => ({ status: 'idle' }),
   createFileRoute: () => (options: unknown) => ({
     options,
     useSearch: () => ({ returnTo: '/electricity/orders/new/advanced' }),

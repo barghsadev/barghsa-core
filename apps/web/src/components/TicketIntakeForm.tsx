@@ -16,6 +16,7 @@ import {
 } from '@barghsa/ui/form';
 import { t, type Locale } from '@barghsa/i18n/app';
 import { tTicketForms } from '@barghsa/i18n/ticket-forms';
+import { profileCorrectionText } from '@barghsa/i18n/profile-correction';
 import {
   isAllowedInvoiceReceiptFile,
   uploadTicketAttachment,
@@ -54,6 +55,7 @@ export function TicketIntakeForm({
   locale,
   open,
   related,
+  identityCorrectionFor,
   locked,
   coordination,
   send,
@@ -66,6 +68,7 @@ export function TicketIntakeForm({
   locale: Locale;
   open: boolean;
   related?: TicketRelatedRecord;
+  identityCorrectionFor?: string;
   locked: boolean;
   coordination: TicketCoordination;
   send: TicketCommandSender;
@@ -107,14 +110,24 @@ export function TicketIntakeForm({
       const schema = await import('../lib/ticket-form-schemas.js');
       return alive.current && current.current === token
         ? schema.ticketIntakeSchema(
-            copy,
-            (id) => id === '' || !!offered.current?.profiles.some((p) => p.id === id),
+            (key) =>
+              identityCorrectionFor && key === 'profileInvalid'
+                ? profileCorrectionText('chooseCorrectionProfile', locale)
+                : copy(key),
+            (id) =>
+              (id === '' && !identityCorrectionFor) ||
+              !!offered.current?.profiles.some((p) => p.id === id),
             (id) => id === '' || !!offered.current?.records.some((r) => r.type + ':' + r.id === id),
             isAllowedInvoiceReceiptFile
           )
         : schema.inactiveTicketSchema;
     },
-    { defaultValues: empty, validationUnavailableMessage: copy('validationUnavailable') }
+    {
+      defaultValues: identityCorrectionFor
+        ? { ...empty, subject: profileCorrectionText('identityCorrectionSubject', locale) }
+        : empty,
+      validationUnavailableMessage: copy('validationUnavailable'),
+    }
   );
   const formFeedback = useTicketFormFeedback(
     form,
@@ -267,7 +280,14 @@ export function TicketIntakeForm({
         setOptionsResult({ key: optionsKey, options: accepted });
         setProfileResult({ key: profileKey, profiles: parsed.profiles });
         setRecordResult({ key: recordKey, records });
-        if (related && !prefilled.current) {
+        if (identityCorrectionFor && !prefilled.current) {
+          prefilled.current = true;
+          if (parsed.profiles.some((item) => item.id === identityCorrectionFor)) {
+            form.setValue('profileId', identityCorrectionFor);
+          } else {
+            setRelatedUnavailable(true);
+          }
+        } else if (related && !prefilled.current) {
           if (!profileId && parsed.suggestedProfileId) {
             form.setValue('profileId', parsed.suggestedProfileId);
           } else {
@@ -300,6 +320,7 @@ export function TicketIntakeForm({
     recordPage,
     version,
     profileRevision,
+    identityCorrectionFor,
     related?.relatedId,
     related?.relatedType,
   ]);
@@ -394,7 +415,12 @@ export function TicketIntakeForm({
                       ? 'w-full min-w-0 has-[select:disabled]:opacity-100 [&_select]:border-border [&_select]:text-muted-foreground'
                       : 'w-full min-w-0'
                   }
-                  aria-required={name === 'category' || name === 'priority' || undefined}
+                  aria-required={
+                    name === 'category' ||
+                    name === 'priority' ||
+                    (name === 'profileId' && !!identityCorrectionFor) ||
+                    undefined
+                  }
                   disabled={pending || context?.disabled}
                   onChange={(e) => {
                     if (coordination.isLocked()) return;
@@ -457,39 +483,58 @@ export function TicketIntakeForm({
       >
         <fieldset disabled={pending || !actor} className="min-w-0 border-0 p-0">
           <RecordEditorSection title={copy('requestDetails')}>
-            {field('subject', 'subject', undefined, { help: copy('subjectExample') })}
+            {field('subject', 'subject', undefined, {
+              help: identityCorrectionFor ? null : copy('subjectExample'),
+            })}
             {field('body', 'body', undefined, {
-              help: `${copy('bodyHelp')} ${copy('bodyExample')}`,
+              help: identityCorrectionFor
+                ? profileCorrectionText('identityCorrectionBodyHelp', locale)
+                : `${copy('bodyHelp')} ${copy('bodyExample')}`,
             })}
           </RecordEditorSection>
-          <RecordEditorSection title={copy('routingDetails')}>
-            <div className="grid min-w-0 grid-cols-2 gap-3">
-              {field(
-                'category',
-                'category',
-                ['general', 'billing', 'orders', 'privacy'].map((v) => ({
-                  value: v,
-                  label: text('category.' + v),
-                }))
-              )}
-              {field(
-                'priority',
-                'priority',
-                ['normal', 'high'].map((v) => ({ value: v, label: text(v) }))
-              )}
-            </div>
+          <RecordEditorSection
+            title={
+              identityCorrectionFor
+                ? profileCorrectionText('identityCorrectionProfile', locale)
+                : copy('routingDetails')
+            }
+          >
+            {!identityCorrectionFor && (
+              <div className="grid min-w-0 grid-cols-2 gap-3">
+                {field(
+                  'category',
+                  'category',
+                  ['general', 'billing', 'orders', 'privacy'].map((v) => ({
+                    value: v,
+                    label: text('category.' + v),
+                  }))
+                )}
+                {field(
+                  'priority',
+                  'priority',
+                  ['normal', 'high'].map((v) => ({ value: v, label: text(v) }))
+                )}
+              </div>
+            )}
             {relatedUnavailable && (
               <p role="status" className="text-sm text-muted-foreground">
-                {copy('relatedUnavailable')}
+                {identityCorrectionFor
+                  ? profileCorrectionText('correctionProfileUnavailable', locale)
+                  : copy('relatedUnavailable')}
               </p>
             )}
-            <div className={recordEditorGrid}>
+            <div className={identityCorrectionFor ? 'max-w-sm' : recordEditorGrid}>
               {field(
                 'profileId',
                 'profile',
                 profiles
                   ? [
-                      { value: '', label: text('noProfile') },
+                      {
+                        value: '',
+                        label: identityCorrectionFor
+                          ? profileCorrectionText('chooseCorrectionProfile', locale)
+                          : text('noProfile'),
+                      },
                       ...profiles.map((p) => ({
                         value: p.id,
                         label: p.title ?? text('unnamed'),
@@ -503,10 +548,12 @@ export function TicketIntakeForm({
                     ],
                 {
                   disabled: !profiles,
-                  ...(!profileId && profiles?.length ? { help: copy('recordLinkHelp') } : {}),
+                  ...(!identityCorrectionFor && !profileId && profiles?.length
+                    ? { help: copy('recordLinkHelp') }
+                    : {}),
                 }
               )}
-              {profileId && (
+              {profileId && !identityCorrectionFor && (
                 <div className="min-w-0 space-y-1.5">
                   <FormField
                     control={form.control}

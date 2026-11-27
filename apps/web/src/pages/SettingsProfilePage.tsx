@@ -3,10 +3,11 @@ import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 
 import { LegalProfileDocuments } from '../components/LegalProfileDocuments.js';
 import { useRef } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useBlocker } from '@tanstack/react-router';
 
 import { t, type Locale } from '@barghsa/i18n/crm';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
+import { profileCorrectionText } from '@barghsa/i18n/profile-correction';
 import { LockIcon, AlertCircleIcon, Loader2Icon } from 'lucide-react';
 import {
   Button,
@@ -36,6 +37,7 @@ import {
 } from '@barghsa/ui/form';
 import { useProfileSettingsEditor } from '../hooks/useProfileSettingsEditor.js';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNavigation } from '../hooks/useNavigation.js';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { stripDigitSeparators } from '../lib/profile-digits.js';
 import { RecordEditorSection, recordEditorGrid } from '../components/RecordEditorLayout.js';
@@ -83,22 +85,55 @@ function getStatusBadge(status: string, locale: Locale): { label: string; varian
   }
 }
 
+function VerifiedProfileNotice({
+  locale,
+  profileId,
+  disabled,
+}: {
+  locale: Locale;
+  profileId: string;
+  disabled: boolean;
+}) {
+  const canRequest = useNavigation()?.paths.includes('/tickets');
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+      <p className="flex min-w-0 items-start gap-2 text-sm text-muted-foreground">
+        <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {canRequest
+          ? profileCorrectionText('verifiedIdentityLocked', locale)
+          : tSettingsForms('verifiedIdentity', locale)}
+      </p>
+      {canRequest && (
+        <Link
+          to="/tickets/new"
+          search={{ identityCorrectionFor: profileId }}
+          disabled={disabled}
+          className="inline-flex min-h-10 items-center text-sm font-medium text-primary underline underline-offset-4"
+        >
+          {profileCorrectionText('requestIdentityCorrection', locale)}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function LockedProfileIdentity({
   entries,
   locale,
+  profileId,
+  disabled,
 }: {
   entries: ReadonlyArray<readonly [string, string | null | undefined]>;
   locale: Locale;
+  profileId: string;
+  disabled: boolean;
 }) {
   return (
     <div
       data-slot="profile-locked-identity"
       className="space-y-3 rounded-lg bg-muted/50 px-3 py-3 text-sm"
     >
-      <p className="flex items-start gap-2 text-muted-foreground">
-        <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {tSettingsForms('verifiedIdentity', locale)}
-      </p>
+      <VerifiedProfileNotice locale={locale} profileId={profileId} disabled={disabled} />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3 sm:grid-cols-3">
         {entries.map(([label, value]) => (
           <div key={label} className="min-w-0">
@@ -154,6 +189,12 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
     fullAddress,
     postalCode,
   } = editor.values;
+  const profileDirty = form.formState.isDirty;
+  const correctionNavigation = useBlocker({
+    shouldBlockFn: ({ next }) => edit && profileDirty && next.pathname === '/tickets/new',
+    enableBeforeUnload: false,
+    withResolver: true,
+  });
   const saving = command.busy || form.formState.isSubmitting;
   const saveButton = useRef<HTMLButtonElement>(null);
   const provinces = provinceOptions.options,
@@ -350,10 +391,7 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                 </dl>
               )}
               {isIdentityLocked && (
-                <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                  <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  {copy('verifiedIdentity')}
-                </p>
+                <VerifiedProfileNotice locale={locale} profileId={profile.id} disabled={locked} />
               )}
             </section>
           )}
@@ -431,6 +469,8 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                 {isIdentityLocked ? (
                   <LockedProfileIdentity
                     locale={locale}
+                    profileId={profile.id}
+                    disabled={locked}
                     entries={[
                       [t('settings.profile.legalName', locale), profile.legalInfo.legalName],
                       [
@@ -526,6 +566,8 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                 {isIdentityLocked ? (
                   <LockedProfileIdentity
                     locale={locale}
+                    profileId={profile.id}
+                    disabled={locked}
                     entries={[
                       [t('settings.profile.firstName', locale), profile.firstName],
                       [t('settings.profile.lastName', locale), profile.lastName],
@@ -945,6 +987,26 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
         </div>
       )}
       {edit && defaultProfileControl}
+      {correctionNavigation.status === 'blocked' && (
+        <Dialog open onOpenChange={(open) => !open && correctionNavigation.reset()}>
+          <DialogContent dir={locale === 'fa' ? 'rtl' : 'ltr'} showCloseButton={false}>
+            <DialogHeader>
+              <DialogTitle>{profileCorrectionText('leaveForCorrection', locale)}</DialogTitle>
+              <DialogDescription>
+                {profileCorrectionText('leaveForCorrectionDescription', locale)}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={correctionNavigation.reset}>
+                {profileCorrectionText('keepEditingProfile', locale)}
+              </Button>
+              <Button type="button" onClick={correctionNavigation.proceed}>
+                {profileCorrectionText('continueToSupport', locale)}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

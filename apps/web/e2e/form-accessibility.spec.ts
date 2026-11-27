@@ -1,3 +1,4 @@
+import { profileCorrectionText } from '@barghsa/i18n/profile-correction';
 import { selectAddressLocation } from './address-location-fixture';
 import { createRequire } from 'node:module';
 import { approveRiskConfirmation } from './confirmation-fixture';
@@ -1331,7 +1332,12 @@ for (const locale of ['en', 'fa']) {
     await page.goto('/settings/profile/edit');
     const name = page.locator('#profile-legalName');
     const identifier = page.locator('#profile-nationalIdentifier');
+    const correction = page.getByRole('link', {
+      name: profileCorrectionText('requestIdentityCorrection', locale === 'fa' ? 'fa' : 'en'),
+      exact: true,
+    });
     await expect(name).toBeEnabled();
+    await expect(correction).toHaveCount(0);
     await expect(name).toHaveAccessibleName(locale === 'fa' ? 'نام حقوقی' : 'Legal Name');
     await name.fill('Changed Company');
     await identifier.fill('12345678902');
@@ -1361,8 +1367,25 @@ for (const locale of ['en', 'fa']) {
     await expect(name).toHaveValue('Changed Company');
     detail.status = 'VERIFIED';
     await page.reload();
-    await expect(name).toBeDisabled();
-    await expect(identifier).toBeDisabled();
+    const verified = page.locator('[data-slot=profile-locked-identity]');
+    await expect(verified).toContainText('Changed Company');
+    await expect(verified).toContainText('12345678902');
+    await expect(name).toHaveCount(0);
+    await expect(identifier).toHaveCount(0);
+    await expect(correction).toHaveAttribute(
+      'href',
+      '/tickets/new?identityCorrectionFor=' + detail.id
+    );
+    await page.route('**/api/tickets/options**', (route) =>
+      route.fulfill({ json: { profiles: [{ id: detail.id, title: 'Company' }], records: [] } })
+    );
+    await correction.click();
+    await expect(page).toHaveURL('/tickets/new?identityCorrectionFor=' + detail.id);
+    await expect(page.locator('#ticket-profile')).toHaveValue(detail.id);
+    await expect(page.locator('#ticket-subject')).toHaveValue(
+      profileCorrectionText('identityCorrectionSubject', locale === 'fa' ? 'fa' : 'en')
+    );
+    expect(bodies).toHaveLength(1);
   });
 }
 
@@ -4177,24 +4200,37 @@ for (const locale of ['en', 'fa']) {
     await expect(save).toBeFocused();
     await page.reload();
     await expect(title).toHaveValue('Changed');
-    const lock = page
-      .getByRole('button', {
-        name:
-          locale === 'fa'
-            ? 'این فیلد پس از تأیید پروفایل غیرقابل ویرایش است. برای تغییر با پشتیبانی تماس بگیرید'
-            : 'This field is read-only after verification. Contact support to make changes.',
-        exact: true,
-      })
-      .first();
+    const language = locale === 'fa' ? 'fa' : 'en';
+    const verified = page.locator('[data-slot=profile-locked-identity]');
+    const correction = verified.getByRole('link', {
+      name: profileCorrectionText('requestIdentityCorrection', language),
+      exact: true,
+    });
+    await expect(verified).toContainText(profileCorrectionText('verifiedIdentityLocked', language));
+    await expect(correction).toHaveAttribute(
+      'href',
+      '/tickets/new?identityCorrectionFor=' + detail.id
+    );
     await title.focus();
     // Safari uses Option-Tab to include clickable controls in keyboard navigation.
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-    await expect(lock).toBeFocused();
-    await expect(lock).toHaveAttribute('title', (await lock.getAttribute('aria-label')) as string);
-    await expect(
-      page.getByText((await lock.getAttribute('aria-label')) as string, { exact: true }).first()
-    ).toBeVisible();
-    await expect(page.locator('#profile-first-name')).toBeDisabled();
+    await expect(correction).toBeFocused();
+    await expect(page.locator('#profile-first-name')).toHaveCount(0);
+    await title.fill('Unsaved profile title');
+    await correction.click();
+    const leave = page.getByRole('dialog', {
+      name: profileCorrectionText('leaveForCorrection', language),
+    });
+    await expect(leave).toBeVisible();
+    await leave
+      .getByRole('button', {
+        name: profileCorrectionText('keepEditingProfile', language),
+        exact: true,
+      })
+      .click();
+    await expect(leave).toHaveCount(0);
+    await expect(title).toHaveValue('Unsaved profile title');
+    await expect(page).toHaveURL('/settings/profile/edit');
   });
 }
 

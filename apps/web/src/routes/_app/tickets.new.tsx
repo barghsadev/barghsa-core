@@ -17,11 +17,14 @@ function NewTicketRoute() {
   const navigate = Route.useNavigate();
   return (
     <Tickets
-      key={related && related.relatedType + ':' + related.relatedId}
+      key={related ? related.relatedType + ':' + related.relatedId : search.identityCorrectionFor}
       recordSearch={filters}
       entry={{
         kind: 'new',
         ...(related ? { related } : {}),
+        ...(search.identityCorrectionFor
+          ? { identityCorrectionFor: search.identityCorrectionFor }
+          : {}),
         onCreated: (ticketId) =>
           navigate({
             to: '/tickets/$ticketId',

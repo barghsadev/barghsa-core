@@ -87,7 +87,12 @@ const statuses: TicketStatus[] = [
 ];
 type TicketEntry =
   | { kind: 'record'; ticketId: string; closure?: boolean }
-  | { kind: 'new'; onCreated: (ticketId: string) => Promise<void>; related?: TicketRelatedRecord };
+  | {
+      kind: 'new';
+      onCreated: (ticketId: string) => Promise<void>;
+      related?: TicketRelatedRecord;
+      identityCorrectionFor?: string;
+    };
 
 interface TicketsProps {
   queries?: Pick<SupportListQuery, 'queue'> & Partial<Omit<SupportListQuery, 'queue'>>;
@@ -840,6 +845,9 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
             locale={locale}
             open={isCreating}
             {...(entry?.kind === 'new' && entry.related ? { related: entry.related } : {})}
+            {...(entry?.kind === 'new' && entry.identityCorrectionFor
+              ? { identityCorrectionFor: entry.identityCorrectionFor }
+              : {})}
             locked={busy}
             coordination={command.coordination}
             send={send}
