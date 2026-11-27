@@ -97,6 +97,11 @@
       "import": "./dist/consultation-intake.js",
       "default": "./dist/consultation-intake.js"
     },
+    "./consultation-service-search": {
+      "types": "./dist/consultation-service-search.d.ts",
+      "import": "./dist/consultation-service-search.js",
+      "default": "./dist/consultation-service-search.js"
+    },
     "./staff-work-preview": {
       "types": "./dist/staff-work-preview.d.ts",
       "import": "./dist/staff-work-preview.js",

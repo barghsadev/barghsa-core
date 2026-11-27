@@ -7,6 +7,7 @@ import { t } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { tConsultationBrief } from '@barghsa/i18n/consultation-intake';
+import { tConsultationServiceSearch } from '@barghsa/i18n/consultation-service-search';
 import { checkRoutePresentation } from './route-presentation';
 import { scanCriticalMain } from './critical-accessibility';
 import {
@@ -56,6 +57,8 @@ for (const [locale, theme] of settings) {
   const copy = (key: string) => tStaffConsultation(key, locale);
   const briefCopy = (key: Parameters<typeof tConsultationBrief>[0]) =>
     tConsultationBrief(key, locale);
+  const serviceCopy = (key: Parameters<typeof tConsultationServiceSearch>[0]) =>
+    tConsultationServiceSearch(key, locale);
   test(
     `consultation product intake is accessible (${locale}, ${theme})`,
     { tag: '@a11y-critical' },
@@ -68,6 +71,9 @@ for (const [locale, theme] of settings) {
       const product = page.locator(`#consultation-product-${consultationProduct}`);
       await expect(product).toBeChecked();
       await expect(product).toHaveAccessibleDescription(briefCopy('singleService'));
+      await expect(
+        page.getByRole('searchbox', { name: serviceCopy('search'), exact: true })
+      ).toHaveCount(0);
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
       await scanCriticalMain(page);
       const brief = page.getByRole('textbox', { name: briefCopy('label') });
@@ -84,6 +90,55 @@ for (const [locale, theme] of settings) {
       expect(state.intakeWrites).toEqual([]);
     }
   );
+
+  test(`consultation service search keeps the selection and the brief (${locale}, ${theme})`, async ({
+    page,
+  }) => {
+    const { state } = await setupConsultationForms(page, locale, theme === 'dark', true);
+    const solar = {
+      ...alternateProduct,
+      title: { en: 'Solar project design', fa: 'طراحی پروژه خورشیدی' },
+    };
+    state.products.push(
+      solar,
+      ...Array.from({ length: 4 }, (_, index) => ({
+        ...alternateProduct,
+        id: `73000000-0000-4000-8000-00000000008${index}`,
+        title: { en: `Installation service ${index + 1}`, fa: `خدمت نصب ${index + 1}` },
+      }))
+    );
+    await page.goto('/consultations/new');
+    const search = page.getByRole('searchbox', { name: serviceCopy('search'), exact: true });
+    const products = page.getByRole('radiogroup', { name: copy('available'), exact: true });
+    const initial = page.locator(`#consultation-product-${consultationProduct}`);
+    const solarChoice = page.locator(`#consultation-product-${solar.id}`);
+    const brief = page.getByRole('textbox', { name: briefCopy('label') });
+    const noResults = page.getByText(serviceCopy('noMatches'), { exact: true });
+    await expect(products.getByRole('radio')).toHaveCount(6);
+    await search.fill('zzzz');
+    await expect(noResults).toBeVisible();
+    await expect(products).toHaveCount(0);
+    await search.clear();
+    await initial.check();
+    await brief.fill('Same description');
+    await page.getByRole('checkbox', { name: copy('confirm'), exact: true }).check();
+    await search.fill(locale === 'fa' ? 'خورشيدي' : 'solar');
+    await expect(products.getByRole('radio')).toHaveCount(2);
+    await expect(initial).toBeChecked();
+    await expect(products.getByText(serviceCopy('selected'), { exact: true })).toBeVisible();
+    await search.press('Enter');
+    expect(state.intakeWrites).toEqual([]);
+    await expect(solarChoice).toBeVisible();
+    await solarChoice.check();
+    await expect(products.getByRole('radio')).toHaveCount(1);
+    await expect(solarChoice).toBeChecked();
+    await expect(brief).toHaveValue('Same description');
+    await search.clear();
+    await expect(products.getByRole('radio')).toHaveCount(6);
+    await expect(solarChoice).toBeChecked();
+    expect(state.intakeWrites).toEqual([]);
+    await scanCriticalMain(page);
+  });
 
   test(`consultation catalogue changes preserve the unsent brief (${locale}, ${theme})`, async ({
     page,

@@ -5,6 +5,7 @@ import {
   LoadingStatus,
   ListPage,
   ListRefreshButton,
+  ListSearchInput,
   PageHeader,
   buttonVariants,
 } from '@barghsa/ui';
@@ -63,11 +64,13 @@ import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { statusFilterTone } from '../lib/status-filter-tone.js';
 import { tConsultation } from '@barghsa/i18n/consultation';
 import { tConsultationBrief } from '@barghsa/i18n/consultation-intake';
+import { tConsultationServiceSearch } from '@barghsa/i18n/consultation-service-search';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { withCsrf } from '../lib/csrf.js';
 import { consultationNextAction } from '../lib/consultation-next-action.js';
 import { uuidReference } from '../lib/form-receipt.js';
+import { catalogueSearchText } from '../lib/catalogue-search.js';
 import type { SwitcherProfile } from '../components/ProfileSwitcher.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
 
@@ -186,6 +189,7 @@ function ConsultationWorkspace({
   const [productState, setProducts] = useState<Product[]>([]);
   const [productsScope, setProductsScope] = useState('');
   const products = productsScope === scope ? productState : [];
+  const [serviceSearch, setServiceSearch] = useState({ scope: '', value: '' });
   const statusOptions: Parameters<typeof StatusFilter>[0]['options'] =
     CONSULTATION_REQUEST_STATUSES.map((value) => ({
       value,
@@ -835,6 +839,28 @@ function ConsultationWorkspace({
   ];
   const showIntakeDetails = !productsDenied && (products.length > 0 || !!pendingIntake.current);
   const onlyServiceSelected = products.length === 1 && products[0]?.id === selectedProductId;
+  const showServiceSearch = products.length > 4;
+  const serviceQuery =
+    showServiceSearch && serviceSearch.scope === scope ? serviceSearch.value : '';
+  const serviceTerm = catalogueSearchText(serviceQuery);
+  const matches = serviceTerm
+    ? products.filter(({ title, description }) =>
+        catalogueSearchText(
+          `${title.fa} ${title.en} ${description?.fa ?? ''} ${description?.en ?? ''}`
+        ).includes(serviceTerm)
+      )
+    : products;
+  const pinnedService = matches.some(({ id }) => id === selectedProductId)
+    ? undefined
+    : products.find(({ id }) => id === selectedProductId);
+  const shownServices = pinnedService ? [pinnedService, ...matches] : matches;
+  const servicesDisabled =
+    submitting ||
+    intake.formState.isSubmitting ||
+    intakeUnconfirmed ||
+    productsLoading ||
+    productsError ||
+    productsDenied;
   return (
     <section
       className={`mx-auto w-full min-w-0 ${isIntake ? 'max-w-3xl space-y-4' : 'max-w-5xl space-y-4'}`}
@@ -899,7 +925,10 @@ function ConsultationWorkspace({
                         control={intake.control}
                         name="productId"
                         render={({ field, fieldState }) => (
-                          <FormItem id="consultation-product">
+                          <FormItem
+                            id="consultation-product"
+                            className={showServiceSearch ? 'space-y-2.5' : undefined}
+                          >
                             <div className="flex min-w-0 items-center justify-between gap-2">
                               <h2
                                 id="consultation-product-label"
@@ -918,11 +947,28 @@ function ConsultationWorkspace({
                                 ? briefCopy('singleService')
                                 : copy('productHelp')}
                             </FormDescription>
+                            {showServiceSearch && (
+                              <ListSearchInput
+                                label={tConsultationServiceSearch('search', locale)}
+                                value={serviceQuery}
+                                disabled={servicesDisabled}
+                                maxLength={120}
+                                aria-controls="consultation-service-results"
+                                onChange={(event) =>
+                                  setServiceSearch({ scope, value: event.target.value })
+                                }
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter') event.preventDefault();
+                                }}
+                              />
+                            )}
                             <FormControl>
                               <div
-                                role="radiogroup"
-                                aria-labelledby="consultation-product-label"
-                                aria-required="true"
+                                role={shownServices.length ? 'radiogroup' : undefined}
+                                aria-labelledby={
+                                  shownServices.length ? 'consultation-product-label' : undefined
+                                }
+                                aria-required={shownServices.length ? true : undefined}
                                 onBlur={field.onBlur}
                               >
                                 <ListPage>
@@ -954,8 +1000,11 @@ function ConsultationWorkspace({
                                       </p>
                                     }
                                   >
-                                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-                                      {products.map((product, index) => (
+                                    <div
+                                      id="consultation-service-results"
+                                      className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1"
+                                    >
+                                      {shownServices.map((product, index) => (
                                         <label
                                           key={product.id}
                                           className={`flex min-w-0 cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:border-primary ${selectedProductId === product.id ? 'border-primary bg-primary/5' : 'bg-card'}`}
@@ -967,14 +1016,7 @@ function ConsultationWorkspace({
                                             name={field.name}
                                             value={product.id}
                                             checked={selectedProductId === product.id}
-                                            disabled={
-                                              submitting ||
-                                              intake.formState.isSubmitting ||
-                                              intakeUnconfirmed ||
-                                              productsLoading ||
-                                              productsError ||
-                                              productsDenied
-                                            }
+                                            disabled={servicesDisabled}
                                             aria-describedby={[
                                               'consultation-product-description',
                                               fieldState.error && 'consultation-product-message',
@@ -995,6 +1037,11 @@ function ConsultationWorkspace({
                                             <span className="block text-sm font-medium" dir="auto">
                                               {product.title[locale]}
                                             </span>
+                                            {pinnedService?.id === product.id && (
+                                              <span className="block text-xs text-primary">
+                                                {tConsultationServiceSearch('selected', locale)}
+                                              </span>
+                                            )}
                                             {product.description?.[locale] && (
                                               <span
                                                 className="block text-xs text-muted-foreground"
@@ -1011,6 +1058,11 @@ function ConsultationWorkspace({
                                 </ListPage>
                               </div>
                             </FormControl>
+                            {serviceTerm && !matches.length && !servicesDisabled && (
+                              <p role="status" className="text-sm text-muted-foreground">
+                                {tConsultationServiceSearch('noMatches', locale)}
+                              </p>
+                            )}
                             {offeringChanged && products.length > 0 && (
                               <p
                                 id="consultation-offering-changed"
