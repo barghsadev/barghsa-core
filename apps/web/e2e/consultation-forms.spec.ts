@@ -463,6 +463,9 @@ for (const [locale, theme] of settings) {
       { id: informationRequest, path: 'request-info', body: { reason: 'ر'.repeat(2000) } },
     ]);
     await reason.fill('  Captured information request  ');
+    await expect(reason).toHaveAccessibleDescription(
+      new RegExp(copy('requestInfoExample').replace(/\.$/, ''))
+    );
     state.staffMode = 'unsafe';
     await reviewDecision.click();
     dialog = page.getByRole('dialog', { name: copy('requestInfo'), exact: true });

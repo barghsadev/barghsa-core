@@ -113,6 +113,9 @@ for (const [locale, theme] of [
     release();
     await focusedError(reason);
     await reason.fill('  Higher-price device requested  ');
+    await expect(reason).toHaveAccessibleDescription(
+      new RegExp(tSavingHardware('hardwareReasonExample', locale))
+    );
     await hardware.selectOption('');
     await preview().click();
     await focusedError(hardware);
@@ -271,6 +274,9 @@ for (const [locale, theme] of [
     await focusedError(rowReason);
     expect(state.cancelPreviews).toEqual([]);
     await rowReason.fill('  Customer declined unpaid charge  ');
+    await expect(rowReason).toHaveAccessibleDescription(
+      new RegExp(tSavingHardware('cancellationReasonExample', locale))
+    );
     await rowSubmit().click();
     await focusedError(rowReason);
     expect(state.cancelPreviews[0]).toEqual({

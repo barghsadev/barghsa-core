@@ -568,6 +568,9 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
   const showDecisionEvidence = !!(recordVerb && showDecisionEditor);
   const showResolutionInForm = showDecisionEvidence && closing;
   const closingWithoutResolution = recordVerb === 'close' && !selected?.resolutionNote;
+  const noteExample = label(
+    closingWithoutResolution ? 'closureOpenExample' : closing ? 'closureExample' : 'noteExample'
+  );
   const noteHelp = label(
     recordVerb === 'resolve'
       ? 'resolutionHelp'
@@ -844,9 +847,6 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                       </Button>
                     )}
                   </div>
-                  {!recordVerb && (
-                    <p className="max-w-prose text-sm text-muted-foreground">{noteHelp}</p>
-                  )}
                 </div>
                 {showDecisionEvidence && balanceDisclosure}
                 {showResolutionInForm && recordedResolution}
@@ -855,21 +855,14 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                   name="note"
                   id="rex-note"
                   label={recordVerb ? noteLabel(recordVerb) : label('note')}
-                  {...(recordVerb ? { description: noteHelp } : {})}
+                  description={`${noteHelp} ${noteExample}`}
                   // Blur validation can run between pointer down and click on the review action.
                   itemClassName={'max-w-prose [&_[data-slot=form-message]]:min-h-[1lh]'}
                   inputProps={{
                     maxLength: 1000,
                     rows: 2,
                     dir: 'auto',
-                    className: 'min-h-14 resize-y',
-                    placeholder: label(
-                      closingWithoutResolution
-                        ? 'closureOpenExample'
-                        : closing
-                          ? 'closureExample'
-                          : 'noteExample'
-                    ),
+                    className: 'min-h-14 max-h-56 resize-y',
                     'aria-required': true,
                   }}
                 />

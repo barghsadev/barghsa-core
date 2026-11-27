@@ -207,8 +207,9 @@ for (const locale of ['en', 'fa'] as const) {
     await s.openAction('close');
     const closure = page.getByLabel(s.word('closureReason'), { exact: true });
     await expect(closure).toHaveValue('');
-    await expect(closure).toHaveAccessibleDescription(s.word('closureOpenHelp'));
-    await expect(closure).toHaveAttribute('placeholder', s.word('closureOpenExample'));
+    await expect(closure).toHaveAccessibleDescription(
+      `${s.word('closureOpenHelp')} ${s.word('closureOpenExample')}`
+    );
     await closure.fill('Closure draft belongs to this action');
     await page.getByRole('link', { name: s.word('backToCase'), exact: true }).click();
     await s.button('investigate').click();
@@ -237,7 +238,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(note).toBeFocused();
     await expect(note).toHaveAttribute('aria-invalid', 'true');
     await expect(note).toHaveAccessibleDescription(
-      s.word('resolutionHelp') + ' ' + s.word('invalidNote')
+      `${s.word('resolutionHelp')} ${s.word('noteExample')} ${s.word('invalidNote')}`
     );
     await expect(note).toHaveValue('  ');
     expect(writes).toEqual([{ verb: 'investigate', body: {} }]);
@@ -274,8 +275,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(note).toHaveCount(0);
     await s.openAction('close');
     await expect(closure).toHaveValue('');
-    await expect(closure).toHaveAccessibleDescription(s.word('closureHelp'));
-    await expect(closure).toHaveAttribute('placeholder', s.word('closureExample'));
+    await expect(closure).toHaveAccessibleDescription(
+      `${s.word('closureHelp')} ${s.word('closureExample')}`
+    );
     const closureForm = s.record().getByRole('form', { name: s.word('close'), exact: true });
     await expect(closureForm.getByText(s.word('resolution'), { exact: true })).toBeVisible();
     await expect(closureForm.getByText('Ledger checked', { exact: true })).toBeVisible();

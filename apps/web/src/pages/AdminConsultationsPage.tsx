@@ -2484,15 +2484,12 @@ function OwnedAdminConsultationsPage({
                                 <FormControl>
                                   <Textarea
                                     {...field}
-                                    rows={decision ? 3 : 2}
+                                    rows={2}
                                     dir="auto"
                                     aria-required="true"
-                                    placeholder={
-                                      decisionLabel ? copy(decisionLabel + 'Example') : undefined
-                                    }
                                     aria-describedby={
                                       decisionLabel
-                                        ? 'consultation-reason-prompt consultation-reason-visibility'
+                                        ? 'consultation-reason-prompt consultation-reason-example consultation-reason-visibility'
                                         : undefined
                                     }
                                     disabled={
@@ -2502,9 +2499,17 @@ function OwnedAdminConsultationsPage({
                                       commandPending ||
                                       unconfirmed
                                     }
-                                    className="max-h-56 min-h-14"
+                                    className="max-h-56 min-h-14 resize-y"
                                   />
                                 </FormControl>
+                                {decisionLabel && (
+                                  <p
+                                    id="consultation-reason-example"
+                                    className="text-xs text-muted-foreground"
+                                  >
+                                    {copy(decisionLabel + 'Example')}
+                                  </p>
+                                )}
                                 <CompactFieldFeedback
                                   help={
                                     decisionLabel

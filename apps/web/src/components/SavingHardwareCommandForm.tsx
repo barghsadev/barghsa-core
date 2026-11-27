@@ -101,6 +101,7 @@ function OwnedSavingHardwareCommandForm({
   const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
   const formCopy = (key: string) => tSavingHardware(key, locale);
   const cancellation = !!upgrade;
+  const reasonId = upgrade ? `saving-upgrade-cancel-${upgrade.id}` : 'saving-amend-hardware-reason';
   const draftId = upgrade?.id ?? 'hardware';
   const cacheScope = JSON.stringify([
     baseScope,
@@ -479,21 +480,12 @@ function OwnedSavingHardwareCommandForm({
               control={form.control}
               name="reason"
               render={({ field, fieldState }) => (
-                <FormItem
-                  id={
-                    upgrade ? `saving-upgrade-cancel-${upgrade.id}` : 'saving-amend-hardware-reason'
-                  }
-                >
+                <FormItem id={reasonId}>
                   <FormLabel>
                     {dedicated && cancellation
                       ? formCopy('cancellationReason')
                       : copy('staffAmendReason')}
                   </FormLabel>
-                  {dedicated && (
-                    <p id="saving-hardware-reason-prompt" className="text-sm text-muted-foreground">
-                      {formCopy(cancellation ? 'cancelPrompt' : 'changePrompt')}
-                    </p>
-                  )}
                   <FormControl>
                     <Textarea
                       {...field}
@@ -501,17 +493,13 @@ function OwnedSavingHardwareCommandForm({
                       disabled={frozen}
                       rows={2}
                       dir="auto"
-                      aria-describedby={dedicated ? 'saving-hardware-reason-prompt' : undefined}
-                      className="max-h-44 min-h-14 bg-background"
-                      placeholder={
-                        dedicated
-                          ? undefined
-                          : formCopy(
-                              cancellation ? 'cancellationReasonExample' : 'hardwareReasonExample'
-                            )
-                      }
+                      aria-describedby={`${reasonId}-example`}
+                      className="max-h-56 min-h-14 resize-y bg-background"
                     />
                   </FormControl>
+                  <p id={`${reasonId}-example`} className="text-xs text-muted-foreground">
+                    {formCopy(cancellation ? 'cancellationReasonExample' : 'hardwareReasonExample')}
+                  </p>
                   <CompactFieldFeedback
                     help={formCopy(cancellation ? 'cancellationReasonHelp' : 'hardwareReasonHelp')}
                     validationMessage={messages.reason}
