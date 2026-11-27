@@ -9,6 +9,7 @@ import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import { SavingTextCount } from '../components/SavingTextCount.js';
 import { SavingFulfillmentHistory } from '../components/SavingFulfillmentProgress.js';
 import type { SavingFulfillmentEvent } from '../lib/saving-fulfillment.js';
 import { LoadingStatus, ListPage, ListRefreshButton } from '@barghsa/ui';
@@ -1851,18 +1852,30 @@ function PaidSavingAddressForm({
                         dir="auto"
                         rows={2}
                         aria-required="true"
-                        aria-describedby="saving-amend-reason-prompt"
+                        aria-describedby="saving-amend-reason-prompt address-reason-count"
                         disabled={frozen}
                       />
                     ) : (
-                      <Input {...field} aria-required="true" disabled={frozen} />
+                      <Input
+                        {...field}
+                        aria-required="true"
+                        aria-describedby="address-reason-count"
+                        disabled={frozen}
+                      />
                     )}
                   </FormControl>
-                  <CompactFieldFeedback
-                    help={formCopy('staffReasonHelp')}
-                    validationMessage={messages.reason}
-                    invalid={!!fieldState.error?.message}
-                  />
+                  <div className="flex items-baseline justify-between gap-2">
+                    <CompactFieldFeedback
+                      help={formCopy('staffReasonHelp')}
+                      validationMessage={messages.reason}
+                      invalid={!!fieldState.error?.message}
+                    />
+                    <SavingTextCount
+                      id="address-reason-count"
+                      value={field.value}
+                      locale={locale}
+                    />
+                  </div>
                 </FormItem>
               )}
             />

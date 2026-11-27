@@ -323,6 +323,9 @@ for (const [locale, theme] of [
     await focusedError(address);
     await address.selectOption(replacementAddress);
     await reason.fill('x'.repeat(1001));
+    await expect(reason.locator('..').locator('[data-reason-count]')).toHaveText(
+      locale === 'en' ? '1,001/1,000' : '۱٬۰۰۱/۱٬۰۰۰'
+    );
     await preview().click();
     await focusedError(reason);
     expect(state.staffReviews).toEqual([]);

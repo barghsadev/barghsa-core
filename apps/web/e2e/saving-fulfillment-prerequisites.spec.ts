@@ -1,4 +1,5 @@
 import { expect, test } from './coverage-fixture';
+import { backToSavingOrder, savingOperationLink } from './saving-operation-navigation';
 
 const orderId = '66666666-6666-4666-8666-666666666666';
 const invoiceId = '88888888-8888-4888-8888-888888888888';
@@ -100,21 +101,25 @@ test('staff delivery and completion controls explain current prerequisites', asy
   await page.goto('/admin/saving-orders');
   await page.getByRole('button', { name: 'Fulfillment', exact: true }).click();
   await page.getByRole('link', { name: /Buyer.*Home saving plan/ }).click();
-  await page.getByRole('textbox', { name: 'Reason or progress note' }).fill('Ready to advance');
+  await savingOperationLink(page, 'product-delivery').click();
+  await page.getByRole('textbox', { name: 'Delivery note' }).fill('Ready to advance');
   await expect(
     page.getByText('Resolve the pending equipment upgrade charge before delivery.')
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Complete stage' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Review delivery', exact: true })).toBeDisabled();
 
   upgradePending = false;
   currentStage = 'process_completion';
+  await backToSavingOrder(page, 'en').click();
   await page.getByRole('button', { name: 'Refresh', exact: true }).first().click();
+  await savingOperationLink(page, 'process-completion').click();
   await expect(
     page.getByText('An active contract is required before process completion.')
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Complete stage' })).toBeDisabled();
+  const reviewCompletion = page.getByRole('button', { name: 'Review completion', exact: true });
+  await expect(reviewCompletion).toBeDisabled();
 
   contractState = 'Active';
   await page.getByRole('button', { name: 'Refresh', exact: true }).first().click();
-  await expect(page.getByRole('button', { name: 'Complete stage' })).toBeEnabled();
+  await expect(reviewCompletion).toBeEnabled();
 });

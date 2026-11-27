@@ -1,6 +1,7 @@
 import { savingOperationLink } from './saving-operation-navigation';
 import { createHash } from 'node:crypto';
 import { tSaving as savingCopy } from '@barghsa/i18n/saving';
+import { tSavingOperations as savingOperationCopy } from '@barghsa/i18n/saving-operations';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { contractText as contractCopy } from '@barghsa/i18n/contracts';
@@ -987,9 +988,11 @@ for (const locale of ['en', 'fa'] as const)
     ).toBeVisible();
     await clickOrTap(savingOperationLink(page, 'product-delivery'));
     await expect(page.getByText(savingCopy('staffPaymentRequired', locale))).toBeVisible();
-    await page.getByRole('textbox', { name: savingCopy('staffReason', locale) }).fill(deliveryNote);
+    await page
+      .getByRole('textbox', { name: savingOperationCopy('product_deliveryLabel', locale) })
+      .fill(deliveryNote);
     await expect(
-      page.getByRole('button', { name: savingCopy('staffComplete', locale) })
+      page.getByRole('button', { name: savingOperationCopy('product_deliveryReview', locale) })
     ).toBeDisabled();
     expect(staffActions).toMatchObject([
       {
@@ -1130,8 +1133,12 @@ for (const locale of ['en', 'fa'] as const)
       })
     );
     await clickOrTap(savingOperationLink(page, 'product-delivery'));
-    await page.getByRole('textbox', { name: savingCopy('staffReason', locale) }).fill(deliveryNote);
-    const complete = page.getByRole('button', { name: savingCopy('staffComplete', locale) });
+    await page
+      .getByRole('textbox', { name: savingOperationCopy('product_deliveryLabel', locale) })
+      .fill(deliveryNote);
+    const complete = page.getByRole('button', {
+      name: savingOperationCopy('product_deliveryReview', locale),
+    });
     await expect(complete).toBeEnabled();
     await clickOrTap(complete);
     await expect(approve).toBeDisabled();

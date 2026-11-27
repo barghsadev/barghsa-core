@@ -7,6 +7,7 @@ import { Alert, Button, Textarea, buttonVariants } from '@barghsa/ui';
 import { Link } from '@tanstack/react-router';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { SavingTextCount } from './SavingTextCount.js';
 import {
   savingOperationPath,
   savingOperations,
@@ -340,15 +341,10 @@ function OwnedSavingStaffOperationForm({
             ...(currentIntent.kind === 'decision' && currentIntent.action === 'reject'
               ? { risk: 'both' as const }
               : { risk: 'financial' as const }),
-            title: copy(
+            title:
               currentIntent.kind === 'decision'
-                ? currentIntent.action === 'approve'
-                  ? 'staffApprove'
-                  : 'staffReject'
-                : currentIntent.action === 'skip'
-                  ? 'staffSkip'
-                  : 'staffComplete'
-            ),
+                ? copy(currentIntent.action === 'approve' ? 'staffApprove' : 'staffReject')
+                : stageActionTitle(currentIntent.stage, currentIntent.action),
             description: copy(
               currentIntent.kind === 'decision' ? 'staffReviewConfirm' : 'staffStageReviewConfirm'
             ),
@@ -426,6 +422,10 @@ function OwnedSavingStaffOperationForm({
   const progress = order.stages.filter((row) => !inProgress.includes(row));
   const explanationRequired = activeStages.length > 0;
   const handoverStage = activeStages.some((row) => row.stage === 'equipment_handover');
+  const handoverFieldLayout =
+    handoverStage && operation
+      ? 'md:row-span-4 md:grid md:grid-rows-subgrid md:space-y-0'
+      : undefined;
   const showEditor = reviewingForm || explanationRequired;
   const actionTitle = reviewing
     ? formCopy('decisionTitle')
@@ -447,6 +447,10 @@ function OwnedSavingStaffOperationForm({
         {label}
       </Link>
     );
+  function stageActionTitle(stage: SavingOperationStage, action: 'complete' | 'skip') {
+    if (action === 'skip') return copy('staffSkip');
+    return operation === stage ? formCopy(`${stage}Review`) : copy('staffComplete');
+  }
   const stageAction = (
     stage: SavingOperationStage,
     action: 'complete' | 'skip',
@@ -458,7 +462,7 @@ function OwnedSavingStaffOperationForm({
       disabled={blocked || blockedByStage}
       onClick={() => prepare({ kind: 'stage', stage, action })}
     >
-      {copy(action === 'skip' ? 'staffSkip' : 'staffComplete')}
+      {stageActionTitle(stage, action)}
     </Button>
   );
   return (
@@ -512,14 +516,22 @@ function OwnedSavingStaffOperationForm({
                     {formCopy('rejectionNotice')}
                   </p>
                 )}
-                <div className={handoverStage ? 'grid gap-x-4 gap-y-3 md:grid-cols-2' : undefined}>
+                <div
+                  className={
+                    handoverStage ? 'grid gap-x-4 gap-y-3 md:grid-cols-2 md:gap-y-2' : undefined
+                  }
+                >
                   <FormField
                     control={form.control}
                     name="note"
                     render={({ field, fieldState }) => (
-                      <FormItem id="saving-staff-note">
+                      <FormItem id="saving-staff-note" className={handoverFieldLayout}>
                         <FormLabel>
-                          {reviewingForm ? formCopy('rejectionReason') : copy('staffReason')}
+                          {reviewingForm
+                            ? formCopy('rejectionReason')
+                            : operation
+                              ? formCopy(`${operation}Label`)
+                              : copy('staffReason')}
                         </FormLabel>
                         {operation && (
                           <p
@@ -534,10 +546,14 @@ function OwnedSavingStaffOperationForm({
                         <FormControl>
                           <Textarea
                             {...field}
-                            rows={operation ? 3 : 2}
+                            rows={2}
                             className="max-h-44 min-h-14 bg-background"
                             dir="auto"
-                            aria-describedby={operation ? 'saving-staff-note-prompt' : undefined}
+                            aria-describedby={
+                              operation
+                                ? 'saving-staff-note-prompt staff-note-count'
+                                : 'staff-note-count'
+                            }
                             aria-required={!!operation || explanationRequired || undefined}
                             disabled={frozen}
                             onChange={(event) => {
@@ -547,15 +563,22 @@ function OwnedSavingStaffOperationForm({
                             }}
                           />
                         </FormControl>
-                        <CompactFieldFeedback
-                          help={
-                            operation
-                              ? formCopy(reviewingForm ? 'noteLimit' : 'noteVisible')
-                              : formCopy(reviewingForm ? 'rejectionHelp' : 'explanationHelp')
-                          }
-                          validationMessage={messages.note}
-                          invalid={!!fieldState.error?.message}
-                        />
+                        <div className="flex items-baseline justify-between gap-2">
+                          <CompactFieldFeedback
+                            help={
+                              operation
+                                ? formCopy(reviewingForm ? 'noteLimit' : 'noteVisible')
+                                : formCopy(reviewingForm ? 'rejectionHelp' : 'explanationHelp')
+                            }
+                            validationMessage={messages.note}
+                            invalid={!!fieldState.error?.message}
+                          />
+                          <SavingTextCount
+                            id="staff-note-count"
+                            value={field.value}
+                            locale={locale}
+                          />
+                        </div>
                       </FormItem>
                     )}
                   />
@@ -564,7 +587,7 @@ function OwnedSavingStaffOperationForm({
                       control={form.control}
                       name="handover"
                       render={({ field, fieldState }) => (
-                        <FormItem id="saving-handover">
+                        <FormItem id="saving-handover" className={handoverFieldLayout}>
                           <FormLabel>{copy('staffHandover')}</FormLabel>
                           <p id="saving-handover-prompt" className="text-sm text-muted-foreground">
                             {formCopy('handoverExample')}
@@ -572,10 +595,10 @@ function OwnedSavingStaffOperationForm({
                           <FormControl>
                             <Textarea
                               {...field}
-                              rows={operation ? 3 : 2}
+                              rows={2}
                               className="max-h-44 min-h-14 bg-background"
                               dir="auto"
-                              aria-describedby="saving-handover-prompt"
+                              aria-describedby="saving-handover-prompt handover-count"
                               disabled={frozen}
                               onChange={(event) => {
                                 if (frozen || !active()) return;
@@ -584,11 +607,18 @@ function OwnedSavingStaffOperationForm({
                               }}
                             />
                           </FormControl>
-                          <CompactFieldFeedback
-                            help={formCopy('handoverHelp')}
-                            validationMessage={messages.handover}
-                            invalid={!!fieldState.error?.message}
-                          />
+                          <div className="flex items-baseline justify-between gap-2">
+                            <CompactFieldFeedback
+                              help={formCopy('handoverHelp')}
+                              validationMessage={messages.handover}
+                              invalid={!!fieldState.error?.message}
+                            />
+                            <SavingTextCount
+                              id="handover-count"
+                              value={field.value}
+                              locale={locale}
+                            />
+                          </div>
                         </FormItem>
                       )}
                     />

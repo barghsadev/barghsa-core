@@ -26,7 +26,8 @@ export const en: Record<string, string> = {
   staffCurrentAddress: 'Current installation address',
   staffReplacementAddress: 'New installation address',
   staffChooseAddress: 'Choose an address',
-  staffAddressReasonPrompt: 'Describe what needs to be corrected about the installation site.',
+  staffAddressReasonPrompt:
+    'Describe the correction, such as a building number or a different installation site.',
   staffReasonHelp: 'Explain the address change in at most 1,000 characters.',
   staffChecking: 'Checking address change…',
   staffUncertain:
@@ -62,7 +63,7 @@ export const fa: Record<string, string> = {
   staffCurrentAddress: 'نشانی فعلی نصب',
   staffReplacementAddress: 'نشانی جدید نصب',
   staffChooseAddress: 'نشانی را انتخاب کنید',
-  staffAddressReasonPrompt: 'توضیح دهید چه موردی درباره محل نصب باید اصلاح شود.',
+  staffAddressReasonPrompt: 'اصلاح نشانی را توضیح دهید، مثلاً پلاک یا محل نصب جدید.',
   staffReasonHelp: 'دلیل تغییر نشانی را در حداکثر ۱٬۰۰۰ نویسه بنویسید.',
   staffChecking: 'در حال بررسی تغییر نشانی…',
   staffUncertain: 'تغییر نشانی تأیید نشد. پیش از ویرایش، همان اصلاح ثبت‌شده را دوباره ارسال کنید.',

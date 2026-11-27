@@ -73,6 +73,10 @@ for (const [locale, theme] of [
     page.getByRole('button', { name: copy('staffRefresh'), exact: true }).first();
   const action = (page: Page, key: string) =>
     form(page).getByRole('button', { name: copy(key), exact: true });
+  const stageReview = (page: Page, stage: string) =>
+    form(page).getByRole('button', { name: formCopy(`${stage}Review`), exact: true });
+  const noteCount = (field: Locator) => field.locator('..').locator('[data-reason-count]');
+  const fullCount = locale === 'en' ? '1,001/1,000' : '۱٬۰۰۱/۱٬۰۰۰';
   test(`saving staff decisions retain unused drafts and exact refund receipts (${locale}, ${theme})`, async ({
     page,
   }, info) => {
@@ -93,6 +97,7 @@ for (const [locale, theme] of [
     await focusedError(note);
     const unused = 'x'.repeat(1001);
     await note.fill(unused);
+    await expect(noteCount(note)).toHaveText(fullCount);
     await action(page, 'staffReject').click();
     await focusedError(note);
     expect(state.decisionPreviews).toEqual([]);
@@ -255,7 +260,8 @@ for (const [locale, theme] of [
     const note = page.locator('#saving-staff-note'),
       handover = page.locator('#saving-handover');
     const intent = locale === 'en' ? 'complete' : 'skip';
-    const submit = () => action(page, intent === 'complete' ? 'staffComplete' : 'staffSkip');
+    const submit = () =>
+      intent === 'complete' ? stageReview(page, 'equipment_handover') : action(page, 'staffSkip');
     const progress = form(page).locator(`details[aria-label="${formCopy('stageProgress')}"]`);
     await expect(handover).toBeVisible();
     const actionsPrecedeProgress = await submit().evaluate(
@@ -273,6 +279,7 @@ for (const [locale, theme] of [
     release();
     await focusedError(note);
     await note.fill('x'.repeat(1001));
+    await expect(noteCount(note)).toHaveText(fullCount);
     await submit().click();
     await focusedError(note);
     await note.fill('  Delivery handover recorded  ');
@@ -280,6 +287,7 @@ for (const [locale, theme] of [
       await submit().click();
       await focusedError(handover);
       await handover.fill('x'.repeat(1001));
+      await expect(noteCount(handover)).toHaveText(fullCount);
       await submit().click();
       await focusedError(handover);
       await handover.fill('  Meter and accessories received  ');
@@ -384,7 +392,7 @@ for (const [locale, theme] of [
     await note.fill('  Old current-stage private explanation  ');
     state.stageMode = 'held';
     state.heldPreview = undefined;
-    await action(page, 'staffComplete').click();
+    await stageReview(page, 'process_completion').click();
     await expect.poll(() => !!state.heldPreview).toBe(true);
     const old = state.heldPreview;
     await page.evaluate((id) => {
@@ -420,7 +428,7 @@ for (const [locale, theme] of [
     await savingOperationLink(page, 'product-delivery').click();
     await expect(note).toHaveValue('  Fresh product delivery explanation  ');
     state.stageMode = 'success';
-    await action(page, 'staffComplete').click();
+    await stageReview(page, 'product_delivery').click();
     await expect(page.getByRole('dialog')).toContainText('Other Change Buyer');
     await expect(page.getByTestId('saving-staff-address-form')).toHaveCount(0);
     await expect(page.getByTestId('saving-staff-hardware-form')).toHaveCount(0);
@@ -436,7 +444,7 @@ for (const [locale, theme] of [
     await backToSavingOrder(page, locale).click();
     await savingOperationLink(page, 'product-delivery').click();
     state.stageMode = locale === 'en' ? 'missing' : 'denied';
-    await action(page, 'staffComplete').click();
+    await stageReview(page, 'product_delivery').click();
     await expect(note).toHaveCount(0);
     await expect(page.locator('#saving-amend-reason')).toHaveCount(0);
     await expect(page.locator('#saving-amend-hardware-reason')).toHaveCount(0);
