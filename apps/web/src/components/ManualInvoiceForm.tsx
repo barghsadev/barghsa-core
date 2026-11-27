@@ -35,8 +35,6 @@ import {
   FieldLegend,
   FieldSet,
   Input,
-  NativeSelect,
-  NativeSelectOption,
 } from '@barghsa/ui';
 import { tManualInvoice as t } from '@barghsa/i18n/manual-invoice';
 import { t as appText, type Locale } from '@barghsa/i18n/app';
@@ -65,6 +63,8 @@ import {
 } from './RefundFormFeedback.js';
 import { invoiceFinancialReviewRows } from './InvoiceFinancialReviewRows.js';
 import { InvoiceReviewSummary } from './InvoiceReviewSummary.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { ChevronDown } from 'lucide-react';
 import { RecordEditorSection, recordEditorGrid } from './RecordEditorLayout.js';
 import {
   StickyRecordEditorActions,
@@ -210,6 +210,21 @@ function OwnedManualInvoiceForm({
       ? selectedRecipient
       : null;
   const recipientChoices = retainedRecipient ? [retainedRecipient, ...profiles] : profiles;
+  const profileOptions = recipientChoices.map((profile) => {
+    const detail = [
+      profileTypeText(profile.profileType, locale),
+      `\u2066${profileReference(profile.id)}\u2069`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      id: profile.id,
+      title: profile.title || text('untitled'),
+      detail,
+      searchText: `${profile.id} ${detail}`,
+    };
+  });
+  const billedProfile = profileOptions.find((option) => option.id === profileId);
   const [before, setBefore] = useState<string | null>(null);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [loading, setLoading] = useState(!correction),
@@ -937,81 +952,47 @@ function OwnedManualInvoiceForm({
         {!correction && (
           <RecordEditorSection title={text('billTo')}>
             <div className={recordEditorGrid}>
-              <Field className="min-w-0 gap-1" data-disabled={locked || unavailable}>
-                <FieldLabel htmlFor="manual-profile-search">{text('searchProfiles')}</FieldLabel>
-                <div className="flex gap-2">
-                  <Input
-                    id="manual-profile-search"
-                    form={profileLookupForm}
-                    maxLength={100}
-                    value={search}
-                    placeholder={text('searchExample')}
-                    disabled={locked || unavailable}
-                    onChange={(event) => setSearch(event.target.value)}
-                  />
-                  <Button
-                    form={profileLookupForm}
-                    type="submit"
-                    variant="outline"
-                    disabled={locked || loading}
-                  >
-                    {loading ? text('loading') : text('search')}
-                  </Button>
-                </div>
-                {ready && profiles.length === 0 && (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {text('noProfiles')}
-                  </p>
-                )}
-              </Field>
               <Field
                 className="min-w-0 gap-1"
                 data-disabled={locked || !ready}
                 data-invalid={error === 'invalid' && !profileId}
               >
                 <FieldLabel htmlFor="manual-profile">{text('profile')}</FieldLabel>
-                <NativeSelect
+                <CatalogueChoicePicker
                   id="manual-profile"
-                  {...profileField}
-                  value={profileId ?? ''}
-                  onChange={(event) => {
-                    const id = event.target.value;
-                    setSelectedRecipient(
-                      recipientChoices.find((profile) => profile.id === id) ?? null
-                    );
-                    setProfileId(id);
-                  }}
+                  locale={locale}
+                  field={profileField}
+                  options={profileOptions}
+                  selected={profileId}
                   disabled={locked || !ready}
-                  className="w-full"
-                  required
-                  aria-required="true"
                   aria-describedby={
                     [
                       profileField['aria-describedby'],
+                      billedProfile && 'manual-profile-details',
                       ready && retainedRecipient && 'manual-profile-retained',
                     ]
                       .filter(Boolean)
                       .join(' ') || undefined
                   }
-                >
-                  <NativeSelectOption value="" disabled>
-                    {text('chooseProfile')}
-                  </NativeSelectOption>
-                  {recipientChoices.map((profile) => {
-                    const label = [
-                      profile.title || text('untitled'),
-                      profileTypeText(profile.profileType, locale),
-                      `\u2066${profileReference(profile.id)}\u2069`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ');
-                    return (
-                      <NativeSelectOption key={profile.id} value={profile.id}>
-                        {label}
-                      </NativeSelectOption>
-                    );
-                  })}
-                </NativeSelect>
+                  labels={{
+                    search: text('findProfile'),
+                    noMatches: text('noLoadedProfiles'),
+                    empty: text('noProfiles'),
+                    unavailable: text('profileInvalid'),
+                  }}
+                  onChange={(id) => {
+                    if (locked || busy.current || !ready || id === profileId) return;
+                    const recipient = recipientChoices.find((profile) => profile.id === id);
+                    if (!recipient) return;
+                    setSelectedRecipient(recipient);
+                    setProfileId(id);
+                  }}
+                />
+                {billedProfile && (
+                  <p id="manual-profile-details" className="text-xs text-muted-foreground">
+                    {billedProfile.detail}
+                  </p>
+                )}
                 <InvoiceFieldFeedback
                   reserveSpace={false}
                   id={draft.errorId('profileId')}
@@ -1025,6 +1006,11 @@ function OwnedManualInvoiceForm({
                     className="text-sm text-muted-foreground"
                   >
                     {text('recipientRetained')}
+                  </p>
+                )}
+                {ready && profiles.length === 0 && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {text('noProfiles')}
                   </p>
                 )}
                 {nextBefore && (
@@ -1043,12 +1029,52 @@ function OwnedManualInvoiceForm({
                   </Button>
                 )}
               </Field>
+              <details className="group min-w-0 sm:mt-6">
+                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                  />
+                  {text('searchDirectory')}
+                </summary>
+                <Field className="min-w-0 gap-1" data-disabled={locked || unavailable}>
+                  <FieldLabel htmlFor="manual-profile-search">{text('searchProfiles')}</FieldLabel>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Input
+                      id="manual-profile-search"
+                      form={profileLookupForm}
+                      maxLength={100}
+                      value={search}
+                      className="min-w-0"
+                      placeholder={text('searchExample')}
+                      disabled={locked || unavailable}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                    <Button
+                      form={profileLookupForm}
+                      type="submit"
+                      variant="outline"
+                      disabled={locked || loading}
+                    >
+                      {loading ? text('loading') : text('search')}
+                    </Button>
+                  </div>
+                </Field>
+              </details>
             </div>
             {lookupError && (
               <Alert variant="destructive">
                 <AlertDescription>
                   {text(lookupError === 'denied' ? 'denied' : 'lookup')}
                 </AlertDescription>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={locked || loading}
+                  onClick={() => setRevision((value) => value + 1)}
+                >
+                  {text('retryLookup')}
+                </Button>
               </Alert>
             )}
           </RecordEditorSection>

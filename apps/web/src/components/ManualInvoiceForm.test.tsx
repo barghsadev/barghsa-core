@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act } from 'react';
@@ -86,7 +87,9 @@ async function mount() {
   await act(async () =>
     root.render(<QueryComponentProvider>{<ManualInvoiceForm />}</QueryComponentProvider>)
   );
-  await vi.waitFor(() => expect(host.querySelector('select')?.textContent).toContain('Customer'));
+  await vi.waitFor(() =>
+    expect(host.querySelector<HTMLInputElement>('#manual-profile')?.disabled).toBe(false)
+  );
 }
 async function set(input: HTMLInputElement | HTMLSelectElement, value: string) {
   await act(async () => {
@@ -108,7 +111,13 @@ async function click(text: string) {
   await act(async () => button!.click());
 }
 async function fill() {
-  await set(host.querySelector<HTMLSelectElement>('#manual-profile')!, profileId);
+  const picker = host.querySelector<HTMLInputElement>('#manual-profile')!;
+  await act(async () => {
+    picker.focus();
+    fireEvent.keyDown(picker, { key: 'ArrowDown' });
+  });
+  const option = await screen.findByRole('option', { name: 'Customer' });
+  await act(async () => fireEvent.click(option));
   await set(input('description'), '  Service  ');
   await set(input('price'), '۴۰');
 }
@@ -121,7 +130,7 @@ it('validates blank fields on submit and preserves localized input through corre
   await mount();
   await click(reviewInvoice);
   await vi.waitFor(() =>
-    expect(host.querySelector('select')?.getAttribute('aria-invalid')).toBe('true')
+    expect(host.querySelector('#manual-profile')?.getAttribute('aria-invalid')).toBe('true')
   );
   expect(fetch).toHaveBeenCalledTimes(1);
   await fill();
@@ -180,21 +189,21 @@ it('keeps indexed feedback attached to the captured row after reordering', async
 it('retains the customer and raw rows after a failed unchanged search and recovers', async () => {
   await mount();
   await fill();
+  const picker = host.querySelector<HTMLInputElement>('#manual-profile')!;
+  await act(async () => host.querySelector<HTMLElement>('summary')!.click());
   readStatus = 503;
   await click('Search');
   await vi.waitFor(() => expect(host.textContent).toContain('Customers could not be loaded'));
-  expect(host.querySelector<HTMLSelectElement>('select')?.value).toBe(profileId);
+  expect(picker.value).toBe('Customer');
   expect(input('price').value).toBe('۴۰');
   expect(
     [...host.querySelectorAll('button')].find((button) => button.textContent === reviewInvoice)
       ?.disabled
   ).toBe(true);
   readStatus = 200;
-  await click('Search');
-  await vi.waitFor(() =>
-    expect(host.querySelector<HTMLSelectElement>('select')?.disabled).toBe(false)
-  );
-  expect(host.querySelector<HTMLSelectElement>('select')?.value).toBe(profileId);
+  await click('Retry customer lookup');
+  await vi.waitFor(() => expect(picker.disabled).toBe(false));
+  expect(picker.value).toBe('Customer');
   await issue();
 });
 it('maps confirmation feedback back to the enabled row and preserves raw draft', async () => {
@@ -312,7 +321,9 @@ it('discards old review callbacks after the editor is replaced', async () => {
       <QueryComponentProvider>{<ManualInvoiceForm key="new-editor" />}</QueryComponentProvider>
     )
   );
-  await vi.waitFor(() => expect(host.querySelector('select')?.textContent).toContain('Customer'));
+  await vi.waitFor(() =>
+    expect(host.querySelector<HTMLInputElement>('#manual-profile')?.disabled).toBe(false)
+  );
   await act(async () =>
     respond(
       Response.json(

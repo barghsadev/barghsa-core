@@ -201,13 +201,21 @@ for (const locale of ['fa', 'en'] as const)
         name: fa ? 'پروفایل مشتری' : 'Customer profile',
       });
       await expect(profile).toHaveAttribute('aria-required', 'true');
-      await expect(profile.locator(`option[value="${homonymId}"]`)).toContainText(
-        fa ? 'حقیقی' : 'Individual'
+      const exactName = fa ? 'شرکت نمونه' : 'Example company';
+      await profile.click();
+      await profile.fill(exactName);
+      const matches = page.getByRole('option', { name: exactName, exact: true });
+      await expect(matches).toHaveCount(2);
+      await expect(matches.filter({ hasText: homonymId.slice(-8) })).toHaveAccessibleDescription(
+        fa ? /حقیقی/ : /Individual/
       );
-      const billedOption = profile.locator(`option[value="${profileId}"]`);
-      await expect(billedOption).toContainText(fa ? 'حقوقی' : 'Legal Entity');
-      await expect(billedOption).toContainText('…11111111');
-      await profile.selectOption(profileId);
+      const billedOption = matches.filter({ hasText: profileId.slice(-8) });
+      await expect(billedOption).toHaveAccessibleDescription(fa ? /حقوقی/ : /Legal Entity/);
+      await profile.fill(fa ? '۱۱۱۱۱۱۱۱' : '11111111');
+      await expect(matches).toHaveCount(1);
+      await billedOption.click();
+      await expect(profile).toHaveValue(exactName);
+      await expect(profile).toHaveAccessibleDescription(/11111111/);
       const description = panel.getByRole('textbox', {
         name: fa ? 'شرح ردیف' : 'Description',
         exact: true,

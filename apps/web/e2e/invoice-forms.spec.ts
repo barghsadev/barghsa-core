@@ -122,13 +122,14 @@ for (const locale of ['fa', 'en'] as const)
       await page.getByRole('link', { name: m('new'), exact: true }).click();
       const customer = panel.getByRole('combobox'),
         issue = panel.getByRole('button', { name: m('issue'), exact: true });
-      await expect(customer.locator('option[value="' + profileId + '"]')).toHaveCount(1);
+      await expect(customer).toBeEnabled();
       expect(editorLoads).toBe(1);
       await issue.click();
       await expect(customer).toBeFocused();
       await expect(customer).toHaveAttribute('aria-invalid', 'true');
       expect(previews).toHaveLength(0);
-      await customer.selectOption(profileId);
+      await customer.click();
+      await page.getByRole('option', { name: 'Customer', exact: true }).click();
       const description = panel.getByLabel(m('lineDescription'), { exact: true });
       const price = panel.getByLabel(m('unitPrice'), { exact: true });
       const quantity = panel.getByLabel(m('quantity'), { exact: true });
@@ -152,19 +153,25 @@ for (const locale of ['fa', 'en'] as const)
       await expect(description.first()).toHaveValue('  Second line  ');
       await expect(price.first()).toHaveValue('۵۰');
       await quantity.first().fill('۲');
+      const directory = panel.locator('summary').filter({ hasText: m('searchDirectory') });
+      const profileSearch = panel.getByLabel(m('searchProfiles'), { exact: true });
+      await expect(profileSearch).not.toBeVisible();
+      await directory.click();
       readStatus = 503;
       await panel.getByRole('button', { name: m('search'), exact: true }).click();
       await expect(panel.getByRole('alert')).toContainText(m('lookup'));
-      await expect(customer).toHaveValue(profileId);
+      await expect(customer).toHaveValue('Customer');
       await expect(price.first()).toHaveValue('۵۰');
       await expect(issue).toBeDisabled();
       readStatus = 200;
-      const profileSearch = panel.getByLabel(m('searchProfiles'), { exact: true });
+      await panel.getByRole('button', { name: m('retryLookup'), exact: true }).click();
+      await expect(customer).toBeEnabled();
+      await expect(customer).toHaveValue('Customer');
       await profileSearch.fill('Unmatched billing profile');
       await profileSearch.press('Enter');
       await expect(panel.getByText(m('noProfiles'), { exact: true })).toBeVisible();
-      await expect(customer).toHaveValue(profileId);
-      await expect(customer).toHaveAccessibleDescription(m('recipientRetained'));
+      await expect(customer).toHaveValue('Customer');
+      await expect(customer).toHaveAccessibleDescription(new RegExp(m('recipientRetained')));
       expect(previews).toHaveLength(1);
       await expect(issue).toBeEnabled();
       reviewStatus = 201;
@@ -326,7 +333,23 @@ for (const locale of ['fa', 'en'] as const)
         amount: '-25',
       });
       const totalFooter = panel.locator('.record-editor-sticky-actions');
-      await expect(totalFooter.locator('strong')).toBeInViewport({ ratio: 1 });
+      const stickyTotal = totalFooter.locator('strong');
+      await expect(stickyTotal).toBeVisible();
+      // WebKit can report a fractional intersection for a fully visible, subpixel-aligned box.
+      await expect
+        .poll(() =>
+          stickyTotal.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            const scrollArea = element.closest('main')!.getBoundingClientRect();
+            return (
+              box.top >= Math.max(0, scrollArea.top) &&
+              box.left >= Math.max(0, scrollArea.left) &&
+              box.bottom <= Math.min(innerHeight, scrollArea.bottom) &&
+              box.right <= Math.min(innerWidth, scrollArea.right)
+            );
+          })
+        )
+        .toBe(true);
       const viewport = page.viewportSize()!;
       const contentHeight = await panel.evaluate((element) => {
         const main = element.closest('main')!;
@@ -391,15 +414,16 @@ for (const locale of ['fa', 'en'] as const)
     const manual = page.locator('#manual-invoice-panel');
     await page.getByRole('link', { name: m('new'), exact: true }).click();
     const customer = manual.getByRole('combobox');
-    await expect(customer.locator('option[value="' + profileId + '"]')).toHaveCount(1);
-    await customer.selectOption(profileId);
+    await expect(customer).toBeEnabled();
+    await customer.click();
+    await page.getByRole('option', { name: 'Customer', exact: true }).click();
     await manual.getByLabel(m('lineDescription'), { exact: true }).fill('  Retained line  ');
     const price = manual.getByLabel(m('unitPrice'), { exact: true });
     await price.fill('۴۰');
     await manual.getByRole('button', { name: m('issue'), exact: true }).click();
     await expect(manual.getByRole('alert')).toContainText(m('validationUnavailable'));
     await expect(price).toHaveValue('۴۰');
-    await expect(customer).toHaveValue(profileId);
+    await expect(customer).toHaveValue('Customer');
     await page.goto(`/admin/invoices/${originalId}/correction`);
     const correction = page.locator('#invoice-corrections-panel');
     await expect(correction.getByRole('alert')).toContainText(m('validationUnavailable'));

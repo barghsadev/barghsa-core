@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -42,12 +43,16 @@ it('keeps the selected customer while loading more manual-invoice profiles', asy
     await act(async () =>
       root.render(<QueryComponentProvider>{<ManualInvoiceForm />}</QueryComponentProvider>)
     );
-    const select = container.querySelector<HTMLSelectElement>('#manual-profile')!;
-    expect(select.textContent).toContain('First customer');
-    await act(async () => {
-      select.value = 'first-profile';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const picker = container.querySelector<HTMLInputElement>('#manual-profile')!;
+    async function openPicker() {
+      await act(async () => {
+        picker.focus();
+        fireEvent.keyDown(picker, { key: 'ArrowDown' });
+      });
+    }
+    await openPicker();
+    const customer = await screen.findByRole('option', { name: 'First customer' });
+    await act(async () => fireEvent.click(customer));
     const more = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === 'More customers'
     );
@@ -55,9 +60,10 @@ it('keeps the selected customer while loading more manual-invoice profiles', asy
     await act(async () => more?.click());
     expect(container.querySelector('[role="alert"]')).not.toBeNull();
     await act(async () => more?.click());
-    expect(select.textContent).toContain('First customer');
-    expect(select.textContent).toContain('Older customer');
-    expect(select.value).toBe('first-profile');
+    expect(picker.value).toBe('First customer');
+    await openPicker();
+    expect(await screen.findByRole('option', { name: 'First customer' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Older customer' })).toBeTruthy();
     expect(calls).toContain('/api/admin/invoices/manual/profiles?search=&before=first-profile');
   } finally {
     await act(async () => root.unmount());
