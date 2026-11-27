@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { QueryProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -85,9 +86,21 @@ function button(text: string) {
 async function click(text: string) {
   await act(async () => button(text).click());
 }
+async function chooseGuide() {
+  const picker = host.querySelector<HTMLInputElement>('#kb-file')!;
+  await vi.waitFor(() => expect(picker.disabled).toBe(false));
+  await act(async () => {
+    picker.focus();
+    fireEvent.keyDown(picker, { key: 'ArrowDown' });
+  });
+  const option = await screen.findByRole('option', { name: doc.fileName });
+  await act(async () => fireEvent.click(option));
+}
 async function fill(id: string, value: string) {
   const node = host.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`)!;
   await act(async () => {
+    const disclosure = node.closest('details');
+    if (disclosure && !disclosure.open) disclosure.querySelector('summary')!.click();
     Object.getOwnPropertyDescriptor(
       node instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype,
       'value'
@@ -152,11 +165,11 @@ it('focuses blank selection and long search without proposing a mutation or sear
 });
 it('retains both search and selection through a malformed read, blocks attachment, then retries independently', async () => {
   const { data } = await mount();
-  await fill('kb-file', storageKey);
+  await chooseGuide();
   await fill('kb-file-search', 'Guide');
   data.malformed = true;
   await submit('kb-file-search');
-  expect((host.querySelector('#kb-file') as HTMLSelectElement).value).toBe(storageKey);
+  expect((host.querySelector('#kb-file') as HTMLInputElement).value).toBe(doc.fileName);
   expect((host.querySelector('#kb-file-search') as HTMLInputElement).value).toBe('Guide');
   expect(host.querySelector('#kb-file')!.closest('fieldset')!.disabled).toBe(true);
   data.malformed = false;
@@ -166,25 +179,25 @@ it('retains both search and selection through a malformed read, blocks attachmen
 });
 it('maps only owned attachment feedback and clears selection only after exact receipt plus fresh detail verification', async () => {
   const { data } = await mount();
-  await fill('kb-file', storageKey);
+  await chooseGuide();
   await submit('kb-file');
   await act(async () => {
     expect(state.fields!(['private'])).toBe(false);
     expect(state.fields!(['storageKey'])).toBe(true);
     state.close!();
   });
-  expect((host.querySelector('#kb-file') as HTMLSelectElement).value).toBe(storageKey);
+  expect((host.querySelector('#kb-file') as HTMLInputElement).value).toBe(doc.fileName);
   await submit('kb-file');
   data.attached = true;
   await act(async () => state.success!(doc));
   expect(host.querySelector('[data-testid=confirmation]')).toBeNull();
-  expect((host.querySelector('#kb-file') as HTMLSelectElement).value).toBe('');
+  expect((host.querySelector('#kb-file') as HTMLInputElement).value).toBe('');
   expect(host.textContent).toContain('Guide.txt');
 });
 it('preserves an uncertain selection, requires a successful fresh read and explicit owner reset', async () => {
   const { data } = await mount();
   await fill('kb-file-search', 'Guide');
-  await fill('kb-file', storageKey);
+  await chooseGuide();
   await submit('kb-file');
   await act(async () => {
     await expect(state.success!({ ...doc, kbId: doc.id })).rejects.toThrow();
@@ -192,11 +205,11 @@ it('preserves an uncertain selection, requires a successful fresh read and expli
     state.unconfirmed!();
   });
   expect(button('Reset to saved settings').disabled).toBe(true);
-  expect((host.querySelector('#kb-file') as HTMLSelectElement).value).toBe(storageKey);
+  expect((host.querySelector('#kb-file') as HTMLInputElement).value).toBe(doc.fileName);
   data.failed = false;
   await click('Retry details');
   await click('Reset to saved settings');
-  expect((host.querySelector('#kb-file') as HTMLSelectElement).value).toBe('');
+  expect((host.querySelector('#kb-file') as HTMLInputElement).value).toBe('');
   expect((host.querySelector('#kb-file-search') as HTMLInputElement).value).toBe('Guide');
 });
 it('does not report detach success while the captured document is still present', async () => {
@@ -221,7 +234,7 @@ it('drops deferred selection validation after permission loss or target unmount'
       </QueryProvider>
     )
   );
-  await fill('kb-file', storageKey);
+  await chooseGuide();
   let release!: () => void;
   state.gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -296,7 +309,7 @@ it.each([401, 403] as const)(
   'clears private document work on available-read denial %i',
   async (status) => {
     const { data } = await mount();
-    await fill('kb-file', storageKey);
+    await chooseGuide();
     await fill('kb-file-search', 'Private');
     data.permission = status;
     await submit('kb-file-search');

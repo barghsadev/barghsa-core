@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import {
-  Alert,
-  LoadingStatus,
-  Button,
-  Label,
-  ListSearchInput,
-  NativeSelect,
-  buttonVariants,
-} from '@barghsa/ui';
+import { Alert, LoadingStatus, Button, Label, ListSearchInput, buttonVariants } from '@barghsa/ui';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
@@ -25,7 +18,12 @@ import {
   type AvailableKnowledgeDocument,
 } from '../lib/knowledge-documents.js';
 import { KnowledgeBaseUpload } from './KnowledgeBaseUpload.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import {
+  RecordEditorActions,
+  RecordEditorDisclosure,
+  recordEditorSurface,
+} from './RecordEditorLayout.js';
 interface Props {
   attachedKeys: string[];
   headingLevel?: 2 | 3;
@@ -38,6 +36,7 @@ export function KnowledgeBaseDocumentPicker(props: Props) {
     label = (key: string) => t(`admin.kb.${key}`, locale);
   const copy = (key: Parameters<typeof knowledgePolicyFormText>[0]) =>
     knowledgePolicyFormText(key, locale);
+  const { number } = useNumberFormatting(locale);
   const [query, setQuery] = useState('');
   const [files, setFiles] = useState<AvailableKnowledgeDocument[]>([]);
   const live = useRef(props);
@@ -138,6 +137,29 @@ export function KnowledgeBaseDocumentPicker(props: Props) {
   }
   if (scope.denied) return <p role="alert">{label('denied')}</p>;
   const chosen = selection.values.storageKey;
+  const options = available.map(({ storageKey, fileName, sizeBytes }) => {
+    const extension = fileName.match(/\.([a-z0-9]{1,7})$/i)?.[1]?.toUpperCase();
+    let size: string | undefined;
+    if (sizeBytes != null) {
+      const [factor, unit] =
+        sizeBytes >= 1_000_000
+          ? ([1_000_000, 'documentMegabytes'] as const)
+          : sizeBytes >= 1_000
+            ? ([1_000, 'documentKilobytes'] as const)
+            : ([1, 'documentBytes'] as const);
+      size = copy(unit).replace(
+        '{value}',
+        number(sizeBytes / factor, { maximumFractionDigits: 1 })
+      );
+    }
+    return {
+      id: storageKey,
+      title: fileName,
+      detail: [extension, size].filter(Boolean).join(' · ') || undefined,
+    };
+  });
+  const selectedDetail = options.find((option) => option.id === chosen)?.detail;
+  const selectionBinding = selection.bind('storageKey');
   const Heading = props.headingLevel === 3 ? 'h3' : 'h2';
   const methodLink = buttonVariants({
     variant: 'ghost',
@@ -169,43 +191,45 @@ export function KnowledgeBaseDocumentPicker(props: Props) {
           </Heading>
           <p className="text-xs leading-relaxed text-muted-foreground">{label('pickerHelp')}</p>
         </header>
-        <form
-          noValidate
-          className="space-y-2 px-4 pt-4"
-          aria-busy={search.pending || read.loading}
-          onSubmit={(event) => void submitSearch(event)}
-        >
-          {catalogueRootMessage(search.errors) && (
-            <p role="alert">{catalogueRootMessage(search.errors)}</p>
-          )}
-          <fieldset
-            disabled={props.disabled || search.pending || read.loading}
-            className="min-w-0 space-y-1"
+        <RecordEditorDisclosure label={copy('searchLibrary')}>
+          <form
+            noValidate
+            className="space-y-2 px-2"
+            aria-busy={search.pending || read.loading}
+            onSubmit={(event) => void submitSearch(event)}
           >
-            <Label htmlFor="kb-file-search">{label('searchFiles')}</Label>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <div className="min-w-0 flex-1 basis-32">
-                <ListSearchInput
-                  {...search.bind('search')}
-                  id="kb-file-search"
-                  label={label('searchFiles')}
-                  className="min-w-0"
-                  value={search.values.search}
-                  onChange={(event) => search.field('search')[1](event.target.value)}
-                />
+            {catalogueRootMessage(search.errors) && (
+              <p role="alert">{catalogueRootMessage(search.errors)}</p>
+            )}
+            <fieldset
+              disabled={props.disabled || search.pending || read.loading}
+              className="min-w-0 space-y-1"
+            >
+              <Label htmlFor="kb-file-search">{label('searchFiles')}</Label>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <div className="min-w-0 flex-1 basis-32">
+                  <ListSearchInput
+                    {...search.bind('search')}
+                    id="kb-file-search"
+                    label={label('searchFiles')}
+                    className="min-w-0"
+                    value={search.values.search}
+                    onChange={(event) => search.field('search')[1](event.target.value)}
+                  />
+                </div>
+                <Button type="submit" variant="outline" aria-busy={search.pending || undefined}>
+                  {label('search')}
+                </Button>
               </div>
-              <Button type="submit" variant="outline" aria-busy={search.pending || undefined}>
-                {label('search')}
-              </Button>
-            </div>
-            <CatalogueFieldFeedback
-              id={search.errorId('search')}
-              error={search.errors.search}
-              message={copy('search')}
-              compact
-            />
-          </fieldset>
-        </form>
+              <CatalogueFieldFeedback
+                id={search.errorId('search')}
+                error={search.errors.search}
+                message={copy('search')}
+                compact
+              />
+            </fieldset>
+          </form>
+        </RecordEditorDisclosure>
         <form
           noValidate
           aria-label={label('attach')}
@@ -213,7 +237,7 @@ export function KnowledgeBaseDocumentPicker(props: Props) {
           aria-busy={selection.pending}
           onSubmit={(event) => void submitSelection(event)}
         >
-          <div className="flex-1 space-y-3 px-4 py-4">
+          <div className="flex-1 space-y-3 px-4 pb-4 pt-1">
             {catalogueRootMessage(selection.errors) && (
               <p role="alert">{catalogueRootMessage(selection.errors)}</p>
             )}
@@ -231,26 +255,57 @@ export function KnowledgeBaseDocumentPicker(props: Props) {
                 </Button>
               </Alert>
             )}
+            {query && (
+              <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                <p className="min-w-0 [overflow-wrap:anywhere]">
+                  {copy('libraryQuery').replace('{query}', query)}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 text-primary"
+                  disabled={props.disabled || search.pending || read.loading}
+                  onClick={() => {
+                    search.form.reset({ search: '' });
+                    setQuery('');
+                  }}
+                >
+                  {copy('recentUploads')}
+                </Button>
+              </div>
+            )}
             <fieldset disabled={blocked || selection.pending} className="min-w-0 space-y-1">
               <Label htmlFor="kb-file">{label('selectFile')}</Label>
-              <NativeSelect
-                {...selection.bind('storageKey')}
+              <CatalogueChoicePicker
                 id="kb-file"
-                aria-required="true"
-                className="w-full"
-                value={chosen}
-                onChange={(event) => selection.field('storageKey')[1](event.target.value)}
-              >
-                <option value="">{label('selectFile')}</option>
-                {chosen && !available.some((row) => row.storageKey === chosen) && (
-                  <option value={chosen}>{label('unavailable')}</option>
-                )}
-                {available.map((row) => (
-                  <option key={row.storageKey} value={row.storageKey}>
-                    {row.fileName}
-                  </option>
-                ))}
-              </NativeSelect>
+                field={selectionBinding}
+                locale={locale}
+                options={options}
+                selected={chosen}
+                disabled={blocked || selection.pending}
+                clearLabel={copy('clearUpload')}
+                aria-describedby={
+                  [selectionBinding['aria-describedby'], selectedDetail && 'kb-file-details']
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+                labels={{
+                  search: copy('findUpload'),
+                  noMatches: copy('noRecentUploads'),
+                  empty: label('noFiles'),
+                  unavailable: label('unavailable'),
+                }}
+                onChange={(storageKey) => {
+                  if (!blocked && !selection.isPending() && storageKey !== chosen)
+                    selection.field('storageKey')[1](storageKey);
+                }}
+              />
+              {selectedDetail && (
+                <p id="kb-file-details" className="text-xs text-muted-foreground">
+                  {selectedDetail}
+                </p>
+              )}
               <CatalogueFieldFeedback
                 id={selection.errorId('storageKey')}
                 error={selection.errors.storageKey}

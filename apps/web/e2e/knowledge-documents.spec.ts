@@ -26,6 +26,7 @@ for (const locale of ['en', 'fa'] as const)
         kbId: kb.id,
         storageKey: 'uploads/document/guide.txt',
         fileName: 'Guide.txt',
+        sizeBytes: 1620,
         processingStatus: 'pending',
       };
       const uploaded = {
@@ -38,19 +39,21 @@ for (const locale of ['en', 'fa'] as const)
         availableMalformed = false,
         verified = false,
         denied = false,
-        puts = 0;
+        puts = 0,
+        libraryReads = 0;
       let documents: (typeof guide)[] = [];
       const attachments: string[] = [];
       await page.route('**/api/admin/knowledge-bases', (route) => route.fulfill({ json: [kb] }));
       await page.route(`**/api/admin/knowledge-bases/${kb.id}`, (route) =>
         route.fulfill({ status: detailStatus, json: { ...kb, documents } })
       );
-      await page.route('**/api/admin/knowledge-bases/documents/available?**', (route) =>
-        route.fulfill({
+      await page.route('**/api/admin/knowledge-bases/documents/available?**', (route) => {
+        libraryReads++;
+        return route.fulfill({
           status: denied ? 401 : 200,
           json: availableMalformed ? [{ storageKey: guide.storageKey }] : [guide, uploaded],
-        })
-      );
+        });
+      });
       await page.route(`**/api/admin/knowledge-bases/${kb.id}/documents`, (route) => {
         const { storageKey } = route.request().postDataJSON();
         attachments.push(storageKey);
@@ -127,26 +130,52 @@ for (const locale of ['en', 'fa'] as const)
       await expect(selected).toBeFocused();
       await expect(selected).toHaveAttribute('aria-invalid', 'true');
       await expect(selected).toHaveAccessibleDescription(copy('storageKey'));
+      const directory = page
+        .locator('#kb-library-documents summary')
+        .filter({ hasText: copy('searchLibrary') });
+      await expect(search).not.toBeVisible();
+      await directory.click();
       await search.fill('x'.repeat(201));
       await button(label('search')).click();
       await expect(search).toBeFocused();
       await expect(search).toHaveAttribute('aria-invalid', 'true');
       await search.fill('Guide');
-      await selected.selectOption(guide.storageKey);
+      const readsBeforeLocalSearch = libraryReads;
+      await selected.click();
+      await selected.fill('does not match');
+      await expect(page.getByText(copy('noRecentUploads'), { exact: true })).toBeVisible();
+      await selected.fill('Guide.txt');
+      const option = page.getByRole('option', { name: guide.fileName, exact: true });
+      await expect(page.getByRole('option')).toHaveCount(1);
+      const size = new Intl.NumberFormat(locale === 'fa' ? 'en-US' : 'fa-IR').format(1.6);
+      const detail = `TXT · ${copy('documentKilobytes').replace('{value}', size)}`;
+      await expect(option).toHaveAccessibleDescription(detail);
+      await selected.press('Enter');
+      await expect(selected).toHaveValue(guide.fileName);
+      expect(libraryReads).toBe(readsBeforeLocalSearch);
+      await expect(selected).toHaveAccessibleDescription(detail);
+      await button(copy('clearUpload')).click();
+      await expect(selected).toHaveValue('');
+      await selected.click();
+      await option.click();
       availableMalformed = true;
       await button(label('search')).click();
       await expect(page.getByText(label('fileError'), { exact: true })).toBeVisible();
-      await expect(selected).toHaveValue(guide.storageKey);
+      await expect(selected).toHaveValue(guide.fileName);
       await expect(search).toHaveValue('Guide');
       await expect(selected).toBeDisabled();
       availableMalformed = false;
       await button(label('retry')).click();
       await expect(selected).toBeEnabled();
+      await button(copy('recentUploads')).click();
+      await expect(search).toHaveValue('');
+      await expect(selected).toBeEnabled();
+      await expect(selected).toHaveValue(guide.fileName);
       await button(label('attach')).click();
       await page.getByRole('dialog').locator('button[type=submit]').click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(selected).toBeFocused();
-      await expect(selected).toHaveValue(guide.storageKey);
+      await expect(selected).toHaveValue(guide.fileName);
       await expect(page.locator('main[data-area=admin]')).not.toContainText(
         'private-document-value'
       );

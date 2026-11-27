@@ -25,6 +25,8 @@ const command: KnowledgeDocumentCommand = {
 };
 it('accepts available opaque storage-record keys, including existing legacy records', () => {
   expect(validAvailableKnowledgeDocuments([row])).toBe(true);
+  expect(validAvailableKnowledgeDocuments([{ ...row, sizeBytes: null }])).toBe(true);
+  expect(validAvailableKnowledgeDocuments([{ ...row, sizeBytes: 1630 }])).toBe(true);
   expect(validAvailableKnowledgeDocuments([])).toBe(true);
 });
 it.each([
@@ -34,6 +36,8 @@ it.each([
   [{ ...row, storageKey: ' ' }],
   [{ ...row, storageKey: 'x'.repeat(501) }],
   [{ ...row, fileName: '' }],
+  [{ ...row, sizeBytes: -1 }],
+  [{ ...row, sizeBytes: '1630' }],
 ])('rejects malformed or ambiguous available files %#', (value) => {
   expect(validAvailableKnowledgeDocuments(value)).toBe(false);
 });

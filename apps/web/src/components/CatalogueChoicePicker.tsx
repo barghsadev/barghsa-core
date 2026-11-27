@@ -1,5 +1,5 @@
 import { SearchIcon } from 'lucide-react';
-import { ComboBox, ComboBoxInput, ComboBoxItem, ComboBoxPopup } from '@barghsa/ui';
+import { ComboBox, ComboBoxClear, ComboBoxInput, ComboBoxItem, ComboBoxPopup } from '@barghsa/ui';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 import { usePickerSearch } from '../hooks/usePickerSearch.js';
 import { catalogueSearchText } from '../lib/catalogue-search.js';
@@ -18,6 +18,7 @@ export function CatalogueChoicePicker({
   selected,
   required = true,
   disabled,
+  clearLabel,
   field,
   'aria-invalid': invalid,
   'aria-describedby': describedBy,
@@ -30,6 +31,7 @@ export function CatalogueChoicePicker({
   selected: string;
   required?: boolean;
   disabled: boolean;
+  clearLabel?: string;
   field?: Partial<WizardFieldBinding>;
   'aria-invalid'?: boolean | undefined;
   'aria-describedby'?: string | undefined;
@@ -61,12 +63,17 @@ export function CatalogueChoicePicker({
       autoHighlight
       disabled={disabled}
       onValueChange={(option, details) => {
-        if (disabled || !option || !options.some((row) => row.id === option.id)) {
+        if (
+          disabled ||
+          (option
+            ? !options.some((row) => row.id === option.id)
+            : !clearLabel || details.reason !== 'clear-press')
+        ) {
           if (details.reason === 'escape-key' && !search.searching) details.allowPropagation();
           details.cancel();
           return;
         }
-        onChange(option.id);
+        onChange(option?.id ?? '');
       }}
     >
       <SearchIcon
@@ -81,8 +88,15 @@ export function CatalogueChoicePicker({
         aria-required={required || undefined}
         aria-invalid={invalid ?? field?.['aria-invalid']}
         aria-describedby={describedBy ?? field?.['aria-describedby']}
-        className="h-11 ps-9 aria-invalid:border-destructive"
+        className={`h-11 ps-9 aria-invalid:border-destructive${clearLabel && selected ? ' pe-11' : ''}`}
       />
+      {clearLabel && (
+        <ComboBoxClear
+          className="absolute end-0 top-1/2 size-11 -translate-y-1/2"
+          clearLabel={clearLabel}
+          title={clearLabel}
+        />
+      )}
       {/* Keep the portal inside the viewport while the app form scrolls independently. */}
       <ComboBoxPopup
         positionMethod="fixed"

@@ -4,6 +4,7 @@ import type { RelationOwner } from './catalogue-membership.js';
 export interface AvailableKnowledgeDocument {
   storageKey: string;
   fileName: string;
+  sizeBytes?: number | null;
 }
 export interface KnowledgeDocumentCommand {
   kbId: string;
@@ -28,7 +29,12 @@ export function validAvailableKnowledgeDocuments(
         record(row) &&
         validDocumentKey(row.storageKey) &&
         typeof row.fileName === 'string' &&
-        !!row.fileName.trim()
+        !!row.fileName.trim() &&
+        (row.sizeBytes === undefined ||
+          row.sizeBytes === null ||
+          (typeof row.sizeBytes === 'number' &&
+            Number.isSafeInteger(row.sizeBytes) &&
+            row.sizeBytes >= 0))
     ) &&
     new Set(value.map((row) => row.storageKey)).size === value.length
   );

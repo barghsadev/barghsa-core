@@ -1,3 +1,4 @@
+import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page, type Route } from './coverage-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
@@ -149,8 +150,13 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByText('Accepted guidance', { exact: true })).toBeVisible();
     expect(listReads).toBe(1);
     await page.getByRole('link', { name: k('documents'), exact: true }).click();
+    await page
+      .locator('summary')
+      .filter({ hasText: knowledgePolicyFormText('searchLibrary', locale) })
+      .click();
     await page.locator('#kb-file-search').fill('Retained search');
-    await page.locator('#kb-file').selectOption('uploads/document/guide.txt');
+    await page.locator('#kb-file').click();
+    await page.getByRole('option', { name: 'Guide.txt', exact: true }).click();
     failDetail = true;
     await page.getByRole('button', { name: k('refresh'), exact: true }).click();
     await expect(page.getByRole('alert')).toContainText(k('detailError'));
@@ -159,7 +165,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(listReads).toBe(1);
     await expect(page.locator('#kb-file-search')).toHaveValue('Retained search');
-    await expect(page.locator('#kb-file')).toHaveValue('uploads/document/guide.txt');
+    await expect(page.locator('#kb-file')).toHaveValue('Guide.txt');
     await inspect(page, 'knowledge', locale, info.project.name);
   });
   test(`knowledge group choices recover independently and denial clears private inputs (${locale})`, async ({

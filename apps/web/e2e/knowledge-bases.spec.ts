@@ -303,9 +303,8 @@ for (const locale of ['en', 'fa'])
       .getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true })
       .click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page
-      .getByLabel(fa ? 'انتخاب سند' : 'Choose a document', { exact: true })
-      .selectOption('uploads/document/guide.pdf');
+    await page.getByLabel(fa ? 'انتخاب سند' : 'Choose a document', { exact: true }).click();
+    await page.getByRole('option', { name: 'Guide.pdf', exact: true }).click();
     await page
       .getByRole('button', { name: fa ? 'پیوست سند' : 'Attach document', exact: true })
       .click();
