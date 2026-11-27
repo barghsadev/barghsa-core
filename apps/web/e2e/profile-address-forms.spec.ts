@@ -290,6 +290,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.locator('#profile-city')).toHaveValue(locale === 'fa' ? 'تهران' : 'Tehran');
     await expect(page.locator('#profile-city')).toBeEnabled();
     await title.fill('  Captured profile  ');
+    await expect(title).toHaveAccessibleDescription(tSettingsForms('companyTitleHelp', locale));
     await legal.fill(' ');
     for (const field of addressFields)
       await expect(field).not.toHaveAttribute('aria-required', 'true');

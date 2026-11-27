@@ -114,8 +114,13 @@ function validAsset(value: unknown): value is string | null {
 function validPhone(value: unknown): value is string {
   return typeof value === 'string' && /^\+?[0-9 ()-]{7,25}$/.test(value);
 }
-function validColor(value: unknown): value is string {
+export function isBrandHexColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value);
+}
+export function isReadableBrandBackground(value: unknown, mode: 'light' | 'dark'): value is string {
+  return (
+    isBrandHexColor(value) && contrastWith(value, mode === 'light' ? '#203631' : '#e7eee6') >= 4.5
+  );
 }
 export function parseBrandConfig(value: unknown): BrandConfig | null {
   if (!value || typeof value !== 'object') return null;
@@ -138,16 +143,14 @@ export function parseBrandConfig(value: unknown): BrandConfig | null {
   )
     return null;
   for (const field of ['primaryColor', 'secondaryColor', 'accentColor'])
-    if (!validColor(data[field])) return null;
+    if (!isBrandHexColor(data[field])) return null;
   for (const field of ['darkPrimaryColor', 'darkSecondaryColor', 'darkAccentColor'])
-    if (data[field] !== undefined && !validColor(data[field])) return null;
+    if (data[field] !== undefined && !isBrandHexColor(data[field])) return null;
   const backgroundColor = data.backgroundColor ?? DEFAULT_BRAND_CONFIG.backgroundColor;
   const darkBackgroundColor = data.darkBackgroundColor ?? DEFAULT_BRAND_CONFIG.darkBackgroundColor;
   if (
-    !validColor(backgroundColor) ||
-    contrastWith(backgroundColor, '#203631') < 4.5 ||
-    !validColor(darkBackgroundColor) ||
-    contrastWith(darkBackgroundColor, '#e7eee6') < 4.5
+    !isReadableBrandBackground(backgroundColor, 'light') ||
+    !isReadableBrandBackground(darkBackgroundColor, 'dark')
   )
     return null;
   const fontFamily = data.fontFamily ?? DEFAULT_BRAND_CONFIG.fontFamily;

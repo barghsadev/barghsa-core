@@ -409,12 +409,15 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                           {...field}
                           id="profile-title"
                           disabled={locked}
-                          placeholder={t('settings.profile.title.placeholder', locale)}
+                          dir={title ? 'auto' : undefined}
                           value={title}
                           onChange={(e) => change('title', e.target.value)}
                           className="text-sm"
                         />
                       </FormControl>
+                      <FormDescription className="text-xs">
+                        {copy(isLegal ? 'companyTitleHelp' : 'personalTitleHelp')}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

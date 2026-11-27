@@ -112,12 +112,45 @@ for (const locale of ['fa', 'en'] as const)
       expect
         .soft(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
         .toBe(true);
-      await page
-        .getByRole('textbox', {
-          name: brandingText('hex', locale).replace('{label}', brandingText('primary', locale)),
+      const colorField = (key: 'primary' | 'darkBackground') =>
+        page.getByRole('textbox', {
+          name: brandingText('hex', locale).replace('{label}', brandingText(key, locale)),
           exact: true,
-        })
-        .fill('#777777');
+        });
+      const primary = colorField('primary');
+      const savedPreview = preview.getByRole('group', {
+        name: settingsText('admin.settings.draft', locale),
+        exact: true,
+      });
+      await expect(
+        page.getByLabel(brandingText('slogan', locale), { exact: true })
+      ).toHaveAccessibleDescription(brandingText('sloganHint', locale));
+      await primary.fill('#123');
+      await expect(primary).toHaveAttribute('aria-invalid', 'true');
+      await expect(primary).toHaveAccessibleDescription(
+        `${brandingText('hexInvalid', locale)} ${brandingText('colorFormat', locale)}`
+      );
+      await expect(page.getByLabel(brandingText('primary', locale), { exact: true })).toHaveValue(
+        config.primaryColor
+      );
+      await expect(savedPreview).toContainText(brandingText('previewSavedWhileInvalid', locale));
+      await expect(
+        savedPreview.getByText(dashboardText('home.start', locale), { exact: true })
+      ).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await primary.fill('#777777');
+      await expect(primary).not.toHaveAttribute('aria-invalid', 'true');
+      const darkBackground = colorField('darkBackground');
+      await darkBackground.fill('#ffffff');
+      await expect(darkBackground).toHaveAccessibleDescription(
+        `${brandingText('darkBackgroundInvalid', locale)} ${brandingText('colorFormat', locale)}`
+      );
+      await expect(
+        page.getByRole('button', { name: brandingText('save', locale), exact: true })
+      ).toBeDisabled();
+      await darkBackground.fill(config.darkBackgroundColor);
+      await expect(
+        savedPreview.getByText(brandingText('previewSavedWhileInvalid', locale))
+      ).toHaveCount(0);
       await expect(
         preview
           .getByRole('group', { name: settingsText('admin.settings.draft', locale), exact: true })

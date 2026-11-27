@@ -3,6 +3,8 @@ import {
   DEFAULT_BRAND_CONFIG,
   brandColor,
   getBrandTextColor,
+  isBrandHexColor,
+  isReadableBrandBackground,
   BRAND_SURFACES,
 } from '../lib/brand-config.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -207,14 +209,30 @@ function BrandImagePicker({
 function ColorInput({
   label,
   value,
+  savedColor,
+  background,
   onChange,
 }: {
   label: string;
   value: string;
+  savedColor: string;
+  background?: 'light' | 'dark' | undefined;
   onChange: (v: string) => void;
 }) {
   const controlId = useId();
   const locale = useLocale();
+  const validHex = isBrandHexColor(value);
+  const contrastError = !!background && validHex && !isReadableBrandBackground(value, background);
+  const issue = !validHex
+    ? 'hexInvalid'
+    : contrastError
+      ? background === 'dark'
+        ? 'darkBackgroundInvalid'
+        : 'lightBackgroundInvalid'
+      : null;
+  const formatHint = 'branding-color-format';
+  const errorId = `${controlId}-error`;
+  const description = issue ? `${errorId} ${formatHint}` : formatHint;
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1.5">
       <label htmlFor={controlId} className="col-span-2 text-sm font-medium text-foreground">
@@ -223,23 +241,37 @@ function ColorInput({
       <input
         id={controlId}
         type="color"
-        value={value}
+        value={validHex ? value : savedColor}
+        aria-describedby={contrastError ? description : formatHint}
+        aria-invalid={contrastError || undefined}
         onChange={(e) => onChange(e.target.value)}
         className="size-11 cursor-pointer rounded-md border border-input p-0.5"
       />
-      <input
+      <Input
         aria-label={brandingText('hex', locale).replace('{label}', label)}
+        aria-describedby={description}
+        aria-invalid={!!issue || undefined}
         type="text"
         dir="ltr"
         spellCheck={false}
         autoComplete="off"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 font-mono text-sm text-foreground"
-        placeholder="#RRGGBB"
+        className="bg-background font-mono text-sm"
       />
+      {issue && (
+        <p id={errorId} className="col-span-2 text-xs text-destructive" role="status">
+          {brandingText(issue, locale)}
+        </p>
+      )}
     </div>
   );
+}
+
+function staffBrandImage(url: string | null | undefined) {
+  return url?.startsWith('/api/public/branding/assets/')
+    ? url.replace('/api/public/', '/api/admin/')
+    : (url ?? null);
 }
 
 // ---------------------------------------------------------------------------
@@ -543,6 +575,7 @@ export default function AdminBrandingConfig({
   };
 
   const savedConfig = activeConfig ? parseBrandConfig(activeConfig.config) : null;
+  const savedAppearance = savedConfig ?? DEFAULT_CONFIG;
   const changedConfig =
     !savedConfig ||
     Object.keys({ ...savedConfig, ...config }).some((name) => {
@@ -556,20 +589,9 @@ export default function AdminBrandingConfig({
     (activeConfig && activeConfig.version > 0 ? changedConfig : true);
   const validConfig = parseBrandConfig(config) !== null;
 
-  const displayedLogo =
-    logoPreview ??
-    (config.logoUrl?.startsWith('/api/public/branding/assets/')
-      ? config.logoUrl.replace('/api/public/', '/api/admin/')
-      : config.logoUrl);
-  const displayedLogoDark =
-    logoDarkPreview ??
-    config.logoDarkUrl?.replace('/api/public/branding/assets/', '/api/admin/branding/assets/') ??
-    null;
-  const displayedFavicon =
-    faviconPreview ??
-    (config.faviconUrl?.startsWith('/api/public/branding/assets/')
-      ? config.faviconUrl.replace('/api/public/', '/api/admin/')
-      : config.faviconUrl);
+  const displayedLogo = logoPreview ?? staffBrandImage(config.logoUrl);
+  const displayedLogoDark = logoDarkPreview ?? staffBrandImage(config.logoDarkUrl);
+  const displayedFavicon = faviconPreview ?? staffBrandImage(config.faviconUrl);
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {action && (
@@ -965,10 +987,14 @@ export default function AdminBrandingConfig({
                       id="adminbrandingconfig-field-3"
                       dir="auto"
                       type="text"
+                      maxLength={200}
+                      aria-describedby="branding-slogan-help"
                       value={config.slogan}
                       onChange={(e) => updateConfig('slogan', e.target.value)}
-                      placeholder={text('sloganPlaceholder')}
                     />
+                    <p id="branding-slogan-help" className="text-xs text-muted-foreground">
+                      {text('sloganHint')}
+                    </p>
                   </div>
                 </section>
 
@@ -1013,6 +1039,9 @@ export default function AdminBrandingConfig({
                       </a>
                     )}
                   </div>
+                  <p id="branding-color-format" className="text-xs text-muted-foreground">
+                    {text('colorFormat')}
+                  </p>
                   <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                     {palettes.map(({ title, fields }) => (
                       <div
@@ -1025,23 +1054,35 @@ export default function AdminBrandingConfig({
                             key={field}
                             label={text(label)}
                             value={config[field] ?? (fallback ? config[fallback] : '')}
+                            savedColor={
+                              savedAppearance[field] ??
+                              (fallback ? savedAppearance[fallback] : DEFAULT_CONFIG.primaryColor)
+                            }
+                            background={
+                              field === 'backgroundColor'
+                                ? 'light'
+                                : field === 'darkBackgroundColor'
+                                  ? 'dark'
+                                  : undefined
+                            }
                             onChange={(value) => updateConfig(field, value)}
                           />
                         ))}
                       </div>
                     ))}
                   </div>
-                  {(['light', 'dark'] as const).some(
-                    (mode) =>
-                      getBrandTextColor(brandColor(config, 'primary', mode), [
-                        mode === 'dark' ? config.darkBackgroundColor : config.backgroundColor,
-                        ...BRAND_SURFACES[mode],
-                      ]) === 'var(--foreground)'
-                  ) && (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      {text('contrastAdjusted')}
-                    </p>
-                  )}
+                  {validConfig &&
+                    (['light', 'dark'] as const).some(
+                      (mode) =>
+                        getBrandTextColor(brandColor(config, 'primary', mode), [
+                          mode === 'dark' ? config.darkBackgroundColor : config.backgroundColor,
+                          ...BRAND_SURFACES[mode],
+                        ]) === 'var(--foreground)'
+                    ) && (
+                      <p role="status" className="text-sm text-muted-foreground">
+                        {text('contrastAdjusted')}
+                      </p>
+                    )}
                   <p className="text-xs text-muted-foreground">{text('backgroundHint')}</p>
                 </section>
 
@@ -1373,14 +1414,25 @@ export default function AdminBrandingConfig({
                   )
                 }
                 draft={
-                  <BrandingPreview
-                    config={config}
-                    locale={previewLanguage ?? locale}
-                    mode={previewMode}
-                    surface={previewSurface}
-                    logo={displayedLogo}
-                    logoDark={displayedLogoDark}
-                  />
+                  <>
+                    {!validConfig && (
+                      <p className="mb-2 text-xs text-muted-foreground" role="status">
+                        {text('previewSavedWhileInvalid')}
+                      </p>
+                    )}
+                    <BrandingPreview
+                      config={validConfig ? config : savedAppearance}
+                      locale={previewLanguage ?? locale}
+                      mode={previewMode}
+                      surface={previewSurface}
+                      logo={validConfig ? displayedLogo : staffBrandImage(savedAppearance.logoUrl)}
+                      logoDark={
+                        validConfig
+                          ? displayedLogoDark
+                          : staffBrandImage(savedAppearance.logoDarkUrl)
+                      }
+                    />
+                  </>
                 }
               />
             </div>

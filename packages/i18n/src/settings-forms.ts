@@ -1,6 +1,9 @@
 import type { Locale } from './app.js';
 export const en: Record<string, string> = {
   titleInvalid: 'Enter a title of up to 50 characters.',
+  personalTitleHelp: 'Optional title before your name, such as Dr. or Eng. Up to 50 characters.',
+  companyTitleHelp:
+    'Optional title for this company profile, such as Head office. Up to 50 characters.',
   firstNameInvalid: 'Enter a first name of 1–100 characters.',
   lastNameInvalid: 'Enter a last name of 1–100 characters.',
   nationalIdInvalid: 'Enter a valid national ID.',
@@ -35,6 +38,8 @@ export const en: Record<string, string> = {
 };
 export const fa: Record<string, string> = {
   titleInvalid: 'عنوان را با حداکثر ۵۰ نویسه وارد کنید.',
+  personalTitleHelp: 'عنوان اختیاری پیش از نام، مانند دکتر یا مهندس. حداکثر ۵۰ نویسه.',
+  companyTitleHelp: 'عنوان اختیاری برای پروفایل شرکت، مانند دفتر مرکزی. حداکثر ۵۰ نویسه.',
   firstNameInvalid: 'نام را با ۱ تا ۱۰۰ نویسه وارد کنید.',
   lastNameInvalid: 'نام خانوادگی را با ۱ تا ۱۰۰ نویسه وارد کنید.',
   nationalIdInvalid: 'کد ملی معتبر وارد کنید.',
