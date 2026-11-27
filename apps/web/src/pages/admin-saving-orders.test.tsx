@@ -1,3 +1,4 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { QueryProvider } from '../test/query-provider.js';
 import { act, type ReactNode } from 'react';
@@ -708,11 +709,10 @@ it('confirms exact saving amendments and unpaid upgrade cancellation', async () 
       expectedReviewHash: cancellationReview.hash,
       reason: 'Customer changed their mind',
     });
-    const addressSelect = container.querySelector<HTMLSelectElement>('#saving-amend-address')!;
-    await act(async () => {
-      addressSelect.value = targetAddressId;
-      addressSelect.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await chooseComboboxOption(
+      container.querySelector<HTMLInputElement>('#saving-amend-address')!,
+      'Replacement address'
+    );
     const addressReason = container.querySelector<HTMLInputElement>('#saving-amend-reason')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(

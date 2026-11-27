@@ -1,3 +1,5 @@
+import { fireEvent, within } from '@testing-library/react';
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { QueryComponentProvider as QueryProvider } from '../test/query-provider.js';
 import { act, type ReactNode } from 'react';
@@ -86,17 +88,18 @@ async function settled(check: () => void) {
     check();
   });
 }
-const control = (name: string) => host.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!;
-async function select(name: string, value: string) {
+const hardware = () => host.querySelector<HTMLSelectElement>('#saving-change-hardware')!;
+const address = () => host.querySelector<HTMLInputElement>('#saving-change-address')!;
+async function selectHardware(value: string) {
   await act(async () => {
-    const node = control(name);
+    const node = hardware();
     node.value = value;
     node.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
 async function choose() {
-  await select('hardwareProductId', ids.nextHardware);
-  await select('installationAddressId', ids.nextAddress);
+  await selectHardware(ids.nextHardware);
+  await chooseComboboxOption(address(), 'New street');
 }
 async function submit() {
   await approveVisibleConfirmation();
@@ -140,11 +143,11 @@ it('owns a held lazy submit synchronously, keeps controls focusable and discards
   await submit();
   await submit();
   expect(writes(fetchMock, 'change-quote')).toHaveLength(0);
-  expect(control('hardwareProductId').disabled).toBe(false);
+  expect(hardware().disabled).toBe(false);
   await choose();
   await act(async () => held.resolve());
   await settled(() => expect(host.querySelector('[aria-busy="true"]')).toBeNull());
-  expect(control('hardwareProductId').getAttribute('aria-invalid')).not.toBe('true');
+  expect(hardware().getAttribute('aria-invalid')).not.toBe('true');
   expect(writes(fetchMock, 'change-quote')).toHaveLength(0);
   await submit();
   await settled(() =>
@@ -181,22 +184,25 @@ it('previews and confirms one equipment and address change with the reviewed dig
   expect(changed).toHaveBeenCalledOnce();
   expect(locks.mock.calls.map(([locked]) => locked)).toEqual([true, false]);
 });
-it('links touched unchanged/address feedback, focuses actual selects and preserves companions', async () => {
+it('links touched unchanged/address feedback, focuses the actual fields and preserves companions', async () => {
   const fetchMock = vi.fn(async (url: string) => options(url));
   await render(fetchMock);
   await submit();
-  await settled(() => expect(document.activeElement).toBe(control('hardwareProductId')));
+  await settled(() => expect(document.activeElement).toBe(hardware()));
   expect(host.textContent).toContain('Choose a different device or installation address.');
-  expect(control('hardwareProductId').id).toBe('saving-change-hardware');
+  expect(hardware().id).toBe('saving-change-hardware');
   expect(host.querySelector('label[for="saving-change-hardware"]')).not.toBeNull();
-  expect(control('hardwareProductId').getAttribute('aria-describedby')).toContain(
+  expect(hardware().getAttribute('aria-describedby')).toContain(
     'saving-change-hardware-description'
   );
-  await select('hardwareProductId', ids.nextHardware);
-  await select('installationAddressId', '');
+  await selectHardware(ids.nextHardware);
+  const clear = within(address().parentElement!).getByRole('button', {
+    name: 'Clear selected address',
+  });
+  await act(async () => fireEvent.click(clear));
   await submit();
-  await settled(() => expect(document.activeElement).toBe(control('installationAddressId')));
-  expect(control('hardwareProductId').value).toBe(ids.nextHardware);
+  await settled(() => expect(document.activeElement).toBe(address()));
+  expect(hardware().value).toBe(ids.nextHardware);
   expect(writes(fetchMock, 'change-quote')).toHaveLength(0);
 });
 it.each(['hardwareProductId', 'installationAddressId'] as const)(
@@ -208,9 +214,11 @@ it.each(['hardwareProductId', 'installationAddressId'] as const)(
     await render(fetchMock);
     await choose();
     await submit();
-    await settled(() => expect(document.activeElement).toBe(control(field)));
-    expect(control('hardwareProductId').value).toBe(ids.nextHardware);
-    expect(control('installationAddressId').value).toBe(ids.nextAddress);
+    await settled(() =>
+      expect(document.activeElement).toBe(field === 'hardwareProductId' ? hardware() : address())
+    );
+    expect(hardware().value).toBe(ids.nextHardware);
+    expect(address().value).toBe('New street');
     expect(host.textContent).not.toContain('Invalid input');
   }
 );
@@ -224,8 +232,8 @@ it.each([{ fields: ['hardwareProductId', 'expectedQuoteDigest'] }, { fields: ['i
     await choose();
     await submit();
     await settled(() => expect(host.querySelector('[role="alert"]')).not.toBeNull());
-    expect(host.querySelector('select[aria-invalid="true"]')).toBeNull();
-    expect(control('hardwareProductId').value).toBe(ids.nextHardware);
+    expect(host.querySelector('[aria-invalid="true"]')).toBeNull();
+    expect(hardware().value).toBe(ids.nextHardware);
   }
 );
 it.each([201, 400])('discards held preview%s success/error after draft edits', async (status) => {
@@ -237,15 +245,15 @@ it.each([201, 400])('discards held preview%s success/error after draft edits', a
   await choose();
   await submit();
   await settled(() => expect(writes(fetchMock, 'change-quote')).toHaveLength(1));
-  await select('hardwareProductId', ids.hardware);
+  await selectHardware(ids.hardware);
   await act(async () =>
     held.resolve(
       Response.json(status === 201 ? fullQuote() : publicError(['hardwareProductId']), { status })
     )
   );
   expect(host.querySelector('[data-testid="saving-change-quote"]')).toBeNull();
-  expect(control('hardwareProductId').getAttribute('aria-invalid')).not.toBe('true');
-  expect(control('hardwareProductId').value).toBe(ids.hardware);
+  expect(hardware().getAttribute('aria-invalid')).not.toBe('true');
+  expect(hardware().value).toBe(ids.hardware);
 });
 it('rejects a foreign quote before exposing its private address/agreement or confirming', async () => {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) =>
@@ -265,7 +273,7 @@ it('rejects a foreign quote before exposing its private address/agreement or con
   await submit();
   expect(host.textContent).not.toContain('Foreign private address');
   expect(host.textContent).not.toContain('Confirm changes');
-  expect(control('hardwareProductId').value).toBe(ids.nextHardware);
+  expect(hardware().value).toBe(ids.nextHardware);
 });
 it('retains exact captured body/key through unknown receipt, attempted edits, duplicate confirms and rejected uncertain retry', async () => {
   const held = deferred<Response>();
@@ -294,16 +302,16 @@ it('retains exact captured body/key through unknown receipt, attempted edits, du
     button.click();
   });
   expect(writes(fetchMock, 'change')).toHaveLength(1);
-  expect(control('hardwareProductId').disabled).toBe(true);
-  await select('hardwareProductId', ids.hardware);
-  expect(control('hardwareProductId').value).toBe(ids.nextHardware);
+  expect(hardware().disabled).toBe(true);
+  await selectHardware(ids.hardware);
+  expect(hardware().value).toBe(ids.nextHardware);
   await act(async () =>
     held.resolve(Response.json({ savingOrderId: ids.orderId }, { status: 201 }))
   );
   await click('Retry captured change');
   expect(host.textContent).toContain('Retry captured change');
-  expect(control('hardwareProductId').disabled).toBe(true);
-  expect(host.querySelector('select[aria-invalid="true"]')).toBeNull();
+  expect(hardware().disabled).toBe(true);
+  expect(host.querySelector('[aria-invalid="true"]')).toBeNull();
   await click('Retry captured change');
   const sent = writes(fetchMock, 'change');
   expect(sent).toHaveLength(3);
@@ -332,14 +340,14 @@ it('keeps unknown complete4xx or wrong2xx receipts locked but releases a complet
   await submit();
   await settled(() => expect(host.textContent).toContain('Confirm changes'));
   await click('Confirm changes');
-  await settled(() => expect(document.activeElement).toBe(control('installationAddressId')));
-  expect(control('installationAddressId').disabled).toBe(false);
+  await settled(() => expect(document.activeElement).toBe(address()));
+  expect(address().disabled).toBe(false);
   expect(changed).not.toHaveBeenCalled();
   stage = 1;
   await submit();
   await settled(() => expect(host.textContent).toContain('Confirm changes'));
   await click('Confirm changes');
-  expect(control('hardwareProductId').disabled).toBe(true);
+  expect(hardware().disabled).toBe(true);
   stage = 2;
   await click('Retry captured change');
   expect(host.textContent).toContain('Retry captured change');
@@ -407,7 +415,7 @@ it.each(['actor', 'profileId', 'orderId', 'currentVersionId', 'invoiceId'] as co
     await act(async () => held.resolve(Response.json({}, { status: 403 })));
     expect(host.textContent).not.toContain('You cannot change this order.');
     expect(host.querySelector('[data-testid="saving-change-quote"]')).toBeNull();
-    expect(control('hardwareProductId').value).toBe(ids.hardware);
+    expect(hardware().value).toBe(ids.hardware);
   }
 );
 it('clears old captured private work synchronously after confirmed active profile revision and ignores its late receipt', async () => {
@@ -426,10 +434,10 @@ it('clears old captured private work synchronously after confirmed active profil
   await click('Confirm changes');
   await act(async () => refreshProfileContext());
   expect(host.textContent).not.toContain('Original accepted agreement body');
-  expect(control('hardwareProductId').value).toBe(ids.hardware);
+  expect(hardware().value).toBe(ids.hardware);
   await act(async () => held.resolve(Response.json(receipt(), { status: 201 })));
   expect(changed).not.toHaveBeenCalled();
-  expect(control('hardwareProductId').value).toBe(ids.hardware);
+  expect(hardware().value).toBe(ids.hardware);
 });
 
 it('rejects an explicit foreign profile address before exposing private options', async () => {

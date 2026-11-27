@@ -5,6 +5,10 @@ it('localizes saving customer and paid-address form feedback and exact retries',
   const keys = Object.keys(en);
   expect(keys.sort()).toEqual(Object.keys(fa).sort());
   expect(keys).toEqual([
+    'addressEmpty',
+    'addressNoMatches',
+    'addressSearch',
+    'clearAddress',
     'customerAddressHelp',
     'customerAddressInvalid',
     'customerBackToEditing',

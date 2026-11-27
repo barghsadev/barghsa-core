@@ -197,6 +197,12 @@
     "limitKB": 255
   },
   {
+    "name": "Staff saving address picker on demand",
+    "phase": "interaction",
+    "entries": ["src/components/SavingInstallationAddressPicker.tsx"],
+    "limitKB": 35
+  },
+  {
     "name": "Protected verification code on demand",
     "phase": "interaction",
     "entries": ["src/components/StepUpAuthGate.tsx"],

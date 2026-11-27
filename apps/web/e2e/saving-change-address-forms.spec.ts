@@ -39,7 +39,9 @@ async function inspect(page: Page, region: Locator, selector: string, hover: Loc
   expect((await new AxeBuilder({ page }).include(selector).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   for (const field of await region
-    .locator('input:not([aria-hidden=true]),select,textarea,button,[role=checkbox]')
+    .locator(
+      'input:not([aria-hidden=true]):not([type=hidden]),select,textarea,button,[role=checkbox]'
+    )
     .all()) {
     const box = await field.boundingBox();
     if (box) {
@@ -60,6 +62,14 @@ async function holdSchema(page: Page, module: string) {
   });
   return release;
 }
+const currentAddressLabel = 'Original installation address';
+const replacementAddressLabel = 'Replacement installation address';
+async function chooseAddress(page: Page, field: Locator, name: string, query = name) {
+  await field.click();
+  await field.fill(query);
+  await page.getByRole('option', { name, exact: true }).click();
+  await expect(field).toHaveValue(name);
+}
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 for (const [locale, theme] of [
   ['en', 'light'],
@@ -73,14 +83,26 @@ for (const [locale, theme] of [
     await page.clock.install();
     const { state } = await setupSavingChangeAddressForms(page, locale, true);
     state.staffReviewMode = 'held';
-    await page.goto(`/admin/saving-orders?lane=fulfillment&orderId=${savingChangeOrder}`);
-    await savingOperationLink(page, 'installation-address').click();
+    const pickerAsset = (await productionManifest())[
+      'src/components/SavingInstallationAddressPicker.tsx'
+    ].file;
+    const pickerRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.endsWith('/' + pickerAsset))
+        pickerRequests.push(request.url());
+    });
+    await page.goto(`/admin/saving-orders/${savingChangeOrder}`);
+    const edit = savingOperationLink(page, 'installation-address');
+    await expect(edit).toBeVisible();
+    expect(pickerRequests).toHaveLength(0);
+    await edit.click();
+    await expect.poll(() => pickerRequests.length).toBe(1);
     const region = page.getByTestId('saving-staff-address-form');
     const address = region.locator('#saving-amend-address');
     const reason = region.locator('#saving-amend-reason');
     const preview = region.getByRole('button', { name: copy('staffAmendAddress'), exact: true });
     const refresh = page.getByRole('button', { name: copy('staffRefresh'), exact: true }).first();
-    await address.selectOption(replacementAddress);
+    await chooseAddress(page, address, replacementAddressLabel);
     await reason.fill('  Confirmed installation address  ');
     await preview.click();
     await expect.poll(() => !!state.staffReviewRoute).toBe(true);
@@ -93,7 +115,7 @@ for (const [locale, theme] of [
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(preview).toBeEnabled();
     await expect(refresh).toBeEnabled();
-    await expect(address).toHaveValue(replacementAddress);
+    await expect(address).toHaveValue(replacementAddressLabel);
     await expect(reason).toHaveValue('  Confirmed installation address  ');
     const input = {
       expectedVersionId: changeVersion,
@@ -138,7 +160,7 @@ for (const [locale, theme] of [
     const address = page.locator('#saving-change-address');
     const preview = () => form.getByRole('button', { name: copy('previewChange'), exact: true });
     await expect(hardware).toHaveValue(currentHardware);
-    await expect(address).toHaveValue(currentAddress);
+    await expect(address).toHaveValue(currentAddressLabel);
     await expect(acknowledge).toHaveCount(0);
     await expect(hardware.locator(`option[value="${unavailableHardware}"]`)).toBeDisabled();
     await preview().click();
@@ -149,11 +171,17 @@ for (const [locale, theme] of [
     await focusedError(hardware);
     await expect(panel).toContainText(formCopy('customerUnchanged'));
     await hardware.selectOption(replacementHardware);
-    await address.selectOption(replacementAddress);
+    await chooseAddress(
+      page,
+      address,
+      replacementAddressLabel,
+      locale === 'fa' ? '۹۸۷۶۵۴۳۲۱۰' : '9876543210'
+    );
+    await expect(address).toHaveAccessibleDescription(/9876543210/);
     await preview().click();
     await focusedError(address);
     await expect(hardware).toHaveValue(replacementHardware);
-    await expect(address).toHaveValue(replacementAddress);
+    await expect(address).toHaveValue(replacementAddressLabel);
     expect(state.customerQuotes[0]).toEqual({
       hardwareProductId: replacementHardware,
       installationAddressId: replacementAddress,
@@ -166,7 +194,7 @@ for (const [locale, theme] of [
     await expect(panel.getByRole('alert')).toContainText(copy('quoteError'));
     await expect(panel.getByTestId('saving-change-quote')).toHaveCount(0);
     await expect(hardware).toHaveValue(replacementHardware);
-    await expect(address).toHaveValue(replacementAddress);
+    await expect(address).toHaveValue(replacementAddressLabel);
     state.customerQuoteMode = 'success';
     await preview().click();
     const quote = panel.getByTestId('saving-change-quote');
@@ -206,7 +234,7 @@ for (const [locale, theme] of [
       .click();
     await expect(hardware).toBeFocused();
     await expect(hardware).toHaveValue(replacementHardware);
-    await expect(address).toHaveValue(replacementAddress);
+    await expect(address).toHaveValue(replacementAddressLabel);
     expect(state.customerQuotes).toHaveLength(quotes);
     expect(state.customerWrites).toEqual([]);
     await acknowledge.check();
@@ -271,12 +299,12 @@ for (const [locale, theme] of [
     await expect(panel.getByTestId('saving-change-quote')).toHaveCount(0);
     await expect(hardware).toBeEnabled();
     await expect(hardware).toHaveValue(replacementHardware);
-    await expect(address).toHaveValue(replacementAddress);
+    await expect(address).toHaveValue(replacementAddressLabel);
     expect(state.customerWrites).toEqual(Array.from({ length: 4 }, () => captured));
     expect(state.customerSerializedWrites).toEqual(Array.from({ length: 4 }, () => serialized));
     // Current access loss withdraws the accepted parent detail and its private change workspace.
     await hardware.selectOption(currentHardware);
-    await address.selectOption(currentAddress);
+    await chooseAddress(page, address, currentAddressLabel);
     state.customerQuoteMode = locale === 'en' ? 'denied' : 'missing';
     await preview().click();
     await expect(panel).toHaveCount(0);
@@ -313,7 +341,10 @@ for (const [locale, theme] of [
     await expect(region).toBeVisible();
     await expect(address).toHaveAttribute('aria-required', 'true');
     await expect(address).toHaveValue('');
-    await expect(address.locator(`option[value="${currentAddress}"]`)).toHaveCount(0);
+    await address.click();
+    await expect(page.getByRole('option', { name: replacementAddressLabel })).toBeVisible();
+    await expect(page.getByRole('option', { name: currentAddressLabel })).toHaveCount(0);
+    await address.press('Escape');
     await expect(reason).toHaveAttribute('aria-required', 'true');
     await preview().click();
     await expect(form.locator('button[type=submit]')).toBeDisabled();
@@ -321,7 +352,7 @@ for (const [locale, theme] of [
     expect(state.staffReviews).toEqual([]);
     release();
     await focusedError(address);
-    await address.selectOption(replacementAddress);
+    await chooseAddress(page, address, replacementAddressLabel);
     await reason.fill('x'.repeat(1001));
     await expect(reason.locator('..').locator('[data-reason-count]')).toHaveText(
       locale === 'en' ? '1,001/1,000' : '۱٬۰۰۱/۱٬۰۰۰'
@@ -332,7 +363,7 @@ for (const [locale, theme] of [
     await reason.fill('  Customer confirmed replacement  ');
     await preview().click();
     await focusedError(reason);
-    await expect(address).toHaveValue(replacementAddress);
+    await expect(address).toHaveValue(replacementAddressLabel);
     await expect(reason).toHaveValue('  Customer confirmed replacement  ');
     expect(state.staffReviews[0]).toEqual({
       expectedVersionId: changeVersion,
@@ -427,7 +458,7 @@ for (const [locale, theme] of [
       path: info.outputPath(`saving-address-cleared-${locale}-${theme}.png`),
     });
     // Read-only prepared work can be abandoned safely by selecting a different authorized order.
-    await address.selectOption(currentAddress);
+    await chooseAddress(page, address, currentAddressLabel);
     await reason.fill('  Scoped private address draft  ');
     state.staffReviewMode = 'held';
     await preview().click();

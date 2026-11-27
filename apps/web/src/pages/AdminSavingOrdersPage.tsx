@@ -21,7 +21,6 @@ import {
   CardContent,
   FinancialReviewSummary,
   Input,
-  NativeSelect,
   Textarea,
   StatusBadge,
   statusTone,
@@ -106,6 +105,11 @@ type StageName =
 const SavingHardwareCommandForm = lazy(() =>
   import('../components/SavingHardwareCommandForm.js').then((module) => ({
     default: module.SavingHardwareCommandForm,
+  }))
+);
+const SavingInstallationAddressPicker = lazy(() =>
+  import('../components/SavingInstallationAddressPicker.js').then((module) => ({
+    default: module.SavingInstallationAddressPicker,
   }))
 );
 interface Order {
@@ -594,22 +598,24 @@ export default function AdminSavingOrdersPage({
   }
   function addressForm(order: Detail, dedicated = false) {
     return (
-      <PaidSavingAddressForm
-        dedicated={dedicated}
-        key={addressScope}
-        order={order}
-        owner={addressOwner}
-        scope={addressScope}
-        currentScope={addressCurrentScope}
-        draftCache={addressDraft}
-        baseScope={sourceScope}
-        currentBaseScope={currentDraftScope}
-        blocked={() => !!addressOwner.current}
-        notify={() => setAddressLockRevision((value) => value + 1)}
-        onPending={beginCommand}
-        onSuccess={refreshQueue}
-        onWithdraw={(reason) => withdrawSelected(reason, order.id)}
-      />
+      <Suspense fallback={<LoadingStatus>{copy('staffLoading')}</LoadingStatus>}>
+        <PaidSavingAddressForm
+          dedicated={dedicated}
+          key={addressScope}
+          order={order}
+          owner={addressOwner}
+          scope={addressScope}
+          currentScope={addressCurrentScope}
+          draftCache={addressDraft}
+          baseScope={sourceScope}
+          currentBaseScope={currentDraftScope}
+          blocked={() => !!addressOwner.current}
+          notify={() => setAddressLockRevision((value) => value + 1)}
+          onPending={beginCommand}
+          onSuccess={refreshQueue}
+          onWithdraw={(reason) => withdrawSelected(reason, order.id)}
+        />
+      </Suspense>
     );
   }
   function hardwareForm(order: Detail, upgrade?: SavingHardwareUpgrade, dedicated = false) {
@@ -1519,10 +1525,11 @@ function PaidSavingAddressForm({
   const form: ReturnType<typeof useZodForm<SavingAddressDraft>> = useZodForm<SavingAddressDraft>(
     async () => {
       const raw = JSON.stringify(form.getValues());
-      const generation = request.current;
       const schemas = await import('../lib/saving-address-amendment-form-schemas.js');
-      return currentScope.current === scope &&
-        generation === request.current &&
+      // Blur and submit can wait on the same import for the same address draft.
+      return mounted.current &&
+        !privateWithdrawn.current &&
+        currentScope.current === scope &&
         raw === JSON.stringify(form.getValues())
         ? schemas.savingAddressSchema(
             order.installationAddressId,
@@ -1808,23 +1815,18 @@ function PaidSavingAddressForm({
                     {dedicated ? formCopy('staffReplacementAddress') : copy('stepAddress')}
                   </FormLabel>
                   <FormControl>
-                    <NativeSelect
-                      {...field}
-                      aria-required="true"
+                    <SavingInstallationAddressPicker
+                      id={field.name}
+                      field={field}
+                      locale={locale}
+                      addresses={order.addressOptions.filter(
+                        (address) => !dedicated || address.id !== order.installationAddressId
+                      )}
+                      selected={field.value}
                       disabled={frozen}
-                      className="w-full"
-                    >
-                      {dedicated && <option value="">{formCopy('staffChooseAddress')}</option>}
-                      {order.addressOptions
-                        .filter(
-                          (address) => !dedicated || address.id !== order.installationAddressId
-                        )
-                        .map((address) => (
-                          <option key={address.id} value={address.id}>
-                            {address.fullAddress} · {address.postalCode}
-                          </option>
-                        ))}
-                    </NativeSelect>
+                      unavailable={messages.addressId}
+                      onChange={field.onChange}
+                    />
                   </FormControl>
                   <CompactFieldFeedback
                     help={formCopy('staffAddressHelp')}

@@ -349,7 +349,10 @@ it.each(['50000', '0', '-50000'])(
     const fetcher = mock();
     await render(fetcher);
     await fill('saving-staff-note', 'Keep fulfillment draft');
-    await fill('saving-amend-address', savingReplacementAddress.id);
+    await chooseComboboxOption(
+      document.querySelector<HTMLInputElement>('#saving-amend-address')!,
+      savingReplacementAddress.full_address
+    );
     await fill('saving-amend-reason', 'Keep address draft');
     await prepared();
     expect(document.body.textContent).toContain('Accepted agreement');
@@ -389,7 +392,10 @@ it.each(['hardware', 'cancellation'] as const)(
     });
     await render(fetcher);
     await fill('saving-staff-note', 'Companion draft');
-    await fill('saving-amend-address', savingReplacementAddress.id);
+    await chooseComboboxOption(
+      document.querySelector<HTMLInputElement>('#saving-amend-address')!,
+      savingReplacementAddress.full_address
+    );
     await fill('saving-amend-reason', 'Keep sibling address draft');
     await prepared(family, ' Exact raw reason ');
     await click('Confirm');
@@ -548,7 +554,10 @@ it('clears companion address cache after current hardware404 and authorized deta
     path.endsWith('/amend-hardware-review') ? Response.json({}, { status: 404 }) : undefined
   );
   await render(fetcher);
-  await fill('saving-amend-address', savingReplacementAddress.id);
+  await chooseComboboxOption(
+    document.querySelector<HTMLInputElement>('#saving-amend-address')!,
+    savingReplacementAddress.full_address
+  );
   await fill('saving-amend-reason', 'Private address draft');
   await fill(reasonId('hardware'), 'Private hardware reason');
   await submit();
@@ -556,8 +565,8 @@ it('clears companion address cache after current hardware404 and authorized deta
   await click('Retry');
   await settled(() => expect(document.getElementById('saving-amend-reason')).not.toBeNull());
   expect((document.getElementById('saving-amend-reason') as HTMLInputElement).value).toBe('');
-  expect((document.getElementById('saving-amend-address') as HTMLSelectElement).value).toBe(
-    order.installationAddressId
+  expect((document.getElementById('saving-amend-address') as HTMLInputElement).value).toBe(
+    order.addressOptions.find(({ id }) => id === order.installationAddressId)?.fullAddress
   );
   expect((document.getElementById(reasonId('hardware')) as HTMLInputElement).value).toBe('');
 });

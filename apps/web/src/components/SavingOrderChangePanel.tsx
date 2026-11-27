@@ -2,6 +2,7 @@ import { toast } from '../lib/toast-api.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { ConfirmationFields, NativeSelect } from '@barghsa/ui';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { SavingInstallationAddressPicker } from './SavingInstallationAddressPicker.js';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
 import { useOwnedFinancialRead } from '../hooks/useOwnedFinancialRead.js';
 import { useQueryClient } from '@tanstack/react-query';
@@ -503,20 +504,16 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
                   <FormItem id="saving-change-address">
                     <FormLabel>{copy('stepAddress')}</FormLabel>
                     <FormControl>
-                      <NativeSelect
-                        {...field}
-                        aria-required="true"
-                        className="w-full scroll-mt-20"
+                      <SavingInstallationAddressPicker
+                        id={field.name}
+                        field={field}
+                        locale={locale}
+                        addresses={addresses}
+                        selected={field.value}
                         disabled={frozen}
-                        onChange={(event) => edit('installationAddressId', event.target.value)}
-                      >
-                        <option value="">{copy('stepAddress')}</option>
-                        {addresses.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.fullAddress} · {item.postalCode}
-                          </option>
-                        ))}
-                      </NativeSelect>
+                        unavailable={formCopy('customerAddressInvalid')}
+                        onChange={(id) => edit('installationAddressId', id)}
+                      />
                     </FormControl>
                     <FormDescription>{formCopy('customerAddressHelp')}</FormDescription>
                     <FormMessage />

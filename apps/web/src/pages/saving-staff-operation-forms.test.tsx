@@ -1,3 +1,4 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { QueryComponentProvider as QueryProvider } from '../test/query-provider.js';
 import { act, type ComponentProps, type ReactNode } from 'react';
@@ -420,7 +421,11 @@ it.each(['decision', 'stage'] as const)(
     });
     await render(fetcher);
     if (kind === 'stage') {
-      await fill('saving-amend-address', savingReplacementAddress.id);
+      await settled(() => expect(document.getElementById('saving-amend-address')).not.toBeNull());
+      await chooseComboboxOption(
+        document.querySelector<HTMLInputElement>('#saving-amend-address')!,
+        savingReplacementAddress.full_address
+      );
       await fill('saving-amend-reason', 'Preserve address reason');
       await fill('saving-amend-hardware-reason', 'Preserve hardware reason');
     }

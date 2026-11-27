@@ -1,3 +1,4 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { QueryComponentProvider as QueryProvider } from '../test/query-provider.js';
 import { act, useLayoutEffect, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -141,7 +142,11 @@ async function fill(id: string, value: string) {
   });
 }
 async function draft(reason = ' Address correction ') {
-  await fill('saving-amend-address', savingReplacementAddress.id);
+  await settled(() => expect(host.querySelector('#saving-amend-address')).not.toBeNull());
+  await chooseComboboxOption(
+    host.querySelector<HTMLInputElement>('#saving-amend-address')!,
+    savingReplacementAddress.full_address
+  );
   await fill('saving-amend-reason', reason);
 }
 async function submit() {
@@ -229,8 +234,8 @@ it('focuses touched unchanged address then invalid reason while preserving the s
   await settled(() =>
     expect(document.activeElement).toBe(host.querySelector('#saving-amend-reason'))
   );
-  expect(host.querySelector<HTMLSelectElement>('#saving-amend-address')!.value).toBe(
-    savingReplacementAddress.id
+  expect(host.querySelector<HTMLInputElement>('#saving-amend-address')!.value).toBe(
+    savingReplacementAddress.full_address
   );
 });
 it.each([
@@ -295,8 +300,8 @@ it.each(['addressId', 'reason'])(
     expect(host.querySelector<HTMLInputElement>('#saving-amend-reason')!.value).toBe(
       ' Address correction '
     );
-    expect(host.querySelector<HTMLSelectElement>('#saving-amend-address')!.value).toBe(
-      savingReplacementAddress.id
+    expect(host.querySelector<HTMLInputElement>('#saving-amend-address')!.value).toBe(
+      savingReplacementAddress.full_address
     );
   }
 );
@@ -618,8 +623,8 @@ it('preserves raw address choices and reason through an ordinary unchanged autho
   expect(host.querySelector<HTMLInputElement>('#saving-amend-reason')!.value).toBe(
     ' Raw retained reason '
   );
-  expect(host.querySelector<HTMLSelectElement>('#saving-amend-address')!.value).toBe(
-    savingReplacementAddress.id
+  expect(host.querySelector<HTMLInputElement>('#saving-amend-address')!.value).toBe(
+    savingReplacementAddress.full_address
   );
 });
 it('withdraws a currently missing detail read and clears its private draft before explicit recovery', async () => {
@@ -640,8 +645,8 @@ it('withdraws a currently missing detail read and clears its private draft befor
   expect(host.textContent).toContain('Other customer');
   await click('Retry');
   expect(host.querySelector<HTMLInputElement>('#saving-amend-reason')!.value).toBe('');
-  expect(host.querySelector<HTMLSelectElement>('#saving-amend-address')!.value).toBe(
-    order.installationAddressId
+  expect(host.querySelector<HTMLInputElement>('#saving-amend-address')!.value).toBe(
+    order.addressOptions.find(({ id }) => id === order.installationAddressId)?.fullAddress
   );
   expect(host.querySelector<HTMLInputElement>('#saving-amend-hardware-reason')!.value).toBe('');
   expect(host.querySelector<HTMLInputElement>('#saving-staff-note')!.value).toBe('');
