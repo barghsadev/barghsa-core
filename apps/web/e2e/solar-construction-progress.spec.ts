@@ -128,9 +128,11 @@ for (const locale of ['en', 'fa'] as const) {
     for (const [index, stage] of constructionStages.entries()) {
       await openEditor.click();
       const note = page.getByLabel(copy('constructionNote'), { exact: true });
-      await note.fill(`Verified <script> work ${index}`);
+      const entry = `Verified <script> work ${index}`;
+      const number = new Intl.NumberFormat(locale);
+      await note.fill(entry);
       await expect(note).toHaveAccessibleDescription(
-        `${copy('progressNoteHelp')} ${tSolarStaffRecord(examples[index]!, locale)}`
+        `${tSolarStaffRecord(examples[index]!, locale)} ${number.format(entry.length)}/${number.format(1000)} ${copy('progressNoteHelp')}`
       );
       await page.getByRole('button', { name: copy('constructionReview'), exact: true }).click();
       const dialog = page.getByRole('dialog');
@@ -389,6 +391,15 @@ for (const locale of ['en', 'fa'] as const) {
       }
     );
     await page.goto(`/admin/solar-construction?requestId=${constructionRequest}`);
+    const openEditor = page.getByRole('link', {
+      name: tSolarStaffRecord('recordMilestone', locale),
+      exact: true,
+    });
+    const backToProgress = page.getByRole('link', {
+      name: tSolarStaffRecord('backToConstructionRecord', locale),
+      exact: true,
+    });
+    await openEditor.click();
     await page.getByLabel(copy('constructionNote'), { exact: true }).fill('Private draft');
     const reviewed = page.waitForRequest((request) => request.url().endsWith('/review'));
     await page.getByRole('button', { name: copy('constructionReview'), exact: true }).click();
@@ -398,8 +409,10 @@ for (const locale of ['en', 'fa'] as const) {
       name: tSolarStaffRecord('backToConstruction', locale),
       exact: true,
     });
+    await backToProgress.click();
     await back.click();
     await page.getByRole('link', { name: /702/ }).click();
+    await openEditor.click();
     await expect(page.getByLabel(copy('constructionNote'), { exact: true })).toHaveValue('');
     await cancelled;
     releasePreview();
@@ -408,6 +421,7 @@ for (const locale of ['en', 'fa'] as const) {
     const requested = page.waitForRequest(
       (url) => new URL(url.url()).pathname === `${base}/${constructionRequest}`
     );
+    await backToProgress.click();
     await back.click();
     await page.getByRole('link', { name: /701/ }).click();
     const pendingDetail = await requested;

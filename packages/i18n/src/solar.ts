@@ -11,8 +11,7 @@ const en: Record<string, string> = {
   postalTrackingUnconfirmed:
     'The tracking update could not be confirmed. Your draft is still here. Reload to verify it or retry the same reviewed update.',
   postalTrackingRetry: 'Retry reviewed tracking update',
-  progressNoteHelp:
-    'Required. Describe the verified work in up to 1,000 characters. The customer will see this note and receive a notification.',
+  progressNoteHelp: 'Saving this update notifies the customer.',
   progressNoteInvalid: 'Enter a customer-visible note of 1–1,000 characters.',
   progressActionUnconfirmed:
     'The construction update could not be confirmed. Your draft is still here. Reload to verify it before preparing another update.',
@@ -79,8 +78,7 @@ const en: Record<string, string> = {
   postalCopied: 'Tracking number copied.',
   postalCopyError: 'Could not copy. Select and copy the tracking number.',
   postalTrackingNote: 'Customer-visible tracking note',
-  postalTrackingNoteHelp:
-    'Required. Up to 1,000 characters. The customer will see this note and receive a notification.',
+  postalTrackingNoteHelp: 'Saving this update notifies the customer.',
   postalTrackingRecorded: 'Tracking updated on',
   postalTrackingReview: 'Review tracking update',
   postalTrackingReviewTitle: 'Confirm tracking update',
@@ -412,8 +410,7 @@ const fa: Record<string, string> = {
   postalTrackingUnconfirmed:
     'ذخیره اطلاعات پیگیری تأیید نشد. پیش‌نویس شما حفظ شده است. برای بررسی دوباره بارگذاری کنید یا همان تغییر بررسی‌شده را دوباره ارسال کنید.',
   postalTrackingRetry: 'ارسال دوباره تغییر پیگیری بررسی‌شده',
-  progressNoteHelp:
-    'الزامی. کار تأییدشده را با حداکثر ۱٬۰۰۰ نویسه توضیح دهید. مشتری این توضیح را می‌بیند و اعلان دریافت می‌کند.',
+  progressNoteHelp: 'با ثبت این گزارش، مشتری اعلان دریافت می‌کند.',
   progressNoteInvalid: 'توضیح قابل نمایش به مشتری با ۱ تا ۱٬۰۰۰ نویسه وارد کنید.',
   progressActionUnconfirmed:
     'ثبت پیشرفت ساخت تأیید نشد. پیش‌نویس شما حفظ شده است. پیش از آماده‌سازی تغییر دیگر، دوباره بارگذاری کنید تا نتیجه بررسی شود.',
@@ -481,8 +478,7 @@ const fa: Record<string, string> = {
   postalCopied: 'کد رهگیری کپی شد.',
   postalCopyError: 'کپی انجام نشد. کد رهگیری را انتخاب و کپی کنید.',
   postalTrackingNote: 'توضیح پیگیری قابل مشاهده برای مشتری',
-  postalTrackingNoteHelp:
-    'الزامی. حداکثر ۱٬۰۰۰ نویسه. مشتری این توضیح را می\u200cبیند و اعلان دریافت می\u200cکند.',
+  postalTrackingNoteHelp: 'با ثبت این گزارش، مشتری اعلان دریافت می‌کند.',
   postalTrackingRecorded: 'زمان به\u200cروزرسانی پیگیری',
   postalTrackingReview: 'بازبینی اطلاعات پیگیری',
   postalTrackingReviewTitle: 'تأیید اطلاعات پیگیری',

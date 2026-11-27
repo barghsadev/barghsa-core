@@ -120,9 +120,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(editor).toContainText(postalCalendarDate('2026-09-26', locale)!);
     await editor.getByRole('button', { name: copy('postalClearEstimate'), exact: true }).click();
     const note = 'Updated <script> arrival note, visible to the customer.';
+    const number = new Intl.NumberFormat(locale);
     await noteField.fill(note);
     await expect(noteField).toHaveAccessibleDescription(
-      `${copy('postalTrackingNoteHelp')} ${tSolarStaffRecord('trackingNoteExample', locale)}`
+      `${tSolarStaffRecord('trackingNoteExample', locale)} ${number.format(note.length)}/${number.format(1000)} ${copy('postalTrackingNoteHelp')}`
     );
     await urlField.fill('https://courier.example.org/track/TRACK-1');
     await review.click();

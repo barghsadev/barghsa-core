@@ -86,6 +86,9 @@ for (const [locale, theme] of [
     const rawUrl = 'https://Courier.Example:443/parcel#shipment';
     await url.fill(rawUrl);
     await note.fill('ن'.repeat(1001));
+    await expect(note.locator('..').locator('[data-reason-count]')).toHaveText(
+      locale === 'en' ? '1,001/1,000' : '۱٬۰۰۱/۱٬۰۰۰'
+    );
     await review.click();
     await focusedError(note);
     expect(state.trackingPreviews).toEqual([]);
@@ -253,6 +256,9 @@ for (const [locale, theme] of [
     const review = page.getByRole('button', { name: copy('constructionReview'), exact: true });
     const reload = page.locator('#solar-construction-recovery-reload');
     await note.fill('ک'.repeat(1001));
+    await expect(note.locator('..').locator('[data-reason-count]')).toHaveText(
+      locale === 'en' ? '1,001/1,000' : '۱٬۰۰۱/۱٬۰۰۰'
+    );
     await review.click();
     await focusedError(note);
     expect(state.progressPreviews).toEqual([]);

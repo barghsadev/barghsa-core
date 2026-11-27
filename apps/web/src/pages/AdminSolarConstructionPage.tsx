@@ -51,6 +51,7 @@ import {
 import { withCsrf } from '../lib/csrf.js';
 import { SolarStageProgress } from '../components/SolarStageProgress.js';
 import { SolarStaffRecordHeader } from '../components/SolarStaffRecordHeader.js';
+import { SolarUpdateTextCount } from '../components/SolarUpdateTextCount.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import {
@@ -804,19 +805,28 @@ function OwnedAdminSolarConstructionPage({
                 render={({ field }) => (
                   <FormItem id="solar-construction-note" className={recordEditorField}>
                     <FormLabel>{copy('constructionNote')}</FormLabel>
+                    <p id="construction-note-example" className="text-sm text-muted-foreground">
+                      {tSolarStaffRecord(milestoneExamples[editingStage], locale)}
+                    </p>
                     <FormControl>
                       <Textarea
                         {...field}
                         dir="auto"
                         aria-required="true"
+                        aria-describedby="construction-note-example construction-note-count"
                         disabled={locked}
                         rows={2}
                         className="min-h-14 max-h-36 resize-y"
                       />
                     </FormControl>
-                    <FormDescription>
-                      {`${copy('progressNoteHelp')} ${tSolarStaffRecord(milestoneExamples[editingStage], locale)}`}
-                    </FormDescription>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <FormDescription>{copy('progressNoteHelp')}</FormDescription>
+                      <SolarUpdateTextCount
+                        id="construction-note-count"
+                        value={field.value}
+                        locale={locale}
+                      />
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}

@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { SolarUpdateTextCount } from './SolarUpdateTextCount.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../lib/query-keys.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
@@ -644,10 +645,14 @@ function OwnedSolarPostalTrackingEditor({
                     render={({ field }) => (
                       <FormItem id="postal-tracking-note" className={recordEditorField}>
                         <FormLabel>{copy('postalTrackingNote')}</FormLabel>
+                        <p id="tracking-note-example" className="text-sm text-muted-foreground">
+                          {tSolarStaffRecord('trackingNoteExample', locale)}
+                        </p>
                         <FormControl>
                           <Textarea
                             {...field}
                             aria-required="true"
+                            aria-describedby="tracking-note-example tracking-note-count"
                             disabled={locked}
                             dir="auto"
                             rows={2}
@@ -658,10 +663,14 @@ function OwnedSolarPostalTrackingEditor({
                             }}
                           />
                         </FormControl>
-                        <FormDescription className="text-xs">
-                          {copy('postalTrackingNoteHelp')}{' '}
-                          {tSolarStaffRecord('trackingNoteExample', locale)}
-                        </FormDescription>
+                        <div className="flex items-baseline justify-between gap-2">
+                          <FormDescription>{copy('postalTrackingNoteHelp')}</FormDescription>
+                          <SolarUpdateTextCount
+                            id="tracking-note-count"
+                            value={field.value}
+                            locale={locale}
+                          />
+                        </div>
                         {message('note')}
                       </FormItem>
                     )}

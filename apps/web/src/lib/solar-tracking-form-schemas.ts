@@ -2,6 +2,7 @@ import { z } from 'zod/mini';
 import { publicPostalUrl } from './solar-postal-tracking.js';
 import { utcCalendarDay } from './solar-postal-form.js';
 import type { SolarTrackingDraft } from './solar-tracking-form.js';
+import { SOLAR_UPDATE_NOTE_LIMIT } from './solar-update-note.js';
 
 export const inactiveSolarTrackingSchema = z.custom<SolarTrackingDraft>();
 export function solarTrackingSchema(
@@ -28,6 +29,7 @@ export function solarTrackingSchema(
       (trackingUrl.trim() !== '' && !publicPostalUrl(trackingUrl.trim()))
     )
       add('trackingUrl');
-    if (typeof note !== 'string' || !note.trim() || note.trim().length > 1000) add('note');
+    if (typeof note !== 'string' || !note.trim() || note.trim().length > SOLAR_UPDATE_NOTE_LIMIT)
+      add('note');
   });
 }

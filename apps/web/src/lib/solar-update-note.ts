@@ -1,0 +1,1 @@
+export const SOLAR_UPDATE_NOTE_LIMIT = 1000;
