@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Alert, AlertDescription, Button, PageLoading } from '@barghsa/ui';
 import { documentText } from '@barghsa/i18n/documents';
@@ -17,6 +17,8 @@ import {
   type DocumentAction,
 } from '../lib/documents.js';
 import { useProfileContextReset, useProfileContextRevision } from '../lib/profile-context.js';
+
+const StaffDocumentUpload = lazy(() => import('../components/StaffDocumentUpload.js'));
 
 type Entry =
   | { mode: 'upload' }
@@ -174,9 +176,9 @@ export default function DocumentRecordPage({
           onUploaded={uploaded}
         />
       ) : (
-        <Alert>
-          <AlertDescription>{word('selectProfile')}</AlertDescription>
-        </Alert>
+        <Suspense fallback={<PageLoading label={word('loading')} />}>
+          <StaffDocumentUpload key={scope} onUploaded={uploaded} />
+        </Suspense>
       )}
     </div>
   );

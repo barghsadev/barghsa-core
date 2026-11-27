@@ -561,7 +561,7 @@ function Results({
         <ListPage.Toolbar
           actions={
             <>
-              {recordSearch && !denied && filters.kind === 'standalone' && profileId && (
+              {recordSearch && !denied && filters.kind === 'standalone' && (staff || profileId) && (
                 <Link
                   to={
                     staff
@@ -627,7 +627,7 @@ function Results({
       {filterDisclosure}
       {!summaryLabel && time.notice}
       {uploaded && uploaded === selected ? <p role="status">{word('uploadComplete')}</p> : null}
-      {staff && filters.kind === 'standalone' && !profileId ? (
+      {!recordSearch && staff && filters.kind === 'standalone' && !profileId ? (
         <p className="text-sm text-muted-foreground">{word('selectProfile')}</p>
       ) : null}
       {visibleUpload ? (

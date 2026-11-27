@@ -3,6 +3,7 @@ import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import { test, expect, type Page } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { documentText } from '@barghsa/i18n/documents';
+import { staffRecoveryText } from '@barghsa/i18n/staff-recovery';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { t as appText } from '@barghsa/i18n/app';
 import { approveRiskConfirmation } from './confirmation-fixture';
@@ -71,6 +72,110 @@ async function shell(page: Page, locale: 'en' | 'fa', staff: boolean) {
     })
   );
 }
+for (const locale of ['en', 'fa'] as const) {
+  const word = (key: string) => documentText(key, locale);
+  const profileWord = (key: string) => staffRecoveryText(`auth.recovery.${key}`, locale);
+
+  test(`staff selects the receiving profile inside the document upload (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shell(page, locale, true);
+    const capturedProfiles: string[] = [];
+    let fileTransfers = 0;
+    await page.route(
+      (url) => url.pathname === '/api/admin/documents',
+      (route) => {
+        if (route.request().method() === 'GET')
+          return route.fulfill({ json: { documents: [], nextBefore: null } });
+        capturedProfiles.push(route.request().postDataJSON().profileId);
+        return route.fulfill({
+          status: 201,
+          json: {
+            document: { ...documentRow, profileId: documentCursor, state: 'Uploading' },
+            upload: { presignedUrl: 'https://files.test/wrong-profile', headers: {} },
+          },
+        });
+      }
+    );
+    await page.route('https://files.test/wrong-profile', (route) => {
+      fileTransfers++;
+      return route.abort();
+    });
+    await page.route('**/api/crm/users?*', (route) => {
+      expect(new URL(route.request().url()).searchParams.get('search')).toBe('sepehr');
+      return route.fulfill({
+        json: {
+          hasMore: false,
+          users: [
+            {
+              username: 'sepehr',
+              profiles: [
+                { id: documentProfileId, title: 'Sepehr Energy', profileType: 'LEGAL' },
+                { id: documentCursor, title: 'Mehran Sepehr', profileType: 'INDIVIDUAL' },
+              ],
+            },
+          ],
+        },
+      });
+    });
+    await page.goto('/admin/documents?state=all');
+    const main = page.getByRole('main');
+    await main.getByRole('link', { name: word('upload'), exact: true }).click();
+    await expect(page).toHaveURL('/admin/documents/new?state=all');
+    const search = main.getByLabel(profileWord('searchProfile'), { exact: true });
+    await expect(main.locator('input[type=file]')).toHaveCount(0);
+    await search.fill('sepehr');
+    await search.press('Enter');
+    await main.getByRole('button', { name: /Sepehr Energy/ }).click();
+    await expect(main.getByText('Sepehr Energy', { exact: true })).toBeVisible();
+    await expect(main.getByRole('heading', { name: word('upload') })).toBeFocused();
+    await main.locator('input[type=file]').setInputFiles({
+      name: 'proof.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7'),
+    });
+    await main.getByRole('button', { name: word('upload'), exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog
+      .getByRole('button', { name: appText('team.confirm', locale), exact: true })
+      .click();
+    await expect(dialog.getByRole('alert')).toContainText(confirmationText('unconfirmed', locale));
+    expect(capturedProfiles).toEqual([documentProfileId]);
+    expect(fileTransfers).toBe(0);
+  });
+
+  test(`staff can use a profile ID when document profile search is unavailable (${locale})`, async ({
+    page,
+  }) => {
+    await shell(page, locale, true);
+    await page.route('**/api/crm/users?*', (route) => route.fulfill({ status: 403, json: {} }));
+    await page.route('**/api/admin/documents?*', (route) =>
+      route.fulfill({ json: { documents: [], nextBefore: null } })
+    );
+    await page.goto('/admin/documents/new?state=all');
+    const main = page.getByRole('main');
+    const search = main.getByLabel(profileWord('searchProfile'), { exact: true });
+    await search.fill('sepehr');
+    await search.press('Enter');
+    await expect(main.getByRole('alert')).toContainText(profileWord('profileSearchDenied'));
+    await main.getByRole('button', { name: profileWord('enterProfileId'), exact: true }).click();
+    const id = main.locator('#document-upload-profileId');
+    await id.fill('invalid');
+    await main.getByRole('button', { name: word('useUploadProfile'), exact: true }).click();
+    await expect(id).toBeFocused();
+    await expect(id).toHaveAccessibleDescription(profileWord('invalidProfileId'));
+    await expect(main.locator('input[type=file]')).toHaveCount(0);
+    await id.fill(documentProfileId);
+    await id.press('Enter');
+    await expect(main.locator('input[type=file]')).toBeAttached();
+    await main.getByRole('button', { name: word('cancel'), exact: true }).click();
+    await expect(search).toBeVisible();
+    await main.getByRole('link', { name: word('backToDocuments'), exact: true }).click();
+    await expect(page).toHaveURL('/admin/documents?state=all&kind=standalone');
+  });
+}
+
 for (const locale of ['en', 'fa'] as const)
   test(`document policy and review require matching receipts and a fresh read after uncertainty (${locale})`, async ({
     page,

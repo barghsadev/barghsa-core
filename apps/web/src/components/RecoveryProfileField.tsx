@@ -51,13 +51,17 @@ export function RecoveryProfileField({
   disabled,
   onChange,
   onSessionExpired,
+  idPrefix = 'recovery-profile',
+  manualSubmitLabel,
 }: {
   label: (key: string) => string;
   profileId: string;
   invalid: boolean;
   disabled: boolean;
   onChange: (id: string, title?: string) => void;
-  onSessionExpired: () => void;
+  onSessionExpired?: () => void;
+  idPrefix?: string;
+  manualSubmitLabel?: string;
 }) {
   const [manual, setManual] = useState(false);
   const [search, setSearch] = useState('');
@@ -71,7 +75,7 @@ export function RecoveryProfileField({
       ? `/api/crm/users?${new URLSearchParams({ search: submitted, limit: '8' })}`
       : null;
   const read = useCatalogueResource(scope, path, validMatches, {
-    onUnauthorized: onSessionExpired,
+    ...(onSessionExpired ? { onUnauthorized: onSessionExpired } : {}),
   });
   const options = read.data?.users.flatMap(({ username, profiles }) =>
     profiles.map((profile) => ({ ...profile, username }))
@@ -114,13 +118,13 @@ export function RecoveryProfileField({
   if (manual) {
     return (
       <div className="min-w-0 space-y-2">
-        <Label htmlFor="recovery-profileId">{label('profileId')}</Label>
+        <Label htmlFor={`${idPrefix}Id`}>{label('profileId')}</Label>
         <Input
-          id="recovery-profileId"
+          id={`${idPrefix}Id`}
           required
           aria-required="true"
           aria-invalid={invalid || undefined}
-          aria-describedby="recovery-profile-hint"
+          aria-describedby={`${idPrefix}-hint`}
           dir="ltr"
           maxLength={36}
           autoComplete="off"
@@ -130,30 +134,33 @@ export function RecoveryProfileField({
           onChange={(event) => onChange(event.target.value)}
         />
         <p
-          id="recovery-profile-hint"
+          id={`${idPrefix}-hint`}
           className={`text-xs ${invalid ? 'text-destructive' : 'text-muted-foreground'}`}
         >
           {label(invalid ? 'invalidProfileId' : 'profileIdHint')}
         </p>
-        <Button type="button" variant="ghost" onClick={showSearch}>
-          {label('searchProfile')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {manualSubmitLabel && <Button type="submit">{manualSubmitLabel}</Button>}
+          <Button type="button" variant="ghost" onClick={showSearch}>
+            {label('searchProfile')}
+          </Button>
+        </div>
       </div>
     );
   }
   return (
     <div className="min-w-0 space-y-2">
-      <Label htmlFor="recovery-profile-search">{label('searchProfile')}</Label>
+      <Label htmlFor={`${idPrefix}-search`}>{label('searchProfile')}</Label>
       <div className="flex items-center gap-2">
         <Input
           ref={searchInput}
-          id="recovery-profile-search"
+          id={`${idPrefix}-search`}
           value={search}
           maxLength={100}
           dir="auto"
           autoComplete="off"
           aria-invalid={invalid || undefined}
-          aria-describedby="recovery-profile-search-hint"
+          aria-describedby={`${idPrefix}-search-hint`}
           onChange={(event) => {
             setSearch(event.target.value);
             setSubmitted('');
@@ -173,7 +180,7 @@ export function RecoveryProfileField({
           {label('findProfile')}
         </Button>
       </div>
-      <p id="recovery-profile-search-hint" className="text-xs text-muted-foreground">
+      <p id={`${idPrefix}-search-hint`} className="text-xs text-muted-foreground">
         {label(invalid ? 'chooseProfile' : 'profileSearchHelp')}
       </p>
       {read.loading && <LoadingStatus>{label('loading')}</LoadingStatus>}

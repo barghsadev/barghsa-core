@@ -60,6 +60,7 @@ interface DocumentUploadProps {
   recordPage?: boolean;
   recordTitle?: string;
   recordContext?: ReactNode;
+  profileLabel?: string;
   recordHeadingRef?: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
   onUploaded: (document: BusinessDocument) => void;
@@ -93,6 +94,7 @@ function UploadForm({
   recordPage = false,
   recordTitle,
   recordContext,
+  profileLabel,
   recordHeadingRef,
   onClose,
   onUploaded,
@@ -329,6 +331,7 @@ function UploadForm({
     </div>
   );
   function matchesAttachment(document: BusinessDocument | undefined) {
+    if (recordPage && !association && !replacement) return document?.profileId === profileId;
     if (
       association?.businessRecordType !== 'contract' &&
       association?.businessRecordType !== 'solar_request' &&
@@ -391,10 +394,11 @@ function UploadForm({
           )}
           {!denied && staff && recordPage && !replacement && !association && (
             <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-              <span>{word('profile')}</span>
+              <span>{word(profileLabel ? 'uploadProfile' : 'profile')}</span>
               <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
-                {profileId}
+                {profileLabel ?? profileId}
               </bdi>
+              {profileLabel && <bdi dir="ltr">…{profileId.slice(-8)}</bdi>}
             </p>
           )}
           {error && (
