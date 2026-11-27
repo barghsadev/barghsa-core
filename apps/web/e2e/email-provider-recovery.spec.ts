@@ -167,8 +167,12 @@ for (const locale of ['en', 'fa'] as const) {
       exact: false,
     });
     await expect(connection).toBeDisabled();
-    await row.locator('input[type=email]').fill('staff@example.test');
-    await expect(connection).toContainText('staff@example.test');
+    const recipient = row.getByLabel(providerText('admin.providers.test.recipient', locale), {
+      exact: true,
+    });
+    await recipient.fill('staff@example.test');
+    await expect(recipient).toHaveValue('staff@example.test');
+    await expect(connection).toBeEnabled();
     await expect(activate).toBeDisabled();
     const refresh = page.getByRole('button', {
       name: providerText('admin.providers.refresh', locale),

@@ -127,9 +127,11 @@ for (const locale of ['en', 'fa'] as const) {
       const detail = page.getByRole('main');
       const send = detail.getByRole('button', { name: text('test.run'), exact: false });
       await expect(send).toBeDisabled();
-      await detail.locator('input[type=email]').fill('staff@example.test');
-      await expect(send).toContainText('staff@example.test');
-      await send.click();
+      const recipient = detail.getByLabel(text('test.recipient'), { exact: true });
+      await recipient.fill('staff@example.test');
+      await expect(recipient).toHaveAccessibleDescription(text('test.recipientHint'));
+      await expect(send).toBeEnabled();
+      await recipient.press('Enter');
       await expect(detail.getByText(text('test.passed'), { exact: true }).first()).toBeVisible();
       const edit = () =>
         detail.getByRole('link', { name: text('update.title'), exact: true }).click();

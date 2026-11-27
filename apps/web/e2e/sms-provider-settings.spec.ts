@@ -472,7 +472,7 @@ for (const locale of ['en', 'fa'] as const) {
     const sendTest = preview.getByRole('button', { name: text('test'), exact: true });
     const recipient = preview.getByLabel(text('testRecipient'), { exact: true });
     await expect(sendTest).toBeDisabled();
-    await expect(recipient).toHaveAccessibleDescription(/\+98/);
+    await expect(recipient).toHaveAccessibleDescription(/\+989XXXXXXXXX/);
     await recipient.fill(locale === 'fa' ? '+۹۸٩١۲' : '+98912');
     await recipient.press('Tab');
     await expect(recipient).toHaveAttribute('aria-invalid', 'true');
@@ -481,7 +481,7 @@ for (const locale of ['en', 'fa'] as const) {
     await recipient.fill(enteredRecipient);
     await expect(recipient).not.toHaveAttribute('aria-invalid', 'true');
     await expect(recipient).toHaveValue(enteredRecipient);
-    await press(sendTest);
+    await recipient.press('Enter');
     const dialog = page.getByRole('dialog');
     await startProviderOtp(page, locale, isMobile);
     await dialog.locator('input[autocomplete=one-time-code]').fill('000000');

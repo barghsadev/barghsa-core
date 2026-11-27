@@ -201,7 +201,7 @@ for (const scenario of scenarios) {
       denied = false;
       await click(scenario.retry);
       expect(host.textContent).toContain('Saved provider');
-      expect(host.querySelector('form')).toBeNull();
+      expect(host.querySelector(`form:has(${scenario.label})`)).toBeNull();
     }
   );
   it(`${scenario.name}: denied direct write clears private editor work`, async () => {
@@ -478,7 +478,7 @@ it('email malformed saved configuration shows one recoverable alert without open
   await act(async () => root.render(<QueryProvider>{<Email />}</QueryProvider>));
   await click('Save');
   expect(host.querySelectorAll('[role=alert]')).toHaveLength(1);
-  expect(host.querySelector('form')).toBeNull();
+  expect(host.querySelector('form:has(#email-provider-label)')).toBeNull();
   expect(host.querySelector('[role=alert] button')!.textContent).toBe('Retry');
   valid = true;
   await click('Retry');

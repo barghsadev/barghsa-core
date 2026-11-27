@@ -42,7 +42,7 @@ import { ProviderHealthMetrics } from '../components/ProviderHealthMetrics.js';
 import { ProviderAlertHistory } from '../components/ProviderAlertHistory.js';
 import { providerText } from '@barghsa/i18n/providers';
 import { useAccountTime } from '../hooks/useAccountTime.js';
-import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useId, useRef } from 'react';
 import { cloneElement, type FormEvent, type ReactElement } from 'react';
 import { useWizardForm, type WizardFieldBinding } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -742,34 +742,11 @@ export default function AdminEmailProvidersPage({
     const risky = activeProviderIsRisky(p);
     const recipient = testRecipients[p.id];
     return (
-      <div className="space-y-1">
+      <div className={workspace ? 'space-y-3' : 'space-y-1'}>
         {/* Draft row actions */}
         {p.status === 'draft' && (
           <>
-            {workspace && !actionsDisabled ? (
-              <Link
-                {...providerDestination('email', { panel: 'edit', id: p.id })}
-                className={buttonVariants({ variant: 'outline', className: 'min-h-11' })}
-                data-table-action-tooltip={providerText('admin.providers.update.title', uiLocale)}
-              >
-                <TableActionIcon icon={TablePencilIcon}>
-                  {providerText('admin.providers.update.title', uiLocale)}
-                </TableActionIcon>
-              </Link>
-            ) : (
-              <button
-                onClick={() => openEdit(p)}
-                disabled={actionsDisabled}
-                className="px-3 py-1 border border-input rounded text-xs hover:bg-muted disabled:opacity-50 w-full text-start"
-                data-table-action-tooltip={providerText('admin.providers.update', uiLocale)}
-              >
-                <TableActionIcon icon={TablePencilIcon}>
-                  {providerText('admin.providers.update', uiLocale)}
-                </TableActionIcon>
-              </button>
-            )}
-            <EmailTestRow
-              provider={p}
+            <EmailProviderTestForm
               recipient={recipient?.basis === recipientBasis(p) ? recipient.value : ''}
               setRecipient={(value) =>
                 setTestRecipients((current) => ({
@@ -777,24 +754,53 @@ export default function AdminEmailProvidersPage({
                   [p.id]: { basis: recipientBasis(p), value },
                 }))
               }
-              onTest={(provider, recipient) => runProviderAction(provider, 'test', recipient)}
+              onTest={(value) => runProviderAction(p, 'test', value)}
               busy={busy}
               disabled={actionsDisabled}
             />
-            <button
-              onClick={() => runProviderAction(p, 'activate')}
-              disabled={actionsDisabled || p.lastTestStatus !== 'passed'}
-              data-table-action-tooltip={
-                p.lastTestStatus !== 'passed'
-                  ? providerText('admin.providers.activateHint', uiLocale)
-                  : providerText('admin.providers.activate', uiLocale)
-              }
-              className="px-3 py-1 bg-primary text-primary-foreground rounded text-xs hover:shadow-md disabled:opacity-40 w-full text-start pointer-coarse:min-h-[45px]!"
-            >
-              <TableActionIcon icon={TableCheckCircleIcon}>
-                {providerText('admin.providers.activate', uiLocale)}
-              </TableActionIcon>
-            </button>
+            <div className={workspace ? 'flex flex-wrap items-center gap-2' : 'space-y-1'}>
+              {workspace && !actionsDisabled ? (
+                <Link
+                  {...providerDestination('email', { panel: 'edit', id: p.id })}
+                  className={buttonVariants({ variant: 'outline', className: 'min-h-11' })}
+                  data-table-action-tooltip={providerText('admin.providers.update.title', uiLocale)}
+                >
+                  <TableActionIcon icon={TablePencilIcon}>
+                    {providerText('admin.providers.update.title', uiLocale)}
+                  </TableActionIcon>
+                </Link>
+              ) : (
+                <button
+                  onClick={() => openEdit(p)}
+                  disabled={actionsDisabled}
+                  className={buttonVariants({ variant: 'outline' })}
+                  data-table-action-tooltip={providerText('admin.providers.update', uiLocale)}
+                >
+                  <TableActionIcon icon={TablePencilIcon}>
+                    {providerText('admin.providers.update', uiLocale)}
+                  </TableActionIcon>
+                </button>
+              )}
+              <Button
+                type="button"
+                onClick={() => runProviderAction(p, 'activate')}
+                disabled={actionsDisabled || p.lastTestStatus !== 'passed'}
+                data-table-action-tooltip={
+                  p.lastTestStatus !== 'passed'
+                    ? providerText('admin.providers.activateHint', uiLocale)
+                    : providerText('admin.providers.activate', uiLocale)
+                }
+              >
+                <TableActionIcon icon={TableCheckCircleIcon}>
+                  {providerText('admin.providers.activate', uiLocale)}
+                </TableActionIcon>
+              </Button>
+            </div>
+            {workspace && p.lastTestStatus !== 'passed' && (
+              <p className="text-xs text-muted-foreground">
+                {providerText('admin.providers.activateHint', uiLocale)}
+              </p>
+            )}
           </>
         )}
 
@@ -850,9 +856,6 @@ export default function AdminEmailProvidersPage({
             </Heading>
             <p className="text-sm text-muted-foreground mt-1">
               {providerText('admin.providers.subtitle', uiLocale)}
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">
-              {providerText('admin.providers.test.notice', uiLocale)}
             </p>
           </div>
           {workspace && !actionsDisabled ? (
@@ -1496,58 +1499,68 @@ function recipientBasis(provider: EmailProvider) {
   ]);
 }
 
-function EmailTestRow({
-  provider,
+function EmailProviderTestForm({
   onTest,
   busy,
   disabled,
   recipient,
   setRecipient,
 }: {
-  provider: EmailProvider;
-  onTest: (p: EmailProvider, recipient: string) => void;
+  onTest: (recipient: string) => void;
   busy: boolean;
   disabled: boolean;
   recipient: string;
   setRecipient: (value: string) => void;
 }) {
   const uiLocale = useLocale();
+  const id = useId();
+  const address = recipient.trim();
+  const text = (key: string) => providerText(`admin.providers.test.${key}`, uiLocale);
 
   return (
-    <div className="space-y-1">
-      <input
-        type="email"
-        value={recipient}
-        maxLength={320}
-        disabled={disabled}
-        onChange={(e) => setRecipient(e.target.value)}
-        aria-label={providerText('admin.providers.test.recipient', uiLocale)}
-        placeholder={providerText('admin.providers.test.recipient', uiLocale)}
-        className="w-full border border-input rounded px-2 py-1 text-xs pointer-coarse:text-base"
-      />
-      <button
-        onClick={() => onTest(provider, recipient.trim())}
-        disabled={disabled || !recipient.trim()}
-        data-table-action-tooltip={providerText('admin.providers.test.run', uiLocale)}
-        className="px-3 py-1 border border-input rounded text-xs hover:bg-muted disabled:opacity-50 w-full text-start"
-      >
-        <TableActionIcon icon={FlaskConical}>
-          {busy ? (
-            providerText('admin.providers.test.running', uiLocale)
-          ) : (
-            <>
-              {providerText('admin.providers.test.run', uiLocale)}
-              {recipient.trim() && (
-                <>
-                  {' '}
-                  · <bdi dir="ltr">{recipient.trim()}</bdi>
-                </>
-              )}
-            </>
-          )}
-        </TableActionIcon>
-      </button>
-    </div>
+    <form
+      noValidate
+      aria-labelledby={`${id}-title`}
+      className="w-full max-w-2xl space-y-2.5 rounded-lg border bg-muted/25 p-3 sm:p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!disabled && address) onTest(address);
+      }}
+    >
+      <h3 id={`${id}-title`} className="text-sm font-semibold">
+        {text('title')}
+      </h3>
+      <div className="grid min-w-0 items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className={recordEditorField}>
+          <Label htmlFor={id}>{text('recipient')}</Label>
+          <Input
+            id={id}
+            type="email"
+            dir="ltr"
+            autoComplete="email"
+            spellCheck={false}
+            value={recipient}
+            maxLength={320}
+            disabled={disabled}
+            required
+            aria-describedby={`${id}-hint`}
+            onChange={(event) => setRecipient(event.target.value)}
+          />
+        </div>
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground sm:col-span-2 sm:row-start-2">
+          {text('recipientHint')}
+        </p>
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={disabled || !address}
+          className="w-fit sm:col-start-2 sm:row-start-1"
+        >
+          <FlaskConical aria-hidden="true" />
+          {text(busy ? 'running' : 'run')}
+        </Button>
+      </div>
+    </form>
   );
 }
 

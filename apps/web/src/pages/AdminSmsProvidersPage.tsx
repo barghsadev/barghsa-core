@@ -1322,117 +1322,125 @@ export default function AdminSmsProvidersPage({
       )}
       {testProvider && !editor && (!workspace || requestedPanel === 'preview') && (
         <section aria-labelledby="sms-preview-title" className={recordEditorSurface}>
-          <div className="space-y-3 px-4 py-4 sm:px-6">
-            <h2 id="sms-preview-title" className="text-base font-semibold">
-              {text('preview')}: {testProvider.label}
-            </h2>
-            <div className={recordEditorField}>
-              <Label htmlFor="sms-test-event">{text('firstEvent')}</Label>
-              <NativeSelect
-                id="sms-test-event"
-                aria-describedby={firstEventLabel !== firstEvent ? 'sms-test-event-key' : undefined}
-                disabled={disabled}
-                value={firstEvent}
-                onChange={(e) => setFirstEvent(e.target.value)}
-                className="w-full max-w-sm"
-              >
-                {[...new Set(testProvider.config.template_mappings.map((m) => m.event_key))].map(
-                  (event) => (
-                    <option key={event} value={event}>
-                      {smsProviderEventLabel(event, locale)}
-                    </option>
-                  )
-                )}
-              </NativeSelect>
-              {firstEventLabel !== firstEvent && (
-                <p id="sms-test-event-key" className="text-xs text-muted-foreground">
-                  {providerFormText('eventKey', locale)} <bdi dir="ltr">{firstEvent}</bdi>
-                </p>
-              )}
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {text('testNotice').replace(
-                '{count}',
-                new Intl.NumberFormat(locale).format(testMappings.length)
-              )}
-            </p>
-            {testMappings.map((m) => (
-              <div
-                key={`${m.event_key}:${m.locale ?? '*'}`}
-                className="space-y-2 rounded-lg border bg-muted/35 p-3"
-              >
-                <h3 className="text-sm font-medium [overflow-wrap:anywhere]">
-                  {smsProviderEventLabel(m.event_key, locale)}
-                </h3>
-                <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                  {text('template')} <bdi dir="ltr">{m.template_id}</bdi> ·{' '}
-                  {text(
-                    m.locale === 'fa' ? 'persian' : m.locale === 'en' ? 'english' : 'allLanguages'
+          <form
+            aria-labelledby="sms-preview-title"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void test();
+            }}
+          >
+            <div className="space-y-3 px-4 py-4 sm:px-6">
+              <h2 id="sms-preview-title" className="text-base font-semibold">
+                {text('preview')}: {testProvider.label}
+              </h2>
+              <div className={recordEditorField}>
+                <Label htmlFor="sms-test-event">{text('firstEvent')}</Label>
+                <NativeSelect
+                  id="sms-test-event"
+                  aria-describedby={
+                    firstEventLabel !== firstEvent ? 'sms-test-event-key' : undefined
+                  }
+                  disabled={disabled}
+                  value={firstEvent}
+                  onChange={(e) => setFirstEvent(e.target.value)}
+                  className="w-full max-w-sm"
+                >
+                  {[...new Set(testProvider.config.template_mappings.map((m) => m.event_key))].map(
+                    (event) => (
+                      <option key={event} value={event}>
+                        {smsProviderEventLabel(event, locale)}
+                      </option>
+                    )
                   )}
-                </p>
-                <dl className="space-y-1">
-                  {buildSmsTestParameters(m.variables).map((p) => (
-                    <div
-                      key={p.name}
-                      className="grid grid-cols-2 gap-3 font-mono text-xs [overflow-wrap:anywhere] text-start"
-                      dir="ltr"
-                    >
-                      <dt>{p.name}</dt>
-                      <dd>{p.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                </NativeSelect>
+                {firstEventLabel !== firstEvent && (
+                  <p id="sms-test-event-key" className="text-xs text-muted-foreground">
+                    {providerFormText('eventKey', locale)} <bdi dir="ltr">{firstEvent}</bdi>
+                  </p>
+                )}
               </div>
-            ))}
-            <div className={recordEditorField}>
-              <Label htmlFor="sms-test-recipient">{text('testRecipient')}</Label>
-              <Input
-                id="sms-test-recipient"
-                dir="ltr"
-                type="tel"
-                autoComplete="off"
-                className="max-w-56"
-                value={testRecipient}
-                disabled={disabled}
-                aria-invalid={invalidTestRecipient || undefined}
-                aria-describedby="sms-test-recipient-help"
-                onBlur={() =>
-                  setTestContact((current) =>
-                    current?.basis === testContactBasis ? { ...current, blurred: true } : current
-                  )
-                }
-                onChange={(event) =>
-                  setTestContact({
-                    basis: testContactBasis,
-                    value: event.target.value,
-                    blurred: recipientDraft?.blurred ?? false,
-                  })
-                }
-              />
-              <div id="sms-test-recipient-help">
-                <p className="text-xs text-muted-foreground">
-                  <bdi dir="ltr">+98…</bdi>
-                </p>
-                <p aria-live="polite" className="text-xs text-destructive">
-                  {invalidTestRecipient && tAccountSettingsForms('mobileInvalid', locale)}
-                </p>
+              <p className="text-sm text-muted-foreground">
+                {text('testNotice').replace(
+                  '{count}',
+                  new Intl.NumberFormat(locale).format(testMappings.length)
+                )}
+              </p>
+              {testMappings.map((m) => (
+                <div
+                  key={`${m.event_key}:${m.locale ?? '*'}`}
+                  className="space-y-2 rounded-lg border bg-muted/35 p-3"
+                >
+                  <h3 className="text-sm font-medium [overflow-wrap:anywhere]">
+                    {smsProviderEventLabel(m.event_key, locale)}
+                  </h3>
+                  <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                    {text('template')} <bdi dir="ltr">{m.template_id}</bdi> ·{' '}
+                    {text(
+                      m.locale === 'fa' ? 'persian' : m.locale === 'en' ? 'english' : 'allLanguages'
+                    )}
+                  </p>
+                  <dl className="space-y-1">
+                    {buildSmsTestParameters(m.variables).map((p) => (
+                      <div
+                        key={p.name}
+                        className="grid grid-cols-2 gap-3 font-mono text-xs [overflow-wrap:anywhere] text-start"
+                        dir="ltr"
+                      >
+                        <dt>{p.name}</dt>
+                        <dd>{p.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+              <div className={recordEditorField}>
+                <Label htmlFor="sms-test-recipient">{text('testRecipient')}</Label>
+                <Input
+                  id="sms-test-recipient"
+                  dir="ltr"
+                  type="tel"
+                  autoComplete="off"
+                  className="max-w-56"
+                  value={testRecipient}
+                  disabled={disabled}
+                  aria-invalid={invalidTestRecipient || undefined}
+                  aria-describedby="sms-test-recipient-help"
+                  onBlur={() =>
+                    setTestContact((current) =>
+                      current?.basis === testContactBasis ? { ...current, blurred: true } : current
+                    )
+                  }
+                  onChange={(event) =>
+                    setTestContact({
+                      basis: testContactBasis,
+                      value: event.target.value,
+                      blurred: recipientDraft?.blurred ?? false,
+                    })
+                  }
+                />
+                <div id="sms-test-recipient-help">
+                  <p className="text-xs text-muted-foreground">{text('testRecipientHint')}</p>
+                  <p aria-live="polite" className="text-xs text-destructive">
+                    {invalidTestRecipient && tAccountSettingsForms('mobileInvalid', locale)}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-          <RecordEditorActions>
-            <Button
-              disabled={
-                disabled ||
-                !eventsReady ||
-                testProvider.status !== 'draft' ||
-                !testMappings.length ||
-                !validTestRecipient
-              }
-              onClick={() => void test()}
-            >
-              {text('test')}
-            </Button>
-          </RecordEditorActions>
+            <RecordEditorActions>
+              <Button
+                type="submit"
+                disabled={
+                  disabled ||
+                  !eventsReady ||
+                  testProvider.status !== 'draft' ||
+                  !testMappings.length ||
+                  !validTestRecipient
+                }
+              >
+                {text('test')}
+              </Button>
+            </RecordEditorActions>
+          </form>
         </section>
       )}
     </section>

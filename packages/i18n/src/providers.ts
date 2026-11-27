@@ -63,7 +63,8 @@ const fa = {
   'admin.providers.test.run': 'ارسال ایمیل آزمایشی',
   'admin.providers.test.running': 'در حال ارسال…',
   'admin.providers.test.recipient': 'ایمیل تأییدشده شما',
-  'admin.providers.test.notice': 'ایمیل آزمایشی فقط به نشانی ایمیل تأییدشده شما ارسال می‌شود.',
+  'admin.providers.test.recipientHint':
+    'نشانی ایمیل تأییدشده حساب خود را با قالبی مانند name@example.com وارد کنید.',
   'admin.providers.test.passed': 'تست با موفقیت انجام شد',
   'admin.providers.test.failed': 'تست ناموفق بود',
   'admin.providers.test.pending': 'هنوز تست نشده',
@@ -169,7 +170,8 @@ const en: Record<keyof typeof fa, string> = {
   'admin.providers.test.run': 'Send test email',
   'admin.providers.test.running': 'Sending…',
   'admin.providers.test.recipient': 'Your verified email',
-  'admin.providers.test.notice': 'Test emails can only be sent to your verified email address.',
+  'admin.providers.test.recipientHint':
+    'Enter your verified email address in the same format as name@example.com.',
   'admin.providers.test.passed': 'Test passed',
   'admin.providers.test.failed': 'Test failed',
   'admin.providers.test.pending': 'Not tested yet',
@@ -273,6 +275,7 @@ const smsEn = {
   preview: 'Test preview',
   firstEvent: 'First event to test',
   testRecipient: 'Your verified mobile number with country code',
+  testRecipientHint: 'Start with + and the country code, as in +989XXXXXXXXX.',
   test: 'Send test messages',
   testNotice:
     'This sends {count} test messages to your verified mobile number, one for every saved mapping. The selected event is sent first. Testing stops if a mapping fails.',
@@ -365,6 +368,7 @@ const smsFa: Record<keyof typeof smsEn, string> = {
   preview: 'پیش‌نمایش آزمایش',
   firstEvent: 'اولین رویداد آزمایش',
   testRecipient: 'شماره موبایل تأییدشده شما با کد کشور',
+  testRecipientHint: 'شماره را با علامت + و کد کشور بنویسید، مانند ‎+989XXXXXXXXX',
   test: 'ارسال پیامک‌های آزمایشی',
   testNotice:
     'تعداد {count} پیامک آزمایشی به شماره موبایل تأییدشده شما ارسال می‌شود؛ یک پیامک برای هر نگاشت ذخیره‌شده. رویداد انتخاب‌شده ابتدا ارسال می‌شود. در صورت شکست یک نگاشت، آزمایش متوقف می‌شود.',

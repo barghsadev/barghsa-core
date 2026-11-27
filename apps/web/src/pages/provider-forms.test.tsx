@@ -180,7 +180,7 @@ for (const scenario of scenarios) {
     expect(field(scenario.label).value).toBe('Local draft');
     harness.fail = false;
     await submit();
-    await vi.waitFor(() => expect(host.querySelector('form')).toBeNull());
+    await vi.waitFor(() => expect(host.querySelector(`form:has(${scenario.label})`)).toBeNull());
     expect(attempts).toHaveLength(1);
     expect((attempts[0] as { config: Record<string, unknown> }).config.api_key).toBeUndefined();
   });
@@ -194,7 +194,7 @@ for (const scenario of scenarios) {
     expect(attempts).toHaveLength(0);
     harness.hold = false;
     await act(async () => harness.release!());
-    await vi.waitFor(() => expect(host.querySelector('form')).toBeNull());
+    await vi.waitFor(() => expect(host.querySelector(`form:has(${scenario.label})`)).toBeNull());
     expect(attempts).toHaveLength(1);
   });
   it(`${scenario.name}: unverified acknowledgement requires a fresh read and explicit reset`, async () => {
