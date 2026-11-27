@@ -6,10 +6,15 @@ import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './coverage-fixture';
-test.use({ viewport: { width: 390, height: 844 } });
+test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 const profileId = '11111111-1111-4111-8111-111111111111',
   caseId = '22222222-2222-4222-8222-222222222222';
 const key = 'uploads/document/33333333-3333-4333-8333-333333333333.pdf';
+const existing = {
+  first_name: 'Before',
+  national_id: '0012345687',
+  national_identifier: '10123456781',
+};
 const item = {
   id: caseId,
   profileId,
@@ -24,7 +29,15 @@ async function shell(page: Page, locale = 'en', profileType = 'INDIVIDUAL') {
   await page.route(`**/api/crm/profiles/${profileId}`, (route) =>
     route.fulfill({
       json: {
-        profile: { id: profileId, profileType, archived: false },
+        profile: {
+          id: profileId,
+          profileType,
+          archived: false,
+          firstName: existing.first_name,
+          nationalId: existing.national_id,
+        },
+        legalInfo:
+          profileType === 'LEGAL' ? { nationalIdentifier: existing.national_identifier } : null,
         viewerPermissions: { canEditIdentity: true },
       },
     })
@@ -47,6 +60,7 @@ for (const [locale, darkMode] of [
         : 'first_name';
     const typedValue = company ? '١۰١۰۰۰١۰۰١٢' : locale === 'fa' ? '۰۰١۲٣۴۵٦۷۹' : 'Corrected';
     const requestedValue = company ? '10100010012' : locale === 'fa' ? '0012345679' : typedValue;
+    const currentValue = existing[fieldName];
     await shell(page, locale, company ? 'LEGAL' : 'INDIVIDUAL');
     await page.route('**/api/public/branding/config', (route) =>
       route.fulfill({
@@ -123,6 +137,9 @@ for (const [locale, darkMode] of [
     await expect
       .poll(() => page.locator('html').evaluate((node) => node.classList.contains('dark')))
       .toBe(darkMode);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
     const accessibility = await new AxeBuilder({ page })
       .include('[data-testid="crm-corrections-workspace"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -162,9 +179,11 @@ for (const [locale, darkMode] of [
       await expect(value).toHaveValue('');
       await expect(value).toHaveAccessibleName(crmText(`crm.corrections.${fieldName}`, locale));
       await expect(value).toHaveAccessibleDescription(
-        tSettingsForms(company ? 'nationalIdentifierHelp' : 'nationalIdHelp', locale)
+        new RegExp(tSettingsForms(company ? 'nationalIdentifierHelp' : 'nationalIdHelp', locale))
       );
     }
+    await expect(page.locator('#correction-current-value dd')).toHaveText(currentValue);
+    await expect(value).toHaveAccessibleDescription(new RegExp(currentValue));
     await value.fill(typedValue);
     await page.locator('#correction-reason').fill('Document checked');
     await expect(page.locator('#correction-reason')).toHaveCSS('direction', 'ltr');
@@ -200,6 +219,17 @@ for (const [locale, darkMode] of [
     await expect(picker).not.toHaveAccessibleDescription(
       new RegExp(crmText('crm.corrections.invalidFiles', locale))
     );
+    await value.fill(company ? '۱۰۱۲۳۴۵۶۷۸۱' : locale === 'fa' ? '۰۰۱۲۳۴۵۶۸۷' : ' Before ');
+    await expect(value).toHaveAttribute('aria-invalid', 'true');
+    await expect(value).toHaveAccessibleDescription(
+      new RegExp(tCrmForm('crm.corrections.sameValue', locale))
+    );
+    await expect(create).toBeDisabled();
+    await page
+      .locator('form:has(#correction-value)')
+      .evaluate((form: HTMLFormElement) => form.requestSubmit());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(uploads).toBe(0);
     await page.locator('#correction-value').fill('   ');
     await expect(create).toBeDisabled();
     await page
@@ -238,6 +268,7 @@ for (const [locale, darkMode] of [
     await create.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(profileId);
+    await expect(dialog.getByText(currentValue, { exact: true })).toBeVisible();
     await expect(dialog).toContainText(requestedValue);
     await dialog
       .getByRole('button', { name: locale === 'fa' ? 'تأیید' : 'Confirm', exact: true })
@@ -463,6 +494,9 @@ for (const [locale, darkMode] of [
       .poll(() => page.locator('html').evaluate((node) => node.classList.contains('dark')))
       .toBe(darkMode);
     const checkPage = async () => {
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
       const result = await new AxeBuilder({ page })
         .include('[data-testid=crm-corrections-workspace]')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])

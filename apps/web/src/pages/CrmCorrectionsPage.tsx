@@ -126,7 +126,15 @@ function validQueue(value: Queue) {
   );
 }
 interface CorrectionProfile {
-  profile: { id: string; profileType: string; archived: boolean };
+  profile: {
+    id: string;
+    profileType: string;
+    archived: boolean;
+    firstName?: string | null;
+    lastName?: string | null;
+    nationalId?: string | null;
+  };
+  legalInfo?: { legalName?: string | null; nationalIdentifier?: string | null } | null;
   viewerPermissions: { canEditIdentity: boolean };
 }
 const profileBasis = (data: CorrectionProfile) =>
@@ -609,15 +617,35 @@ function Corrections({
   const isCompanyIdentifier = field === 'national_identifier';
   const isIdentifier = isNationalId || isCompanyIdentifier;
   const requestedValue = isIdentifier ? normalizeProfileDigits(value.trim()) : value.trim();
+  const record = profileRead.data;
+  const storedValues: Record<string, string | null | undefined> = {
+    first_name: record?.profile.firstName,
+    last_name: record?.profile.lastName,
+    national_id: record?.profile.nationalId,
+    legal_name: record?.legalInfo?.legalName,
+    national_identifier: record?.legalInfo?.nationalIdentifier,
+  };
+  const stored = storedValues[field];
+  const currentValue = typeof stored === 'string' ? stored.trim() || null : null;
+  const sameValue =
+    currentValue !== null &&
+    requestedValue === (isIdentifier ? normalizeProfileDigits(currentValue) : currentValue);
+  const displayCurrent = (
+    <bdi dir={isIdentifier && currentValue ? 'ltr' : 'auto'}>
+      {currentValue ?? tCrmForm('crm.corrections.noCurrentValue', locale)}
+    </bdi>
+  );
   const invalidIdentifier = isNationalId
     ? !validateNationalId(requestedValue)
     : isCompanyIdentifier && !validateLegalNationalIdentifier(requestedValue);
-  const valueError =
-    valueBlurred && requestedValue && invalidIdentifier
+  const valueError = sameValue
+    ? tCrmForm('crm.corrections.sameValue', locale)
+    : valueBlurred && requestedValue && invalidIdentifier
       ? tSettingsForms(isNationalId ? 'nationalIdInvalid' : 'nationalIdentifierInvalid', locale)
       : undefined;
   const readyToUpload =
     !!requestedValue &&
+    !sameValue &&
     !invalidIdentifier &&
     !!reason.trim() &&
     files.length > 0 &&
@@ -656,7 +684,7 @@ function Corrections({
       setBusy(false);
       captured({
         title: t('crm.corrections.request', locale),
-        description: `${profileId} · ${t(`crm.corrections.${field}`, locale)} · ${requestedValue} · ${reason.trim()}`,
+        description: tCrmForm('crm.corrections.requestReview', locale),
         path: `/api/crm/profiles/${encodeURIComponent(profileId)}/verification-cases`,
         method: 'POST',
         expected: { profileId, status: 'Open' },
@@ -840,28 +868,36 @@ function Corrections({
             <form onSubmit={(event) => void create(event)} className={recordEditorSurface}>
               <fieldset disabled={busy || !!action || !!creationRecovery}>
                 <RecordEditorSection title={tCrmForm('crm.corrections.changeDetails', locale)}>
+                  <div className={`${recordEditorField} max-w-xs`}>
+                    <Label htmlFor="correction-field">{t('crm.corrections.field', locale)}</Label>
+                    <NativeSelect
+                      ref={fieldSelect}
+                      id="correction-field"
+                      aria-required="true"
+                      value={field}
+                      onChange={(event) => {
+                        setField(event.target.value);
+                        setValue('');
+                        setValueBlurred(false);
+                      }}
+                      className="w-full"
+                    >
+                      {fieldsFor(profileType).map((key) => (
+                        <option key={key} value={key}>
+                          {t(`crm.corrections.${key}`, locale)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
                   <div className={recordEditorGrid}>
-                    <div className={recordEditorField}>
-                      <Label htmlFor="correction-field">{t('crm.corrections.field', locale)}</Label>
-                      <NativeSelect
-                        ref={fieldSelect}
-                        id="correction-field"
-                        aria-required="true"
-                        value={field}
-                        onChange={(event) => {
-                          setField(event.target.value);
-                          setValue('');
-                          setValueBlurred(false);
-                        }}
-                        className="w-full"
-                      >
-                        {fieldsFor(profileType).map((key) => (
-                          <option key={key} value={key}>
-                            {t(`crm.corrections.${key}`, locale)}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </div>
+                    <dl id="correction-current-value" className={recordEditorField}>
+                      <dt className="text-sm leading-none font-medium">
+                        {tCrmForm('crm.corrections.onFile', locale)}
+                      </dt>
+                      <dd className="flex min-h-11 items-center rounded-lg bg-muted/50 px-3 py-1.5 text-sm [overflow-wrap:anywhere]">
+                        {displayCurrent}
+                      </dd>
+                    </dl>
                     <div className={recordEditorField}>
                       <Label htmlFor="correction-value">
                         {t(`crm.corrections.${field}`, locale)}
@@ -875,19 +911,25 @@ function Corrections({
                         dir={isIdentifier ? 'ltr' : 'auto'}
                         className={isIdentifier ? 'max-w-56' : undefined}
                         aria-invalid={valueError ? true : undefined}
-                        aria-describedby={isIdentifier ? 'correction-value-help' : undefined}
+                        aria-describedby={
+                          isIdentifier || valueError
+                            ? 'correction-current-value correction-value-help'
+                            : 'correction-current-value'
+                        }
                         value={value}
                         onChange={(event) => setValue(event.target.value)}
                         onBlur={() => setValueBlurred(true)}
                       />
-                      {isIdentifier && (
+                      {(isIdentifier || valueError) && (
                         <div id="correction-value-help">
-                          <p className="text-sm text-muted-foreground">
-                            {tSettingsForms(
-                              isNationalId ? 'nationalIdHelp' : 'nationalIdentifierHelp',
-                              locale
-                            )}
-                          </p>
+                          {isIdentifier && (
+                            <p className="text-sm text-muted-foreground">
+                              {tSettingsForms(
+                                isNationalId ? 'nationalIdHelp' : 'nationalIdentifierHelp',
+                                locale
+                              )}
+                            </p>
+                          )}
                           <p aria-live="polite" className="text-sm text-destructive">
                             {valueError}
                           </p>
@@ -1414,9 +1456,55 @@ function Corrections({
                   </Button>
                 </>
               ) : (
-                <Button variant="outline" disabled={profileRead.loading} onClick={refreshProfile}>
-                  {t('crm.corrections.profileRetry', locale)}
-                </Button>
+                <>
+                  <dl className="grid grid-cols-2 gap-x-2 gap-y-2 rounded-lg border px-3 py-2.5 text-sm [overflow-wrap:anywhere]">
+                    <div className="col-span-2">
+                      <dt className="text-xs text-muted-foreground">
+                        {t('crm.corrections.profile', locale)}
+                      </dt>
+                      <dd>
+                        <bdi dir="ltr">{action.expected.profileId}</bdi>
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs text-muted-foreground">
+                        {t('crm.corrections.field', locale)}
+                      </dt>
+                      <dd>{t(`crm.corrections.${field}`, locale)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">
+                        {tCrmForm('crm.corrections.onFile', locale)}
+                      </dt>
+                      <dd>{displayCurrent}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">
+                        {t('crm.corrections.newValue', locale)}
+                      </dt>
+                      <dd className="font-medium">
+                        <bdi dir={isIdentifier ? 'ltr' : 'auto'}>{requestedValue}</bdi>
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs text-muted-foreground">
+                        {t('crm.corrections.reason', locale)}
+                      </dt>
+                      <dd>
+                        <bdi dir="auto">{reason.trim()}</bdi>
+                      </dd>
+                    </div>
+                  </dl>
+                  {(creationRecovery || profileRead.error) && (
+                    <Button
+                      variant="outline"
+                      disabled={profileRead.loading}
+                      onClick={refreshProfile}
+                    >
+                      {t('crm.corrections.profileRetry', locale)}
+                    </Button>
+                  )}
+                </>
               )}
             </div>
           }
