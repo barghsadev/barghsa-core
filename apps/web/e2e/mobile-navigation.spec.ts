@@ -187,9 +187,12 @@ for (const locale of ['en', 'fa'] as const)
       expect(railTarget.height).toBeGreaterThanOrEqual(44);
       const menu = page.getByRole('button', { name: copy('menu'), exact: true });
       await menu.click();
-      await expect(menu).toHaveAttribute('aria-expanded', 'true');
-      await expect.poll(async () => (await rail.boundingBox())!.width).toBeGreaterThan(60);
-      await menu.click();
+      const mainMenu = page.getByRole('dialog', { name: copy('menu'), exact: true });
+      await expect(mainMenu).toBeVisible();
+      await expect(mainMenu.locator('a[href]')).not.toHaveCount(0);
+      await mainMenu.getByRole('button', { name: copy('close'), exact: true }).click();
+      await expect(mainMenu).toBeHidden();
+      await expect(menu).toBeFocused();
       await page.mouse.move(450, 400);
       await expect.poll(async () => (await rail.boundingBox())!.width).toBe(60);
       if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {

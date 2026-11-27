@@ -1,36 +1,40 @@
-import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
-import { t } from '@barghsa/i18n/workspace';
+import { addressFormText } from '@barghsa/i18n/addresses';
+import { savedAddressPickerLabels } from '@barghsa/i18n/saved-address-picker';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 import type { IntakeAddress } from '../lib/service-intake-records.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 
-export const electricityAddressSearchThreshold = 4;
+export const savedAddressSearchThreshold = 4;
 
-export function ElectricitySavedAddressPicker({
+export function SavedServiceAddressPicker({
   id,
+  label,
   addresses,
   selected,
   disabled,
   field,
   locale,
-  unavailable,
+  unavailableNoticeId,
+  invalid,
   locality,
   onChange,
 }: {
   id: string;
+  label: string;
   addresses: IntakeAddress[];
   selected: string;
   disabled: boolean;
   field: WizardFieldBinding;
   locale: 'en' | 'fa';
-  unavailable: boolean;
+  unavailableNoticeId?: string | undefined;
+  invalid?: boolean | undefined;
   locality?: (address: IntakeAddress) => string;
   onChange: (id: string) => void;
 }) {
   const current = addresses.find((address) => address.id === selected);
   const summaryId = current ? `${id}-address` : undefined;
-  const postalLabel = t('electricity.order.postalCode', locale);
-  const mainLabel = t('electricity.order.mainAddress', locale);
+  const postalLabel = addressFormText('settings.addresses.form.postalCode', locale);
+  const labels = savedAddressPickerLabels(locale);
   return (
     <>
       <CatalogueChoicePicker
@@ -39,14 +43,14 @@ export function ElectricitySavedAddressPicker({
         field={field}
         selected={current?.id ?? ''}
         disabled={disabled}
-        aria-label={t('electricity.order.selectAddress', locale)}
+        aria-label={label}
+        aria-invalid={invalid ?? field['aria-invalid']}
         aria-describedby={
-          [unavailable && 'draft-address-unavailable', field['aria-describedby'], summaryId]
-            .filter(Boolean)
-            .join(' ') || undefined
+          [unavailableNoticeId, field['aria-describedby'], summaryId].filter(Boolean).join(' ') ||
+          undefined
         }
         options={addresses.map((address) => {
-          const description = [locality?.(address), address.mainAddress && mainLabel]
+          const description = [locality?.(address), address.mainAddress && labels.main]
             .filter(Boolean)
             .join(' · ');
           return {
@@ -57,12 +61,7 @@ export function ElectricitySavedAddressPicker({
             searchText: `${description} ${address.postalCode}`,
           };
         })}
-        labels={{
-          search: simpleElectricityOrderText('addressSearch', locale),
-          noMatches: simpleElectricityOrderText('addressNoMatches', locale),
-          empty: t('electricity.order.noAddresses', locale),
-          unavailable: simpleElectricityOrderText('noAddress', locale),
-        }}
+        labels={labels}
         onChange={onChange}
       />
       {current && (
@@ -71,7 +70,7 @@ export function ElectricitySavedAddressPicker({
           <span>
             {postalLabel} <bdi>{current.postalCode}</bdi>
           </span>
-          {current.mainAddress && <span>{mainLabel}</span>}
+          {current.mainAddress && <span>{labels.main}</span>}
         </p>
       )}
     </>

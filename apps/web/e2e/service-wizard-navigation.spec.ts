@@ -2,6 +2,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Locator, type Page } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
+import { savedAddressPickerLabels } from '@barghsa/i18n/saved-address-picker';
 import { t as workspaceCopy } from '@barghsa/i18n/workspace';
 import { tSavingIntake as tSaving } from '@barghsa/i18n/saving-intake';
 import { tSolar } from '@barghsa/i18n/solar';
@@ -75,7 +76,13 @@ const button = (page: Page, key: Parameters<typeof t>[0], locale: Locale) =>
 const savingReviewButton = (page: Page, locale: Locale) =>
   page.getByRole('button', { name: tSaving('stepReview', locale), exact: true });
 
-async function fixture(page: Page, mode: Mode, locale: Locale, savedStep = 1) {
+async function fixture(
+  page: Page,
+  mode: Mode,
+  locale: Locale,
+  savedStep = 1,
+  addresses = [address]
+) {
   const state = {
     draft: { currentStep: savedStep, data: mode === 'solar' ? solarData : savingData } as {
       currentStep: number;
@@ -166,7 +173,7 @@ async function fixture(page: Page, mode: Mode, locale: Locale, savedStep = 1) {
   );
 
   await page.route(`**/api/profiles/${profileId}/addresses`, (r) =>
-    r.fulfill({ json: { addresses: [address] } })
+    r.fulfill({ json: { addresses } })
   );
   await page.route('**/api/saving/plans', (r) =>
     r.fulfill({
@@ -190,19 +197,21 @@ async function fixture(page: Page, mode: Mode, locale: Locale, savedStep = 1) {
   await page.route('**/api/saving/orders/verify-bill', (r) =>
     r.fulfill({ json: { status: 'verified' } })
   );
-  await page.route('**/api/saving/orders/quote', (r) =>
-    r.fulfill({
+  await page.route('**/api/saving/orders/quote', (r) => {
+    const input = r.request().postDataJSON();
+    const chosen = addresses.find((row) => row.id === input.addressId) ?? address;
+    return r.fulfill({
       json: {
         reviewDigest: 'a'.repeat(64),
         plan: { id: planId, title: { en: 'Home plan', fa: 'طرح خانه' } },
         hardware: { id: hardwareId, title: { en: 'Device', fa: 'دستگاه' } },
-        billIdentifier: r.request().postDataJSON().billIdentifier,
+        billIdentifier: input.billIdentifier,
         address: {
-          id: address.id,
-          province_id: address.provinceId,
-          city_id: address.cityId,
-          full_address: address.fullAddress,
-          postal_code: address.postalCode,
+          id: chosen.id,
+          province_id: chosen.provinceId,
+          city_id: chosen.cityId,
+          full_address: chosen.fullAddress,
+          postal_code: chosen.postalCode,
         },
         agreement: {
           versionId: '55555555-5555-4555-8555-555555555555',
@@ -223,13 +232,14 @@ async function fixture(page: Page, mode: Mode, locale: Locale, savedStep = 1) {
           },
         ],
       },
-    })
-  );
+    });
+  });
   await page.route(`**/api/wallet/${profileId}`, (r) =>
     r.fulfill({ json: { availableBalance: '500000' } })
   );
   await page.route('**/api/solar/requests/review', async (r) => {
     const input = r.request().postDataJSON();
+    const chosen = addresses.find((row) => row.id === input.siteAddressId) ?? address;
     state.reviews.push(input);
     await state.reviewGate;
     return r.fulfill({
@@ -237,13 +247,13 @@ async function fixture(page: Page, mode: Mode, locale: Locale, savedStep = 1) {
         hash: 'b'.repeat(64),
         data: {
           submission: state.badReview ? { ...input, profileId: receiptId } : input,
-          siteAddress: address.fullAddress,
+          siteAddress: chosen.fullAddress,
           siteAddressSnapshot: {
-            id: state.badSite ? receiptId : address.id,
-            province_id: address.provinceId,
-            city_id: address.cityId,
-            full_address: address.fullAddress,
-            postal_code: address.postalCode,
+            id: state.badSite ? receiptId : chosen.id,
+            province_id: chosen.provinceId,
+            city_id: chosen.cityId,
+            full_address: chosen.fullAddress,
+            postal_code: chosen.postalCode,
           },
           agreementVersion: 'solar-construction-request-v1',
           agreementText: 'شرایط ثبت قرارداد را می‌پذیرم.',
@@ -289,6 +299,88 @@ async function open(page: Page, mode: Mode, locale: Locale, touchControls = fals
   }
   await expect(input(page, mode, locale)).toBeVisible();
 }
+
+for (const mode of ['saving', 'solar'] as const)
+  for (const locale of ['en', 'fa'] as const)
+    test(`${mode} searches saved addresses and carries the chosen replacement into review (${locale})`, async ({
+      page,
+    }) => {
+      const target = {
+        ...address,
+        id: '92000000-0000-4000-8000-000000000003',
+        fullAddress: 'West warehouse',
+        postalCode: '7890123456',
+        mainAddress: false,
+      };
+      const state = await fixture(page, mode, locale, mode === 'saving' ? 2 : 1, [
+        address,
+        {
+          ...target,
+          id: '92000000-0000-4000-8000-000000000001',
+          fullAddress: 'North workshop',
+          postalCode: '3456789012',
+        },
+        {
+          ...target,
+          id: '92000000-0000-4000-8000-000000000002',
+          fullAddress: 'East branch',
+          postalCode: '4567890123',
+        },
+        target,
+      ]);
+      const addressField = mode === 'saving' ? 'addressId' : 'siteAddressId';
+      state.draft.data = {
+        ...state.draft.data,
+        [addressField]: '92000000-0000-4000-8000-000000000004',
+      };
+      await open(page, mode, locale);
+      const picker = page.getByRole('combobox', {
+        name: mode === 'saving' ? tSaving('chooseAddress', locale) : tSolar('address', locale),
+        exact: true,
+      });
+      const next =
+        mode === 'saving'
+          ? savingReviewButton(page, locale)
+          : button(page, 'electricity.order.next', locale);
+      await expect(picker).toHaveValue('');
+      await expect(picker).toHaveAccessibleDescription(
+        mode === 'saving'
+          ? workspaceCopy('electricity.order.savedAddressUnavailable', locale)
+          : solarIntakeText('savedAddressUnavailable', locale)
+      );
+      await expect(next).toBeDisabled();
+      await picker.fill('missing address');
+      await expect(
+        page.getByText(savedAddressPickerLabels(locale).noMatches, { exact: true })
+      ).toBeVisible();
+      await picker.fill(locale === 'fa' ? '۷۸۹۰۱۲۳۴۵۶' : target.postalCode);
+      await expect(page.getByRole('option')).toHaveCount(1);
+      await expect(
+        page.getByRole('option', { name: target.fullAddress, exact: true })
+      ).toBeVisible();
+      await picker.press('Enter');
+      await expect(picker).toHaveValue(target.fullAddress);
+      await expect(picker).toHaveAccessibleDescription(new RegExp(target.postalCode));
+      await expect(next).toBeEnabled();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+      ).toBe(true);
+      await next.click();
+      if (mode === 'solar') {
+        await page
+          .getByRole('checkbox', { name: tSolar('agreement', locale), exact: true })
+          .check();
+        await page
+          .getByRole('button', { name: tSolar('reviewTitle', locale), exact: true })
+          .click();
+      }
+      const reviewAddress = page.locator(
+        mode === 'saving' ? '[data-review-section=address]' : '[data-review-section=property]'
+      );
+      await expect(reviewAddress.getByText(target.fullAddress, { exact: true })).toBeVisible();
+      expect(state.saves.at(-1)?.data).toMatchObject({ [addressField]: target.id });
+      expect(state.orders).toEqual([]);
+    });
 
 for (const locale of ['en', 'fa'] as const)
   test(`saving retries profile and plan intake and addresses without writing (${locale})`, async ({

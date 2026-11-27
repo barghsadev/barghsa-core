@@ -972,10 +972,7 @@ table [data-table-actions] > :is(div, details) {
     @apply bg-sidebar-active font-semibold text-sidebar-active-foreground;
   }
   .app-shell-sidebar {
-    @apply hidden max-h-[55dvh] min-h-0 min-w-0 shrink-0 overflow-y-auto overscroll-contain scroll-py-1 border-b bg-sidebar p-4 text-sidebar-foreground md:col-start-1 md:row-start-2 md:block md:max-h-none md:border-e md:border-b-0 lg:row-span-2 lg:row-start-1 lg:px-4 lg:pt-3;
-  }
-  .app-shell-sidebar[data-expanded='true'] {
-    @apply block;
+    @apply hidden min-h-0 min-w-0 shrink-0 overflow-y-auto overscroll-contain scroll-py-1 border-e bg-sidebar p-4 text-sidebar-foreground md:col-start-1 md:row-start-2 md:block lg:row-span-2 lg:row-start-1 lg:px-4 lg:pt-3;
   }
   .shell-sidebar-navigation {
     @apply flex flex-col gap-4;
@@ -1028,13 +1025,12 @@ table [data-table-actions] > :is(div, details) {
       position: relative;
       padding-inline: 0.375rem;
     }
-    .app-shell-sidebar:is(:hover, :focus-within, [data-expanded='true']) {
+    .app-shell-sidebar:is(:hover, :focus-within) {
       width: var(--sidebar-width);
       z-index: 10;
       box-shadow: var(--shadow-lg);
     }
-    .app-shell-sidebar:not(:is(:hover, :focus-within, [data-expanded='true']))
-      .shell-sidebar-detail {
+    .app-shell-sidebar:not(:is(:hover, :focus-within)) .shell-sidebar-detail {
       display: none;
     }
   }

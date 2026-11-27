@@ -45,6 +45,10 @@ import { getProfileContextRevision, useProfileContextRevision } from '../lib/pro
 import { addressReceipt } from '../lib/settings-form.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import {
+  SavedServiceAddressPicker,
+  savedAddressSearchThreshold,
+} from '../components/SavedServiceAddressPicker.js';
+import {
   parseSavingCatalogue,
   type SavingPlan as Plan,
   type SavingProduct as Product,
@@ -1332,38 +1336,55 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                         {!addingAddress && !addressLoading && !loadError && !addresses.length && (
                           <p role="status">{copy('noSavedAddresses')}</p>
                         )}
-                        {!addingAddress && addresses.length > 0 && (
-                          <div
-                            role="radiogroup"
-                            aria-labelledby="saving-address-title"
-                            aria-describedby={
+                        {!addingAddress && addresses.length >= savedAddressSearchThreshold && (
+                          <SavedServiceAddressPicker
+                            id="saving-saved-address"
+                            label={copy('chooseAddress')}
+                            addresses={addresses}
+                            selected={addressId}
+                            disabled={pending || commandBlocked || !!addressCommand.locked}
+                            field={fields.bind('addressId')}
+                            locale={locale}
+                            unavailableNoticeId={
                               savedAddressUnavailable ? 'draft-address-unavailable' : undefined
                             }
-                            aria-required="true"
-                            className="space-y-2"
-                          >
-                            {addresses.map((address) => (
-                              <label key={address.id} className={choiceCard}>
-                                <input
-                                  type="radio"
-                                  {...fields.bind('addressId')}
-                                  className={choiceRadio}
-                                  value={address.id}
-                                  checked={addressId === address.id}
-                                  onChange={() => setAddressId(address.id)}
-                                />
-                                <span className="min-w-0 space-y-1 text-sm">
-                                  <span className="block font-medium wrap-anywhere">
-                                    {address.fullAddress}
-                                  </span>
-                                  <span className="block text-xs text-muted-foreground">
-                                    {copy('postalCode')} <bdi>{address.postalCode}</bdi>
-                                  </span>
-                                </span>
-                              </label>
-                            ))}
-                          </div>
+                            onChange={setAddressId}
+                          />
                         )}
+                        {!addingAddress &&
+                          addresses.length > 0 &&
+                          addresses.length < savedAddressSearchThreshold && (
+                            <div
+                              role="radiogroup"
+                              aria-labelledby="saving-address-title"
+                              aria-describedby={
+                                savedAddressUnavailable ? 'draft-address-unavailable' : undefined
+                              }
+                              aria-required="true"
+                              className="space-y-2"
+                            >
+                              {addresses.map((address) => (
+                                <label key={address.id} className={choiceCard}>
+                                  <input
+                                    type="radio"
+                                    {...fields.bind('addressId')}
+                                    className={choiceRadio}
+                                    value={address.id}
+                                    checked={addressId === address.id}
+                                    onChange={() => setAddressId(address.id)}
+                                  />
+                                  <span className="min-w-0 space-y-1 text-sm">
+                                    <span className="block font-medium wrap-anywhere">
+                                      {address.fullAddress}
+                                    </span>
+                                    <span className="block text-xs text-muted-foreground">
+                                      {copy('postalCode')} <bdi>{address.postalCode}</bdi>
+                                    </span>
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          )}
                         {!addingAddress && (
                           <Button
                             ref={addAddressButton}

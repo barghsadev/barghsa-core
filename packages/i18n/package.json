@@ -7,6 +7,11 @@
   ],
   "type": "module",
   "exports": {
+    "./saved-address-picker": {
+      "types": "./dist/saved-address-picker.d.ts",
+      "import": "./dist/saved-address-picker.js",
+      "default": "./dist/saved-address-picker.js"
+    },
     "./addresses": {
       "types": "./dist/addresses.d.ts",
       "import": "./dist/addresses.js",

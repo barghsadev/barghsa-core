@@ -3,9 +3,9 @@ import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
+import { fulfillDashboard } from './dashboard-fixture';
 import { expectRegisteredNavigationLinks } from './registered-navigation';
 import { shellText } from '@barghsa/i18n/shell';
-import { t } from '@barghsa/i18n/workspace';
 import { contractText } from '@barghsa/i18n/contracts';
 import { feedbackText } from '@barghsa/i18n/feedback';
 import { tMaintenance } from '@barghsa/i18n/maintenance';
@@ -58,15 +58,27 @@ for (const locale of ['en', 'fa'] as const) {
       paths: ['/app', '/wallet', '/invoices', '/settings'],
     };
     await shell(page, 'customer', locale, () => configuration);
+    await page.route('**/api/dashboard{,/**}', (route) =>
+      fulfillDashboard(route, {
+        json: {
+          profile: { id: 'profile-1', name: 'Test company' },
+          access: {
+            wallet: configuration.paths.includes('/wallet'),
+            invoices: configuration.paths.includes('/invoices'),
+            contracts: configuration.paths.includes('/contracts'),
+            orders: false,
+          },
+        },
+      })
+    );
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/app');
-    const dashboardActions = page.getByRole('group', {
-      name: t('dashboard.overview.quickActions', locale),
-    });
-    await expect(dashboardActions.getByRole('link')).toHaveCount(1);
-    await expect(dashboardActions.getByRole('link')).toHaveAttribute('href', '/wallet');
-    await page.goto('/invoices');
     const quick = page.getByRole('navigation', { name: shellText('quickNavigation', locale) });
+    const main = page.getByRole('main');
+    await expect(quick.locator('a[href="/wallet"]')).toBeVisible();
+    await expect(main.locator('a[href="/invoices"]')).toBeVisible();
+    await expect(main.locator('a[href="/contracts"]')).toHaveCount(0);
+    await page.goto('/invoices');
     await expect(quick.getByRole('link')).toHaveCount(4);
     await expect(quick.locator('a[href="/invoices"]')).toHaveAttribute('aria-current', 'page');
     await expectRegisteredNavigationLinks(quick);
@@ -92,8 +104,10 @@ for (const locale of ['en', 'fa'] as const) {
       (await new AxeBuilder({ page }).include('#dashboard-navigation').analyze()).violations
     ).toEqual([]);
     await page.goto('/app');
-    await expect(dashboardActions.getByRole('link')).toHaveCount(1);
-    await expect(dashboardActions.getByRole('link')).toHaveAttribute('href', '/tickets');
+    await expect(main.locator('a[href="/contracts"]')).toBeVisible();
+    await expect(main.locator('a[href="/invoices"]')).toHaveCount(0);
+    await page.getByRole('button', { name: shellText('menu', locale), exact: true }).click();
+    await expect(aside.locator('a[href="/tickets"]')).toBeVisible();
   });
   test(`a restricted staff menu uses its granted pages and spreads three mobile links across the bar (${locale})`, async ({
     page,

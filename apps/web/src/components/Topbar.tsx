@@ -17,8 +17,7 @@ export function Topbar({
   profileBadge,
   menuOpen,
   menuButton,
-  onMenuToggle,
-  onAccountOpen,
+  onMenuOpen,
   navigationId,
 }: {
   area: 'dashboard' | 'admin';
@@ -29,8 +28,7 @@ export function Topbar({
   profileBadge?: ReactNode;
   menuOpen: boolean;
   menuButton: RefObject<HTMLButtonElement | null>;
-  onMenuToggle: () => void;
-  onAccountOpen: () => void;
+  onMenuOpen: () => void;
   navigationId: string;
 }) {
   const preferences = (
@@ -43,7 +41,7 @@ export function Topbar({
     <header className="shell-topbar" data-area={area} data-toast-anchor>
       {!isWide && (
         <Link to="/app" aria-label={shellText('workspace', locale)} className="shell-topbar-brand">
-          <BrandMark compact={!isWide} />
+          <BrandMark compact />
         </Link>
       )}
       {breadcrumbs}
@@ -54,7 +52,6 @@ export function Topbar({
           area={area}
           locale={locale}
           compact={!isWide}
-          onOpen={onAccountOpen}
           profileBadge={!isWide ? profileBadge : undefined}
           preferences={
             !isWide ? (
@@ -68,9 +65,10 @@ export function Topbar({
           size="icon"
           className="lg:hidden"
           aria-label={shellText('menu', locale)}
+          aria-haspopup="dialog"
           aria-expanded={menuOpen}
           aria-controls={navigationId}
-          onClick={onMenuToggle}
+          onClick={onMenuOpen}
         >
           {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </Button>

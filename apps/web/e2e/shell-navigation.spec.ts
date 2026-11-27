@@ -57,12 +57,18 @@ for (const locale of ['en', 'fa'] as const)
       await skipToMain(page, locale);
       const nav = page.locator(area === 'admin' ? '#admin-navigation' : '#dashboard-navigation');
       const menu = page.getByRole('button', { name: fa ? 'فهرست' : 'Menu', exact: true });
+      const drawer = page.getByRole('dialog', { name: shellText('menu', locale), exact: true });
+      const main = page.locator('main#main-content');
+      const phoneLayout = await main.boundingBox();
       await expect(nav).toBeHidden();
       await expect(menu).toHaveAttribute('aria-expanded', 'false');
       await menu.focus();
       await page.keyboard.press('Enter');
       await expect(nav).toBeVisible();
-      await expect(menu).toHaveAttribute('aria-expanded', 'true');
+      await expect(drawer).toBeVisible();
+      await expect(drawer).toHaveCSS('width', '390px');
+      await expect(drawer).toHaveCSS('height', '844px');
+      expect(await main.boundingBox()).toEqual(phoneLayout);
       if (area === 'admin') {
         const operations = nav.getByRole('button', { name: shellText('operations', locale) });
         const customers = nav.getByRole('button', { name: shellText('customers', locale) });
@@ -88,8 +94,9 @@ for (const locale of ['en', 'fa'] as const)
         await expect(operations).toHaveAttribute('aria-expanded', 'true');
         await customers.click();
       }
-      await menu.click();
+      await drawer.getByRole('button', { name: shellText('close', locale), exact: true }).click();
       await expect(nav).toBeHidden();
+      await expect(menu).toBeFocused();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
       ).toBe(true);
@@ -102,12 +109,19 @@ for (const locale of ['en', 'fa'] as const)
         page.locator(area === 'admin' ? 'main[data-area=admin]' : 'main[data-area=dashboard]')
       ).toBeFocused();
       await page.setViewportSize({ width: 900, height: 768 });
-      const main = page.getByRole('main');
       await expect(nav).toHaveCSS('width', '60px');
       const mainWidth = await main.evaluate((element) => element.clientWidth);
       await nav.getByRole('navigation').getByRole('link').first().focus();
       await expect(nav).toHaveCSS('width', area === 'admin' ? '256px' : '248px');
       expect(await main.evaluate((element) => element.clientWidth)).toBe(mainWidth);
+      const tabletLayout = await main.boundingBox();
+      await menu.click();
+      await expect(drawer).toHaveCSS('height', '768px');
+      expect((await drawer.boundingBox())!.width).toBeLessThan(900);
+      expect(await main.boundingBox()).toEqual(tabletLayout);
+      await page.keyboard.press('Escape');
+      await expect(drawer).toBeHidden();
+      await expect(menu).toBeFocused();
       await page.setViewportSize({ width: 1280, height: 720 });
       await expect(menu).toBeHidden();
       await expect(nav).toBeVisible();

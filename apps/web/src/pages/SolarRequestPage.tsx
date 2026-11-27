@@ -38,6 +38,10 @@ import { useReviewedSubmission } from '../hooks/useReviewedSubmission.js';
 import { sameFormData, uuidReference } from '../lib/form-receipt.js';
 import { tSolar } from '@barghsa/i18n/solar';
 import { solarIntakeText } from '@barghsa/i18n/solar-intake';
+import {
+  SavedServiceAddressPicker,
+  savedAddressSearchThreshold,
+} from '../components/SavedServiceAddressPicker.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { withCsrf } from '../lib/csrf.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
@@ -269,6 +273,7 @@ export function SolarRequestPage() {
   const [siteAddressId, setSiteAddressId] = fields.field('siteAddressId');
   const selectedSiteAddress = addresses.find((address) => address.id === siteAddressId);
   const hasSiteAddresses = addresses.length > 0;
+  const searchableSiteAddresses = addresses.length >= savedAddressSearchThreshold;
   const savedSiteAddressUnavailable = Boolean(siteAddressId && !selectedSiteAddress);
   const siteAddressField = fields.bind('siteAddressId');
   const [siteRelationship, setSiteRelationship] = fields.field('siteRelationship');
@@ -1201,39 +1206,65 @@ export function SolarRequestPage() {
                             )}
                           </p>
                         )}
-                        {hasSiteAddresses && (
-                          <NativeSelect
+                        {searchableSiteAddresses ? (
+                          <SavedServiceAddressPicker
                             id="solar-site-address-id"
-                            className="w-full"
-                            {...siteAddressField}
-                            value={selectedSiteAddress?.id ?? ''}
-                            onChange={(e) => setSiteAddressId(e.target.value)}
-                            required
-                            aria-required="true"
-                            aria-invalid={
+                            label={copy('address')}
+                            addresses={addresses}
+                            selected={siteAddressId}
+                            disabled={
+                              pending ||
+                              protection.busy ||
+                              protection.completed.current ||
+                              submission.unconfirmed
+                            }
+                            field={siteAddressField}
+                            locale={locale}
+                            invalid={
                               savedSiteAddressUnavailable || siteAddressField['aria-invalid']
                             }
-                            aria-describedby={
-                              [
-                                siteAddressField['aria-describedby'],
-                                savedSiteAddressUnavailable && 'solar-site-address-recovery',
-                                selectedSiteAddress && 'solar-site-address-postal',
-                              ]
-                                .filter(Boolean)
-                                .join(' ') || undefined
+                            unavailableNoticeId={
+                              savedSiteAddressUnavailable
+                                ? 'solar-site-address-recovery'
+                                : undefined
                             }
-                          >
-                            <option value="">
-                              {solarIntakeText('chooseSavedAddress', locale)}
-                            </option>
-                            {addresses.map((address) => (
-                              <option key={address.id} value={address.id}>
-                                {`${address.fullAddress} · \u2066${address.postalCode}\u2069`}
+                            onChange={setSiteAddressId}
+                          />
+                        ) : (
+                          hasSiteAddresses && (
+                            <NativeSelect
+                              id="solar-site-address-id"
+                              className="w-full"
+                              {...siteAddressField}
+                              value={selectedSiteAddress?.id ?? ''}
+                              onChange={(e) => setSiteAddressId(e.target.value)}
+                              required
+                              aria-required="true"
+                              aria-invalid={
+                                savedSiteAddressUnavailable || siteAddressField['aria-invalid']
+                              }
+                              aria-describedby={
+                                [
+                                  siteAddressField['aria-describedby'],
+                                  savedSiteAddressUnavailable && 'solar-site-address-recovery',
+                                  selectedSiteAddress && 'solar-site-address-postal',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ') || undefined
+                              }
+                            >
+                              <option value="">
+                                {solarIntakeText('chooseSavedAddress', locale)}
                               </option>
-                            ))}
-                          </NativeSelect>
+                              {addresses.map((address) => (
+                                <option key={address.id} value={address.id}>
+                                  {`${address.fullAddress} · \u2066${address.postalCode}\u2069`}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                          )
                         )}
-                        {selectedSiteAddress && (
+                        {selectedSiteAddress && !searchableSiteAddresses && (
                           <p
                             id="solar-site-address-postal"
                             className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"

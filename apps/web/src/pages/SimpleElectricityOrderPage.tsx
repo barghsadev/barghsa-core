@@ -44,9 +44,9 @@ import {
 import { useGeographyOptions, loadGeographyOptions } from '../hooks/useGeographyOptions.js';
 import { GeographyPicker } from '../components/GeographyPicker.js';
 import {
-  ElectricitySavedAddressPicker,
-  electricityAddressSearchThreshold,
-} from '../components/ElectricitySavedAddressPicker.js';
+  SavedServiceAddressPicker,
+  savedAddressSearchThreshold,
+} from '../components/SavedServiceAddressPicker.js';
 import { useWizardStep } from '../hooks/useWizardStep.js';
 import { electricityOrderReceipt } from '../lib/form-receipt.js';
 import {
@@ -1959,15 +1959,20 @@ function OwnedSimpleElectricityOrderPage() {
                             {/* Existing addresses */}
                             {addresses.length > 0 && !showNewAddressForm && (
                               <div className="space-y-2 mb-4">
-                                {addresses.length >= electricityAddressSearchThreshold ? (
-                                  <ElectricitySavedAddressPicker
+                                {addresses.length >= savedAddressSearchThreshold ? (
+                                  <SavedServiceAddressPicker
                                     id="order-saved-address"
+                                    label={t('electricity.order.selectAddress', locale)}
                                     addresses={addresses}
                                     selected={selectedAddressId}
                                     disabled={submitting}
                                     field={fields.bind('selectedAddressId')}
                                     locale={locale}
-                                    unavailable={savedAddressUnavailable}
+                                    unavailableNoticeId={
+                                      savedAddressUnavailable
+                                        ? 'draft-address-unavailable'
+                                        : undefined
+                                    }
                                     locality={({ provinceId, cityId }) =>
                                       [getProvinceName(provinceId), getCityName(cityId)]
                                         .filter((name) => name !== provinceId && name !== cityId)

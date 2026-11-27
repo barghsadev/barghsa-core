@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import { Animated } from '@barghsa/ui';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
@@ -29,6 +37,7 @@ function subscribeCompactNavigation(listener: () => void) {
 }
 const compactNavigation = () => !window.matchMedia('(min-width: 1024px)').matches;
 type CompactBarComponent = typeof import('./BottomTabBar.js').BottomTabBar;
+const ShellNavigationDrawer = lazy(() => import('./ShellNavigationDrawer.js'));
 
 /** Shared frame only. Callers own real routes, permissions and profile context. */
 export function AppShell({
@@ -56,9 +65,10 @@ export function AppShell({
   navigationUnavailable?: boolean;
   focused?: boolean;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState<boolean | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
+  const drawer = useRef<HTMLElement>(null);
   const pathname = useLocation({ select: (location) => location.pathname });
   const [disclosures, setDisclosures] = useState({
     pathname,
@@ -83,17 +93,14 @@ export function AppShell({
       cancelled = true;
     };
   }, [compact, focused, CompactBar]);
+  const drawerOpen = compact && menuOpen === true;
+  const navigationId = `${area}-navigation`;
+  const menuId = `${area}-menu`;
   useEffect(() => {
-    if (!menuOpen) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-        menuButton.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
-  }, [menuOpen]);
+    if (!compact && menuOpen) {
+      setMenuOpen(false);
+    }
+  }, [compact, menuOpen]);
   const current = currentNavigation(groups, pathname);
   const currentPath = current?.to;
   const currentGroup = groups.find((group) => group.items.some((item) => item.to === currentPath));
@@ -105,7 +112,8 @@ export function AppShell({
   }
   useEffect(() => {
     if (area !== 'admin') return;
-    const link = sidebar.current?.querySelector('[aria-current="page"]');
+    const container = drawerOpen ? drawer.current : sidebar.current;
+    const link = container?.querySelector('[aria-current="page"]');
     const group = link?.closest<HTMLElement>('.shell-sidebar-group-items');
     if (!link || group?.inert) return;
     const scrollToCurrent = () => link.scrollIntoView({ block: 'nearest' });
@@ -121,12 +129,100 @@ export function AppShell({
     return () => {
       cancelled = true;
     };
-  }, [area, compact, currentPath, locale, menuOpen]);
-  const closeMenu = () => setMenuOpen(false);
-  const openMenu = () => {
-    setMenuOpen(true);
-    menuButton.current?.focus();
+  }, [area, compact, currentPath, locale, drawerOpen]);
+  const closeMenu = () => {
+    if (menuOpen) setMenuOpen(false);
   };
+  const openMenu = () => setMenuOpen(true);
+  const navigation = (
+    <nav aria-label={shellText('navigation', locale)} className="shell-sidebar-navigation">
+      {navigationUnavailable && (
+        <div className="rounded-lg border p-3 text-sm">
+          <p role="status">{shellText('navigationUnavailable', locale)}</p>
+          <button
+            type="button"
+            className="mt-2 min-h-11 font-semibold text-primary"
+            onClick={() => void router.invalidate()}
+          >
+            {shellText('refreshNavigation', locale)}
+          </button>
+        </div>
+      )}
+      {groups.map((group) => {
+        const disclosure = group.disclosure;
+        const listId = disclosure ? `${navigationId}-${disclosure.id}` : undefined;
+        const isCurrent = group === currentGroup;
+        const expanded = disclosure ? (disclosures.expanded[disclosure.id] ?? isCurrent) : true;
+        const links = (
+          <ul>
+            {group.items.map(({ to, label, icon: Icon }) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  activeOptions={{ exact: true }}
+                  className="shell-navigation-link"
+                  aria-label={label}
+                  aria-current={currentPath === to ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
+                  <Icon strokeWidth={1.7} aria-hidden="true" />
+                  <span className="shell-sidebar-detail">{label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        );
+        return (
+          <div
+            key={disclosure?.id ?? group.label}
+            className="shell-sidebar-group"
+            data-disclosure={disclosure ? '' : undefined}
+          >
+            {disclosure ? (
+              <button
+                type="button"
+                className="shell-sidebar-group-toggle"
+                aria-label={group.label}
+                aria-expanded={expanded}
+                aria-controls={listId}
+                data-current={isCurrent || undefined}
+                onClick={() =>
+                  setDisclosures((value) => ({
+                    ...value,
+                    expanded: { ...value.expanded, [disclosure.id]: !expanded },
+                  }))
+                }
+              >
+                <disclosure.icon strokeWidth={1.7} aria-hidden="true" />
+                <span className="shell-sidebar-detail">{group.label}</span>
+                <ChevronDown className="shell-sidebar-detail" aria-hidden="true" />
+              </button>
+            ) : (
+              <p className="shell-sidebar-detail">{group.label}</p>
+            )}
+            {disclosure ? (
+              <div
+                id={listId}
+                className="shell-sidebar-group-items"
+                data-open={expanded || undefined}
+                inert={!expanded}
+              >
+                {links}
+              </div>
+            ) : (
+              links
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+  const sidebarContent = (
+    <>
+      {profile && <div className="shell-sidebar-detail shell-sidebar-profile">{profile}</div>}
+      {navigation}
+    </>
+  );
   const shell = (
     <div
       className="app-shell"
@@ -149,16 +245,14 @@ export function AppShell({
           }
           actions={actions}
           profileBadge={profileBadge}
-          menuOpen={menuOpen}
+          menuOpen={drawerOpen}
           menuButton={menuButton}
-          onMenuToggle={() => setMenuOpen(!menuOpen)}
-          onAccountOpen={closeMenu}
-          navigationId={`${area}-navigation`}
+          onMenuOpen={openMenu}
+          navigationId={menuId}
         />
         <aside
           ref={sidebar}
-          id={`${area}-navigation`}
-          data-expanded={menuOpen}
+          id={drawerOpen ? undefined : navigationId}
           className="app-shell-sidebar"
         >
           <Link
@@ -166,94 +260,9 @@ export function AppShell({
             aria-label={shellText('workspace', locale)}
             className="shell-sidebar-brand"
           >
-            <BrandMark compact={compact && !menuOpen} />
+            <BrandMark compact={compact} />
           </Link>
-          {profile ? (
-            <div className="shell-sidebar-detail shell-sidebar-profile">{profile}</div>
-          ) : null}
-          <nav aria-label={shellText('navigation', locale)} className="shell-sidebar-navigation">
-            {navigationUnavailable && (
-              <div className="rounded-lg border p-3 text-sm">
-                <p role="status">{shellText('navigationUnavailable', locale)}</p>
-                <button
-                  type="button"
-                  className="mt-2 min-h-11 font-semibold text-primary"
-                  onClick={() => void router.invalidate()}
-                >
-                  {shellText('refreshNavigation', locale)}
-                </button>
-              </div>
-            )}
-            {groups.map((group) => {
-              const disclosure = group.disclosure;
-              const listId = disclosure ? `${area}-navigation-${disclosure.id}` : undefined;
-              const isCurrent = group === currentGroup;
-              const expanded = disclosure
-                ? (disclosures.expanded[disclosure.id] ?? isCurrent)
-                : true;
-              const links = (
-                <ul>
-                  {group.items.map(({ to, label, icon: Icon }) => (
-                    <li key={to}>
-                      <Link
-                        to={to}
-                        activeOptions={{ exact: true }}
-                        className="shell-navigation-link"
-                        aria-label={label}
-                        aria-current={currentPath === to ? 'page' : undefined}
-                        onClick={closeMenu}
-                      >
-                        <Icon strokeWidth={1.7} aria-hidden="true" />
-                        <span className="shell-sidebar-detail">{label}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              );
-              return (
-                <div
-                  key={disclosure?.id ?? group.label}
-                  className="shell-sidebar-group"
-                  data-disclosure={disclosure ? '' : undefined}
-                >
-                  {disclosure ? (
-                    <button
-                      type="button"
-                      className="shell-sidebar-group-toggle"
-                      aria-label={group.label}
-                      aria-expanded={expanded}
-                      aria-controls={listId}
-                      data-current={isCurrent || undefined}
-                      onClick={() =>
-                        setDisclosures((value) => ({
-                          ...value,
-                          expanded: { ...value.expanded, [disclosure.id]: !expanded },
-                        }))
-                      }
-                    >
-                      <disclosure.icon strokeWidth={1.7} aria-hidden="true" />
-                      <span className="shell-sidebar-detail">{group.label}</span>
-                      <ChevronDown className="shell-sidebar-detail" aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <p className="shell-sidebar-detail">{group.label}</p>
-                  )}
-                  {disclosure ? (
-                    <div
-                      id={listId}
-                      className="shell-sidebar-group-items"
-                      data-open={expanded || undefined}
-                      inert={!expanded}
-                    >
-                      {links}
-                    </div>
-                  ) : (
-                    links
-                  )}
-                </div>
-              );
-            })}
-          </nav>
+          {!drawerOpen && sidebarContent}
         </aside>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
         <main
@@ -312,6 +321,27 @@ export function AppShell({
             )}
           </div>
         ))}
+      {menuOpen !== null && (
+        <Suspense fallback={null}>
+          <ShellNavigationDrawer
+            id={menuId}
+            locale={locale}
+            open={drawerOpen}
+            onOpenChange={setMenuOpen}
+            finalFocus={() =>
+              compactNavigation() ? menuButton.current : document.getElementById('main-content')
+            }
+          >
+            <aside
+              ref={drawer}
+              id={drawerOpen ? navigationId : undefined}
+              className="shell-menu-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"
+            >
+              {drawerOpen && sidebarContent}
+            </aside>
+          </ShellNavigationDrawer>
+        </Suspense>
+      )}
       {floating}
       <TableActionTooltips key={pathname} />
     </div>

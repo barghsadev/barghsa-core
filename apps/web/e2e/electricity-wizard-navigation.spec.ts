@@ -7,6 +7,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
+import { savedAddressPickerLabels } from '@barghsa/i18n/saved-address-picker';
+import { shellText } from '@barghsa/i18n/shell';
 import { t as fundingText } from '@barghsa/i18n/workspace';
 import { fullNavigation } from './navigation-fixture';
 import { checkRoutePresentation } from './route-presentation';
@@ -52,6 +54,50 @@ const path = (mode: Mode) =>
 const field = (page: Page, mode: Mode) =>
   page.locator(mode === 'simple' ? '#electricity-kwh' : '#advanced-thermal');
 
+for (const width of [342, 777]) {
+  test(`checkout navigation overlays the page without shifting it at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 716 });
+    await fixture(page, 'advanced', 'fa', 4);
+    const checkout = `${path('advanced')}?step=4`;
+    await page.goto(checkout);
+    await expect(page.locator('#advanced-address-title')).toBeVisible();
+
+    const main = page.locator('#main-content');
+    await main.evaluate((element) => (element.scrollTop = 80));
+    const position = await main.boundingBox();
+    const scroll = await main.evaluate((element) => element.scrollTop);
+    const button = page.getByRole('button', { name: shellText('menu', 'fa'), exact: true });
+    await button.click();
+
+    const drawer = page.getByRole('dialog', { name: shellText('menu', 'fa') });
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press('Tab');
+    expect(await drawer.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await expect
+      .poll(async () => {
+        const bounds = await drawer.boundingBox();
+        if (!bounds) return false;
+        const expectedWidth = width === 342 ? bounds.width === width : bounds.width < width;
+        return (
+          expectedWidth &&
+          bounds.x + bounds.width === width &&
+          bounds.y === 0 &&
+          bounds.height === 716
+        );
+      })
+      .toBe(true);
+    expect(await main.boundingBox()).toEqual(position);
+    expect(await main.evaluate((element) => element.scrollTop)).toBe(scroll);
+
+    await drawer.getByRole('button', { name: shellText('close', 'fa') }).click();
+    await expect(drawer).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(page).toHaveURL(checkout);
+  });
+}
+
 for (const mode of ['simple', 'advanced'] as const)
   for (const locale of ['en', 'fa'] as const)
     test(`${mode} electricity searches saved delivery addresses and reviews the chosen address (${locale})`, async ({
@@ -82,7 +128,7 @@ for (const mode of ['simple', 'advanced'] as const)
       await expect(picker).toHaveAccessibleDescription(new RegExp(address.postalCode));
       await picker.fill('missing address');
       await expect(
-        page.getByText(simpleElectricityOrderText('addressNoMatches', locale), { exact: true })
+        page.getByText(savedAddressPickerLabels(locale).noMatches, { exact: true })
       ).toBeVisible();
       await picker.press('Escape');
       await expect(picker).toHaveValue(address.fullAddress);
