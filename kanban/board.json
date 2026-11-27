@@ -63231,7 +63231,7 @@
             164169841499656,
             4167484927797458,
             3896993300233281,
-            2118235770606520,
+            3077545299352806,
             549982709655312,
             891310317841358,
             335271907751690,
@@ -397491,11 +397491,11 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            3707293340677771,
-            645049223543942,
+            331580414354138,
+            339282322079054,
             164169841499656,
             3607351188282943,
-            2118235770606520,
+            3077545299352806,
             3095461352719783,
             2461172359212927,
             4282105767382591,
@@ -397509,7 +397509,8 @@
             4502098585246204,
             1736667323590543,
             2777115060869069,
-            2683887950144788
+            2683887950144788,
+            168070279055910
           ],
           "source_renewals": [
             1272448174103045,
@@ -397583,11 +397584,11 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            3707293340677771,
-            645049223543942,
+            331580414354138,
+            339282322079054,
             164169841499656,
             3607351188282943,
-            2118235770606520,
+            3077545299352806,
             3095461352719783,
             2461172359212927,
             4282105767382591,
@@ -397600,7 +397601,8 @@
             419943647731948,
             4502098585246204,
             1736667323590543,
-            2777115060869069
+            2777115060869069,
+            3216808457820112
           ],
           "source_renewals": [
             1272448174103045,
@@ -397677,11 +397679,11 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            3707293340677771,
-            645049223543942,
+            331580414354138,
+            339282322079054,
             164169841499656,
             3607351188282943,
-            2118235770606520,
+            3077545299352806,
             3095461352719783,
             2461172359212927,
             4282105767382591,
@@ -452826,7 +452828,7 @@
             1879932139912384,
             83899348729019,
             4458989934138728,
-            3707293340677771,
+            331580414354138,
             647216935400593,
             814781291760616,
             1510160416404184,
@@ -572376,7 +572378,7 @@
             4271551513027074,
             1532479249894326,
             3734471497311880,
-            2118235770606520,
+            3077545299352806,
             2599380362385718,
             775503495014300,
             2563114370547786,
@@ -591388,7 +591390,7 @@
             1666080884351342,
             2627711480067580,
             493180828264534,
-            645049223543942,
+            339282322079054,
             2976248032904663,
             1966217900840969,
             2681323346736491,
@@ -802124,6 +802126,8 @@
       "4502098585246204": "The exact repository Linux suite passed 12 selected HTTP cases across new admin controls, existing OTP issuance, login/destination, wallet replay, solar/consultation aggregate admission, and customer/staff/website/admin-test AI. The Telegram end-to-end case exceeded its original 5-second case timeout in the CPU-limited local runner. A wider earlier attempt with PostgreSQL over SSH hit 11 transport/deadline failures and passed two login cases. Neither attempt is recorded as a fully passed suite. The Telegram counters themselves passed the direct isolated probe.",
       "1736667323590543": "All 83 shared counter tests, 33 shared distribution checks, strict API/web typechecks, ESLint, Prettier and production API/worker/web builds passed. Chromium passed 14 admin configuration cases. Desktop WebKit and Mobile Safari passed four new English/Persian cases. The initial WebKit run caught a disabled editor after its first read, corrected by resetting the draft at the accepted revision. All 102 route and interaction budgets passed.",
       "2683887950144788": "The saved emergency rule is shown before the editable controls. Staff see the corresponding reason guidance for setting or clearing a temporary limit. StageShow compares six form states at Farsi 320 and 390 pixels and English 1280 pixels. Passed 18 viewport checks, four direct preview fixtures, 28 Chromium cases covering privacy, exact saves, bounded policy review and recovery, 14 web tests, five locale tests and all 212 bundle budgets.",
+      "168070279055910": "The dedicated form searches operation names and shows their recorded request windows. Review labels the saved and proposed limit from the captured policy. Passed 24 production Chromium and mobile Safari cases, 22 focused web unit tests, 141 translation checks and 214 route and interaction gzip budgets. Captured 24 before-and-after views and three search views, exercising six live preview scenarios across English and Farsi.",
+      "3216808457820112": "Emergency set and removal explain the reason requirement and show the captured action, reason, and applicable duration and limit in review. Passed 24 production Chromium and mobile Safari cases, 22 focused web unit tests, 141 translation checks and 214 route and interaction gzip budgets. Captured 24 before-and-after views and three search views, exercising six live preview scenarios across English and Farsi.",
       "1737342611860980": "The exact isolated Linux Telegram follow-up passed its published knowledge scope, private reply, version display and persisted delivery receipt checks. The invocation allowed a 30-second outer fixture deadline; the original 15-second receipt assertion and repository thresholds are unchanged.",
       "1514259020409711": "The existing versioned document, image and video upload policies bind extension and MIME allowlists and byte limits to the current effective category. Protected admin writes retain step-up, audit, history and fail-closed policy reads.",
       "3897592201325839": "Reused 18 compiled admin policy cases, 14 resolver cases and the file-policy cases. The cases cover validation, actual URL issuance, authority loss and rollback.",
@@ -809099,9 +809103,9 @@
         "path": "apps/web/e2e/verification-mode.spec.ts",
         "sha256": "713bebf9c3909bdf6f832270288aeaa1f1a744c6c758862cdbe5c9e7534099aa"
       },
-      "2118235770606520": {
+      "3077545299352806": {
         "path": "packages/i18n/src/verification-config.ts",
-        "sha256": "9c8476a59c5390205020960c8c811208c8118e4d184f22a0497ff44c1c8ce7e0"
+        "sha256": "0dc45a832b697408693957015e056f1669f2b0684aad6acf723a524c5d7e14cc"
       },
       "891310317841358": {
         "path": "apps/web/src/hooks/useSettingsSnapshot.ts",
@@ -816035,13 +816039,13 @@
         "path": "apps/api/src/rate-limit/security-rate-limit-config.ts",
         "sha256": "b97e616d4307268be5a900b2beb5fc265de12254e61db037395980dca7efcc87"
       },
-      "3707293340677771": {
+      "331580414354138": {
         "path": "apps/web/e2e/otp-config.spec.ts",
-        "sha256": "f119101e60d18de4938dfc7b1425ba04ba92d437f78e83ab41f7eb5faf738aa7"
+        "sha256": "002d355660dff603b53165df0a3a56a1ae7a05415178abe165c34ed2c1354f7a"
       },
-      "645049223543942": {
+      "339282322079054": {
         "path": "apps/web/src/components/SecurityRateLimitPanel.tsx",
-        "sha256": "e8610eb1e86092f4284c4ee3a0b56717ef6b93c66faa8977e70dd00f14a3baea"
+        "sha256": "1d1f93ad820f1801ed7af4b02aab5787681bf8b84f3f5f4a87cfae68f685ca19"
       },
       "3607351188282943": {
         "path": "docs/operations/security-rate-limits.md",

@@ -19,13 +19,16 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useSettingsSnapshot } from '../hooks/useSettingsSnapshot.js';
 import { CommandFeedback } from './CommandFeedback.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { SettingsFormSection } from './SettingsFormSection.js';
 import { parseRecordNumber } from '../lib/record-number.js';
 import { RecordNumberInput } from './RecordNumberInput.js';
-import { recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
+import { RecordNoteHelp, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 
 const path = '/api/admin/config/security-rate-limits';
+const minReasonLength = 10;
+const maxReasonLength = 300;
 const SecurityRateLimitRecovery = lazy(() => import('./SecurityRateLimitRecovery.js'));
 type Emergency = {
   limit: number;
@@ -52,6 +55,11 @@ type Change = {
   limit: number;
   expectedVersion: number;
   emergency: EmergencyOperation;
+};
+type RateLimitAction = TeamAction & {
+  body: Change;
+  storedLimit: number;
+  windowMinutes: number;
 };
 
 function newDraft(): {
@@ -96,8 +104,7 @@ function validPolicy(raw: unknown): raw is Policy {
       typeof emergency.owner === 'string' &&
       emergency.owner.length > 0 &&
       typeof emergency.reason === 'string' &&
-      emergency.reason.length >= 10 &&
-      emergency.reason.length <= 300 &&
+      inRange(emergency.reason.length, minReasonLength, maxReasonLength) &&
       typeof emergency.expiresAt === 'string' &&
       Number.isFinite(Date.parse(emergency.expiresAt)) &&
       typeof emergency.active === 'boolean')
@@ -145,7 +152,7 @@ export default function SecurityRateLimitPanel({
   const [selected, select] = useState<Policy['policy']>('otpDestinationHour');
   const [draft, setDraft] = useState(newDraft);
   const { limit, operation, emergencyLimit, minutes, reason } = draft;
-  const [action, setAction] = useState<(TeamAction & { body: Change }) | null>(null);
+  const [action, setAction] = useState<RateLimitAction | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
@@ -168,6 +175,7 @@ export default function SecurityRateLimitPanel({
   const policy = state.current?.policies.find((row) => row.policy === selected);
   const emergency = policy?.emergency;
   const blocked = !state.ready || state.changed || state.uncertain || !policy;
+  const editorDisabled = blocked || !!action || showRecovery;
   const nextLimit = parseRecordNumber(limit ?? String(policy?.limit ?? ''));
   const expiryFormatter = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : 'en-US', {
     dateStyle: 'medium',
@@ -183,7 +191,7 @@ export default function SecurityRateLimitPanel({
     const duration = parseRecordNumber(minutes);
     if (
       !inRange(nextLimit, 1, policy.ceiling) ||
-      (operation !== 'keep' && !inRange(message.length, 10, 300)) ||
+      (operation !== 'keep' && !inRange(message.length, minReasonLength, maxReasonLength)) ||
       (operation === 'set' &&
         (!inRange(temporaryLimit, 1, nextLimit - 1) || !inRange(duration, 5, 1440)))
     ) {
@@ -196,15 +204,17 @@ export default function SecurityRateLimitPanel({
         : operation === 'clear'
           ? { operation, reason: message }
           : { operation };
-    const command = {
+    const command: RateLimitAction = {
       title: text('rateLimitSave'),
       description: text('rateLimitDescription'),
       path,
-      method: 'PUT' as const,
+      method: 'PUT',
       requiresPassword: true,
       successStatus: 200,
       conflictMessage: text('conflict'),
       forbiddenMessage: text('forbidden'),
+      storedLimit: policy.limit,
+      windowMinutes: policy.windowMs / 60_000,
       body: {
         policy: selected,
         limit: nextLimit,
@@ -273,28 +283,39 @@ export default function SecurityRateLimitPanel({
       )}
       <CommandFeedback message={saved ? text('rateLimitSaved') : null} />
       {policy && (
-        <fieldset
-          className="m-0 min-w-0 space-y-3 border-0 p-0"
-          disabled={blocked || !!action || showRecovery}
-        >
+        <fieldset className="m-0 min-w-0 space-y-3 border-0 p-0" disabled={editorDisabled}>
           <legend className="sr-only">{text('rateLimitTitle')}</legend>
           <div className={recordEditorField}>
             <Label htmlFor="security-rate-action">{text('rateLimitAction')}</Label>
-            <NativeSelect
+            <CatalogueChoicePicker
               id="security-rate-action"
-              className="w-full"
-              value={selected}
-              onChange={(event) => {
-                select(event.target.value as Policy['policy']);
+              locale={locale}
+              selected={selected}
+              disabled={editorDisabled}
+              labels={{
+                search: text('rateLimitActionSearch'),
+                noMatches: text('rateLimitActionNoMatches'),
+                empty: text('loadFailed'),
+                unavailable: text('loadFailed'),
+              }}
+              options={securityRateLimitPolicyKeys.map((key) => {
+                const title = text(key);
+                return {
+                  id: key,
+                  title,
+                  detail: text('rateLimitWindowShort').replace(
+                    '{count}',
+                    numbers.number(securityRateLimitPolicies[key].windowMs / 60_000)
+                  ),
+                  searchText: `${key} ${title.replaceAll('-', ' ')}`,
+                };
+              })}
+              onChange={(key) => {
+                if (key === selected) return;
+                select(key as Policy['policy']);
                 reset();
               }}
-            >
-              {securityRateLimitPolicyKeys.map((key) => (
-                <option key={key} value={key}>
-                  {text(key)}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </div>
           <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
             <div>
@@ -451,8 +472,8 @@ export default function SecurityRateLimitPanel({
                 <Textarea
                   id="security-rate-reason"
                   required
-                  minLength={10}
-                  maxLength={300}
+                  minLength={minReasonLength}
+                  maxLength={maxReasonLength}
                   dir="auto"
                   rows={2}
                   className="min-h-14 max-h-56 resize-y bg-card"
@@ -460,11 +481,20 @@ export default function SecurityRateLimitPanel({
                   value={reason}
                   onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
                 />
-                <p id="security-rate-reason-help" className="text-xs text-muted-foreground">
+                <RecordNoteHelp
+                  id="security-rate-reason-help"
+                  locale={locale}
+                  length={reason.length}
+                  maxLength={maxReasonLength}
+                >
                   {text(
                     operation === 'clear' ? 'rateLimitClearReasonHelp' : 'rateLimitSetReasonHelp'
+                  )}{' '}
+                  {text('rateLimitReasonMinimum').replace(
+                    '{count}',
+                    numbers.number(minReasonLength)
                   )}
-                </p>
+                </RecordNoteHelp>
               </div>
             )}
           </div>
@@ -539,21 +569,60 @@ export default function SecurityRateLimitPanel({
           onUnconfirmed={state.unconfirmed}
           confirmationDisabled={blocked}
           summary={
-            <div className="space-y-1 break-words">
-              <p>
-                {text(action.body.policy)} · {numbers.number(action.body.limit)}
-              </p>
-              {action.body.emergency.operation === 'clear' && <p>{text('rateLimitClear')}</p>}
-              {action.body.emergency.operation === 'set' && (
-                <p>
-                  {text('rateLimitEmergencyValue')} · {numbers.number(action.body.emergency.limit)}{' '}
-                  · {text('rateLimitMinutes')} · {numbers.number(action.body.emergency.minutes)}
-                </p>
+            <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/35 p-3 text-sm wrap-anywhere [&_dt]:text-xs [&_dt]:text-muted-foreground">
+              <div className="col-span-full">
+                <dt>{text('rateLimitAction')}</dt>
+                <dd className="font-medium">{text(action.body.policy)}</dd>
+                <dd className="text-xs text-muted-foreground">
+                  {text('rateLimitWindowShort').replace(
+                    '{count}',
+                    numbers.number(action.windowMinutes)
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{text('rateLimitSavedValue')}</dt>
+                <dd className="tabular-nums">{numbers.number(action.storedLimit)}</dd>
+              </div>
+              {action.body.limit !== action.storedLimit && (
+                <div>
+                  <dt>{text('rateLimitProposedValue')}</dt>
+                  <dd className="font-medium tabular-nums">{numbers.number(action.body.limit)}</dd>
+                </div>
               )}
               {action.body.emergency.operation !== 'keep' && (
-                <p dir="auto">{action.body.emergency.reason}</p>
+                <div className="col-span-full border-t pt-2">
+                  <dt>{text('rateLimitEmergency')}</dt>
+                  <dd className="font-medium">
+                    {text(
+                      action.body.emergency.operation === 'set' ? 'rateLimitSet' : 'rateLimitClear'
+                    )}
+                  </dd>
+                </div>
               )}
-            </div>
+              {action.body.emergency.operation === 'set' && (
+                <>
+                  <div>
+                    <dt>{text('rateLimitEmergencyValue')}</dt>
+                    <dd className="tabular-nums">{numbers.number(action.body.emergency.limit)}</dd>
+                  </div>
+                  <div>
+                    <dt>{text('rateLimitMinutes')}</dt>
+                    <dd className="tabular-nums">
+                      {numbers.number(action.body.emergency.minutes)}
+                    </dd>
+                  </div>
+                </>
+              )}
+              {action.body.emergency.operation !== 'keep' && (
+                <div className="col-span-full">
+                  <dt>{text('rateLimitReason')}</dt>
+                  <dd className="whitespace-pre-wrap" dir="auto">
+                    {action.body.emergency.reason}
+                  </dd>
+                </div>
+              )}
+            </dl>
           }
           onSuccess={async (raw) => {
             if (captured.current !== action || state.scope.denied || !state.current || !policy)

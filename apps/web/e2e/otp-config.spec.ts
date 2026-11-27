@@ -71,12 +71,20 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL('/admin/verification/rate-limits');
     const panel = page.getByRole('region', { name: text('rateLimitTitle'), exact: true });
     const action = panel.getByLabel(text('rateLimitAction'), { exact: true });
-    await action.selectOption('login');
+    await action.fill(locale === 'fa' ? 'ورود' : 'sign in');
+    await expect(page.getByRole('option', { name: text('login'), exact: true })).toBeVisible();
+    await action.press('Enter');
+    await expect(action).toHaveValue(text('login'));
     const limit = panel.getByLabel(text('rateLimitValue'), { exact: true });
     await expect(limit).toHaveValue('50');
     if (locale === 'fa') await expect(limit).toHaveAttribute('inputmode', 'numeric');
     else await expect(limit).toHaveAttribute('max', '50');
     await limit.fill(locale === 'fa' ? '۱۲' : '12');
+    await action.fill('zz-no-such-action');
+    await expect(page.getByText(text('rateLimitActionNoMatches'), { exact: true })).toBeVisible();
+    await action.press('Escape');
+    await expect(action).toHaveValue(text('login'));
+    await expect(limit).toHaveValue('12');
     await panel.getByLabel(text('rateLimitEmergency'), { exact: true }).selectOption('set');
     await panel
       .getByLabel(text('rateLimitEmergencyValue'), { exact: true })
@@ -86,12 +94,20 @@ for (const locale of ['en', 'fa'] as const) {
       .fill(locale === 'fa' ? '۱۵' : '15');
     const reasonField = panel.getByLabel(text('rateLimitReason'), { exact: true });
     await reasonField.fill(reason);
-    await expect(reasonField).toHaveAccessibleDescription(text('rateLimitSetReasonHelp'));
+    const reasonMinimum = text('rateLimitReasonMinimum');
+    const minimum = locale === 'fa' ? '۱۰' : '10';
+    await expect(reasonField).toHaveAccessibleDescription(
+      `${text('rateLimitSetReasonHelp')} ${reasonMinimum.replace('{count}', minimum)}`
+    );
+    await expect(reasonField.locator('..').locator('bdi')).toContainText(/300|۳۰۰/);
     const review = panel.getByRole('button', { name: text('rateLimitSave'), exact: true });
     await review.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(reason);
     await expect(dialog).toContainText(text('login'));
+    await expect(dialog.getByText(text('rateLimitSavedValue'), { exact: true })).toBeVisible();
+    await expect(dialog.getByText(text('rateLimitProposedValue'), { exact: true })).toBeVisible();
+    await expect(dialog.getByText(text('rateLimitSet'), { exact: true })).toBeVisible();
     expect(writes).toEqual([]);
     await dialog
       .getByLabel(locale === 'fa' ? 'رمز عبور خود را تأیید کنید' : 'Confirm your password')
@@ -113,7 +129,9 @@ for (const locale of ['en', 'fa'] as const) {
     ]);
     await expect(panel.getByText(text('rateLimitSavedRule'), { exact: true })).toBeVisible();
     await panel.getByLabel(text('rateLimitEmergency'), { exact: true }).selectOption('clear');
-    await expect(reasonField).toHaveAccessibleDescription(text('rateLimitClearReasonHelp'));
+    await expect(reasonField).toHaveAccessibleDescription(
+      `${text('rateLimitClearReasonHelp')} ${reasonMinimum.replace('{count}', minimum)}`
+    );
   });
 }
 
@@ -192,7 +210,10 @@ for (const locale of ['en', 'fa'] as const) {
     const history = panel.getByRole('region', { name: text('rateRecoveryHistory'), exact: true });
     const dialog = page.getByRole('dialog');
     const open = async () => {
-      await panel.getByLabel(text('rateLimitAction'), { exact: true }).selectOption('login');
+      await panel
+        .getByLabel(text('rateLimitAction'), { exact: true })
+        .fill(locale === 'fa' ? 'ورود' : 'sign in');
+      await page.getByRole('option', { name: text('login'), exact: true }).click();
       await panel.getByRole('button', { name: text('rateRecoveryHistory'), exact: true }).click();
     };
     const confirm = async () => {
