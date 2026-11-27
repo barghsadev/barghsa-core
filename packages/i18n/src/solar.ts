@@ -25,7 +25,9 @@ const en: Record<string, string> = {
   postalCourierHelp: 'Enter the carrier name shown on your receipt.',
   postalTrackingHelp: 'Copy the tracking number as it appears on the receipt.',
   postalSendDateHelp: 'Use the day you handed the parcel to the courier. Today is measured in UTC.',
-  postalReceiptHelp: 'Optional. Select a receipt image uploaded for this request.',
+  postalReceiptHelp: 'Choose an existing image or upload a new one.',
+  postalReceiptSelected:
+    'Receipt selected. Record the shipment to save it with your tracking details.',
   postalShipmentUnconfirmed:
     'The shipment save could not be confirmed. Your draft is still here. Reload shipment tracking before trying again.',
   postalReceiptLoading: 'Loading receipt images…',
@@ -302,7 +304,8 @@ const en: Record<string, string> = {
   postalNoReceipt: 'No receipt image',
   postalUploadReceipt: 'Upload a receipt image',
   postalBackToShipment: 'Back to shipment details',
-  postalReceiptUploadHelp: 'After the image is verified, you can attach it to your shipment.',
+  postalReceiptUploadHelp:
+    'Your shipment details stay in the form. If the image is ready, it will be selected when you return.',
   postalSubmit: 'Record shipment',
   postalError: 'Postal details could not be updated. Please try again.',
   postal_waiting_for_shipment: 'Waiting for shipment',
@@ -425,7 +428,9 @@ const fa: Record<string, string> = {
   postalTrackingHelp: 'شماره پیگیری را عیناً از روی رسید وارد کنید.',
   postalSendDateHelp:
     'تاریخ تحویل بسته به شرکت حمل را وارد کنید. روز جاری به وقت UTC محاسبه می‌شود.',
-  postalReceiptHelp: 'اختیاری؛ تصویر رسید بارگذاری\u200cشده برای همین درخواست را انتخاب کنید.',
+  postalReceiptHelp: 'یک تصویر موجود انتخاب کنید یا تصویر تازه‌ای بارگذاری کنید.',
+  postalReceiptSelected:
+    'رسید انتخاب شد. با ثبت اطلاعات ارسال، تصویر همراه با کد رهگیری ذخیره می‌شود.',
   postalShipmentUnconfirmed:
     'ذخیرهٔ اطلاعات ارسال تأیید نشد. پیش\u200cنویس شما حفظ شده است. پیش از تلاش مجدد، اطلاعات رهگیری را بازخوانی کنید.',
   postalReceiptLoading: 'در حال دریافت تصاویر رسید…',
@@ -702,7 +707,8 @@ const fa: Record<string, string> = {
   postalNoReceipt: 'بدون تصویر رسید',
   postalUploadReceipt: 'بارگذاری تصویر رسید',
   postalBackToShipment: 'بازگشت به اطلاعات ارسال',
-  postalReceiptUploadHelp: 'پس از بررسی تصویر، می‌توانید آن را به اطلاعات ارسال اضافه کنید.',
+  postalReceiptUploadHelp:
+    'اطلاعات ارسال در فرم می‌ماند. اگر تصویر آماده باشد، هنگام بازگشت به فرم انتخاب می‌شود.',
   postalSubmit: 'ثبت اطلاعات ارسال',
   postalError: 'اطلاعات ارسال پستی به‌روزرسانی نشد. دوباره تلاش کنید.',
   postal_waiting_for_shipment: 'در انتظار ارسال',

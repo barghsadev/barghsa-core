@@ -590,13 +590,13 @@ function OwnedSolarPostalPanel({
                 <div className="border-b bg-muted/25 px-4 py-3 sm:px-5">
                   <h3 className="text-sm font-semibold">{copy('postalShipment')}</h3>
                 </div>
-                <div className="space-y-3 px-4 py-4 sm:px-5">
+                <div className="@container space-y-3 px-4 py-4 sm:px-5">
                   {form.formState.errors.root && (
                     <Alert variant="destructive">
                       <AlertDescription>{copy('documentValidationUnavailable')}</AlertDescription>
                     </Alert>
                   )}
-                  <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  <div className="grid min-w-0 gap-3 @min-[36rem]:grid-cols-3">
                     {(
                       [
                         ['courier', 'solar-postal-courier', 'postalCourier', 'postalCourierHelp'],
@@ -629,18 +629,18 @@ function OwnedSolarPostalPanel({
                             id={id}
                             className={
                               name === 'receiptImageId'
-                                ? 'min-w-0 border-t pt-3 sm:col-span-2'
+                                ? 'col-span-full min-w-0 border-t pt-3'
                                 : 'min-w-0'
                             }
                           >
                             <FormLabel>{copy(label)}</FormLabel>
                             {name === 'receiptImageId' ? (
-                              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                              <div className="flex flex-col gap-2 @min-[28rem]:flex-row @min-[28rem]:items-center">
                                 <FormControl>
                                   <NativeSelect
                                     {...field}
                                     disabled={sending || unconfirmed}
-                                    className="w-full min-w-0 sm:flex-1"
+                                    className="w-full min-w-0 @min-[28rem]:flex-1"
                                     onChange={(event) => {
                                       ++editGeneration.current;
                                       field.onChange(event);
@@ -718,6 +718,14 @@ function OwnedSolarPostalPanel({
                               validationMessage={messages[name]}
                               invalid={!!fieldState.error?.message}
                             />
+                            {name === 'receiptImageId' && field.value === latestReceipt?.id && (
+                              <p
+                                role="status"
+                                className="rounded-md bg-primary/5 px-3 py-2 text-sm"
+                              >
+                                {copy('postalReceiptSelected')}
+                              </p>
+                            )}
                           </FormItem>
                         )}
                       />

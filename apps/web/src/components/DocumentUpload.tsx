@@ -99,6 +99,7 @@ function UploadForm({
 }: DocumentUploadProps) {
   const locale = useLocale(),
     word = (key: string) => documentText(key, locale);
+  const submitLabel = word(replacement ? 'replace' : imageOnly ? 'uploadImage' : 'upload');
   const headingId = useId();
   const [file, setFile] = useState<File | null>(null),
     [category, setCategory] = useState(imageOnly ? 'image' : 'document');
@@ -212,7 +213,7 @@ function UploadForm({
         }
       : { ...(association ?? { businessRecordType: 'standalone' }), profileId };
     setAction({
-      title: recordTitle ?? word(replacement ? 'replace' : 'upload'),
+      title: recordTitle ?? submitLabel,
       description: replacement ? word('replacementLink') : file.name,
       path: documentBase(staff),
       method: 'POST',
@@ -317,7 +318,6 @@ function UploadForm({
   }
   const inProgress = phase === 'uploading' || phase === 'confirming';
   const selected = attempt?.file ?? file;
-  const submitLabel = word(replacement ? 'replace' : 'upload');
   const title = recordTitle ?? submitLabel;
   const Heading = recordPage ? 'h1' : 'h2';
   const currentFile = replacement && (
