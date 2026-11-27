@@ -28,7 +28,9 @@ async function focusedError(field: Locator) {
 async function inspectForm(page: Page, scope: Locator, selector: string) {
   expect((await new AxeBuilder({ page }).include(selector).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const field of await scope.locator('input,textarea,select,button').all()) {
+  for (const field of await scope
+    .locator(':is(input,textarea,select,button):not([aria-hidden="true"]):not([type="hidden"])')
+    .all()) {
     const bounds = await field.boundingBox();
     if (bounds) {
       expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -138,7 +140,15 @@ for (const [locale, theme] of settings) {
 
     await courier.fill('  Captured courier  ');
     await tracking.fill('  CAPTURED-TRACKING  ');
-    await receipt.selectOption(postalReceipt);
+    await expect(receipt).toHaveAccessibleDescription(copy('postalReceiptHelp'));
+    await receipt.click();
+    await receipt.fill('no such receipt');
+    await expect(page.getByText(copy('postalReceiptNoMatches'), { exact: true })).toBeVisible();
+    await receipt.fill('postal');
+    const file = page.getByRole('option', { name: 'postal-receipt.png', exact: true });
+    await expect(file).toHaveAccessibleDescription(/PNG/);
+    await receipt.press('Enter');
+    await expect(receipt).toHaveValue('postal-receipt.png');
     const upload = form.getByRole('link', { name: copy('postalUploadReceipt'), exact: true });
     await upload.click();
     await expect(page).toHaveURL(`/solar/requests/${firstSolar}/shipment/upload-receipt`);
@@ -151,7 +161,7 @@ for (const [locale, theme] of settings) {
     await expect(uploadEditor).toHaveCount(0);
     await expect(page).toHaveURL(`/solar/requests/${firstSolar}/shipment`);
     await expect(receipt).toBeFocused();
-    await expect(receipt).toHaveValue(postalReceipt);
+    await expect(receipt).toHaveValue('postal-receipt.png');
     await expect(courier).toHaveValue('  Captured courier  ');
     await expect(tracking).toHaveValue('  CAPTURED-TRACKING  ');
     if (locale === 'fa') await expect(date).toContainText('۱ مهر ۱۴۰۵');

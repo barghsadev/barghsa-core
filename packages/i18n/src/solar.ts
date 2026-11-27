@@ -25,7 +25,10 @@ const en: Record<string, string> = {
   postalCourierHelp: 'Enter the carrier name shown on your receipt.',
   postalTrackingHelp: 'Copy the tracking number as it appears on the receipt.',
   postalSendDateHelp: 'Use the day you handed the parcel to the courier. Today is measured in UTC.',
-  postalReceiptHelp: 'Choose an existing image or upload a new one.',
+  postalReceiptHelp: 'Search by file name or upload a new image.',
+  postalReceiptSearch: 'Search file names',
+  postalReceiptNoMatches: 'No receipt images match your search.',
+  postalReceiptUnavailable: 'Receipt image unavailable',
   postalReceiptSelected:
     'Receipt selected. Record the shipment to save it with your tracking details.',
   postalShipmentUnconfirmed:
@@ -428,7 +431,10 @@ const fa: Record<string, string> = {
   postalTrackingHelp: 'شماره پیگیری را عیناً از روی رسید وارد کنید.',
   postalSendDateHelp:
     'تاریخ تحویل بسته به شرکت حمل را وارد کنید. روز جاری به وقت UTC محاسبه می‌شود.',
-  postalReceiptHelp: 'یک تصویر موجود انتخاب کنید یا تصویر تازه‌ای بارگذاری کنید.',
+  postalReceiptHelp: 'نام فایل را جستجو کنید یا تصویر جدیدی بارگذاری کنید.',
+  postalReceiptSearch: 'جستجوی نام فایل',
+  postalReceiptNoMatches: 'تصویر رسیدی مطابق جستجو پیدا نشد.',
+  postalReceiptUnavailable: 'تصویر رسید در دسترس نیست',
   postalReceiptSelected:
     'رسید انتخاب شد. با ثبت اطلاعات ارسال، تصویر همراه با کد رهگیری ذخیره می‌شود.',
   postalShipmentUnconfirmed:

@@ -125,12 +125,14 @@ for (const locale of ['en', 'fa'] as const) {
     else await expect(date).toHaveValue('2026-09-23');
     const receipt = shipment.getByLabel(copy('postalReceipt'), { exact: true });
     await expect(receipt).toBeFocused();
-    await expect(receipt).toHaveValue(id);
+    await expect(receipt).toHaveValue(fileName);
     const selected = shipment
       .getByRole('status')
       .filter({ hasText: copy('postalReceiptSelected') });
     await expect(selected).toBeVisible();
-    await receipt.selectOption('');
+    await receipt.click();
+    await page.getByRole('option', { name: copy('postalNoReceipt'), exact: true }).click();
+    await expect(receipt).toHaveValue(copy('postalNoReceipt'));
     await expect(selected).toHaveCount(0);
     expect(confirmations).toHaveLength(2);
     expect(confirmations[0]).toEqual(confirmations[1]);

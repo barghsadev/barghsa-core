@@ -1,4 +1,5 @@
 import { readWithDeadline } from '../lib/server-query-client.js';
+import { Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -24,12 +25,12 @@ import {
   DatePicker,
   Input,
   ListRefreshButton,
-  NativeSelect,
   StatusBadge,
   buttonVariants,
   datePickerCalendarDate,
 } from '@barghsa/ui';
 import { RecordDetailSkeleton } from './RecordSkeleton.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import { Form, FormControl, FormField, FormItem, FormLabel, useZodForm } from '@barghsa/ui/form';
@@ -46,6 +47,7 @@ import {
 } from '../lib/solar-postal-form.js';
 import { tSolar } from '@barghsa/i18n/solar';
 import { useLocale } from '../hooks/useLocale.js';
+import { useAccountTime } from '../hooks/useAccountTime.js';
 import { withCsrf } from '../lib/csrf.js';
 import { documentRequest, type BusinessDocument, type DocumentPage } from '../lib/documents.js';
 import { DocumentUpload } from './DocumentUpload.js';
@@ -456,6 +458,10 @@ function OwnedSolarPostalPanel({
     latestReceipt && !images.some((image) => image.id === latestReceipt.id)
       ? [latestReceipt, ...images]
       : images;
+  const imageTime = useAccountTime(
+    locale,
+    showForm && !uploadingReceipt && selectableImages.length > 0
+  );
 
   if (uploadingReceipt)
     return (
@@ -635,35 +641,64 @@ function OwnedSolarPostalPanel({
                           >
                             <FormLabel>{copy(label)}</FormLabel>
                             {name === 'receiptImageId' ? (
-                              <div className="flex flex-col gap-2 @min-[28rem]:flex-row @min-[28rem]:items-center">
-                                <FormControl>
-                                  <NativeSelect
-                                    {...field}
-                                    disabled={sending || unconfirmed}
-                                    className="w-full min-w-0 @min-[28rem]:flex-1"
-                                    onChange={(event) => {
-                                      ++editGeneration.current;
-                                      field.onChange(event);
-                                    }}
-                                  >
-                                    <option value="">{copy('postalNoReceipt')}</option>
-                                    {selectableImages.map((image) => (
-                                      <option key={image.id} value={image.id}>
-                                        {image.originalName}
-                                      </option>
-                                    ))}
-                                  </NativeSelect>
-                                </FormControl>
+                              <div className="flex flex-col items-start gap-1.5 @min-[28rem]:flex-row @min-[28rem]:items-center @min-[28rem]:gap-2">
+                                <div className="w-full min-w-0 @min-[28rem]:flex-1">
+                                  <FormControl>
+                                    <CatalogueChoicePicker
+                                      id={id}
+                                      locale={locale}
+                                      field={{ ref: field.ref, onBlur: field.onBlur }}
+                                      options={[
+                                        { id: '', title: copy('postalNoReceipt') },
+                                        ...selectableImages.map((image) => ({
+                                          id: image.id,
+                                          title: image.originalName,
+                                          description: image.createdAt
+                                            ? imageTime.format(image.createdAt, {
+                                                dateStyle: 'medium',
+                                                timeStyle: 'short',
+                                              })
+                                            : '',
+                                          detail: image.detectedMime
+                                            ?.split('/')
+                                            .at(-1)
+                                            ?.toUpperCase(),
+                                        })),
+                                      ]}
+                                      selected={field.value}
+                                      disabled={sending || unconfirmed}
+                                      required={false}
+                                      labels={{
+                                        search: copy('postalReceiptSearch'),
+                                        noMatches: copy('postalReceiptNoMatches'),
+                                        empty: copy('postalReceiptEmpty'),
+                                        unavailable: copy(
+                                          imageStatus === 'loading'
+                                            ? 'postalReceiptLoading'
+                                            : 'postalReceiptUnavailable'
+                                        ),
+                                      }}
+                                      onChange={(value) => {
+                                        ++editGeneration.current;
+                                        field.onChange(value);
+                                      }}
+                                    />
+                                  </FormControl>
+                                </div>
                                 {receiptView && (
                                   <Link
                                     to="/solar/requests/$requestId/shipment/upload-receipt"
                                     params={{ requestId }}
-                                    className={buttonVariants({ variant: 'outline' })}
+                                    className={buttonVariants({
+                                      variant: 'ghost',
+                                      className: 'min-h-11 shrink-0 px-2 text-primary',
+                                    })}
                                     disabled={sending || unconfirmed}
                                     onClick={(event) => {
                                       if (form.isSubmissionPending()) event.preventDefault();
                                     }}
                                   >
+                                    <Upload aria-hidden="true" className="size-4" />
                                     {copy('postalUploadReceipt')}
                                   </Link>
                                 )}

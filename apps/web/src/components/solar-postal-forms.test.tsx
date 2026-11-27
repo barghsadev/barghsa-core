@@ -1,4 +1,5 @@
 import { QueryComponentProvider } from '../test/query-provider.js';
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -310,11 +311,9 @@ it('recovers available receipt choices after a denied postal read while preservi
     await view.reload();
     expect(view.container.querySelector('form')).toBeNull();
     await view.reload();
-    await vi.waitFor(() =>
-      expect(
-        view.container.querySelector(`#solar-postal-receipt-image option[value="${requestId}"]`)
-      ).not.toBeNull()
-    );
+    const receipt = view.container.querySelector<HTMLInputElement>('#solar-postal-receipt-image')!;
+    await chooseComboboxOption(receipt, 'receipt.png');
+    expect(receipt.value).toBe('receipt.png');
     expect(imageReads).toBeGreaterThan(1);
     expect(view.container.querySelector<HTMLInputElement>('#solar-postal-courier')?.value).toBe(
       'Retained courier'
