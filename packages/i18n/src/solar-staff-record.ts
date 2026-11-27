@@ -38,6 +38,8 @@ const messages = {
     postalGuidanceAudience:
       'Customers see these instructions when it’s time to mail their original documents.',
     guidancePairHelp: 'Add a Persian and an English name for each document.',
+    guidancePreview: 'Customer preview',
+    guidancePreviewFailed: 'Preview unavailable. Your draft is still editable.',
     guidancePairInvalid: 'Enter a name of up to 200 characters in each language.',
     guidancePairLimit: 'You can add up to 30 documents.',
     guidanceDocumentNumber: 'Document {number}',
@@ -126,6 +128,8 @@ const messages = {
     documentGuidanceAudience: 'مشتری هنگام بارگذاری مدارک نیروگاه خورشیدی این راهنما را می‌بیند.',
     postalGuidanceAudience: 'مشتری هنگام ارسال پستی اصل مدارک این راهنما را می‌بیند.',
     guidancePairHelp: 'نام هر مدرک را به فارسی و انگلیسی وارد کنید.',
+    guidancePreview: 'پیش‌نمایش برای مشتری',
+    guidancePreviewFailed: 'پیش‌نمایش باز نشد. فرم همچنان قابل ویرایش است.',
     guidancePairInvalid: 'نام مدرک را در هر زبان با حداکثر ۲۰۰ نویسه بنویسید.',
     guidancePairLimit: 'می‌توانید حداکثر ۳۰ مدرک اضافه کنید.',
     guidanceDocumentNumber: 'مدرک {number}',

@@ -1,4 +1,5 @@
 import { createFileRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/react-router';
+import { SolarGuidancePreviewDisclosure } from '../../components/SolarGuidancePreviewDisclosure.js';
 import { StaffRecordLoading } from '../../components/RouteSkeleton.js';
 import { solarPostalSearch } from '../../lib/solar-staff-query.js';
 import { staffOrderId } from '../../lib/staff-order-list-query.js';
@@ -23,7 +24,12 @@ function PostalRecord() {
   )
     throw notFound();
   return requestId === 'guidance' ? (
-    <Page key={requestId} queueSearch={search} guidanceEditor />
+    <Page
+      key={requestId}
+      queueSearch={search}
+      guidanceEditor
+      guidancePreview={<SolarGuidancePreviewDisclosure postal />}
+    />
   ) : (
     <Page
       key={JSON.stringify([requestId, operation])}

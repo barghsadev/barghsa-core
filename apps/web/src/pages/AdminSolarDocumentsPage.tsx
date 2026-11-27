@@ -303,6 +303,7 @@ function OwnedAdminSolarDocumentsPage({
   selectedFile,
   editor,
   guidanceEditor = false,
+  guidancePreview,
 }: {
   queries?: SolarDocumentQueries;
   recordId?: string;
@@ -310,6 +311,7 @@ function OwnedAdminSolarDocumentsPage({
   selectedFile?: string;
   editor?: SolarDocumentEditor | undefined;
   guidanceEditor?: boolean;
+  guidancePreview?: ReactNode;
 } = {}) {
   const readActor = useAccountUser();
   const readProfileRevision = useProfileContextRevision();
@@ -1627,6 +1629,7 @@ function OwnedAdminSolarDocumentsPage({
                   />
                 )}
               />
+              {guidancePreview}
               <RecordEditorActions>
                 <Button
                   type="submit"

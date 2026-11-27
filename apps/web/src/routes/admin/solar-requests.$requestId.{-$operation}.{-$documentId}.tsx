@@ -5,6 +5,7 @@ import {
   redirect,
   useLocation,
 } from '@tanstack/react-router';
+import { SolarGuidancePreviewDisclosure } from '../../components/SolarGuidancePreviewDisclosure.js';
 import { StaffRecordLoading } from '../../components/RouteSkeleton.js';
 import { staffOrderId } from '../../lib/staff-order-list-query.js';
 import { solarDocumentsSearch } from '../../lib/solar-staff-query.js';
@@ -20,7 +21,14 @@ function SolarRequestRoute() {
   const hash = useLocation({ select: (location) => location.hash });
   if (requestId === 'guidance') {
     if (operation || documentId) throw notFound();
-    return <Request key="guidance" queueSearch={search} guidanceEditor />;
+    return (
+      <Request
+        key="guidance"
+        queueSearch={search}
+        guidanceEditor
+        guidancePreview={<SolarGuidancePreviewDisclosure />}
+      />
+    );
   }
   const fileDecision = operation === 'approve' || operation === 'reject';
   const requestDecision = operation === 'request-additional' || operation === 'advance-postal';

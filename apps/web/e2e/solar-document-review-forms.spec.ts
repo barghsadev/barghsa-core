@@ -7,6 +7,7 @@ import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { setupSolarDocumentForms } from './solar-document-review-form-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { productionManifest } from './production-manifest';
 
 async function openGuidance(
   page: Parameters<typeof setupSolarDocumentForms>[0],
@@ -28,6 +29,32 @@ async function leaveGuidance(
 }
 
 test.use({ viewport: { width: 390, height: 844 } });
+
+test('solar customer preview loads on demand and leaves drafts editable when unavailable', async ({
+  page,
+}) => {
+  const { state } = await setupSolarDocumentForms(page, 'en', false);
+  const manifest = await productionManifest();
+  let previewLoads = 0;
+  await page.route('**/' + manifest['src/components/SolarGuidancePreview.tsx'].file, (route) => {
+    previewLoads++;
+    return route.abort('failed');
+  });
+  await page.goto('/admin/solar-requests/guidance');
+  const instructions = page.locator('#solar-guidance-en');
+  await instructions.fill('Make sure the roof plan shows the planned panel area.');
+  expect(previewLoads).toBe(0);
+  const previewSummary = page.locator('summary').filter({
+    hasText: tSolarStaffRecord('guidancePreview', 'en'),
+  });
+  await previewSummary.press('Enter');
+  await expect(page.getByText(tSolarStaffRecord('guidancePreviewFailed', 'en'))).toBeVisible();
+  expect(previewLoads).toBe(1);
+  await expect(instructions).toHaveValue('Make sure the roof plan shows the planned panel area.');
+  await expect(instructions).toBeEditable();
+  await expect(page.getByRole('button', { name: tSolar('saveGuidance', 'en') })).toBeEnabled();
+  expect(state.guidanceWrites).toEqual([]);
+});
 
 async function focusedError(field: Locator) {
   await expect(field).toBeFocused();
@@ -85,6 +112,18 @@ for (const locale of ['en', 'fa'] as const)
       await add.click();
       await secondFa.fill('مدرک دوم');
       await suggestionsEn.fill('First document');
+      const previewName = tSolarStaffRecord('guidancePreview', locale);
+      const previewToggle = guidance.locator('summary').getByText(previewName, { exact: true });
+      await previewToggle.click();
+      const preview = guidance.getByRole('region', { name: previewName, exact: true });
+      await preview.getByRole('button', { name: 'English', exact: true }).click();
+      await expect(preview.getByText('Draft English guidance', { exact: true })).toBeVisible();
+      await expect(preview.getByRole('listitem')).toHaveText(['First document']);
+      await preview.getByRole('button', { name: 'فارسی', exact: true }).click();
+      await expect(preview.locator('[lang="fa"][dir="rtl"]')).toContainText('راهنمای پیشنهادی');
+      await expect(preview.getByRole('listitem')).toHaveText(['مدرک اول', 'مدرک دوم']);
+      expect(state.guidanceWrites).toEqual([]);
+      await previewToggle.click();
       await save.click();
       await expect
         .poll(() => page.evaluate(() => document.activeElement?.id))

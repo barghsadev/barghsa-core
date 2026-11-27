@@ -199,6 +199,8 @@ export default defineConfig(({ mode }) => {
       // autoCodeSplitting in TanStack Router handles actual per-route lazy loading
       inlineDynamicImports: false,
       modulePreload: {
+        // Native module imports still load dependencies when preload hints are unsupported.
+        polyfill: false,
         // A failed modulepreload can survive a document reload in WebKit (bug 270357).
         resolveDependencies: (file, dependencies) =>
           file.startsWith('assets/profile-choices/') ? [] : dependencies,

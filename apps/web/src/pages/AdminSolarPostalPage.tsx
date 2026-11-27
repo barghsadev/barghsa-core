@@ -2,7 +2,7 @@ import { guidanceErrorPaths } from '../lib/solar-document-form.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { tSolar } from '@barghsa/i18n/solar';
@@ -136,6 +136,7 @@ function AdminSolarPostalWorkspace({
   recordId,
   queueSearch,
   guidanceEditor = false,
+  guidancePreview,
   decisionEditor,
   recordEditor,
 }: {
@@ -143,6 +144,7 @@ function AdminSolarPostalWorkspace({
   recordId?: string;
   queueSearch?: Record<string, unknown>;
   guidanceEditor?: boolean;
+  guidancePreview?: ReactNode;
   decisionEditor?: SolarPostalOperation | undefined;
   recordEditor?: 'create-contract' | 'tracking' | undefined;
 } = {}) {
@@ -1518,6 +1520,7 @@ function AdminSolarPostalWorkspace({
                   />
                 )}
               />
+              {guidancePreview}
               <RecordEditorActions>
                 <Button
                   type="submit"

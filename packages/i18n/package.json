@@ -77,6 +77,11 @@
       "import": "./dist/solar-intake.js",
       "default": "./dist/solar-intake.js"
     },
+    "./solar-guidance-preview": {
+      "types": "./dist/solar-guidance-preview.d.ts",
+      "import": "./dist/solar-guidance-preview.js",
+      "default": "./dist/solar-guidance-preview.js"
+    },
     "./solar-staff-record": {
       "types": "./dist/solar-staff-record.d.ts",
       "import": "./dist/solar-staff-record.js",

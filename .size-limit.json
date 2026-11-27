@@ -442,5 +442,11 @@
     "entries": ["src/components/MobileNavigationSheet.tsx"],
     "phase": "interaction",
     "limitKB": 35
+  },
+  {
+    "name": "Solar customer guidance preview on demand",
+    "entries": ["src/components/SolarGuidancePreview.tsx"],
+    "phase": "interaction",
+    "limitKB": 40
   }
 ]

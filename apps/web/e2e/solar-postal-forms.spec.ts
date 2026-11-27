@@ -297,6 +297,19 @@ for (const [locale, theme] of settings) {
       .toBe('solar-postal-guidance-item-1-en');
     expect(state.guidanceWrites).toEqual([]);
     await secondEn.fill('Second original');
+    const previewName = tSolarStaffRecord('guidancePreview', locale);
+    const previewToggle = guidance.locator('summary').getByText(previewName, { exact: true });
+    await previewToggle.click();
+    const preview = guidance.getByRole('region', { name: previewName, exact: true });
+    await preview.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(preview.locator('[lang="en"][dir="ltr"]')).toContainText(
+      'Captured postal guidance'
+    );
+    await expect(preview.getByRole('listitem')).toHaveText(['First original', 'Second original']);
+    await expect(preview.getByText('Destination draft', { exact: true })).toBeVisible();
+    await expect(preview.getByText('Contact draft', { exact: true })).toBeVisible();
+    expect(state.guidanceWrites).toEqual([]);
+    await previewToggle.click();
     await save.click();
     let dialog = page.getByRole('dialog', { name: copy('postalSaveGuidance'), exact: true });
     await dialog.locator('button[type=submit]').click();
