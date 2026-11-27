@@ -259,7 +259,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('button', { name: g('rulesRetry'), exact: true })).toHaveCount(0);
     await expect(page.locator('#team-ticket')).toHaveValue(staffTeam.name);
     await page.goto(`/admin/staff-teams/${staffTeamId}/edit`);
-    await expect(page.locator('#staff-team-lead')).toHaveValue(staffMember.id);
+    await expect(page.locator('#staff-team-lead')).toHaveValue(staffMember.name);
     await page.locator('#staff-team-description').fill('Keep team explanation');
     teamStatus = 503;
     await page.getByRole('button', { name: g('refresh'), exact: true }).click();
@@ -284,7 +284,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('button', { name: g('memberRetry'), exact: true }).click();
     await expect(page.getByRole('button', { name: g('memberRetry'), exact: true })).toHaveCount(0);
     expect(memberQueries.at(-1)).toBe(failed);
-    await expect(page.locator('#staff-team-lead')).toHaveValue(staffMember.id);
+    await expect(page.locator('#staff-team-lead')).toHaveValue(staffMember.name);
     await expect(page.getByRole('button', { name: g('saveTeam'), exact: true })).toBeEnabled();
     await page.locator('#staff-team-lead').scrollIntoViewIfNeeded();
     await inspect(page, 'teams', locale, info.project.name);

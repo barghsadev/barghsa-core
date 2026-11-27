@@ -364,7 +364,7 @@ it('member search retry keeps the selected members, leader and exact search scop
   await tick();
   const failed = String(fetcher.mock.calls.at(-1)![0]);
   expect(host.querySelector<HTMLInputElement>('#staff-team-name')!.value).toBe('Retained team');
-  expect(host.querySelector<HTMLSelectElement>('#staff-team-lead')!.value).toBe(staffMember.id);
+  expect(host.querySelector<HTMLInputElement>('#staff-team-lead')!.value).toBe(staffMember.name);
   fail = false;
   await click('Retry staff search');
   await tick();

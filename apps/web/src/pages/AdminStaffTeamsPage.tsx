@@ -20,6 +20,7 @@ import {
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
 import { AssignmentFallbackEditor } from '../components/AssignmentFallbackEditor.js';
+import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { tStaffTeams as t } from '@barghsa/i18n/staff-team-forms';
@@ -607,6 +608,7 @@ export default function AdminStaffTeamsPage({
     teamForm.form.clearErrors('tags');
   }
   const disabled = loading || error || denied || !!action || pending;
+  const teamFieldsLocked = !!action || pending || teamStale || teamUncertain;
   const unknownMember = memberLoading ? label('loading') : unavailableMember;
   const live = useRef({ teamReady: false, rulesReady: false });
   live.current = {
@@ -1069,10 +1071,7 @@ export default function AdminStaffTeamsPage({
                     {catalogueRootMessage(teamForm.errors)}
                   </Alert>
                 )}
-                <fieldset
-                  disabled={!!action || pending || teamStale || teamUncertain}
-                  className="min-w-0"
-                >
+                <fieldset disabled={teamFieldsLocked} className="min-w-0">
                   <legend className="sr-only">{label(editing ? 'edit' : 'new')}</legend>
                   <div className="grid min-w-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                     <div className="min-w-0 border-b md:border-e md:border-b-0">
@@ -1360,29 +1359,42 @@ export default function AdminStaffTeamsPage({
                         )}
                         <div className={recordEditorField}>
                           <Label htmlFor="staff-team-lead">{label('lead')}</Label>
-                          <NativeSelect
+                          <CatalogueChoicePicker
                             id="staff-team-lead"
-                            {...teamForm.bind('leadUserId')}
+                            locale={locale}
+                            field={teamForm.bind('leadUserId')}
                             aria-describedby={[
                               'staff-team-lead-help',
                               teamForm.bind('leadUserId')['aria-describedby'],
                             ]
                               .filter(Boolean)
                               .join(' ')}
-                            className="w-full"
-                            value={draft.leadUserId ?? ''}
-                            disabled={draft.members.length === 0}
-                            onChange={(event) =>
-                              setDraft({ ...draft, leadUserId: event.target.value || null })
+                            options={[
+                              { id: '', title: label('leaveLeadUnassigned') },
+                              ...draft.members.map((id) => {
+                                const member = known[id];
+                                const inactive = member?.eligible === false;
+                                return {
+                                  id,
+                                  title: member?.name ?? unknownMember,
+                                  disabled: inactive,
+                                  detail: inactive ? label('inactive') : undefined,
+                                };
+                              }),
+                            ]}
+                            selected={draft.leadUserId ?? ''}
+                            required={false}
+                            disabled={teamFieldsLocked || draft.members.length === 0}
+                            labels={{
+                              search: label('searchLead'),
+                              noMatches: label('noMatchingLead'),
+                              empty: label('emptySelection'),
+                              unavailable: unknownMember,
+                            }}
+                            onChange={(id) =>
+                              setDraft((previous) => ({ ...previous, leadUserId: id || null }))
                             }
-                          >
-                            <option value="">{label('leaveLeadUnassigned')}</option>
-                            {draft.members.map((id) => (
-                              <option key={id} value={id} disabled={known[id]?.eligible === false}>
-                                {known[id]?.name ?? unknownMember}
-                              </option>
-                            ))}
-                          </NativeSelect>
+                          />
                           <p id="staff-team-lead-help" className="text-xs text-muted-foreground">
                             {label('leadHelp')}
                           </p>

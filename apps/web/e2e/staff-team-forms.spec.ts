@@ -65,8 +65,9 @@ for (const locale of ['en', 'fa'] as const)
     await expect(description).toHaveValue('Keep unsent team description');
     await expect(description).toHaveAccessibleDescription(text('descriptionExample'));
     await expect(save).toBeDisabled();
+    await expect(form.locator('#staff-team-lead')).toBeDisabled();
     await form.getByRole('button', { name: text('resetTeam'), exact: true }).click();
-    await expect(form.locator('#staff-team-lead')).toHaveValue(currentMember.id);
+    await expect(form.locator('#staff-team-lead')).toHaveValue(currentMember.name);
     await expect(selected.getByText(currentMember.name)).toBeVisible();
     await expect(save).toBeEnabled();
     expect(writes).toEqual([]);
@@ -156,7 +157,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(skills.getByText('internal', { exact: true })).toBeVisible();
       await expect(skills.getByText('escalated', { exact: true })).toBeVisible();
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      await expect(page.locator('#staff-team-lead')).toHaveValue(staffMember.id);
+      const leadPicker = form.getByRole('combobox', { name: text('lead'), exact: true });
+      await expect(leadPicker).toHaveValue(staffMember.name);
+      await expect(leadPicker).toHaveAccessibleDescription(text('leadHelp'));
       const search = form.locator('#staff-team-search');
       await search.focus();
       await page.keyboard.press('Tab');
@@ -173,7 +176,8 @@ for (const locale of ['en', 'fa'] as const)
       });
       await expect(add).toHaveCount(0);
       await remove.press('Enter');
-      await expect(page.locator('#staff-team-lead')).toHaveValue('');
+      await expect(leadPicker).toHaveValue(text('leaveLeadUnassigned'));
+      await expect(leadPicker).toBeDisabled();
       await expect(search).toBeFocused();
       await expect(add).toBeVisible();
       const { width, height } = (await add.boundingBox())!;
@@ -185,7 +189,14 @@ for (const locale of ['en', 'fa'] as const)
       await search.press('Enter');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       expect(writes).toEqual([]);
-      await page.locator('#staff-team-lead').selectOption(staffMember.id);
+      await leadPicker.click();
+      await leadPicker.fill('No matching name');
+      await expect(page.getByText(text('noMatchingLead'), { exact: true })).toBeVisible();
+      await leadPicker.fill(staffMember.name.slice(0, -2));
+      await expect(page.getByRole('option')).toHaveCount(1);
+      await leadPicker.press('Enter');
+      await expect(leadPicker).toHaveValue(staffMember.name);
+      expect(writes).toEqual([]);
       await tags.fill(' finance, billing ');
       await save.click();
       let dialog = page.getByRole('dialog');
@@ -382,6 +393,7 @@ for (const locale of ['en', 'fa'] as const) {
       expect(body).toMatchObject({
         name,
         memberUserIds: [staffMember.id],
+        leadUserId: null,
         skillTags: ['consultation'],
       });
       writes.push('create');
@@ -410,6 +422,8 @@ for (const locale of ['en', 'fa'] as const) {
     const refresh = dialog.getByRole('button', { name: text('refresh'), exact: true });
     const unverified = dialog.getByRole('alert').filter({ hasText: text('unverified') });
     await input.fill(name);
+    const leadPicker = page.getByRole('combobox', { name: text('lead'), exact: true });
+    await expect(leadPicker).toBeDisabled();
     const skillList = page.getByRole('list', { name: text('chosenSkills'), exact: true });
     await page.locator('#staff-team-skill').selectOption('consultation');
     await expect(skillList.getByText(text('consultation'), { exact: true })).toBeVisible();
@@ -419,6 +433,12 @@ for (const locale of ['en', 'fa'] as const) {
         exact: true,
       })
       .click();
+    await leadPicker.click();
+    await page.getByRole('option', { name: staffMember.name, exact: true }).click();
+    await expect(leadPicker).toHaveValue(staffMember.name);
+    await leadPicker.click();
+    await page.getByRole('option', { name: text('leaveLeadUnassigned'), exact: true }).click();
+    await expect(leadPicker).toHaveValue(text('leaveLeadUnassigned'));
     await save.click();
     await expect(dialog.getByText(text('consultation'), { exact: true })).toBeVisible();
     await expect(dialog.getByText(text('noLead'), { exact: true })).toBeVisible();

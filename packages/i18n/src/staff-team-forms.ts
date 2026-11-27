@@ -3,6 +3,8 @@ export const fa: Record<string, string> = {
   'admin.teams.lead': 'سرپرست تیم',
   'admin.teams.noLead': 'بدون سرپرست — ارجاع هشدار به مدیران',
   'admin.teams.leaveLeadUnassigned': 'بدون سرپرست',
+  'admin.teams.searchLead': 'جستجوی نام عضو تیم',
+  'admin.teams.noMatchingLead': 'عضوی با این نام پیدا نشد.',
   'admin.teams.leadHelp':
     'هشدار سطح دوم به سرپرست فعال می‌رسد. اگر سرپرست در دسترس نیست یا مسئول کار است، هشدار به مدیران می‌رسد.',
   'admin.teams.refresh': 'تازه‌سازی فهرست تیم‌ها',
@@ -116,6 +118,8 @@ export const en: Record<string, string> = {
   'admin.teams.lead': 'Team lead',
   'admin.teams.noLead': 'No lead — escalate to administrators',
   'admin.teams.leaveLeadUnassigned': 'No lead',
+  'admin.teams.searchLead': 'Search team members',
+  'admin.teams.noMatchingLead': 'No team members match your search.',
   'admin.teams.leadHelp':
     'Level-two alerts go to the active lead. If the lead is unavailable or owns the work, administrators get the alert.',
   'admin.teams.refresh': 'Refresh team list',

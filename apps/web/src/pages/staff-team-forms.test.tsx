@@ -355,7 +355,7 @@ it('conflicting candidate reads keep the draft and selected lead, but block conf
   await submit('team');
   expect(host.querySelector('[data-testid=confirmation]')).toBeNull();
   expect(input('#staff-team-name').value).toBe('Retained member work');
-  expect(input('#staff-team-lead').value).toBe(staffMember.id);
+  expect(input('#staff-team-lead').value).toBe(staffMember.name);
 });
 it('an implicitly eligible search row does not cancel a captured deletion after an explicit eligible selection', async () => {
   await mount();
@@ -427,7 +427,7 @@ it('fresh ineligible members block save with feedback while keeping member and l
   });
   await submit('team');
   expect(host.querySelector('[data-testid=confirmation]')).toBeNull();
-  expect(input('#staff-team-lead').value).toBe(staffMember.id);
+  expect(input('#staff-team-lead').value).toBe(staffMember.name);
   expect(host.textContent).toContain('eligible staff members');
 });
 it('verified receipts clear their own drafts and obsolete close callbacks cannot cancel newer proposals', async () => {
