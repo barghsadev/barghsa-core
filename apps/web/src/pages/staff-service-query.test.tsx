@@ -28,8 +28,8 @@ vi.mock('../components/ContractCancellationRequestQueue.js', () => ({
 vi.mock('../components/ElectricityRejectionPanel.js', () => ({
   ElectricityRejectionPanel: () => null,
 }));
-vi.mock('../components/ElectricityRawDraftQueue.js', () => ({
-  ElectricityRawDraftQueue: () => null,
+vi.mock('../components/ElectricityRawDraftDisclosure.js', () => ({
+  ElectricityRawDraftDisclosure: () => null,
 }));
 vi.mock('../components/OrderWalletBalance.js', () => ({ OrderWalletBalance: () => null }));
 let host: HTMLDivElement,

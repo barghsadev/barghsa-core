@@ -4,6 +4,7 @@ import { setupCatalogueForms } from './catalogue-form-fixture';
 import { checkRoutePresentation } from './route-presentation';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
+import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { t as appText } from '@barghsa/i18n/app';
 import {
   correctionStaffOrder,
@@ -219,7 +220,11 @@ for (const locale of ['en', 'fa'] as const)
           `/admin/electricity-orders/${correctionOrder}/decisions/request-changes${lane === 'conversations' ? '?view=conversations' : ''}`
         );
         await expect(content).toHaveCount(0);
-        await page.getByRole('button', { name: copy('request-changes'), exact: true }).click();
+        const reviewChanges = page.getByRole('button', {
+          name: electricityStaffDecisionText(locale)['request-changes'].review,
+          exact: true,
+        });
+        await reviewChanges.click();
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible();
         const confirm = dialog.getByRole('button', {
@@ -246,7 +251,7 @@ for (const locale of ['en', 'fa'] as const)
         expect(passwords).toEqual([]);
         expect(writes).toHaveLength(1);
 
-        await page.getByRole('button', { name: copy('request-changes'), exact: true }).click();
+        await reviewChanges.click();
         await expect(confirm).toBeDisabled();
         await approveRiskConfirmation(page, locale, 'both');
         await confirm.click();

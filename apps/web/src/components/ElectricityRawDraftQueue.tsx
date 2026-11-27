@@ -1,6 +1,6 @@
 import { Ban as TableBanIcon, X as TableXIcon } from 'lucide-react';
 import { TableActionIcon } from './TableActionIcon.js';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { electricityDraftDecisionText } from '@barghsa/i18n/electricity-draft-decision';
 import { staffQueryJson, useStaffQueryRead } from '../hooks/useStaffQueryRead.js';
@@ -19,13 +19,11 @@ import {
 import { t } from '@barghsa/i18n/app';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
-import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { OperationalQueueTable } from './OperationalQueueTable.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { withCsrf } from '../lib/csrf.js';
 import { existingDraftReturns } from '../lib/electricity-existing-returns.js';
-import { useProfileContextRevision } from '../lib/profile-context.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 interface Draft {
   id: string;
@@ -268,13 +266,18 @@ function DraftDecisionReview({ action, recovery }: { action: DraftAction; recove
   );
 }
 
-function Queue() {
+export default function ElectricityRawDraftQueue({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: RefObject<(() => void) | null>;
+}) {
   const read = useStaffQueryRead('orders');
   const locale = useLocale(),
     copy = (key: string) => t('electricity.rawDraft.' + key, locale);
   const time = useAccountTime(locale);
-  const [open, setOpen] = useState(false),
-    [rows, setRows] = useState<Draft[]>([]),
+  const [rows, setRows] = useState<Draft[]>([]),
     [after, setAfter] = useState<string | null>(null),
     [next, setNext] = useState<string | null>(null),
     [revision, setRevision] = useState(0),
@@ -306,6 +309,15 @@ function Queue() {
       previewRequest.current?.abort();
     };
   }, []);
+  useEffect(() => {
+    onClose.current = () => {
+      setAccepted(null);
+      previewRequest.current?.abort();
+    };
+    return () => {
+      onClose.current = null;
+    };
+  }, [onClose]);
   useEffect(() => {
     if (!open) return;
     const abort = new AbortController();
@@ -523,298 +535,268 @@ function Queue() {
       )}
     </div>
   );
-  return (
-    <details
-      className="rounded-xl border bg-card px-4 py-2.5 sm:px-5"
-      dir={locale === 'fa' ? 'rtl' : 'ltr'}
-      onToggle={(event) => {
-        const nextOpen = event.currentTarget.open;
-        if (nextOpen === open) return;
-        if (nextOpen) setAccepted(null);
-        else previewRequest.current?.abort();
-        setOpen(nextOpen);
-      }}
-    >
-      <summary className="min-h-11 min-w-11 cursor-pointer content-center font-medium">
-        {copy('title')}
-      </summary>
-      {open ? (
-        <div className="space-y-3 pb-2">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">{copy('description')}</p>
-            {!recovery && (
-              <ListRefreshButton
-                label={copy('retry')}
-                disabled={loading || busy || !!action}
-                onClick={reload}
-              />
-            )}
-          </div>
-          {error && (!selected || (recovery && !action)) ? <p role="alert">{error}</p> : null}
-          {recovery && !action && (
-            <div className="space-y-2">
-              <p role="alert">{confirmationText('unconfirmed', locale)}</p>
-              {recoveryHelp}
-            </div>
-          )}
-          <OperationalQueueTable
-            locale={locale}
-            rows={rows}
-            caption={copy('title')}
-            scrollLabel={copy('title')}
-            nameHeader={copy('order')}
-            renderName={(row) => <TextCell value={row.id} />}
-            fields={[
-              {
-                id: 'profile',
-                label: copy('profile'),
-                render: (row) => <TextCell value={row.profileId} />,
-              },
-              {
-                id: 'mode',
-                label: copy('mode'),
-                render: (row) => <TextCell value={copy(row.mode)} />,
-              },
-              {
-                id: 'created',
-                label: copy('created'),
-                render: (row) => (
-                  <DateCell value={row.createdAt} format={(value) => time.format(value)} />
-                ),
-              },
-            ]}
-            actionHeader={copy('actions')}
-            renderActions={(row) => (
-              <div className="flex flex-wrap gap-2">
-                {(['reject', 'cancel'] as const).map((choice) => (
-                  <Button
-                    key={choice}
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || !!action || !!recovery || !canUseRows}
-                    onClick={(event) => {
-                      rowAction.current = event.currentTarget;
-                      setSelected({ row, action: choice });
-                      setReason('');
-                      setInvalid(false);
-                      setError('');
-                    }}
-                    aria-expanded={selected?.row.id === row.id && selected.action === choice}
-                    data-table-action-tooltip={copy(choice)}
-                  >
-                    <TableActionIcon icon={choice === 'reject' ? TableBanIcon : TableXIcon}>
-                      {copy(choice)}
-                    </TableActionIcon>
-                  </Button>
-                ))}
-              </div>
-            )}
-            loading={loading}
-            emptyMessage={copy('empty')}
-            tableClassName="min-w-[36rem]"
+  return open ? (
+    <div className="space-y-3 pb-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{copy('description')}</p>
+        {!recovery && (
+          <ListRefreshButton
+            label={copy('retry')}
+            disabled={loading || busy || !!action}
+            onClick={reload}
           />
-          {next ? (
+        )}
+      </div>
+      {error && (!selected || (recovery && !action)) ? <p role="alert">{error}</p> : null}
+      {recovery && !action && (
+        <div className="space-y-2">
+          <p role="alert">{confirmationText('unconfirmed', locale)}</p>
+          {recoveryHelp}
+        </div>
+      )}
+      <OperationalQueueTable
+        locale={locale}
+        rows={rows}
+        caption={copy('title')}
+        scrollLabel={copy('title')}
+        nameHeader={copy('order')}
+        renderName={(row) => <TextCell value={row.id} />}
+        fields={[
+          {
+            id: 'profile',
+            label: copy('profile'),
+            render: (row) => <TextCell value={row.profileId} />,
+          },
+          {
+            id: 'mode',
+            label: copy('mode'),
+            render: (row) => <TextCell value={copy(row.mode)} />,
+          },
+          {
+            id: 'created',
+            label: copy('created'),
+            render: (row) => (
+              <DateCell value={row.createdAt} format={(value) => time.format(value)} />
+            ),
+          },
+        ]}
+        actionHeader={copy('actions')}
+        renderActions={(row) => (
+          <div className="flex flex-wrap gap-2">
+            {(['reject', 'cancel'] as const).map((choice) => (
+              <Button
+                key={choice}
+                size="sm"
+                variant="outline"
+                disabled={busy || !!action || !!recovery || !canUseRows}
+                onClick={(event) => {
+                  rowAction.current = event.currentTarget;
+                  setSelected({ row, action: choice });
+                  setReason('');
+                  setInvalid(false);
+                  setError('');
+                }}
+                aria-expanded={selected?.row.id === row.id && selected.action === choice}
+                data-table-action-tooltip={copy(choice)}
+              >
+                <TableActionIcon icon={choice === 'reject' ? TableBanIcon : TableXIcon}>
+                  {copy(choice)}
+                </TableActionIcon>
+              </Button>
+            ))}
+          </div>
+        )}
+        loading={loading}
+        emptyMessage={copy('empty')}
+        tableClassName="min-w-[36rem]"
+      />
+      {next ? (
+        <Button
+          variant="outline"
+          disabled={busy || !!action || !!recovery || !canUseRows}
+          onClick={() => {
+            setSelected(null);
+            setReason('');
+            setError('');
+            setAfter(next);
+          }}
+        >
+          {copy('next')}
+        </Button>
+      ) : null}
+      {selected ? (
+        <form
+          onSubmit={review}
+          noValidate
+          className={recordEditorSurface}
+          aria-labelledby="raw-draft-decision-heading"
+        >
+          <div className="flex items-center justify-between gap-2 border-b bg-muted/25 px-4 py-2 sm:px-6">
+            <h3 id="raw-draft-decision-heading" className="text-base font-semibold">
+              {copy(selected.action)}
+            </h3>
             <Button
-              variant="outline"
-              disabled={busy || !!action || !!recovery || !canUseRows}
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={electricityDraftDecisionText('dismissDecision', locale)}
+              disabled={busy || !!action || !!recovery}
               onClick={() => {
                 setSelected(null);
                 setReason('');
-                setError('');
-                setAfter(next);
+                setInvalid(false);
+                if (!listFailed) setError('');
+                rowAction.current?.focus();
               }}
             >
-              {copy('next')}
+              <TableXIcon aria-hidden="true" />
             </Button>
-          ) : null}
-          {selected ? (
-            <form
-              onSubmit={review}
-              noValidate
-              className={recordEditorSurface}
-              aria-labelledby="raw-draft-decision-heading"
-            >
-              <div className="flex items-center justify-between gap-2 border-b bg-muted/25 px-4 py-2 sm:px-6">
-                <h3 id="raw-draft-decision-heading" className="text-base font-semibold">
-                  {copy(selected.action)}
-                </h3>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={electricityDraftDecisionText('dismissDecision', locale)}
-                  disabled={busy || !!action || !!recovery}
-                  onClick={() => {
-                    setSelected(null);
-                    setReason('');
-                    setInvalid(false);
-                    if (!listFailed) setError('');
-                    rowAction.current?.focus();
-                  }}
-                >
-                  <TableXIcon aria-hidden="true" />
-                </Button>
-              </div>
-              <div className="space-y-3 px-4 py-3.5 sm:px-6">
-                <DraftReferences draft={selected.row} copy={copy} />
-                {error && !action && !recovery && (
-                  <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
+          </div>
+          <div className="space-y-3 px-4 py-3.5 sm:px-6">
+            <DraftReferences draft={selected.row} copy={copy} />
+            {error && !action && !recovery && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <div className="space-y-1">
+              <Label htmlFor="raw-electricity-draft-reason">{copy('reason')}</Label>
+              <Textarea
+                id="raw-electricity-draft-reason"
+                ref={reasonInput}
+                rows={2}
+                dir="auto"
+                className="min-h-14 max-h-56 resize-y scroll-mt-32"
+                value={reason}
+                maxLength={1000}
+                required
+                aria-required="true"
+                aria-invalid={invalid || undefined}
+                aria-describedby={
+                  invalid ? 'raw-draft-reason-error raw-draft-reason-help' : 'raw-draft-reason-help'
+                }
+                disabled={busy || !!action || !!recovery}
+                onChange={(event) => {
+                  setReason(event.target.value);
+                  setInvalid(false);
+                }}
+              />
+              {invalid && (
+                <p id="raw-draft-reason-error" role="alert" className="text-sm text-destructive">
+                  {copy('reasonInvalid')}
+                </p>
+              )}
+              <p id="raw-draft-reason-help" className="text-xs text-muted-foreground">
+                {electricityDraftDecisionText('reasonHelp', locale)}{' '}
+                {electricityDraftDecisionText(
+                  selected.action === 'reject' ? 'rejectReasonExample' : 'cancelReasonExample',
+                  locale
                 )}
-                <div className="space-y-1">
-                  <Label htmlFor="raw-electricity-draft-reason">{copy('reason')}</Label>
-                  <Textarea
-                    id="raw-electricity-draft-reason"
-                    ref={reasonInput}
-                    rows={2}
-                    dir="auto"
-                    className="min-h-14 max-h-56 resize-y scroll-mt-32"
-                    value={reason}
-                    maxLength={1000}
-                    required
-                    aria-required="true"
-                    aria-invalid={invalid || undefined}
-                    aria-describedby={
-                      invalid
-                        ? 'raw-draft-reason-error raw-draft-reason-help'
-                        : 'raw-draft-reason-help'
-                    }
-                    disabled={busy || !!action || !!recovery}
-                    onChange={(event) => {
-                      setReason(event.target.value);
-                      setInvalid(false);
-                    }}
-                  />
-                  {invalid && (
-                    <p
-                      id="raw-draft-reason-error"
-                      role="alert"
-                      className="text-sm text-destructive"
-                    >
-                      {copy('reasonInvalid')}
-                    </p>
-                  )}
-                  <p id="raw-draft-reason-help" className="text-xs text-muted-foreground">
-                    {electricityDraftDecisionText('reasonHelp', locale)}{' '}
-                    {electricityDraftDecisionText(
-                      selected.action === 'reject' ? 'rejectReasonExample' : 'cancelReasonExample',
-                      locale
-                    )}
-                  </p>
-                </div>
-              </div>
-              <RecordEditorActions>
-                <Button
-                  ref={reviewButton}
-                  type="submit"
-                  loading={busy && !action}
-                  disabled={busy || !!action || !!recovery || !canUseRows}
-                >
-                  {copy('review')}
-                </Button>
-              </RecordEditorActions>
-            </form>
-          ) : null}
-          {action ? (
-            <TeamActionDialog
-              key={action.reviewNumber}
-              action={action}
-              confirmationDisabled={busy || !!recovery}
-              focusSummary
-              finalFocus={reviewButton}
-              summary={<DraftDecisionReview action={action} recovery={recoveryHelp} />}
-              onClose={() => setAction(null)}
-              onUnconfirmed={() => {
-                setError('');
-                setRecovery(action);
-              }}
-              onSuccess={async (result) => {
-                if (!result || typeof result !== 'object') throw new Error('Unbound draft receipt');
-                if (action.stage === 'approval') {
-                  if (
-                    !('approvalRequestId' in result) ||
-                    typeof result.approvalRequestId !== 'string' ||
-                    !uuid.test(result.approvalRequestId) ||
-                    !('status' in result) ||
-                    result.status !== 'pending' ||
-                    !('reviewHash' in result) ||
-                    result.reviewHash !== action.hash
-                  )
-                    throw new Error('Unbound draft approval receipt');
-                  if (live.current) {
-                    setAction(null);
-                    setError(copy('awaitingApproval'));
-                    return confirmationText('recorded', locale);
-                  }
-                  return;
-                }
-                if (
-                  !('orderId' in result) ||
-                  result.orderId !== action.draft.id ||
-                  !('status' in result) ||
-                  result.status !== action.target ||
-                  !('refundId' in result)
-                )
-                  throw new Error('Unbound draft terminal receipt');
-                const expected = action.financial.invoices.filter((i) => BigInt(i.amount) > 0n);
-                if (action.financial.invoices.length) {
-                  if (
-                    !('refunds' in result) ||
-                    !Array.isArray(result.refunds) ||
-                    result.refunds.length !== expected.length ||
-                    !('financiallyClosed' in result) ||
-                    result.financiallyClosed !== (expected.length === 0)
-                  )
-                    throw new Error('Unbound draft obligations');
-                  const ids = new Set<string>();
-                  const invoices = new Map(expected.map((i) => [i.id, i.amount]));
-                  for (const row of result.refunds) {
-                    if (
-                      !row ||
-                      typeof row !== 'object' ||
-                      !('id' in row) ||
-                      typeof row.id !== 'string' ||
-                      !uuid.test(row.id) ||
-                      ids.has(row.id) ||
-                      !('invoiceId' in row) ||
-                      !('amount' in row) ||
-                      !invoices.has(String(row.invoiceId)) ||
-                      invoices.get(String(row.invoiceId)) !== row.amount
-                    )
-                      throw new Error('Unbound draft obligation');
-                    const adopted = action.financial.existing.find(
-                      (r) => r.invoiceId === row.invoiceId
-                    );
-                    if (adopted && row.id !== adopted.id)
-                      throw new Error('Changed adopted refund identity');
-                    ids.add(row.id);
-                    invoices.delete(String(row.invoiceId));
-                  }
-                  if (
-                    expected.length ? !ids.has(String(result.refundId)) : result.refundId !== null
-                  )
-                    throw new Error('Unbound draft primary refund');
-                } else if (result.refundId !== null) throw new Error('Unbound draft refund');
-                if (live.current) {
-                  setAction(null);
-                  setSelected(null);
-                  setReason('');
-                  reload();
-                  return confirmationText('recorded', locale);
-                }
-                return;
-              }}
-              onDenied={deny}
-            />
-          ) : null}
-        </div>
+              </p>
+            </div>
+          </div>
+          <RecordEditorActions>
+            <Button
+              ref={reviewButton}
+              type="submit"
+              loading={busy && !action}
+              disabled={busy || !!action || !!recovery || !canUseRows}
+            >
+              {copy('review')}
+            </Button>
+          </RecordEditorActions>
+        </form>
       ) : null}
-    </details>
-  );
-}
-export function ElectricityRawDraftQueue() {
-  const actor = useAccountUser();
-  const revision = useProfileContextRevision();
-  return <Queue key={JSON.stringify([actor, revision])} />;
+      {action ? (
+        <TeamActionDialog
+          key={action.reviewNumber}
+          action={action}
+          confirmationDisabled={busy || !!recovery}
+          focusSummary
+          finalFocus={reviewButton}
+          summary={<DraftDecisionReview action={action} recovery={recoveryHelp} />}
+          onClose={() => setAction(null)}
+          onUnconfirmed={() => {
+            setError('');
+            setRecovery(action);
+          }}
+          onSuccess={async (result) => {
+            if (!result || typeof result !== 'object') throw new Error('Unbound draft receipt');
+            if (action.stage === 'approval') {
+              if (
+                !('approvalRequestId' in result) ||
+                typeof result.approvalRequestId !== 'string' ||
+                !uuid.test(result.approvalRequestId) ||
+                !('status' in result) ||
+                result.status !== 'pending' ||
+                !('reviewHash' in result) ||
+                result.reviewHash !== action.hash
+              )
+                throw new Error('Unbound draft approval receipt');
+              if (live.current) {
+                setAction(null);
+                setError(copy('awaitingApproval'));
+                return confirmationText('recorded', locale);
+              }
+              return;
+            }
+            if (
+              !('orderId' in result) ||
+              result.orderId !== action.draft.id ||
+              !('status' in result) ||
+              result.status !== action.target ||
+              !('refundId' in result)
+            )
+              throw new Error('Unbound draft terminal receipt');
+            const expected = action.financial.invoices.filter((i) => BigInt(i.amount) > 0n);
+            if (action.financial.invoices.length) {
+              if (
+                !('refunds' in result) ||
+                !Array.isArray(result.refunds) ||
+                result.refunds.length !== expected.length ||
+                !('financiallyClosed' in result) ||
+                result.financiallyClosed !== (expected.length === 0)
+              )
+                throw new Error('Unbound draft obligations');
+              const ids = new Set<string>();
+              const invoices = new Map(expected.map((i) => [i.id, i.amount]));
+              for (const row of result.refunds) {
+                if (
+                  !row ||
+                  typeof row !== 'object' ||
+                  !('id' in row) ||
+                  typeof row.id !== 'string' ||
+                  !uuid.test(row.id) ||
+                  ids.has(row.id) ||
+                  !('invoiceId' in row) ||
+                  !('amount' in row) ||
+                  !invoices.has(String(row.invoiceId)) ||
+                  invoices.get(String(row.invoiceId)) !== row.amount
+                )
+                  throw new Error('Unbound draft obligation');
+                const adopted = action.financial.existing.find(
+                  (r) => r.invoiceId === row.invoiceId
+                );
+                if (adopted && row.id !== adopted.id)
+                  throw new Error('Changed adopted refund identity');
+                ids.add(row.id);
+                invoices.delete(String(row.invoiceId));
+              }
+              if (expected.length ? !ids.has(String(result.refundId)) : result.refundId !== null)
+                throw new Error('Unbound draft primary refund');
+            } else if (result.refundId !== null) throw new Error('Unbound draft refund');
+            if (live.current) {
+              setAction(null);
+              setSelected(null);
+              setReason('');
+              reload();
+              return confirmationText('recorded', locale);
+            }
+            return;
+          }}
+          onDenied={deny}
+        />
+      ) : null}
+    </div>
+  ) : null;
 }

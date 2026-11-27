@@ -5,7 +5,7 @@ import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { getRouteApi, Link, Navigate, notFound, useRouterState } from '@tanstack/react-router';
 import { ElectricityRejectionPanel } from '../components/ElectricityRejectionPanel.js';
-import { ElectricityRawDraftQueue } from '../components/ElectricityRawDraftQueue.js';
+import { ElectricityRawDraftDisclosure } from '../components/ElectricityRawDraftDisclosure.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
@@ -15,6 +15,7 @@ import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { t } from '@barghsa/i18n/admin-ui';
+import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import {
   LoadingStatus,
   Alert,
@@ -50,6 +51,7 @@ import {
   boundStaffDecisionReview,
   confirmedStaffDecision,
   definitiveStaffDecisionRejection,
+  staffReasonLimit,
   type StaffReasonDraft,
 } from '../lib/electricity-staff-reason-form.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
@@ -787,6 +789,8 @@ function OwnedAdminElectricityOrdersPage({
     ? reasonDecisions.filter((decision) => canReviewOrder(decision, detail.commercialStatus))
     : [];
   const canUseReason = !!reasonDecision && availableDecisions.includes(reasonDecision);
+  const reasonText = electricityStaffDecisionText(locale);
+  const decisionCopy = reasonDecision && reasonText[reasonDecision];
   const decisionEditor = detail && (
     <Form {...form}>
       <form
@@ -802,7 +806,7 @@ function OwnedAdminElectricityOrdersPage({
         <div className={reasonDecision ? 'space-y-4 px-4 py-4 sm:px-6' : undefined}>
           {reasonDecision === 'reject' && (
             <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-              {copy('reject.notice')}
+              {reasonText.rejectNotice}
             </p>
           )}
           <FormField
@@ -810,19 +814,19 @@ function OwnedAdminElectricityOrdersPage({
             name="reason"
             render={({ field, fieldState }) => (
               <FormItem id="electricity-review-reason">
-                <FormLabel>{copy(reasonDecision ? reasonDecision + '.field' : 'reason')}</FormLabel>
+                <FormLabel>{decisionCopy?.field ?? copy('reason')}</FormLabel>
                 {reasonDecision && (
                   <p
                     id="electricity-review-reason-prompt"
                     className="text-sm text-muted-foreground"
                   >
-                    {copy(reasonDecision + '.prompt')}
+                    {decisionCopy?.prompt}
                   </p>
                 )}
                 <FormControl>
                   <Textarea
                     {...field}
-                    rows={reasonDecision ? 3 : undefined}
+                    rows={reasonDecision ? 2 : undefined}
                     dir="auto"
                     aria-describedby={
                       reasonDecision ? 'electricity-review-reason-prompt' : undefined
@@ -836,11 +840,19 @@ function OwnedAdminElectricityOrdersPage({
                     className={reasonDecision ? 'max-h-56' : undefined}
                   />
                 </FormControl>
-                <CompactFieldFeedback
-                  help={reasonDecision ? copy('reasonLimit') : formCopy('help')}
-                  validationMessage={formCopy('invalid')}
-                  invalid={!!fieldState.error?.message}
-                />
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
+                  <CompactFieldFeedback
+                    help={reasonDecision ? reasonText.reasonAudience : formCopy('help')}
+                    validationMessage={formCopy('invalid')}
+                    invalid={!!fieldState.error?.message}
+                  />
+                  {reasonDecision && (
+                    <bdi dir="ltr" className="ms-3 text-xs tabular-nums text-muted-foreground">
+                      {numbers.number(field.value.trim().length)} /{' '}
+                      {numbers.number(staffReasonLimit)}
+                    </bdi>
+                  )}
+                </div>
               </FormItem>
             )}
           />
@@ -849,11 +861,10 @@ function OwnedAdminElectricityOrdersPage({
           <RecordEditorActions>
             <Button
               type="submit"
-              variant={reasonDecision === 'reject' ? 'destructive' : 'default'}
               disabled={!canUseReason || locked()}
               loading={reviewLoading || form.formState.isSubmitting}
             >
-              {copy(reasonDecision)}
+              {decisionCopy?.review}
             </Button>
           </RecordEditorActions>
         )}
@@ -1379,7 +1390,7 @@ function OwnedAdminElectricityOrdersPage({
                 label={appText('historyPagination.label', locale)}
                 nextLabel={copy('more')}
               />
-              <ElectricityRawDraftQueue />
+              <ElectricityRawDraftDisclosure />
             </div>
           )}
           {recordId && denied && <p role="alert">{copy('forbidden')}</p>}

@@ -2,6 +2,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { t as appText } from '@barghsa/i18n/app';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
+import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { test, expect } from './coverage-fixture';
 import {
   correctionOrder,
@@ -31,8 +32,13 @@ for (const [locale, theme] of [
     await page.getByRole('link', { name: copy('reject'), exact: true }).click();
     const form = page.getByTestId('electricity-staff-reason-form');
     const reason = page.locator('#electricity-review-reason');
+    const text = electricityStaffDecisionText(locale);
+    const review = form.getByRole('button', { name: text.reject.review, exact: true });
     await expect(reason).toHaveAttribute('aria-required', 'true');
-    await page.getByRole('button', { name: copy('reject'), exact: true }).click();
+    await expect(reason).toHaveAccessibleDescription(
+      `${text.reject.prompt} ${text.reasonAudience}`
+    );
+    await review.click();
     await expect(reason).toBeFocused();
     await expect(reason).toHaveAttribute('aria-describedby', /-message/);
     expect(state.staffPreviews).toHaveLength(0);
@@ -48,7 +54,7 @@ for (const [locale, theme] of [
       true
     );
     await reason.fill('Unable to deliver approved supply');
-    await page.getByRole('button', { name: copy('reject'), exact: true }).click();
+    await review.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Unable to deliver approved supply');
     await dialog.screenshot({ path: info.outputPath(`approved-rejection-review-${locale}.png`) });

@@ -524,6 +524,11 @@
       "import": "./dist/electricity-draft-decision.js",
       "default": "./dist/electricity-draft-decision.js"
     },
+    "./electricity-staff-decision": {
+      "types": "./dist/electricity-staff-decision.d.ts",
+      "import": "./dist/electricity-staff-decision.js",
+      "default": "./dist/electricity-staff-decision.js"
+    },
     "./recovery": {
       "types": "./dist/recovery.d.ts",
       "import": "./dist/recovery.js",

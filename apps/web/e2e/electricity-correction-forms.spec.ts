@@ -5,6 +5,7 @@ import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
+import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
 import {
   correctionOrder,
@@ -173,7 +174,10 @@ for (const [locale, theme] of [
     const staffForm = page.getByTestId('electricity-staff-reason-form');
     const reason = page.locator('#electricity-review-reason');
     await expect(reason).toHaveAttribute('aria-required', 'true');
-    const changes = page.getByRole('button', { name: staffText('request-changes'), exact: true });
+    const changes = page.getByRole('button', {
+      name: electricityStaffDecisionText(locale)['request-changes'].review,
+      exact: true,
+    });
     await expect(reason).toBeVisible();
     await expect(reason).not.toHaveAttribute('aria-invalid', 'true');
     await changes.click();
@@ -183,6 +187,14 @@ for (const [locale, theme] of [
     expect(state.staffPreviews).toEqual([]);
     releaseSchema();
     await focusedError(reason);
+    expect(state.staffPreviews).toEqual([]);
+    const number = new Intl.NumberFormat(locale);
+    await reason.fill('x'.repeat(1001));
+    await changes.click();
+    await focusedError(reason);
+    await expect(staffForm.locator('bdi')).toHaveText(
+      `${number.format(1001)} / ${number.format(1000)}`
+    );
     expect(state.staffPreviews).toEqual([]);
     await reason.fill('  Captured <script> delivery correction  ');
     await changes.click();
@@ -384,7 +396,12 @@ for (const [locale, theme] of [
     await page.goto(`/admin/electricity-orders?orderId=${correctionOrder}`);
     await openDecision('reject');
     await reason.fill('  Final rejection reason  ');
-    await page.getByRole('button', { name: staffText('reject'), exact: true }).click();
+    await page
+      .getByRole('button', {
+        name: electricityStaffDecisionText(locale).reject.review,
+        exact: true,
+      })
+      .click();
     dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Final rejection reason');
     await expect(dialog.locator('button[type=submit]')).toBeDisabled();

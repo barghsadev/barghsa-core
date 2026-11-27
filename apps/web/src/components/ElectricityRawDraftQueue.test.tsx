@@ -3,7 +3,7 @@ import { QueryComponentProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ElectricityRawDraftQueue } from './ElectricityRawDraftQueue.js';
+import { ElectricityRawDraftDisclosure } from './ElectricityRawDraftDisclosure.js';
 const state = vi.hoisted(() => ({ actor: 'reviewer', locale: 'en' }));
 vi.mock('../hooks/useAccountUser.js', () => ({ useAccountUser: () => state.actor }));
 vi.mock('../hooks/useLocale.js', () => ({ useLocale: () => state.locale }));
@@ -268,7 +268,7 @@ async function open() {
   await act(async () =>
     root.render(
       <QueryComponentProvider>
-        <ElectricityRawDraftQueue />
+        <ElectricityRawDraftDisclosure />
       </QueryComponentProvider>
     )
   );
@@ -276,6 +276,10 @@ async function open() {
     const details = container.querySelector('details')!;
     details.open = true;
     details.dispatchEvent(new Event('toggle'));
+  });
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(container.querySelector('table')).not.toBeNull();
   });
 }
 async function review() {
@@ -401,7 +405,7 @@ it('withdraws a pending preview when the current actor changes', async () => {
   await act(async () =>
     root.render(
       <QueryComponentProvider>
-        <ElectricityRawDraftQueue />
+        <ElectricityRawDraftDisclosure />
       </QueryComponentProvider>
     )
   );

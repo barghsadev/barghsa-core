@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { t } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { productionManifest } from './production-manifest';
 const orderId = '84000000-0000-4000-8000-000000000001',
   profileId = '85000000-0000-4000-8000-000000000001';
 for (const locale of ['en', 'fa'] as const)
@@ -15,9 +16,19 @@ for (const locale of ['en', 'fa'] as const)
       const copy = (key: string) => t('electricity.rawDraft.' + key, locale);
       await setupCatalogueForms(page, locale, false);
       const writes: unknown[] = [];
+      const draftEntry = 'src/components/ElectricityRawDraftQueue.tsx';
+      const manifest = await productionManifest().catch(() => null);
+      const draftAsset = manifest?.[draftEntry]?.file;
+      let draftLoads = 0;
+      let draftReads = 0;
+      page.on('request', (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path === `/${draftAsset}` || path === `/${draftEntry}`) draftLoads++;
+      });
       await page.route('**/api/staff/electricity/orders**', (route) => {
         const path = new URL(route.request().url()).pathname;
-        if (path.endsWith('/drafts'))
+        if (path.endsWith('/drafts')) {
+          draftReads++;
           return route.fulfill({
             json: {
               drafts: [
@@ -33,6 +44,7 @@ for (const locale of ['en', 'fa'] as const)
               nextAfter: null,
             },
           });
+        }
         if (path.endsWith('/draft-terminal/review')) {
           const command = route.request().postDataJSON();
           return route.fulfill({
@@ -111,6 +123,9 @@ for (const locale of ['en', 'fa'] as const)
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/admin/electricity-orders');
       const summary = page.locator('summary').filter({ hasText: copy('title') });
+      await expect(summary).toBeVisible();
+      expect(draftLoads).toBe(0);
+      expect(draftReads).toBe(0);
       await summary.focus();
       await summary.press('Enter');
       const details = page.locator('details').filter({ has: summary });
@@ -118,6 +133,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(details).not.toContainText('PRIVATE');
       await expect(details).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
       const reject = details.getByRole('button', { name: copy('reject'), exact: true });
+      await expect(reject).toBeVisible();
+      expect(draftLoads).toBe(1);
+      expect(draftReads).toBe(1);
       await reject.click();
       const reason = details.getByLabel(copy('reason'), { exact: true });
       const help = electricityDraftDecisionText('reasonHelp', locale);

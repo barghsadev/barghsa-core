@@ -396,6 +396,12 @@
     "limitKB": 80
   },
   {
+    "name": "Unsubmitted electricity draft queue on demand",
+    "phase": "interaction",
+    "entries": ["src/components/ElectricityRawDraftQueue.tsx"],
+    "limitKB": 115
+  },
+  {
     "name": "Profile switch controls on demand",
     "entries": ["src/components/ProfileChoices.tsx", "src/components/ProfileSwitchProgress.tsx"],
     "phase": "interaction",

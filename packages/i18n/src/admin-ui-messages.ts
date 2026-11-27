@@ -109,14 +109,6 @@ export const fa: Record<string, string> = {
   'admin.electricityOrders.backToOrder': 'بازگشت به سفارش برق',
   'admin.electricityOrders.orderDecision': 'تصمیم درباره سفارش',
   'admin.electricityOrders.decisionUnavailable': 'این اقدام در وضعیت فعلی سفارش در دسترس نیست.',
-  'admin.electricityOrders.request-changes.field': 'اصلاحات موردنیاز',
-  'admin.electricityOrders.request-changes.prompt':
-    'مشخص کنید مشتری کدام مورد را اصلاح کند و چه اطلاعاتی بفرستد.',
-  'admin.electricityOrders.reject.field': 'دلیل رد سفارش',
-  'admin.electricityOrders.reject.prompt': 'توضیح دهید چه مشکلی مانع ادامه این سفارش است.',
-  'admin.electricityOrders.reject.notice':
-    'پیش از تأیید، اثر رد سفارش بر صورتحساب و بازپرداخت را بررسی می‌کنید.',
-  'admin.electricityOrders.reasonLimit': 'حداکثر ۱٬۰۰۰ نویسه.',
   'admin.electricityOrders.approve': 'تأیید سفارش',
   'admin.electricityOrders.request-changes': 'درخواست اصلاح',
   'admin.electricityOrders.reject': 'رد سفارش',
@@ -1155,14 +1147,6 @@ export const en: Record<string, string> = {
   'admin.electricityOrders.orderDecision': 'Order decision',
   'admin.electricityOrders.decisionUnavailable':
     'This action is unavailable at the current stage of the order.',
-  'admin.electricityOrders.request-changes.field': 'Changes needed',
-  'admin.electricityOrders.request-changes.prompt':
-    'Name the item to correct and say what the customer should submit.',
-  'admin.electricityOrders.reject.field': 'Reason for rejection',
-  'admin.electricityOrders.reject.prompt': 'Explain what prevents this order from going forward.',
-  'admin.electricityOrders.reject.notice':
-    'You’ll review any changes to the invoice and refund before confirming.',
-  'admin.electricityOrders.reasonLimit': 'Up to 1,000 characters.',
   'admin.electricityOrders.approve': 'Approve order',
   'admin.electricityOrders.request-changes': 'Request changes',
   'admin.electricityOrders.reject': 'Reject order',

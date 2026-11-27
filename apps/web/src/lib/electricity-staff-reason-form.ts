@@ -3,6 +3,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 
 export type ElectricityDecision = 'approve' | 'request-changes' | 'reject';
 export type StaffReasonDraft = { reason: string };
+export const staffReasonLimit = 1_000;
 export type StaffDecisionContext = {
   orderId: string;
   profileId: string;
