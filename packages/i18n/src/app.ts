@@ -85,8 +85,6 @@ export const fa: I18nDictionary = {
     'اصلاح دیگری در انتظار است. پیش از ارسال این فرم آن را تکمیل کنید.',
   'electricity.correctionForm.help':
     'اگر فیلدی نیاز به اصلاح داشته باشد، سایر داده‌های شما حفظ می‌شود.',
-  'electricity.correctionForm.responseHelp':
-    'بنویسید چه چیزی را اصلاح کردید تا کارشناس بتواند آن را بررسی کند.',
   'electricity.correctionForm.quantitiesHelp': 'برای حداقل یک محصول مقدار مثبت وارد کنید.',
   'electricity.correctionForm.loading': 'در حال بررسی اصلاح…',
   'electricity.correctionForm.loadingRevision': 'در حال بارگذاری فرم اصلاح سفارش…',
@@ -1006,7 +1004,6 @@ export const englishMessages = {
   'electricity.correctionForm.busy':
     'Another correction is pending. Finish it before submitting here.',
   'electricity.correctionForm.help': 'Your other entries are kept if a field needs correction.',
-  'electricity.correctionForm.responseHelp': 'Tell staff what you corrected so they can review it.',
   'electricity.correctionForm.quantitiesHelp':
     'Enter a positive quantity for at least one product.',
   'electricity.correctionForm.loading': 'Checking correction…',

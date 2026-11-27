@@ -1,6 +1,10 @@
 import { z } from 'zod/mini';
 import { validatePostalCode } from '@barghsa/shared/validation';
 import { parseJalaliDateTime } from './jalali-date-time.js';
+import {
+  ELECTRICITY_CORRECTION_ADDRESS_LIMIT,
+  ELECTRICITY_CORRECTION_NOTE_LIMIT,
+} from './electricity-correction-limits.js';
 import type {
   ElectricityAddressDraft,
   ElectricityRevisionDraft,
@@ -20,7 +24,7 @@ export function electricityAddressSchema(messages: Record<keyof ElectricityAddre
     if (
       typeof value?.fullAddress !== 'string' ||
       !value.fullAddress.trim() ||
-      value.fullAddress.trim().length > 500
+      value.fullAddress.trim().length > ELECTRICITY_CORRECTION_ADDRESS_LIMIT
     )
       add('fullAddress');
     if (typeof value?.postalCode !== 'string' || !validatePostalCode(value.postalCode.trim()))
@@ -28,7 +32,7 @@ export function electricityAddressSchema(messages: Record<keyof ElectricityAddre
     if (
       typeof value?.responseNote !== 'string' ||
       !value.responseNote.trim() ||
-      value.responseNote.trim().length > 1000
+      value.responseNote.trim().length > ELECTRICITY_CORRECTION_NOTE_LIMIT
     )
       add('responseNote');
   });

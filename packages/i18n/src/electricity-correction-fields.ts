@@ -1,0 +1,17 @@
+const responseExamples = {
+  en: {
+    address: 'For example, “I corrected the building and unit numbers.”',
+    revision: 'For example, “I changed the requested electricity from 20 to 10 kWh.”',
+  },
+  fa: {
+    address: 'برای نمونه، «پلاک و شماره واحد را اصلاح کردم.»',
+    revision: 'برای نمونه، «مقدار برق درخواستی را از ۲۰ به ۱۰ کیلووات‌ساعت تغییر دادم.»',
+  },
+} as const;
+
+export function electricityCorrectionResponseExample(
+  kind: keyof typeof responseExamples.en,
+  locale: 'en' | 'fa'
+) {
+  return responseExamples[locale][kind];
+}

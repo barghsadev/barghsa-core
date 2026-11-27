@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ElectricityOrderRevisionForm } from './ElectricityOrderRevisionForm.js';
 vi.mock('../hooks/useNumberFormatting.js', () => ({
-  useNumberFormatting: () => ({ money: String, irrDigits: String }),
+  useNumberFormatting: () => ({ money: String, irrDigits: String, number: String }),
 }));
 let host: HTMLDivElement, root: Root;
 const order = {

@@ -49,6 +49,17 @@ for (const [locale, theme] of [
 ] as const) {
   const copy = (key: string) => t(key, locale);
   const staffText = (key: string) => adminText(`admin.electricityOrders.${key}`, locale);
+  const number = new Intl.NumberFormat(locale);
+  async function pasteOverLimit(page: Page, field: Locator, limit: number) {
+    const draft = '  ' + 'ن'.repeat(limit + 1) + '  ';
+    await field.fill('');
+    await field.focus();
+    await page.keyboard.insertText(draft);
+    await expect(field).toHaveValue(draft);
+    await expect(field.locator('..').locator('[data-reason-count]')).toHaveText(
+      `${number.format(limit + 1)}/${number.format(limit)}`
+    );
+  }
   for (const kind of ['address', 'revision'] as const) {
     test(`electricity ${kind} correction recovers from a stalled write (${locale}, ${theme})`, async ({
       page,
@@ -71,7 +82,10 @@ for (const [locale, theme] of [
       const addressSubmit = address.locator('button[type=submit]');
       const preview = revision.locator('button[type=submit]');
       const note = page.locator(kind === 'address' ? '#correction-note' : '#revision-note');
-      await note.fill('  Correction acknowledged after replay  ');
+      const responseNote = 'Correction acknowledged after replay '.padEnd(1000, 'ن');
+      const rawNote = `  ${responseNote}  `;
+      await note.fill(rawNote);
+      await expect(note).toHaveValue(rawNote);
       if (kind === 'address') {
         await addressSubmit.click();
       } else {
@@ -92,6 +106,7 @@ for (const [locale, theme] of [
       }
       const writes = kind === 'address' ? state.addressWrites : state.revisionWrites;
       await expect.poll(() => writes.length).toBe(1);
+      expect(writes[0]?.responseNote).toBe(responseNote);
       const stale = (kind === 'address' ? state.addressWrite : state.revisionWrite)!;
       const originalBody = stale.request().postData();
       expect(writes[0]?.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
@@ -107,7 +122,7 @@ for (const [locale, theme] of [
       await expect(
         page.getByRole('link', { name: copy('electricity.order.detail.title'), exact: true })
       ).toHaveAttribute('aria-disabled', 'true');
-      await expect(note).toHaveValue('  Correction acknowledged after replay  ');
+      await expect(note).toHaveValue(rawNote);
       expect(writes).toHaveLength(1);
       await stale.fulfill({ status: 403, json: { error: 'AUTHZ:FORBIDDEN' } }).catch(() => {});
       await expect(retry).toBeEnabled();
@@ -302,7 +317,14 @@ for (const [locale, theme] of [
     await submit.click();
     await focusedError(note);
     expect(state.addressWrites).toEqual([]);
+    await pasteOverLimit(page, address, 500);
+    await submit.click();
+    await focusedError(address);
     await address.fill('  Captured <img> Electricity Street  ');
+    await pasteOverLimit(page, note, 1000);
+    await submit.click();
+    await focusedError(note);
+    expect(state.addressWrites).toEqual([]);
     await note.fill('  Address updated after staff feedback  ');
     state.addressOwnedError = true;
     await submit.click();
@@ -540,7 +562,14 @@ for (const [locale, theme] of [
       await note.fill('');
       await preview.click();
       await focusedError(note);
+      await pasteOverLimit(page, address, 500);
+      await preview.click();
+      await focusedError(address);
       await address.fill('  Captured revision delivery  ');
+      await pasteOverLimit(page, note, 1000);
+      await preview.click();
+      await focusedError(note);
+      expect(state.quotePreviews).toEqual([]);
       await note.fill('  Revised terms after staff feedback  ');
       await preview.click();
       await focusedError(quantity);

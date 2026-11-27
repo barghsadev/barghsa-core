@@ -33,6 +33,9 @@ import { GeographyLoadError } from '../components/GeographyLoadError.js';
 import { GeographyPicker } from '../components/GeographyPicker.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
+import { ElectricityCorrectionTextCount } from '../components/ElectricityCorrectionTextCount.js';
+import { electricityCorrectionResponseExample } from '@barghsa/i18n/electricity-correction-fields';
+import { electricityCorrectionTextLimit } from '../lib/electricity-correction-limits.js';
 import { withCsrf } from '../lib/csrf.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
 import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
@@ -701,6 +704,8 @@ export function ElectricityOrderRevisionForm({
   ) => {
     const multiline = name === 'fullAddress' || name === 'responseNote';
     const numeric = !multiline && name !== 'giftCode';
+    const limit = electricityCorrectionTextLimit(name);
+    const countId = limit ? `${id}-count` : undefined;
     return (
       <FormField
         key={name}
@@ -708,17 +713,32 @@ export function ElectricityOrderRevisionForm({
         name={name}
         render={({ field }) => (
           <FormItem id={id}>
-            <FormLabel>{label}</FormLabel>
+            <div className="flex items-baseline justify-between gap-2">
+              <FormLabel>{label}</FormLabel>
+              {limit && countId && (
+                <ElectricityCorrectionTextCount
+                  id={countId}
+                  limit={limit}
+                  value={field.value}
+                  number={numbers.number}
+                />
+              )}
+            </div>
+            {name === 'responseNote' && (
+              <FormDescription>
+                {electricityCorrectionResponseExample('revision', locale)}
+              </FormDescription>
+            )}
             <FormControl>
               {multiline ? (
                 <Textarea
                   {...field}
                   dir="auto"
                   rows={2}
-                  className="min-h-14"
+                  className="min-h-14 max-h-36 resize-y"
                   aria-required="true"
                   disabled={locked}
-                  maxLength={maxLength}
+                  aria-describedby={countId}
                 />
               ) : (
                 <Input
@@ -746,17 +766,15 @@ export function ElectricityOrderRevisionForm({
                 />
               )}
             </FormControl>
-            {name === 'responseNote' ? (
-              <FormDescription>{copy('responseHelp')}</FormDescription>
-            ) : name === 'postalCode' ? (
+            {name === 'postalCode' ? (
               <FormDescription>{tSettingsForms('postalCodeHelp', locale)}</FormDescription>
             ) : name === 'totalKwh' ? (
               <FormDescription>
                 {simpleElectricityOrderText('quantityHint', locale)}
               </FormDescription>
-            ) : (
+            ) : name !== 'responseNote' ? (
               <FormDescription className="sr-only">{copy('help')}</FormDescription>
-            )}
+            ) : null}
             <FormMessage />
           </FormItem>
         )}
@@ -982,8 +1000,7 @@ export function ElectricityOrderRevisionForm({
                 {text(
                   'fullAddress',
                   t('settings.addresses.form.fullAddress', locale),
-                  'revision-address',
-                  500
+                  'revision-address'
                 )}
                 {text(
                   'postalCode',
@@ -996,8 +1013,7 @@ export function ElectricityOrderRevisionForm({
               {text(
                 'responseNote',
                 t('electricity.order.correction.responseNote', locale),
-                'revision-note',
-                1000
+                'revision-note'
               )}
               {text('giftCode', t('electricity.order.giftCode', locale), 'revision-gift', 100)}
             </div>

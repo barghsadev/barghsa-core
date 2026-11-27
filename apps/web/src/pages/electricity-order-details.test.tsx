@@ -322,7 +322,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 });
 
 vi.mock('../hooks/useNumberFormatting.js', () => ({
-  useNumberFormatting: () => ({ money: String, irrDigits: String }),
+  useNumberFormatting: () => ({ money: String, irrDigits: String, number: String }),
 }));
 
 it.each([

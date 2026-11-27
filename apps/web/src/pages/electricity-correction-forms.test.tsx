@@ -10,7 +10,7 @@ import { ElectricityOrderDetailsPage } from './ElectricityOrderDetailsPage.js';
 import { ElectricityOrderRevisionForm } from './ElectricityOrderRevisionForm.js';
 
 vi.mock('../hooks/useNumberFormatting.js', () => ({
-  useNumberFormatting: () => ({ money: String, irrDigits: String }),
+  useNumberFormatting: () => ({ money: String, irrDigits: String, number: String }),
 }));
 vi.mock('../hooks/useAccountTime.js', () => ({
   useAccountTime: () => ({ format: String, notice: null }),

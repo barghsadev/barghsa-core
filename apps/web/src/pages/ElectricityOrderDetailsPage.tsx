@@ -74,6 +74,9 @@ import {
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
+import { ElectricityCorrectionTextCount } from '../components/ElectricityCorrectionTextCount.js';
+import { electricityCorrectionResponseExample } from '@barghsa/i18n/electricity-correction-fields';
+import { electricityCorrectionTextLimit } from '../lib/electricity-correction-limits.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import {
@@ -1180,78 +1183,97 @@ export function ElectricityOrderDetailsPage({
                     </p>
                   </div>
                   <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(10rem,1fr)] sm:px-5">
-                    {(['fullAddress', 'postalCode', 'responseNote'] as const).map((name) => (
-                      <FormField
-                        key={name}
-                        control={correctionForm.control}
-                        name={name}
-                        render={({ field }) => (
-                          <FormItem
-                            className={name === 'responseNote' ? 'sm:col-span-2' : undefined}
-                            id={
-                              name === 'fullAddress'
-                                ? 'correction-address'
-                                : name === 'postalCode'
-                                  ? 'correction-postal'
-                                  : 'correction-note'
-                            }
-                          >
-                            <FormLabel>
-                              {t(
-                                name === 'fullAddress'
-                                  ? 'electricity.order.deliveryAddress'
-                                  : name === 'postalCode'
-                                    ? 'electricity.order.correction.postalCode'
-                                    : 'electricity.order.correction.responseNote',
-                                locale
-                              )}
-                            </FormLabel>
-                            <FormControl>
-                              {name === 'responseNote' ? (
-                                <Textarea
-                                  {...field}
-                                  aria-required="true"
-                                  rows={2}
-                                  dir="auto"
-                                  className="max-h-36 min-h-14"
-                                  maxLength={1000}
-                                  disabled={!!correctionLock.owner}
-                                />
-                              ) : (
-                                <Input
-                                  {...field}
-                                  aria-required="true"
-                                  maxLength={name === 'fullAddress' ? 500 : undefined}
-                                  onChange={(event) =>
-                                    field.onChange(
-                                      name === 'postalCode'
-                                        ? stripDigitSeparators(event.target.value)
-                                        : event.target.value
-                                    )
-                                  }
-                                  inputMode={name === 'postalCode' ? 'numeric' : 'text'}
-                                  dir={name === 'postalCode' ? 'ltr' : 'auto'}
-                                  disabled={!!correctionLock.owner}
-                                />
-                              )}
-                            </FormControl>
-                            <FormDescription
-                              className={name === 'fullAddress' ? 'sr-only' : undefined}
+                    {(['fullAddress', 'postalCode', 'responseNote'] as const).map((name) => {
+                      const id =
+                        name === 'fullAddress'
+                          ? 'correction-address'
+                          : name === 'postalCode'
+                            ? 'correction-postal'
+                            : 'correction-note';
+                      const limit = electricityCorrectionTextLimit(name);
+                      const countId = limit ? `${id}-count` : undefined;
+                      return (
+                        <FormField
+                          key={name}
+                          control={correctionForm.control}
+                          name={name}
+                          render={({ field }) => (
+                            <FormItem
+                              className={name === 'responseNote' ? 'sm:col-span-2' : undefined}
+                              id={id}
                             >
-                              {t(
-                                name === 'postalCode'
-                                  ? 'electricity.correctionForm.postalInvalid'
-                                  : name === 'responseNote'
-                                    ? 'electricity.correctionForm.responseHelp'
-                                    : 'electricity.correctionForm.help',
-                                locale
+                              <div className="flex items-baseline justify-between gap-2">
+                                <FormLabel>
+                                  {t(
+                                    name === 'fullAddress'
+                                      ? 'electricity.order.deliveryAddress'
+                                      : name === 'postalCode'
+                                        ? 'electricity.order.correction.postalCode'
+                                        : 'electricity.order.correction.responseNote',
+                                    locale
+                                  )}
+                                </FormLabel>
+                                {limit && countId && (
+                                  <ElectricityCorrectionTextCount
+                                    id={countId}
+                                    limit={limit}
+                                    value={field.value}
+                                    number={numbers.number}
+                                  />
+                                )}
+                              </div>
+                              {name === 'responseNote' && (
+                                <FormDescription>
+                                  {electricityCorrectionResponseExample('address', locale)}
+                                </FormDescription>
                               )}
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    ))}
+                              <FormControl>
+                                {name === 'responseNote' ? (
+                                  <Textarea
+                                    {...field}
+                                    aria-required="true"
+                                    rows={2}
+                                    dir="auto"
+                                    className="max-h-36 min-h-14"
+                                    aria-describedby={countId}
+                                    disabled={!!correctionLock.owner}
+                                  />
+                                ) : (
+                                  <Input
+                                    {...field}
+                                    aria-required="true"
+                                    aria-describedby={countId}
+                                    onChange={(event) =>
+                                      field.onChange(
+                                        name === 'postalCode'
+                                          ? stripDigitSeparators(event.target.value)
+                                          : event.target.value
+                                      )
+                                    }
+                                    inputMode={name === 'postalCode' ? 'numeric' : 'text'}
+                                    dir={name === 'postalCode' ? 'ltr' : 'auto'}
+                                    disabled={!!correctionLock.owner}
+                                  />
+                                )}
+                              </FormControl>
+                              {name !== 'responseNote' && (
+                                <FormDescription
+                                  className={name === 'fullAddress' ? 'sr-only' : undefined}
+                                >
+                                  {t(
+                                    name === 'postalCode'
+                                      ? 'electricity.correctionForm.postalInvalid'
+                                      : 'electricity.correctionForm.help',
+                                    locale
+                                  )}
+                                </FormDescription>
+                              )}
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      );
+                    })}
                     {correctionError || correctionForm.formState.errors.root ? (
                       <p role="alert" className="text-sm text-destructive sm:col-span-2">
                         {unconfirmedCorrection

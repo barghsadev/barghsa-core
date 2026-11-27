@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { en, fa, t } from './app.js';
+import { electricityCorrectionResponseExample } from './electricity-correction-fields.js';
 
 it('localizes electricity corrections and staff decision ownership in both dictionaries', () => {
   const keys = Object.keys(en).filter((key) =>
@@ -23,7 +24,6 @@ it('localizes electricity corrections and staff decision ownership in both dicti
     'electricity.correctionForm.noteInvalid',
     'electricity.correctionForm.postalInvalid',
     'electricity.correctionForm.quantitiesHelp',
-    'electricity.correctionForm.responseHelp',
     'electricity.correctionForm.retry',
     'electricity.correctionForm.uncertain',
     'electricity.correctionForm.validationUnavailable',
@@ -41,4 +41,8 @@ it('localizes electricity corrections and staff decision ownership in both dicti
   expect(t('electricity.staffReasonForm.help', 'en')).toContain('Approval does not use');
   expect(t('electricity.staffReasonForm.invalid', 'en')).toContain('1,000');
   expect(t('electricity.correctionForm.uncertain', 'en')).toContain('same correction');
+  expect(electricityCorrectionResponseExample('address', 'en')).toContain('building');
+  expect(electricityCorrectionResponseExample('address', 'fa')).toContain('پلاک');
+  expect(electricityCorrectionResponseExample('revision', 'en')).toContain('kWh');
+  expect(electricityCorrectionResponseExample('revision', 'fa')).toContain('کیلووات‌ساعت');
 });

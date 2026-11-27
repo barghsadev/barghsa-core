@@ -449,6 +449,11 @@
       "import": "./dist/simple-electricity-order.js",
       "default": "./dist/simple-electricity-order.js"
     },
+    "./electricity-correction-fields": {
+      "types": "./dist/electricity-correction-fields.d.ts",
+      "import": "./dist/electricity-correction-fields.js",
+      "default": "./dist/electricity-correction-fields.js"
+    },
     "./electricity-price-forms": {
       "types": "./dist/electricity-price-forms.d.ts",
       "import": "./dist/electricity-price-forms.js",
