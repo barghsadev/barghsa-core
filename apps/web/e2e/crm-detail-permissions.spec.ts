@@ -489,6 +489,9 @@ for (const locale of ['fa', 'en'] as const) {
       });
       await expect(review).toBeDisabled();
       await form.getByRole('textbox').fill('  Lost device  ');
+      await expect(form.getByRole('textbox').locator('..').locator('bdi')).toContainText(
+        /1,000|۱٬۰۰۰|1000|۱۰۰۰/
+      );
       await review.click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
@@ -579,7 +582,8 @@ for (const locale of ['fa', 'en'] as const) {
       const review = page.getByRole('button', {
         name: locale === 'fa' ? 'بررسی تغییر تأیید هویت' : 'Review verification change',
       });
-      const actionPicker = page.getByLabel(t('crm.profile.verification.action', locale), {
+      const actionPicker = page.getByRole('group', {
+        name: t('crm.profile.verification.action', locale),
         exact: true,
       });
       const reasonField = page.getByLabel(
@@ -589,12 +593,25 @@ for (const locale of ['fa', 'en'] as const) {
         ),
         { exact: true }
       );
-      await expect(reasonField).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
       if (action === 'verify') {
         await expect(actionPicker).toHaveCount(0);
+        await expect(reasonField).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
         await expect(reasonField).not.toHaveAttribute('aria-required', 'true');
       } else {
-        await actionPicker.selectOption(action);
+        const option = (value: 'unverify' | 'reverify') =>
+          actionPicker.getByRole('radio', {
+            name: t(`crm.profile.verification.${value}`, locale),
+            exact: true,
+          });
+        await expect(review).toBeDisabled();
+        await expect(reasonField).toHaveCount(0);
+        await expect(option('unverify')).not.toBeChecked();
+        await expect(option('reverify')).not.toBeChecked();
+        await expect(option(action)).toHaveAccessibleDescription(
+          verificationConfigText(action === 'unverify' ? 'removeEffect' : 'recheckEffect', locale)
+        );
+        await option(action).check();
+        await expect(reasonField).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
         const guidance = verificationConfigText(
           action === 'unverify' ? 'unverifyExample' : 'reverifyExample',
           locale
@@ -611,10 +628,10 @@ for (const locale of ['fa', 'en'] as const) {
         await expect(page.getByRole('dialog')).toHaveCount(0);
         expect(bodies).toHaveLength(0);
         await reasonField.fill(reason);
-        await actionPicker.selectOption(action === 'unverify' ? 'reverify' : 'unverify');
+        await option(action === 'unverify' ? 'reverify' : 'unverify').check();
         await expect(reasonField).toHaveValue('');
         await expect(reasonField).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
-        await actionPicker.selectOption(action);
+        await option(action).check();
         await expect(reasonField).toHaveValue(reason);
         await expect(reasonField).toHaveCSS('direction', 'ltr');
         await expect(reasonField).toHaveAccessibleDescription(guidance);

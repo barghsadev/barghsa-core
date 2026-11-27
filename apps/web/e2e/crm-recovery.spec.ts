@@ -187,9 +187,7 @@ for (const locale of ['en', 'fa'] as const) {
     const bodies: unknown[] = [];
     await page.route(`**/api/crm/profiles/${crmProfileId}/verification-cases`, (route) => {
       bodies.push(route.request().postDataJSON());
-      return route.fulfill({
-        json: { success: true, id: crmCaseId, profileId: crmProfileId, status: 'Open' },
-      });
+      return route.fulfill({ status: 503, json: {} });
     });
     await page.goto(`/admin/crm/profiles/${crmProfileId}/corrections/new`);
     await page.locator('#correction-field').selectOption('last_name');
@@ -224,12 +222,28 @@ for (const locale of ['en', 'fa'] as const) {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Edited during retry');
     expect(uploads).toBe(1);
+    expect(bodies).toEqual([]);
+    const confirm = dialog.getByRole('button', {
+      name: appText('team.confirm', locale),
+      exact: true,
+    });
+    await confirm.click();
+    await expect(confirm).toBeDisabled();
     allowed = false;
     await dialog
       .getByRole('button', { name: label('crm.corrections.profileRetry'), exact: true })
       .click();
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('#correction-value')).toHaveCount(0);
-    expect(bodies).toEqual([]);
+    expect(uploads).toBe(1);
+    expect(bodies).toEqual([
+      expect.objectContaining({
+        fieldName: 'last_name',
+        requestedValue: 'Edited during retry',
+        reason: 'Checked document',
+        evidenceUrls: [key],
+        idempotencyKey: expect.any(String),
+      }),
+    ]);
   });
 }

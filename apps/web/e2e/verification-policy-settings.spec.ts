@@ -340,8 +340,7 @@ for (const locale of ['en', 'fa'] as const)
       name: crmText('crm.profile.verification.review', locale),
       exact: true,
     });
-    await expect(page.locator('#crm-verify-reason')).toHaveAttribute(
-      'placeholder',
+    await expect(page.locator('#crm-verify-reason')).toHaveAccessibleDescription(
       copy(
         profileType === 'LEGAL' ? 'legalVerificationNoteExample' : 'verificationNoteExample',
         locale
@@ -352,6 +351,9 @@ for (const locale of ['en', 'fa'] as const)
     const dialog = page.getByRole('dialog');
     await override.check();
     await overrideReason.fill('I checked the original papers in person.');
+    await expect(overrideReason.locator('..').locator('bdi')).toContainText(
+      /1,000|۱٬۰۰۰|1000|۱۰۰۰/
+    );
     await review.click();
     await expect(dialog).toContainText('I checked the original papers in person.');
     await page.keyboard.press('Escape');

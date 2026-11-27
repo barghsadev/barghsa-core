@@ -105,7 +105,7 @@ it('locks duplicate preparation and refuses to propose a review after its profil
 it('exposes renewal and requires an explicit reason for a permitted document override', async () => {
   const view = await mount();
   try {
-    expect(view.host.querySelector('select')!.value).toBe('verify');
+    expect(view.host.querySelector<HTMLInputElement>('input[value="verify"]')!.checked).toBe(true);
     await selectFile(view.host);
     const override = view.host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
     const evidence = view.host.querySelector<HTMLInputElement>('input[type=file]')!;
@@ -143,11 +143,8 @@ it('exposes renewal and requires an explicit reason for a permitted document ove
 it('focuses the required reason for a decision that removes verification', async () => {
   const view = await mount();
   try {
-    const select = view.host.querySelector('select')!;
-    await act(async () => {
-      select.value = 'unverify';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const choice = view.host.querySelector<HTMLInputElement>('input[value="unverify"]')!;
+    await act(async () => choice.click());
     await act(async () => button(view.host).click());
     const reason = view.host.querySelector<HTMLTextAreaElement>('#crm-verify-reason')!;
     expect(document.activeElement).toBe(reason);

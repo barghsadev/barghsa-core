@@ -15,6 +15,7 @@ import { CrmLegalDocuments } from '../components/CrmLegalDocuments.js';
 import {
   RecordEditorSection,
   RecordEditorActions,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
@@ -798,7 +799,7 @@ function CrmProfileDetailContent({
               onDenied={(status) => withdrawProfile(status ?? 403)}
               onSuccess={actionSucceeded}
               summary={
-                <dl className="space-y-2 break-words text-sm">
+                <dl className="divide-y rounded-lg bg-muted/45 px-3 text-sm wrap-anywhere [&>div]:py-2">
                   <div>
                     <dt className="text-muted-foreground">
                       {archive ? t('crm.profile.title', locale) : accountLabel}
@@ -810,8 +811,8 @@ function CrmProfileDetailContent({
                   </div>
                   <div>
                     <dt className="text-muted-foreground">{reasonLabel}</dt>
-                    <dd className="whitespace-pre-wrap">
-                      <bdi>{(pendingAction.action.body as { reason: string }).reason}</bdi>
+                    <dd className="whitespace-pre-wrap" dir="auto">
+                      {(pendingAction.action.body as { reason: string }).reason}
                     </dd>
                   </div>
                 </dl>
@@ -1800,6 +1801,7 @@ function CrmProfileActionForm({
   onReview: () => void;
   review: ReactNode;
 }) {
+  const reasonLimit = 1000;
   const heading = useRef<HTMLHeadingElement>(null);
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const checks = action === 'archive' ? ['availability', 'history', 'account'] : [];
@@ -1879,7 +1881,7 @@ function CrmProfileActionForm({
               <Textarea
                 id="crm-action-reason"
                 rows={2}
-                maxLength={1000}
+                maxLength={reasonLimit}
                 required
                 aria-required="true"
                 aria-describedby="crm-action-reason-help"
@@ -1889,9 +1891,14 @@ function CrmProfileActionForm({
                 className="min-h-14 resize-y"
                 dir="auto"
               />
-              <p id="crm-action-reason-help" className="text-xs text-muted-foreground">
+              <RecordNoteHelp
+                id="crm-action-reason-help"
+                locale={locale}
+                length={reason.length}
+                maxLength={reasonLimit}
+              >
                 {tCrmForm(`crm.profile.action.${action}.example`, locale)}
-              </p>
+              </RecordNoteHelp>
             </div>
           </div>
           <RecordEditorActions>

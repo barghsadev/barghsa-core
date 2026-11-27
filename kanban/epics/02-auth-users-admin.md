@@ -413,7 +413,7 @@
 
 - Description: Staff can change verification state of a profile. Options: Verify, Unverify, Mark for re-verification.
 - Technical notes: POST `/api/crm/profiles/:profileId/verify` with `{ action: 'verify' | 'unverify' | 'reverify', reason? }`. Permissions: `crm:verify` or admin. Audit: verification_change with before/after state, actor, reason. Notifications sent to profile owner.
-- UI/UX: Current status badge (Verified/Unverified/Pending). Dropdown with actions. Reason required for unverify/reverify. Confirmation dialog.
+- UI/UX: Show the current verification status and each available action with its effect. Require an explicit selection when removing or requesting verification on a currently verified profile. Require a reason for removal and re-verification, then show the selected action and reason in confirmation.
 - Dependencies: T-05.02.01, E-07 (admin verification settings)
 - Complexity: M
 

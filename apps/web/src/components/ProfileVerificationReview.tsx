@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FileUp } from 'lucide-react';
-import { Alert, Button, Label, NativeSelect, Textarea } from '@barghsa/ui';
+import { Alert, Button, Label, Textarea } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/crm';
 import { verificationConfigText as copy } from '@barghsa/i18n/verification-config';
 import type {
@@ -14,13 +14,19 @@ import {
   INVOICE_BANK_RECEIPT_FILE_ACCEPT,
 } from '../lib/invoice-bank-receipt-upload.js';
 import { useLocale } from '../hooks/useLocale.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
 import type { TeamAction } from './TeamActionDialog.js';
 
 type ReviewIssue =
   | { field: 'reason' | 'override' | 'upload' }
   | { field: 'document'; document: VerificationDocumentType };
 type VerificationAction = 'verify' | 'unverify' | 'reverify';
+const verificationEffects = {
+  verify: 'verifyEffect',
+  unverify: 'removeEffect',
+  reverify: 'recheckEffect',
+} as const;
+const noteLimit = 1000;
 
 export function ProfileVerificationReview({
   profileId,
@@ -72,24 +78,29 @@ export function ProfileVerificationReview({
     status === 'VERIFIED'
       ? [...(renewal ? (['verify'] as const) : []), 'unverify', 'reverify']
       : ['verify'];
-  const action = choices.includes(selected) ? selected : choices[0]!;
+  const action = choices.includes(selected)
+    ? selected
+    : choices.includes('verify')
+      ? 'verify'
+      : null;
   const verifying = action === 'verify';
   const statusLabel = renewal
     ? text('expiredVerification')
     : status === 'DRAFT' || status === 'ACTIVE'
       ? text('unverifiedProfile')
       : t(`crm.list.${status}`, locale);
-  const reason = reasons[action] ?? '';
+  const reason = action ? (reasons[action] ?? '') : '';
   const reasonLabel = text(verifying ? 'optionalReviewNote' : 'decisionReason');
   const verificationNote =
     profileType === 'LEGAL' ? 'legalVerificationNoteExample' : 'verificationNoteExample';
-  const decisionEffect = verifying
-    ? ''
-    : text(action === 'unverify' ? 'removeEffect' : 'recheckEffect');
+  const choiceLabel = (value: VerificationAction) =>
+    value === 'verify' && renewal
+      ? text('renewVerification')
+      : t(`crm.profile.verification.${value}`, locale);
   const overrideAllowed = canOverride && policy.allowManualOverride;
   const useOverride = verifying && override && overrideAllowed;
   async function review() {
-    if (disabled || sending.current) return;
+    if (!action || disabled || sending.current) return;
     if (!verifying && !reason.trim()) {
       setIssue({ field: 'reason' });
       reasonInput.current?.focus();
@@ -131,11 +142,8 @@ export function ProfileVerificationReview({
       if (!live.current) return;
       onReview(
         {
-          title:
-            action === 'verify' && renewal
-              ? text('renewVerification')
-              : t(`crm.profile.verification.${action}`, locale),
-          description: decisionEffect || text('verifyEffect'),
+          title: choiceLabel(action),
+          description: text(verificationEffects[action]),
           path: `/api/crm/profiles/${profileId}/verify`,
           method: 'POST',
           body: {
@@ -145,7 +153,7 @@ export function ProfileVerificationReview({
             ...(useOverride ? { overrideReason: overrideReason.trim() } : {}),
           },
         },
-        <dl className="space-y-2 wrap-anywhere text-sm">
+        <dl className="divide-y rounded-lg bg-muted/45 px-3 text-sm wrap-anywhere [&>div]:py-2">
           <div>
             <dt className="text-muted-foreground">{t('crm.corrections.profile', locale)}</dt>
             <dd className="font-medium">
@@ -162,7 +170,7 @@ export function ProfileVerificationReview({
           ))}
           {useOverride && (
             <div>
-              <dt className="text-muted-foreground">{text('useEvidenceOverride')}</dt>
+              <dt className="text-muted-foreground">{text('overrideReason')}</dt>
               <dd className="whitespace-pre-wrap" dir="auto">
                 {overrideReason.trim()}
               </dd>
@@ -215,35 +223,51 @@ export function ProfileVerificationReview({
               <dd className="font-medium">{statusLabel}</dd>
             </div>
           </dl>
-          {choices.length > 1 && (
-            <div className="max-w-md space-y-1.5">
-              <Label htmlFor="crm-verify-action">
+          {choices.length > 1 ? (
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-medium">
                 {t('crm.profile.verification.action', locale)}
-              </Label>
-              <NativeSelect
-                id="crm-verify-action"
-                className="w-full bg-background"
-                value={action}
-                aria-describedby={decisionEffect ? 'verification-action-effect' : undefined}
-                onChange={(event) => {
-                  setSelected(event.target.value as VerificationAction);
-                  setIssue(null);
-                }}
+              </legend>
+              <div
+                className={
+                  choices.length === 3 ? 'grid gap-2 sm:grid-cols-3' : 'grid gap-2 sm:grid-cols-2'
+                }
               >
-                {choices.map((value) => (
-                  <option key={value} value={value}>
-                    {value === 'verify' && renewal
-                      ? text('renewVerification')
-                      : t(`crm.profile.verification.${value}`, locale)}
-                  </option>
-                ))}
-              </NativeSelect>
-              {decisionEffect && (
-                <p id="verification-action-effect" className="text-sm text-muted-foreground">
-                  {decisionEffect}
-                </p>
-              )}
-            </div>
+                {choices.map((value) => {
+                  const id = `crm-verify-${value}`;
+                  return (
+                    <label
+                      key={value}
+                      className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-sm has-checked:border-primary has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                    >
+                      <input
+                        type="radio"
+                        name="crm-verification-action"
+                        value={value}
+                        checked={value === action}
+                        aria-labelledby={`${id}-label`}
+                        aria-describedby={`${id}-effect`}
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                        onChange={() => {
+                          setSelected(value);
+                          setIssue(null);
+                        }}
+                      />
+                      <span className="min-w-0">
+                        <span id={`${id}-label`} className="block font-medium">
+                          {choiceLabel(value)}
+                        </span>
+                        <span id={`${id}-effect`} className="block text-xs text-muted-foreground">
+                          {text(verificationEffects[value])}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : (
+            <p className="text-sm text-muted-foreground">{text('verifyEffect')}</p>
           )}
           <div hidden={!verifying} className="space-y-3">
             {policy.documents.length > 0 && (
@@ -335,7 +359,7 @@ export function ProfileVerificationReview({
                           : 'verification-override-help'
                       }
                       rows={2}
-                      maxLength={1000}
+                      maxLength={noteLimit}
                       className="min-h-14 resize-y bg-background"
                       dir="auto"
                       value={overrideReason}
@@ -353,58 +377,74 @@ export function ProfileVerificationReview({
                         {text('overrideRequired')}
                       </p>
                     )}
-                    <p id="verification-override-help" className="text-xs text-muted-foreground">
+                    <RecordNoteHelp
+                      id="verification-override-help"
+                      locale={locale}
+                      length={overrideReason.length}
+                      maxLength={noteLimit}
+                    >
                       {text('overrideExample')}
-                    </p>
+                    </RecordNoteHelp>
                   </div>
                 )}
               </div>
             )}
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="crm-verify-reason">{reasonLabel}</Label>
-            <Textarea
-              ref={reasonInput}
-              id="crm-verify-reason"
-              aria-required={!verifying || undefined}
-              aria-invalid={issue?.field === 'reason' || undefined}
-              aria-describedby={
-                issue?.field === 'reason'
-                  ? 'verification-decision-error verification-decision-help'
-                  : 'verification-decision-help'
-              }
-              rows={2}
-              maxLength={1000}
-              className="min-h-14 resize-y bg-background"
-              dir="auto"
-              value={reason}
-              onChange={(event) => {
-                const value = event.target.value;
-                setReasons((current) => ({ ...current, [action]: value }));
-                if (issue?.field === 'reason') setIssue(null);
-              }}
-            />
-            {issue?.field === 'reason' && (
-              <p id="verification-decision-error" role="alert" className="text-xs text-destructive">
-                {text('decisionReasonRequired')}
-              </p>
-            )}
-            <p id="verification-decision-help" className="text-xs text-muted-foreground">
-              {text(
-                verifying
-                  ? verificationNote
-                  : action === 'unverify'
-                    ? 'unverifyExample'
-                    : 'reverifyExample'
+          {action && (
+            <div className="space-y-1.5">
+              <Label htmlFor="crm-verify-reason">{reasonLabel}</Label>
+              <Textarea
+                ref={reasonInput}
+                id="crm-verify-reason"
+                aria-required={!verifying || undefined}
+                aria-invalid={issue?.field === 'reason' || undefined}
+                aria-describedby={
+                  issue?.field === 'reason'
+                    ? 'verification-decision-error verification-decision-help'
+                    : 'verification-decision-help'
+                }
+                rows={2}
+                maxLength={noteLimit}
+                className="min-h-14 resize-y bg-background"
+                dir="auto"
+                value={reason}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setReasons((current) => ({ ...current, [action]: value }));
+                  if (issue?.field === 'reason') setIssue(null);
+                }}
+              />
+              {issue?.field === 'reason' && (
+                <p
+                  id="verification-decision-error"
+                  role="alert"
+                  className="text-xs text-destructive"
+                >
+                  {text('decisionReasonRequired')}
+                </p>
               )}
-            </p>
-          </div>
+              <RecordNoteHelp
+                id="verification-decision-help"
+                locale={locale}
+                length={reason.length}
+                maxLength={noteLimit}
+              >
+                {text(
+                  verifying
+                    ? verificationNote
+                    : action === 'unverify'
+                      ? 'unverifyExample'
+                      : 'reverifyExample'
+                )}
+              </RecordNoteHelp>
+            </div>
+          )}
           {issue?.field === 'upload' && (
             <Alert variant="destructive">{text('evidenceError')}</Alert>
           )}
         </div>
         <RecordEditorActions>
-          <Button type="submit" disabled={disabled || busy} loading={busy}>
+          <Button type="submit" disabled={!action || disabled || busy} loading={busy}>
             {busy ? text('preparingEvidence') : t('crm.profile.verification.review', locale)}
           </Button>
         </RecordEditorActions>
