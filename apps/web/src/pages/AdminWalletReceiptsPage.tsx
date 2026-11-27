@@ -128,17 +128,6 @@ interface OverpaymentSnapshot {
   overpaymentCreditTransactionId: string | null;
 }
 
-interface AllocationPreview {
-  transactionId: string;
-  invoiceId: string;
-  invoiceState: string;
-  receiptAmount: string;
-  remaining: string;
-  invoiceAllocation: string;
-  walletCreditAmount: string;
-  isOverpayment: boolean;
-}
-
 type PendingAction = { transactionId: string; generation: number } & (
   | {
       kind: 'confirm';
@@ -300,7 +289,6 @@ function WalletReceiptsWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   useCommandFeedback({ success: status, error });
-  const [allocation, setAllocation] = useState<AllocationPreview | null>(null);
   const [allocationError, setAllocationError] = useState<string | null>(null);
   // A successful local blur check cannot clear a failed financial review.
   const [allocationInputInvalid, setAllocationInputInvalid] = useState(false);
@@ -373,7 +361,6 @@ function WalletReceiptsWorkspace({
     rejection.form.reset({ reason: '' });
     confirmation.emergency.form.reset({ emergencyOverrideReason: '' });
     confirmation.invoice.form.reset({ invoiceId: row?.dualApproval?.invoiceId ?? '' });
-    setAllocation(null);
     setAllocationError(null);
     setAllocationInputInvalid(false);
     setDetailError(false);
@@ -549,19 +536,16 @@ function WalletReceiptsWorkspace({
     if (reviewScopeRef.current !== scope) {
       reviewScopeRef.current = scope;
       invalidateDecision();
-      setAllocation(null);
     }
     if (
       !selected?.canDecide ||
       (recordAction === 'emergency' && (!selected.dualApproval || !selected.canEmergencyOverride))
     ) {
-      setAllocation(null);
       setAllocationError(null);
       setAllocationLoading(false);
       return;
     }
     if (trimmed && !isTransactionUuid(trimmed)) {
-      setAllocation(null);
       setAllocationError(selected.dualApproval ? copy('error.invoiceId') : null);
       setAllocationLoading(false);
       return;
@@ -609,20 +593,6 @@ function WalletReceiptsWorkspace({
         setFinancialReview(review);
         confirmation.invoice.form.clearErrors('invoiceId');
         setAllocationLoading(false);
-        setAllocation(
-          review.data.invoice
-            ? {
-                transactionId: selected.transactionId,
-                invoiceId: trimmed,
-                invoiceState: review.data.invoice.invoice.state,
-                receiptAmount: review.data.receipt.amount,
-                remaining: review.data.invoice.invoice.remainingAmount,
-                invoiceAllocation: review.data.allocation.invoiceAmount,
-                walletCreditAmount: review.data.allocation.walletCredit,
-                isOverpayment: BigInt(review.data.allocation.walletCredit) > 0n,
-              }
-            : null
-        );
       } catch {
         if (!controller.signal.aborted && owner === workGeneration.current) {
           setAllocationError(copy('review.error'));
@@ -687,7 +657,6 @@ function WalletReceiptsWorkspace({
   }
   function recoverDecision() {
     invalidateDecision();
-    setAllocation(null);
     setDetailLoading(true);
     setDetailRevision((value) => value + 1);
     setReviewRevision((value) => value + 1);
@@ -789,7 +758,9 @@ function WalletReceiptsWorkspace({
           ? copy('emergencyConfirmed')
           : overpay
             ? copy('overpaymentConfirmed')
-            : copy('confirmed')
+            : action.invoiceId
+              ? copy('invoiceAppliedConfirmed')
+              : copy('confirmed')
         : copy('rejected');
     if (recordId) {
       invalidateDecision();
@@ -814,12 +785,12 @@ function WalletReceiptsWorkspace({
     setStatus(null);
     try {
       const accepted = await confirmDecision({
-        title: t(
+        title:
           action.kind === 'confirm'
-            ? 'admin.walletReceipts.confirm'
-            : 'admin.walletReceipts.reject',
-          locale
-        ),
+            ? action.emergencyOverrideReason === undefined
+              ? editorText.confirmTitle
+              : editorText.emergencyTitle
+            : copy('reject'),
         description: action.transactionId,
         confirmLabel: confirmationText('confirm', locale),
         cancelLabel: confirmationText('cancel', locale),
@@ -1052,7 +1023,8 @@ function WalletReceiptsWorkspace({
   const decisionBlocked = controlsLocked || decisionReadBlocked;
   const invoiceTarget = invoiceId.trim();
   const usesInvoice = isTransactionUuid(invoiceTarget);
-  const allocationUnavailable = allocationLoading || !!allocationError || !allocation;
+  const allocationUnavailable =
+    allocationLoading || !!allocationError || !financialReview?.data.invoice;
   const canOverride = Boolean(selected?.dualApproval && selected.canEmergencyOverride);
   const actionAvailable = selected?.canDecide && (recordAction !== 'emergency' || canOverride);
   const [manualInvoice, setManualInvoice] = useState(false);
@@ -1064,21 +1036,46 @@ function WalletReceiptsWorkspace({
       formatPaymentDate={(value) => formatPaymentDate(value, locale)}
     />
   );
+  const reviewedInvoiceId = financialReview?.data.invoice?.invoice.id;
   const paymentPreview =
     recordAction && reviewReady && financialReview ? (
       <div className="space-y-2">
-        <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3 text-sm">
-          {receiptDetail(
-            copy('invoiceAllocation'),
-            numbers.money(financialReview.data.allocation.invoiceAmount),
-            'font-semibold'
-          )}
-          {receiptDetail(
-            copy('review.walletCredit'),
-            numbers.money(financialReview.data.allocation.walletCredit),
-            'font-semibold'
-          )}
-        </dl>
+        <div
+          data-testid="wallet-receipt-destination"
+          className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm"
+        >
+          <dl className="grid gap-2 sm:grid-cols-2">
+            {receiptDetail(
+              copy('review.profile'),
+              <bdi>{financialReview.data.profile.title || financialReview.data.profile.id}</bdi>,
+              'wrap-anywhere font-medium'
+            )}
+            {reviewedInvoiceId
+              ? receiptDetail(
+                  appText('invoices.details.reference', locale),
+                  reviewedInvoiceId,
+                  'wrap-anywhere font-mono text-xs',
+                  'ltr'
+                )
+              : receiptDetail(
+                  editorText.invoiceDestination,
+                  editorText.walletCredit,
+                  'font-medium'
+                )}
+          </dl>
+          <dl className="grid grid-cols-2 gap-3 border-t pt-2">
+            {receiptDetail(
+              copy('invoiceAllocation'),
+              numbers.money(financialReview.data.allocation.invoiceAmount),
+              'wrap-anywhere font-semibold'
+            )}
+            {receiptDetail(
+              copy('review.walletCredit'),
+              numbers.money(financialReview.data.allocation.walletCredit),
+              'wrap-anywhere font-semibold'
+            )}
+          </dl>
+        </div>
         <details className="rounded-lg border">
           <summary className="cursor-pointer px-3 py-2.5 text-sm font-medium">
             {editorText.fullPaymentReview}
@@ -1329,11 +1326,7 @@ function WalletReceiptsWorkspace({
                   className="h-auto min-h-11 max-w-full whitespace-normal text-start"
                 >
                   {confirmationWorking && receiptCommandSpinner}
-                  {confirmationWorking
-                    ? copy('saving')
-                    : allocation?.isOverpayment
-                      ? copy('confirmOverpayment')
-                      : copy('confirm')}
+                  {confirmationWorking ? copy('saving') : copy('reviewPayment')}
                 </Button>
               </RecordEditorActions>
             </form>

@@ -698,7 +698,7 @@ describe('AdminWalletReceiptsPage (T-04.2.02.04)', () => {
     expect(
       (container.querySelector('[data-testid="wallet-receipt-confirm"]') as HTMLButtonElement)
         .textContent
-    ).toContain('Confirm: settle invoice and credit excess');
+    ).toContain('Review payment');
     expect(
       (container.querySelector('[data-testid="wallet-receipt-confirm"]') as HTMLButtonElement)
         .disabled
@@ -1160,7 +1160,7 @@ describe('AdminWalletReceiptsPage (T-04.2.02.04)', () => {
     });
     await flush();
     expect(container.textContent).toContain('بررسی رسید شارژ کیف پول');
-    expect(container.textContent).toContain('تأیید و واریز به کیف پول');
+    expect(container.textContent).toContain('بررسی پرداخت');
     expect(container.textContent).toContain('رد رسید');
     expect(
       container.querySelector('[data-testid="admin-wallet-receipts-page"]')?.getAttribute('dir')

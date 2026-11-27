@@ -3,7 +3,10 @@ import { test, expect, type Page } from './coverage-fixture';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
 import { confirmFinancialReview } from './confirmation-fixture';
 import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
-import { openWalletReceiptAction } from './wallet-receipt-action-navigation';
+import {
+  enterWalletReceiptInvoiceId,
+  openWalletReceiptAction,
+} from './wallet-receipt-action-navigation';
 
 const receiptId = 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa';
 const profileId = '11111111-1111-7111-8111-111111111111';
@@ -104,7 +107,10 @@ for (const locale of ['en', 'fa'] as const) {
     await openWalletReceiptAction(page, 'confirm');
     const confirm = page.getByTestId('wallet-receipt-confirm');
     const selection = page.getByRole('combobox', { name: copy.invoiceDestination });
+    const destination = page.getByTestId('wallet-receipt-destination');
     await expect(confirm).toBeEnabled();
+    await expect(destination.getByText(copy.walletCredit, { exact: true })).toBeVisible();
+    await expect(destination.getByText('Customer profile', { exact: true })).toBeVisible();
     await expect(
       page.getByRole('alert').filter({ hasText: copy.invoiceChoiceError })
     ).toBeVisible();
@@ -127,6 +133,8 @@ for (const locale of ['en', 'fa'] as const) {
     await option.click();
     await expect(selection).toHaveValue(/222222222222/);
     await expect(confirm).toBeEnabled();
+    await expect(destination.getByText(invoiceId, { exact: true })).toBeVisible();
+    await expect(destination.getByText(copy.walletCredit, { exact: true })).toHaveCount(0);
     const selectedReviewCount = reviewed.length;
     await selection.fill('000000000000');
     await expect(page.getByText(copy.invoiceChoiceNoMatches, { exact: true })).toBeVisible();
@@ -138,11 +146,9 @@ for (const locale of ['en', 'fa'] as const) {
       'dir',
       locale === 'fa' ? 'rtl' : 'ltr'
     );
-    await page
-      .locator('summary')
-      .filter({ hasText: receiptEditorMessages[locale].fullPaymentReview })
-      .click();
-    await expect(page.getByText('Customer profile')).toBeVisible();
+    const reviewDetails = page.locator('details').filter({ hasText: copy.fullPaymentReview });
+    await reviewDetails.locator('summary').click();
+    await expect(reviewDetails.getByText('Customer profile')).toBeVisible();
     expect(
       (
         await new AxeBuilder({ page })
@@ -151,8 +157,10 @@ for (const locale of ['en', 'fa'] as const) {
       ).violations
     ).toEqual([]);
     await confirm.click();
+    await expect(page.getByRole('dialog', { name: copy.confirmTitle })).toBeVisible();
     await confirmFinancialReview(page, locale);
     await expect(confirm).toBeDisabled();
+    await expect(destination).toHaveCount(0);
     await expect(page.getByRole('alert')).toContainText(locale === 'en' ? 'changed' : 'تغییر');
     await page
       .getByRole('button', {
@@ -160,6 +168,7 @@ for (const locale of ['en', 'fa'] as const) {
       })
       .click();
     await expect(confirm).toBeEnabled();
+    await expect(destination.getByText(invoiceId, { exact: true })).toBeVisible();
     await expect(selection).toHaveValue(/222222222222/);
     await expect(confirm).toBeEnabled();
     await confirm.click();
@@ -171,21 +180,50 @@ for (const locale of ['en', 'fa'] as const) {
     ]);
   });
 }
-test('malformed receipt reviews cannot enable confirmation', async ({ page }) => {
+test('malformed receipt reviews block confirmation and an exact payment reports the invoice destination', async ({
+  page,
+}) => {
   await shell(page, 'en');
   let valid = false;
-  await page.route(`**${base}/${receiptId}/review`, (route) => {
-    const review = bankReceiptReview(receiptId);
+  await page.route(`**${base}/${receiptId}/review**`, (route) => {
+    const target = new URL(route.request().url()).searchParams.get('invoiceId');
+    const review = bankReceiptReview(receiptId, target);
     if (!valid) review.data.wallet.availableAfter = '999';
+    if (review.data.invoice) {
+      review.data.invoice.invoice.totalAmount = receipt.amount;
+      review.data.invoice.invoice.remainingAmount = receipt.amount;
+      review.data.allocation = { invoiceAmount: receipt.amount, walletCredit: '0' };
+      review.data.wallet.availableAfter = review.data.wallet.availableBefore;
+    }
     return route.fulfill({ json: review });
+  });
+  await page.route(`**${base}/${receiptId}/confirm`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      invoiceId,
+      expectedReviewHash: 'a'.repeat(64),
+    });
+    return route.fulfill({
+      json: { ...receipt, state: 'Released', canDecide: false, reviewHash: 'a'.repeat(64) },
+    });
   });
   await page.goto(`/admin/wallet-receipts/${receiptId}/confirm`);
   const confirm = page.getByTestId('wallet-receipt-confirm');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(confirm).toBeDisabled();
+  await expect(page.getByTestId('wallet-receipt-destination')).toHaveCount(0);
   valid = true;
   await page.getByRole('button', { name: 'Review latest details' }).click();
   await expect(confirm).toBeEnabled();
+  await enterWalletReceiptInvoiceId(page, 'en');
+  await page.locator('#apply-invoice-id').fill(invoiceId);
+  const destination = page.getByTestId('wallet-receipt-destination');
+  await expect(destination.getByText(invoiceId, { exact: true })).toBeVisible();
+  await expect(confirm).toHaveText('Review payment');
+  await confirm.click();
+  await confirmFinancialReview(page, 'en');
+  await expect(
+    page.getByText('Payment applied to the invoice.', { exact: true }).first()
+  ).toBeVisible();
 });
 
 test('a direct emergency URL cannot open an ineligible receipt action', async ({ page }) => {

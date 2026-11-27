@@ -87,7 +87,7 @@ const fa: Record<string, string> = {
   'admin.walletReceipts.walletHistoryLink': 'مشاهده گردش کیف پول',
   'admin.walletReceipts.readOnlyReview': 'بررسی این رسید به دسترسی کارشناس نیاز دارد.',
   'admin.walletReceipts.description':
-    'رسید بانکی مشتری را بررسی کنید و آن را تأیید یا با دلیل رد کنید. تأیید، مبلغ را از طریق دفترکل به کیف پول واریز می‌کند و مشتری را مطلع می‌سازد. رد هرگز موجودی را افزایش نمی‌دهد و دلیل را برای مشتری ارسال می‌کند.',
+    'رسید و مقصد پرداخت را بررسی کنید. نتیجه بررسی به مشتری اطلاع داده می‌شود.',
   'admin.walletReceipts.loading': 'در حال بارگذاری رسیدهای در انتظار…',
   'admin.walletReceipts.empty': 'رسید در انتظار بررسی وجود ندارد.',
   'admin.walletReceipts.queueLabel': 'رسیدهای در انتظار تأیید',
@@ -101,8 +101,7 @@ const fa: Record<string, string> = {
   'admin.walletReceipts.attachment': 'تصویر رسید',
   'admin.walletReceipts.attachmentAlt': 'اسکن رسید بانکی',
   'admin.walletReceipts.openAttachment': 'مشاهده فایل رسید',
-  'admin.walletReceipts.confirm': 'تأیید و واریز به کیف پول',
-  'admin.walletReceipts.confirmOverpayment': 'تأیید: تسویه فاکتور و واریز مازاد به کیف پول',
+  'admin.walletReceipts.reviewPayment': 'بررسی پرداخت',
   'admin.walletReceipts.reject': 'رد رسید',
   'admin.walletReceipts.reason': 'دلیل رد (قابل‌نمایش برای مشتری)',
   'admin.walletReceipts.reasonHint':
@@ -111,6 +110,7 @@ const fa: Record<string, string> = {
   'admin.walletReceipts.approvalPending':
     'رسید در انتظار تأیید کارشناس مالی دیگری است. هنوز مبلغی واریز نشده است.',
   'admin.walletReceipts.confirmed': 'رسید تأیید شد و کیف پول شارژ گردید',
+  'admin.walletReceipts.invoiceAppliedConfirmed': 'پرداخت به فاکتور اختصاص یافت.',
   'admin.walletReceipts.rejected': 'رسید رد شد؛ موجودی تغییر نکرد',
   'admin.walletReceipts.alreadyDecided': 'این رسید قبلاً بررسی شده است.',
   'admin.walletReceipts.none': '—',
@@ -230,7 +230,7 @@ const en: Record<string, string> = {
   'admin.walletReceipts.walletHistoryLink': 'View wallet history',
   'admin.walletReceipts.readOnlyReview': 'Reviewing this receipt requires reviewer access.',
   'admin.walletReceipts.description':
-    'Review the customer bank receipt and confirm or reject it with a reason. Confirm credits the wallet through the ledger and notifies the customer. Reject never increases the balance and sends the reason to the customer.',
+    'Review the receipt and its payment destination. The customer receives the decision.',
   'admin.walletReceipts.loading': 'Loading pending receipts…',
   'admin.walletReceipts.empty': 'No receipts are waiting for review.',
   'admin.walletReceipts.queueLabel': 'Pending receipts',
@@ -244,8 +244,7 @@ const en: Record<string, string> = {
   'admin.walletReceipts.attachment': 'Receipt attachment',
   'admin.walletReceipts.attachmentAlt': 'Bank receipt scan',
   'admin.walletReceipts.openAttachment': 'Open receipt file',
-  'admin.walletReceipts.confirm': 'Confirm and credit wallet',
-  'admin.walletReceipts.confirmOverpayment': 'Confirm: settle invoice and credit excess',
+  'admin.walletReceipts.reviewPayment': 'Review payment',
   'admin.walletReceipts.reject': 'Reject receipt',
   'admin.walletReceipts.reason': 'Rejection reason (customer-visible)',
   'admin.walletReceipts.reasonHint':
@@ -254,6 +253,7 @@ const en: Record<string, string> = {
   'admin.walletReceipts.approvalPending':
     'Waiting for a different finance reviewer. No funds have been credited yet.',
   'admin.walletReceipts.confirmed': 'Receipt confirmed and wallet credited',
+  'admin.walletReceipts.invoiceAppliedConfirmed': 'Payment applied to the invoice.',
   'admin.walletReceipts.rejected': 'Receipt rejected; balance unchanged',
   'admin.walletReceipts.alreadyDecided': 'This receipt has already been reviewed.',
   'admin.walletReceipts.none': '—',
