@@ -1,4 +1,8 @@
 import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import {
+  ElectricitySavedAddressPicker,
+  electricityAddressSearchThreshold,
+} from '../components/ElectricitySavedAddressPicker.js';
 import { electricityDraftPath } from '../lib/electricity-draft.js';
 import { takeSavedOrderAddress } from '../lib/order-address-handoff.js';
 import { ConfirmationFields } from '@barghsa/ui';
@@ -1131,7 +1135,18 @@ export function AdvancedElectricityOrderPage() {
                     {t('electricity.order.selectAddress', locale)}
                   </h2>
                   {savedAddressUnavailable && <WizardDraftAddressNotice />}
-                  {addresses.length > 0 ? (
+                  {addresses.length >= electricityAddressSearchThreshold ? (
+                    <ElectricitySavedAddressPicker
+                      id="advanced-saved-address"
+                      addresses={addresses}
+                      selected={addressId}
+                      disabled={held || pending || saving || submitting || completed.current}
+                      field={fields.bind('addressId')}
+                      locale={locale}
+                      unavailable={savedAddressUnavailable}
+                      onChange={setAddressId}
+                    />
+                  ) : addresses.length > 0 ? (
                     <div
                       role="radiogroup"
                       aria-labelledby="advanced-address-title"

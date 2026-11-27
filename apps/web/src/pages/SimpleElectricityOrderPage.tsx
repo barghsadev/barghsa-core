@@ -43,6 +43,10 @@ import {
 } from '@barghsa/ui';
 import { useGeographyOptions, loadGeographyOptions } from '../hooks/useGeographyOptions.js';
 import { GeographyPicker } from '../components/GeographyPicker.js';
+import {
+  ElectricitySavedAddressPicker,
+  electricityAddressSearchThreshold,
+} from '../components/ElectricitySavedAddressPicker.js';
 import { useWizardStep } from '../hooks/useWizardStep.js';
 import { electricityOrderReceipt } from '../lib/form-receipt.js';
 import {
@@ -1955,64 +1959,85 @@ function OwnedSimpleElectricityOrderPage() {
                             {/* Existing addresses */}
                             {addresses.length > 0 && !showNewAddressForm && (
                               <div className="space-y-2 mb-4">
-                                <div
-                                  role="radiogroup"
-                                  aria-labelledby="electricity-address-title"
-                                  aria-describedby={
-                                    savedAddressUnavailable
-                                      ? 'draft-address-unavailable'
-                                      : undefined
-                                  }
-                                  aria-required="true"
-                                  className="space-y-2"
-                                >
-                                  {addresses.map((address) => (
-                                    <label
-                                      key={address.id}
-                                      htmlFor={`order-address-${address.id}`}
-                                      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
-                                        selectedAddressId === address.id
-                                          ? 'border-primary bg-primary/5'
-                                          : 'border-input hover:bg-muted'
-                                      }`}
-                                    >
-                                      <input
-                                        type="radio"
-                                        id={`order-address-${address.id}`}
-                                        {...fields.bind('selectedAddressId')}
-                                        value={address.id}
-                                        checked={selectedAddressId === address.id}
-                                        disabled={submitting}
-                                        onChange={() => {
-                                          setSelectedAddressId(address.id);
-                                          setAddressTouched(true);
-                                        }}
-                                        className="mt-1 h-4 w-4 shrink-0 accent-primary"
-                                      />
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2 mb-1">
-                                          <span className="text-sm font-medium">
-                                            {getProvinceName(address.provinceId)}،{' '}
-                                            {getCityName(address.cityId)}
-                                          </span>
-                                          {address.mainAddress && (
-                                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-xs font-medium px-2 py-0.5">
-                                              <HomeIcon className="h-3 w-3" />
-                                              {t('electricity.order.mainAddress', locale)}
+                                {addresses.length >= electricityAddressSearchThreshold ? (
+                                  <ElectricitySavedAddressPicker
+                                    id="order-saved-address"
+                                    addresses={addresses}
+                                    selected={selectedAddressId}
+                                    disabled={submitting}
+                                    field={fields.bind('selectedAddressId')}
+                                    locale={locale}
+                                    unavailable={savedAddressUnavailable}
+                                    locality={({ provinceId, cityId }) =>
+                                      [getProvinceName(provinceId), getCityName(cityId)]
+                                        .filter((name) => name !== provinceId && name !== cityId)
+                                        .join(locale === 'fa' ? '، ' : ', ')
+                                    }
+                                    onChange={(id) => {
+                                      setSelectedAddressId(id);
+                                      setAddressTouched(true);
+                                    }}
+                                  />
+                                ) : (
+                                  <div
+                                    role="radiogroup"
+                                    aria-labelledby="electricity-address-title"
+                                    aria-describedby={
+                                      savedAddressUnavailable
+                                        ? 'draft-address-unavailable'
+                                        : undefined
+                                    }
+                                    aria-required="true"
+                                    className="space-y-2"
+                                  >
+                                    {addresses.map((address) => (
+                                      <label
+                                        key={address.id}
+                                        htmlFor={`order-address-${address.id}`}
+                                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                                          selectedAddressId === address.id
+                                            ? 'border-primary bg-primary/5'
+                                            : 'border-input hover:bg-muted'
+                                        }`}
+                                      >
+                                        <input
+                                          type="radio"
+                                          id={`order-address-${address.id}`}
+                                          {...fields.bind('selectedAddressId')}
+                                          value={address.id}
+                                          checked={selectedAddressId === address.id}
+                                          disabled={submitting}
+                                          onChange={() => {
+                                            setSelectedAddressId(address.id);
+                                            setAddressTouched(true);
+                                          }}
+                                          className="mt-1 h-4 w-4 shrink-0 accent-primary"
+                                        />
+                                        <div className="flex-1 min-w-0">
+                                          <div className="flex items-center gap-2 mb-1">
+                                            <span className="text-sm font-medium">
+                                              {getProvinceName(address.provinceId)}،{' '}
+                                              {getCityName(address.cityId)}
                                             </span>
-                                          )}
+                                            {address.mainAddress && (
+                                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-xs font-medium px-2 py-0.5">
+                                                <HomeIcon className="h-3 w-3" />
+                                                {t('electricity.order.mainAddress', locale)}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <p className="break-words text-sm text-muted-foreground">
+                                            {address.fullAddress}
+                                          </p>
+                                          <p className="text-xs text-muted-foreground">
+                                            {t('electricity.order.postalCode', locale)}:{' '}
+                                            <bdi>{address.postalCode}</bdi>
+                                          </p>
                                         </div>
-                                        <p className="break-words text-sm text-muted-foreground">
-                                          {address.fullAddress}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                          {t('electricity.order.postalCode', locale)}:{' '}
-                                          <bdi>{address.postalCode}</bdi>
-                                        </p>
-                                      </div>
-                                    </label>
-                                  ))}
-                                </div>
+                                      </label>
+                                    ))}
+                                  </div>
+                                )}
 
                                 <Button
                                   ref={addAddressButton}

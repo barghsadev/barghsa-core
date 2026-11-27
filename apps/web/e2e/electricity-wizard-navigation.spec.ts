@@ -54,6 +54,70 @@ const field = (page: Page, mode: Mode) =>
 
 for (const mode of ['simple', 'advanced'] as const)
   for (const locale of ['en', 'fa'] as const)
+    test(`${mode} electricity searches saved delivery addresses and reviews the chosen address (${locale})`, async ({
+      page,
+    }) => {
+      const state = await fixture(page, mode, locale, mode === 'simple' ? 2 : 4);
+      const additional = ['North workshop', 'East branch', 'West warehouse'].map(
+        (fullAddress, index) => ({
+          ...address,
+          id: `91000000-0000-4000-8000-00000000000${index}`,
+          fullAddress,
+          postalCode: ['3456789012', '4567890123', '7890123456'][index]!,
+          mainAddress: false,
+        })
+      );
+      const target = additional[2]!;
+      await page.route(`**/api/profiles/${profileId}/addresses`, (route) =>
+        route.fulfill({ json: { addresses: [address, ...additional] } })
+      );
+      const orderPath =
+        mode === 'simple' ? '/electricity/orders/new' : '/electricity/orders/new/advanced';
+      await page.goto(`${orderPath}?step=${mode === 'simple' ? 1 : 4}`);
+      const picker = page.getByRole('combobox', {
+        name: t('electricity.order.selectAddress', locale),
+        exact: true,
+      });
+      await expect(picker).toHaveValue(address.fullAddress);
+      await expect(picker).toHaveAccessibleDescription(new RegExp(address.postalCode));
+      await picker.fill('missing address');
+      await expect(
+        page.getByText(simpleElectricityOrderText('addressNoMatches', locale), { exact: true })
+      ).toBeVisible();
+      await picker.press('Escape');
+      await expect(picker).toHaveValue(address.fullAddress);
+      await picker.fill(locale === 'fa' ? '۷۸۹۰۱۲۳۴۵۶' : '7890123456');
+      await expect(page.getByRole('option')).toHaveCount(1);
+      await expect(
+        page.getByRole('option', { name: target.fullAddress, exact: true })
+      ).toBeVisible();
+      await picker.press('Enter');
+      await expect(picker).toHaveValue(target.fullAddress);
+      await expect(picker).toHaveAccessibleDescription(new RegExp(target.postalCode));
+      expect(state.orders).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+      ).toBe(true);
+      await next(page, mode, locale).click();
+      await expect(page).toHaveURL(`${orderPath}?step=${mode === 'simple' ? 2 : 5}`);
+      await expect(
+        page.getByRole('definition').filter({ hasText: target.fullAddress })
+      ).toBeVisible();
+      expect(state.saves.at(-1)?.data).toMatchObject({ addressId: target.id });
+      expect(state.orders).toEqual([]);
+
+      state.draft.data.addressId = '90000000-0000-4000-8000-000000000001';
+      await page.reload();
+      await expect(page).toHaveURL(`${orderPath}?step=${mode === 'simple' ? 1 : 4}`);
+      await expect(picker).toHaveValue('');
+      await expect(picker).toHaveAccessibleDescription(
+        fundingText('electricity.order.savedAddressUnavailable', locale)
+      );
+      await expect(next(page, mode, locale)).toBeDisabled();
+    });
+
+for (const mode of ['simple', 'advanced'] as const)
+  for (const locale of ['en', 'fa'] as const)
     test(`${mode} electricity requires a replacement for an unavailable draft address (${locale})`, async ({
       page,
     }) => {
