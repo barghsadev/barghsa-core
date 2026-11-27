@@ -1,3 +1,4 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { openManualRecordDateTime } from '../test/record-date-time.js';
 import { QueryComponentProvider } from '../test/query-provider.js';
@@ -367,11 +368,16 @@ it.each(['cancel', 'reject', 'recover_refund'] as const)(
       ] as const) {
         if (view.field(name)) await view.change(name, value);
       }
-      const team = view.container.querySelector<HTMLSelectElement>('#consultation-team')!;
-      await act(async () => {
-        team.value = 'Finance';
-        team.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+      await act(async () =>
+        view.container.querySelector<HTMLButtonElement>('#consultation-team')!.click()
+      );
+      await vi.waitFor(() =>
+        expect(view.container.querySelector('input#consultation-team')).not.toBeNull()
+      );
+      await chooseComboboxOption(
+        view.container.querySelector<HTMLInputElement>('#consultation-team')!,
+        'Finance'
+      );
       await act(async () => snapshots.hidden!(' Hidden raw scope ', ' Hidden raw report '));
       const before = structuredClone(snapshots.fee!());
       await view.prepare(intent);
@@ -380,7 +386,7 @@ it.each(['cancel', 'reject', 'recover_refund'] as const)(
       await vi.waitFor(() => expect(view.field('reason')).not.toBeNull());
       expect(view.field('reason').value).toBe('');
       expect(snapshots.fee!()).toEqual(before);
-      expect(view.container.querySelector<HTMLSelectElement>('#consultation-team')?.value).toBe(
+      expect(view.container.querySelector<HTMLInputElement>('#consultation-team')?.value).toBe(
         'Finance'
       );
       expect(view.writes()).toHaveLength(1);

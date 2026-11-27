@@ -14,7 +14,7 @@ import { historyContextText } from '../lib/history-context.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { t as appText } from '@barghsa/i18n/app';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useSearch } from '@tanstack/react-router';
 import {
   LoadingStatus,
@@ -24,7 +24,6 @@ import {
   FinancialReviewSummary,
   Label,
   Input,
-  NativeSelect,
   Textarea,
   ListPage,
   ListRefreshButton,
@@ -37,7 +36,7 @@ import {
 import { t as workspaceText } from '@barghsa/i18n/workspace';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { QueueEmptyState } from '../components/QueueEmptyState.js';
-import { ClipboardCheckIcon } from 'lucide-react';
+import { ClipboardCheckIcon, SearchIcon } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, useZodForm } from '@barghsa/ui/form';
 import { tConsultationFee } from '@barghsa/i18n/consultation-fee';
 import { tConsultationResolution } from '@barghsa/i18n/consultation-resolution';
@@ -82,6 +81,8 @@ import {
 } from '../lib/consultation-decision-route.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { toast } from '../lib/toast-api.js';
+
+const ConsultationTeamPicker = lazy(() => import('../components/ConsultationTeamPicker.js'));
 
 interface RequestRow {
   id: string;
@@ -457,9 +458,11 @@ function OwnedAdminConsultationsPage({
   if (work.current.scope !== workScope)
     work.current = { scope: workScope, generation: work.current.generation + 1 };
   const [team, setTeam] = useState('');
+  const [teamPicker, setTeamPicker] = useState<'closed' | 'opening' | 'ready'>('closed');
   const [teamNames, setTeams] = useState<string[]>([]);
   const [teamsActor, setTeamsActor] = useState<string | null>(null);
   const teams = teamsActor === actor ? teamNames : [];
+  const canAssignTeam = !!team.trim() && teams.includes(team);
   const reasonPaidRef = useRef(false);
   const [reasonPaid, setReasonPaid] = useState(false);
   const decisionPaid =
@@ -886,6 +889,7 @@ function OwnedAdminConsultationsPage({
     unconfirmedRef.current = false;
     setUnconfirmed(false);
     setTeam('');
+    setTeamPicker('closed');
     setFee('');
     setScope('');
     setDeliverables('');
@@ -997,7 +1001,7 @@ function OwnedAdminConsultationsPage({
   function prepareStaffWork(intent: 'review' | 'self' | 'team', title: string) {
     if (!detail || busy() || work.current.scope !== workScope) return;
     const teamName = team.trim();
-    if ((intent === 'self' && !actor) || (intent === 'team' && !teamName)) return;
+    if ((intent === 'self' && !actor) || (intent === 'team' && !canAssignTeam)) return;
     const source: StaffCommandSource = {
       requestId: detail.request.id,
       profileId: detail.request.profile_id,
@@ -2349,49 +2353,89 @@ function OwnedAdminConsultationsPage({
                   )}
                   {!routedEditor && (
                     <>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          variant="outline"
-                          disabled={!actor || editorLocked || unconfirmed}
-                          onClick={() => prepareStaffWork('self', copy('assignSelf'))}
-                        >
-                          {copy('assignSelf')}
-                        </Button>
-                        {current.status === 'submitted' && (
+                      {current.status === 'submitted' && (
+                        <div className="flex">
                           <Button
                             disabled={editorLocked || unconfirmed}
                             onClick={() => prepareStaffWork('review', copy('startReview'))}
                           >
                             {copy('startReview')}
                           </Button>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-end gap-2">
-                        <div className="space-y-1">
-                          <Label htmlFor="consultation-team">{copy('team')}</Label>
-                          <NativeSelect
-                            id="consultation-team"
-                            value={team}
-                            disabled={editorLocked || unconfirmed}
-                            onChange={(event) => setTeam(event.target.value)}
-                            className="w-full"
-                          >
-                            <option value="">{copy('selectTeam')}</option>
-                            {teams.map((name) => (
-                              <option key={name} value={name}>
-                                {name}
-                              </option>
-                            ))}
-                          </NativeSelect>
                         </div>
-                        <Button
-                          variant="outline"
-                          disabled={!team.trim() || editorLocked || unconfirmed}
-                          onClick={() => prepareStaffWork('team', copy('assignTeam'))}
-                        >
-                          {copy('assignTeam')}
-                        </Button>
-                      </div>
+                      )}
+                      <section
+                        aria-labelledby="consultation-assignment-heading"
+                        className="min-w-0 space-y-2 rounded-xl border bg-card p-3 sm:p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-x-3">
+                          <SectionHeading
+                            id="consultation-assignment-heading"
+                            className="text-sm font-semibold"
+                          >
+                            {copy('assignmentHeading')}
+                          </SectionHeading>
+                          <Button
+                            variant="ghost"
+                            className="min-h-11 px-3 text-primary"
+                            disabled={!actor || editorLocked || unconfirmed}
+                            onClick={() => prepareStaffWork('self', copy('assignSelf'))}
+                          >
+                            {copy('assignSelf')}
+                          </Button>
+                        </div>
+                        <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                          <div className="min-w-0 space-y-1">
+                            <Label htmlFor="consultation-team">{copy('team')}</Label>
+                            {teamPicker !== 'closed' ? (
+                              <Suspense
+                                fallback={
+                                  <div className="flex min-h-11 items-center">
+                                    <LoadingStatus>{copy('loading')}</LoadingStatus>
+                                  </div>
+                                }
+                              >
+                                <ConsultationTeamPicker
+                                  locale={locale}
+                                  teams={teams}
+                                  selected={team}
+                                  disabled={editorLocked || unconfirmed}
+                                  openOnMount={teamPicker === 'opening'}
+                                  onInitialOpen={() => setTeamPicker('ready')}
+                                  clearLabel={copy('clearTeam')}
+                                  labels={{
+                                    search: copy('searchTeams'),
+                                    noMatches: copy('noMatchingTeams'),
+                                    empty: copy('noAvailableTeams'),
+                                    unavailable: copy('teamChoiceUnavailable'),
+                                  }}
+                                  onChange={setTeam}
+                                />
+                              </Suspense>
+                            ) : (
+                              <Button
+                                id="consultation-team"
+                                type="button"
+                                variant="outline"
+                                aria-haspopup="listbox"
+                                className="min-h-11 w-full justify-start gap-2"
+                                disabled={editorLocked || unconfirmed}
+                                onClick={() => setTeamPicker('opening')}
+                              >
+                                <SearchIcon aria-hidden="true" className="size-4" />
+                                {copy('selectTeam')}
+                              </Button>
+                            )}
+                          </div>
+                          <Button
+                            variant="outline"
+                            className="min-h-11"
+                            disabled={!canAssignTeam || editorLocked || unconfirmed}
+                            onClick={() => prepareStaffWork('team', copy('assignTeam'))}
+                          >
+                            {copy('assignTeam')}
+                          </Button>
+                        </div>
+                      </section>
                       {requestId && availableDecisions.length > 0 && (
                         <section className="space-y-3 border-t pt-4">
                           <SectionHeading className="text-base font-semibold">

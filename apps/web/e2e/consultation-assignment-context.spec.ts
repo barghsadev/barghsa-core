@@ -1,3 +1,4 @@
+import { productionManifest } from './production-manifest';
 import { t } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import AxeBuilder from '@axe-core/playwright';
@@ -86,6 +87,12 @@ for (const locale of ['en', 'fa'] as const)
       await page.route('**/api/auth/step-up', (route) => {
         verified = true;
         return route.fulfill({ json: { verified: true } });
+      });
+      const picker = (await productionManifest())['src/components/ConsultationTeamPicker.tsx'].file;
+      const pickerRequests: string[] = [];
+      page.on('request', (request) => {
+        if (new URL(request.url()).pathname.endsWith('/' + picker))
+          pickerRequests.push(request.url());
       });
       await page.goto('/admin/consultations');
       const queue = page.getByRole('region', { name: copy('staffTitle'), exact: true });
@@ -177,8 +184,34 @@ for (const locale of ['en', 'fa'] as const)
         await expect(timeline).not.toContainText(privateValue);
       }
       await expect(detail.locator('script, img')).toHaveCount(0);
-      await detail.getByLabel(copy('team'), { exact: true }).selectOption('Operations Team');
-      await detail.getByRole('button', { name: copy('assignTeam'), exact: true }).click();
+      const assignment = detail.getByRole('region', {
+        name: copy('assignmentHeading'),
+        exact: true,
+      });
+      const team = assignment.getByLabel(copy('team'), { exact: true });
+      const assign = assignment.getByRole('button', { name: copy('assignTeam'), exact: true });
+      await expect(assign).toBeDisabled();
+      expect(pickerRequests).toHaveLength(0);
+      await team.click();
+      await expect.poll(() => pickerRequests.length).toBe(1);
+      await expect(assignment.getByRole('combobox')).toBeFocused();
+      await expect(
+        page.getByRole('option', { name: 'Operations Team', exact: true })
+      ).toBeVisible();
+      await team.fill('no-matching-team');
+      await expect(page.getByText(copy('noMatchingTeams'), { exact: true })).toBeVisible();
+      await team.fill('Operations');
+      await page.getByRole('option', { name: 'Operations Team', exact: true }).click();
+      await expect(team).toHaveValue('Operations Team');
+      await expect(assign).toBeEnabled();
+      await assignment.getByRole('button', { name: copy('clearTeam') }).click();
+      await expect(team).toHaveValue('');
+      await team.press('Escape');
+      await expect(assign).toBeDisabled();
+      await team.click();
+      await team.fill('Operations');
+      await page.getByRole('option', { name: 'Operations Team', exact: true }).click();
+      await assign.click();
       const dialog = page.getByRole('dialog', { name: copy('assignTeam'), exact: true });
       await dialog.locator('button[type=submit]').click();
       await dialog.locator('input[type=password]').fill('synthetic-password');
@@ -221,6 +254,7 @@ for (const locale of ['en', 'fa'] as const)
         'Reviewer <script>'
       );
       await expect(page).toHaveURL(`/admin/consultations/${selectedId}`);
+      await expect(page.getByRole('listbox')).toHaveCount(0);
       expect(writes).toEqual(Array(2).fill({ assignTo: 'team', team: 'Operations Team' }));
       expect(
         (
@@ -243,6 +277,11 @@ for (const locale of ['en', 'fa'] as const)
           fullPage: true,
         });
       const back = page.getByRole('link', { name: copy('backToStaffRequests'), exact: true });
+      const notices = page.locator('[data-sonner-toast]:not([data-removed="true"])');
+      for (const _ of await notices.all()) {
+        const dismiss = notices.first().locator('[data-close-button]');
+        if (await dismiss.isVisible()) await dismiss.press('Enter');
+      }
       await back.click();
       await expect(rows.nth(0)).toContainText('Operations Team');
       expect(

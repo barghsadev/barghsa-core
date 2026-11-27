@@ -203,6 +203,12 @@
     "limitKB": 35
   },
   {
+    "name": "Consultation team picker on demand",
+    "phase": "interaction",
+    "entries": ["src/components/ConsultationTeamPicker.tsx"],
+    "limitKB": 35
+  },
+  {
     "name": "Protected verification code on demand",
     "phase": "interaction",
     "entries": ["src/components/StepUpAuthGate.tsx"],

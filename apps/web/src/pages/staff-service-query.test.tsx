@@ -1,3 +1,4 @@
+import { fireEvent, within } from '@testing-library/react';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
 import { refreshProfileContext } from '../lib/profile-context.js';
@@ -206,16 +207,29 @@ it('retains the selected consultation for a new reviewer while withdrawing old t
   )!;
   expect(open).toBeDefined();
   await act(async () => open.click());
+  async function openTeams() {
+    const trigger = host.querySelector<HTMLButtonElement>('button#consultation-team');
+    if (trigger) await act(async () => trigger.click());
+    await vi.waitFor(() => expect(host.querySelector('input#consultation-team')).not.toBeNull());
+    const team = host.querySelector<HTMLInputElement>('input#consultation-team')!;
+    await act(async () => {
+      team.focus();
+      fireEvent.keyDown(team, { key: 'ArrowDown' });
+    });
+  }
+  const teamOption = (name: string) => within(document.body).queryByRole('option', { name });
   await vi.waitFor(() => expect(host.querySelector('#consultation-team')).not.toBeNull());
-  expect(host.querySelector('#consultation-team')!.textContent).toContain('Private previous team');
+  await openTeams();
+  await vi.waitFor(() => expect(teamOption('Private previous team')).not.toBeNull());
   await render('consultation', 'staff-two');
   await vi.waitFor(() => expect(host.querySelector('#consultation-team')).not.toBeNull());
-  expect(host.querySelector('#consultation-team')!.textContent).not.toContain(
-    'Private previous team'
-  );
+  await openTeams();
+  expect(teamOption('Private previous team')).toBeNull();
   expect(host.querySelector('#consultation-fee')).not.toBeNull();
   await act(async () => finish({ teams: [{ name: 'Current reviewer team' }] }));
-  expect(host.querySelector('#consultation-team')!.textContent).toContain('Current reviewer team');
+  await openTeams();
+  expect(teamOption('Current reviewer team')).not.toBeNull();
+  expect(teamOption('Private previous team')).toBeNull();
   expect(
     vi.mocked(fetch).mock.calls.every(([, init]) => !init?.method || init.method === 'GET')
   ).toBe(true);

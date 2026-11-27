@@ -65,7 +65,7 @@ it('retains the paid1000 linked error after native reason blur starts an ordinar
     );
     await vi.waitFor(() => expect(container.querySelector('#consultation-reason')).not.toBeNull());
     const reason = container.querySelector<HTMLTextAreaElement>('#consultation-reason')!;
-    const team = container.querySelector<HTMLSelectElement>('#consultation-team')!;
+    const team = container.querySelector<HTMLButtonElement>('#consultation-team')!;
     await act(async () => {
       reason.focus();
       fill(reason, 'x'.repeat(1001));

@@ -121,7 +121,9 @@ for (const [locale, theme] of [
     }
   }
   async function companions(page: Page) {
-    await page.locator('#consultation-team').selectOption('Operations');
+    await page.locator('#consultation-team').click();
+    await page.locator('#consultation-team').fill('Operations');
+    await page.getByRole('option', { name: 'Operations', exact: true }).click();
     await withFeeEditor(page, async () => {
       await expect(page.locator('#consultation-valid-until')).toBeEnabled();
       await page.locator('#consultation-fee').fill('680000');

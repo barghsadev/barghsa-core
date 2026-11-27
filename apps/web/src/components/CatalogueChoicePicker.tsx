@@ -19,6 +19,7 @@ export function CatalogueChoicePicker({
   selected,
   required = true,
   disabled,
+  defaultOpen,
   clearLabel,
   field,
   'aria-invalid': invalid,
@@ -32,6 +33,7 @@ export function CatalogueChoicePicker({
   selected: string;
   required?: boolean;
   disabled: boolean;
+  defaultOpen?: boolean;
   clearLabel?: string;
   field?: Partial<WizardFieldBinding>;
   'aria-invalid'?: boolean | undefined;
@@ -57,6 +59,7 @@ export function CatalogueChoicePicker({
       }
       value={selectedOption}
       {...search.rootProps}
+      defaultOpen={defaultOpen}
       itemToStringLabel={(option) => option.title}
       itemToStringValue={(option) => option.id}
       isItemEqualToValue={(option, value) => option.id === value.id}
