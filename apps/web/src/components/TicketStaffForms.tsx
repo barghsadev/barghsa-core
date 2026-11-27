@@ -26,6 +26,7 @@ import {
   type TicketOwner,
 } from '../lib/ticket-form.js';
 import { useTicketFormFeedback } from '../hooks/useTicketFormFeedback.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 export default function TicketStaffForms({
   ticket,
@@ -113,10 +114,11 @@ export default function TicketStaffForms({
     text('error'),
     canWrite
   );
+  const assignmentUnavailable = locked || optionsLoading || !!optionsError;
   const assignmentFeedback = useTicketFormFeedback(
     assignment,
     scope,
-    locked || optionsLoading || !!optionsError,
+    assignmentUnavailable,
     coordination,
     {},
     text('error'),
@@ -124,6 +126,14 @@ export default function TicketStaffForms({
   );
   const teamId = assignment.watch('teamId'),
     statusTarget = status.watch('status');
+  const team = groups.find((group) => group.id === teamId);
+  const teamChoices = [
+    { id: '', title: text('directAssignment') },
+    ...groups.map((group) => ({ id: group.id, title: group.name })),
+  ];
+  const staffChoices = people
+    .filter((person) => !teamId || team?.members.includes(person.id))
+    .map((person) => ({ id: person.id, title: person.name }));
   async function saveStatus(e: FormEvent) {
     e.preventDefault();
     if (!canWrite || !coordination.claim('status')) return;
@@ -233,10 +243,7 @@ export default function TicketStaffForms({
               onSubmit={(e) => void assign(e)}
               className={recordEditorSurface}
             >
-              <fieldset
-                disabled={locked || optionsLoading || !!optionsError}
-                className="min-w-0 border-0 p-0"
-              >
+              <fieldset disabled={assignmentUnavailable} className="min-w-0 border-0 p-0">
                 <div className="space-y-2.5 p-3">
                   <h3 className="text-sm font-semibold">{copy('assignmentTitle')}</h3>
                   <div className="grid min-w-0 gap-2.5 sm:max-lg:grid-cols-2">
@@ -247,23 +254,26 @@ export default function TicketStaffForms({
                         <FormItem id="ticket-team" className="min-w-0">
                           <FormLabel>{text('team')}</FormLabel>
                           <FormControl>
-                            <NativeSelect
-                              {...field}
-                              className="w-full min-w-0"
-                              disabled={locked}
-                              onChange={(e) => {
-                                if (coordination.isLocked()) return;
-                                field.onChange(e);
+                            <CatalogueChoicePicker
+                              id={field.name}
+                              field={field}
+                              locale={locale}
+                              options={teamChoices}
+                              selected={field.value}
+                              required={false}
+                              disabled={assignmentUnavailable}
+                              labels={{
+                                search: copy('teamSearch'),
+                                noMatches: copy('teamNoMatches'),
+                                empty: text('directAssignment'),
+                                unavailable: copy('teamInvalid'),
+                              }}
+                              onChange={(id) => {
+                                if (coordination.isLocked() || id === field.value) return;
+                                field.onChange(id);
                                 assignment.setValue('assigneeId', '');
                               }}
-                            >
-                              <option value="">{text('directAssignment')}</option>
-                              {groups.map((g) => (
-                                <option key={g.id} value={g.id}>
-                                  {g.name}
-                                </option>
-                              ))}
-                            </NativeSelect>
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -276,25 +286,23 @@ export default function TicketStaffForms({
                         <FormItem id="ticket-assignee" className="min-w-0">
                           <FormLabel>{text('assignee')}</FormLabel>
                           <FormControl>
-                            <NativeSelect
-                              {...field}
-                              className="w-full min-w-0"
-                              aria-required="true"
-                              disabled={locked}
-                            >
-                              <option value="">{text('choose')}</option>
-                              {people
-                                .filter(
-                                  (p) =>
-                                    !teamId ||
-                                    groups.find((g) => g.id === teamId)?.members.includes(p.id)
-                                )
-                                .map((p) => (
-                                  <option key={p.id} value={p.id}>
-                                    {p.name}
-                                  </option>
-                                ))}
-                            </NativeSelect>
+                            <CatalogueChoicePicker
+                              id={field.name}
+                              field={field}
+                              locale={locale}
+                              options={staffChoices}
+                              selected={field.value}
+                              disabled={assignmentUnavailable}
+                              labels={{
+                                search: copy(teamId ? 'teamMemberSearch' : 'assigneeSearch'),
+                                noMatches: copy('assigneeNoMatches'),
+                                empty: copy(teamId ? 'teamMemberEmpty' : 'assigneeEmpty'),
+                                unavailable: copy('assigneeInvalid'),
+                              }}
+                              onChange={(id) => {
+                                if (!coordination.isLocked()) field.onChange(id);
+                              }}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

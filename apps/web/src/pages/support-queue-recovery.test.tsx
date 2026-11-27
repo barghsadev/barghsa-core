@@ -1,3 +1,4 @@
+import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { QueryProvider } from '../test/query-provider.js';
 import { act, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -123,8 +124,14 @@ for (const Page of [CustomerTicketsPage, StaffTicketsPage]) {
         );
         await change(host, '#ticket-reply', 'Unsaved response');
         await change(host, '#ticket-status-reason', 'Awaiting another document');
-        await change(host, '#ticket-team', supportTeamId);
-        await change(host, '#ticket-assignee', 'other');
+        await chooseComboboxOption(
+          host.querySelector<HTMLInputElement>('#ticket-team')!,
+          'Delivery team'
+        );
+        await chooseComboboxOption(
+          host.querySelector<HTMLInputElement>('#ticket-assignee')!,
+          'Other agent'
+        );
       }
       await act(async () => {
         button(
@@ -162,8 +169,8 @@ for (const Page of [CustomerTicketsPage, StaffTicketsPage]) {
           'Awaiting another document'
         );
         expect(host.querySelector<HTMLInputElement>('input[type=checkbox]')?.checked).toBe(true);
-        expect(host.querySelector<HTMLSelectElement>('#ticket-assignee')?.value).toBe('other');
-        expect(host.querySelector<HTMLSelectElement>('#ticket-team')?.value).toBe(supportTeamId);
+        expect(host.querySelector<HTMLInputElement>('#ticket-assignee')?.value).toBe('Other agent');
+        expect(host.querySelector<HTMLInputElement>('#ticket-team')?.value).toBe('Delivery team');
       }
     } finally {
       await close();
@@ -292,7 +299,7 @@ it('assignment resource failure recovers independently from ticket and reply dra
   try {
     await act(async () => button(host, supportTicket.subject).click());
     await change(host, '#ticket-reply', 'Reply draft');
-    expect(host.querySelector<HTMLSelectElement>('#ticket-team')?.matches(':disabled')).toBe(true);
+    expect(host.querySelector<HTMLInputElement>('#ticket-team')?.matches(':disabled')).toBe(true);
     const count = calls.length;
     status = 200;
     await act(async () => button(host, 'Retry').click());
@@ -301,7 +308,7 @@ it('assignment resource failure recovers independently from ticket and reply dra
       '/api/staff/tickets/teams',
     ]);
     expect(host.querySelector<HTMLTextAreaElement>('#ticket-reply')?.value).toBe('Reply draft');
-    expect(host.querySelector<HTMLSelectElement>('#ticket-team')?.matches(':disabled')).toBe(false);
+    expect(host.querySelector<HTMLInputElement>('#ticket-team')?.matches(':disabled')).toBe(false);
     expect(host.textContent).toContain('Private staff reasoning');
   } finally {
     await close();

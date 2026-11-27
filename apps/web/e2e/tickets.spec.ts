@@ -993,8 +993,12 @@ test('staff assigns, writes a distinct internal note, resolves and reopens witho
   });
   await page.goto('/admin/tickets');
   await page.getByRole('link', { name: item.subject, exact: true }).click();
-  await page.locator('#ticket-team').selectOption(profileId);
-  await page.locator('#ticket-assignee').selectOption('staff');
+  await page.locator('#ticket-team').click();
+  await page.locator('#ticket-team').fill('Support');
+  await page.getByRole('option', { name: 'Support team', exact: true }).click();
+  await page.locator('#ticket-assignee').click();
+  await page.locator('#ticket-assignee').fill('Support');
+  await page.getByRole('option', { name: 'Support colleague', exact: true }).click();
   await page.getByRole('button', { name: 'Assign ticket', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Internal note, staff only' }).check();
   await page.locator('#ticket-reply').fill('Private reasoning');

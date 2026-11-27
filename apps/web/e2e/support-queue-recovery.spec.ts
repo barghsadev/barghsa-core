@@ -164,8 +164,10 @@ for (const staff of [false, true])
         resourceStatus = 200;
         await error.getByRole('button', { name: copy('retry'), exact: true }).click();
         await expect(page.locator('#ticket-team')).toBeEnabled();
-        await page.locator('#ticket-team').selectOption(teamId);
-        await page.locator('#ticket-assignee').selectOption('other');
+        await page.locator('#ticket-team').fill('Delivery');
+        await page.getByRole('option', { name: 'Delivery team', exact: true }).click();
+        await page.locator('#ticket-assignee').fill('Other');
+        await page.getByRole('option', { name: 'Other agent', exact: true }).click();
         await page.locator('#ticket-status-reason').fill('Awaiting another document');
         await main.getByRole('checkbox', { name: copy('internal'), exact: true }).check();
       }
@@ -184,8 +186,8 @@ for (const staff of [false, true])
       await expect(commandError).toBeVisible();
       await expect(page.locator('#ticket-reply')).toHaveValue('Unsaved reply');
       if (staff) {
-        await expect(page.locator('#ticket-team')).toHaveValue(teamId);
-        await expect(page.locator('#ticket-assignee')).toHaveValue('other');
+        await expect(page.locator('#ticket-team')).toHaveValue('Delivery team');
+        await expect(page.locator('#ticket-assignee')).toHaveValue('Other agent');
         await expect(page.locator('#ticket-status-reason')).toHaveValue(
           'Awaiting another document'
         );
