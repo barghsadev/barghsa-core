@@ -5,7 +5,7 @@ const briefCopy = {
     label: 'What would you like help with? (optional)',
     submittedBrief: 'Your description',
     help: 'Share your goal and one detail that matters, up to 2,000 characters.',
-    example: 'Example: Cut power costs at our workshop.',
+    example: 'For example, “Cut power costs at our workshop.”',
     afterSubmission:
       'Staff review your request and send a fee offer for you to accept before paying.',
     invalid: 'Enter up to 2,000 characters.',
@@ -19,7 +19,7 @@ const briefCopy = {
     label: 'در چه زمینه‌ای به مشاوره نیاز دارید؟ (اختیاری)',
     submittedBrief: 'توضیحات شما',
     help: 'هدف خود و یک نکته مرتبط را تا ۲٬۰۰۰ نویسه وارد کنید.',
-    example: 'مثال: چطور هزینه برق کارگاه را کم کنیم؟',
+    example: 'مثلاً «چطور هزینه برق کارگاه را کم کنیم؟»',
     afterSubmission:
       'کارشناس درخواست را بررسی می‌کند. پرداخت پس از پذیرش پیشنهاد هزینه انجام می‌شود.',
     invalid: 'حداکثر ۲٬۰۰۰ نویسه وارد کنید.',

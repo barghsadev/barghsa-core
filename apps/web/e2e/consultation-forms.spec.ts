@@ -71,8 +71,9 @@ for (const [locale, theme] of settings) {
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
       await scanCriticalMain(page);
       const brief = page.getByRole('textbox', { name: briefCopy('label') });
-      await expect(brief).toHaveAccessibleDescription(briefCopy('help'));
-      await expect(brief).toHaveAttribute('placeholder', briefCopy('example'));
+      await expect(brief).toHaveAccessibleDescription(
+        `${briefCopy('help')} ${briefCopy('example')}`
+      );
       await page.getByRole('checkbox', { name: copy('confirm'), exact: true }).check();
       const submit = page
         .getByRole('group', { name: copy('intakeForm'), exact: true })
@@ -98,6 +99,7 @@ for (const [locale, theme] of settings) {
     const description =
       locale === 'fa' ? 'کم کردن مصرف برق کارگاه' : 'Reduce workshop electricity use';
     await brief.fill(description);
+    await expect(brief).toHaveAccessibleDescription(`${briefCopy('help')} ${briefCopy('example')}`);
     await confirm.check();
     state.products = [alternateProduct];
     await page.getByRole('button', { name: copy('refreshProducts'), exact: true }).click();

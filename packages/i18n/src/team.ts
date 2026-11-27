@@ -71,7 +71,7 @@ const fa: Record<string, string> = {
   'team.lastActiveHint':
     'آخرین ورود ثبت\u200cشده به حساب؛ وضعیت آنلاین یا تاریخچه فعالیت این پروفایل نیست.',
   'team.message': 'پیام اختیاری',
-  'team.messageExample': 'مثلاً لطفاً فاکتورهای آبان را بررسی کنید.',
+  'team.messageExample': 'مثلاً «لطفاً فاکتورهای آبان را بررسی کنید.»',
   'team.messageHint':
     'حداکثر ۱۰۰۰ نویسه. گیرنده این پیام را در جزئیات دعوت\u200cنامه می\u200cبیند.',
   'team.unnamed': 'عضو تیم',
@@ -219,7 +219,7 @@ const en: Record<string, string> = {
   'team.lastActiveHint':
     'Last recorded account sign-in. This does not indicate online presence or activity in this profile.',
   'team.message': 'Optional message',
-  'team.messageExample': 'For example, please review the November invoices.',
+  'team.messageExample': 'For example, “Please review the November invoices.”',
   'team.messageHint':
     'Up to 1,000 characters. The recipient sees this message in the invitation details.',
   'team.unnamed': 'Team member',

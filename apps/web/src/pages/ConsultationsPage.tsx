@@ -1037,14 +1037,13 @@ function ConsultationWorkspace({
                             control={intake.control}
                             name="brief"
                             label={briefCopy('label')}
-                            description={briefCopy('help')}
+                            description={`${briefCopy('help')} ${briefCopy('example')}`}
                             reserveMessageSpace={false}
                             inputProps={{
                               dir: 'auto',
                               rows: 1,
                               maxLength: 2000,
-                              placeholder: briefCopy('example'),
-                              className: 'min-h-14 resize-y placeholder:text-sm',
+                              className: 'min-h-14 max-h-56 resize-y',
                             }}
                             disabled={
                               submitting ||

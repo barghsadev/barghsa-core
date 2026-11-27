@@ -148,6 +148,14 @@ function CommentWorkspace({
     },
     { defaultValues: emptyDraft, validationUnavailableMessage: formCopy('validationUnavailable') }
   );
+  const audience = staffVisibility ? form.watch('visibility') : 'public';
+  const bodyGuidance = formCopy(
+    audience === 'internal'
+      ? 'staffInternalPrompt'
+      : audience === 'public'
+        ? `${kind}${staff ? 'StaffPrompt' : 'CustomerPrompt'}`
+        : 'bodyPrompt'
+  );
   const applyFields = useActionFieldErrors(
     form,
     staffVisibility ? messages : { body: messages.body },
@@ -457,31 +465,10 @@ function CommentWorkspace({
             <div
               className={
                 staffVisibility
-                  ? 'grid gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+                  ? 'grid gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'
                   : undefined
               }
             >
-              <FormField
-                control={form.control}
-                name="body"
-                render={({ field }) => (
-                  <FormItem id={`${kind}-comment-${staff ? 'staff' : 'customer'}`}>
-                    <FormLabel>{copy('writeComment')}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        aria-required="true"
-                        disabled={frozen}
-                        rows={2}
-                        placeholder={formCopy('bodyPrompt')}
-                        className="max-h-40 min-h-14 resize-none overflow-y-auto bg-background"
-                      />
-                    </FormControl>
-                    <FormDescription className="text-xs">{formCopy('bodyHelp')}</FormDescription>
-                    <FormMessage reserveSpace className="min-h-4 text-xs" />
-                  </FormItem>
-                )}
-              />
               {staffVisibility && (
                 <FormField
                   control={form.control}
@@ -504,11 +491,34 @@ function CommentWorkspace({
                       <FormDescription className="text-xs">
                         {formCopy('visibilityHelp')}
                       </FormDescription>
-                      <FormMessage reserveSpace className="min-h-4 text-xs" />
+                      <FormMessage className="text-xs" />
                     </FormItem>
                   )}
                 />
               )}
+              <FormField
+                control={form.control}
+                name="body"
+                render={({ field }) => (
+                  <FormItem id={`${kind}-comment-${staff ? 'staff' : 'customer'}`}>
+                    <FormLabel>{copy('writeComment')}</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        aria-required="true"
+                        disabled={frozen}
+                        dir="auto"
+                        rows={2}
+                        className="max-h-40 min-h-14 resize-none overflow-y-auto bg-background"
+                      />
+                    </FormControl>
+                    <FormDescription className="text-xs">
+                      {bodyGuidance} {formCopy('bodyHelp')}
+                    </FormDescription>
+                    <FormMessage className="text-xs" />
+                  </FormItem>
+                )}
+              />
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {busy && (

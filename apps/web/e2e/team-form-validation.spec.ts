@@ -124,6 +124,9 @@ for (const locale of ['en', 'fa'] as const)
       await username.fill(enteredUsername);
       await expect(dialog.getByText('+989121234567', { exact: true })).toBeVisible();
       await message.fill('Retained invitation note');
+      await expect(message).toHaveAccessibleDescription(
+        `${t('team.messageHint', locale)} ${t('team.messageExample', locale)}`
+      );
       await submit.click();
       await expect(message).toBeFocused();
       await expect(message).toHaveAttribute('aria-invalid', 'true');

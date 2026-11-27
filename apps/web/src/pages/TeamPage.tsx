@@ -1082,7 +1082,8 @@ function TeamMembers({
             {...invitation.bind('message')}
             id="invite-message"
             rows={2}
-            placeholder={word('messageExample')}
+            dir="auto"
+            className="min-h-14 max-h-56 resize-y"
             maxLength={1000}
             value={message}
             aria-describedby={[
@@ -1094,8 +1095,8 @@ function TeamMembers({
             disabled={inviting || !!inviteRecovery}
             onChange={(event) => setMessage(event.target.value)}
           />
-          <p id="invite-message-hint" className="text-sm text-muted-foreground">
-            {word('messageHint')}
+          <p id="invite-message-hint" className="text-xs text-muted-foreground">
+            {word('messageHint')} {word('messageExample')}
           </p>
           {invitation.errors.message && (
             <p id={invitation.errorId('message')} role="alert" className="text-sm text-destructive">

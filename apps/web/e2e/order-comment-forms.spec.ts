@@ -99,6 +99,9 @@ for (const [locale, theme] of [
     await expect(section.locator('ol>li').last()).toContainText('Chronological comment 51');
     await expect(section).not.toContainText('PRIVATE_INTERNAL_NOTE');
     await expect(body).toHaveAttribute('aria-required', 'true');
+    await expect(body).toHaveAccessibleDescription(
+      `${common('electricityCustomerPrompt')} ${common('bodyHelp')}`
+    );
     await expect(body).not.toHaveAttribute('aria-invalid', 'true');
     await send.click();
     await expect(send).toBeDisabled();
@@ -219,6 +222,9 @@ for (const [locale, theme] of [
     await expect(body).toHaveAttribute('aria-required', 'true');
     await expect(form.locator('select')).toHaveCount(0);
     await body.fill('  Saving customer <script> message  ');
+    await expect(body).toHaveAccessibleDescription(
+      `${common('savingCustomerPrompt')} ${common('bodyHelp')}`
+    );
     await checkRoutePresentation(page, info, locale);
     await expect(body).toHaveValue('  Saving customer <script> message  ');
     const send = form.getByRole('button', { name: tSaving('sendComment', locale), exact: true });
@@ -265,6 +271,9 @@ for (const [locale, theme] of [
     await expect(body).toHaveValue('  Private <script> reply  ');
     expect(state.writes).toEqual([]);
     await visibility.selectOption('internal');
+    await expect(body).toHaveAccessibleDescription(
+      `${common('staffInternalPrompt')} ${common('bodyHelp')}`
+    );
     state.writeMode = 'owned-visibility';
     await send.click();
     let dialog = page.getByRole('dialog');
@@ -359,6 +368,9 @@ for (const [locale, theme] of [
     await expect(body).toHaveAttribute('aria-required', 'true');
     await expect(form.locator('select')).toHaveCount(0);
     await body.fill('  Saving expert reply  ');
+    await expect(body).toHaveAccessibleDescription(
+      `${common('savingStaffPrompt')} ${common('bodyHelp')}`
+    );
     send = form.getByRole('button', { name: tSaving('sendComment', locale), exact: true });
     await send.click();
     dialog = page.getByRole('dialog');
