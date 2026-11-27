@@ -31,6 +31,7 @@ import {
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
@@ -47,6 +48,7 @@ interface RecoveryAction extends TeamAction {
 }
 const emptyDraft = { profileId: '', newLogin: '', supportReference: '', reason: '' };
 const emptyNotices = { oldContact: '', newContact: '' };
+const recoveryNoteLimit = 2000;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type RecoverySection = 'review' | 'complete';
 type RecoveryEntry =
@@ -272,16 +274,41 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
       }
       const submissionKey = crypto.randomUUID();
       setAction({
-        title: t('auth.recovery.create', locale),
-        description: [profileName, input.profileId, input.newLogin, input.supportReference]
-          .filter(Boolean)
-          .join(' · '),
+        title: text('create'),
+        description: text('staffReviewNext'),
         path: '/api/crm/account-recovery',
         method: 'POST',
         successStatus: 201,
         expectedState: 'open',
         submissionKey,
         body: { ...input, evidenceKeys: keys, submissionKey },
+        summary: (
+          <dl className="grid gap-3 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-2">
+            {(
+              [
+                ['customerProfile', [profileName, input.profileId].filter(Boolean).join(' · ')],
+                ['newLogin', input.newLogin],
+                ['supportReference', input.supportReference],
+              ] as const
+            ).map(([key, value]) => (
+              <div
+                key={key}
+                className={key === 'customerProfile' ? 'min-w-0 sm:col-span-full' : 'min-w-0'}
+              >
+                <dt className="text-xs text-muted-foreground">{text(key)}</dt>
+                <dd className="font-medium wrap-anywhere">
+                  <bdi>{value}</bdi>
+                </dd>
+              </div>
+            ))}
+            <div className="min-w-0 border-t pt-2.5 sm:col-span-full">
+              <dt className="text-xs text-muted-foreground">{text('reason')}</dt>
+              <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                {input.reason}
+              </dd>
+            </div>
+          </dl>
+        ),
       });
     } catch {
       if (mounted.current && !controller.signal.aborted) setError(true);
@@ -492,15 +519,21 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                   aria-required="true"
                   aria-invalid={(draftChecked && !draft.reason.trim()) || undefined}
                   aria-describedby="recovery-reason-help"
-                  maxLength={2000}
+                  maxLength={recoveryNoteLimit}
+                  dir="auto"
                   rows={2}
-                  className="min-h-14 resize-y"
+                  className="min-h-14 max-h-56 resize-y"
                   value={draft.reason}
                   onChange={(event) => setDraft((old) => ({ ...old, reason: event.target.value }))}
                 />
-                <p id="recovery-reason-help" className="text-xs text-muted-foreground">
-                  {text('reasonExample')}
-                </p>
+                <RecordNoteHelp
+                  id="recovery-reason-help"
+                  length={draft.reason.length}
+                  maxLength={recoveryNoteLimit}
+                  locale={locale}
+                >
+                  {text('reasonExample')} {text('noteVisibility')}
+                </RecordNoteHelp>
               </div>
               <VerificationEvidencePicker
                 id="recovery-evidence"
@@ -834,17 +867,22 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                   required
                   aria-required="true"
                   aria-describedby="recovery-review-notes-help"
-                  className="min-h-14 resize-y"
+                  className="min-h-14 max-h-56 resize-y"
                   dir="auto"
                   rows={2}
-                  maxLength={2000}
+                  maxLength={recoveryNoteLimit}
                   value={notes}
                   disabled={blocked}
                   onChange={(event) => setNotes(event.target.value)}
                 />
-                <p id="recovery-review-notes-help" className="text-xs text-muted-foreground">
-                  {text('noteExample')}
-                </p>
+                <RecordNoteHelp
+                  id="recovery-review-notes-help"
+                  length={notes.length}
+                  maxLength={recoveryNoteLimit}
+                  locale={locale}
+                >
+                  {text('noteExample')} {text('noteVisibility')}
+                </RecordNoteHelp>
               </div>
             </RecordEditorSection>
             <RecordEditorActions>
@@ -931,12 +969,7 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
       {action && (
         <TeamActionDialog
           action={action}
-          summary={
-            action.summary ??
-            (action.submissionKey && (
-              <p className="text-sm text-muted-foreground">{text('staffReviewNext')}</p>
-            ))
-          }
+          summary={action.summary}
           onPendingChange={(pending) => {
             writePending.current = pending;
           }}

@@ -313,9 +313,14 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL(`${casePath}/review`);
     await page.reload();
     await expect(notes).toHaveAttribute('aria-required', 'true');
+    await expect(notes).toHaveAccessibleDescription(
+      `${word('noteExample')} ${word('noteVisibility')}`
+    );
+    await expect(notes).toHaveAttribute('maxlength', '2000');
     const approve = page.getByRole('button', { name: word('approve'), exact: true });
     await expect(approve).toBeDisabled();
     await notes.fill('  Independent review  ');
+    await expect(notes.locator('..').locator('bdi')).toHaveText(/^(?:22|۲۲) \/ (?:2,000|۲٬۰۰۰)$/);
     await approve.click();
     const dialog = page.getByRole('dialog');
     const confirm = dialog.getByRole('button', {
@@ -500,6 +505,12 @@ for (const locale of ['en', 'fa'] as const) {
       reason: 'Identity checked',
     }))
       await page.getByLabel(word(key), { exact: true }).fill(value);
+    const reason = page.getByLabel(word('reason'), { exact: true });
+    await expect(reason).toHaveAccessibleDescription(
+      `${word('reasonExample')} ${word('noteVisibility')}`
+    );
+    await expect(reason).toHaveAttribute('maxlength', '2000');
+    await expect(reason.locator('..').locator('bdi')).toHaveText(/^(?:16|۱۶) \/ (?:2,000|۲٬۰۰۰)$/);
     await page.locator('#recovery-evidence').setInputFiles({
       name: 'evidence.pdf',
       mimeType: 'application/pdf',
@@ -521,6 +532,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(dialog).toContainText('support-1');
     await expect(dialog).toContainText(replacement);
     await expect(dialog).toContainText(word('staffReviewNext'));
+    await expect(dialog.locator('dl').getByText(word('reason'), { exact: true })).toBeVisible();
+    await expect(dialog.locator('dl').getByText('Identity checked', { exact: true })).toBeVisible();
     await page.clock.install();
     await confirm.click();
     await expect.poll(() => submissions.length).toBe(1);
