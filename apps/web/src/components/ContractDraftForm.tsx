@@ -244,7 +244,11 @@ export default function DraftForm({
         name={name}
         render={({ field }) => (
           <FormItem id={'contract-draft-' + name} className={recordEditorField}>
-            <FormLabel>{word(label)}</FormLabel>
+            <FormLabel>
+              {!existing && name === 'changeDescription'
+                ? copy('creationReasonLabel')
+                : word(label)}
+            </FormLabel>
             <FormControl>
               {name === 'title' || name === 'commercialValueAmountIrr' ? (
                 <Input
@@ -264,9 +268,10 @@ export default function DraftForm({
                   {...field}
                   aria-required={required || undefined}
                   dir="auto"
-                  rows={name === 'text' ? 5 : 2}
-                  className={`resize-y placeholder-shown:[direction:inherit] ${name === 'text' ? 'min-h-24 max-h-72' : 'min-h-14'}`}
-                  placeholder={example ? copy(example) : undefined}
+                  rows={name === 'text' ? 3 : 2}
+                  className={
+                    name === 'text' ? 'max-h-72 min-h-20 resize-y' : 'max-h-56 min-h-14 resize-y'
+                  }
                   disabled={
                     command.frozen ||
                     (name === 'text' &&
@@ -282,6 +287,8 @@ export default function DraftForm({
                   <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
                     {displayValue(draftValue)}
                   </bdi>
+                ) : example ? (
+                  `${copy(help)} ${copy(example)}`
                 ) : (
                   copy(help)
                 )}
@@ -491,7 +498,12 @@ export default function DraftForm({
                   : 'draftSaveNotice'
             )}
           >
-            {textField('changeDescription', 'contextReason', 'reasonHelp', 'reasonExample')}
+            {textField(
+              'changeDescription',
+              'contextReason',
+              existing ? 'reasonHelp' : 'creationReasonHelp',
+              existing ? 'reasonExample' : undefined
+            )}
             {form.formState.errors.root && <p role="alert">{copy('validationUnavailable')}</p>}
           </RecordEditorSection>
           <StickyRecordEditorActions>

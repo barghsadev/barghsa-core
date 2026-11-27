@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { en, fa } from '@barghsa/i18n/contracts';
+import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { ContractDraftEditor } from './ContractDraftEditor.js';
 import type { ContractDetailData, ContractVersion } from '../lib/contracts.js';
 import { authoringReceipt, actor } from '../lib/contract-authoring-form.fixtures.js';
@@ -164,7 +165,7 @@ it.each(['en', 'fa'] as const)(
     await field(words().draftOrder, ORDER);
     await field(words().titleField, ' New contract ');
     await field(words().draftTerms, 'Safe <script>text</script>');
-    await field(words().contextReason, 'Initial draft');
+    await field(tContractAuthoring('creationReasonLabel', locale), 'Initial draft');
     await click(words().draftReview);
     expect(harness.action).toMatchObject({
       path: '/api/admin/contracts',
@@ -198,7 +199,7 @@ it.each(['en', 'fa'] as const)(
     await field(words().draftProfile, PROFILE);
     await field(words().titleField, 'Supply terms');
     await field(words().draftTerms, 'Customer-approved terms');
-    await field(words().contextReason, 'Initial draft');
+    await field(tContractAuthoring('creationReasonLabel', locale), 'Initial draft');
     await field(words().statedContractValue, 'fixed');
     await field(words().fixedContractAmount, '9223372036854775808');
     await click(words().draftReview);

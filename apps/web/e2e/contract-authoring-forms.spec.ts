@@ -170,7 +170,9 @@ for (const [locale, theme] of [
   const rowName = (n: number) =>
     `${word('electricity')} · ${word('version')} ${n.toLocaleString(locale)}`;
   const draftField = (page: Page, key: string) =>
-    draftForm(page).getByLabel(word(key), { exact: true });
+    draftForm(page).getByLabel(key === 'creationReasonLabel' ? authoring(key) : word(key), {
+      exact: true,
+    });
   const draftSubmit = (page: Page) => draftForm(page).locator('button[type=submit]');
   const retry = (page: Page) => page.getByTestId('contract-draft-retry');
   const contextRetry = (page: Page) => page.getByTestId('contract-context-retry');
@@ -211,7 +213,7 @@ for (const [locale, theme] of [
     expect(reads).toHaveLength(count);
   }
   async function outcomeCapture(page: Page, text: string, path: string) {
-    const item = terms(page).locator(':scope > dl > div').filter({ hasText: text }).first();
+    const item = terms(page).getByRole('definition').filter({ hasText: text }).first();
     await expect(item).toBeVisible();
     await item.scrollIntoViewIfNeeded();
     await item.evaluate((node) => window.scrollBy(0, node.getBoundingClientRect().top - 130));
@@ -258,7 +260,7 @@ for (const [locale, theme] of [
     await expect(select.locator('option:checked')).not.toContainText(linkedOrderId);
     await draftField(page, 'titleField').fill('Supply contract');
     await draftField(page, 'draftTerms').fill('Supply terms');
-    await draftField(page, 'contextReason').fill('Create the draft');
+    await draftField(page, 'creationReasonLabel').fill('Create the draft');
     await draftSubmit(page).click();
     const refreshed = page.waitForResponse(
       (response) => new URL(response.url()).searchParams.get('before') === cursor
@@ -302,7 +304,13 @@ for (const [locale, theme] of [
       .getByRole('button', { name: word('draftSearch'), exact: true })
       .click();
     await draftField(page, 'draftProfile').selectOption(profileId);
-    for (const key of ['draftProfile', 'serviceType', 'titleField', 'draftTerms', 'contextReason'])
+    for (const key of [
+      'draftProfile',
+      'serviceType',
+      'titleField',
+      'draftTerms',
+      'creationReasonLabel',
+    ])
       await expect(draftField(page, key)).toHaveAttribute('aria-required', 'true');
     await expect(draftField(page, 'draftOrder')).not.toHaveAttribute('aria-required', 'true');
     await draftField(page, 'draftOrder').selectOption(linkedOrderId);
@@ -313,6 +321,9 @@ for (const [locale, theme] of [
     await draftField(page, 'titleField').fill('  New staff contract  ');
     const newTerms = 'New staff terms\n\nMeter readings are recorded monthly.';
     await draftField(page, 'draftTerms').fill(`  ${newTerms}\n  `);
+    await expect(draftField(page, 'draftTerms')).toHaveAccessibleDescription(
+      authoring('termsHelp')
+    );
     await draftField(page, 'statedContractValue').selectOption('fixed');
     await expect(draftField(page, 'fixedContractAmount')).toHaveAttribute('aria-required', 'true');
     await draftField(page, 'fixedContractAmount').fill(
@@ -328,8 +339,12 @@ for (const [locale, theme] of [
       'true'
     );
     await draftField(page, 'variableContractDescription').fill('  Hidden variable draft  ');
+    await expect(draftField(page, 'variableContractDescription')).toHaveAccessibleDescription(
+      `${authoring('descriptionHelp')} ${authoring('variableExample')}`
+    );
     await draftField(page, 'statedContractValue').selectOption('fixed');
-    const reason = draftField(page, 'contextReason');
+    const reason = draftField(page, 'creationReasonLabel');
+    await expect(reason).toHaveAccessibleDescription(authoring('creationReasonHelp'));
     await reason.fill('x'.repeat(1001));
     await draftField(page, 'titleField').focus();
     await draftForm(page).dispatchEvent('submit');
@@ -462,6 +477,9 @@ for (const [locale, theme] of [
     await expect(draftField(page, 'contextReason')).toHaveAttribute('aria-required', 'true');
     await draftField(page, 'draftTerms').fill('  Revised imported delivery terms  ');
     await draftField(page, 'contextReason').fill('  Correct the imported delivery  ');
+    await expect(draftField(page, 'contextReason')).toHaveAccessibleDescription(
+      `${authoring('reasonHelp')} ${authoring('reasonExample')}`
+    );
     await draftSubmit(page).click();
     await expect(reviewValue(page).getByRole('term')).toHaveText(
       authoring('proposedContractValue')
@@ -560,6 +578,9 @@ for (const [locale, theme] of [
     await expect(invoice).toHaveValue(alternativeInvoice);
     await invoice.fill('invalid-invoice');
     await reason.fill('  Keep the original seconds  ');
+    await expect(reason).toHaveAccessibleDescription(
+      `${authoring('reasonHelp')} ${authoring('reasonExample')}`
+    );
     await end.focus();
     await contextForm(page).dispatchEvent('submit');
     await expect(contextSubmit).toBeDisabled();

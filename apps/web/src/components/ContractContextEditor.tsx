@@ -326,14 +326,14 @@ function Editor({
                       <Textarea
                         {...field}
                         rows={2}
-                        className="min-h-16"
-                        placeholder={copy('reasonExample')}
+                        dir="auto"
+                        className="max-h-56 min-h-14 resize-y"
                         aria-required="true"
                         disabled={command.frozen}
                       />
                     </FormControl>
                     <CompactFieldFeedback
-                      help={copy('reasonHelp')}
+                      help={`${copy('reasonHelp')} ${copy('reasonExample')}`}
                       validationMessage={copy('reasonInvalid')}
                       invalid={fieldState.invalid}
                     />

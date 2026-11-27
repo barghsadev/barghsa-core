@@ -1,7 +1,7 @@
 import type { Locale } from './app.js';
 export const en: Record<string, string> = {
   reasonHelp: 'Name the clause and explain what needs to change. Use up to 1,000 characters.',
-  reasonPlaceholder: 'For example, add the delivery date to the installation clause.',
+  reasonExample: 'For example, add the delivery date to the installation clause.',
   changeReviewHelp: 'These corrections will be recorded against this version.',
   changeFormIntent: 'Return this version for revision and record the changes it needs.',
   changeUnavailable: 'This version is no longer awaiting staff review.',
@@ -27,7 +27,7 @@ export const en: Record<string, string> = {
 };
 export const fa: Record<string, string> = {
   reasonHelp: 'بند موردنظر و اصلاح لازم را مشخص کنید. از حداکثر ۱٬۰۰۰ نویسه استفاده کنید.',
-  reasonPlaceholder: 'برای مثال، تاریخ تحویل را به بند نصب اضافه کنید.',
+  reasonExample: 'برای مثال، تاریخ تحویل را به بند نصب اضافه کنید.',
   changeReviewHelp: 'این اصلاحات برای همین نسخه ثبت می‌شود.',
   changeFormIntent: 'این نسخه را برای بازبینی برگردانید و اصلاحات لازم را ثبت کنید.',
   changeUnavailable: 'این نسخه دیگر در انتظار بررسی کارکنان نیست.',

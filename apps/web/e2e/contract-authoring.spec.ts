@@ -1,4 +1,5 @@
 import { contractText } from '@barghsa/i18n/contracts';
+import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
 import { cookieResponse } from './cookie-response';
@@ -249,7 +250,9 @@ for (const locale of ['en', 'fa'] as const) {
     await form.getByLabel(words.draftOrder, { exact: true }).selectOption(ORDER);
     await form.getByLabel(words.titleField, { exact: true }).fill('Supply contract');
     await form.getByLabel(words.draftTerms, { exact: true }).fill('Initial terms');
-    await form.getByLabel(words.contextReason, { exact: true }).fill('Initial draft');
+    await form
+      .getByLabel(tContractAuthoring('creationReasonLabel', locale), { exact: true })
+      .fill('Initial draft');
     await expect(page.locator('html')).toHaveClass(locale === 'fa' ? /dark/ : /^(?!.*\bdark\b)/);
     const a11y = await new AxeBuilder({ page })
       .include('form[aria-label]')

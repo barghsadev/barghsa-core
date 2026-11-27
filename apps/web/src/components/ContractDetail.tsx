@@ -839,15 +839,14 @@ function ContractDetailContent({
                   <Textarea
                     {...field}
                     dir="auto"
-                    rows={requestChangesVersionId ? 3 : 2}
-                    className="min-h-16 max-h-48 resize-y"
-                    placeholder={copy('reasonPlaceholder')}
+                    rows={2}
+                    className="max-h-56 min-h-14 resize-y"
                     aria-required="true"
                     disabled={!!command.current}
                   />
                 </FormControl>
                 <CompactFieldFeedback
-                  help={copy('reasonHelp')}
+                  help={`${copy('reasonHelp')} ${copy('reasonExample')}`}
                   validationMessage={copy('reasonInvalid')}
                   invalid={fieldState.invalid}
                 />

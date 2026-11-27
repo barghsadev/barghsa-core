@@ -167,6 +167,9 @@ for (const [locale, theme] of [
     await expect(reason).toHaveAccessibleName(word('reason'));
     await expect(reason).toHaveAttribute('aria-required', 'true');
     await reason.fill('Fresh private review draft');
+    await expect(reason).toHaveAccessibleDescription(
+      `${copy('reasonHelp')} ${copy('reasonExample')}`
+    );
     await error(oldRead, 403, ErrorCodes.AUTHZ_FORBIDDEN.code);
     await expect(reason).toHaveValue('Fresh private review draft');
     await correctionsBack.click();
