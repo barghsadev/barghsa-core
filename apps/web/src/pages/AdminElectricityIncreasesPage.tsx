@@ -7,6 +7,7 @@ import {
   RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
+  recordEditorGrid,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -109,6 +110,7 @@ function IncreaseDecisionEditor({
   decision,
   locale,
   timezone,
+  attached,
   draft,
   approvalReasonDraft,
   disabled,
@@ -122,6 +124,7 @@ function IncreaseDecisionEditor({
   decision: IncreaseDecision;
   locale: 'en' | 'fa';
   timezone: string | null;
+  attached: boolean;
   draft: string;
   approvalReasonDraft?: string;
   disabled: boolean;
@@ -175,7 +178,7 @@ function IncreaseDecisionEditor({
       <form
         noValidate
         data-testid={`electricity-increase-${decision}-form`}
-        className={recordEditorSurface}
+        className={attached ? 'min-w-0 border-t' : recordEditorSurface}
         onSubmit={(event) => {
           event.preventDefault();
           onPrepare(
@@ -199,70 +202,74 @@ function IncreaseDecisionEditor({
             locale
           )}
         >
-          {decision === 'approve' && (
+          <div className={decision === 'approve' ? recordEditorGrid : undefined}>
+            {decision === 'approve' && (
+              <FormField
+                control={form.control}
+                name="effectiveDate"
+                render={({ field }) => (
+                  <FormItem
+                    className={recordEditorField}
+                    id={`increase-effective-${request.requestId}`}
+                  >
+                    <FormLabel>{copy('approveDate')}</FormLabel>
+                    <FormControl>
+                      <RecordDateTimeField
+                        {...field}
+                        label={copy('approveDate')}
+                        locale={locale}
+                        timezone={timezone}
+                        clearable
+                        disabled={disabled || dateUnavailable}
+                        onChange={(value) => {
+                          field.onChange(value);
+                          onDraft(value);
+                        }}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {copy('approveDateHelp')} {copy('dateZone')}{' '}
+                      <bdi dir="ltr">{timezone ?? '—'}</bdi>
+                    </FormDescription>
+                    <FormMessage reserveSpace className="min-h-5" />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
-              name="effectiveDate"
+              name="reason"
               render={({ field }) => (
                 <FormItem
+                  id={`increase-${decision === 'approve' ? 'approval-' : ''}reason-${request.requestId}`}
                   className={recordEditorField}
-                  id={`increase-effective-${request.requestId}`}
                 >
-                  <FormLabel>{copy('approveDate')}</FormLabel>
+                  <FormLabel>
+                    {copy(decision === 'approve' ? 'approvalReason' : 'reason')}
+                  </FormLabel>
                   <FormControl>
-                    <RecordDateTimeField
+                    <Textarea
                       {...field}
-                      label={copy('approveDate')}
-                      locale={locale}
-                      timezone={timezone}
-                      clearable
+                      aria-required="true"
+                      rows={2}
+                      dir="auto"
+                      className="max-w-prose resize-y border-border"
                       disabled={disabled || dateUnavailable}
-                      onChange={(value) => {
-                        field.onChange(value);
-                        onDraft(value);
+                      onChange={(event) => {
+                        field.onChange(event);
+                        if (decision === 'approve') onApprovalReason?.(event.target.value);
+                        else onDraft(event.target.value);
                       }}
                     />
                   </FormControl>
-                  <FormDescription>
-                    {copy('approveDateHelp')} {copy('dateZone')}{' '}
-                    <bdi dir="ltr">{timezone ?? '—'}</bdi>
+                  <FormDescription className="max-w-prose">
+                    {`${editorText(decision === 'approve' ? 'approvalReasonUse' : 'declineReasonUse', locale)} ${editorText(decision === 'approve' ? 'approvalExample' : 'declineExample', locale)}`}
                   </FormDescription>
                   <FormMessage reserveSpace className="min-h-5" />
                 </FormItem>
               )}
             />
-          )}
-          <FormField
-            control={form.control}
-            name="reason"
-            render={({ field }) => (
-              <FormItem
-                id={`increase-${decision === 'approve' ? 'approval-' : ''}reason-${request.requestId}`}
-                className={recordEditorField}
-              >
-                <FormLabel>{copy(decision === 'approve' ? 'approvalReason' : 'reason')}</FormLabel>
-                <FormControl>
-                  <Textarea
-                    {...field}
-                    aria-required="true"
-                    rows={2}
-                    dir="auto"
-                    className="max-w-prose resize-y border-border"
-                    disabled={disabled || dateUnavailable}
-                    onChange={(event) => {
-                      field.onChange(event);
-                      if (decision === 'approve') onApprovalReason?.(event.target.value);
-                      else onDraft(event.target.value);
-                    }}
-                  />
-                </FormControl>
-                <FormDescription className="max-w-prose">
-                  {`${editorText(decision === 'approve' ? 'approvalReasonUse' : 'declineReasonUse', locale)} ${editorText(decision === 'approve' ? 'approvalExample' : 'declineExample', locale)}`}
-                </FormDescription>
-                <FormMessage reserveSpace className="min-h-5" />
-              </FormItem>
-            )}
-          />
+          </div>
           {form.formState.errors.root?.validation ? (
             <p role="alert">{formCopy('validationUnavailable')}</p>
           ) : null}
@@ -344,6 +351,12 @@ function OwnedAdminElectricityIncreasesPage({
   const [acceptedView, setAcceptedView] = useState(view);
   const [acceptedActor, setAcceptedActor] = useState(actor);
   const visibleRequests = acceptedView === view && acceptedActor === actor ? requests : null;
+  const decisionAttached = Boolean(
+    recordId &&
+    recordDecision &&
+    visibleRequests?.[0]?.status === 'pending' &&
+    visibleRequests?.[0]?.canReview
+  );
   const accessDenied = useRef(false);
   const reviewedRequest = useRef<IncreaseRequest | null>(null);
   const [revision, setRevision] = useState(0);
@@ -441,7 +454,11 @@ function OwnedAdminElectricityIncreasesPage({
             record?.requestId !== recordId ||
             typeof record.profileId !== 'string' ||
             typeof record.status !== 'string' ||
-            typeof record.canReview !== 'boolean'
+            typeof record.canReview !== 'boolean' ||
+            typeof record.originalKwh !== 'string' ||
+            !/^\d+$/.test(record.originalKwh) ||
+            typeof record.requestedKwh !== 'string' ||
+            !/^\d+$/.test(record.requestedKwh)
           )
             throw new Error('Invalid record');
           return { requests: [record], nextBefore: null };
@@ -1147,35 +1164,79 @@ function OwnedAdminElectricityIncreasesPage({
               className={recordId ? 'mx-auto w-full max-w-3xl' : 'mt-5 grid gap-4 lg:grid-cols-2'}
             >
               {visibleRequests?.map((request) => (
-                <div key={request.requestId} className="min-w-0 space-y-3">
+                <div
+                  key={request.requestId}
+                  className={
+                    decisionAttached ? `${recordEditorSurface} @container` : 'min-w-0 space-y-3'
+                  }
+                >
                   <Card
                     id={`increase-decision-${request.requestId}`}
                     tabIndex={-1}
                     aria-labelledby={`increase-decision-title-${request.requestId}`}
-                    className="gap-0 py-0 focus-visible:ring-2 focus-visible:ring-ring"
+                    className={`gap-0 py-0 focus-visible:ring-2 focus-visible:ring-ring ${decisionAttached ? 'rounded-none shadow-none ring-0' : ''}`}
                   >
                     <CardContent className="space-y-3 px-4 py-4 text-sm sm:px-6">
-                      <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-muted/55 px-4 py-3">
-                        <div>
-                          <h2
-                            id={`increase-decision-title-${request.requestId}`}
-                            className="text-xs font-medium text-muted-foreground"
-                          >
-                            {copy('quantity')}
-                          </h2>
-                          <bdi
-                            dir="ltr"
-                            className="text-xl leading-tight font-semibold tabular-nums"
-                          >
-                            {numbers.irrDigits(request.originalKwh)} →{' '}
-                            {numbers.irrDigits(request.requestedKwh)} kWh
-                          </bdi>
+                      {decisionAttached ? (
+                        <div className="space-y-2 rounded-lg border bg-muted/40 px-3 py-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <h2
+                              id={`increase-decision-title-${request.requestId}`}
+                              className="font-medium"
+                            >
+                              {copy('quantity')}
+                            </h2>
+                            <StatusCell
+                              state={request.status}
+                              label={copy(`requestState.${request.status}`)}
+                            />
+                          </div>
+                          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 @min-[32rem]:grid-cols-3">
+                            {(
+                              [
+                                ['contractedQuantity', request.originalKwh],
+                                ['requestedQuantity', request.requestedKwh],
+                                [
+                                  'increment',
+                                  BigInt(request.requestedKwh) - BigInt(request.originalKwh),
+                                ],
+                              ] as const
+                            ).map(([label, value]) => (
+                              <div
+                                key={label}
+                                className="min-w-0 last:col-span-full last:border-t last:pt-2 @min-[32rem]:last:col-span-1 @min-[32rem]:last:border-s @min-[32rem]:last:border-t-0 @min-[32rem]:last:ps-3 @min-[32rem]:last:pt-0"
+                              >
+                                <dt className="text-xs text-muted-foreground">{copy(label)}</dt>
+                                <dd className="font-semibold wrap-anywhere">
+                                  <bdi dir="ltr">{numbers.irrDigits(value)} kWh</bdi>
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
                         </div>
-                        <StatusCell
-                          state={request.status}
-                          label={copy(`requestState.${request.status}`)}
-                        />
-                      </div>
+                      ) : (
+                        <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-muted/55 px-4 py-3">
+                          <div>
+                            <h2
+                              id={`increase-decision-title-${request.requestId}`}
+                              className="text-xs font-medium text-muted-foreground"
+                            >
+                              {copy('quantity')}
+                            </h2>
+                            <bdi
+                              dir="ltr"
+                              className="text-xl leading-tight font-semibold tabular-nums"
+                            >
+                              {numbers.irrDigits(request.originalKwh)} →{' '}
+                              {numbers.irrDigits(request.requestedKwh)} kWh
+                            </bdi>
+                          </div>
+                          <StatusCell
+                            state={request.status}
+                            label={copy(`requestState.${request.status}`)}
+                          />
+                        </div>
+                      )}
                       {recordId && (
                         <dl className="grid grid-cols-2 gap-3">
                           <div>
@@ -1348,6 +1409,7 @@ function OwnedAdminElectricityIncreasesPage({
                           decision={decision}
                           timezone={timezone}
                           locale={locale}
+                          attached={decisionAttached}
                           draft={(approving ? effectiveDate : reason)[request.requestId] ?? ''}
                           approvalReasonDraft={approvalReason[request.requestId] ?? ''}
                           onApprovalReason={(value) =>
@@ -1427,6 +1489,8 @@ function OwnedAdminElectricityIncreasesPage({
               <>
                 <FinancialReviewSummary
                   title={copy('reviewTitle')}
+                  compact
+                  totalFirst
                   rows={[
                     {
                       id: 'contract',
@@ -1487,7 +1551,11 @@ function OwnedAdminElectricityIncreasesPage({
                   ]}
                   total={{
                     label: copy('decisionOutcome'),
-                    value: copy(`outcome.${decisionReview.data.outcome}`),
+                    value: (
+                      <span className="text-sm font-medium">
+                        {copy(`outcome.${decisionReview.data.outcome}`)}
+                      </span>
+                    ),
                   }}
                   notice={
                     decisionReview.data.action === 'approve' ? (

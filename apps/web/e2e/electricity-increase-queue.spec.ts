@@ -192,11 +192,27 @@ for (const locale of ['en', 'fa'] as const)
             exact: true,
           });
           const rejectLink = page.getByRole('link', { name: copy('reject'), exact: true });
+          const checkDecisionQuantities = async () => {
+            const row = rows[0]!;
+            const context = page.locator(`#increase-decision-${increaseRequestId}`);
+            for (const [label, amount] of [
+              ['contractedQuantity', row.originalKwh],
+              ['requestedQuantity', row.requestedKwh],
+              ['increment', (BigInt(row.requestedKwh) - BigInt(row.originalKwh)).toString()],
+            ] as const) {
+              const cell = context.getByText(copy(label), { exact: true }).locator('..');
+              await expect(cell).toBeVisible();
+              const value = digits(await cell.locator('dd').innerText()).replace(/[,٬]/g, '');
+              expect(value.trim()).toBe(`${amount} kWh`);
+            }
+          };
           await rejectLink.click();
+          await checkDecisionQuantities();
           const reason = page.locator(`#increase-reason-${increaseRequestId}`);
           await reason.fill('  Retain the staff capacity draft  ');
           await backToRequest.click();
           await approveLink.click();
+          await checkDecisionQuantities();
           const approveForm = page.getByTestId('electricity-increase-approve-form').first();
           const dateId = `increase-effective-${increaseRequestId}`;
           const approvalReason = page.locator(`#increase-approval-reason-${increaseRequestId}`);
@@ -215,6 +231,8 @@ for (const locale of ['en', 'fa'] as const)
             .click();
           const dialog = page.getByRole('dialog');
           await expect(dialog).toBeVisible();
+          const review = dialog.getByRole('region', { name: copy('reviewTitle'), exact: true });
+          await expect(review.getByRole('term').first()).toHaveText(copy('decisionOutcome'));
           expect(previews).toEqual([
             { effectiveFrom: '2026-10-10T08:30:00.000Z', reason: 'Capacity reviewed' },
           ]);
