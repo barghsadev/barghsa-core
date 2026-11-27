@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { QueryProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -125,6 +126,20 @@ async function click(label: string) {
   await vi.waitFor(() => expect(container.querySelector('button[aria-busy=true]')).toBeNull());
 }
 
+async function openPicker(label: string) {
+  const input = screen.getByRole('combobox', { name: label });
+  await vi.waitFor(() => expect(input).toHaveProperty('disabled', false));
+  await act(async () => {
+    input.focus();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+  });
+}
+async function pick(label: string, name: string) {
+  await openPicker(label);
+  const option = await screen.findByRole('option', { name });
+  await act(async () => fireEvent.click(option));
+}
+
 async function field(label: string, value: string) {
   await act(async () => {
     const node = [...container.querySelectorAll('label')].find(
@@ -161,8 +176,8 @@ it.each(['en', 'fa'] as const)(
     await click(words().draftReview);
     expect(container.querySelector('[role=alert]')).not.toBeNull();
     expect(harness.action).toBeNull();
-    await field(words().draftProfile, PROFILE);
-    await field(words().draftOrder, ORDER);
+    await pick(words().draftProfile, 'Acme');
+    await pick(words().draftOrder, words().electricity);
     await field(words().titleField, ' New contract ');
     await field(words().draftTerms, 'Safe <script>text</script>');
     await field(tContractAuthoring('creationReasonLabel', locale), 'Initial draft');
@@ -196,7 +211,7 @@ it.each(['en', 'fa'] as const)(
   async (locale) => {
     harness.locale = locale;
     await render();
-    await field(words().draftProfile, PROFILE);
+    await pick(words().draftProfile, 'Acme');
     await field(words().titleField, 'Supply terms');
     await field(words().draftTerms, 'Customer-approved terms');
     await field(tContractAuthoring('creationReasonLabel', locale), 'Initial draft');
@@ -311,13 +326,19 @@ it('requires an explicit replacement for an unsupported imported commercial valu
 });
 it('clears a linked order when its service or profile search changes', async () => {
   await render();
-  await field(en.draftProfile, PROFILE);
-  await field(en.draftOrder, ORDER);
+  await pick(en.draftProfile, 'Acme');
+  await pick(en.draftOrder, en.electricity);
   await field(en.serviceType, 'solar');
-  expect(container.querySelectorAll('select')[2]).toHaveProperty('value', '');
+  expect(screen.getByRole('combobox', { name: en.draftOrder })).toHaveProperty(
+    'value',
+    en.draftNoOrder
+  );
+  await act(async () =>
+    screen.getByText(tContractAuthoring('searchAllProfiles', 'en'), { selector: 'summary' }).click()
+  );
   await field(en.draftSearchProfiles, 'Next');
   await click(en.draftSearch);
-  expect(container.querySelector(`option[value="${ORDER}"]`)).toBeNull();
+  expect(screen.queryByRole('combobox', { name: en.draftOrder })).toBeNull();
   expect(fetch).toHaveBeenLastCalledWith(
     expect.stringContaining('search=Next'),
     expect.any(Object)
@@ -353,9 +374,10 @@ it('recovers option failures and appends distinct pagination results', async () 
     )
   );
   await click(en.next);
-  expect(container.querySelectorAll('select')[0]!.options).toHaveLength(52);
-  expect(container.querySelectorAll(`option[value="${PROFILE}"]`)).toHaveLength(1);
-  expect(container.querySelector(`option[value="${ID}"]`)).not.toBeNull();
+  await openPicker(en.draftProfile);
+  expect(await screen.findAllByRole('option')).toHaveLength(51);
+  expect(screen.getAllByRole('option', { name: 'Acme' })).toHaveLength(1);
+  expect(screen.getByRole('option', { name: 'New' })).not.toBeNull();
   expect(fetcher).toHaveBeenLastCalledWith(
     expect.stringContaining('before=' + PROFILE),
     expect.any(Object)

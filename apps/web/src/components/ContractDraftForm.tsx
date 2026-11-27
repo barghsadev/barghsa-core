@@ -346,7 +346,6 @@ export default function DraftForm({
                     <FormControl>
                       <ContractDraftChoices
                         {...field}
-                        aria-required="true"
                         label={<FormLabel>{word('draftProfile')}</FormLabel>}
                         disabled={command.frozen}
                         coordination={coordination}

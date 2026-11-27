@@ -112,7 +112,10 @@ async function inspect(page: Page, form: Locator, selector: string, button: Loca
   expect(await page.evaluate(() => document.activeElement?.id)).toBe(focused);
   expect((await new AxeBuilder({ page }).include(selector).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await form.locator('input,textarea,select,button').all()) {
+  const controls = form.locator(
+    ':is(input,textarea,select,button,summary):not([type=hidden]):not([aria-hidden=true])'
+  );
+  for (const control of await controls.all()) {
     const box = await control.boundingBox();
     if (box) {
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -230,7 +233,7 @@ for (const [locale, theme] of [
     };
     const firstPage = Array.from({ length: 50 }, (_, index) => ({
       ...orderRow,
-      id: `be000000-0000-4000-8000-${String(50 - index).padStart(12, '0')}`,
+      id: `be000000-0000-4000-8000-${String(1050 - index).padStart(12, '0')}`,
     }));
     const cursor = firstPage.at(-1)!.id;
     const orderOptions = '**/api/admin/contracts/authoring-options?*';
@@ -247,17 +250,29 @@ for (const [locale, theme] of [
       });
     });
     await page.goto('/admin/contracts/new');
-    await draftField(page, 'draftProfile').selectOption(profileId);
+    await draftField(page, 'draftProfile').click();
+    await page.getByRole('option', { name: 'Authoring buyer', exact: true }).click();
     const older = draftForm(page).getByRole('button', {
       name: authoring('moreOrders'),
       exact: true,
     });
     await older.click();
     const select = draftField(page, 'draftOrder');
-    await select.selectOption(linkedOrderId);
-    await expect(select.locator('option:checked')).toContainText(productTitle[locale]);
-    await expect(select.locator('option:checked')).toContainText(linkedOrderId.slice(-8));
-    await expect(select.locator('option:checked')).not.toContainText(linkedOrderId);
+    await select.click();
+    await select.fill('no matching product');
+    await expect(page.getByText(authoring('orderNoMatches'), { exact: true })).toBeVisible();
+    const reference = linkedOrderId.slice(-8);
+    await select.fill(
+      locale === 'fa'
+        ? reference.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]!)
+        : reference
+    );
+    const match = page.getByRole('option', { name: productTitle[locale], exact: true });
+    await expect(match).toHaveCount(1);
+    await expect(match).toHaveAccessibleDescription(new RegExp(reference));
+    await select.press('Enter');
+    await expect(select).toHaveValue(productTitle[locale]);
+    await expect(select).toHaveAccessibleDescription(new RegExp(reference));
     await draftField(page, 'titleField').fill('Supply contract');
     await draftField(page, 'draftTerms').fill('Supply terms');
     await draftField(page, 'creationReasonLabel').fill('Create the draft');
@@ -268,8 +283,11 @@ for (const [locale, theme] of [
     await cancel(page);
     await refreshed;
     await expect(select).toBeEnabled();
-    await expect(select).toHaveValue(linkedOrderId);
-    await expect(select.locator('option')).toHaveCount(52);
+    await expect(select).toHaveValue(productTitle[locale]);
+    await expect(select).toHaveAccessibleDescription(new RegExp(reference));
+    await select.click();
+    await expect(page.getByRole('option')).toHaveCount(52);
+    await select.press('Escape');
     await draftSubmit(page).click();
     await confirm(page);
     await expect.poll(() => fixture.state.writes.length).toBe(1);
@@ -288,22 +306,28 @@ for (const [locale, theme] of [
     await expect.poll(() => !!state.heldChoices).toBe(true);
     const oldChoices = state.heldChoices!;
     state.holdChoices = false;
-    await draftField(page, 'draftSearchProfiles').fill('Other');
-    await draftForm(page)
-      .getByRole('button', { name: word('draftSearch'), exact: true })
-      .click();
-    await expect(
-      draftField(page, 'draftProfile').locator(`option[value="${otherProfileId}"]`)
-    ).toHaveCount(1);
+    const directory = draftForm(page)
+      .locator('summary')
+      .filter({ hasText: authoring('searchAllProfiles') });
+    await directory.click();
+    const fullSearch = draftField(page, 'draftSearchProfiles');
+    await fullSearch.fill('Other');
+    await fullSearch.press('Enter');
+    const profile = draftField(page, 'draftProfile');
+    await profile.click();
+    const other = page.getByRole('option', { name: 'Other authorized buyer', exact: true });
+    await expect(other).toBeVisible();
+    await expect(page.getByRole('option')).toHaveCount(1);
     await error(oldChoices, 403, ErrorCodes.AUTHZ_FORBIDDEN.code);
-    await expect(
-      draftField(page, 'draftProfile').locator(`option[value="${otherProfileId}"]`)
-    ).toHaveCount(1);
-    await draftField(page, 'draftSearchProfiles').fill('');
-    await draftForm(page)
-      .getByRole('button', { name: word('draftSearch'), exact: true })
-      .click();
-    await draftField(page, 'draftProfile').selectOption(profileId);
+    await expect(other).toBeVisible();
+    await profile.press('Escape');
+    await fullSearch.fill('');
+    await fullSearch.press('Enter');
+    await directory.click();
+    await profile.click();
+    await profile.fill('Authoring buyer');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await profile.press('Enter');
     for (const key of [
       'draftProfile',
       'serviceType',
@@ -313,11 +337,13 @@ for (const [locale, theme] of [
     ])
       await expect(draftField(page, key)).toHaveAttribute('aria-required', 'true');
     await expect(draftField(page, 'draftOrder')).not.toHaveAttribute('aria-required', 'true');
-    await draftField(page, 'draftOrder').selectOption(linkedOrderId);
+    await draftField(page, 'draftOrder').click();
+    await page.getByRole('option', { name: word('electricity'), exact: true }).click();
     await draftField(page, 'serviceType').selectOption('savings');
-    await expect(draftField(page, 'draftOrder')).toHaveValue('');
+    await expect(draftField(page, 'draftOrder')).toHaveValue(word('draftNoOrder'));
     await draftField(page, 'serviceType').selectOption('electricity');
-    await draftField(page, 'draftOrder').selectOption(linkedOrderId);
+    await draftField(page, 'draftOrder').click();
+    await page.getByRole('option', { name: word('electricity'), exact: true }).click();
     await draftField(page, 'titleField').fill('  New staff contract  ');
     const newTerms = 'New staff terms\n\nMeter readings are recorded monthly.';
     await draftField(page, 'draftTerms').fill(`  ${newTerms}\n  `);

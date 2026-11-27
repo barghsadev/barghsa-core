@@ -246,8 +246,10 @@ for (const locale of ['en', 'fa'] as const) {
         ratio: 0.99,
       }
     );
-    await form.getByLabel(words.draftProfile, { exact: true }).selectOption(PROFILE);
-    await form.getByLabel(words.draftOrder, { exact: true }).selectOption(ORDER);
+    await form.getByRole('combobox', { name: words.draftProfile, exact: true }).click();
+    await page.getByRole('option', { name: 'Acme', exact: true }).click();
+    await form.getByRole('combobox', { name: words.draftOrder, exact: true }).click();
+    await page.getByRole('option', { name: words.electricity, exact: true }).click();
     await form.getByLabel(words.titleField, { exact: true }).fill('Supply contract');
     await form.getByLabel(words.draftTerms, { exact: true }).fill('Initial terms');
     await form
