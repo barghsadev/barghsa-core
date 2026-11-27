@@ -67,6 +67,14 @@ export default function WalletTopUpLimitConfigPanel({
   const current = editor.resource.data;
   const binding = editor.bind('limitIrR');
   const proposed = (body as { limit_irr?: number } | undefined)?.limit_irr ?? null;
+  const effect = (amount: number) => ({
+    text: label(amount === 0 ? 'blocked' : 'proposedEffect'),
+    warning: amount === 0,
+  });
+  const draftEffect =
+    value !== null && (value === 0 || value !== current?.limitIrR)
+      ? { ...effect(value), id: 'online-top-up-limit-effect' }
+      : undefined;
   if (editor.denied) return null;
   return (
     <section
@@ -93,7 +101,7 @@ export default function WalletTopUpLimitConfigPanel({
           )}
         </div>
         <p
-          className="rounded-lg border border-warning/20 bg-warning-soft px-3 py-2 text-sm"
+          className="text-sm text-muted-foreground"
           role="note"
           id="online-top-up-limit-warning"
           data-testid="wallet-top-up-limit-warning"
@@ -153,8 +161,8 @@ export default function WalletTopUpLimitConfigPanel({
             }))
           }
         >
-          <fieldset disabled={editor.disabled} className="min-w-0 border-0 p-0">
-            <div className="grid items-start gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <fieldset disabled={editor.disabled} className="@container m-0 min-w-0 border-0 p-0">
+            <div className="grid items-start gap-3 px-4 py-4 sm:px-6 @min-[32rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="min-w-0 space-y-1">
                 <Label htmlFor="online-top-up-limit">{label('label')}</Label>
                 <Input
@@ -171,7 +179,7 @@ export default function WalletTopUpLimitConfigPanel({
                     'online-top-up-limit-help',
                     'online-top-up-limit-toman',
                     'online-top-up-limit-warning',
-                    value === 0 && 'online-top-up-limit-zero',
+                    draftEffect?.id,
                     binding['aria-describedby'],
                   ]
                     .filter(Boolean)
@@ -180,11 +188,6 @@ export default function WalletTopUpLimitConfigPanel({
                 <p id="online-top-up-limit-help" className="text-sm text-muted-foreground">
                   {label('amountHelp')}
                 </p>
-                {value === 0 && (
-                  <p id="online-top-up-limit-zero" className="text-sm text-destructive">
-                    {label('blocked')}
-                  </p>
-                )}
                 {editor.feedback('limitIrR')}
               </div>
               <FinancialLimitComparison
@@ -198,12 +201,13 @@ export default function WalletTopUpLimitConfigPanel({
                 )}
                 currentTestId="wallet-top-up-limit-current"
                 proposedId="online-top-up-limit-toman"
+                effect={draftEffect}
               />
             </div>
             <RecordEditorActions>
               <CatalogueSaveButton
                 testId="wallet-top-up-limit-save"
-                label={label(editor.pending ? 'working' : 'save')}
+                label={label(editor.pending ? 'working' : 'review')}
                 pending={editor.pending}
                 disabled={editor.disabled}
               />
@@ -251,9 +255,9 @@ export default function WalletTopUpLimitConfigPanel({
                   proposed={proposed}
                   currentLabel={label('current')}
                   proposedLabel={label('proposed')}
+                  effect={proposed === null ? undefined : effect(proposed)}
                 />
               )}
-              {proposed === 0 && <p className="text-sm text-destructive">{label('blocked')}</p>}
               {editor.uncertain && <Alert variant="destructive">{label('unverified')}</Alert>}
             </div>
           }

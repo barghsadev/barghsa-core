@@ -342,7 +342,10 @@ for (const locale of ['en', 'fa'] as const)
         const form = page.getByRole('form', { name: item.form, exact: true, includeHidden: true });
         const field = page.locator(item.selector),
           save = form.getByRole('button', {
-            name: item.label('save'),
+            name:
+              item.name === 'contract'
+                ? item.label('save')
+                : tWalletLimit('admin.walletLimit.review', locale),
             exact: true,
             includeHidden: true,
           });
@@ -352,12 +355,26 @@ for (const locale of ['en', 'fa'] as const)
         await expect(field).toBeFocused();
         await expect(field).toHaveValue(item.invalid);
         expect(writes).toEqual([]);
+        if (item.name !== 'contract') {
+          await field.fill(locale === 'fa' ? '۰' : '0');
+          const zero = item.label(item.name === 'threshold' ? 'disabled' : 'blocked');
+          await expect(form.getByRole('note')).toHaveText(zero);
+          await save.click();
+          const zeroReview = page.getByRole('dialog');
+          await expect(zeroReview.getByRole('note')).toHaveText(zero);
+          await zeroReview
+            .getByRole('button', { name: appText('team.cancel', locale), exact: true })
+            .click();
+          await expect(zeroReview).toHaveCount(0);
+          expect(writes).toEqual([]);
+        }
         await field.fill(item.raw);
         const exactToman = locale === 'fa' ? '۲۵٬۰۰۰٫۵' : '25,000.5';
         if (item.name !== 'contract') {
           const proposed =
             item.name === 'wallet' ? '#online-top-up-limit-toman' : '#receipt-threshold-value';
           await expect(form.locator(proposed)).toContainText(exactToman);
+          await expect(form.getByRole('note')).toHaveText(item.label('proposedEffect'));
         }
         await save.click();
         let dialog = page.getByRole('dialog');
@@ -368,7 +385,10 @@ for (const locale of ['en', 'fa'] as const)
           await expect(review.locator('bdi')).toHaveText(
             locale === 'fa' ? [`۰ ${unit}`, `۱۴ ${unit}`] : [`0 ${unit}`, `14 ${unit}`]
           );
-        } else await expect(dialog).toContainText(exactToman);
+        } else {
+          await expect(dialog).toContainText(exactToman);
+          await expect(dialog.getByRole('note')).toHaveText(item.label('proposedEffect'));
+        }
         if (item.name === 'threshold') await completeOtp(dialog, locale);
         else
           await dialog

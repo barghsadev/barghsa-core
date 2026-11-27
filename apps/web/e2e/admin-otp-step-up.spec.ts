@@ -5,7 +5,7 @@ import { mockOtpStepUp } from './otp-step-up-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { productionManifest } from './production-manifest';
 import { t } from '@barghsa/i18n/admin-ui';
-import { tWalletReceipts } from '@barghsa/i18n/wallet-receipts';
+import { tWalletLimit } from '@barghsa/i18n/wallet-limit';
 import { staffAccess, staffRoles, staffUser } from '../src/test/staff-directory-fixtures';
 test.use({ viewport: { width: 390, height: 844 } });
 const email = {
@@ -124,7 +124,7 @@ for (const locale of ['en', 'fa'] as const)
           expect(codePromptRequests).toHaveLength(0);
           await page
             .getByRole('button', {
-              name: tWalletReceipts('admin.receiptThreshold.save', locale),
+              name: tWalletLimit('admin.walletLimit.review', locale),
               exact: true,
             })
             .click();

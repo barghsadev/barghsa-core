@@ -66,6 +66,14 @@ export default function DualApprovalThresholdPanel({
   const current = editor.resource.data;
   const thresholdBinding = editor.bind('thresholdIrR');
   const proposed = (body as { threshold_irr?: number } | undefined)?.threshold_irr ?? null;
+  const effect = (amount: number) => ({
+    text: label(amount === 0 ? 'disabled' : 'proposedEffect'),
+    warning: amount === 0,
+  });
+  const draftEffect =
+    value !== null && (value === 0 || value !== current?.thresholdIrR)
+      ? { ...effect(value), id: 'receipt-threshold-effect' }
+      : undefined;
   if (editor.denied) return null;
   return (
     <section
@@ -135,9 +143,7 @@ export default function DualApprovalThresholdPanel({
             void editor.submit(event, (draft) => ({
               ...(limitAmount(draft.thresholdIrR) === 0 ? { risk: 'destructive' as const } : {}),
               title: label('save'),
-              description: label(
-                limitAmount(draft.thresholdIrR) === 0 ? 'disabled' : 'description'
-              ),
+              description: label('description'),
               path,
               method: 'PUT',
               body: { threshold_irr: limitAmount(draft.thresholdIrR) },
@@ -145,8 +151,8 @@ export default function DualApprovalThresholdPanel({
             }))
           }
         >
-          <fieldset disabled={editor.disabled} className="m-0 min-w-0 border-0 p-0">
-            <div className="grid items-start gap-3 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <fieldset disabled={editor.disabled} className="@container m-0 min-w-0 border-0 p-0">
+            <div className="grid items-start gap-3 px-4 py-4 sm:px-6 @min-[32rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className={recordEditorField}>
                 <Label htmlFor="receipt-threshold">{label('label')}</Label>
                 <Input
@@ -162,7 +168,7 @@ export default function DualApprovalThresholdPanel({
                     'receipt-threshold-amount-help',
                     'receipt-threshold-hint',
                     'receipt-threshold-value',
-                    value === 0 && 'receipt-threshold-zero',
+                    draftEffect?.id,
                     thresholdBinding['aria-describedby'],
                   ]
                     .filter(Boolean)
@@ -172,15 +178,6 @@ export default function DualApprovalThresholdPanel({
                   {tWalletLimit('admin.walletLimit.amountHelp', locale)}
                 </p>
                 {editor.feedback('thresholdIrR')}
-                {value === 0 && (
-                  <p
-                    id="receipt-threshold-zero"
-                    className="rounded-md bg-warning-soft px-2.5 py-2 text-sm"
-                    role="note"
-                  >
-                    {label('disabled')}
-                  </p>
-                )}
               </div>
               <FinancialLimitComparison
                 current={current.thresholdIrR}
@@ -188,11 +185,16 @@ export default function DualApprovalThresholdPanel({
                 currentLabel={label('current')}
                 proposedLabel={label('proposed')}
                 proposedId="receipt-threshold-value"
+                effect={draftEffect}
               />
             </div>
             <RecordEditorActions>
               <CatalogueSaveButton
-                label={label(editor.pending ? 'working' : 'save')}
+                label={
+                  editor.pending
+                    ? label('working')
+                    : tWalletLimit('admin.walletLimit.review', locale)
+                }
                 pending={editor.pending}
                 disabled={editor.disabled}
               />
@@ -240,6 +242,7 @@ export default function DualApprovalThresholdPanel({
                   proposed={proposed}
                   currentLabel={label('current')}
                   proposedLabel={label('proposed')}
+                  effect={proposed === null ? undefined : effect(proposed)}
                 />
               )}
               {editor.uncertain && <Alert variant="destructive">{label('unverified')}</Alert>}

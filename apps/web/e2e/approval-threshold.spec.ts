@@ -3,12 +3,14 @@ import { test, expect, type Page } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { mockOtpStepUp, completeOtp } from './otp-step-up-fixture';
 import { tWalletReceipts as text } from '@barghsa/i18n/wallet-receipts';
+import { tWalletLimit } from '@barghsa/i18n/wallet-limit';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { ErrorCodes } from '@barghsa/shared/errors';
 
 const path = '**/api/admin/config/dual-approval-threshold';
+const reviewLabel = (locale: 'en' | 'fa') => tWalletLimit('admin.walletLimit.review', locale);
 async function shell(page: Page, locale: 'en' | 'fa' = 'en') {
   await setupCatalogueForms(page, locale, false);
   await page.route('**/api/admin/approval-requests?*', (route) => route.fulfill({ json: [] }));
@@ -48,7 +50,7 @@ for (const locale of ['en', 'fa'] as const) {
     });
     const field = panel.getByLabel(locale === 'en' ? 'Threshold (IRR)' : 'آستانه (ریال)');
     const save = panel.getByRole('button', {
-      name: locale === 'en' ? 'Save threshold' : 'ذخیره آستانه',
+      name: reviewLabel(locale),
     });
     await expect(field).toHaveValue('100000');
     for (const invalid of ['', '-10', '1e3', '12.5', '12,5', '9007199254740992']) {
@@ -192,7 +194,7 @@ for (const locale of ['en', 'fa'] as const) {
       });
       const field = page.locator('#receipt-threshold');
       const save = panel.getByRole('button', {
-        name: text('admin.receiptThreshold.save', locale),
+        name: reviewLabel(locale),
         includeHidden: true,
       });
       await expect(field).toHaveValue('100000');
@@ -307,7 +309,7 @@ for (const status of [401, 403]) {
     await page.goto('/admin/approval-requests/thresholds/edit');
     const panel = page.getByRole('region', { name: 'Dual-approval threshold' });
     await panel.getByLabel('Threshold (IRR)').fill('250000');
-    await panel.getByRole('button', { name: 'Save threshold' }).click();
+    await panel.getByRole('button', { name: reviewLabel('en') }).click();
     await completeOtp(page.getByRole('dialog'), 'en');
     await expect(panel).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -330,7 +332,7 @@ test('failed threshold save never reports success or changes the loaded value', 
   await page.goto('/admin/approval-requests/thresholds/edit');
   const field = page.getByLabel('Threshold (IRR)');
   await field.fill('250000');
-  await page.getByRole('button', { name: 'Save threshold' }).click();
+  await page.getByRole('button', { name: reviewLabel('en') }).click();
   const dialog = page.getByRole('dialog');
   await completeOtp(dialog, 'en');
   await expect(

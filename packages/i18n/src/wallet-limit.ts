@@ -9,6 +9,7 @@ const fa: Record<string, string> = {
   'admin.walletLimit.warning':
     'تغییر این سقف فقط روی شارژهای آنلاین بعدی اثر می‌گذارد. تراکنش‌های در جریان با سقف زمان ثبت خود ادامه می‌یابند.',
   'admin.walletLimit.save': 'ذخیره',
+  'admin.walletLimit.review': 'بازبینی تغییر',
   'admin.walletLimit.saving': 'در حال ذخیره…',
   'admin.walletLimit.saved': 'ذخیره شد',
   'admin.walletLimit.blocked': 'همه شارژهای آنلاین مسدود خواهند شد.',
@@ -24,6 +25,7 @@ const fa: Record<string, string> = {
   'admin.walletLimit.reload': 'بارگذاری دوباره مقدار فعلی',
   'admin.walletLimit.current': 'سقف فعلی',
   'admin.walletLimit.proposed': 'سقف پیشنهادی',
+  'admin.walletLimit.proposedEffect': 'این مبلغ سقف هر تراکنش جدید شارژ آنلاین است.',
   'admin.walletLimit.version': 'نسخه پیکربندی: {version}',
   'admin.walletLimit.recoveryTitle': 'بازیابی سقف پیشین شارژ',
   'admin.walletLimit.recoveryActivateConfirm':
@@ -43,6 +45,7 @@ const en: Record<string, string> = {
   'admin.walletLimit.warning':
     'Changing this limit affects all future online top-ups. In-flight submissions keep the ceiling that was enforced when they were created.',
   'admin.walletLimit.save': 'Save',
+  'admin.walletLimit.review': 'Review change',
   'admin.walletLimit.saving': 'Saving…',
   'admin.walletLimit.saved': 'Saved',
   'admin.walletLimit.blocked': 'All online top-ups will be blocked.',
@@ -57,6 +60,7 @@ const en: Record<string, string> = {
   'admin.walletLimit.reload': 'Reload current value',
   'admin.walletLimit.current': 'Current limit',
   'admin.walletLimit.proposed': 'Proposed limit',
+  'admin.walletLimit.proposedEffect': 'This is the maximum for each new online top-up.',
   'admin.walletLimit.version': 'Config version: {version}',
   'admin.walletLimit.recoveryTitle': 'Restore a previous top-up limit',
   'admin.walletLimit.recoveryActivateConfirm':

@@ -8,6 +8,7 @@ export function FinancialLimitComparison({
   currentDetail,
   currentTestId,
   proposedId,
+  effect,
 }: {
   current: number;
   proposed: number | null;
@@ -16,26 +17,38 @@ export function FinancialLimitComparison({
   currentDetail?: string;
   currentTestId?: string;
   proposedId?: string;
+  effect?: { text: string; warning: boolean; id?: string } | undefined;
 }) {
   return (
-    <dl className="grid min-w-0 grid-cols-2 overflow-hidden rounded-lg border text-sm">
-      <div className="min-w-0 space-y-1 bg-muted/35 px-3 py-2.5" data-testid={currentTestId}>
-        <dt className="text-muted-foreground">{currentLabel}</dt>
-        <dd className="font-medium">
-          <Currency amount={current} showToman className="[&>span]:block" />
-        </dd>
-        {currentDetail && <dd className="text-xs text-muted-foreground">{currentDetail}</dd>}
-      </div>
-      <div className="min-w-0 space-y-1 border-s bg-primary/5 px-3 py-2.5">
-        <dt className="text-muted-foreground">{proposedLabel}</dt>
-        <dd id={proposedId} className="font-semibold">
-          {proposed === null ? (
-            '—'
-          ) : (
-            <Currency amount={proposed} showToman className="[&>span]:block" />
-          )}
-        </dd>
-      </div>
-    </dl>
+    <div className="@container min-w-0 overflow-hidden rounded-lg border">
+      <dl className="grid text-sm @min-[21rem]:grid-cols-2">
+        <div className="min-w-0 space-y-1 bg-muted/35 px-3 py-2.5" data-testid={currentTestId}>
+          <dt className="text-muted-foreground">{currentLabel}</dt>
+          <dd className="font-medium">
+            <Currency amount={current} showToman className="[&>span]:block" />
+          </dd>
+          {currentDetail && <dd className="text-xs text-muted-foreground">{currentDetail}</dd>}
+        </div>
+        <div className="min-w-0 space-y-1 border-t bg-primary/5 px-3 py-2.5 @min-[21rem]:border-s @min-[21rem]:border-t-0">
+          <dt className="text-muted-foreground">{proposedLabel}</dt>
+          <dd id={proposedId} className="font-semibold">
+            {proposed === null ? (
+              '—'
+            ) : (
+              <Currency amount={proposed} showToman className="[&>span]:block" />
+            )}
+          </dd>
+        </div>
+      </dl>
+      {effect && (
+        <p
+          id={effect.id}
+          role="note"
+          className={`border-t px-3 py-2 text-sm ${effect.warning ? 'bg-warning-soft text-foreground' : 'text-muted-foreground'}`}
+        >
+          {effect.text}
+        </p>
+      )}
+    </div>
   );
 }
