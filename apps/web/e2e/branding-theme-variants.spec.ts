@@ -57,7 +57,9 @@ for (const locale of ['fa', 'en'] as const) {
       return route.fulfill({ json: current });
     });
     await page.route('**/api/upload/presigned-url', (route) => {
-      uploads.push(route.request().postDataJSON());
+      const body = route.request().postDataJSON();
+      if (body.fileName === 'failed.png') return route.fulfill({ status: 503, json: {} });
+      uploads.push(body);
       return route.fulfill({
         json: {
           key: 'uploads/image/dark-logo.png',
@@ -108,6 +110,18 @@ for (const locale of ['fa', 'en'] as const) {
     expect(received.method).toBe('PUT');
     expect(received.headers['if-none-match']).toBe('*');
     expect(received.body).toEqual(png);
+    const darkLogo = page.getByRole('region', {
+      name: brandingText('darkLogo', locale),
+      exact: true,
+    });
+    const preview = darkLogo.getByAltText(brandingText('darkLogoPreview', locale));
+    const previousPreview = await preview.getAttribute('src');
+    await darkLogo
+      .getByLabel(brandingText('uploadDarkLogo', locale), { exact: true })
+      .setInputFiles({ name: 'failed.png', mimeType: 'image/png', buffer: png });
+    await expect(darkLogo.getByRole('alert')).toContainText('failed.png');
+    await expect(darkLogo.getByText('dark.png', { exact: true })).toBeVisible();
+    await expect(preview).toHaveAttribute('src', previousPreview!);
     await expect(page.locator('html')).toHaveCSS('--primary', brandSettings.primaryColor);
     expect(publicImageReads).toBe(0);
     await titles.first().press('Enter');

@@ -266,7 +266,7 @@ it('previews published defaults without inventing saved history', async () => {
   expect(save().disabled).toBe(false);
 });
 
-async function upload(target: 'logo' | 'favicon' | 'logoDark') {
+async function upload(target: 'logo' | 'favicon' | 'logoDark', name = `${target}.png`) {
   const input = host.querySelector<HTMLInputElement>(
     target === 'logo'
       ? '#adminbrandingconfig-field-4'
@@ -276,11 +276,30 @@ async function upload(target: 'logo' | 'favicon' | 'logoDark') {
   )!;
   Object.defineProperty(input, 'files', {
     configurable: true,
-    value: [new File(['image'], `${target}.png`, { type: 'image/png' })],
+    value: [new File(['image'], name, { type: 'image/png' })],
   });
   await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
   return input;
 }
+it('keeps a verified draft image and reports the failed replacement in its own picker', async () => {
+  await render();
+  await click('Edit');
+  for (const target of ['logo', 'logoDark', 'favicon'] as const) {
+    const input = await upload(target);
+    vi.mocked(uploadBrandingLogo).mockRejectedValueOnce(new Error('UPLOAD_FAILED'));
+    await upload(target, 'replacement.png');
+    const picker = input.closest('section')!;
+    expect(picker.querySelector('[role="alert"]')?.textContent).toContain('replacement.png');
+    expect(picker.textContent).toContain(`${target}.png`);
+    expect(picker.querySelector('img')?.getAttribute('src')).toBe(`blob:preview-${target}.png`);
+  }
+  await click('Save Draft');
+  expect(capture.action?.body).toMatchObject({
+    logoUploadKey: 'uploads/image/logo.png',
+    logoDarkUploadKey: 'uploads/image/logoDark.png',
+    faviconUploadKey: 'uploads/image/favicon.png',
+  });
+});
 it('keeps three verified image previews separate and accepts only their canonical saved receipt', async () => {
   await render();
   await click('Edit');

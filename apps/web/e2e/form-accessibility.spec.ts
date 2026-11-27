@@ -370,7 +370,14 @@ test('TOS detail has a named heading and keyboard access from history', async ({
 
 test('branding controls have distinct labels and color IDs', async ({ page }) => {
   await crmShell(page);
-  const brand = { ...publishedBrand, config: { ...publishedBrand.config, appTitle: 'Barghsa' } };
+  const brand = {
+    ...publishedBrand,
+    config: {
+      ...publishedBrand.config,
+      appTitle: 'Barghsa',
+      faviconUrl: `/api/public/branding/assets/${publishedBrand.id}/${'f'.repeat(64)}`,
+    },
+  };
   await page.route('**/api/admin/branding/config', (route) => route.fulfill({ json: brand }));
   await page.route('**/api/admin/branding/configs', (route) => route.fulfill({ json: [brand] }));
   await page.goto('/admin/branding');
@@ -380,7 +387,7 @@ test('branding controls have distinct labels and color IDs', async ({ page }) =>
   await expect(
     page.getByRole('textbox', { name: brandingText('appTitleFa', 'en'), exact: true })
   ).toHaveValue(brand.config.appTitleFa);
-  for (const control of await page.locator('main input').all()) {
+  for (const control of await page.locator('main input:visible').all()) {
     await expect(control).toHaveAccessibleName(/.+/);
   }
   const ids = await page
@@ -394,6 +401,19 @@ test('branding controls have distinct labels and color IDs', async ({ page }) =>
     .click();
   const theme = page.getByRole('combobox', { name: brandingText('themePolicy', 'en') });
   await expect(theme).toBeEnabled();
+  for (const key of ['upload', 'uploadDarkLogo', 'uploadFavicon'] as const) {
+    const picker = page.getByRole('button', { name: brandingText(key, 'en'), exact: true });
+    await expect(picker).toHaveAccessibleDescription(/PNG.*2MB/);
+    const chooser = page.waitForEvent('filechooser');
+    await picker.press('Enter');
+    const input = (await chooser).element();
+    expect(await input.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
+  }
+  await expect(page.getByLabel(brandingText('favicon', 'en'), { exact: true })).toHaveValue('');
+  await page.getByRole('button', { name: 'Remove · Browser icon', exact: true }).press('Enter');
+  await expect(
+    page.getByRole('button', { name: brandingText('uploadFavicon', 'en'), exact: true })
+  ).toBeFocused();
   await expect(theme).toHaveValue('light');
   const numberStyle = page.getByRole('combobox', { name: brandingText('numberStyle', 'en') });
   await numberStyle.press('Shift+Tab');

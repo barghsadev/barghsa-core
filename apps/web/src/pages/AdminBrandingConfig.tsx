@@ -22,6 +22,7 @@ import {
   NativeSelect,
   NativeSelectOption,
   PageHeader,
+  cn,
 } from '@barghsa/ui';
 import {
   getContrastForeground,
@@ -31,7 +32,7 @@ import {
 } from '../providers/BrandThemeProvider.js';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { uploadBrandingLogo } from '../lib/branding-logo-upload.js';
-import { useState, useEffect, useCallback, useId, useRef } from 'react';
+import { useState, useEffect, useCallback, useId, useRef, type ReactNode } from 'react';
 import { brandingText } from '@barghsa/i18n/branding';
 import { t as authText } from '@barghsa/i18n/auth';
 import { dashboardText } from '@barghsa/i18n/dashboard';
@@ -123,35 +124,55 @@ const palettes = [
   },
 ] as const;
 
+type BrandImageTarget = 'logo' | 'logoDark' | 'favicon';
+const publicBrandAssetPrefix = '/api/public/branding/assets/';
+
 function BrandImagePicker({
   id,
+  title,
   label,
   hint,
   preview,
   previewLabel,
   fileName,
+  busy,
+  issueName,
+  target,
   disabled,
   removeDisabled,
   removeLabel,
   onUpload,
   onRemove,
+  children,
 }: {
   id: string;
+  title: string;
   label: string;
   hint: string;
   preview: string | null | undefined;
   previewLabel: string;
   fileName: string | undefined;
+  busy: boolean;
+  issueName: string | undefined;
+  target: BrandImageTarget;
   disabled: boolean;
   removeDisabled: boolean;
   removeLabel: string;
   onUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onRemove: () => void;
+  children?: ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const hintId = `${id}-hint`;
+  const titleId = `${id}-title`;
+  const issueId = `${id}-error`;
+  const locale = useLocale();
   return (
-    <div className="min-w-0 space-y-2">
+    <section aria-labelledby={titleId} className="min-w-0 space-y-2 rounded-lg border p-3">
+      <h3 id={titleId} className="text-sm font-medium">
+        {title}
+      </h3>
       <input
         ref={input}
         id={id}
@@ -163,46 +184,64 @@ function BrandImagePicker({
         disabled={disabled}
         onChange={onUpload}
       />
+      {preview && (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div
+            className={`grid h-11 w-20 shrink-0 place-items-center overflow-hidden rounded border ${target === 'logoDark' ? 'bg-slate-900' : 'bg-white'}`}
+          >
+            <img src={preview} alt={previewLabel} className="max-h-10 max-w-full object-contain" />
+          </div>
+          <div className="min-w-0 grow text-xs text-muted-foreground">
+            {fileName && (
+              <bdi className="block font-medium text-foreground [overflow-wrap:anywhere]">
+                {fileName}
+              </bdi>
+            )}
+            <p>{brandingText(fileName ? 'imageReady' : 'imagePreview', locale)}</p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`${removeLabel} · ${title}`}
+            className="ms-auto shrink-0 text-destructive"
+            disabled={removeDisabled}
+            onClick={() => {
+              trigger.current?.focus();
+              onRemove();
+            }}
+          >
+            {removeLabel}
+          </Button>
+        </div>
+      )}
       <div className={recordFilePicker}>
         <Button
+          ref={trigger}
           id={`${id}-pick`}
           type="button"
           variant="outline"
           className={recordFilePickerAction}
-          aria-describedby={hintId}
+          aria-describedby={issueName ? `${hintId} ${issueId}` : hintId}
           disabled={disabled}
           onClick={() => input.current?.click()}
         >
           <ImagePlus aria-hidden="true" />
           {label}
         </Button>
-        <p id={hintId} className={recordFilePickerHelp}>
+        <p id={hintId} className={cn(recordFilePickerHelp, 'basis-full sm:basis-20')}>
           {hint}
         </p>
       </div>
-      {preview && (
-        <div className="flex min-w-0 items-center gap-2.5 rounded-lg border px-2 py-1">
-          <img
-            src={preview}
-            alt={previewLabel}
-            className="max-h-12 max-w-24 shrink-0 rounded object-contain"
-          />
-          {fileName && (
-            <bdi className="min-w-0 grow truncate text-xs text-muted-foreground">{fileName}</bdi>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="ms-auto shrink-0 text-destructive"
-            disabled={removeDisabled}
-            onClick={onRemove}
-          >
-            {removeLabel}
-          </Button>
-        </div>
+      {busy && <LoadingStatus>{brandingText('uploading', locale)}</LoadingStatus>}
+      {issueName && (
+        <p id={issueId} role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">
+          <bdi className="font-medium">{issueName}</bdi>{' '}
+          {brandingText(target === 'favicon' ? 'faviconUploadFailed' : 'uploadFailed', locale)}
+        </p>
       )}
-    </div>
+      {children && <div className="space-y-1.5 border-t pt-2.5">{children}</div>}
+    </section>
   );
 }
 
@@ -269,7 +308,7 @@ function ColorInput({
 }
 
 function staffBrandImage(url: string | null | undefined) {
-  return url?.startsWith('/api/public/branding/assets/')
+  return url?.startsWith(publicBrandAssetPrefix)
     ? url.replace('/api/public/', '/api/admin/')
     : (url ?? null);
 }
@@ -324,7 +363,11 @@ export default function AdminBrandingConfig({
   const [faviconFile, setFaviconFile] = useState<File | null>(null);
   const [faviconPreview, setFaviconPreview] = useState<string | null>(null);
   const [faviconUploadKey, setFaviconUploadKey] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [uploadTarget, setUploadTarget] = useState<BrandImageTarget | null>(null);
+  const [uploadIssue, setUploadIssue] = useState<{ target: BrandImageTarget; name: string } | null>(
+    null
+  );
+  const uploading = uploadTarget !== null;
   const uploadRequest = useRef<AbortController | null>(null);
   useEffect(() => () => uploadRequest.current?.abort(), []);
   useEffect(() => {
@@ -365,7 +408,8 @@ export default function AdminBrandingConfig({
     closeAction();
     setRequiredRead(null);
     uploadRequest.current?.abort();
-    setUploading(false);
+    setUploadTarget(null);
+    setUploadIssue(null);
     accepted.current = null;
     setLogoFile(null);
     setLogoUploadKey(null);
@@ -485,6 +529,7 @@ export default function AdminBrandingConfig({
     setFaviconUploadKey(null);
     setNeedsReset(false);
     setMessage(null);
+    setUploadIssue(null);
   }
   function prepare(next: TeamAction) {
     if (!ready || needsReset || uploading || actionRef.current) return;
@@ -538,15 +583,16 @@ export default function AdminBrandingConfig({
 
   const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    target: 'logo' | 'logoDark' | 'favicon'
+    target: BrandImageTarget
   ) => {
     const file = e.target.files?.[0];
     e.currentTarget.value = '';
-    if (!file) return;
+    if (!file || !ready || needsReset || !editing || actionRef.current) return;
     uploadRequest.current?.abort();
     const controller = new AbortController();
     uploadRequest.current = controller;
-    setUploading(true);
+    setUploadTarget(target);
+    setUploadIssue(null);
     const setKey =
       target === 'logo'
         ? setLogoUploadKey
@@ -555,8 +601,6 @@ export default function AdminBrandingConfig({
           : setFaviconUploadKey;
     const setFile =
       target === 'logo' ? setLogoFile : target === 'logoDark' ? setLogoDarkFile : setFaviconFile;
-    setKey(null);
-    setFile(null);
     setMessage(null);
     try {
       const key = await uploadBrandingLogo(file, controller.signal);
@@ -564,13 +608,12 @@ export default function AdminBrandingConfig({
       setKey(key);
       setFile(file);
     } catch {
-      if (!controller.signal.aborted)
-        setMessage({
-          type: 'error',
-          text: text(target === 'favicon' ? 'faviconUploadFailed' : 'uploadFailed'),
-        });
+      if (!controller.signal.aborted) setUploadIssue({ target, name: file.name });
     } finally {
-      if (!controller.signal.aborted) setUploading(false);
+      if (uploadRequest.current === controller) {
+        uploadRequest.current = null;
+        if (!controller.signal.aborted) setUploadTarget(null);
+      }
     }
   };
 
@@ -673,6 +716,7 @@ export default function AdminBrandingConfig({
             setLogoDarkUploadKey(null);
             setFaviconFile(null);
             setFaviconUploadKey(null);
+            setUploadIssue(null);
             accepted.current = dto;
             currentRead.accept(dto);
             historyRead.accept(acceptBrandRevision(history, dto));
@@ -752,7 +796,6 @@ export default function AdminBrandingConfig({
           </Button>
         </div>
       )}
-      {uploading && <p role="status">{text('uploading')}</p>}
       {message && (
         <div
           role={message.type === 'error' ? 'alert' : 'status'}
@@ -1153,16 +1196,21 @@ export default function AdminBrandingConfig({
 
                   <BrandImagePicker
                     id="adminbrandingconfig-field-4"
+                    target="logo"
+                    title={text('lightLogo')}
                     label={text('upload')}
                     hint={text('logoHint')}
                     preview={displayedLogo}
                     previewLabel={text('logoPreview')}
                     fileName={logoFile?.name}
+                    busy={uploadTarget === 'logo'}
+                    issueName={uploadIssue?.target === 'logo' ? uploadIssue.name : undefined}
                     disabled={action !== null}
                     removeDisabled={action !== null || uploading}
                     removeLabel={text('remove')}
                     onUpload={(event) => void handleImageUpload(event, 'logo')}
                     onRemove={() => {
+                      setUploadIssue(null);
                       setLogoFile(null);
                       setLogoUploadKey(null);
                       updateConfig('logoUrl', null);
@@ -1170,39 +1218,48 @@ export default function AdminBrandingConfig({
                   />
                   <BrandImagePicker
                     id="branding-dark-logo-upload"
+                    title={text('darkLogo')}
+                    target="logoDark"
                     label={text('uploadDarkLogo')}
                     hint={`${text('logoHint')} ${text('darkLogoHint')}`}
                     preview={displayedLogoDark}
                     previewLabel={text('darkLogoPreview')}
                     fileName={logoDarkFile?.name}
+                    busy={uploadTarget === 'logoDark'}
+                    issueName={uploadIssue?.target === 'logoDark' ? uploadIssue.name : undefined}
                     disabled={action !== null}
                     removeDisabled={action !== null || uploading}
                     removeLabel={text('remove')}
                     onUpload={(event) => void handleImageUpload(event, 'logoDark')}
                     onRemove={() => {
+                      setUploadIssue(null);
                       setLogoDarkFile(null);
                       setLogoDarkUploadKey(null);
                       updateConfig('logoDarkUrl', null);
                     }}
                   />
-                  <div className="space-y-2">
-                    <BrandImagePicker
-                      id="branding-favicon-upload"
-                      label={text('uploadFavicon')}
-                      hint={text('logoHint')}
-                      preview={displayedFavicon}
-                      previewLabel={text('faviconPreview')}
-                      fileName={faviconFile?.name}
-                      disabled={action !== null}
-                      removeDisabled={action !== null || uploading}
-                      removeLabel={text('remove')}
-                      onUpload={(event) => void handleImageUpload(event, 'favicon')}
-                      onRemove={() => {
-                        setFaviconFile(null);
-                        setFaviconUploadKey(null);
-                        updateConfig('faviconUrl', null);
-                      }}
-                    />
+                  <BrandImagePicker
+                    id="branding-favicon-upload"
+                    target="favicon"
+                    title={text('browserIcon')}
+                    label={text('uploadFavicon')}
+                    hint={text('logoHint')}
+                    preview={displayedFavicon}
+                    previewLabel={text('faviconPreview')}
+                    fileName={faviconFile?.name}
+                    busy={uploadTarget === 'favicon'}
+                    issueName={uploadIssue?.target === 'favicon' ? uploadIssue.name : undefined}
+                    disabled={action !== null}
+                    removeDisabled={action !== null || uploading}
+                    removeLabel={text('remove')}
+                    onUpload={(event) => void handleImageUpload(event, 'favicon')}
+                    onRemove={() => {
+                      setUploadIssue(null);
+                      setFaviconFile(null);
+                      setFaviconUploadKey(null);
+                      updateConfig('faviconUrl', null);
+                    }}
+                  >
                     <label
                       htmlFor="adminbrandingconfig-field-5"
                       className="block text-sm font-medium text-foreground mb-1"
@@ -1218,8 +1275,13 @@ export default function AdminBrandingConfig({
                       spellCheck={false}
                       aria-describedby="branding-favicon-url-hint"
                       disabled={action !== null || uploading}
-                      value={config.faviconUrl ?? ''}
+                      value={
+                        faviconFile || config.faviconUrl?.startsWith(publicBrandAssetPrefix)
+                          ? ''
+                          : (config.faviconUrl ?? '')
+                      }
                       onChange={(e) => {
+                        setUploadIssue(null);
                         setFaviconFile(null);
                         setFaviconUploadKey(null);
                         updateConfig('faviconUrl', e.target.value || null);
@@ -1231,7 +1293,7 @@ export default function AdminBrandingConfig({
                     >
                       {text('faviconUrlHint')}
                     </p>
-                  </div>
+                  </BrandImagePicker>
                 </section>
 
                 {/* ── Dark Mode ─────────────────────────────────────────────────── */}
