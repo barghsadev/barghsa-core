@@ -40,7 +40,6 @@ import {
   DialogContent,
   Input,
   Label,
-  NativeSelect,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -54,12 +53,14 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { normalizeProfileDigits } from '../lib/profile-digits.js';
+import { maskDestination } from '../lib/mask-destination.js';
 import { withCsrf } from '../lib/csrf.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { teamRecordLink, type TeamWorkspace } from '../lib/team-workspace.js';
 import { toast } from '../lib/toast-api.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { AgentDetailDialog } from '../components/AgentDetailDialog.js';
+import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
 import {
   TeamIdentity,
@@ -465,7 +466,7 @@ function TeamMembers({
   const [transferUnconfirmed, setTransferUnconfirmed] = useState(false);
   const [recipientId, setRecipientId] = useState('');
   const transferTrigger = useRef<HTMLButtonElement>(null);
-  const recipientSelect = useRef<HTMLSelectElement>(null);
+  const focusRecipient = useCallback((input: HTMLElement | null) => input?.focus(), []);
   const restoreTransferFocus = useRef(false);
   const teamHeading = useRef<HTMLHeadingElement>(null);
   const invitation = useDraftForm(
@@ -580,6 +581,7 @@ function TeamMembers({
   const liveBasis = useRef(basis);
   liveBasis.current = basis;
   const staleReview = !!(action || ownershipStep) && reviewBasis.current !== basis;
+  const ownershipLocked = !ready || staleReview || !transferAllowed || transferUnconfirmed;
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -1534,7 +1536,7 @@ function TeamMembers({
         <TeamActionDialog
           focusConfirmation
           onDenied={denyTeam}
-          confirmationDisabled={!ready || staleReview || !transferAllowed || transferUnconfirmed}
+          confirmationDisabled={ownershipLocked}
           onUnconfirmed={() => {
             if (ownershipStep !== 'confirm') return;
             setTransferUnconfirmed(true);
@@ -1555,12 +1557,7 @@ function TeamMembers({
                       className="space-y-4"
                       onSubmit={(event) => {
                         event.preventDefault();
-                        if (
-                          !ready ||
-                          !transferAllowed ||
-                          !team?.canTransferOwnership ||
-                          !selectedOwner
-                        )
+                        if (ownershipLocked || !team?.canTransferOwnership || !selectedOwner)
                           return;
                         setOwnershipStep('confirm');
                         openAction({
@@ -1585,26 +1582,31 @@ function TeamMembers({
                       </DialogHeader>
                       <div className="space-y-2">
                         <Label htmlFor="ownership-recipient">{word('newOwner')}</Label>
-                        <NativeSelect
+                        <CatalogueChoicePicker
                           id="ownership-recipient"
-                          tabIndex={0}
-                          ref={recipientSelect}
-                          autoFocus
-                          required
-                          aria-required="true"
-                          className="w-full"
-                          value={recipientId}
-                          onChange={(event) => setRecipientId(event.target.value)}
-                        >
-                          <option value="" disabled>
-                            {word('selectOwner')}
-                          </option>
-                          {eligibleOwners.map(([id, member]) => (
-                            <option key={id} value={id}>
-                              {teamMemberLabel(member.entry, word('unnamed'))}
-                            </option>
-                          ))}
-                        </NativeSelect>
+                          locale={locale}
+                          options={eligibleOwners.map(([id, { entry }]) => {
+                            const contact =
+                              entry.name?.trim() && entry.username
+                                ? maskDestination(entry.username)
+                                : undefined;
+                            return {
+                              id,
+                              title: teamMemberName(entry, word('unnamed')),
+                              ...(contact ? { detail: contact, searchText: contact } : {}),
+                            };
+                          })}
+                          selected={recipientId}
+                          disabled={ownershipLocked}
+                          field={{ ref: focusRecipient }}
+                          labels={{
+                            search: word('searchOwners'),
+                            noMatches: word('noMatchingOwners'),
+                            empty: word('noEligibleOwners'),
+                            unavailable: word('ownerUnavailable'),
+                          }}
+                          onChange={setRecipientId}
+                        />
                       </div>
                       {selectedOwner && (
                         <div className="rounded-lg border bg-muted/35 px-3 py-2.5">
@@ -1615,11 +1617,8 @@ function TeamMembers({
                         <Button type="button" variant="outline" onClick={closeOwnership}>
                           {word('cancel')}
                         </Button>
-                        <Button
-                          type="submit"
-                          disabled={!ready || !transferAllowed || !selectedOwner}
-                        >
-                          {word('continue')}
+                        <Button type="submit" disabled={ownershipLocked || !selectedOwner}>
+                          {word('reviewTransfer')}
                         </Button>
                       </DialogFooter>
                     </form>

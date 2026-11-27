@@ -115,9 +115,10 @@ async function chooseOwner(page: Page, locale = 'en') {
     .click();
   const recipient = dialog.getByLabel(locale === 'fa' ? 'مالک جدید' : 'New owner');
   await expect(recipient).toHaveAttribute('aria-required', 'true');
-  await recipient.selectOption('member');
+  await recipient.fill('m***@example.test');
+  await page.getByRole('option', { name: 'm***@example.test', exact: true }).click();
   await dialog
-    .getByRole('button', { name: locale === 'fa' ? 'ادامه' : 'Continue', exact: true })
+    .getByRole('button', { name: teamText('team.reviewTransfer', locale), exact: true })
     .click();
 }
 
@@ -1255,14 +1256,31 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(picker).toBeFocused();
     await expect(picker).toHaveAttribute('aria-required', 'true');
     await expect(picker).toHaveValue('');
-    await expect(picker.getByRole('option')).toHaveText([
-      fa ? 'انتخاب مالک جدید' : 'Select the new owner',
-      `${recipientName} (${namedMemberContact})`,
-      `${recipientName} (o***@example.test)`,
-    ]);
-    const next = dialog.getByRole('button', { name: fa ? 'ادامه' : 'Continue', exact: true });
+    const next = dialog.getByRole('button', {
+      name: teamText('team.reviewTransfer', locale),
+      exact: true,
+    });
     await expect(next).toBeDisabled();
-    await picker.selectOption({ label: `${recipientName} (${namedMemberContact})` });
+    await picker.fill(recipientName);
+    const matches = page.getByRole('option', { name: recipientName, exact: true });
+    await expect(matches).toHaveCount(2);
+    await expect(matches.first()).toHaveAccessibleDescription(namedMemberContact);
+    await expect(matches.last()).toHaveAccessibleDescription('o***@example.test');
+    await picker.fill('other@example.test');
+    await expect(
+      page.getByText(teamText('team.noMatchingOwners', locale), { exact: true })
+    ).toBeVisible();
+    await picker.press('Enter');
+    await expect(picker).toHaveAttribute('aria-expanded', 'false');
+    await expect(next).toBeDisabled();
+    await picker.fill('long-department');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await expect(matches).toHaveAccessibleDescription(namedMemberContact);
+    await matches.click();
+    await picker.fill('no matching member');
+    await picker.press('Escape');
+    await expect(picker).toHaveAttribute('aria-expanded', 'false');
+    await expect(picker).toHaveValue(recipientName);
     await expect(dialog.getByText(namedMemberContact, { exact: true })).toBeVisible();
     for (const dark of [false, true]) {
       await page.evaluate(async (value) => {

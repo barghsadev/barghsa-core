@@ -101,9 +101,9 @@ export function CatalogueChoicePicker({
             <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <bdi className="min-w-0 [overflow-wrap:anywhere]">{option.title}</bdi>
               {option.detail && (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                <bdi className="min-w-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                   {option.detail}
-                </span>
+                </bdi>
               )}
             </span>
           </ComboBoxItem>

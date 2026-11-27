@@ -2,6 +2,7 @@ import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { QueryProvider } from '../test/query-provider.js';
 import { validTeamActivity } from '@barghsa/shared/team-activity';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { fireEvent, within } from '@testing-library/react';
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -718,11 +719,11 @@ it('never offers an Owner with a Manager role as the new owner', async () => {
   await click('Transfer ownership');
   await fill('#team-step-up-password', 'fixture-password');
   await click('Confirm', true);
-  const options = [...detailDialog().querySelectorAll<HTMLOptionElement>('option')].map(
-    (option) => option.value
-  );
-  expect(options).toContain('member');
-  expect(options).not.toContain('owner');
+  const picker = document.querySelector<HTMLInputElement>('#ownership-recipient')!;
+  await act(async () => picker.focus());
+  fireEvent.keyDown(picker, { key: 'ArrowDown' });
+  const options = await within(document.body).findAllByRole('option');
+  expect(options.map((option) => option.getAttribute('aria-label'))).toEqual(['m***@example.test']);
 });
 it.each(['agent', 'invitation'] as const)(
   '%s removal retains review for an invalid receipt and closes only after a verified result',
