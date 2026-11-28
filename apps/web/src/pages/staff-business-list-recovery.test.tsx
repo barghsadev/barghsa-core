@@ -1,4 +1,5 @@
 import { QueryProvider } from '../test/query-provider.js';
+import { fireEvent, screen } from '@testing-library/react';
 import { act, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -253,8 +254,19 @@ it('consultation team recovery is independent of the queue and selected detail',
     malformed = false;
     await act(async () => button(container, 'Try again').click());
     expect(teamReads).toBe(3);
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('button#consultation-team')!.click()
+    );
+    await vi.waitFor(() =>
+      expect(container.querySelector('input#consultation-team')).not.toBeNull()
+    );
+    const team = container.querySelector<HTMLInputElement>('input#consultation-team')!;
+    await act(async () => {
+      team.focus();
+      fireEvent.keyDown(team, { key: 'ArrowDown' });
+    });
+    expect(await screen.findByRole('option', { name: 'Operations' })).toBeDefined();
     expect([listReads, detailReads]).toEqual(reads);
-    expect(container.textContent).toContain('Operations');
     expect(container.textContent).not.toContain('Could not load consultation teams');
   } finally {
     await close();

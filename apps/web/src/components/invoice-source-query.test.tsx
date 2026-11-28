@@ -146,8 +146,19 @@ for (const name of ['profiles', 'corrections'])
         [...host.querySelectorAll<HTMLInputElement>('input')].map((input) => input.value)
       ).not.toContain('Private obsolete');
       if (name === 'corrections') expect(host.querySelector('dl')).toBeNull();
-      if (name === 'profiles' && change !== 'unmount')
-        expect(host.querySelector('select')!.textContent).toContain('Current customer');
+      if (name === 'profiles' && change !== 'unmount') {
+        const picker = host.querySelector<HTMLInputElement>('#manual-profile')!;
+        await act(async () => {
+          picker.focus();
+          picker.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        });
+        await vi.waitFor(() =>
+          expect(
+            document.querySelector('[role="option"][aria-label="Current customer"]')
+          ).not.toBeNull()
+        );
+        expect(document.querySelector('[role="option"][aria-label="Private obsolete"]')).toBeNull();
+      }
       expect(vi.mocked(fetch).mock.calls.every(([, init]) => !init?.method && !init?.body)).toBe(
         true
       );

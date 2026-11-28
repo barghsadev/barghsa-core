@@ -1,4 +1,5 @@
 import { QueryProvider } from '../test/query-provider.js';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { ReactNode } from 'react';
@@ -38,13 +39,11 @@ afterEach(async () => {
   container.remove();
   vi.unstubAllGlobals();
 });
-async function input(label: string, value: string) {
-  const linked = [...container.querySelectorAll('label')].find((item) =>
-    item.textContent?.includes(label)
-  );
-  const control = container.querySelector('[id="' + linked?.htmlFor + '"]') as
-    HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-  expect(control, label).toBeDefined();
+async function input(field: string, value: string) {
+  const control = container.querySelector<
+    HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+  >(`#solar-contract-${field}`);
+  if (!control) throw new Error(`Missing solar contract field ${field}`);
   const prototype =
     control instanceof HTMLSelectElement
       ? HTMLSelectElement.prototype
@@ -57,6 +56,21 @@ async function input(label: string, value: string) {
       new Event(control instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })
     );
   });
+}
+
+async function selectSource() {
+  await vi.waitFor(() =>
+    expect(container.querySelector<HTMLInputElement>('#solar-contract-source')?.disabled).toBe(
+      false
+    )
+  );
+  const source = container.querySelector<HTMLInputElement>('#solar-contract-source')!;
+  await act(async () => {
+    source.focus();
+    fireEvent.keyDown(source, { key: 'ArrowDown' });
+  });
+  const option = await screen.findByRole('option', { name: 'Solar agreement' });
+  await act(async () => fireEvent.click(option));
 }
 
 function stubRequests() {
@@ -90,14 +104,14 @@ it('uses a selected immutable source and invoice lines in the create command', a
       </QueryProvider>
     )
   );
-  await input('Contract source', `template:${versionId}`);
-  await input('Contract title', 'Solar agreement');
-  await input('Contract terms', 'Build the station.');
-  await input('Draft description', 'Initial draft');
-  await input('Description', 'Deposit');
-  await input('Unit price', '100000');
-  await input('Stated contract value', 'fixed');
-  await input('Fixed amount (IRR)', '900000');
+  await selectSource();
+  await input('title', 'Solar agreement');
+  await input('text', 'Build the station.');
+  await input('reason', 'Initial draft');
+  await input('line-0-description', 'Deposit');
+  await input('line-0-unit-price', '100000');
+  await input('value-kind', 'fixed');
+  await input('fixed-amount', '900000');
   await act(async () => {
     container
       .querySelector('form')!
@@ -130,20 +144,20 @@ it('requires an explicit full value and supports a variable pricing rule', async
       </QueryProvider>
     )
   );
-  await input('Contract source', `template:${versionId}`);
-  await input('Contract title', 'Solar agreement');
-  await input('Contract terms', 'Build the station.');
-  await input('Draft description', 'Initial draft');
-  await input('Description', 'Deposit');
-  await input('Unit price', '100000');
+  await selectSource();
+  await input('title', 'Solar agreement');
+  await input('text', 'Build the station.');
+  await input('reason', 'Initial draft');
+  await input('line-0-description', 'Deposit');
+  await input('line-0-unit-price', '100000');
   await act(async () => {
     container
       .querySelector('form')!
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
   expect(harness.action).toBeNull();
-  await input('Stated contract value', 'variable');
-  await input('How the amount is determined', 'Final cost follows inspected capacity');
+  await input('value-kind', 'variable');
+  await input('variable-description', 'Final cost follows inspected capacity');
   await act(async () => {
     container
       .querySelector('form')!

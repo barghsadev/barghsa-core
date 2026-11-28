@@ -149,7 +149,10 @@ it.each(['terms', 'templates'] as const)(
       expect(document.activeElement).toBe(field(first));
     });
     expect(field(first).getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(field(first).getAttribute('aria-describedby')!)).not.toBeNull();
+    const descriptions = field(first).getAttribute('aria-describedby')!.split(/\s+/);
+    expect(descriptions.map((id) => document.getElementById(id))).not.toContain(null);
+    const error = descriptions.find((id) => id.endsWith(`-${first}-error`));
+    expect(error && document.getElementById(error)?.textContent?.trim()).toBeTruthy();
     expect(field(domain === 'terms' ? 'contentEn' : 'description').value).toBe('Retained text');
     expect(writes()).toHaveLength(0);
   }

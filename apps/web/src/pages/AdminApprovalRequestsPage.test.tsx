@@ -5,6 +5,7 @@ import { beforeEach, afterEach, it, expect, vi } from 'vitest';
 import { t } from '@barghsa/i18n/admin-ui';
 import { contractText } from '@barghsa/i18n/contracts';
 import { t as appText } from '@barghsa/i18n/app';
+import { tWorkspace } from '@barghsa/i18n/workspace-admin';
 import { AdminApprovalRequestsView } from './AdminApprovalRequestsPage.js';
 import type { TeamAction } from '../components/TeamActionDialog.js';
 
@@ -127,6 +128,12 @@ function feedback(id = first) {
   const errorId = field(id).getAttribute('aria-describedby');
   return errorId ? document.getElementById(errorId) : null;
 }
+function expectReasonHelp() {
+  const help = tWorkspace('admin.approvals.rejectionHelp', state.locale);
+  const example = tWorkspace('admin.approvals.rejectExample', state.locale);
+  expect(field().getAttribute('aria-invalid')).toBeNull();
+  expect(feedback()?.textContent).toBe(`${help} ${example}`);
+}
 for (const locale of ['en', 'fa'] as const) {
   it.each(['', '  ', 'x'.repeat(2001)])(
     `validates only the submitted rejection and focuses its retained reason (${locale}): %j`,
@@ -159,7 +166,7 @@ for (const locale of ['en', 'fa'] as const) {
       expect(feedback()?.textContent).toBe(t('admin.approvals.invalidReason', locale))
     );
     await edit('  Evidence mismatch  ');
-    await vi.waitFor(() => expect(feedback()).toBeNull());
+    await vi.waitFor(expectReasonHelp);
     await reject();
     await vi.waitFor(() =>
       expect(state.confirmation?.action.body).toEqual({ reason: 'Evidence mismatch' })
@@ -199,7 +206,7 @@ it.each([
     expect(field().disabled).toBe(false);
   } else {
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(feedback()).toBeNull();
+    expectReasonHelp();
   }
   expect(field().value).toBe('  Keep first draft  ');
   expect(field(second).value).toBe('Keep second draft');
@@ -278,7 +285,7 @@ it('denial clears all private work and obsolete field/success callbacks cannot a
     await previous.onSuccess({ id: first, status: 'rejected' });
   });
   expect(field().value).toBe('New private work');
-  expect(feedback()).toBeNull();
+  expectReasonHelp();
   expect(vi.mocked(fetch).mock.calls).toHaveLength(reads);
 });
 

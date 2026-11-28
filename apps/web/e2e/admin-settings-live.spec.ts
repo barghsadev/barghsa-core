@@ -4,6 +4,8 @@ import { aiModelFormText } from '@barghsa/i18n/ai-model-forms';
 import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
+import { smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
+import { tVat } from '@barghsa/i18n/vat';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { tStaffTeams } from '@barghsa/i18n/staff-team-forms';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
@@ -586,7 +588,12 @@ for (const locale of ['en', 'fa'])
     await expect(row(ids.first)).toHaveCount(0);
     await status.selectOption('resolved');
     await expect(page).toHaveURL((url) => url.searchParams.get('status') === 'resolved');
-    await row(ids.first).getByRole('link').click();
+    const resolvedJob = row(ids.first).getByRole('link');
+    await expect(resolvedJob).toHaveAttribute(
+      'href',
+      `/admin/failed-jobs/${ids.first}?status=resolved`
+    );
+    await resolvedJob.click();
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === `/admin/failed-jobs/${ids.first}` &&
@@ -1445,8 +1452,9 @@ for (const locale of ['en', 'fa'])
     await expect(page).toHaveURL(`/admin/knowledge-bases/${kb.id}`);
     await page.getByRole('link', { name: fa ? 'اسناد' : 'Documents', exact: true }).click();
     await page
-      .getByLabel(fa ? 'انتخاب سند' : 'Choose a document', { exact: true })
-      .selectOption('uploads/document/kb-ui.pdf');
+      .getByRole('combobox', { name: fa ? 'انتخاب سند' : 'Choose a document', exact: true })
+      .click();
+    await page.getByRole('option', { name: 'Knowledge guide.pdf', exact: true }).click();
     await page
       .getByRole('button', { name: fa ? 'پیوست سند' : 'Attach document', exact: true })
       .click();
@@ -2020,7 +2028,7 @@ for (const locale of ['en', 'fa'])
     await expect(status).toHaveAccessibleDescription(templateText('needsVersion'));
     await status.selectOption('inactive');
     await expect(status).toHaveAccessibleDescription(templateText('firstVersionActivates'));
-    await main.getByRole('link', { name: templateText('open'), exact: true }).click();
+    await main.getByRole('link', { name: templateText('backToTemplate'), exact: true }).click();
     await main.getByRole('link', { name: templateText('upload'), exact: true }).click();
     await expect(page).toHaveURL(upload);
     const input = main.locator('#template-file');
@@ -2040,9 +2048,9 @@ for (const locale of ['en', 'fa'])
     await expect(
       page.getByRole('button', { name: fa ? 'بارگذاری نسخه' : 'Upload version', exact: true })
     ).toBeDisabled();
-    for (const [index, [file, content]] of [
-      ['first.txt', 'Hello {{customerName}}'],
-      ['second.txt', '{{date}} {{amount}}'],
+    for (const [index, [file, content, placeholders]] of [
+      ['first.txt', 'Hello {{customerName}}', '{{customerName}}'],
+      ['second.txt', '{{date}} {{amount}}', '{{date}}, {{amount}}'],
     ].entries()) {
       if (index > 0) await page.goto(upload);
       await input.setInputFiles({
@@ -2050,6 +2058,7 @@ for (const locale of ['en', 'fa'])
         mimeType: 'text/plain',
         buffer: Buffer.from(content!),
       });
+      await expect(main.getByText(placeholders!, { exact: true })).toBeVisible();
       await page
         .getByRole('button', { name: fa ? 'بارگذاری نسخه' : 'Upload version', exact: true })
         .click();
@@ -2058,8 +2067,8 @@ for (const locale of ['en', 'fa'])
       await expect(main.locator('pre')).toHaveText(content!);
     }
     await page.goto(detail);
-    await expect(page.getByText('{{customerName}}', { exact: true })).toBeVisible();
-    await expect(page.getByText('{{date}}, {{amount}}', { exact: true })).toBeVisible();
+    await expect(main.locator(`a[href="${detail}/versions/1"]`)).toBeVisible();
+    await expect(main.locator(`a[href="${detail}/versions/2"]`)).toBeVisible();
     await page.goto(detail + '/edit');
     await page.getByLabel(fa ? 'نام' : 'Name', { exact: true }).fill(renamed);
     await status.selectOption('inactive');
@@ -2191,10 +2200,17 @@ for (const locale of ['en', 'fa'])
         exact: true,
       })
       .click();
-    await page.getByLabel(fa ? 'محصول' : 'Product', { exact: true }).selectOption(product.id);
+    await page.getByRole('combobox', { name: fa ? 'محصول' : 'Product', exact: true }).click();
+    await page.getByRole('option', { name: productName, exact: true }).click();
     await page
-      .getByLabel(fa ? 'نرخ ثبت‌شده' : 'Recorded rate', { exact: true })
-      .selectOption(rate.id);
+      .getByRole('combobox', { name: fa ? 'نرخ ثبت‌شده' : 'Recorded rate', exact: true })
+      .click();
+    await page
+      .getByRole('option', {
+        name: `${fa ? '7.25%' : '۷٫۲۵٪'} · ${tVat(`admin.vat.category.${category}`, fa ? 'fa' : 'en')}`,
+        exact: true,
+      })
+      .click();
     await save();
     const resolve = async () =>
       await (
@@ -2386,7 +2402,16 @@ for (const locale of ['en', 'fa'])
     await filters.getByLabel(fa ? 'جست‌وجوی کد' : 'Search code', { exact: true }).fill(code);
     await expandListFilters(filters, fa ? 'fa' : 'en', fa ? 'فیلتر کدها' : 'Gift-code filters');
     await filters.getByLabel(fa ? 'وضعیت' : 'Status', { exact: true }).selectOption('inactive');
+    const filteredCodes = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === '/api/admin/promotions/gift-codes' &&
+        url.searchParams.get('search') === code &&
+        url.searchParams.get('status') === 'inactive'
+      );
+    });
     await filters.getByRole('button', { name: fa ? 'جست‌وجو' : 'Search', exact: true }).click();
+    expect((await filteredCodes).status()).toBe(200);
     const savedRecord =
       (page.viewportSize()?.width ?? 1280) >= 768
         ? page.getByRole('row').filter({
@@ -2700,11 +2725,8 @@ for (const locale of ['en', 'fa'] as const) {
     const fa = locale === 'fa';
     await page.goto('/dashboard');
     const main = page.locator('main');
-    await expect(
-      main.getByRole('heading', {
-        name: fa ? 'خوش آمدید، Dashboard Example' : 'Welcome, Dashboard Example',
-      })
-    ).toBeVisible();
+    await expect(main.getByRole('heading', { name: fa ? 'خانه' : 'Home', level: 1 })).toBeVisible();
+    await expect(main.getByText('Dashboard Example', { exact: true })).toBeVisible();
     await expect(main).toContainText(new Intl.NumberFormat(locale).format(9007199254740993n));
     await expect(main).toContainText(new Intl.NumberFormat(locale).format(900719925474099n));
     await expect(main).toContainText(
@@ -3327,9 +3349,13 @@ for (const locale of ['en', 'fa'] as const)
     await page.locator('#sms-label').fill(`Live SMS ${locale}`);
     await page.locator('#sms-key').fill('fixture-sms-write-only');
     await page.locator('#sms-sender').fill('3000');
+    await page.getByRole('combobox', { name: `${text('event')} 1`, exact: true }).click();
     await page
-      .getByRole('combobox', { name: `${text('event')} 1`, exact: true })
-      .selectOption(eventKey);
+      .getByRole('option', {
+        name: smsProviderEventLabel(eventKey, locale === 'fa' ? 'fa' : 'en'),
+        exact: true,
+      })
+      .click();
     await page.getByRole('textbox', { name: `${text('template')} 1`, exact: true }).fill('42');
     await page.getByRole('combobox', { name: `${text('variable')} 1.1`, exact: true }).fill('code');
     await page.getByRole('textbox', { name: `${text('parameter')} 1.1`, exact: true }).fill('CODE');
@@ -3463,7 +3489,7 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await preview.scrollIntoViewIfNeeded();
     await page
-      .locator('section')
+      .getByRole('region', { name: locale === 'fa' ? 'آیکون مرورگر' : 'Browser icon', exact: true })
       .filter({ has: upload })
       .screenshot({
         path: testInfo.outputPath(`favicon-private-${locale}.png`),

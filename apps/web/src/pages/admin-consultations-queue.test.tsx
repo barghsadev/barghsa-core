@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminConsultationsPage } from './AdminConsultationsPage.js';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
+import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import {
   consultationContextRows,
   consultationContextDetail,
@@ -211,6 +212,11 @@ it('submits a staff offer deadline in the saved account timezone', async () => {
     );
     await approveVisibleConfirmation();
     await act(async () => button('buyer-one')?.click());
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(button(accountTimeInputText('manual', 'en'))).toBeDefined();
+    });
+    await act(async () => button(accountTimeInputText('manual', 'en'))?.click());
     expect(container.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.value).toBe(
       '2099-01-02T02:30'
     );
@@ -369,12 +375,16 @@ it('confirms the reviewed paid-fee charge before sending the staff adjustment', 
     );
     await approveVisibleConfirmation();
     await act(async () => button('buyer-two')?.click());
-    const feeInput = Array.from(
-      container.querySelectorAll<HTMLInputElement>('input[type="text"]')
-    ).find((item) => item.value === '500000');
-    expect(feeInput).toBeDefined();
+    const feeInput = await vi.waitFor(async () => {
+      await act(async () => {});
+      const input = container.querySelector<HTMLInputElement>(
+        '[data-testid="consultation-fee-form"] input[name="fee"]'
+      );
+      expect(input?.value).toBe('500000');
+      return input!;
+    });
     await act(async () => {
-      fill(feeInput!, '600000');
+      fill(feeInput, '600000');
     });
     const reason = container.querySelector<HTMLTextAreaElement>('#consultation-offer-reason');
     expect(container.querySelector('label[for=consultation-offer-reason]')?.textContent).toBe(
