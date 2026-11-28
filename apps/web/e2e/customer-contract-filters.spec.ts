@@ -120,6 +120,8 @@ for (const locale of ['en', 'fa'] as const) {
       })
     );
     let held: Route | undefined;
+    let holdInitial = true;
+    const initialRequests: Route[] = [];
     let hold = true;
     let fail = false;
     let malformed = false;
@@ -127,8 +129,8 @@ for (const locale of ['en', 'fa'] as const) {
     await page.route(/\/api\/contracts(?:\?|$)/, (route) => {
       const params = new URL(route.request().url()).searchParams;
       queries.push(params);
-      if (queries.length === 1) {
-        held = route;
+      if (holdInitial) {
+        initialRequests.push(route);
         return;
       }
       if (result === 'denied') return route.fulfill({ status: 403, json: {} });
@@ -165,11 +167,13 @@ for (const locale of ['en', 'fa'] as const) {
         .locator('li')
         .filter({ has: page.locator('bdi').getByText(id, { exact: true }) });
     await page.goto('/contracts?state=Active');
-    await expect.poll(() => !!held).toBe(true);
+    await expect.poll(() => initialRequests.length).toBeGreaterThan(0);
     await expect(page.getByRole('main').getByText(contractText('loading', locale))).toBeVisible();
     await expect(page.getByText(contractText('empty', locale), { exact: true })).toHaveCount(0);
-    await held!.fulfill({ json: body(first, first) });
-    held = undefined;
+    holdInitial = false;
+    await Promise.allSettled(
+      initialRequests.map((route) => route.fulfill({ json: body(first, first) }))
+    );
     await expect(reference(first)).toBeVisible();
     await page.getByRole('button', { name: contractText('next', locale), exact: true }).click();
     await expect(reference(older)).toBeVisible();
@@ -216,7 +220,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL(initialUrl);
     await applyHistoryFilters(page, locale);
     await expect.poll(() => !!held).toBe(true);
-    expect(queries.length).toBe(requestCount + 1);
+    expect(queries.slice(requestCount).map((query) => query.toString())).toHaveLength(1);
     expect(queries.at(-1)?.has('before')).toBe(false);
     expect(queries.at(-1)?.get('state')).toBe('Active');
     expect(queries.at(-1)?.get('q')).toBe(searched);
@@ -328,16 +332,26 @@ for (const locale of ['en', 'fa'] as const) {
     const deniedQuery = queries.at(-1)!;
     expect(deniedQuery.get('q')).toBe('retry');
     result = 'empty';
+    const retryStart = queries.length;
     await refresh.focus();
     await page.keyboard.press('Enter');
-    await expect(main.getByText(contractText('empty', locale), { exact: true })).toBeVisible();
+    const results = main.locator('[data-slot="list-content"]');
+    const empty = results.locator('[data-slot="queue-empty-state"]');
+    await expect(
+      empty.getByText(
+        workspaceText('listStatus.none', locale).replace('{status}', contractText('Active', locale))
+      )
+    ).toBeVisible();
     await expect(
       main.getByRole('alert').filter({ hasText: contractText('denied', locale) })
     ).toHaveCount(0);
-    expect(queries.at(-1)?.toString()).toBe(deniedQuery.toString());
-    const results = main.locator('[data-slot="list-content"]');
-    await expect(results.getByText(t('historyDates.empty', locale), { exact: true })).toBeVisible();
-    const clear = results.getByRole('button', {
+    const alternativeQuery = new URLSearchParams(deniedQuery);
+    alternativeQuery.delete('state');
+    alternativeQuery.delete('statuses');
+    await expect
+      .poll(() => queries.slice(retryStart).map((query) => query.toString()))
+      .toEqual([deniedQuery.toString(), alternativeQuery.toString()]);
+    const clear = main.getByRole('button', {
       name: t('historyFilters.clearAll', locale),
       exact: true,
     });
@@ -346,7 +360,9 @@ for (const locale of ['en', 'fa'] as const) {
     await page.keyboard.press('Enter');
     await expect(reference(filtered)).toBeVisible();
     await expect(clear).toHaveCount(0);
-    await expect(main).toBeFocused();
+    await expect(
+      main.getByRole('button', { name: t('historyFilters.label', locale), exact: true })
+    ).toBeFocused();
     expect(queries.at(-1)?.get('state')).toBe('Active');
     expect(queries.at(-1)?.has('q')).toBe(false);
     expect(queries.at(-1)?.get('sort')).toBe('published_at:asc');

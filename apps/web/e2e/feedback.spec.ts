@@ -526,14 +526,18 @@ test('dashboard shell uses configured brand title and exposes navigation', async
     })
   );
   await page.goto('/dashboard');
-  const menu = page.locator('button[aria-controls="dashboard-navigation"]');
+  const menu = page.getByRole('button', {
+    name: shellText('menu', 'en'),
+    exact: true,
+    includeHidden: true,
+  });
   await expect(menu).toBeAttached();
   if (await menu.isVisible()) {
     await menu.click();
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
   }
-  await expect(page.locator('#dashboard-navigation > a[href="/app"]')).toHaveText(
-    'Configured company'
-  );
+  await expect(
+    page.getByRole('link', { name: shellText('workspace', 'en'), exact: true })
+  ).toHaveText('Configured company');
   await expect(page.locator('#dashboard-navigation nav a[href="/app"]')).toBeVisible();
 });

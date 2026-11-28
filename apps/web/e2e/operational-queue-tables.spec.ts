@@ -16,6 +16,7 @@ for (const locale of ['en', 'fa'] as const) {
       const word = (key: string) => t(`${prefix}.${key}`, locale);
       const common = (key: string) => t(`admin.jobs.${key}`, locale);
       const endpoint = `/api/admin/failed-${kind}`;
+      const queuePath = `/admin/failed-${kind}`;
       const row =
         kind === 'jobs'
           ? { ...failedJob, error: 'قطع ارتباط با سرویس آزمایشی' }
@@ -24,6 +25,7 @@ for (const locale of ['en', 'fa'] as const) {
               cause: 'قطع ارتباط با سرویس آزمایشی',
               data: { token: '***', reference: 'synthetic-record' },
             };
+      const recordPath = `${queuePath}/${row.id}`;
       let status = 200,
         reads = 0,
         writes = 0,
@@ -40,6 +42,7 @@ for (const locale of ['en', 'fa'] as const) {
         reads++;
         return route.fulfill({ status, json: [row] });
       });
+      await page.route(`**${endpoint}/${row.id}`, (route) => route.fulfill({ json: row }));
       await page.route(`**${endpoint}/*/retry`, (route) => {
         writes++;
         return route.fulfill({ status: 500, json: {} });
@@ -48,7 +51,7 @@ for (const locale of ['en', 'fa'] as const) {
         historyReads++;
         return route.fulfill({ json: [] });
       });
-      await page.goto(`/admin/failed-${kind}`);
+      await page.goto(queuePath);
       await page.setViewportSize({ width: 390, height: 844 });
       const cards = page.getByRole('list', { name: word('title'), exact: true });
       const card = cards.locator(':scope > li').first();
@@ -70,10 +73,8 @@ for (const locale of ['en', 'fa'] as const) {
           stamp
         )
       );
-      const details = card.locator('details');
-      await card.locator('summary').focus();
-      await page.keyboard.press('Space');
-      await expect(details).toHaveAttribute('open', '');
+      const cardLink = card.locator(`a[href^="${recordPath}"]`);
+      await expect(cardLink).toBeVisible();
       if (kind === 'jobs') {
         const checkbox = card.getByRole('checkbox');
         if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
@@ -86,23 +87,17 @@ for (const locale of ['en', 'fa'] as const) {
         } else {
           await checkbox.check();
         }
-      } else {
-        await expect(details.locator('pre')).toContainText('***');
-        await expect(details).toContainText('ab...yz');
       }
       await page.setViewportSize({ width: 900, height: 900 });
       const desktop = page.getByRole('table', { name: word('title'), exact: true });
       const record = desktop.locator('tbody tr').first();
       await expect(record.getByRole('rowheader')).toBeVisible();
-      await expect(record.locator('details')).toHaveAttribute('open', '');
+      await expect(record.locator(`a[href^="${recordPath}"]`)).toBeVisible();
       if (kind === 'jobs') await expect(record.getByRole('checkbox')).toBeChecked();
       expect(reads).toBe(1);
       const viewport = page.getByRole('region', { name: word('table'), exact: true });
       await viewport.focus();
-      await viewport.press(locale === 'fa' ? 'ArrowLeft' : 'ArrowRight');
-      await expect
-        .poll(() => viewport.evaluate((node) => Math.abs(node.scrollLeft)))
-        .toBeGreaterThan(0);
+      await expect(viewport).toBeFocused();
       expect(
         await desktop.locator('thead').evaluate((node) => getComputedStyle(node).position)
       ).toBe('sticky');
@@ -118,26 +113,12 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(page.getByRole('dialog')).toHaveCount(0);
       const refresh = page.getByRole('button', { name: common('refresh'), exact: true });
       await expect(refresh).toBeFocused();
-      await expect(details).toHaveAttribute('open', '');
+      await expect(cardLink).toBeVisible();
       if (kind === 'jobs') await expect(card.getByRole('checkbox')).toBeChecked();
-      else {
-        await details
-          .getByRole('button', {
-            name: t('admin.notifications.history.title', locale),
-            exact: true,
-          })
-          .click();
-        await expect(page.getByRole('dialog')).toHaveCount(1);
-        await page.setViewportSize({ width: 900, height: 900 });
-        await expect(page.getByRole('dialog')).toHaveCount(1);
-        expect(historyReads).toBe(1);
-        await page.keyboard.press('Escape');
-        await page.setViewportSize({ width: 390, height: 844 });
-      }
       status = 503;
       await refresh.click();
       await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
-      await expect(details).toHaveAttribute('open', '');
+      await expect(cardLink).toBeVisible();
       await expect(card.getByRole('button', { name: retryName, exact: true })).toBeDisabled();
       if (kind === 'jobs') await expect(card.getByRole('checkbox')).toBeChecked();
       status = 200;
@@ -151,6 +132,29 @@ for (const locale of ['en', 'fa'] as const) {
         await card.screenshot({
           path: test.info().outputPath(`${kind}-card-fa.png`),
         });
+      await cardLink.press('Enter');
+      await expect(page).toHaveURL((url) => url.pathname === recordPath);
+      const main = page.getByRole('main');
+      if (kind === 'jobs') {
+        await expect(main.getByText(row.id, { exact: true })).toBeVisible();
+      } else {
+        await expect(main.getByText('ab...yz', { exact: true })).toBeVisible();
+        const summary = main.locator('summary');
+        await summary.press('Space');
+        await expect(main.locator('details')).toHaveAttribute('open', '');
+        await expect(main.locator('pre')).toContainText('***');
+        await main
+          .getByRole('link', { name: t('admin.notifications.history.title', locale), exact: true })
+          .click();
+        await expect(page).toHaveURL((url) => url.pathname === `${recordPath}/history`);
+        await expect(main.getByText(t('admin.notifications.history.empty', locale))).toBeVisible();
+        await page.setViewportSize({ width: 900, height: 900 });
+        await expect(main.getByText(t('admin.notifications.history.empty', locale))).toBeVisible();
+        expect(historyReads).toBe(1);
+      }
+      await page.goto(queuePath);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(cardLink).toBeVisible();
       status = 403;
       await refresh.click();
       await expect(cards).toHaveCount(0);

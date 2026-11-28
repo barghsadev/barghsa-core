@@ -38,7 +38,7 @@ async function shell(page: Page) {
   );
 }
 async function openProfileMenu(page: Page) {
-  const menu = page.locator('button[aria-controls="dashboard-navigation"]');
+  const menu = page.locator('button[aria-controls="dashboard-menu"]');
   await expect(menu).toBeAttached();
   if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) === 'false') {
     await menu.click();
@@ -237,10 +237,12 @@ for (const locale of ['fa', 'en'] as const) {
       'retained'
     );
     await expect(page).toHaveURL(/\/settings\/profile$/);
+    const settingsSelectorId = await selector.getAttribute('id');
+    expect(settingsSelectorId).toBeTruthy();
     await openProfileMenu(page);
     const sidebarSelector = page.locator('#profile-switcher');
     await expect(sidebarSelector).toContainText(second);
-    expect(await selector.getAttribute('id')).not.toBe(await sidebarSelector.getAttribute('id'));
+    expect(await sidebarSelector.getAttribute('id')).not.toBe(settingsSelectorId);
     await page.reload();
     await expect(selector).toHaveValue(second);
   });
@@ -373,7 +375,7 @@ for (const locale of ['fa', 'en'] as const) {
       .locator('[role=radio][data-profile-id="' + invitedProfileId + '"]');
     await expect(invitedChoice).toHaveCount(1);
     await invitedChoice.click();
-    const menu = page.locator('button[aria-controls="dashboard-navigation"]');
+    const menu = page.locator('button[aria-controls="dashboard-menu"]');
     if (await menu.isVisible()) await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await openProfileMenu(page);
     await expect(selector).toContainText(invitedProfileId);

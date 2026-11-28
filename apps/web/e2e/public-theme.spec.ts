@@ -74,11 +74,11 @@ for (const locale of ['fa', 'en'] as const) {
               })
               .filter({ visible: true })
               .locator('svg');
-            const fills = await mark.evaluate((icon) => ({
-              tile: getComputedStyle(icon.querySelector('rect')!).fill,
-              bolt: getComputedStyle(icon.querySelector('path')!).fill,
+            const colors = await mark.evaluate((icon) => ({
+              tile: getComputedStyle(icon.parentElement!).backgroundColor,
+              bolt: getComputedStyle(icon).stroke,
             }));
-            expect.soft(fills, `${path} brand mark at ${width}px`).toEqual({
+            expect.soft(colors, `${path} brand mark at ${width}px`).toEqual({
               tile: 'rgb(255, 255, 255)',
               bolt: 'rgb(0, 0, 0)',
             });

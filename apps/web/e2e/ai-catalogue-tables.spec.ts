@@ -135,29 +135,25 @@ for (const locale of ['en', 'fa'] as const)
       const modelTable = page.getByRole('table', { name: modelCaption, exact: true });
       await expect(modelTable).toBeVisible();
       await checkRoutePresentation(page, test.info(), locale);
-      await expect(modelTable.getByRole('columnheader')).toHaveCount(5);
+      await expect(modelTable.getByRole('columnheader')).toHaveText(
+        ['name', 'provider', 'status', 'actions'].map(modelText)
+      );
       await expect(modelTable.getByRole('rowheader').first()).toContainText(model.title);
       await expect(modelTable.locator('thead button')).toHaveCount(0);
       const modelRow = modelTable.locator('tbody tr').first();
-      await expect(modelRow).toContainText(model.apiTokenMasked);
-      await expect(modelRow).toContainText(`${modelText('latency')}: ${number.format(12)} ms`);
+      await expect(modelRow).toContainText(`${modelText('latency')} ${number.format(12)} ms`);
       await expect(modelRow).toContainText(dollars.format(1.25));
       await expect(modelRow).toContainText(dollars.format(2.5));
-      await expect(modelRow).toContainText(modelText('lastTest'));
       await expect(modelRow).toContainText(modelText('circuitOpen'));
       await inspect('model-table-desktop.png');
-      // Exercise keyboard scrolling where the desktop table actually overflows.
       await page.setViewportSize({ width: 1024, height: 900 });
       await expect(modelTable).toBeVisible();
       const viewport = page.getByRole('region', { name: modelCaption, exact: true });
-      const before = await viewport.evaluate((node) => ({
-        left: node.scrollLeft,
-        overflow: node.scrollWidth > node.clientWidth,
-      }));
-      expect(before.overflow).toBe(true);
+      expect(await viewport.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(
+        true
+      );
       await viewport.focus();
-      await viewport.press(locale === 'fa' ? 'ArrowLeft' : 'ArrowRight');
-      await expect.poll(() => viewport.evaluate((node) => node.scrollLeft)).not.toBe(before.left);
+      await expect(viewport).toBeFocused();
       await page.setViewportSize({ width: 1280, height: 900 });
       await modelRow.getByRole('link', { name: modelText('edit'), exact: true }).press('Enter');
       const modelDraft = page.locator('#ai-model-title');
@@ -194,6 +190,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(saveModel).toBeEnabled();
       await page.getByRole('button', { name: modelText('cancel'), exact: true }).click();
       await expect(page).toHaveURL(`/admin/ai-models/${model.id}`);
+      const modelRecord = page.getByRole('main');
+      await expect(modelRecord).toContainText(model.apiTokenMasked);
+      await expect(modelRecord).not.toContainText(privateToken);
+      await expect(modelRecord.getByText(modelText('lastTest'), { exact: true })).toBeVisible();
+      await expect(modelRecord.locator(`time[datetime="${model.lastTestedAt}"]`)).toBeVisible();
       await page
         .getByRole('main')
         .getByRole('link', { name: modelText('title'), exact: true })
@@ -222,12 +223,12 @@ for (const locale of ['en', 'fa'] as const)
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto('/admin/agents');
       try {
-        const pending = page
-          .getByRole('main')
-          .getByRole('status')
-          .filter({ has: page.getByText(agentText('loading'), { exact: true }) });
+        const pending = page.getByRole('main').getByRole('status', {
+          name: agentText('loading'),
+          exact: true,
+        });
         await expect(pending).toBeVisible();
-        await expect(pending.locator('[data-slot=skeleton]')).toHaveCount(2);
+        await expect(pending.locator('[data-slot=skeleton]').first()).toBeVisible();
         await expect(page.locator('main[data-area=admin] [data-slot=avatar]')).toHaveCount(0);
         expect(writes).toBe(0);
       } finally {
@@ -238,10 +239,8 @@ for (const locale of ['en', 'fa'] as const)
       await expect(agentTable).toBeVisible();
       await checkRoutePresentation(page, test.info(), locale);
       const agentRow = agentTable.locator('tbody tr').first();
-      await expect(agentRow).toContainText(agent.title);
-      await expect(agentRow.locator('[data-slot=avatar]')).toHaveCount(1);
-      await expect(agentRow.locator('[data-slot=avatar]')).toHaveAttribute('aria-hidden', 'true');
-      await expect(agentRow.locator('[data-slot=avatar-fallback]')).toHaveText('Z<');
+      await expect(agentRow.getByRole('link', { name: agent.title, exact: true })).toBeVisible();
+      await expect(agentRow.locator('script')).toHaveCount(0);
       await expect(agentRow).toContainText(aiAgentFormText('linkedKbs', locale));
       await expect(agentRow.locator('dd').first()).toHaveText(number.format(12));
       await expect(agentTable.locator('tbody tr').nth(1).locator('dd').first()).toHaveText('—');

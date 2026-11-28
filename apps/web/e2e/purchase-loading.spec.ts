@@ -52,9 +52,20 @@ for (const locale of ['en', 'fa'] as const) {
       route.fulfill({
         json: {
           isStaff: false,
-          navigation: fullNavigation('customer'),
+          navigation: fullNavigation('customer', 'LEGAL'),
           userId: 'loading-user',
           requiresTosAcceptance: false,
+        },
+      })
+    );
+    await page.route('**/api/profiles', (route) =>
+      route.fulfill({
+        json: {
+          activeProfileId: 'profile-one',
+          hasDefault: true,
+          profiles: [
+            { id: 'profile-one', profileType: 'LEGAL', title: 'Loading buyer', status: 'ACTIVE' },
+          ],
         },
       })
     );
@@ -64,9 +75,6 @@ for (const locale of ['en', 'fa'] as const) {
       })
     );
     await page.route('**/api/products/electricity', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/saving/orders/draft?*', (route) =>
-      route.fulfill({ json: { currentStep: 1, data: null, updatedAt: null, revision: null } })
-    );
     await page.route('**/api/electricity/drafts/simple/guarded?*', (route) =>
       route.fulfill({ json: { currentStep: 1, data: null, updatedAt: null, revision: null } })
     );
@@ -116,7 +124,7 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(page.locator('html')).toHaveAttribute('data-entry-check', 'same');
       const header = page.getByRole('banner');
       const before = await header.boundingBox();
-      for (const path of ['/savings', '/wallet', '/invoices']) {
+      for (const path of ['/wallet', '/invoices', '/documents']) {
         const previousDownloads = scripts.length;
         held = new Promise<void>((resolve) => {
           release = resolve;
@@ -135,7 +143,7 @@ for (const locale of ['en', 'fa'] as const) {
           .poll(() => blocks.first().evaluate((e) => getComputedStyle(e, '::after').animationName))
           .toBe('none');
         release();
-        await expect(page).toHaveURL(new RegExp(path + '$'));
+        await expect(page).toHaveURL((url) => url.pathname === path);
         await expect(main.getByRole('heading').first()).toBeVisible();
         expect(await header.boundingBox()).toEqual(before);
       }

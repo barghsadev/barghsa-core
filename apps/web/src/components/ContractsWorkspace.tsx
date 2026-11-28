@@ -513,8 +513,11 @@ function ContractResults({
     if (queries) queries.queue.next(next);
     else legacy.loadMore();
   };
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const requestKey = JSON.stringify([staff, query, cursor, reload, retryRevision, locked]);
+  const [settled, setSettled] = useState<{ key: string; error: boolean } | null>(null);
+  if (settled && settled.key !== requestKey) setSettled(null);
+  const loading = settled?.key !== requestKey;
+  const error = !loading && settled.error;
   const [localSelected, setLocalSelected] = useState<string | null>(initialSelected);
   const queryRef = useRef(queries);
   queryRef.current = queries;
@@ -532,7 +535,7 @@ function ContractResults({
   };
   useEffect(() => {
     if (coordination.blocked()) {
-      setLoading(false);
+      setSettled({ key: requestKey, error: false });
       return;
     }
     const controller = new AbortController();
@@ -542,8 +545,7 @@ function ContractResults({
       !controller.signal.aborted && epoch === readEpoch.current && !coordination.blocked();
     const params = new URLSearchParams(query);
     if (cursor) params.set('before', cursor);
-    setLoading(true);
-    setError(false);
+    let failed = false;
     void readContract<{ contracts: ContractSummary[]; nextBefore: string | null }>(
       `${contractBase(staff)}?${params}`,
       { signal: controller.signal }
@@ -564,7 +566,7 @@ function ContractResults({
       })
       .catch((reason: unknown) => {
         if (!fresh()) return;
-        setError(true);
+        failed = true;
         if (reason instanceof DocumentRequestError && [401, 403].includes(reason.status)) {
           setDenied(true);
           clearLegacy();
@@ -573,10 +575,10 @@ function ContractResults({
         }
       })
       .finally(() => {
-        if (fresh()) setLoading(false);
+        if (fresh()) setSettled({ key: requestKey, error: failed });
       });
     return () => controller.abort();
-  }, [staff, query, cursor, reload, retryRevision, acceptPage, clearLegacy, locked, readContract]);
+  }, [staff, query, cursor, requestKey, acceptPage, clearLegacy, locked, readContract]);
   function refresh() {
     if (coordination.blocked()) return;
     if (queryRef.current) queryRef.current.queue.setQuery({ cursor: '' });

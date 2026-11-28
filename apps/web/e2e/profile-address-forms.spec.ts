@@ -558,7 +558,7 @@ for (const locale of ['en', 'fa'] as const) {
     const switcher = page.locator('#profile-switcher');
     await expect(switcher).toBeAttached();
     const compact = !(await switcher.isVisible());
-    const menu = page.locator('button[aria-controls="dashboard-navigation"]');
+    const menu = page.locator('button[aria-controls="dashboard-menu"]');
     if (compact) await menu.click();
     await switcher.click();
     const active = page

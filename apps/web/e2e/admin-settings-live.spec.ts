@@ -195,8 +195,9 @@ for (const locale of ['en', 'fa'])
       })
       .click();
     await page
-      .getByLabel(fa ? 'سرپرست تیم' : 'Team lead', { exact: true })
-      .selectOption('team-ui-member');
+      .getByRole('combobox', { name: fa ? 'سرپرست تیم' : 'Team lead', exact: true })
+      .click();
+    await page.getByRole('option', { name: 'Member UI', exact: true }).click();
     await page.getByRole('button', { name: fa ? 'ذخیره تیم' : 'Save team', exact: true }).click();
     await page
       .getByRole('dialog')
@@ -222,10 +223,9 @@ for (const locale of ['en', 'fa'])
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     await page.goto('/admin/staff-teams/assignment');
-    await page
-      .getByLabel(fa ? 'تیم مسئول' : 'Assigned team', { exact: true })
-      .first()
-      .selectOption(team.id);
+    const assignedTicketTeam = page.locator('#team-ticket');
+    await assignedTicketTeam.click();
+    await page.getByRole('option', { name, exact: true }).click();
     await page
       .getByRole('button', {
         name: fa ? 'ذخیره قوانین تخصیص' : 'Save assignment rules',
@@ -248,9 +248,7 @@ for (const locale of ['en', 'fa'])
     ).toBe(team.id);
     await settleLiveRequests();
     await page.reload();
-    await expect(
-      page.getByLabel(fa ? 'تیم مسئول' : 'Assigned team', { exact: true }).first()
-    ).toHaveValue(team.id);
+    await expect(assignedTicketTeam).toHaveValue(name);
     await page.goto(`/admin/staff-teams/${team.id}`);
     await page.getByRole('link', { name: fa ? 'ویرایش تیم' : 'Edit team', exact: true }).click();
     await page.getByLabel(fa ? 'نام تیم' : 'Team name', { exact: true }).fill(`${name} revised`);
@@ -446,7 +444,9 @@ for (const locale of ['en', 'fa'])
     await confirmDestructiveAction(page, fa ? 'fa' : 'en');
     await settleLiveRequests();
     await page.reload();
-    await expect(account).toContainText(fa ? 'غیرفعال' : 'Disabled');
+    await expect(
+      page.getByRole('main').getByText(fa ? 'غیرفعال' : 'Disabled', { exact: true })
+    ).toBeVisible();
     await expect(page.locator('#staff-created-password')).toHaveCount(0);
     const response = await page.request.get(`${http.base}/api/admin/staff`, {
       headers: { cookie: `barghsa_session=${actor.session}` },
@@ -656,10 +656,18 @@ for (const locale of ['en', 'fa'])
       const event = `triage.${locale}.${action}`;
       const row = recordRows(event);
       await expect(row).toBeVisible();
-      await row.locator('summary').click();
-      await expect(row).toContainText('***');
-      await expect(row).not.toContainText('private-secret');
-      await expect(row).not.toContainText('private@example.test');
+      await row.getByRole('link', { name: event, exact: true }).click();
+      const main = page.getByRole('main');
+      await expect(main.getByRole('heading', { name: event, exact: true })).toBeVisible();
+      await main
+        .getByText(adminText('admin.notifications.deadLetter.details', locale), {
+          exact: true,
+        })
+        .click();
+      await expect(main.locator('pre')).toContainText('***');
+      await expect(main).not.toContainText('private-secret');
+      await expect(main).not.toContainText('private@example.test');
+      await page.goBack();
       await row.getByRole('button', { name: `${label} ${event}`, exact: true }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toContainText(event);
@@ -912,6 +920,7 @@ for (const locale of ['en', 'fa'])
     });
     const fa = locale === 'fa',
       description = `Reconciliation live ${locale}`;
+    const word = (key: string) => adminText(`admin.reconciliation.${key}`, locale);
     async function applyStatus(status: 'investigating' | 'resolved') {
       await page.getByLabel(fa ? 'وضعیت' : 'Status', { exact: true }).selectOption(status);
       const filtered = page.waitForResponse((response) => {
@@ -946,8 +955,9 @@ for (const locale of ['en', 'fa'])
     await page.goto('/admin/reconciliation');
     await applyStatus('investigating');
     await page.getByRole('link', { name: description, exact: true }).click();
-    await page.getByLabel(fa ? 'توضیح' : 'Explanation', { exact: true }).fill(`Reviewed ${locale}`);
-    await page.getByRole('button', { name: fa ? 'رفع مغایرت' : 'Resolve', exact: true }).click();
+    await page.getByRole('link', { name: word('resolve'), exact: true }).click();
+    await page.getByLabel(word('resolutionNote'), { exact: true }).fill(`Reviewed ${locale}`);
+    await page.getByRole('button', { name: word('reviewResolution'), exact: true }).click();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true })
@@ -959,10 +969,9 @@ for (const locale of ['en', 'fa'])
     await page.getByRole('link', { name: description, exact: true }).click();
     await expect(page.getByRole('main')).toContainText(`Reviewed ${locale}`);
     await page.screenshot({ path: `/tmp/reconciliation-${locale}.png`, fullPage: true });
-    await page.getByLabel(fa ? 'توضیح' : 'Explanation', { exact: true }).fill(`Closed ${locale}`);
-    await page
-      .getByRole('button', { name: fa ? 'بستن مغایرت' : 'Close exception', exact: true })
-      .click();
+    await page.getByRole('link', { name: word('close'), exact: true }).click();
+    await page.getByLabel(word('closureReason'), { exact: true }).fill(`Closed ${locale}`);
+    await page.getByRole('button', { name: word('reviewClosure'), exact: true }).click();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true })

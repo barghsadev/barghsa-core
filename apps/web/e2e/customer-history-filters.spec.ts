@@ -63,11 +63,6 @@ for (const locale of ['en', 'fa'] as const) {
       await page.route('**/api/user/settings/timezone', (route) =>
         route.fulfill({ json: { timezone: 'Asia/Tehran' } })
       );
-      await page.route('**/api/consultations/products?*', (route) =>
-        route.fulfill({
-          json: { products: [{ id: 'product-1', title: { en: 'Consultation', fa: 'مشاوره' } }] },
-        })
-      );
       const copy = (key: string) =>
         kind === 'electricity'
           ? t(
@@ -154,7 +149,6 @@ for (const locale of ['en', 'fa'] as const) {
       await page.goto(`${routePath}?statuses=${initialStatus}`);
       await expect(link(first)).toBeVisible();
 
-      if (kind === 'consultation') await page.getByRole('radio').check();
       await page
         .getByRole('button', {
           name: copy(kind === 'saving' ? 'moreOrders' : 'moreRequests'),
@@ -258,7 +252,6 @@ for (const locale of ['en', 'fa'] as const) {
       await held!.fulfill({ json: body(searched, 'submitted') });
       holdCombined = false;
       await expect(link(searched)).toBeVisible();
-      if (kind === 'consultation') await expect(page.getByRole('radio')).toBeChecked();
       await page.goBack();
       await expect(page).toHaveURL(initialUrl);
       await expect(link(first)).toBeVisible();
@@ -270,7 +263,6 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(search).toHaveValue(searchText);
       await expect(sort).toHaveValue('submitted_at:asc');
       await closeHistoryFilters(page, locale);
-      if (kind === 'consultation') await page.getByRole('radio').check();
       await verifyHistoryFilterChips(page, locale, queries);
       await verifyHistoryFilterReset(page, locale, queries, 3);
       await closeHistoryFilters(page, locale);

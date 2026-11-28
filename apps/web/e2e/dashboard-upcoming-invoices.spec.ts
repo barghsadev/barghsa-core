@@ -248,7 +248,7 @@ test('dashboard shows invoices, orders and contracts, then clears them after swi
   await expect(page.getByRole('region', { name: 'قراردادهای فعال' })).toBeVisible();
   await switchLanguage('تغییر زبان به انگلیسی', 'fa');
 
-  const menu = page.locator('button[aria-controls="dashboard-navigation"]');
+  const menu = page.getByRole('button', { name: shellText('menu', 'en'), exact: true });
   if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) === 'false')
     await menu.click();
   await page.getByRole('button', { name: 'Switch active profile', exact: true }).click();

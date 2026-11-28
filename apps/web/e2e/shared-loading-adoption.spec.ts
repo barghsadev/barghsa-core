@@ -6,6 +6,7 @@ import { documentText } from '@barghsa/i18n/documents';
 import { contractText } from '@barghsa/i18n/contracts';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { t } from '@barghsa/i18n/app';
+import { t as workspaceText } from '@barghsa/i18n/workspace';
 
 const profileId = '22222222-2222-4222-8222-222222222222';
 for (const locale of ['en', 'fa'] as const) {
@@ -130,6 +131,7 @@ for (const locale of ['en', 'fa'] as const) {
       failure: solar('staffQueueLoadError'),
       retry: solar('retry'),
       empty: solar('postalStaffEmpty'),
+      alternative: 'lane=waiting_customer',
       response: { requests: [], nextBefore: null },
     },
     {
@@ -139,7 +141,11 @@ for (const locale of ['en', 'fa'] as const) {
       loading: documents('loading'),
       failure: documents('listError'),
       retry: documents('retry'),
-      empty: documents('empty'),
+      empty: workspaceText('listStatus.none', locale).replace(
+        '{status}',
+        documents('SubmittedForReview')
+      ),
+      alternative: 'businessRecordType=standalone',
       response: { documents: [], nextBefore: null },
     },
     {
@@ -166,7 +172,8 @@ for (const locale of ['en', 'fa'] as const) {
       await page.route(
         (url) => url.pathname === surface.endpoint,
         async (route) => {
-          requests.push(route.request().method());
+          expect(route.request().method()).toBe('GET');
+          requests.push(new URL(route.request().url()).searchParams.toString());
           if (requests.length === 1) {
             await held;
             // The already-timed-out transport may have been closed by the browser.
@@ -186,18 +193,21 @@ for (const locale of ['en', 'fa'] as const) {
         const failure = queue.getByRole('alert').filter({ hasText: surface.failure });
         await expect(loading).toBeVisible();
         await expect(loading.locator('..')).toHaveAttribute('role', 'status');
-        await expect.poll(() => requests).toEqual(['GET']);
+        await expect.poll(() => requests).toHaveLength(1);
+        const originalRequest = requests[0];
         await page.clock.fastForward(15_200);
         await expect(failure).toBeVisible();
         await expect(loading).toHaveCount(0);
-        expect(requests).toEqual(['GET']);
+        expect(requests).toEqual([originalRequest]);
         releaseFirst();
         await expect(failure).toBeVisible();
         const retrySection = surface.route === '/admin/documents' ? failure : failure.locator('..');
         await retrySection.getByRole('button', { name: surface.retry, exact: true }).click();
         await expect(queue.getByText(surface.empty, { exact: true })).toBeVisible();
         await expect(failure).toHaveCount(0);
-        expect(requests).toEqual(['GET', 'GET']);
+        const expectedRequests = [originalRequest, originalRequest];
+        if (surface.alternative) expectedRequests.push(surface.alternative);
+        await expect.poll(() => requests).toEqual(expectedRequests);
       } finally {
         releaseFirst();
       }

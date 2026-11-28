@@ -440,7 +440,13 @@ for (const locale of ['en', 'fa'] as const)
           await expect(
             main.getByRole(path === '/dashboard' ? 'alert' : 'heading').first()
           ).toBeVisible();
-          if (mobile) await page.locator('button[aria-controls$="navigation"]').click();
+          if (mobile) {
+            const menu = page.getByRole('button', { name: shellText('menu', locale), exact: true });
+            await menu.click();
+            await expect(page.getByRole('dialog')).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(menu).toBeFocused();
+          }
           const button = main.locator('button:visible:not([disabled])').first();
           if (await button.count()) {
             await page.keyboard.press('Tab');
@@ -618,7 +624,8 @@ for (const locale of ['en', 'fa'] as const)
         await page.goto(path);
         const main = page.locator('main[data-area=dashboard]');
         await expect(main.getByRole('heading').first()).toBeVisible();
-        await page.locator('button[aria-controls$="navigation"]').click();
+        const menu = page.getByRole('button', { name: shellText('menu', locale), exact: true });
+        await menu.click();
         const profile = page.locator('#profile-switcher');
         await expect(profile).toContainText('Theme Owner');
         await profile.click();
@@ -630,6 +637,8 @@ for (const locale of ['en', 'fa'] as const)
         ).not.toBeChecked();
         await page.keyboard.press('Escape');
         await expect(profile).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeFocused();
         await expect
           .poll(() => page.locator('html').evaluate((e) => e.classList.contains('dark')))
           .toBe(dark);

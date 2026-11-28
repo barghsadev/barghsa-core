@@ -187,7 +187,12 @@ for (const locale of ['en', 'fa'] as const) {
         });
       denied = true;
       await page.reload();
-      await expect(page).toHaveURL(staff ? '/admin/contracts' : '/contracts');
+      if (staff) {
+        await expect(page).toHaveURL(`/admin/contracts/${id}`);
+        await expect(page.getByRole('main').getByRole('alert')).toContainText(word('error'));
+      } else {
+        await expect(page).toHaveURL('/contracts');
+      }
       await expect(page.locator('[data-slot="status-timeline"]')).toHaveCount(0);
       await expect(page.locator('body')).not.toContainText('private-note-is-literal');
       await expect(page.locator('body')).not.toContainText('Older version recorded note');

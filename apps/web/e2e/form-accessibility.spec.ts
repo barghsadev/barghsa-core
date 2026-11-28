@@ -2327,7 +2327,7 @@ for (const locale of ['en', 'fa']) {
         await verifyClippedContrast(page, content);
       };
       const workspaceSidebar = page.locator('#admin-navigation');
-      const menu = page.locator('button[aria-controls="admin-navigation"]');
+      const menu = page.locator('button[aria-controls="admin-menu"]');
       const mobile = await menu.isVisible();
       if (mobile) await menu.click();
       await expect(workspaceSidebar).toBeVisible();
@@ -2383,8 +2383,9 @@ for (const locale of ['en', 'fa']) {
         nav.scrollTop = 0;
       });
       if (mobile) {
-        await menu.click();
+        await page.keyboard.press('Escape');
         await expect(workspaceSidebar).toBeHidden();
+        await expect(menu).toBeFocused();
       }
       await checkContrast();
       const copy = (key: Parameters<typeof verificationConfigText>[0]) =>

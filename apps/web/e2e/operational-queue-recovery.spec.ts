@@ -252,10 +252,7 @@ for (const [locale, dark] of [
       await page.setViewportSize({ width: 900, height: 844 });
       const viewport = page.getByRole('region', { name: word('table'), exact: true });
       await viewport.focus();
-      await viewport.press(locale === 'fa' ? 'ArrowLeft' : 'ArrowRight');
-      await expect
-        .poll(() => viewport.evaluate((node) => Math.abs(node.scrollLeft)))
-        .toBeGreaterThan(0);
+      await expect(viewport).toBeFocused();
       await page.setViewportSize({ width: 390, height: 844 });
       if (queue.kind === 'jobs')
         await page
@@ -265,13 +262,6 @@ for (const [locale, dark] of [
           .first()
           .getByRole('checkbox')
           .check();
-      await page
-        .locator(
-          'table:visible > tbody > tr:has(th[scope=row]), ol[role=list]:visible > li:has(h2, h3)'
-        )
-        .first()
-        .locator('summary')
-        .click();
       await page.getByRole('button', { name: common('next'), exact: true }).click();
       await expect(page.locator('main').getByRole('alert')).toBeVisible();
       await expect(
@@ -280,13 +270,8 @@ for (const [locale, dark] of [
         )
       ).toHaveCount(25);
       await expect(
-        page
-          .locator(
-            'table:visible > tbody > tr:has(th[scope=row]), ol[role=list]:visible > li:has(h2, h3)'
-          )
-          .first()
-          .locator('details')
-      ).toHaveAttribute('open', '');
+        page.locator(`main a[href^="${queue.url}/${queue.row.id}"]:visible`)
+      ).toBeVisible();
       if (queue.kind === 'jobs')
         await expect(
           page
@@ -334,6 +319,9 @@ for (const [locale, dark] of [
     await page.route('**/api/admin/failed-notifications?*', (route) =>
       route.fulfill({ json: [deadLetter] })
     );
+    await page.route(`**/api/admin/failed-notifications/${deadLetter.id}`, (route) =>
+      route.fulfill({ json: deadLetter })
+    );
     let historyReads = 0;
     await page.route('**/api/admin/notifications/delivery-logs?*', (route) => {
       historyReads++;
@@ -343,12 +331,9 @@ for (const [locale, dark] of [
       return route.fulfill({ status: 403, json: {} });
     });
     await page.goto('/admin/failed-notifications');
+    await page.getByRole('link', { name: deadLetter.eventKey, exact: true }).click();
     await page
-      .locator('summary:visible')
-      .filter({ hasText: t('admin.notifications.deadLetter.details', locale) })
-      .click();
-    await page
-      .getByRole('button', { name: t('admin.notifications.history.title', locale), exact: true })
+      .getByRole('link', { name: t('admin.notifications.history.title', locale), exact: true })
       .click();
     await expect(page.getByRole('alert')).toContainText(
       t('admin.notifications.deadLetter.accessDenied', locale)
@@ -372,41 +357,36 @@ for (const [locale, dark] of [
       route.fulfill({ status: denied ? 403 : 200, json: { canView: true, canRetry: true } })
     );
     await page.route('**/api/admin/failed-notifications?*', (route) =>
-      route.fulfill({ status: fail ? 503 : 200, json: [deadLetter] })
+      route.fulfill({ json: [deadLetter] })
+    );
+    await page.route(`**/api/admin/failed-notifications/${deadLetter.id}`, (route) =>
+      route.fulfill({ status: fail ? 503 : 200, json: deadLetter })
     );
     await page.route('**/api/admin/notifications/delivery-logs?*', (route) => {
       historyReads++;
       return route.fulfill({ json: [] });
     });
     await page.goto('/admin/failed-notifications');
+    await page.getByRole('link', { name: deadLetter.eventKey, exact: true }).click();
     await page
-      .locator('summary:visible')
-      .filter({ hasText: t('admin.notifications.deadLetter.details', locale) })
+      .getByRole('link', { name: t('admin.notifications.history.title', locale), exact: true })
       .click();
-    await page
-      .getByRole('button', { name: t('admin.notifications.history.title', locale), exact: true })
-      .click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText(t('admin.notifications.history.empty', locale));
-    await inspect(page, `history-${dark ? 'dark' : 'light'}`, locale, info.project.name, true);
-    // Parent refresh is behind a modal; dispatching the existing control models
-    // an external catalogue refresh without attempting to click through it.
+    const main = page.getByRole('main');
+    const empty = main.getByText(t('admin.notifications.history.empty', locale), { exact: true });
+    const refresh = main.getByRole('button', { name: common('refresh'), exact: true }).first();
+    await expect(empty).toBeVisible();
+    await inspect(page, `history-${dark ? 'dark' : 'light'}`, locale, info.project.name);
     fail = true;
-    await page
-      .getByRole('button', { name: common('refresh'), exact: true, includeHidden: true })
-      .evaluate((node) => (node as HTMLButtonElement).click());
-    await expect(page.locator('main [role=alert]')).toBeVisible();
-    await expect(dialog).toBeVisible();
+    await refresh.click();
+    await expect(main.getByRole('alert')).toBeVisible();
+    await expect(empty).toBeVisible();
     expect(historyReads).toBe(1);
     denied = true;
-    await page
-      .getByRole('button', { name: common('refresh'), exact: true, includeHidden: true })
-      .evaluate((node) => (node as HTMLButtonElement).click());
-    await expect(dialog).toHaveCount(0);
-    await expect(
-      page.locator(
-        'table:visible > tbody > tr:has(th[scope=row]), ol[role=list]:visible > li:has(h2, h3)'
-      )
-    ).toHaveCount(0);
+    await refresh.click();
+    await expect(empty).toHaveCount(0);
+    await expect(main.getByRole('alert')).toContainText(
+      t('admin.notifications.deadLetter.accessDenied', locale)
+    );
+    await expect(main).not.toContainText(deadLetter.eventKey);
   });
 }

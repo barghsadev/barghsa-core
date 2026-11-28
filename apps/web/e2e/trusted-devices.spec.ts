@@ -400,17 +400,18 @@ for (const locale of ['fa', 'en'])
       );
       await page.goto('/settings/security');
       const label = locale === 'fa' ? 'موقعیت تقریبی IP' : 'Approximate IP location';
-      await expect(
-        page.getByText(`${label}: ${locale === 'fa' ? 'ایالات متحده' : 'United States'}`, {
-          exact: true,
-        })
-      ).toBeVisible();
-      await expect(
-        page.getByText(`${label}: ${locale === 'fa' ? 'ایران' : 'Iran'}`, { exact: true })
-      ).toBeVisible();
-      await expect(
-        page.getByText(`${label}: ${locale === 'fa' ? 'نامشخص' : 'Unavailable'}`, { exact: true })
-      ).toHaveCount(3);
+      const locations = page
+        .getByRole('term')
+        .filter({ hasText: label })
+        .locator('xpath=following-sibling::dd[1]');
+      const unavailable = locale === 'fa' ? 'نامشخص' : 'Unavailable';
+      await expect(locations).toHaveText([
+        locale === 'fa' ? 'ایالات متحده' : 'United States',
+        locale === 'fa' ? 'ایران' : 'Iran',
+        unavailable,
+        unavailable,
+        unavailable,
+      ]);
       await expect(
         page.locator('bdi').filter({ hasText: '2001:4860:4860::8888' }).first()
       ).toHaveAttribute('dir', 'ltr');

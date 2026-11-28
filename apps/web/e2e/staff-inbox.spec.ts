@@ -122,14 +122,15 @@ for (const locale of ['fa', 'en'] as const) {
     );
     await expect(page.locator('main#main-content')).toHaveCount(1);
 
-    await page.getByRole('button', { name: /امنیت حساب|Account security/ }).click();
+    const inbox = page.getByRole('main');
+    await inbox.locator('a[href="/settings/security"]').click();
     await expect(page).toHaveURL(/\/settings\/security$/);
     await expect(
       page.getByRole('heading', { name: t('settings.security.title', locale), exact: true })
     ).toBeVisible();
     await expect(page.locator('#admin-navigation')).toBeAttached();
     await page.goto('/admin/inbox');
-    await page.getByRole('button', { name: /بررسی مالی|Finance review/ }).click();
+    await inbox.locator('a[href="/admin/approval-requests"]').click();
     await expect(page).toHaveURL(/\/admin\/approval-requests$/);
     await page.evaluate(() => {
       document.cookie = 'barghsa_csrf=test-csrf; path=/';

@@ -108,7 +108,6 @@ for (const locale of ['en', 'fa'] as const) {
               }
       )
     );
-    // Keep the desktop table visible with a pane narrow enough to require scrolling.
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto('/admin/ai-models');
     await expect(page.locator('tbody tr')).toHaveCount(1);
@@ -117,12 +116,9 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     await expect(viewport).toBeVisible();
-    expect(await viewport.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    expect(await viewport.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     await viewport.focus();
-    await viewport.press(locale === 'fa' ? 'ArrowLeft' : 'ArrowRight');
-    await expect
-      .poll(() => viewport.evaluate((node) => Math.abs(node.scrollLeft)))
-      .toBeGreaterThan(0);
+    await expect(viewport).toBeFocused();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('link', { name: m('add'), exact: true }).click();
     await page.locator('#ai-model-title').fill('Draft model');

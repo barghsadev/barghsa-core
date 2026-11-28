@@ -245,7 +245,7 @@ function InvoicesWidget({
       viewAll={
         <Link
           to="/invoices"
-          search={{}}
+          search={{ status: 'unpaid' }}
           className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
         >
           {dashboardText('invoice.viewAll', locale)}
@@ -308,7 +308,7 @@ function ContractsWidget({
       viewAll={
         <Link
           to="/contracts"
-          search={{}}
+          search={{ state: 'Active' }}
           className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
         >
           {dashboardText('invoice.viewAll', locale)}

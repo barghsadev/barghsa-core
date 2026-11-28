@@ -93,14 +93,17 @@ for (const context of ['customer', 'staff'] as const)
       await page.goto(path);
       const main = page.getByRole('main'),
         copy = (key: string) => t(`notifications.${key}`, locale);
-      const current = main.getByRole('button', { name: /Current notice/ });
-      const older = main.getByRole('button', { name: /Older notice/ });
+      const notice = (title: string) => main.getByRole('link', { name: title, exact: true });
+      const markRead = (title: string) =>
+        main.getByRole('button', { name: `${copy('markReadAria')} — ${title}`, exact: true });
+      const current = notice('Current notice');
+      const older = notice('Older notice');
       await expect(current).toBeVisible();
       await main.getByRole('button', { name: copy('loadMore'), exact: true }).click();
       await expect(main.getByRole('alert')).toBeVisible();
       expect(params(page).get('cursor')).toBe(cursor);
       await expect(current).toBeVisible();
-      await expect(current).toBeDisabled();
+      await expect(markRead('Current notice')).toHaveCount(0);
       const failed = reads.at(-1);
       fail = false;
       await main.getByRole('button', { name: copy('retry'), exact: true }).click();
@@ -121,12 +124,12 @@ for (const context of ['customer', 'staff'] as const)
       await main.getByRole('tab', { name: copy('unread'), exact: true }).click();
       await expect.poll(() => params(page).get('filter')).toBe('unread');
       expect(params(page).get('cursor')).toBeNull();
-      const unread = main.getByRole('button', { name: /Unread notice/ });
+      const unread = notice('Unread notice');
       await expect(unread).toBeVisible();
       await page.reload();
       await expect(unread).toBeVisible();
       // History can move while the write is pending; its receipt must not navigate.
-      await unread.click();
+      await markRead('Unread notice').click();
       await expect.poll(() => !!write).toBe(true);
       await page.goBack();
       await expect(older).toBeVisible();
@@ -141,9 +144,9 @@ for (const context of ['customer', 'staff'] as const)
       );
       expect(new URL(page.url()).pathname).toBe(path);
       expect(params(page).get('cursor')).toBe(cursor);
-      await expect(older).toBeEnabled();
+      await expect(markRead('Older notice')).toBeEnabled();
       write = undefined;
-      await older.click();
+      await markRead('Older notice').click();
       await expect.poll(() => !!write).toBe(true);
       await page.goBack();
       await expect(current).toBeVisible();
@@ -158,7 +161,7 @@ for (const context of ['customer', 'staff'] as const)
       );
       expect(new URL(page.url()).pathname).toBe(path);
       expect(params(page).get('cursor')).toBeNull();
-      await expect(current).toBeEnabled();
+      await expect(markRead('Current notice')).toBeEnabled();
       await expect
         .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
         .toBe(locale === 'fa');

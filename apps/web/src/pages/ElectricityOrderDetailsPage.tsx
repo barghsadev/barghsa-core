@@ -1378,8 +1378,8 @@ export function ElectricityOrderDetailsPage({
               <h2 id="order-payment-heading" className="font-semibold">
                 {t('invoices.payment.title', locale)}
               </h2>
-              <dl className="mt-3 space-y-3 text-sm">
-                <div className="pb-3">
+              <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                <div className="col-span-full border-b pb-3">
                   <dt className="text-sm text-muted-foreground">
                     {t('electricity.order.total', locale)}
                   </dt>
@@ -1387,29 +1387,25 @@ export function ElectricityOrderDetailsPage({
                     <bdi>{numbers.money(detail.totalIrR)}</bdi>
                   </dd>
                 </div>
-                <div className="grid grid-cols-2 gap-3 border-t pt-3">
-                  <OrderFact label={t('electricity.order.paidAmount', locale)}>
-                    <bdi>{numbers.money(detail.paidIrR)}</bdi>
-                  </OrderFact>
-                  <OrderFact label={t('electricity.order.refundedAmount', locale)}>
-                    <bdi>{numbers.money(detail.refundedIrR)}</bdi>
-                  </OrderFact>
-                  {terminalOrder ? (
-                    refundRemaining > 0n ? (
-                      <OrderFact label={t('electricity.order.refundRemainingAmount', locale)}>
-                        <bdi>{numbers.money(refundRemaining.toString())}</bdi>
-                      </OrderFact>
-                    ) : null
-                  ) : (
-                    <OrderFact label={t('electricity.order.remainingAmount', locale)}>
-                      <bdi>
-                        {numbers.money(
-                          (BigInt(detail.totalIrR) - BigInt(detail.paidIrR)).toString()
-                        )}
-                      </bdi>
+                <OrderFact label={t('electricity.order.paidAmount', locale)}>
+                  <bdi>{numbers.money(detail.paidIrR)}</bdi>
+                </OrderFact>
+                <OrderFact label={t('electricity.order.refundedAmount', locale)}>
+                  <bdi>{numbers.money(detail.refundedIrR)}</bdi>
+                </OrderFact>
+                {terminalOrder ? (
+                  refundRemaining > 0n ? (
+                    <OrderFact label={t('electricity.order.refundRemainingAmount', locale)}>
+                      <bdi>{numbers.money(refundRemaining.toString())}</bdi>
                     </OrderFact>
-                  )}
-                </div>
+                  ) : null
+                ) : (
+                  <OrderFact label={t('electricity.order.remainingAmount', locale)}>
+                    <bdi>
+                      {numbers.money((BigInt(detail.totalIrR) - BigInt(detail.paidIrR)).toString())}
+                    </bdi>
+                  </OrderFact>
+                )}
               </dl>
             </section>
             <section

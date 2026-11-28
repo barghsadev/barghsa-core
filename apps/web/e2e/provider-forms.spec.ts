@@ -1,7 +1,7 @@
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
-import { providerFormText } from '@barghsa/i18n/provider-forms';
+import { providerFormText, smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -195,12 +195,15 @@ for (const locale of ['en', 'fa'] as const)
       await mapping.fill('0');
       await page.locator('form button[type=submit]').click();
       const event = page.getByRole('combobox', { name: `${text('event')} 1`, exact: true });
-      await expect(event.locator('option')).toHaveCount(2);
-      await expect(event.locator('option').first()).toBeDisabled();
       await expect(event).toHaveAttribute('aria-required', 'true');
       await expect(event).toBeFocused();
       await expect(event).toHaveAttribute('aria-invalid', 'true');
       expect(smsWrites).toHaveLength(0);
+      await event.click();
+      const options = page.getByRole('listbox').getByRole('option');
+      await expect(options).toHaveCount(1);
+      await expect(options.first()).toContainText(smsProviderEventLabel('auth.otp', locale));
+      await event.press('Escape');
       await mapping.fill('42');
       await page.locator('#sms-label').fill('Local SMS');
       expect((await new AxeBuilder({ page }).include('form').analyze()).violations).toEqual([]);

@@ -319,7 +319,9 @@ for (const locale of ['en', 'fa'] as const) {
         const main = page.getByRole('main');
         const add = main.getByRole('link', { name: label('add'), exact: true });
         await expect.poll(() => reads).toEqual([path]);
-        await expect(main.getByText(label('loading'), { exact: true })).toBeVisible();
+        await expect(
+          main.getByText(label('loading'), { exact: true }).filter({ visible: true })
+        ).toBeVisible();
         await expect(add).toHaveCount(0);
         await page.clock.fastForward(15_100);
         await expect(main.getByRole('alert').filter({ hasText: label('error') })).toBeVisible();

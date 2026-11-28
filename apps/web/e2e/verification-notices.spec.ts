@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
+import { t } from '@barghsa/i18n/app';
 
 const profileId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 async function shell(page: Page, locale: string) {
@@ -73,29 +74,29 @@ for (const locale of ['en', 'fa']) {
           },
         })
       );
+      const notice = () => ({
+        id,
+        type: verified ? 'profile_verified' : 'profile_unverified',
+        localizedContent,
+        titleI18nKey: 'notifications.legacy.title',
+        bodyI18nKey: 'notifications.legacy.body',
+        params: {},
+        linkRoute: '/settings/profile',
+        linkParams: null,
+        isRead,
+        readAt: null,
+        createdAt: new Date().toISOString(),
+      });
       await page.route('**/api/v1/notifications?*', (r) =>
         r.fulfill({
           json: {
-            data: [
-              {
-                id,
-                type: verified ? 'profile_verified' : 'profile_unverified',
-                localizedContent,
-                titleI18nKey: 'notifications.legacy.title',
-                bodyI18nKey: 'notifications.legacy.body',
-                params: {},
-                linkRoute: '/settings/profile',
-                linkParams: null,
-                isRead,
-                readAt: null,
-                createdAt: new Date().toISOString(),
-              },
-            ],
+            data: [notice()],
             next_cursor: null,
             unread_count: isRead ? 0 : 1,
           },
         })
       );
+      await page.route(`**/api/v1/notifications/${id}`, (r) => r.fulfill({ json: notice() }));
       await page.route(`**/api/v1/notifications/${id}/read`, (r) => {
         isRead = true;
         return r.fulfill({ json: { unread_count: 0 } });
@@ -135,14 +136,21 @@ for (const locale of ['en', 'fa']) {
         })
         .click();
       await expect(page).toHaveURL(/\/notifications$/);
-      const row = page.getByRole('button').filter({ hasText: content.body });
+      const main = page.getByRole('main');
+      const row = main.getByRole('link', { name: content.title, exact: true });
       await expect(row).toBeVisible();
+      await expect(row).toContainText(content.body);
       await banner
         .getByRole('button', { name: locale === 'fa' ? 'بستن' : 'Dismiss', exact: true })
         .click();
       await expect(banner).toHaveCount(0);
       expect(isRead).toBe(false);
       await row.click();
+      await expect(page).toHaveURL(`/notifications/${id}`);
+      await expect(main).toContainText(content.body);
+      await main.getByRole('button', { name: t('notifications.markReadAria', locale) }).click();
+      await expect.poll(() => isRead).toBe(true);
+      await main.locator('a[href="/settings/profile"]').click();
       await expect(page).toHaveURL(/\/settings\/profile$/);
       expect(isRead).toBe(true);
       await expect(banner).toHaveCount(0);

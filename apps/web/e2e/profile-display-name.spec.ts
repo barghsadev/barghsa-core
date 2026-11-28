@@ -64,19 +64,21 @@ for (const locale of ['en', 'fa'] as const) {
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible();
         await expect(
-          dialog.getByText(`${legalName} (${t('dashboard.profile.typeLegal', locale)})`, {
+          dialog.getByRole('radio', {
+            name: `${legalName} ${t('dashboard.profile.typeLegal', locale)}`,
             exact: true,
           })
-        ).toBeVisible();
+        ).toBeChecked();
         await expect(
-          dialog.getByText(`Mina Example (${t('dashboard.profile.typeIndividual', locale)})`, {
+          dialog.getByRole('radio', {
+            name: `Mina Example ${t('dashboard.profile.typeIndividual', locale)}`,
             exact: true,
           })
         ).toBeVisible();
         await dialog.getByRole('button').click();
         await expect(dialog).toHaveCount(0);
       }
-      const menu = page.locator('button[aria-controls="dashboard-navigation"]');
+      const menu = page.locator('button[aria-controls="dashboard-menu"]');
       await expect(menu).toBeAttached();
       if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) === 'false')
         await menu.click();

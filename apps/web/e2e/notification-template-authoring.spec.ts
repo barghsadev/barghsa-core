@@ -97,7 +97,10 @@ for (const locale of ['en', 'fa'] as const) {
     const title = editor.locator('#notification-template-subject');
     await channel.selectOption('in_app');
     await expect(title).toHaveAccessibleName(notificationFormText('inboxTitle', locale));
-    await expect(title).toHaveAccessibleDescription(notificationFormText('inboxTitleHint', locale));
+    const number = new Intl.NumberFormat(locale).format;
+    await expect(title).toHaveAccessibleDescription(
+      `${notificationFormText('inboxTitleHint', locale)} ${number(0)}/${number(200)}`
+    );
     await title.fill('Notice for {{user.name}}');
     await channel.selectOption('sms');
     await expect(title).toHaveCount(0);

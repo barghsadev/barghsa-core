@@ -258,7 +258,7 @@ for (const locale of ['en', 'fa'] as const)
       await page.locator('#rex-note').fill('LOCAL-DRAFT');
       expect(page.url()).not.toContain('LOCAL-DRAFT');
       expect(reads.at(-1)!.pathname).toBe(`/api/admin/reconciliation/items/${recordId}`);
-      await page.getByRole('button', { name: word('resolve'), exact: true }).click();
+      await page.getByRole('button', { name: word('reviewResolution'), exact: true }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       const backToCase = page.locator('main').getByText(word('backToCase'), { exact: true });
       await expect(backToCase).toHaveAttribute('aria-disabled', 'true');

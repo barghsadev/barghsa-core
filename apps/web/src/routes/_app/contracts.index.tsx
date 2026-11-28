@@ -41,7 +41,6 @@ function ContractsRoute() {
               ...current,
               q: undefined,
               serviceType: undefined,
-              state: undefined,
               statuses: undefined,
               from: undefined,
               to: undefined,
