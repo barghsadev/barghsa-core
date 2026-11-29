@@ -1,5 +1,9 @@
 import { z } from 'zod/mini';
-import { type SolarReviewDraft, type SolarReviewIntent } from './solar-document-form.js';
+import {
+  SOLAR_DOCUMENT_NOTE_LIMITS,
+  type SolarReviewDraft,
+  type SolarReviewIntent,
+} from './solar-document-form.js';
 
 export function solarReviewSchema(intent: SolarReviewIntent, message: string) {
   return z.custom<SolarReviewDraft>().check((ctx) => {
@@ -7,7 +11,7 @@ export function solarReviewSchema(intent: SolarReviewIntent, message: string) {
     if (
       typeof raw !== 'string' ||
       !raw.trim() ||
-      raw.trim().length > (intent === 'reject' ? 1000 : 2000)
+      raw.trim().length > SOLAR_DOCUMENT_NOTE_LIMITS[intent]
     )
       ctx.issues.push({ code: 'custom', input: raw, path: ['reason'], message });
   });

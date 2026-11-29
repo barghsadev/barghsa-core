@@ -2,6 +2,8 @@ export interface SolarReviewDraft {
   reason: string;
 }
 export type SolarReviewIntent = 'reject' | 'request_additional';
+export const SOLAR_DOCUMENT_NOTE_LIMITS = { reject: 1000, request_additional: 2000 } as const;
+
 export type SolarGuidanceItem = { fa: string; en: string };
 export interface SolarGuidanceDraft {
   fa: string;

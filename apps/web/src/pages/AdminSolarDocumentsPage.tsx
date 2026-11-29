@@ -41,6 +41,7 @@ import { DocumentDetail } from '../components/DocumentDetail.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
@@ -58,6 +59,7 @@ import {
   emptySolarGuidance,
   solarGuidanceBody,
   solarGuidanceDraft,
+  SOLAR_DOCUMENT_NOTE_LIMITS,
   validSolarGuidance,
   type SolarGuidanceDraft,
   type SolarReviewDraft,
@@ -882,7 +884,12 @@ function OwnedAdminSolarDocumentsPage({
   const file = editor?.documentId
     ? detail?.documents.find((row) => row.document_id === editor.documentId)
     : undefined;
-  const requiresText = operation === 'reject' || operation === 'request-additional';
+  const noteIntent =
+    operation === 'reject'
+      ? 'reject'
+      : operation === 'request-additional'
+        ? 'request_additional'
+        : null;
   const canExecute =
     canReview &&
     (!editor?.documentId || (!!file && ['Available', 'SubmittedForReview'].includes(file.state)));
@@ -1267,7 +1274,7 @@ function OwnedAdminSolarDocumentsPage({
                       <AlertDescription>{copy('documentValidationUnavailable')}</AlertDescription>
                     </Alert>
                   )}
-                  {requiresText && (
+                  {noteIntent && (
                     <FormField
                       control={documentForm.control}
                       name="reason"
@@ -1275,28 +1282,35 @@ function OwnedAdminSolarDocumentsPage({
                         <FormItem id="solar-review-reason" className={recordEditorField}>
                           <FormLabel>
                             {tSolarStaffRecord(
-                              operation === 'reject' ? 'rejectFileLabel' : 'requestFileLabel',
+                              noteIntent === 'reject' ? 'rejectFileLabel' : 'requestFileLabel',
                               locale
                             )}
                           </FormLabel>
                           <FormControl>
                             <Textarea
                               {...field}
+                              onBlur={undefined}
                               rows={2}
-                              className="max-h-36 overflow-y-auto"
+                              className="min-h-14 max-h-36 resize-y"
                               dir="auto"
                               required
+                              aria-describedby="solar-review-reason-description"
                               disabled={!!recovery || commandPending}
                             />
                           </FormControl>
-                          <FormDescription>
+                          <RecordNoteHelp
+                            id="solar-review-reason-description"
+                            locale={locale}
+                            length={field.value.trim().length}
+                            maxLength={SOLAR_DOCUMENT_NOTE_LIMITS[noteIntent]}
+                          >
                             {tSolarStaffRecord(
-                              operation === 'reject'
+                              noteIntent === 'reject'
                                 ? 'rejectFileExample'
                                 : 'documentDecisionExample',
                               locale
                             )}
-                          </FormDescription>
+                          </RecordNoteHelp>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -1485,13 +1499,12 @@ function OwnedAdminSolarDocumentsPage({
                       <FormItem id="solar-review-reason" className={recordEditorField}>
                         <FormLabel>{tSolarStaffRecord('documentDecisionField', locale)}</FormLabel>
                         <FormControl>
-                          <Input
-                            {...field}
-                            placeholder={tSolarStaffRecord('documentDecisionExample', locale)}
-                            disabled={documentLocked || !canReview}
-                          />
+                          <Input {...field} dir="auto" disabled={documentLocked || !canReview} />
                         </FormControl>
-                        <FormDescription>{copy('documentReviewHelp')}</FormDescription>
+                        <FormDescription>
+                          {copy('documentReviewHelp')}{' '}
+                          {tSolarStaffRecord('documentDecisionExample', locale)}
+                        </FormDescription>
                         <div className="grid">
                           {(['documentReasonInvalid', 'documentDescriptionInvalid'] as const).map(
                             (key) => (
@@ -1720,7 +1733,21 @@ function OwnedAdminSolarDocumentsPage({
             action.setReview ? (
               <FinancialReviewSummary
                 title={copy('documentSetReviewTitle')}
+                totalFirst
                 rows={[
+                  ...(action.setReview.data.description
+                    ? [
+                        {
+                          id: 'new-description',
+                          label: tSolarStaffRecord('requestFileLabel', locale),
+                          value: (
+                            <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                              {action.setReview.data.description}
+                            </span>
+                          ),
+                        },
+                      ]
+                    : []),
                   {
                     id: 'request',
                     label: copy('staffRequest'),
@@ -1741,15 +1768,6 @@ function OwnedAdminSolarDocumentsPage({
                     label: copy('requestedDocuments'),
                     value: request.description,
                   })),
-                  ...(action.setReview.data.description
-                    ? [
-                        {
-                          id: 'new-description',
-                          label: copy('requestAdditional'),
-                          value: action.setReview.data.description,
-                        },
-                      ]
-                    : []),
                 ]}
                 total={{
                   label: copy('solarFinalOutcome'),
@@ -1758,9 +1776,12 @@ function OwnedAdminSolarDocumentsPage({
                 notice={copy('solarFinalNoFinancialChange')}
               />
             ) : action.decision?.outcome.kind === 'document' && action.decision.outcome.reason ? (
-              <p className="whitespace-pre-wrap wrap-anywhere text-sm" dir="auto">
-                {action.decision.outcome.reason}
-              </p>
+              <dl className="min-w-0 space-y-1 rounded-lg border bg-muted/30 px-4 py-3 text-sm">
+                <dt className="font-semibold">{tSolarStaffRecord('rejectFileLabel', locale)}</dt>
+                <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                  {action.decision.outcome.reason}
+                </dd>
+              </dl>
             ) : undefined
           }
           onSuccess={async (receipt) => {

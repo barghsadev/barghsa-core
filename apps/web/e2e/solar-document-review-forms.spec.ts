@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
+import { formatNumber } from '@barghsa/i18n/numbers';
 import { tSolar } from '@barghsa/i18n/solar';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -78,6 +79,8 @@ for (const locale of ['en', 'fa'] as const)
       page,
     }, info) => {
       const copy = (key: string) => tSolar(key, locale);
+      const number = (value: number) =>
+        formatNumber(value, locale, { numberStyle: locale === 'fa' ? 'persian' : 'western' });
       const { state, firstSolar } = await setupSolarDocumentForms(page, locale, theme === 'dark');
       await page.goto('/admin/solar-requests');
       await openGuidance(page, locale);
@@ -203,6 +206,12 @@ for (const locale of ['en', 'fa'] as const)
       await reason.fill('ر'.repeat(1001));
       await submit.click();
       await focusedError(reason);
+      await expect(reason).toHaveAccessibleDescription(
+        `${tSolarStaffRecord('rejectFileExample', locale)} ${copy('documentReasonInvalid')}`
+      );
+      await expect(reason.locator('..').locator('bdi')).toHaveText(
+        `${number(1001)} / ${number(1000)}`
+      );
       expect(state.rejectWrites).toEqual([]);
       await reason.fill('ر'.repeat(1000));
       await submit.click();
@@ -216,11 +225,18 @@ for (const locale of ['en', 'fa'] as const)
       expect(state.rejectWrites).toEqual([{ expectedRevision: 7, reason: 'ر'.repeat(1000) }]);
 
       state.rejectMode = 'protected';
-      const captured = { expectedRevision: 7, reason: 'Captured solar rejection' };
+      const captured = {
+        expectedRevision: 7,
+        reason: 'The plan is unreadable.\nUpload a clearer copy.',
+      };
       await reason.fill(captured.reason);
       await submit.click();
       dialog = page.getByRole('dialog', { name: copy('reject'), exact: true });
       await expect(dialog.getByText(captured.reason, { exact: true })).toBeVisible();
+      await expect(
+        dialog.getByText(tSolarStaffRecord('rejectFileLabel', locale), { exact: true })
+      ).toBeVisible();
+      expect(await dialog.locator('dd').textContent()).toBe(captured.reason);
       await approveRiskConfirmation(page, locale, 'destructive');
       await dialog.locator('button[type=submit]').click();
       await dialog.locator('input[type=password]').fill('synthetic-password');
@@ -248,6 +264,9 @@ for (const locale of ['en', 'fa'] as const)
       await submit.click();
       await focusedError(reason);
       await expect(reason).toHaveValue('د'.repeat(2000));
+      await expect(reason.locator('..').locator('bdi')).toHaveText(
+        `${number(2000)} / ${number(2000)}`
+      );
       expect(state.previews.at(-1)).toEqual({
         decision: 'request_additional',
         description: 'د'.repeat(2000),
@@ -256,6 +275,13 @@ for (const locale of ['en', 'fa'] as const)
       state.previewMode = 'success';
       await submit.click();
       dialog = page.getByRole('dialog', { name: copy('requestAdditional'), exact: true });
+      const summary = dialog.getByRole('region', {
+        name: copy('documentSetReviewTitle'),
+        exact: true,
+      });
+      await expect(summary.locator('dt').nth(1)).toHaveText(
+        tSolarStaffRecord('requestFileLabel', locale)
+      );
       await dialog.locator('button[type=submit]').click();
       await expect(dialog).toHaveCount(0);
       expect(state.additionalWrites).toEqual([
