@@ -4,6 +4,7 @@ import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
+import { formatNumber } from '@barghsa/i18n/numbers';
 import { adminText, editorText, t as priceFormText } from '@barghsa/i18n/electricity-price-forms';
 import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
@@ -229,6 +230,7 @@ for (const [locale, theme] of [
     const draftReason = 'Draft <script> tariff\nApplies to the remaining delivery period.';
     await reason.fill(`  ${draftReason}  `);
     await basis.fill('  Contract clause 7  ');
+    await expect(reason).toHaveAccessibleName(editorText('reasonLabel', locale));
     await expect(reason).toHaveAccessibleDescription(
       `${priceFormText('electricity.priceForm.reasonHelp', locale)} ${editorText('reasonExample', locale)}`
     );
@@ -239,6 +241,24 @@ for (const [locale, theme] of [
     await focusedError(percentage);
     expect(state.previews).toEqual([]);
     await percentage.fill(' 10.25 ');
+    const number = (value: number) =>
+      formatNumber(value, locale, { numberStyle: locale === 'fa' ? 'persian' : 'western' });
+    const longReason = `  ${'ر'.repeat(1001)}  `;
+    await reason.fill(longReason);
+    await review.click();
+    await focusedError(reason);
+    await expect(reason).toHaveValue(longReason);
+    await expect(reason.locator('..').locator('bdi')).toHaveText(
+      `${number(1001)} / ${number(1000)}`
+    );
+    await expect(reason).toHaveAccessibleDescription(
+      `${priceFormText('electricity.priceForm.reasonHelp', locale)} ${editorText('reasonExample', locale)} ${priceFormText('electricity.priceForm.reasonInvalid', locale)}`
+    );
+    expect(state.previews).toEqual([]);
+    await reason.fill(`  ${draftReason}  `);
+    await expect(basis.locator('..').locator('bdi')).toHaveText(
+      `${number('Contract clause 7'.length)} / ${number(2000)}`
+    );
     await review.click();
     await focusedError(reason);
     await expect(percentage).toHaveValue(' 10.25 ');
@@ -286,6 +306,8 @@ for (const [locale, theme] of [
     expect(state.previews).toHaveLength(previewCount);
     await state.previewRoute!.fulfill({ json: priceReview(reviewed) });
     let dialog = page.getByRole('dialog');
+    const summary = dialog.getByRole('region', { name: copy('reviewTitle'), exact: true });
+    await expect(summary.locator('dt').first()).toHaveText(copy('amount'));
     const reviewedReason = dialog.locator('dd').filter({ hasText: 'Updated tariff' });
     await expect(reviewedReason).toHaveCount(1);
     expect(await reviewedReason.textContent()).toBe(updatedReason);

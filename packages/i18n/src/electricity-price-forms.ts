@@ -246,12 +246,14 @@ const editorMessages = {
   fa: {
     changeDetails: 'مقدار و زمان تغییر قیمت',
     customerDisclosure: 'پس از انتشار، مشتری هر دو مورد را می‌بیند.',
+    reasonLabel: 'دلیل تغییر قیمت',
     reasonExample: 'مثلاً «تعرفه جدید تأمین برق از دوره تحویل بعد اعمال می‌شود.»',
     basisExample: 'مثلاً «ماده ۴ قرارداد اجازه تعدیل قیمت را برای تحویل‌های آینده می‌دهد.»',
   },
   en: {
     changeDetails: 'Price change and timing',
     customerDisclosure: 'The customer can see both fields after you publish.',
+    reasonLabel: 'Reason for the price change',
     reasonExample:
       'For example, “A new electricity supply tariff applies from the next delivery period.”',
     basisExample:

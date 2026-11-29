@@ -12,6 +12,7 @@ import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import {
   RecordEditorDisclosure,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
@@ -88,6 +89,7 @@ import {
   matchedPriceReceipt,
   definitivePriceRejection,
   definitiveMissingPrice,
+  PRICE_PROPOSAL_NOTE_LIMITS,
   type PriceDraft,
   type PriceContractDraft,
   type StaffPriceState,
@@ -1165,20 +1167,29 @@ function PriceWorkspace({
                         name={name}
                         render={({ field }) => (
                           <FormItem id={id} className={recordEditorField}>
-                            <FormLabel>{copy(name)}</FormLabel>
+                            <FormLabel>
+                              {name === 'reason' ? editorText('reasonLabel', locale) : copy(name)}
+                            </FormLabel>
                             <FormControl>
                               <Textarea
                                 {...field}
+                                onBlur={undefined}
                                 aria-required="true"
+                                aria-describedby={`${id}-description`}
                                 dir="auto"
                                 rows={2}
-                                className="max-h-56 min-h-14 resize-y"
+                                className="min-h-14 max-h-36 resize-y"
                                 disabled={frozen}
                               />
                             </FormControl>
-                            <FormDescription className="text-xs">
+                            <RecordNoteHelp
+                              id={`${id}-description`}
+                              locale={locale}
+                              length={field.value.trim().length}
+                              maxLength={PRICE_PROPOSAL_NOTE_LIMITS[name]}
+                            >
                               {formCopy(help)} {editorText(example, locale)}
-                            </FormDescription>
+                            </RecordNoteHelp>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -1842,7 +1853,20 @@ function PriceAdjustmentFinancialReview({
       <FinancialReviewSummary
         title={copy('reviewTitle')}
         {...(heading ? { heading } : {})}
+        totalFirst
         rows={[
+          {
+            id: 'effective',
+            label: copy('effective'),
+            value: formatTime(quote.effectiveFrom),
+          },
+          {
+            id: 'percentage',
+            label: copy('percentage'),
+            value: bpsToPercent(quote.percentageBps, numbers.number),
+          },
+          { id: 'old', label: copy('oldFuture'), value: money(quote.oldFutureIrR) },
+          { id: 'new', label: copy('newFuture'), value: money(quote.newFutureIrR) },
           { id: 'contract', label: copy('contractId'), value: calculation.contractId },
           { id: 'profile', label: copy('profileId'), value: profileId },
           { id: 'invoice', label: copy('originalInvoice'), value: calculation.originalInvoiceId },
@@ -1857,18 +1881,6 @@ function PriceAdjustmentFinancialReview({
               ]
             : []),
           { id: 'end', label: copy('termEnds'), value: formatTime(periodEnd) },
-          {
-            id: 'effective',
-            label: copy('effective'),
-            value: formatTime(quote.effectiveFrom),
-          },
-          {
-            id: 'percentage',
-            label: copy('percentage'),
-            value: bpsToPercent(quote.percentageBps, numbers.number),
-          },
-          { id: 'old', label: copy('oldFuture'), value: money(quote.oldFutureIrR) },
-          { id: 'new', label: copy('newFuture'), value: money(quote.newFutureIrR) },
           ...quote.components.map((component, index) => ({
             id: `component-${index}`,
             label: `${copy('basisComponent')} ${index + 1}`,
@@ -1922,7 +1934,9 @@ function PriceAdjustmentFinancialReview({
           !heading && (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div className="min-w-0 space-y-1">
-                <dt className="font-medium text-muted-foreground">{copy('reason')}</dt>
+                <dt className="font-medium text-muted-foreground">
+                  {editorText('reasonLabel', locale)}
+                </dt>
                 <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
                   {calculation.reason}
                 </dd>

@@ -3,6 +3,7 @@ import {
   percentToBps,
   priceContractNumber,
   priceEffectiveFrom,
+  PRICE_PROPOSAL_NOTE_LIMITS,
   type PriceDraft,
   type PriceContractDraft,
 } from './electricity-price-form.js';
@@ -42,13 +43,13 @@ export function priceProposalSchema(
     if (
       typeof values?.reason !== 'string' ||
       !values.reason.trim() ||
-      values.reason.trim().length > 1000
+      values.reason.trim().length > PRICE_PROPOSAL_NOTE_LIMITS.reason
     )
       invalid('reason');
     if (
       typeof values?.basis !== 'string' ||
       !values.basis.trim() ||
-      values.basis.trim().length > 2000
+      values.basis.trim().length > PRICE_PROPOSAL_NOTE_LIMITS.basis
     )
       invalid('basis');
   });

@@ -11,6 +11,8 @@ import {
 import { normalizeProfileDigits } from './profile-digits.js';
 export { increaseEffectiveFrom as priceEffectiveFrom } from './electricity-increase-decision-form.js';
 
+export const PRICE_PROPOSAL_NOTE_LIMITS = { reason: 1000, basis: 2000 } as const;
+
 export type PriceDraft = {
   percentage: string;
   effectiveFrom: string;
