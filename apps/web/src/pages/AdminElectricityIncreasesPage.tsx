@@ -6,6 +6,7 @@ import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
@@ -37,6 +38,7 @@ import {
   confirmedIncreaseDecision,
   definitiveStaffDecisionRejection,
   definitiveMissingIncrease,
+  INCREASE_DECISION_REASON_MAX_LENGTH,
   type IncreaseDecision,
   type IncreaseDecisionDraft,
 } from '../lib/electricity-increase-decision-form.js';
@@ -140,6 +142,7 @@ function IncreaseDecisionEditor({
   currentTimezone.current = timezone;
   const dateUnavailable = decision === 'approve' && !timezone;
   const name = decision === 'approve' ? 'effectiveDate' : 'reason';
+  const reasonId = `increase-${decision === 'approve' ? 'approval-' : ''}reason-${request.requestId}`;
   const message = formCopy(decision === 'approve' ? 'dateInvalid' : 'reasonInvalid');
   const reasonMessage = formCopy('reasonInvalid');
   const form: DecisionForm = useZodForm<IncreaseDecisionDraft>(
@@ -240,20 +243,19 @@ function IncreaseDecisionEditor({
               control={form.control}
               name="reason"
               render={({ field }) => (
-                <FormItem
-                  id={`increase-${decision === 'approve' ? 'approval-' : ''}reason-${request.requestId}`}
-                  className={recordEditorField}
-                >
+                <FormItem id={reasonId} className={`${recordEditorField} max-w-prose`}>
                   <FormLabel>
                     {copy(decision === 'approve' ? 'approvalReason' : 'reason')}
                   </FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}
+                      onBlur={undefined}
                       aria-required="true"
+                      aria-describedby={`${reasonId}-description`}
                       rows={2}
                       dir="auto"
-                      className="max-w-prose resize-y border-border"
+                      className="min-h-14 max-h-36 resize-y border-border"
                       disabled={disabled || dateUnavailable}
                       onChange={(event) => {
                         field.onChange(event);
@@ -262,10 +264,15 @@ function IncreaseDecisionEditor({
                       }}
                     />
                   </FormControl>
-                  <FormDescription className="max-w-prose">
+                  <RecordNoteHelp
+                    id={`${reasonId}-description`}
+                    locale={locale}
+                    length={field.value.trim().length}
+                    maxLength={INCREASE_DECISION_REASON_MAX_LENGTH}
+                  >
                     {`${editorText(decision === 'approve' ? 'approvalReasonUse' : 'declineReasonUse', locale)} ${editorText(decision === 'approve' ? 'approvalExample' : 'declineExample', locale)}`}
-                  </FormDescription>
-                  <FormMessage reserveSpace className="min-h-5" />
+                  </RecordNoteHelp>
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -1493,39 +1500,72 @@ function OwnedAdminElectricityIncreasesPage({
                   totalFirst
                   rows={[
                     {
-                      id: 'contract',
-                      label: copy('contract'),
-                      value: decisionReview.data.contractId,
+                      id: 'contracted',
+                      label: copy('contractedQuantity'),
+                      value: `${numbers.irrDigits(decisionReview.data.originalKwh)} kWh`,
                     },
                     {
-                      id: 'quantity',
-                      label: copy('quantity'),
-                      value: `${numbers.irrDigits(decisionReview.data.originalKwh)} → ${numbers.irrDigits(decisionReview.data.requestedKwh)} kWh`,
+                      id: 'requested',
+                      label: copy('requestedQuantity'),
+                      value: `${numbers.irrDigits(decisionReview.data.requestedKwh)} kWh`,
                     },
                     {
                       id: 'increment',
                       label: copy('increment'),
                       value: `${numbers.irrDigits(decisionReview.data.incrementalKwh)} kWh`,
                     },
-                    {
-                      id: 'policy',
-                      label: copy('currentLimit'),
-                      value:
-                        decisionReview.data.maxPercentageAtDecision === null
-                          ? copy('notApplicable')
-                          : `${numbers.number(decisionReview.data.maxPercentageAtDecision)}%`,
-                    },
-                    {
-                      id: 'effective',
-                      label: copy('effective'),
-                      value: decisionReview.data.effectiveFrom
-                        ? time.format(decisionReview.data.effectiveFrom)
-                        : copy('notApplicable'),
-                    },
+                    ...(decisionReview.data.requestedEffectiveFrom !==
+                    decisionReview.data.effectiveFrom
+                      ? [
+                          {
+                            id: 'requested-start',
+                            label: copy('requestedStart'),
+                            value: time.format(decisionReview.data.requestedEffectiveFrom),
+                          },
+                        ]
+                      : []),
+                    ...(decisionReview.data.effectiveFrom
+                      ? [
+                          {
+                            id: 'effective',
+                            label: copy('amendmentStart'),
+                            value: time.format(decisionReview.data.effectiveFrom),
+                          },
+                        ]
+                      : []),
                     {
                       id: 'end',
                       label: copy('end'),
                       value: time.format(decisionReview.data.periodEnd),
+                    },
+                    ...(decisionReview.data.reason
+                      ? [
+                          {
+                            id: 'reason',
+                            label: copy(
+                              decisionReview.data.action === 'approve' ? 'approvalReason' : 'reason'
+                            ),
+                            value: (
+                              <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                                {decisionReview.data.reason}
+                              </span>
+                            ),
+                          },
+                        ]
+                      : []),
+                    ...(decisionReview.data.maxPercentageAtDecision !== null
+                      ? [
+                          {
+                            id: 'policy',
+                            label: copy('currentLimit'),
+                            value: `${numbers.number(decisionReview.data.maxPercentageAtDecision)}%`,
+                          },
+                        ]
+                      : []),
+                    {
+                      id: 'contract',
+                      label: copy('contract'),
+                      value: decisionReview.data.contractId,
                     },
                     {
                       id: 'invoice',
@@ -1537,17 +1577,6 @@ function OwnedAdminElectricityIncreasesPage({
                       label: copy('paidAmount'),
                       value: `${numbers.irrDigits(decisionReview.data.originalInvoicePaidIrR)} IRR`,
                     },
-                    ...(decisionReview.data.reason
-                      ? [
-                          {
-                            id: 'reason',
-                            label: copy(
-                              decisionReview.data.action === 'approve' ? 'approvalReason' : 'reason'
-                            ),
-                            value: decisionReview.data.reason,
-                          },
-                        ]
-                      : []),
                   ]}
                   total={{
                     label: copy('decisionOutcome'),

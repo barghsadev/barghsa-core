@@ -17,6 +17,7 @@ export function definitiveMissingIncrease(value: unknown) {
 }
 
 export type IncreaseDecision = 'approve' | 'reject';
+export const INCREASE_DECISION_REASON_MAX_LENGTH = 1000;
 export type IncreaseDecisionDraft = { effectiveDate: string; reason: string };
 export interface IncreaseDecisionContext {
   requestId: string;

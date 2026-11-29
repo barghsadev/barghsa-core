@@ -107,6 +107,8 @@ export const adminFA: I18nDictionary = {
   'admin.electricityIncreases.reason': 'دلیل رد',
   'admin.electricityIncreases.approvalReason': 'دلیل تأیید',
   'admin.electricityIncreases.approveDate': 'تاریخ شروع پیشنهادی (اختیاری)',
+  'admin.electricityIncreases.requestedStart': 'تاریخ شروع در درخواست',
+  'admin.electricityIncreases.amendmentStart': 'تاریخ شروع الحاقیه',
   'admin.electricityIncreases.approveDateHelp':
     'در صورت خالی‌بودن، تاریخ شروع در پیش‌نمایش مشخص می‌شود.',
   'admin.electricityIncreases.approve': 'تأیید و صدور الحاقیه',
@@ -212,6 +214,8 @@ export const adminEN: I18nDictionary = {
   'admin.electricityIncreases.reason': 'Reason for declining',
   'admin.electricityIncreases.approvalReason': 'Approval reason',
   'admin.electricityIncreases.approveDate': 'Proposed start date (optional)',
+  'admin.electricityIncreases.requestedStart': 'Start date in request',
+  'admin.electricityIncreases.amendmentStart': 'Amendment start date',
   'admin.electricityIncreases.approveDateHelp':
     'Leave blank to use the start date shown in the preview.',
   'admin.electricityIncreases.approve': 'Approve and issue amendment',

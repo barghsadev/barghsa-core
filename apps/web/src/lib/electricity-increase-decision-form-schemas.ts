@@ -1,6 +1,7 @@
 import { z } from 'zod/mini';
 import {
   increaseEffectiveFrom,
+  INCREASE_DECISION_REASON_MAX_LENGTH,
   type IncreaseDecisionDraft,
   type IncreaseDecision,
 } from './electricity-increase-decision-form.js';
@@ -14,7 +15,11 @@ export function increaseDecisionSchema(
 ) {
   return z.custom<IncreaseDecisionDraft>().check((ctx) => {
     const reason = ctx.value.reason;
-    if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 1000)
+    if (
+      typeof reason !== 'string' ||
+      !reason.trim() ||
+      reason.trim().length > INCREASE_DECISION_REASON_MAX_LENGTH
+    )
       ctx.issues.push({ code: 'custom', input: reason, path: ['reason'], message: reasonMessage });
     if (
       decision === 'approve' &&

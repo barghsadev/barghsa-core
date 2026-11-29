@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { adminText, editorText } from '@barghsa/i18n/electricity-increase-decision-forms';
-import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
+import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
 import {
   approvedIncrease,
@@ -357,9 +357,14 @@ for (const [locale, theme] of [
     const rejectForm = page.getByTestId('electricity-increase-reject-form');
     const date = await manualRecordDateTime(page, `increase-effective-${increaseRequestId}`);
     const approvalReason = page.locator(`#increase-approval-reason-${increaseRequestId}`);
+    const number = (value: number) =>
+      formatNumber(value, locale, { numberStyle: locale === 'fa' ? 'persian' : 'western' });
     await expect(date).not.toHaveAttribute('aria-required', 'true');
     await expect(approvalReason).toHaveAttribute('aria-required', 'true');
     await approvalReason.fill('  Capacity reviewed  ');
+    await expect(approvalReason.locator('..').locator('bdi')).toHaveText(
+      `${number('Capacity reviewed'.length)} / ${number(1000)}`
+    );
     await expect(approvalReason).toHaveAccessibleDescription(
       `${editorText('approvalReasonUse', locale)} ${editorText('approvalExample', locale)}`
     );
@@ -412,6 +417,15 @@ for (const [locale, theme] of [
     });
     let dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(staffText('reviewTitle'));
+    for (const term of [
+      'contractedQuantity',
+      'requestedQuantity',
+      'increment',
+      'requestedStart',
+      'amendmentStart',
+    ]) {
+      await expect(dialog.getByText(staffText(term), { exact: true })).toBeVisible();
+    }
     await approveRiskConfirmation(page, locale, 'financial');
     await dialog.locator('button[type=submit]').click();
     await expect.poll(() => !!state.decisionWriteRoute).toBe(true);
@@ -465,17 +479,20 @@ for (const [locale, theme] of [
       name: staffText('previewRejection'),
       exact: true,
     });
+    await reason.fill('  ');
     await reject.click();
     await focusedError(reason);
+    await expect(reason.locator('..').locator('bdi')).toHaveText(`${number(0)} / ${number(1000)}`);
     expect(state.decisionPreviews).toHaveLength(previewCount);
-    await reason.fill('  Rejection <script> explanation  ');
+    const declineReason = 'Rejection <script> explanation\nThe contracted quantity stays the same.';
+    await reason.fill(`  ${declineReason}  `);
     await expect(reason).toHaveAccessibleDescription(
       `${editorText('declineReasonUse', locale)} ${editorText('declineExample', locale)}`
     );
     state.decisionMode = 'owned';
     await reject.click();
     await focusedError(reason);
-    await expect(reason).toHaveValue('  Rejection <script> explanation  ');
+    await expect(reason).toHaveValue(`  ${declineReason}  `);
     await expect(rejectForm).not.toContainText('PRIVATE_SERVER_VALIDATION_TEXT');
     await inspectForm(page, rejectForm, 'electricity-increase-reject-form');
     await reason
@@ -485,6 +502,10 @@ for (const [locale, theme] of [
     await reject.click();
     dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Rejection <script> explanation');
+    const displayedReason = dialog.locator('dd span[dir=auto]');
+    await expect(displayedReason).toHaveCSS('white-space', 'pre-wrap');
+    expect(await displayedReason.textContent()).toBe(declineReason);
+    await expect(dialog.getByText(staffText('amendmentStart'), { exact: true })).toHaveCount(0);
     await expect(dialog.locator('script')).toHaveCount(0);
     await approveRiskConfirmation(page, locale, 'both');
     await dialog.locator('button[type=submit]').click();
@@ -495,7 +516,7 @@ for (const [locale, theme] of [
       id: otherIncreaseRequestId,
       action: 'reject',
       body: {
-        reason: 'Rejection <script> explanation',
+        reason: declineReason,
         expectedReviewHash: 'a'.repeat(64),
       },
     });
