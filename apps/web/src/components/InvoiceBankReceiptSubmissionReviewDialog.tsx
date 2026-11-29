@@ -22,6 +22,7 @@ export default function InvoiceBankReceiptSubmissionReviewDialog({
   return (
     <FinancialConfirmDialog
       open
+      focusTitle
       scope={review}
       acknowledgement={confirmationText('acknowledge', locale)}
       onCancel={onCancel}
@@ -34,28 +35,9 @@ export default function InvoiceBankReceiptSubmissionReviewDialog({
     >
       <FinancialReviewSummary
         compact
+        totalFirst
         title={t('invoices.details.receiptReviewSummary', locale)}
         rows={[
-          {
-            id: 'invoice',
-            label: t('invoices.details.receiptReviewInvoice', locale),
-            value: review.data.invoiceId,
-          },
-          {
-            id: 'profile',
-            label: t('invoices.details.receiptReviewProfile', locale),
-            value: review.data.profileId,
-          },
-          {
-            id: 'total',
-            label: t('invoices.details.receiptReviewTotal', locale),
-            value: numbers.reviewMoney(review.data.invoiceTotalIrR),
-          },
-          {
-            id: 'paid',
-            label: t('invoices.details.receiptReviewPaid', locale),
-            value: numbers.reviewMoney(review.data.invoicePaidIrR),
-          },
           {
             id: 'remaining',
             label: t('invoices.details.receiptReviewRemaining', locale),
@@ -90,10 +72,34 @@ export default function InvoiceBankReceiptSubmissionReviewDialog({
                 {
                   id: 'note',
                   label: t('invoices.details.receiptNoteLabel', locale),
-                  value: review.data.customerNote,
+                  value: (
+                    <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                      {review.data.customerNote}
+                    </span>
+                  ),
                 },
               ]
             : []),
+          {
+            id: 'total',
+            label: t('invoices.details.receiptReviewTotal', locale),
+            value: numbers.reviewMoney(review.data.invoiceTotalIrR),
+          },
+          {
+            id: 'paid',
+            label: t('invoices.details.receiptReviewPaid', locale),
+            value: numbers.reviewMoney(review.data.invoicePaidIrR),
+          },
+          {
+            id: 'invoice',
+            label: t('invoices.details.receiptReviewInvoice', locale),
+            value: review.data.invoiceId,
+          },
+          {
+            id: 'profile',
+            label: t('invoices.details.receiptReviewProfile', locale),
+            value: review.data.profileId,
+          },
         ]}
         total={{
           label: t('invoices.details.receiptAmountLabel', locale),

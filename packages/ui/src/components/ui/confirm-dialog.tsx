@@ -25,6 +25,7 @@ export interface ConfirmDialogProps extends ConfirmationRequirements {
   loading?: boolean;
   destructive?: boolean;
   variant?: 'primary' | 'destructive' | 'warning';
+  focusTitle?: boolean;
   /** Captured target/review identity; changing it withdraws previous approval. */
   scope?: unknown;
   children?: ReactNode;
@@ -57,17 +58,21 @@ function ConfirmContent({
   confirmation,
   acknowledgement,
   children,
+  focusTitle = false,
 }: ConfirmDialogProps) {
   const gate = useConfirmationGate(scope, { confirmation, acknowledgement });
   const cancel = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   return (
     <DialogContent
       showCloseButton={false}
-      initialFocus={cancel}
+      initialFocus={focusTitle ? heading : cancel}
       className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
     >
       <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle ref={heading} tabIndex={focusTitle ? -1 : undefined}>
+          {title}
+        </DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       {children}

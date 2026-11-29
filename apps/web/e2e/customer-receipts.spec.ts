@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { feedbackText } from '@barghsa/i18n/feedback';
 import { t } from '@barghsa/i18n/app';
+import { formatNumber } from '@barghsa/i18n/numbers';
 import { invoiceReceiptPageMessages, receiptUploadMessages } from '@barghsa/i18n/receipt-editor';
 import { test, expect, type Page } from './coverage-fixture';
 import { selectCalendarDate } from './record-date-time-fixture';
@@ -745,6 +746,7 @@ for (const locale of ['en', 'fa'] as const)
           note = page.getByTestId(`${prefix}-note`),
           submit = page.getByTestId(`${prefix}-submit`);
         const noteToggle = form.locator('details').filter({ has: note }).locator('summary');
+        const bankReceiptPrefix = kind === 'wallet' ? 'wallet.page' : 'invoices.details';
         const date = form.getByLabel(
           t(
             kind === 'wallet'
@@ -763,6 +765,12 @@ for (const locale of ['en', 'fa'] as const)
           await expect(field).toHaveAttribute('aria-required', 'true');
         for (const field of [bank, page.getByTestId(`${prefix}-note`)])
           await expect(field).not.toHaveAttribute('aria-required', 'true');
+        await expect(note).toHaveAccessibleDescription(
+          `${t('invoices.details.receiptNoteHint', locale)} ${receiptUploadMessages[locale].noteExample}`
+        );
+        await expect(note.locator('..').locator('bdi')).toHaveText(
+          `${formatNumber('  Customer note  '.length, locale)} / ${formatNumber(2000, locale)}`
+        );
         await payer.fill('');
         await bank.focus();
         await expect(payer).toHaveAttribute('aria-invalid', 'true');
@@ -807,6 +815,16 @@ for (const locale of ['en', 'fa'] as const)
         await submit.click();
         const dialog = page.getByRole('dialog');
         await expect(dialog).toHaveCSS('opacity', '1');
+        await expect(
+          dialog.getByRole('heading', {
+            name: t(`${bankReceiptPrefix}.receiptReviewTitle`, locale),
+          })
+        ).toBeFocused();
+        const receiptAmount = dialog.locator('dt').first();
+        await expect(receiptAmount).toHaveText(
+          t(`${bankReceiptPrefix}.receiptAmountLabel`, locale)
+        );
+        await expect(receiptAmount).toBeInViewport();
         expect(
           (await new AxeBuilder({ page }).include('[role=dialog]').analyze()).violations
         ).toEqual([]);
@@ -840,14 +858,18 @@ for (const locale of ['en', 'fa'] as const)
         await expect(note).toBeFocused();
         await expect(note).toHaveAttribute('aria-invalid', 'true');
         await expect(note).toHaveValue('  Customer note  ');
-        await note.fill('Transfer at the branch');
+        const correctedNote = 'Transfer at the branch.\nThe building manager sent it.';
+        await note.fill(correctedNote);
         await submit.click();
+        const reviewedNote = dialog.locator('dd span[dir=auto]');
+        await expect(reviewedNote).toHaveCSS('white-space', 'pre-wrap');
+        expect(await reviewedNote.textContent()).toBe(correctedNote);
         await confirmReceipt(page, locale, 'TRACK-456');
         await expect(page.getByTestId(`${prefix}-success`)).toBeVisible();
         expect(uploads).toHaveLength(2);
         expect(submissions).toHaveLength(1);
         expect(submissions[0]!.body.amount).toBe(amount);
-        expect(submissions[0]!.body.customerNote).toBe('Transfer at the branch');
+        expect(submissions[0]!.body.customerNote).toBe(correctedNote);
         expect(submissions[0]!.body.attachmentKey).toBe('receipts/upload-2.pdf');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true

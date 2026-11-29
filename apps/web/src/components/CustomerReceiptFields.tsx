@@ -22,8 +22,10 @@ import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import type { useReceiptForm } from '../hooks/useReceiptForm.js';
 import type { ReceiptFormValues } from '../lib/customer-finance-form-schemas.js';
 import { normalizeIrrAmountDigits } from '../lib/invoice-bank-receipt-fields.js';
+import { RecordNoteHelp } from './RecordEditorLayout.js';
 
 type ReceiptField = keyof ReceiptFormValues;
+const RECEIPT_NOTE_MAX_LENGTH = 2000;
 
 export function CustomerReceiptFields({
   kind,
@@ -289,10 +291,10 @@ export function CustomerReceiptFields({
               data-testid={`${testId}-note`}
               rows={2}
               dir="auto"
-              maxLength={2000}
+              maxLength={RECEIPT_NOTE_MAX_LENGTH}
               value={draft.values.customerNote}
               disabled={disabled}
-              className="min-h-14"
+              className="min-h-14 max-h-36"
               aria-describedby={[
                 `${id}-note-hint`,
                 draft.errors.customerNote ? draft.errorId('customerNote') : null,
@@ -304,9 +306,14 @@ export function CustomerReceiptFields({
                 onEdit('customerNote');
               }}
             />
-            <p id={`${id}-note-hint`} className="text-xs text-muted-foreground">
-              {t('invoices.details.receiptNoteHint', locale)}
-            </p>
+            <RecordNoteHelp
+              id={`${id}-note-hint`}
+              locale={locale}
+              length={draft.values.customerNote.length}
+              maxLength={RECEIPT_NOTE_MAX_LENGTH}
+            >
+              {t('invoices.details.receiptNoteHint', locale)} {copy.noteExample}
+            </RecordNoteHelp>
           </div>
         </details>
         {feedback('customerNote')}

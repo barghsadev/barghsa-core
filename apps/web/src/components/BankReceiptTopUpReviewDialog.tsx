@@ -22,6 +22,7 @@ export default function BankReceiptTopUpReviewDialog({
   return (
     <FinancialConfirmDialog
       open
+      focusTitle
       scope={review}
       acknowledgement={confirmationText('acknowledge', locale)}
       onCancel={onCancel}
@@ -34,13 +35,9 @@ export default function BankReceiptTopUpReviewDialog({
     >
       <FinancialReviewSummary
         compact
+        totalFirst
         title={t('wallet.page.reviewSummary', locale)}
         rows={[
-          {
-            id: 'destination',
-            label: t('wallet.page.reviewDestination', locale),
-            value: review.data.profileId,
-          },
           {
             id: 'date',
             label: t('wallet.page.receiptDateLabel', locale),
@@ -70,10 +67,19 @@ export default function BankReceiptTopUpReviewDialog({
                 {
                   id: 'note',
                   label: t('wallet.page.receiptNoteLabel', locale),
-                  value: review.data.customerNote,
+                  value: (
+                    <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                      {review.data.customerNote}
+                    </span>
+                  ),
                 },
               ]
             : []),
+          {
+            id: 'destination',
+            label: t('wallet.page.reviewDestination', locale),
+            value: review.data.profileId,
+          },
         ]}
         total={{
           label: t('wallet.page.receiptAmountLabel', locale),
