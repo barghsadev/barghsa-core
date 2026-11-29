@@ -110,7 +110,7 @@ for (const locale of ['en', 'fa'] as const) {
       ).violations
     ).toEqual([]);
     const dialog = page.getByRole('dialog');
-    await action.click();
+    await action.press('Enter');
     await expect(dialog.getByText(capturedReason, { exact: true })).toBeVisible();
     await expect(dialog).toContainText(
       text('admin.walletReceipts.review.emergencyOverride', locale)
@@ -118,6 +118,7 @@ for (const locale of ['en', 'fa'] as const) {
     expect(actions).toEqual([]);
     await dialog.getByRole('button', { name: confirmationText('cancel', locale) }).click();
     await expect(dialog).toBeHidden();
+    await expect(action).toBeFocused();
     await expect(reason).toHaveValue(`  ${capturedReason}  `);
     expect(actions).toEqual([]);
     await action.click();

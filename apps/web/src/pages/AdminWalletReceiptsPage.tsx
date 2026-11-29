@@ -331,7 +331,7 @@ function WalletReceiptsWorkspace({
   const emergencyButtonRef = useRef<HTMLButtonElement | null>(null);
   const rejectButtonRef = useRef<HTMLButtonElement | null>(null);
   const statusRef = useRef<HTMLParagraphElement | null>(null);
-  const stepUpTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const focusTriggerRef = useRef<HTMLButtonElement | null>(null);
   const restoreTriggerRef = useRef(false);
 
   const queueController = useRef<AbortController | null>(null);
@@ -621,16 +621,16 @@ function WalletReceiptsWorkspace({
   }, [stepUpOpen]);
 
   useEffect(() => {
-    if (stepUpOpen || !restoreTriggerRef.current) return;
+    if (acting || confirmationBusy || stepUpOpen || !restoreTriggerRef.current) return;
     restoreTriggerRef.current = false;
-    const trigger = stepUpTriggerRef.current;
-    stepUpTriggerRef.current = null;
+    const trigger = focusTriggerRef.current;
+    focusTriggerRef.current = null;
     if (trigger && document.body.contains(trigger) && !trigger.disabled) {
       trigger.focus();
       return;
     }
     statusRef.current?.focus();
-  }, [stepUpOpen, selectedId, status]);
+  }, [acting, confirmationBusy, stepUpOpen, selectedId, status]);
 
   const confirmationActor = useAccountUser();
   const confirmationRevision = useProfileContextRevision();
@@ -839,18 +839,24 @@ function WalletReceiptsWorkspace({
           ),
       });
       if (
-        !accepted ||
         writeOwner.current !== action ||
         action.generation !== workGeneration.current ||
         accessDenied.current
       )
         return;
+      if (!accepted) {
+        if (action.kind === 'confirm' && action.emergencyOverrideReason !== undefined) {
+          restoreTriggerRef.current = true;
+          focusTriggerRef.current = emergencyButtonRef.current;
+        }
+        return;
+      }
       approvedDecision.current = { action, authority: confirmationAuthority };
       const outcome = await postDecision(action);
       if (action.generation !== workGeneration.current || accessDenied.current) return;
       if (outcome === 'step_up') {
         restoreTriggerRef.current = true;
-        stepUpTriggerRef.current =
+        focusTriggerRef.current =
           action.kind === 'confirm'
             ? action.emergencyOverrideReason !== undefined
               ? emergencyButtonRef.current
