@@ -122,6 +122,7 @@ for (const locale of ['en', 'fa'] as const) {
     await body.fill('Hello ');
     const variable = editor.getByRole('button', { name: '{{user.name}}', exact: true });
     await expect(variable).toHaveAttribute('draggable', 'true');
+    await expect(variable).toHaveAccessibleDescription(/Recipient name, as shown on the invoice/);
     await variable.scrollIntoViewIfNeeded();
     await body.scrollIntoViewIfNeeded();
     await variable.dragTo(body, { targetPosition: { x: 48, y: 20 } });
@@ -132,7 +133,12 @@ for (const locale of ['en', 'fa'] as const) {
     await variable.focus();
     await page.keyboard.press('Enter');
     await expect(body).toHaveValue('Hello {{user.name}}');
-    await expect(editor.getByText('Notice for user.name', { exact: true })).toBeVisible();
+    const preview = editor.getByRole('region', { name: t('admin.notifications.preview', locale) });
+    const variables = editor.getByRole('region', {
+      name: notificationFormText('declaredVariables', locale),
+    });
+    await expect(preview.getByText('Notice for user.name', { exact: true })).toBeVisible();
+    expect((await preview.boundingBox())!.y).toBeLessThan((await variables.boundingBox())!.y);
     await expect(editor).toContainText(t('admin.notifications.insertHint', locale));
     await add.click();
     await name.last().fill('user.name');
@@ -222,7 +228,8 @@ test('a new SMS omits the other channel’s title and an existing SMS can clear 
   expect(writes[0]).toMatchObject({ channel: 'sms', bodyTemplate: 'A new SMS' });
   expect(writes[0]).not.toHaveProperty('subject');
 
-  await page.goto(`/admin/notifications/${newId}/edit`);
+  await page.getByRole('link', { name: t('admin.notifications.edit', 'fa'), exact: true }).click();
+  await expect(page).toHaveURL(`/admin/notifications/${newId}/edit`);
   await expect(event).toHaveText('payment.invoice_reminder');
   await expect(
     editor.getByText(notificationEventTitle('payment.invoice_reminder', 'fa'), { exact: true })

@@ -2143,7 +2143,7 @@ function OwnedNotificationsPage({
                       )}
                     </RecordEditorSection>
                     <div className="@container">
-                      <div className="grid min-w-0 @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                      <div className="grid min-w-0 border-b @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                         <div className="min-w-0 border-b @3xl:border-e @3xl:border-b-0">
                           <RecordEditorSection title={editorCopy('messageContent')}>
                             {showSubject && (
@@ -2253,20 +2253,13 @@ function OwnedNotificationsPage({
                                           variant="outline"
                                           size="sm"
                                           dir="ltr"
-                                          className="h-auto min-h-9 max-w-full py-1 font-mono text-xs whitespace-normal [overflow-wrap:anywhere]"
+                                          title={v.description || undefined}
+                                          className="h-auto min-h-11 max-w-full px-2 py-1 font-mono text-xs whitespace-normal [overflow-wrap:anywhere]"
                                         >
                                           {'{{'}
                                           {v.name}
                                           {'}}'}
                                         </Button>
-                                        {v.description && (
-                                          <p
-                                            dir="auto"
-                                            className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]"
-                                          >
-                                            {v.description}
-                                          </p>
-                                        )}
                                       </li>
                                     ))}
                                   </ul>
@@ -2274,17 +2267,6 @@ function OwnedNotificationsPage({
                               )}
                               {feedback('bodyTemplate')}
                             </div>
-                          </RecordEditorSection>
-                          <RecordEditorSection title={editorCopy('declaredVariables')}>
-                            <NotificationVariableFields
-                              locale={uiLocale}
-                              rows={variableRows}
-                              onChange={setVariableRows}
-                              onBlur={editorForm.bind('variables').onBlur}
-                              fieldRef={variableFieldsRef}
-                              disabled={viewOnly || testSending}
-                              error={editorForm.errors.variables?.message}
-                            />
                           </RecordEditorSection>
                         </div>
                         <RecordEditorSection title={label('preview')}>
@@ -2340,6 +2322,17 @@ function OwnedNotificationsPage({
                           </div>
                         </RecordEditorSection>
                       </div>
+                      <RecordEditorSection title={editorCopy('declaredVariables')}>
+                        <NotificationVariableFields
+                          locale={uiLocale}
+                          rows={variableRows}
+                          onChange={setVariableRows}
+                          onBlur={editorForm.bind('variables').onBlur}
+                          fieldRef={variableFieldsRef}
+                          disabled={viewOnly || testSending}
+                          error={editorForm.errors.variables?.message}
+                        />
+                      </RecordEditorSection>
                     </div>
                   </fieldset>
                   {(stale || editorUncertain) && (
