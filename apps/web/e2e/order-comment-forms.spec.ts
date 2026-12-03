@@ -17,9 +17,9 @@ import {
   buyerId,
   staffId,
 } from './order-comment-form-fixture';
-async function focusedError(field: Locator) {
+async function focusedError(field: Locator, validation = field) {
   await expect(field).toBeFocused();
-  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(validation).toHaveAttribute('aria-invalid', 'true');
   await expect(field).toHaveAttribute('aria-describedby', /-description.*-message/);
 }
 async function inspect(page: Page, region: Locator) {
@@ -30,7 +30,7 @@ async function inspect(page: Page, region: Locator) {
     (await new AxeBuilder({ page }).include('[data-testid="order-comments"]').analyze()).violations
   ).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await region.locator('textarea,select,button').all()) {
+  for (const control of await region.locator('textarea,input[type=radio],button').all()) {
     const box = await control.boundingBox();
     if (box) {
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -220,7 +220,7 @@ for (const [locale, theme] of [
     const form = section.getByTestId('order-comment-form');
     const body = page.locator('#saving-comment-customer');
     await expect(body).toHaveAttribute('aria-required', 'true');
-    await expect(form.locator('select')).toHaveCount(0);
+    await expect(form.getByRole('radio')).toHaveCount(0);
     await body.fill('  Saving customer <script> message  ');
     await expect(body).toHaveAccessibleDescription(
       `${common('savingCustomerPrompt')} ${common('bodyHelp')}`
@@ -254,11 +254,21 @@ for (const [locale, theme] of [
     let section = page.getByTestId('order-comments');
     let form = section.getByTestId('order-comment-form');
     let body = page.locator('#electricity-comment-staff');
-    const visibility = page.locator('#electricity-comment-visibility');
+    const visibility = form.getByRole('radiogroup', { name: copy('visibility'), exact: true });
+    const customerAndStaff = visibility.getByRole('radio', {
+      name: copy('public'),
+      exact: true,
+    });
+    const staffOnly = visibility.getByRole('radio', {
+      name: copy('internal'),
+      exact: true,
+    });
     let send = form.getByRole('button', { name: copy('sendComment'), exact: true });
     await expect(section).toContainText('PRIVATE_INTERNAL_NOTE');
     await expect(body).toHaveAttribute('aria-required', 'true');
-    await expect(visibility).toHaveAttribute('aria-required', 'true');
+    await expect(customerAndStaff).toHaveAttribute('required', '');
+    await expect(customerAndStaff).not.toBeChecked();
+    await expect(staffOnly).not.toBeChecked();
     await send.click();
     await expect(send).toBeDisabled();
     await form.dispatchEvent('submit');
@@ -267,10 +277,15 @@ for (const [locale, theme] of [
     await focusedError(body);
     await body.fill('  Private <script> reply  ');
     await send.click();
-    await focusedError(visibility);
+    await focusedError(customerAndStaff, visibility);
     await expect(body).toHaveValue('  Private <script> reply  ');
     expect(state.writes).toEqual([]);
-    await visibility.selectOption('internal');
+    await customerAndStaff.press('ArrowDown');
+    await expect(staffOnly).toBeChecked();
+    await customerAndStaff.check();
+    await expect(form.getByText(common('staffPublicVisibility'), { exact: true })).toBeVisible();
+    await staffOnly.check();
+    await expect(body).toHaveValue('  Private <script> reply  ');
     await expect(body).toHaveAccessibleDescription(
       `${common('staffInternalPrompt')} ${common('bodyHelp')}`
     );
@@ -283,9 +298,9 @@ for (const [locale, theme] of [
     );
     await dialog.locator('button[type=submit]').click();
     await expect(dialog).toHaveCount(0);
-    await focusedError(visibility);
+    await focusedError(staffOnly, visibility);
     await expect(body).toHaveValue('  Private <script> reply  ');
-    await expect(visibility).toHaveValue('internal');
+    await expect(staffOnly).toBeChecked();
     expect(state.writes[0]!.body).toEqual({
       body: 'Private <script> reply',
       visibility: 'internal',
@@ -310,7 +325,9 @@ for (const [locale, theme] of [
     await expect(dialog).toHaveCount(0);
     await expect(section.getByTestId('order-comment-retry')).toBeEnabled();
     await expect(body).toHaveValue('  Private <script> reply  ');
-    await expect(visibility).toHaveValue('internal');
+    await expect(staffOnly).toBeChecked();
+    await expect(customerAndStaff).toBeDisabled();
+    await expect(staffOnly).toBeDisabled();
     const count = state.writes.length;
     await form.dispatchEvent('submit');
     expect(state.writes).toHaveLength(count);
@@ -320,7 +337,8 @@ for (const [locale, theme] of [
     await dialog.locator('button[type=submit]').click();
     await expect(dialog).toHaveCount(0);
     await expect(body).toHaveValue('');
-    await expect(visibility).toHaveValue('');
+    await expect(customerAndStaff).not.toBeChecked();
+    await expect(staffOnly).not.toBeChecked();
     expect(state.writes.slice(-2)).toEqual([captured, captured]);
     await expect(section).toContainText('Private <script> reply');
     // An old selected-order read cannot deny or disclose thread data after selection changes.
@@ -366,14 +384,15 @@ for (const [locale, theme] of [
     form = section.getByTestId('order-comment-form');
     body = page.locator('#saving-comment-staff');
     await expect(body).toHaveAttribute('aria-required', 'true');
-    await expect(form.locator('select')).toHaveCount(0);
+    await expect(form.getByRole('radio')).toHaveCount(0);
     await body.fill('  Saving expert reply  ');
     await expect(body).toHaveAccessibleDescription(
-      `${common('savingStaffPrompt')} ${common('bodyHelp')}`
+      `${common('staffPublicVisibility')} ${common('savingStaffPrompt')} ${common('bodyHelp')}`
     );
     send = form.getByRole('button', { name: tSaving('sendComment', locale), exact: true });
     await send.click();
     dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(common('staffPublicVisibility'), { exact: true })).toBeVisible();
     await dialog.locator('button[type=submit]').click();
     await expect(dialog).toHaveCount(0);
     await focusedError(body);

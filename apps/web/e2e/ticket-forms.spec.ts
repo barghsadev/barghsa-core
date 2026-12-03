@@ -634,7 +634,7 @@ for (const [locale, theme] of [
     fixture.injectCustomerPrivateNote();
     const reply = form(page, 'ticket-reply-input');
     await expect(
-      reply.getByRole('group', { name: tTicketForms('messageType', locale), exact: true })
+      reply.getByRole('radiogroup', { name: tTicketForms('messageType', locale), exact: true })
     ).toHaveCount(0);
     await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
       `${tTicketForms('replyExample', locale)} ${tTicketForms('replyAttachmentHelp', locale)}`
@@ -776,7 +776,7 @@ for (const [locale, theme] of [
     await expect(status.locator('#ticket-status-reason')).toHaveAccessibleDescription(
       tTicketForms('statusReasonExample', locale)
     );
-    const modes = reply.getByRole('group', { name: tTicketForms('messageType', locale) });
+    const modes = reply.getByRole('radiogroup', { name: tTicketForms('messageType', locale) });
     const customerReply = modes.getByRole('radio', {
       name: tTicketForms('replyToCustomer', locale),
       exact: true,

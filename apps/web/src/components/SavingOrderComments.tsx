@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../lib/query-keys.js';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { RefreshCw, Send } from 'lucide-react';
-import { LoadingStatus, Button, NativeSelect, Textarea } from '@barghsa/ui';
+import { LoadingStatus, Button, Textarea } from '@barghsa/ui';
 import {
   Form,
   FormControl,
@@ -19,6 +19,7 @@ import { tSaving } from '@barghsa/i18n/saving';
 import { t } from '@barghsa/i18n/app';
 import { tOrderComments } from '@barghsa/i18n/order-comments';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import { MessageAudience } from './MessageAudience.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -105,6 +106,7 @@ function CommentWorkspace({
     kind === 'saving' ? tSaving(key, locale) : t(`electricity.comments.${key}`, locale);
   const formCopy = (key: string) => tOrderComments(key, locale);
   const staffVisibility = kind === 'electricity' && staff;
+  const fixedAudience = staff && !staffVisibility;
   const base = `${staff ? '/api/staff' : '/api'}/${kind}/orders/${encodeURIComponent(orderId)}/comments`;
   const mounted = useRef(false);
   const generation = useRef(0);
@@ -462,34 +464,33 @@ function CommentWorkspace({
               send();
             }}
           >
-            <div
-              className={
-                staffVisibility
-                  ? 'grid gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'
-                  : undefined
-              }
-            >
+            <div className="space-y-3">
+              {fixedAudience && (
+                <p id="saving-comment-audience" className="text-sm text-muted-foreground">
+                  {formCopy('staffPublicVisibility')}
+                </p>
+              )}
               {staffVisibility && (
                 <FormField
                   control={form.control}
                   name="visibility"
                   render={({ field }) => (
                     <FormItem id="electricity-comment-visibility">
-                      <FormLabel>{copy('visibility')}</FormLabel>
                       <FormControl>
-                        <NativeSelect
+                        <MessageAudience
                           {...field}
-                          aria-required="true"
+                          required
                           disabled={frozen}
-                          className="w-full rounded-lg bg-background"
-                        >
-                          <option value="">{copy('chooseVisibility')}</option>
-                          <option value="public">{copy('public')}</option>
-                          <option value="internal">{copy('internal')}</option>
-                        </NativeSelect>
+                          legend={copy('visibility')}
+                          publicLabel={copy('public')}
+                          internalLabel={copy('internal')}
+                          showLegend
+                        />
                       </FormControl>
-                      <FormDescription className="text-xs">
-                        {formCopy('visibilityHelp')}
+                      <FormDescription className="text-xs" aria-live="polite">
+                        {formCopy(
+                          audience === 'public' ? 'staffPublicVisibility' : 'visibilityHelp'
+                        )}
                       </FormDescription>
                       <FormMessage className="text-xs" />
                     </FormItem>
@@ -506,6 +507,7 @@ function CommentWorkspace({
                       <Textarea
                         {...field}
                         aria-required="true"
+                        aria-describedby={fixedAudience ? 'saving-comment-audience' : undefined}
                         disabled={frozen}
                         dir="auto"
                         rows={2}
@@ -612,6 +614,9 @@ function CommentWorkspace({
                   <span className="text-muted-foreground">{copy('visibility')}</span>{' '}
                   <strong>{copy(command.visibility)}</strong>
                 </p>
+              )}
+              {fixedAudience && (
+                <p className="text-sm text-muted-foreground">{formCopy('staffPublicVisibility')}</p>
               )}
               <div
                 role="region"

@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  Bold,
-  ChevronDown,
-  Italic,
-  List,
-  Link as LinkIcon,
-  LockKeyhole,
-  MessageSquare,
-} from 'lucide-react';
+import { Bold, ChevronDown, Italic, List, Link as LinkIcon } from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { t, type Locale } from '@barghsa/i18n/app';
 import { documentText } from '@barghsa/i18n/documents';
@@ -40,6 +32,7 @@ import {
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 import { TicketFileField } from './TicketFileField.js';
+import { MessageAudience } from './MessageAudience.js';
 type ReplyPayload = {
   body: string;
   visibility: 'public' | 'internal';
@@ -277,40 +270,18 @@ export function TicketReplyInput({
         }}
       >
         {staff && (
-          <fieldset disabled={locked} className="min-w-0 space-y-1.5 border-b px-4 py-3 sm:px-6">
-            <legend className="sr-only">{feedback('messageType')}</legend>
-            <div className="grid w-fit max-w-full grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
-              {(
-                [
-                  ['public', 'replyToCustomer', MessageSquare],
-                  ['internal', 'internalNote', LockKeyhole],
-                ] as const
-              ).map(([value, label, Icon]) => (
-                <label key={value} className="relative min-w-0">
-                  <input
-                    type="radio"
-                    name="ticket-reply-mode"
-                    value={value}
-                    className="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                    checked={branch === value}
-                    onChange={() => {
-                      if (!locked && !coordination?.isLocked())
-                        onInternalChange(value === 'internal');
-                    }}
-                  />
-                  <span
-                    className={`flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-center text-sm text-muted-foreground peer-hover:bg-muted peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring peer-disabled:opacity-60 sm:px-3 ${
-                      value === 'internal'
-                        ? 'peer-checked:border-warning/40 peer-checked:bg-warning-soft'
-                        : 'peer-checked:border-border peer-checked:bg-card'
-                    }`}
-                  >
-                    <Icon aria-hidden="true" className="size-4 shrink-0" />
-                    {feedback(label)}
-                  </span>
-                </label>
-              ))}
-            </div>
+          <div className="min-w-0 space-y-1.5 border-b px-4 py-3 sm:px-6">
+            <MessageAudience
+              name="ticket-reply-mode"
+              value={branch}
+              disabled={locked}
+              legend={feedback('messageType')}
+              publicLabel={feedback('replyToCustomer')}
+              internalLabel={feedback('internalNote')}
+              onChange={(value) => {
+                if (!locked && !coordination?.isLocked()) onInternalChange(value === 'internal');
+              }}
+            />
             <p
               id="ticket-reply-visibility"
               aria-live="polite"
@@ -318,7 +289,7 @@ export function TicketReplyInput({
             >
               {feedback(branch === 'internal' ? 'internalVisibility' : 'publicVisibility')}
             </p>
-          </fieldset>
+          </div>
         )}
         <div className="space-y-3 px-4 py-3 sm:px-6">
           <FormField

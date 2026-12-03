@@ -173,12 +173,7 @@ async function fill(body: string, visibility?: string) {
     );
     textarea.dispatchEvent(new Event('input', { bubbles: true }));
     if (visibility !== undefined) {
-      const select = host.querySelector<HTMLSelectElement>('select')!;
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(
-        select,
-        visibility
-      );
-      select.dispatchEvent(new Event('change', { bubbles: true }));
+      host.querySelector<HTMLInputElement>(`input[type=radio][value=${visibility}]`)!.click();
     }
   });
 }
@@ -240,8 +235,9 @@ it('focuses touched body then visibility and retains the other raw field', async
   );
   await fill(' Raw message ');
   await submit();
-  await settled(() => expect(document.activeElement).toBe(host.querySelector('select')));
-  expect(host.querySelector('select')?.getAttribute('aria-invalid')).toBe('true');
+  const publicChoice = host.querySelector('input[type=radio][value=public]');
+  await settled(() => expect(document.activeElement).toBe(publicChoice));
+  expect(publicChoice?.closest('[role=radiogroup]')?.getAttribute('aria-invalid')).toBe('true');
   expect(host.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe(' Raw message ');
   expect(writes(fetchMock)).toHaveLength(0);
 });
@@ -261,11 +257,13 @@ it.each(['body', 'visibility'] as const)(
     await click('Confirm comment');
     await settled(() =>
       expect(document.activeElement).toBe(
-        host.querySelector(field === 'body' ? 'textarea' : 'select')
+        host.querySelector(field === 'body' ? 'textarea' : 'input[type=radio][value=internal]')
       )
     );
     expect(host.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe(' Raw message ');
-    expect(host.querySelector<HTMLSelectElement>('select')!.value).toBe('internal');
+    expect(host.querySelector<HTMLInputElement>('input[type=radio][value=internal]')!.checked).toBe(
+      true
+    );
     expect(host.querySelector<HTMLTextAreaElement>('textarea')!.disabled).toBe(false);
     expect(host.querySelector('[role="dialog"]')).toBeNull();
   }
