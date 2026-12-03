@@ -21,6 +21,7 @@ const en = {
     'Power may be available during grid outages, depending on the final system design and installed storage equipment.',
   billFormat: 'Enter or paste the 6–13 digits from your bill.',
   acceptedTerms: 'Accepted terms',
+  reviewUnavailable: 'Could not prepare the review. Try again.',
 };
 
 const fa: Record<keyof typeof en, string> = {
@@ -46,6 +47,7 @@ const fa: Record<keyof typeof en, string> = {
     'امکان استفاده از برق هنگام قطعی شبکه به طراحی نهایی سامانه و تجهیزات ذخیره‌سازی نصب‌شده بستگی دارد.',
   billFormat: 'شناسه ۶ تا ۱۳ رقمی قبض را وارد یا جای‌گذاری کنید.',
   acceptedTerms: 'شرایط پذیرفته‌شده',
+  reviewUnavailable: 'آماده‌سازی بازبینی انجام نشد. دوباره تلاش کنید.',
 };
 
 export function solarIntakeText(key: keyof typeof en, locale: 'en' | 'fa'): string {

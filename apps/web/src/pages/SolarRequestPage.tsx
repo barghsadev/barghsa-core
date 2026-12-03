@@ -288,11 +288,13 @@ export function SolarRequestPage() {
   const [agreementAccepted, setAgreementAccepted] = fields.field('agreementAccepted');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(false);
+  const [reviewError, setReviewError] = useState(false);
   const submission = useReviewedSubmission('/api/solar/requests', profileId, (value) =>
     uuidReference((value as { requestId?: unknown } | null)?.requestId)
   );
   const [review, setReview] = useState<SolarReview | null>(null);
   const [reviewInput, setReviewInput] = useState<Record<string, unknown> | null>(null);
+  const [reviewedConnection, setReviewedConnection] = useState<string | null>(null);
   const submissionKey = useRef<{ fingerprint: string; key: string } | null>(null);
   const reviewFingerprint = useRef('');
   const [draftHydrated, setDraftHydrated] = useState(false);
@@ -392,6 +394,7 @@ export function SolarRequestPage() {
     unconfirmed: submission.unconfirmed,
   });
   const fingerprint = JSON.stringify([profileId, currentDraft, agreementAccepted]);
+  const connection = JSON.stringify([profileId, siteAddressId, gridType, billIdentifier]);
   const propertyValid = (value: SolarDraft) =>
     addresses.some((address) => address.id === value.siteAddressId) &&
     (value.buildingType === 'non_household'
@@ -494,15 +497,18 @@ export function SolarRequestPage() {
     step === 1
       ? propertyValid(currentDraft)
       : step === 2 && propertyValid(currentDraft) && gridValid(currentDraft) && agreementAccepted;
+  const returnToReview =
+    step === 1 && reviewedConnection === connection && gridValid(currentDraft) && agreementAccepted;
   async function advanceStep() {
     if (!canNext) return;
-    if (step === 1) {
-      await protection.save(2);
+    if (step === 1 && !returnToReview) {
+      if (await protection.save(2)) setReviewedConnection(null);
       return;
     }
     await protection.run(async (current, alive) => {
       setSubmitting(true);
       setSubmitError(false);
+      setReviewError(false);
       setDraftSaveError(false);
       const base = {
         profileId,
@@ -592,13 +598,14 @@ export function SolarRequestPage() {
         if (!current()) return;
         protection.markSaved(currentDraft, 3);
         reviewFingerprint.current = fingerprint;
+        setReviewedConnection(null);
         setReview(receipt);
         setReviewInput(input);
         await protection.move(3, step);
       } catch {
         if (current()) {
           protection.completed.current = false;
-          setSubmitError(true);
+          setReviewError(true);
         }
       } finally {
         if (alive()) setSubmitting(false);
@@ -809,7 +816,9 @@ export function SolarRequestPage() {
           backLabel={t('electricity.order.back', locale)}
           saveLabel={copy('saveDraft')}
           savingLabel={t('electricity.order.savingDraft', locale)}
-          nextLabel={step === 2 ? copy('reviewTitle') : t('electricity.order.next', locale)}
+          nextLabel={
+            step === 2 || returnToReview ? copy('reviewTitle') : t('electricity.order.next', locale)
+          }
           submitLabel={copy('submit')}
           submittingLabel={copy('submitting')}
           saving={protection.busy && !submitting}
@@ -1424,7 +1433,11 @@ export function SolarRequestPage() {
                           ) : null
                         }
                         editDisabled={pending || protection.busy || protection.completed.current}
-                        onEdit={(target) => void protection.save(target)}
+                        onEdit={(target) => {
+                          void protection.save(target).then((saved) => {
+                            if (saved) setReviewedConnection(target === 1 ? connection : null);
+                          });
+                        }}
                       />
                     )}
                     <div className="rounded-lg border p-3 [&_button]:self-start">
@@ -1437,7 +1450,9 @@ export function SolarRequestPage() {
                   </CardContent>
                 </Card>
               )}
-              {submitError && step !== 3 && <p role="alert">{copy('submitError')}</p>}
+              {reviewError && step !== 3 && (
+                <p role="alert">{solarIntakeText('reviewUnavailable', locale)}</p>
+              )}
               {step === 3 && <ConfirmationFields gate={financialGate} disabled={submitting} />}
             </fieldset>
           )}

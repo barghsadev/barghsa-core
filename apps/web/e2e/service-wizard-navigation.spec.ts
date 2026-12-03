@@ -430,6 +430,7 @@ for (const locale of ['en', 'fa'] as const)
     expect(addresses).toBe(0);
     await retry('intakeLoadError').click();
     await expect.poll(() => addresses).toBe(1);
+    await expect(next).toBeDisabled();
     await page.clock.fastForward(15_001);
     await expect(alert('addressLoadError')).toBeVisible();
     await expect(next).toBeDisabled();
@@ -599,6 +600,70 @@ async function review(page: Page, mode: Mode, locale: Locale, touchControls = fa
     await check(page.getByLabel(tSolar('agreement', locale), { exact: true }));
     await activate(solarReviewButton(page, locale));
   }
+}
+
+for (const locale of ['en', 'fa'] as const) {
+  test(`solar renews a property review directly and revisits the connection for a changed site (${locale})`, async ({
+    page,
+  }) => {
+    const alternate = {
+      ...address,
+      id: '94000000-0000-4000-8000-000000000001',
+      fullAddress: 'Riverside installation',
+      postalCode: '2345678901',
+      mainAddress: false,
+    };
+    const state = await fixture(page, 'solar', locale, 1, [address, alternate]);
+    await review(page, 'solar', locale);
+    await expect(page).toHaveURL(/step=3$/);
+    const reviewedSite = page.locator('[data-review-section=property]');
+    const edit = reviewedSite.getByRole('button');
+    await expect(reviewedSite).toContainText(address.fullAddress);
+    await edit.click();
+    await expect(page).toHaveURL(/step=1$/);
+    const area = page.locator('#solar-area');
+    await area.fill(locale === 'fa' ? '۳۲۰' : '320');
+    const refreshReview = solarReviewButton(page, locale);
+    state.badSite = true;
+    let releaseReview!: () => void;
+    state.reviewGate = new Promise<void>((resolve) => (releaseReview = resolve));
+    try {
+      await refreshReview.click();
+      await expect.poll(() => state.reviews.length).toBe(2);
+      await expect(page).toHaveURL(/step=1$/);
+      await expect(area).toBeDisabled();
+      expect(state.orders).toEqual([]);
+    } finally {
+      releaseReview();
+      state.reviewGate = null;
+    }
+    await expect(page.getByRole('alert')).toContainText(
+      solarIntakeText('reviewUnavailable', locale)
+    );
+    await expect(area).toHaveValue('320');
+    expect(state.reviews[1]).toMatchObject({
+      usableAreaSqm: 320,
+      siteAddressId: address.id,
+      gridType: 'off_grid',
+      agreementAccepted: true,
+    });
+    state.badSite = false;
+    await refreshReview.click();
+    await expect(page).toHaveURL(/step=3$/);
+    await expect(reviewedSite).toContainText(address.fullAddress);
+    expect(state.reviews[2]).toEqual(state.reviews[1]);
+    expect(state.saves.at(-1)?.currentStep).toBe(4);
+
+    await edit.click();
+    await expect(page).toHaveURL(/step=1$/);
+    await page.locator('#solar-site-address-id').selectOption(alternate.id);
+    await expect(solarReviewButton(page, locale)).toHaveCount(0);
+    await button(page, 'electricity.order.next', locale).click();
+    await expect(page).toHaveURL(/step=2$/);
+    await expect(page.getByRole('radiogroup', { name: tSolar('gridType', locale) })).toBeVisible();
+    expect(state.reviews).toHaveLength(3);
+    expect(state.orders).toEqual([]);
+  });
 }
 
 for (const locale of ['en', 'fa'] as const)
@@ -1334,7 +1399,7 @@ test('solar rejects an authoritative review for another profile', async ({ page 
   await button(page, 'electricity.order.next', 'en').click();
   await page.getByLabel(tSolar('agreement', 'en'), { exact: true }).check();
   await solarReviewButton(page, 'en').click();
-  await expect(page.getByRole('alert')).toContainText(tSolar('submitError', 'en'));
+  await expect(page.getByRole('alert')).toContainText(solarIntakeText('reviewUnavailable', 'en'));
   await expect(page).toHaveURL(/step=2$/);
   expect(state.orders).toHaveLength(0);
 });
@@ -1346,7 +1411,7 @@ test('solar rejects an address snapshot for another site and retains the selecte
   state.badSite = true;
   await review(page, 'solar', 'en');
   await expect(page).toHaveURL(/step=2$/);
-  await expect(page.getByRole('alert')).toContainText(tSolar('submitError', 'en'));
+  await expect(page.getByRole('alert')).toContainText(solarIntakeText('reviewUnavailable', 'en'));
   expect(state.reviews).toHaveLength(1);
   expect(state.reviews[0]).toMatchObject({ siteAddressId: address.id });
   expect(state.orders).toHaveLength(0);
@@ -1460,7 +1525,9 @@ for (const locale of ['en', 'fa'] as const)
     await next.click();
     await expect.poll(() => reviews.length).toBe(1);
     await page.clock.fastForward(15_001);
-    await expect(page.getByRole('alert')).toContainText(tSolar('submitError', locale));
+    await expect(page.getByRole('alert')).toContainText(
+      solarIntakeText('reviewUnavailable', locale)
+    );
     await expect(page).toHaveURL(/step=2$/);
     await expect(agreement).toBeChecked();
     expect(state.saves).toHaveLength(draftWrites);
@@ -1560,8 +1627,8 @@ for (const locale of ['en', 'fa'] as const)
           await description.fill('Updated survey');
           await clickOrTap(descriptionToggle);
           await expect(descriptionToggle).toHaveAccessibleDescription('Updated survey');
-          await clickOrTap(button(page, 'electricity.order.next', locale));
           await clickOrTap(solarReviewButton(page, locale));
+          await expect(page).toHaveURL(/step=3$/);
           await expect(section.getByText(address.fullAddress, { exact: true })).toBeVisible();
           const survey = section.getByText('Updated survey', { exact: true });
           await expect(survey).toBeHidden();
