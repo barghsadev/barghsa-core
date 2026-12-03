@@ -56,7 +56,10 @@ import {
   recordEditorGrid,
 } from '../components/RecordEditorLayout.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
-import { ProviderLimitsDetails } from '../components/ProviderLimitsDetails.js';
+import {
+  ProviderLimitsDetails,
+  ProviderOptionsDetails,
+} from '../components/ProviderLimitsDetails.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -1417,12 +1420,15 @@ function EmailSenderFields({
 }: EmailEditorFieldsProps & { transport: Transport }) {
   const uiLocale = useLocale();
   const sec = (key: string) => providerText(`admin.providers.field.${key}`, uiLocale);
+  const options = [form.fromName, form.replyTo, transport === 'resend' && form.sendingDomain]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <RecordEditorSection
       title={providerFormText('senderDetails', uiLocale)}
       description={emailProviderEntryText('emailSenderHint', uiLocale)}
     >
-      <div className={recordEditorGrid}>
+      <div className="max-w-md">
         <Field
           binding={feedback.bind('fromEmail')}
           error={feedback.errors.fromEmail?.message}
@@ -1437,50 +1443,62 @@ function EmailSenderFields({
             onChange={(e) => setField('fromEmail', e.target.value)}
           />
         </Field>
-        <Field
-          binding={feedback.bind('fromName')}
-          error={feedback.errors.fromName?.message}
-          errorId={feedback.errorId('fromName')}
-          label={sec('fromName')}
-        >
-          <Input
-            type="text"
-            dir="auto"
-            value={form.fromName}
-            onChange={(e) => setField('fromName', e.target.value)}
-          />
-        </Field>
-        <Field
-          binding={feedback.bind('replyTo')}
-          error={feedback.errors.replyTo?.message}
-          errorId={feedback.errorId('replyTo')}
-          label={sec('replyTo')}
-          description={emailProviderEntryText('emailReplyHint', uiLocale)}
-        >
-          <Input
-            type="email"
-            dir="ltr"
-            value={form.replyTo}
-            onChange={(e) => setField('replyTo', e.target.value)}
-          />
-        </Field>
-        {transport === 'resend' && (
+      </div>
+      <ProviderOptionsDetails
+        title={emailProviderEntryText('emailSenderOptions', uiLocale)}
+        summary={
+          options ? <bdi>{options}</bdi> : emailProviderEntryText('emailSenderDefaults', uiLocale)
+        }
+        invalid={
+          !!(feedback.errors.fromName || feedback.errors.replyTo || feedback.errors.sendingDomain)
+        }
+      >
+        <div className={recordEditorGrid}>
           <Field
-            binding={feedback.bind('sendingDomain')}
-            error={feedback.errors.sendingDomain?.message}
-            errorId={feedback.errorId('sendingDomain')}
-            label={sec('sendingDomain')}
-            description={emailProviderEntryText('emailDomainHint', uiLocale)}
+            binding={feedback.bind('fromName')}
+            error={feedback.errors.fromName?.message}
+            errorId={feedback.errorId('fromName')}
+            label={sec('fromName')}
           >
             <Input
               type="text"
-              dir="ltr"
-              value={form.sendingDomain}
-              onChange={(e) => setField('sendingDomain', e.target.value)}
+              dir="auto"
+              value={form.fromName}
+              onChange={(e) => setField('fromName', e.target.value)}
             />
           </Field>
-        )}
-      </div>
+          <Field
+            binding={feedback.bind('replyTo')}
+            error={feedback.errors.replyTo?.message}
+            errorId={feedback.errorId('replyTo')}
+            label={sec('replyTo')}
+            description={emailProviderEntryText('emailReplyHint', uiLocale)}
+          >
+            <Input
+              type="email"
+              dir="ltr"
+              value={form.replyTo}
+              onChange={(e) => setField('replyTo', e.target.value)}
+            />
+          </Field>
+          {transport === 'resend' && (
+            <Field
+              binding={feedback.bind('sendingDomain')}
+              error={feedback.errors.sendingDomain?.message}
+              errorId={feedback.errorId('sendingDomain')}
+              label={sec('sendingDomain')}
+              description={emailProviderEntryText('emailDomainHint', uiLocale)}
+            >
+              <Input
+                type="text"
+                dir="ltr"
+                value={form.sendingDomain}
+                onChange={(e) => setField('sendingDomain', e.target.value)}
+              />
+            </Field>
+          )}
+        </div>
+      </ProviderOptionsDetails>
     </RecordEditorSection>
   );
 }

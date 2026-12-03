@@ -2,6 +2,7 @@ import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
 import { providerFormText, smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
+import { emailProviderEntryText } from '@barghsa/i18n/email-provider-entry';
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -209,7 +210,7 @@ for (const locale of ['en', 'fa'] as const)
         if (invalid)
           return r.fulfill({
             status: 400,
-            json: { error: { fields: ['port'], message: 'untrusted-secret' } },
+            json: { error: { fields: ['replyTo'], message: 'untrusted-secret' } },
           });
         email = {
           ...email,
@@ -274,9 +275,26 @@ for (const locale of ['en', 'fa'] as const)
       await expect(port).toHaveAccessibleDescription(portFeedback);
       expect(emailWrites).toHaveLength(0);
       await port.fill(locale === 'fa' ? '۴۶۵' : '465');
+      const senderOptions = page.getByText(emailProviderEntryText('emailSenderOptions', locale), {
+        exact: true,
+      });
+      const replyTo = page.locator('#email-provider-replyTo');
+      await expect(page.locator('#email-provider-fromEmail')).toBeVisible();
+      await expect(replyTo).not.toBeVisible();
+      await senderOptions.click();
+      await replyTo.fill('support@example.test');
+      await senderOptions.click();
+      await expect(replyTo).not.toBeVisible();
+      await expect(
+        page.locator('summary').filter({ hasText: 'support@example.test' })
+      ).toBeVisible();
       await page.locator('#email-provider-label').fill('Local email');
       await page.locator('form button[type=submit]').click();
-      await expect(port).toBeFocused();
+      await expect(replyTo).toBeFocused();
+      await expect(replyTo).toHaveValue('support@example.test');
+      await expect(replyTo).toHaveAccessibleDescription(
+        new RegExp(providerFormText('replyTo', locale))
+      );
       await expect(page.locator('#email-provider-label')).toHaveValue('Local email');
       await expect(page.locator('form')).not.toContainText('untrusted-secret');
       if (locale === 'fa' && dark)
@@ -288,6 +306,7 @@ for (const locale of ['en', 'fa'] as const)
       await page.locator('form button[type=submit]').click();
       await expect(page.locator('#email-provider-label')).toHaveCount(0);
       expect(emailWrites).toHaveLength(2);
+      expect(emailWrites[1]).toMatchObject({ config: { reply_to: 'support@example.test' } });
       await page.goto('/admin/providers/sms/sms/edit');
       await expect(save).toBeInViewport({ ratio: 0.99 });
       const text = (key: Parameters<typeof smsProviderText>[0]) => smsProviderText(key, locale);

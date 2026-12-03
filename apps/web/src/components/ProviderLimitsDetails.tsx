@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
+import { cn } from '@barghsa/ui';
 import { providerFormText } from '@barghsa/i18n/provider-forms';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 
@@ -17,7 +18,6 @@ export function ProviderLimitsDetails({
   children: ReactNode;
 }) {
   const { number } = useNumberFormatting(locale);
-  const summaryId = useId();
   const title = providerFormText(kind === 'smtp' ? 'timeouts' : 'limits', locale);
   const summary = providerFormText(
     kind === 'smtp' ? 'smtpLimitsSummary' : 'smsLimitsSummary',
@@ -29,8 +29,34 @@ export function ProviderLimitsDetails({
   });
 
   return (
+    <ProviderOptionsDetails
+      title={title}
+      summary={summary}
+      invalid={invalid}
+      className="mx-4 my-3 sm:mx-6"
+    >
+      {children}
+    </ProviderOptionsDetails>
+  );
+}
+
+export function ProviderOptionsDetails({
+  title,
+  summary,
+  invalid,
+  children,
+  className,
+}: {
+  title: string;
+  summary: ReactNode;
+  invalid: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  const summaryId = useId();
+  return (
     <details
-      className="group mx-4 my-3 min-w-0 rounded-lg border bg-muted/25 sm:mx-6"
+      className={cn('group min-w-0 rounded-lg border bg-muted/25', className)}
       ref={(node) => {
         // Reveal errors before the form moves focus to the invalid input.
         if (node && invalid) node.open = true;

@@ -4,6 +4,7 @@ import { aiModelFormText } from '@barghsa/i18n/ai-model-forms';
 import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
+import { emailProviderEntryText } from '@barghsa/i18n/email-provider-entry';
 import { smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
 import { tVat } from '@barghsa/i18n/vat';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
@@ -3311,10 +3312,14 @@ for (const locale of ['en', 'fa'] as const)
     });
     await page.goto('/admin/providers');
     const emailText = (key: string) => providerText(`admin.providers.${key}`, locale);
+    const senderOptions = page.getByText(emailProviderEntryText('emailSenderOptions', locale), {
+      exact: true,
+    });
     await page.getByRole('link', { name: emailText('new'), exact: true }).click();
     await page.locator('#email-provider-label').fill(`Live SMTP ${locale}`);
     await page.locator('#email-provider-host').fill('smtp.example.test');
     await page.locator('#email-provider-fromEmail').fill('sender@example.test');
+    await senderOptions.click();
     await page.locator('#email-provider-replyTo').fill('reply@example.test');
     await page.locator('#email-provider-password').fill('fixture-smtp-write-only');
     await page.locator('form button[type=submit]').click();
@@ -3331,6 +3336,7 @@ for (const locale of ['en', 'fa'] as const)
     await page.getByRole('link', { name: emailText('update.title'), exact: true }).click();
     await expect(page).toHaveURL(`/admin/providers/email/${saved.id}/edit`);
     await expect(page.locator('#email-provider-password')).toHaveValue('');
+    await senderOptions.click();
     await page.locator('#email-provider-replyTo').fill('');
     await page.locator('#email-provider-port').fill('465');
     await page.locator('form button[type=submit]').click();
