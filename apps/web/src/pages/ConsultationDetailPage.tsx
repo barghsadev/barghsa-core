@@ -1,4 +1,5 @@
 import {
+  RecordCharacterCount,
   RecordEditorActions,
   RecordEditorDisclosure,
   recordEditorSurface,
@@ -634,6 +635,16 @@ export function ConsultationDetailPage({
     (event) =>
       event.status === 'submitted' && event.actor_type === 'customer' && event.reason?.trim()
   );
+  const briefDisclosure = submittedBrief?.reason && (
+    <RecordEditorDisclosure label={tConsultationBrief('submittedBrief', locale)}>
+      <p
+        dir="auto"
+        className="rounded-lg bg-muted/35 px-3 py-2.5 text-sm whitespace-pre-wrap wrap-anywhere"
+      >
+        {submittedBrief.reason}
+      </p>
+    </RecordEditorDisclosure>
+  );
   const informationPrompt =
     request?.status === 'awaiting_customer_info' && detail
       ? [...detail.history]
@@ -824,18 +835,7 @@ export function ConsultationDetailPage({
                   </div>
                 </div>
               )}
-              {submittedBrief?.reason && (
-                <div className="border-b">
-                  <RecordEditorDisclosure label={tConsultationBrief('submittedBrief', locale)}>
-                    <p
-                      dir="auto"
-                      className="rounded-lg bg-muted/35 px-3 py-2.5 text-sm whitespace-pre-wrap wrap-anywhere"
-                    >
-                      {submittedBrief.reason}
-                    </p>
-                  </RecordEditorDisclosure>
-                </div>
-              )}
+              {briefDisclosure && <div className="border-b">{briefDisclosure}</div>}
               <div className="space-y-3 px-4 py-4 sm:px-6">
                 {informationForm.formState.errors.root && (
                   <Alert variant="destructive">
@@ -847,7 +847,7 @@ export function ConsultationDetailPage({
                   name="reason"
                   render={({ field, fieldState }) => (
                     <FormItem id="consultation-information">
-                      <FormLabel>{copy('information')}</FormLabel>
+                      <FormLabel>{copy('yourReply')}</FormLabel>
                       <FormControl>
                         <Textarea
                           {...field}
@@ -860,14 +860,15 @@ export function ConsultationDetailPage({
                       </FormControl>
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
                         <CompactFieldFeedback
-                          help={copy('informationHelp')}
+                          help={copy(informationPrompt ? 'replyWritingHelp' : 'informationHelp')}
                           validationMessage={copy('informationInvalid')}
                           invalid={!!fieldState.error?.message}
                         />
-                        <bdi dir="ltr" className="text-xs text-muted-foreground tabular-nums">
-                          {numbers.number(field.value.trim().length)} /{' '}
-                          {numbers.number(informationLimit)}
-                        </bdi>
+                        <RecordCharacterCount
+                          locale={locale}
+                          length={field.value.trim().length}
+                          maxLength={informationLimit}
+                        />
                       </div>
                     </FormItem>
                   )}
@@ -904,8 +905,16 @@ export function ConsultationDetailPage({
               <dl className="grid grid-cols-2 items-center gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
                 <div className="col-span-2 min-w-0 sm:col-span-1">
                   <dt className="text-muted-foreground">{copy('fee')}</dt>
-                  <dd className="mt-1 text-xl font-semibold wrap-anywhere tabular-nums">
-                    <bdi>{request.fee ? numbers.money(request.fee) : copy('noFee')}</bdi>
+                  <dd className="mt-1 space-y-0.5 wrap-anywhere tabular-nums">
+                    <bdi className="block text-xl font-semibold">
+                      {request.fee ? numbers.money(request.fee) : copy('noFee')}
+                    </bdi>
+                    {request.fee && (
+                      <bdi className="block text-xs text-muted-foreground">
+                        {formatToman(request.fee, locale, { numberStyle: numbers.numberStyle })}{' '}
+                        {confirmationText('toman', locale)}
+                      </bdi>
+                    )}
                   </dd>
                 </div>
                 {request.offer_valid_until && (
@@ -974,6 +983,7 @@ export function ConsultationDetailPage({
                 </p>
               )}
             </div>
+            {briefDisclosure && <div className="border-t">{briefDisclosure}</div>}
             <RecordEditorActions>
               <Button
                 type="button"

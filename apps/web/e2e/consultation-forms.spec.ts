@@ -401,10 +401,13 @@ for (const [locale, theme] of settings) {
     await brief.press('Enter');
     await expect(briefText).toBeHidden();
     await expect(information).toHaveAttribute('aria-required', 'true');
+    await expect(information).toHaveAccessibleName(copy('yourReply'));
+    await expect(information).toHaveAccessibleDescription(copy('replyWritingHelp'));
     await information.fill('  abc  ');
     const number = new Intl.NumberFormat(locale);
     await expect(group.locator('bdi')).toHaveText(`${number.format(3)} / ${number.format(2000)}`);
     await information.fill('م'.repeat(2001));
+    await expect(group.locator('bdi')).toHaveClass(/text-destructive/);
     await submit.click();
     await focusedError(information);
     expect(state.replyWrites).toEqual([]);

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { tConsultation as consultationCopy } from '@barghsa/i18n/consultation';
+import { tConsultationBrief } from '@barghsa/i18n/consultation-intake';
 import { tConsultationFee as feeCopy } from '@barghsa/i18n/consultation-fee';
-import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
+import { formatCurrencyIrr, formatToman } from '@barghsa/i18n/numbers';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { t as appCopy } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -35,19 +36,34 @@ async function expectOfferTextFits(
 ) {
   const viewport = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: viewport.height });
+  await page.evaluate(() => document.fonts.ready);
   for (const { value, direction } of fields) {
     const text = surface.getByText(value, { exact: true });
     await expect(text).toBeVisible();
     await expect(text).toHaveCSS('direction', direction);
-    const fits = await text.evaluate((node) => {
-      const bounds = node.parentElement!.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      return Array.from(range.getClientRects()).every(
-        (line) => line.left >= bounds.left - 1 && line.right <= bounds.right + 1
-      );
-    });
-    expect(fits, `Full ${direction} offer text fits its row at 320px`).toBe(true);
+    await expect
+      .poll(
+        () =>
+          text.evaluate((node) => {
+            const bounds = node.parentElement!.getBoundingClientRect();
+            const range = document.createRange();
+            const textNodes = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+            let overflow = 0;
+            for (let child = textNodes.nextNode(); child; child = textNodes.nextNode()) {
+              // Preserved spaces can hang beyond a wrapped line without clipping visible text.
+              for (const word of (child.textContent ?? '').matchAll(/\S+/gu)) {
+                range.setStart(child, word.index);
+                range.setEnd(child, word.index + word[0].length);
+                for (const line of range.getClientRects()) {
+                  overflow = Math.max(overflow, bounds.left - line.left, line.right - bounds.right);
+                }
+              }
+            }
+            return overflow;
+          }),
+        { message: `Full ${direction} offer text fits its row at 320px` }
+      )
+      .toBeLessThanOrEqual(1);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.setViewportSize(viewport);
@@ -126,12 +142,20 @@ for (const locale of ['en', 'fa'] as const)
       invoiceId,
       financialReview: offerReview('accept'),
     });
+    const originalBrief = 'Compare practical ways to lower demand during the afternoon shift.';
     const history: Array<{
       status: string;
       actor_type: 'staff' | 'customer';
       reason: string | null;
       created_at: string;
-    }> = [{ status: 'submitted', actor_type: 'customer', reason: null, created_at: submittedAt }];
+    }> = [
+      {
+        status: 'submitted',
+        actor_type: 'customer',
+        reason: originalBrief,
+        created_at: submittedAt,
+      },
+    ];
     const customerRequest = () => ({
       id: requestId,
       profile_id: profileId,
@@ -535,7 +559,9 @@ for (const locale of ['en', 'fa'] as const)
     await expect(feeReview).toContainText(consultationCopy('feeReviewTitle', locale));
     await expect(feeReview).toContainText(scope.value);
     await expect(feeReview).toContainText(deliverables.value);
-    await expect(feeReview).toContainText(`${new Intl.NumberFormat(locale).format(500000)} IRR`);
+    await expect(
+      feeReview.getByText(formatCurrencyIrr('500000', locale), { exact: true })
+    ).toBeVisible();
     await expectOfferTextFits(page, feeReview, fields);
     const confirmFee = feeReview.getByRole('button', { name: appCopy('team.confirm', locale) });
     await expect(confirmFee).toBeDisabled();
@@ -591,7 +617,25 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page).toHaveURL(`/consultations/${requestId}/offer`);
     const currentOffer = page.getByRole('region', { name: consultationCopy('savedOffer', locale) });
     await expect(currentOffer).toContainText(consultationCopy('invoice_state_Unpaid', locale));
+    await expect(
+      currentOffer.getByText(
+        `${formatToman('500000', locale)} ${confirmationText('toman', locale)}`,
+        {
+          exact: true,
+        }
+      )
+    ).toBeVisible();
     await expectOfferTextFits(page, currentOffer, fields);
+    const brief = currentOffer.locator('summary').filter({
+      hasText: tConsultationBrief('submittedBrief', locale),
+    });
+    const submittedBrief = currentOffer.getByText(originalBrief, { exact: true });
+    await expect(submittedBrief).toBeHidden();
+    await brief.press('Enter');
+    await expect(submittedBrief).toBeVisible();
+    await brief.press('Enter');
+    await expect(submittedBrief).toBeHidden();
+    expect(offerDecisions).toEqual([]);
     const alternate = locale === 'en' ? 'fa' : 'en';
     await switchLanguage(page, locale, touch);
     await page.clock.install();
