@@ -42,6 +42,7 @@ import {
 } from '@barghsa/ui';
 import { toast } from '../lib/toast-api.js';
 import type { TeamAction } from '../components/TeamActionDialog.js';
+import type { BudgetReviewSnapshot, ModelReviewSnapshot } from '../components/AiModelSaveReview.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { parseRecordNumber } from '../lib/record-number.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -65,6 +66,7 @@ const TeamActionDialog = lazy(() =>
     default: module.TeamActionDialog,
   }))
 );
+const AiModelSaveReview = lazy(() => import('../components/AiModelSaveReview.js'));
 import { useLocale } from '../hooks/useLocale.js';
 import {
   type Model,
@@ -227,7 +229,9 @@ function OwnedAiModelsPage({
     networkPending = useRef(false),
     actionRef = useRef<TeamAction | null>(null),
     capture = useRef<
-      { kind: 'model'; value: Draft } | { kind: 'budget'; value: BudgetDraft } | null
+      | { kind: 'model'; value: Draft; review: ModelReviewSnapshot }
+      | { kind: 'budget'; value: BudgetDraft; review: BudgetReviewSnapshot }
+      | null
     >(null);
   const onPendingChange = useCallback((value: boolean) => {
     networkPending.current = value;
@@ -459,14 +463,24 @@ function OwnedAiModelsPage({
           if (epoch !== generation.current) return;
           commandGeneration.current = epoch;
           commandBasis.current = null;
-          capture.current = { kind: 'model', value: { ...value } };
+          const body = modelBody(value);
+          const { apiToken, ...publicBody } = body;
+          capture.current = {
+            kind: 'model',
+            value: { ...value },
+            review: {
+              body: publicBody,
+              previous: models.find((model) => model.id === value.id) ?? null,
+              token: apiToken === undefined ? 'keep' : apiToken.trim() ? 'replace' : 'clear',
+            },
+          };
           const next: TeamAction = {
             title: label('save'),
             description: label('confirmSave'),
             path: `/api/admin/ai-models${value.id ? `/${value.id}` : ''}`,
             method: value.id ? 'PUT' : 'POST',
             responseDeadline: true,
-            body: modelBody(value),
+            body,
             successStatus: value.id ? 200 : 201,
             forbiddenMessage: label('forbidden'),
             errorMessages: errors,
@@ -540,8 +554,12 @@ function OwnedAiModelsPage({
           if (epoch !== generation.current) return;
           commandGeneration.current = epoch;
           commandBasis.current = null;
-          capture.current = { kind: 'budget', value: { ...value } };
           const body = budgetBody(value);
+          capture.current = {
+            kind: 'budget',
+            value: { ...value },
+            review: { body, previous: storedBudget ?? null },
+          };
           const hasLimit = body.monthlyTokenLimit !== null || body.monthlyCostLimitMicros !== null;
           const next: TeamAction = {
             title: `${label('budgetSave')}: ${value.modelTitle}`,
@@ -590,11 +608,10 @@ function OwnedAiModelsPage({
   const usedTokens = storedBudget
     ? storedBudget.usedInputTokens + storedBudget.usedOutputTokens
     : 0;
-  const reviewBudget =
-    action && capture.current?.kind === 'budget' ? budgetBody(capture.current.value) : null;
-  const reviewModel = action && capture.current?.kind === 'model' ? capture.current.value : null;
+  const reviewBudget = action && capture.current?.kind === 'budget' ? capture.current.review : null;
+  const reviewModel = action && capture.current?.kind === 'model' ? capture.current.review : null;
   const plannedBudget =
-    reviewBudget ??
+    reviewBudget?.body ??
     (budgetDraft && !invalidBudgetFields(budgetDraft).length ? budgetBody(budgetDraft) : null);
   const limitReached =
     storedBudget &&
@@ -1379,6 +1396,7 @@ function OwnedAiModelsPage({
         <Suspense fallback={<p role="status">{label('loading')}</p>}>
           <TeamActionDialog
             action={action}
+            focusSummary={!!(reviewModel || reviewBudget)}
             confirmationDisabled={disabled}
             onPendingChange={onPendingChange}
             onUnconfirmed={unconfirmed}
@@ -1397,78 +1415,15 @@ function OwnedAiModelsPage({
             }}
             summary={
               <>
-                {reviewBudget && (
-                  <section
-                    id="model-budget-review"
-                    aria-label={copy('budgetReview')}
-                    className="space-y-2 rounded-lg border bg-muted/35 p-3"
-                  >
-                    <h3 className="text-sm font-medium">{copy('budgetReview')}</h3>
-                    <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 text-sm">
-                      {[
-                        [
-                          copy('tokenLimit'),
-                          reviewBudget.monthlyTokenLimit === null
-                            ? copy('budgetNoLimit')
-                            : numbers.number(reviewBudget.monthlyTokenLimit),
-                        ],
-                        [
-                          copy('costLimit'),
-                          reviewBudget.monthlyCostLimitMicros === null
-                            ? copy('budgetNoLimit')
-                            : dollar.format(reviewBudget.monthlyCostLimitMicros / 1_000_000),
-                        ],
-                        ...(reviewBudget.monthlyTokenLimit !== null ||
-                        reviewBudget.monthlyCostLimitMicros !== null
-                          ? [
-                              [
-                                label('budgetInputPrice'),
-                                dollar.format(reviewBudget.inputPricePerMillionMicros / 1_000_000),
-                              ],
-                              [
-                                label('budgetOutputPrice'),
-                                dollar.format(reviewBudget.outputPricePerMillionMicros / 1_000_000),
-                              ],
-                            ]
-                          : []),
-                      ].map(([fieldLabel, value]) => (
-                        <div key={fieldLabel} className="min-w-0">
-                          <dt className="text-xs text-muted-foreground">{fieldLabel}</dt>
-                          <dd className="font-medium [overflow-wrap:anywhere]">
-                            <bdi>{value}</bdi>
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                    {limitReached && <p className="text-sm">{copy('budgetLimitReached')}</p>}
-                  </section>
+                {(reviewModel || reviewBudget) && (
+                  <AiModelSaveReview
+                    model={reviewModel}
+                    budget={reviewBudget}
+                    limitReached={!!limitReached}
+                  />
                 )}
-                {reviewModel && (
-                  <section
-                    id="model-response-review"
-                    aria-labelledby="model-response-review-title"
-                    className="space-y-2 rounded-lg border bg-muted/35 p-3"
-                  >
-                    <h3 id="model-response-review-title" className="text-sm font-medium">
-                      {copy('responseSettings')}
-                    </h3>
-                    <dl className="grid min-w-0 grid-cols-2 gap-3 text-sm">
-                      <div className="min-w-0">
-                        <dt className="text-xs text-muted-foreground">{label('maxTokens')}</dt>
-                        <dd className="font-medium [overflow-wrap:anywhere]">
-                          <bdi>{numbers.number(parseRecordNumber(reviewModel.maxTokens))}</bdi>
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="text-xs text-muted-foreground">{label('temperature')}</dt>
-                        <dd className="font-medium [overflow-wrap:anywhere]">
-                          <bdi>{String(parseRecordNumber(reviewModel.temperature))}</bdi>
-                        </dd>
-                      </div>
-                    </dl>
-                  </section>
-                )}
-                {recovery}
+                {((!reviewModel && !reviewBudget) || loading || error || changed || uncertain) &&
+                  recovery}
               </>
             }
             onClose={withdraw}

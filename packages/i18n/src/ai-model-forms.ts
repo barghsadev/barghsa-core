@@ -1,5 +1,13 @@
 import type { Locale } from './app.js';
 const en = {
+  reviewSaved: 'Saved',
+  reviewProposed: 'Proposed',
+  reviewTokenStored: 'Stored token',
+  reviewTokenReplace: 'Store the new token',
+  reviewStartsDisabled: 'Test the connection before enabling this model.',
+  reviewRetest:
+    'Saving resets the connection test and disables the model. Test it again before enabling it.',
+  reviewPriceRemoved: 'Removed with the budget',
   list: 'AI model table',
   title: 'Enter a model title from 1 to 120 characters.',
   providerType: 'Select an available model provider.',
@@ -60,6 +68,14 @@ const en = {
   budgetNoSettings: 'Leave at least one limit set to save pricing and start tracking usage.',
 };
 const fa: Record<keyof typeof en, string> = {
+  reviewSaved: 'ذخیره‌شده',
+  reviewProposed: 'پیشنهادی',
+  reviewTokenStored: 'کلید ذخیره‌شده',
+  reviewTokenReplace: 'ذخیره کلید جدید',
+  reviewStartsDisabled: 'پیش از فعال‌سازی مدل، اتصال را آزمایش کنید.',
+  reviewRetest:
+    'با ذخیره این تغییرات، آزمایش اتصال بازنشانی و مدل غیرفعال می‌شود. پیش از فعال‌سازی دوباره اتصال را آزمایش کنید.',
+  reviewPriceRemoved: 'با بودجه حذف می‌شود',
   list: 'جدول مدل‌های هوش مصنوعی',
   title: 'عنوان مدل را با ۱ تا ۱۲۰ نویسه وارد کنید.',
   providerType: 'یک ارائه‌دهنده موجود مدل را انتخاب کنید.',

@@ -137,10 +137,19 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#ai-model-token')).toHaveAttribute('aria-required', 'true');
       await page.locator('#ai-model-token').fill('private-new-token');
       await button('save').click();
-      await expect(page.getByRole('dialog').locator('#model-response-review')).toContainText(
-        '0.375'
-      );
-      await expect(page.getByRole('dialog')).not.toContainText('private-new-token');
+      const modelReview = page.getByRole('dialog');
+      await expect(modelReview.locator('#model-response-review')).toContainText('0.375');
+      await expect(modelReview.getByText(aiModel.baseUrl, { exact: true })).toBeVisible();
+      await expect(
+        modelReview.getByText('https://changed.example.test/v1', { exact: true })
+      ).toBeVisible();
+      await expect(
+        modelReview.getByText(copy('reviewTokenReplace'), { exact: true })
+      ).toBeVisible();
+      await expect(modelReview.getByText(copy('reviewRetest'), { exact: true })).toBeVisible();
+      await expect(modelReview).not.toContainText('private-new-token');
+      await expect(modelReview).not.toContainText(aiModel.apiTokenMasked);
+      expect(modelWrites).toHaveLength(0);
       await confirm();
       await expect(max).toBeFocused();
       await expect(max).toHaveAttribute('aria-invalid', 'true');
@@ -181,6 +190,15 @@ for (const locale of ['en', 'fa'] as const)
         .locator('#ai-model-outputPriceUsd')
         .fill(locale === 'fa' ? '۰٫۰۰۰۰۰۲' : '0.000002');
       await button('budgetSave').click();
+      const budgetReview = page.getByRole('dialog').locator('#model-budget-review');
+      await expect(
+        budgetReview.getByText(copy('reviewSaved'), { exact: true }).first()
+      ).toBeVisible();
+      await expect(
+        budgetReview.getByText(copy('reviewProposed'), { exact: true }).first()
+      ).toBeVisible();
+      await expect(budgetReview).toContainText(locale === 'fa' ? '۰۰۰۰۰۱' : '000001');
+      expect(budgetWrites).toHaveLength(0);
       await confirm();
       await expect(cost).toBeFocused();
       await expect(cost).toHaveAttribute('aria-invalid', 'true');

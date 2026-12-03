@@ -72,6 +72,15 @@ for (const locale of ['en', 'fa'] as const)
     await page.getByRole('button', { name: fa ? 'ذخیره مدل' : 'Save model', exact: true }).click();
     const dialog = page.getByRole('dialog'),
       confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+    await expect(dialog.getByText('http://127.0.0.1/v1', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('local-test', { exact: true })).toBeVisible();
+    await expect(dialog.getByText(aiModelFormText('reviewStartsDisabled', locale))).toBeVisible();
+    await expect(dialog).not.toContainText('test-only-private-token');
+    expect(attempts).toHaveLength(0);
+    await dialog.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#ai-model-token')).toHaveValue('test-only-private-token');
+    await page.getByRole('button', { name: fa ? 'ذخیره مدل' : 'Save model', exact: true }).click();
     await confirm.click();
     await dialog.locator('input[type="password"]').fill('wrong');
     await confirm.click();
@@ -304,7 +313,8 @@ for (const locale of ['en', 'fa'] as const)
     await save.click();
     await expect(dialog).toContainText(copy('budgetRemove'));
     await expect(review.getByText(copy('budgetNoLimit'), { exact: true })).toHaveCount(2);
-    await expect(review).not.toContainText(label('budgetInputPrice'));
+    await expect(review).toContainText(label('budgetInputPrice'));
+    await expect(review.getByText(copy('reviewPriceRemoved'), { exact: true })).toHaveCount(2);
     await confirm.click();
     await expect(page).toHaveURL(`/admin/ai-models/${model.id}`);
     expect(saved).toMatchObject({ monthlyTokenLimit: null, monthlyCostLimitMicros: null });
