@@ -1580,9 +1580,26 @@ for (const locale of ['en', 'fa'] as const)
           await expect(page).toHaveURL(/step=2$/);
           await input(page, mode, locale).fill('1234567890999');
           await clickOrTap(savingReviewButton(page, locale));
-          const disclosure = page
+          const priceGroup = page.locator('[data-review-group=price]');
+          const disclosure = priceGroup
             .locator('summary')
             .filter({ hasText: tSaving('giftOptional', locale) });
+          const agreementSection = page.locator('[data-review-section=agreement]');
+          const consent = page.getByLabel(tSaving('acceptAgreement', locale), { exact: true });
+          const staffReview = page.getByLabel(tSaving('submitForReview', locale), { exact: true });
+          await expect(priceGroup.getByTestId('order-wallet-balance')).toBeVisible();
+          await expect(agreementSection).toBeVisible();
+          expect(
+            await priceGroup.evaluate((group) => {
+              const agreement = document.querySelector('[data-review-section=agreement]');
+              return Boolean(
+                agreement &&
+                group.compareDocumentPosition(agreement) & Node.DOCUMENT_POSITION_FOLLOWING
+              );
+            })
+          ).toBe(true);
+          await checkChoiceTarget(consent);
+          await checkChoiceTarget(staffReview);
           await clickOrTap(disclosure);
           const gift = page.getByRole('textbox', {
             name: tSaving('giftCode', locale),
@@ -1595,6 +1612,8 @@ for (const locale of ['en', 'fa'] as const)
           await clickOrTap(
             page.getByRole('button', { name: tSaving('apply', locale), exact: true })
           );
+          await expect(consent).not.toBeChecked();
+          await expect(staffReview).not.toBeChecked();
           await clickOrTap(disclosure);
           await expect(disclosure).toHaveAccessibleDescription('SAVED');
           await expect(page.locator('[data-review-section=bill]')).toContainText('1234567890999');

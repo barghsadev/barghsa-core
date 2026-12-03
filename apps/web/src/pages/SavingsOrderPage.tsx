@@ -1591,58 +1591,64 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                         billIdentifier={billIdentifier}
                         address={addresses.find((address) => address.id === addressId)}
                         appliedGiftCode={appliedGiftCode}
+                        paymentControls={
+                          <>
+                            {profileId && (
+                              <div className="rounded-lg border p-3 [&_button]:self-start">
+                                <OrderWalletBalance
+                                  profileId={profileId}
+                                  total={quote?.totalIrR ?? '0'}
+                                  checkout={{
+                                    label: copy('walletBalance'),
+                                    balanceField: 'availableBalance',
+                                  }}
+                                />
+                              </div>
+                            )}
+                            <CheckoutGiftCode
+                              summary={copy('giftOptional')}
+                              label={copy('giftCode')}
+                              application={{
+                                label: copy('apply'),
+                                applied: appliedGiftCode,
+                                apply: (value) => {
+                                  setAppliedGiftCode(value);
+                                  setQuoteRevision((revision) => revision + 1);
+                                  submission.resetPreparation();
+                                },
+                              }}
+                              field={fields.bind('giftCode')}
+                              value={giftCode}
+                              onChange={setGiftCode}
+                            />
+                          </>
+                        }
                         onEdit={(target) => void protection.save(target)}
                         editDisabled={pending || protection.busy || protection.completed.current}
                       />
-                      <label className="touch-label flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          {...fields.bind('agreementAccepted')}
-                          aria-required="true"
-                          checked={agreementAccepted}
-                          disabled={!quote || quoting || quoteError}
-                          onChange={(event) => setAgreementAccepted(event.target.checked)}
-                        />
-                        {copy('acceptAgreement')}
-                      </label>
-                      <CheckoutGiftCode
-                        summary={copy('giftOptional')}
-                        label={copy('giftCode')}
-                        application={{
-                          label: copy('apply'),
-                          applied: appliedGiftCode,
-                          apply: (value) => {
-                            setAppliedGiftCode(value);
-                            setQuoteRevision((revision) => revision + 1);
-                            submission.resetPreparation();
-                          },
-                        }}
-                        field={fields.bind('giftCode')}
-                        value={giftCode}
-                        onChange={setGiftCode}
-                      />
-                      {profileId && (
-                        <div className="rounded-lg border p-3 [&_button]:self-start">
-                          <OrderWalletBalance
-                            profileId={profileId}
-                            total={quote?.totalIrR ?? '0'}
-                            checkout={{
-                              label: copy('walletBalance'),
-                              balanceField: 'availableBalance',
-                            }}
+                      <div className="divide-y rounded-lg border px-3">
+                        <label className="touch-label flex items-center gap-2 py-2">
+                          <input
+                            type="checkbox"
+                            {...fields.bind('agreementAccepted')}
+                            aria-required="true"
+                            checked={agreementAccepted}
+                            disabled={!quote || quoting || quoteError}
+                            onChange={(event) => setAgreementAccepted(event.target.checked)}
                           />
-                        </div>
-                      )}
-                      <label className="touch-label flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          {...fields.bind('submitForReview')}
-                          aria-required="true"
-                          checked={submitForReview}
-                          onChange={(event) => setSubmitForReview(event.target.checked)}
-                        />
-                        {copy('submitForReview')}
-                      </label>
+                          {copy('acceptAgreement')}
+                        </label>
+                        <label className="touch-label flex items-center gap-2 py-2">
+                          <input
+                            type="checkbox"
+                            {...fields.bind('submitForReview')}
+                            aria-required="true"
+                            checked={submitForReview}
+                            onChange={(event) => setSubmitForReview(event.target.checked)}
+                          />
+                          {copy('submitForReview')}
+                        </label>
+                      </div>
                       <CommandFeedback
                         message={submitError || null}
                         kind="error"

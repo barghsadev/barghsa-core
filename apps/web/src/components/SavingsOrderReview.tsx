@@ -1,6 +1,7 @@
 import { Button } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/app';
 import { tSaving } from '@barghsa/i18n/saving';
+import type { ReactNode } from 'react';
 import { useLocale } from '../hooks/useLocale.js';
 import type { SavingQuote } from '../pages/SavingsOrderPage.js';
 import { SavingReviewPrice } from './SavingReviewPrice.js';
@@ -17,9 +18,12 @@ interface Props {
   billIdentifier: string;
   address: { fullAddress: string; postalCode: string } | undefined;
   appliedGiftCode: string;
+  paymentControls: ReactNode;
   onEdit: (step: number) => void;
   editDisabled: boolean;
 }
+
+const appliedGiftLabel = { en: 'Applied gift code', fa: 'کد هدیه اعمال‌شده' } as const;
 
 export default function SavingsOrderReview({
   quote,
@@ -31,6 +35,7 @@ export default function SavingsOrderReview({
   billIdentifier,
   address,
   appliedGiftCode,
+  paymentControls,
   onEdit,
   editDisabled,
 }: Props) {
@@ -62,6 +67,22 @@ export default function SavingsOrderReview({
           {copy('loading')}
         </p>
       ) : null,
+      following: (
+        <>
+          {paymentControls}
+          {appliedGiftCode && (
+            <dl
+              data-review-section="gift"
+              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg border bg-muted/25 px-3 py-2 text-xs"
+            >
+              <dt className="text-muted-foreground">{appliedGiftLabel[locale]}</dt>
+              <dd className="min-w-0 font-medium wrap-anywhere">
+                <bdi>{appliedGiftCode}</bdi>
+              </dd>
+            </dl>
+          )}
+        </>
+      ),
     },
     {
       id: 'plan',
@@ -113,19 +134,6 @@ export default function SavingsOrderReview({
         </div>
       ),
     },
-    ...(appliedGiftCode
-      ? [
-          {
-            id: 'gift',
-            title: copy('giftCode'),
-            content: (
-              <p className={subtitleStyle}>
-                <bdi>{appliedGiftCode}</bdi>
-              </p>
-            ),
-          },
-        ]
-      : []),
     ...(quote
       ? [
           {
@@ -139,7 +147,7 @@ export default function SavingsOrderReview({
       : []),
   ];
   return (
-    <div className="min-[375px]:[&>section]:grid min-[375px]:[&>section]:grid-cols-2 min-[375px]:[&>section]:gap-3 min-[375px]:[&>section]:space-y-0 min-[375px]:[&>section>div]:col-span-full lg:[&>section]:grid-cols-4 [&_[data-review-section=price]]:col-span-full [&_[data-review-section=price]]:bg-card lg:[&_[data-review-section=price]]:col-span-2 lg:[&_[data-review-section=price]]:row-span-2 lg:[&_[data-review-section=price]]:self-start [&_[data-review-section=address]]:max-sm:col-span-full [&_[data-review-section=bill]]:max-sm:col-span-full [&_[data-review-section=gift]]:col-span-full [&_[data-review-section=agreement]]:col-span-full">
+    <div className="min-[375px]:[&>section]:grid min-[375px]:[&>section]:grid-cols-2 min-[375px]:[&>section]:gap-3 min-[375px]:[&>section]:space-y-0 min-[375px]:[&>section>div]:col-span-full lg:[&>section]:grid-cols-4 [&_[data-review-section=price]]:bg-card lg:[&_[data-review-group=price]]:col-span-2 lg:[&_[data-review-group=price]]:row-span-2 [&_[data-review-section=address]]:max-sm:col-span-full [&_[data-review-section=bill]]:max-sm:col-span-full [&_[data-review-section=agreement]]:col-span-full">
       <StepReviewPage
         compact
         title={copy('stepReview')}
