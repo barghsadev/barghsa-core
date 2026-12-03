@@ -1,9 +1,10 @@
-import { useId, useRef, useState, type RefObject } from 'react';
+import { lazy, Suspense, useId, useRef, useState, type RefObject } from 'react';
 import { z } from 'zod';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { Button, Input, Label, NativeSelect, Textarea } from '@barghsa/ui';
 import { tCrmForm as t } from '@barghsa/i18n/crm-forms';
+import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import {
   STREET_ADDRESS_LIMIT,
@@ -11,11 +12,12 @@ import {
   validatePostalCode,
 } from '@barghsa/shared/validation';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useGeographyOptions } from '../hooks/useGeographyOptions.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
 import { GeographyLoadError } from './GeographyLoadError.js';
 import { GeographyPicker, StreetAddressCount } from './GeographyPicker.js';
-import { TeamActionDialog } from './TeamActionDialog.js';
+import type { LegalReviewRow } from './CrmLegalReviewDialog.js';
 import { CompanyRegistrationDateField } from './CompanyRegistrationDateField.js';
 import type { LegalInfo } from '../pages/CrmProfileDetail.js';
 import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
@@ -24,6 +26,8 @@ import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
 } from './StickyRecordEditorActions.js';
+
+const CrmLegalReviewDialog = lazy(() => import('./CrmLegalReviewDialog.js'));
 
 const specs = {
   registrationNumber: [50, 'text', false],
@@ -92,6 +96,13 @@ const sectionId = (heading: (typeof sections)[number][0]) =>
 const labelKey = (field: Field) =>
   field === 'companyTypeId' ? 'companyType' : field.replace(/(Province|City)Id$/, '$1');
 
+type PendingLegalUpdate = {
+  expectedUpdatedAt: string;
+  companyName: string;
+  changes: Changes;
+  rows: LegalReviewRow[];
+};
+
 export function CrmLegalEditor({
   profileId,
   legalInfo,
@@ -112,6 +123,7 @@ export function CrmLegalEditor({
   const locale = useLocale(),
     id = useId(),
     saveButton = useRef<HTMLButtonElement>(null);
+  const numbers = useNumberFormatting(locale);
   const label = (field: Field) => t('crm.profile.field.' + labelKey(field), locale);
   const messages = Object.fromEntries(
     fields.map((field) => [field, t('crm.legal.invalid', locale).replace('{field}', label(field))])
@@ -131,7 +143,7 @@ export function CrmLegalEditor({
     messages,
     t('crm.profile.error.generic', locale)
   );
-  const [pending, setPending] = useState<Changes | null>(null);
+  const [pending, setPending] = useState<PendingLegalUpdate | null>(null);
   const disabled = pending !== null || draft.form.formState.isSubmitting;
   const provinces = useGeographyOptions('/api/geography/provinces');
   const companies = useGeographyOptions('/api/geography/company-types');
@@ -154,9 +166,9 @@ export function CrmLegalEditor({
     representativeProvinceId: provinces,
     representativeCityId: representativeCities,
   };
-  function display(field: Field, value: string | null) {
+  function display(field: Field, value: string) {
     const list = options[field as keyof typeof options];
-    if (!list || !value) return value || '—';
+    if (!list) return value;
     const name =
       list.options.find((row) => row.id === value) ??
       (value === legalInfo[field]
@@ -207,47 +219,29 @@ export function CrmLegalEditor({
   const review = draft.form.handleSubmit((values) => {
     if (pending) return;
     const { changes } = inspect(values);
-    if (Object.keys(changes).length) setPending(changes);
+    const rows = Object.entries(changes).map(([key, after]) => {
+      const field = key as Field;
+      const before = legalInfo[field];
+      return {
+        field,
+        label: label(field),
+        before: before ? display(field, before) : null,
+        after: after ? display(field, after) : null,
+      };
+    });
+    if (rows.length)
+      setPending({
+        expectedUpdatedAt: legalInfo.updatedAt,
+        companyName: legalInfo.legalName,
+        changes,
+        rows,
+      });
   });
   async function saved(value: unknown) {
-    const result = value as {
-      updated?: unknown;
-      profile?: { id?: unknown; updatedAt?: unknown };
-      legalInfo?: LegalInfo;
-    } | null;
-    const current = result?.legalInfo;
-    if (
-      !pending ||
-      result?.updated !== true ||
-      result.profile?.id !== profileId ||
-      typeof result.profile.updatedAt !== 'string' ||
-      !Number.isFinite(Date.parse(result.profile.updatedAt)) ||
-      !current ||
-      current.legalName !== legalInfo.legalName ||
-      current.nationalIdentifier !== legalInfo.nationalIdentifier ||
-      typeof current.updatedAt !== 'string' ||
-      !/\.\d{6}Z$/.test(current.updatedAt) ||
-      !Number.isFinite(Date.parse(current.updatedAt)) ||
-      fields.some((key) => current[key] !== (key in pending ? pending[key] : legalInfo[key])) ||
-      [
-        'companyTypeName',
-        'officialProvinceName',
-        'officialCityName',
-        'representativeProvinceName',
-        'representativeCityName',
-      ].some((key) => {
-        const name = current[key as keyof LegalInfo];
-        return (
-          name !== null &&
-          (!name ||
-            typeof name !== 'object' ||
-            typeof name.nameFa !== 'string' ||
-            typeof name.nameEn !== 'string')
-        );
-      })
-    )
-      throw new Error('Invalid CRM legal acknowledgement');
-    onSaved(current, result.profile.updatedAt);
+    if (!pending) throw new Error('Missing CRM legal update');
+    const { verifiedLegalReceipt } = await import('./CrmLegalReviewDialog.js');
+    const result = verifiedLegalReceipt(value, profileId, legalInfo, fields, pending.changes);
+    onSaved(result.legalInfo, result.updatedAt);
   }
   function renderField(field: Field) {
     const [max, kind] = specs[field],
@@ -387,6 +381,8 @@ export function CrmLegalEditor({
     );
   }
 
+  const edited = inspect(values).changes;
+
   return (
     <>
       <form
@@ -400,15 +396,33 @@ export function CrmLegalEditor({
           aria-label={t('crm.legal.formSections', locale)}
           className="grid grid-cols-2 gap-1.5 border-b p-3 sm:flex sm:flex-wrap sm:px-6"
         >
-          {sections.map(([heading]) => (
-            <a
-              key={heading}
-              href={`#${sectionId(heading)}`}
-              className="inline-flex min-h-10 items-center rounded-md bg-muted/50 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-offset-2"
-            >
-              {t(heading, locale)}
-            </a>
-          ))}
+          {sections.map(([heading, sectionFields]) => {
+            const count = sectionFields.filter((field) => field in edited).length;
+            const title = t(heading, locale);
+            const amount = count ? numbers.number(count) : '';
+            return (
+              <a
+                key={heading}
+                href={`#${sectionId(heading)}`}
+                aria-label={
+                  amount
+                    ? `${title} (${t('crm.legal.editedCount', locale).replace('{count}', amount)})`
+                    : undefined
+                }
+                className="inline-flex min-h-11 min-w-0 items-center justify-between gap-1.5 rounded-md bg-muted/50 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-offset-2"
+              >
+                <span className="min-w-0 wrap-anywhere">{title}</span>
+                {amount && (
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 tabular-nums text-primary"
+                  >
+                    {amount}
+                  </span>
+                )}
+              </a>
+            );
+          })}
         </nav>
         <fieldset disabled={disabled}>
           {sections.map(([heading, sectionFields], index) => (
@@ -432,33 +446,22 @@ export function CrmLegalEditor({
         </fieldset>
       </form>
       {pending && (
-        <TeamActionDialog
-          action={{
-            title: t('crm.legal.confirm', locale),
-            description: Object.entries(pending)
-              .map(([key, value]) => {
-                const field = key as Field;
-                return (
-                  label(field) +
-                  ': ' +
-                  display(field, legalInfo[field]) +
-                  ' → ' +
-                  display(field, value)
-                );
-              })
-              .join(' · '),
-            path: '/api/crm/profiles/' + profileId,
-            method: 'PUT',
-            body: { legal: { expectedUpdatedAt: legalInfo.updatedAt, changes: pending } },
-            conflictMessage: t('crm.legal.conflict', locale),
-          }}
-          finalFocus={() => saveButton.current ?? returnFocus.current}
-          onClose={() => setPending(null)}
-          onSuccess={saved}
-          onValidationError={onValidationError}
-          {...(onDenied ? { onDenied } : {})}
-          {...(onPendingChange ? { onPendingChange } : {})}
-        />
+        <Suspense fallback={<p role="status">{loadingText('loading', locale)}</p>}>
+          <CrmLegalReviewDialog
+            profileId={profileId}
+            companyName={pending.companyName}
+            expectedUpdatedAt={pending.expectedUpdatedAt}
+            changes={pending.changes}
+            rows={pending.rows}
+            sections={sections}
+            finalFocus={() => saveButton.current ?? returnFocus.current}
+            onClose={() => setPending(null)}
+            onSuccess={saved}
+            onValidationError={onValidationError}
+            {...(onDenied ? { onDenied } : {})}
+            {...(onPendingChange ? { onPendingChange } : {})}
+          />
+        </Suspense>
       )}
     </>
   );

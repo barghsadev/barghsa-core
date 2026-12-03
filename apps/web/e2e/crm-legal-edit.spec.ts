@@ -7,6 +7,7 @@ import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
 import { selectAddressLocation } from './address-location-fixture';
 import { pasteOverlongStreet, streetCount } from './street-address-fixture';
+import { productionManifest } from './production-manifest';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
 const p1 = '33333333-3333-4333-8333-333333333333',
@@ -215,6 +216,12 @@ for (const locale of ['fa', 'en'] as const) {
       'CRM legal fields validate, confirm and survive retries (' + locale + ', dark=' + dark + ')',
       async ({ page }) => {
         const fixture = await setup(page, locale, dark);
+        const asset = (await productionManifest())['src/components/CrmLegalReviewDialog.tsx'].file;
+        const reviewRequests: string[] = [];
+        page.on('request', (request) => {
+          if (new URL(request.url()).pathname.endsWith('/' + asset))
+            reviewRequests.push(request.url());
+        });
         let companies = 0;
         await page.route('**/api/geography/company-types', (route) =>
           ++companies === 1 ? route.fulfill({ status: 503, json: {} }) : route.fallback()
@@ -283,6 +290,13 @@ for (const locale of ['fa', 'en'] as const) {
         const sections = form.getByRole('navigation', {
           name: tCrmForm('crm.legal.formSections', locale),
         });
+        const registration = sections.locator('a[href="#crm-legal-registrationDetails"]');
+        const edits = (count: number) =>
+          `${tCrmForm('crm.legal.registrationDetails', locale)} (${tCrmForm(
+            'crm.legal.editedCount',
+            locale
+          ).replace('{count}', new Intl.NumberFormat(locale).format(count))})`;
+        await expect(registration).toHaveAccessibleName(edits(1));
         await sections
           .getByRole('link', {
             name: tCrmForm('crm.legal.representativeDetails', locale),
@@ -405,14 +419,54 @@ for (const locale of ['fa', 'en'] as const) {
         expect(
           (await new AxeBuilder({ page }).include('form[aria-label]').analyze()).violations
         ).toEqual([]);
+        await expect(registration).toHaveAccessibleName(edits(4));
+        expect(reviewRequests).toHaveLength(0);
         await save.click();
         const dialog = page.getByRole('dialog');
-        await expect(dialog).toContainText('REG-OLD');
-        await expect(dialog).toContainText('REG-NEW');
-        await expect(dialog).toContainText(locale === 'fa' ? newName.nameFa : newName.nameEn);
-        await dialog
-          .getByRole('button', { name: locale === 'fa' ? 'انصراف' : 'Cancel', exact: true })
-          .click();
+        await expect(
+          dialog.getByRole('heading', { name: t('crm.legal.confirm', locale), exact: true })
+        ).toBeFocused();
+        expect(reviewRequests).toHaveLength(1);
+        const summary = dialog.getByTestId('crm-legal-review');
+        const group = (section: string) =>
+          summary.getByRole('region', {
+            name: tCrmForm('crm.legal.' + section, locale),
+            exact: true,
+          });
+        const registryRow = group('registrationDetails')
+          .getByText(label('registrationNumber', locale), { exact: true })
+          .locator('..');
+        await expect(registryRow.locator('dd')).toContainText('REG-OLD');
+        await expect(registryRow.locator('dd')).toContainText('REG-NEW');
+        await expect(group('registrationDetails').locator('time')).toHaveAttribute(
+          'datetime',
+          changes.registrationDate
+        );
+        await expect(group('registrationDetails').locator('time')).toContainText(
+          registrationDateLabel(locale)
+        );
+        await expect(group('companyContact')).toContainText(changes.officialFullAddress);
+        await expect(group('representativeAddress')).toContainText(
+          changes.representativeFullAddress
+        );
+        await expect(dialog).toContainText(fixture.current.legalInfo.legalName);
+        await expect(summary).toContainText(locale === 'fa' ? newName.nameFa : newName.nameEn);
+        await expect(
+          summary.getByText(fixture.current.legalInfo.nationalIdentifier, { exact: true })
+        ).toHaveCount(0);
+        await expect(summary).not.toContainText(p2);
+        const reviewRegion = dialog.getByRole('region', {
+          name: locale === 'fa' ? 'فیلدهای تغییرکرده' : 'Changed fields',
+          exact: true,
+        });
+        await reviewRegion.focus();
+        await expect(reviewRegion).toBeFocused();
+        const cancelReview = dialog.getByRole('button', {
+          name: locale === 'fa' ? 'انصراف' : 'Cancel',
+          exact: true,
+        });
+        await expect(cancelReview).toBeInViewport();
+        await cancelReview.click();
         await expect(save).toBeFocused();
         await expect(registry).toHaveValue('REG-NEW');
         await save.click();
@@ -460,7 +514,19 @@ for (const locale of ['fa', 'en'] as const) {
           await expect(clearDate).toHaveCount(0);
           expect(writes).toHaveLength(4);
           await save.click();
-          await expect(dialog).toContainText(changes.registrationDate);
+          await expect(group('registrationDetails').locator('time')).toHaveAttribute(
+            'datetime',
+            changes.registrationDate
+          );
+          await expect(group('registrationDetails')).toContainText(
+            locale === 'fa' ? 'پاک می‌شود' : 'Cleared'
+          );
+          await expect(
+            summary.getByRole('region', {
+              name: tCrmForm('crm.legal.companyContact', locale),
+              exact: true,
+            })
+          ).toHaveCount(0);
           await confirm.click();
           await expect(panel.getByRole('status')).toHaveText(t('crm.profile.edit.saved', locale));
           expect(writes.at(-1)).toEqual({

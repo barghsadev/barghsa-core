@@ -1,3 +1,4 @@
+import { screen } from '@testing-library/react';
 import { QueryProvider } from '../test/query-provider.js';
 import { act, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -133,8 +134,7 @@ it.each(['en', 'fa'])(
     await render();
     await change('officialEmail', ' NEW@EXAMPLE.COM ');
     await submit();
-    const dialog = document.querySelector('[role=dialog]')!;
-    expect(dialog).not.toBeNull();
+    const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('new@example.com');
     expect(host.querySelector('fieldset')?.disabled).toBe(true);
     expect(onSaved).not.toHaveBeenCalled();
@@ -153,7 +153,9 @@ it('allows explicitly clearing a nullable contact field', async () => {
   await render();
   await change('officialPhone', '');
   await submit();
-  expect(document.querySelector('[role=dialog]')?.textContent).toContain('→ —');
+  const review = await screen.findByTestId('crm-legal-review');
+  expect(review.textContent).toContain('123');
+  expect(review.textContent).toContain('Cleared');
   expect(onSaved).not.toHaveBeenCalled();
 });
 it('retains unknown current geography and exposes failed option loads', async () => {
@@ -187,7 +189,7 @@ it('revalidates a touched field while retaining other company changes', async ()
     'NEW-REG'
   );
   await submit();
-  expect(document.querySelector('[role=dialog]')?.textContent).toContain('fixed@example.test');
+  expect((await screen.findByRole('dialog')).textContent).toContain('fixed@example.test');
 });
 it.each(['en', 'fa'])(
   'returns public server errors to the retained company draft (%s)',
@@ -214,9 +216,10 @@ it.each(['en', 'fa'])(
     await change('registrationNumber', 'NEW-REG');
     await change('officialEmail', 'draft@example.test');
     await submit();
+    const dialog = await screen.findByRole('dialog');
     await act(async () =>
-      document
-        .querySelector('[role=dialog] form')!
+      dialog
+        .querySelector('form')!
         .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     );
     await act(
@@ -262,9 +265,10 @@ it('keeps unknown or protected server fields in generic confirmation feedback', 
   await render();
   await change('officialEmail', 'draft@example.test');
   await submit();
+  const dialog = await screen.findByRole('dialog');
   await act(async () =>
-    document
-      .querySelector('[role=dialog] form')!
+    dialog
+      .querySelector('form')!
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   );
   expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toContain(

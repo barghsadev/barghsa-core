@@ -312,6 +312,12 @@
     "limitKB": 60
   },
   {
+    "name": "CRM legal changes review on demand",
+    "phase": "interaction",
+    "entries": ["src/components/CrmLegalReviewDialog.tsx"],
+    "limitKB": 35
+  },
+  {
     "name": "Company invitation cards when present",
     "phase": "interaction",
     "entries": ["src/components/InvitationCards.tsx"],
