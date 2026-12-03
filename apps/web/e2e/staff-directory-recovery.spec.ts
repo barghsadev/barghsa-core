@@ -210,8 +210,8 @@ for (const locale of ['en', 'fa'] as const) {
     withdrawnRoles = true;
     await page.getByRole('button', { name: u('refresh'), exact: true }).click();
     await expect(page.getByRole('button', { name: u('refresh'), exact: true })).toBeEnabled();
-    await page.locator('main details > summary').click();
     const withdrawn = page.getByRole('checkbox', { name: new RegExp(u('unavailableRole')) });
+    await expect(withdrawn).toBeChecked();
     await withdrawn.click();
     await expect(withdrawn).toHaveCount(0);
     await expect(page.locator('#staff-role-reason')).toHaveValue('Remove withdrawn role');
@@ -296,8 +296,8 @@ for (const locale of ['en', 'fa'] as const) {
   }) => {
     await shell(page, locale);
     let hold = false,
-      held: Route | undefined,
-      denyMembers = false;
+      held: Route | undefined;
+    const deniedSearch = 'Fresh staff';
     await page.route(`**/api/admin/staff-teams/${staffTeamId}`, (route) => {
       if (hold) {
         held = route;
@@ -310,7 +310,7 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await page.route('**/api/admin/staff-teams/members?*', (route) =>
       route.fulfill(
-        denyMembers
+        new URL(route.request().url()).searchParams.get('q') === deniedSearch
           ? { status: 403, json: {} }
           : { json: { items: [staffMember], selected: [staffMember], hasMore: false } }
       )
@@ -320,8 +320,7 @@ for (const locale of ['en', 'fa'] as const) {
     hold = true;
     await page.getByRole('button', { name: g('refresh'), exact: true }).click();
     await expect.poll(() => !!held).toBe(true);
-    denyMembers = true;
-    await page.locator('#staff-team-search').fill('Fresh staff');
+    await page.locator('#staff-team-search').fill(deniedSearch);
     await expect(page.getByRole('alert')).toContainText(g('forbidden'));
     await held!.fulfill({ json: staffTeam });
     await expect(page.locator('#staff-team-name')).toHaveCount(0);

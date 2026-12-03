@@ -44,6 +44,8 @@ import {
   STAFF_ASSIGNMENT_WORK_TYPES,
   STAFF_TEAM_SKILL_TAGS_MAX,
   type StaffAssignmentRules,
+  type StaffAssignmentChoice,
+  type StaffAssignmentWorkType,
 } from '@barghsa/shared/admin';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { useLocale } from '../hooks/useLocale.js';
@@ -84,6 +86,13 @@ import {
 } from '../lib/staff-team-form.js';
 
 type TeamsMode = 'directory' | 'detail' | 'create' | 'edit' | 'assignment';
+
+type StaffTeamAction = TeamAction & {
+  assignmentReview?: {
+    workType: StaffAssignmentWorkType;
+    teams: { name: string; strategy: StaffAssignmentChoice['strategy'] }[];
+  }[];
+};
 
 const specificSkills = [
   'support',
@@ -176,15 +185,24 @@ export default function AdminStaffTeamsPage({
   const setRules = (value: StaffAssignmentRules) => routingForm.form.reset(routingValues(value));
   const resetTeam = (value: TeamDraft) => teamForm.form.reset(value);
   const teamErrors = useActionFieldErrors(teamForm.form, teamMessages, label('invalidName'));
-  const routingErrors = useActionFieldErrors(
-    {
-      ...routingForm.form,
-      setFocus: (field, options) => {
-        const type = STAFF_ASSIGNMENT_WORK_TYPES.find((type) => ruleField(type) === field);
-        if (type) routingForm.form.setFocus(`${ruleField(type)}.teamId`, options);
-        else routingForm.form.setFocus(field, options);
-      },
+  const ruleSections = useRef<Partial<Record<StaffAssignmentWorkType, HTMLDetailsElement | null>>>(
+    {}
+  );
+  const focusRoutingField = useCallback<typeof routingForm.form.setFocus>(
+    (field, options) => {
+      const type = STAFF_ASSIGNMENT_WORK_TYPES.find((type) => ruleField(type) === field);
+      if (!type) {
+        routingForm.form.setFocus(field, options);
+        return;
+      }
+      const section = ruleSections.current[type];
+      if (section) section.open = true;
+      routingForm.form.setFocus(`${ruleField(type)}.teamId`, options);
     },
+    [routingForm.form]
+  );
+  const routingErrors = useActionFieldErrors(
+    { ...routingForm.form, setFocus: focusRoutingField },
     routingMessages,
     label('invalidRule')
   );
@@ -206,7 +224,7 @@ export default function AdminStaffTeamsPage({
   const [memberLoading, setMemberLoading] = useState(false),
     [memberError, setMemberError] = useState(false),
     [hasMore, setHasMore] = useState(false);
-  const [action, setAction] = useState<TeamAction | null>(null);
+  const [action, setAction] = useState<StaffTeamAction | null>(null);
   const [writePending, setWritePending] = useState(false);
   const [rulesLoading, setRulesLoading] = useState(true),
     [rulesError, setRulesError] = useState(false),
@@ -304,9 +322,9 @@ export default function AdminStaffTeamsPage({
     invalidFocus.current = null;
     if (target.field) {
       if (target.kind === 'team') teamForm.form.setFocus(target.field as keyof TeamDraft);
-      else routingForm.form.setFocus(`${target.field as keyof RoutingDraft}.teamId`);
+      else focusRoutingField(target.field as keyof RoutingDraft);
     }
-  }, [pending, teamForm.form, routingForm.form]);
+  }, [pending, teamForm.form, focusRoutingField]);
   const { register: registerTeam } = teamForm.form;
   const membersRef = useCallback(
     (element: HTMLElement | null) =>
@@ -655,25 +673,26 @@ export default function AdminStaffTeamsPage({
             return;
           const body =
             kind === 'team' ? teamBody(value as TeamDraft) : routingBody(value as RoutingDraft);
-          const next: TeamAction = {
+          const assignmentReview =
+            kind === 'rules'
+              ? STAFF_ASSIGNMENT_WORK_TYPES.map((workType) => {
+                  const rule = (body as StaffAssignmentRules)[workType];
+                  const choices = rule.teamId ? [rule, ...(rule.fallbacks ?? [])] : [];
+                  return {
+                    workType,
+                    teams: choices.map(({ teamId, strategy }) => ({
+                      name:
+                        teamSnapshot.current.find((team) => team.id === teamId)?.name ??
+                        label('unavailable'),
+                      strategy,
+                    })),
+                  };
+                })
+              : undefined;
+          const next: StaffTeamAction = {
             title: label(kind === 'team' ? 'saveTeam' : 'saveRules'),
-            description:
-              kind === 'team'
-                ? label('reviewTeam')
-                : STAFF_ASSIGNMENT_WORK_TYPES.map((type) => {
-                    const rule = (body as StaffAssignmentRules)[type];
-                    return `${label(type)}: ${
-                      rule.teamId
-                        ? [rule, ...(rule.fallbacks ?? [])]
-                            .map(
-                              (choice) =>
-                                `${teamSnapshot.current.find((team) => team.id === choice.teamId)?.name ?? label('unavailable')} · ${label(choice.strategy)}`
-                            )
-                            .concat(label('manual'))
-                            .join(' → ')
-                        : label('manual')
-                    }`;
-                  }).join('; '),
+            description: label(kind === 'team' ? 'reviewTeam' : 'newWorkHelp'),
+            ...(assignmentReview && { assignmentReview }),
             path:
               kind === 'team'
                 ? `/api/admin/staff-teams${editing ? `/${editing}` : ''}`
@@ -1494,33 +1513,72 @@ export default function AdminStaffTeamsPage({
                   hidden={rulesLoading && !rulesSnapshot.current}
                   className="min-w-0 divide-y"
                 >
-                  {STAFF_ASSIGNMENT_WORK_TYPES.map((type) => (
-                    <div key={type} className="min-w-0 px-4 pb-2 pt-3 sm:px-6">
-                      <fieldset
-                        {...routingBinding(ruleField(type))}
-                        className="min-w-0 space-y-1.5"
+                  {STAFF_ASSIGNMENT_WORK_TYPES.map((type) => {
+                    const rule = rules[type];
+                    const primary = rule.teamId
+                      ? (teams.find((team) => team.id === rule.teamId && team.isActive)?.name ??
+                        label('primaryUnavailable'))
+                      : label('manual');
+                    const fallbacks = rule.fallbacks?.length ?? 0;
+                    return (
+                      <details
+                        key={type}
+                        ref={(element) => {
+                          ruleSections.current[type] = element;
+                        }}
+                        open={type === 'ticket'}
+                        className="group/rule min-w-0"
                       >
-                        <legend className="mb-2 text-sm font-semibold">{label(type)}</legend>
-                        <AssignmentFallbackEditor
-                          workType={type}
-                          feedback={{
-                            'aria-invalid':
-                              routingForm.form.getFieldState(ruleField(type)).invalid || undefined,
-                            'aria-describedby': routingForm.errorId(ruleField(type)),
-                          }}
-                          rule={rules[type]}
-                          teams={teams}
-                          label={label}
-                          number={numbers.number}
-                          onChange={(rule) => updateRule(type, rule)}
-                          locale={locale}
-                          disabled={!!action || pending || rulesStale || rulesUncertain}
-                          primaryField={routingForm.bind(`${ruleField(type)}.teamId`)}
-                        />
-                        {feedback('rules', ruleField(type))}
-                      </fieldset>
-                    </div>
-                  ))}
+                        <summary
+                          data-rule-toggle={type}
+                          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 hover:bg-muted/35 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6 [&::-webkit-details-marker]:hidden"
+                        >
+                          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                            <span className="text-sm font-semibold">{label(type)}</span>
+                            <span className="min-w-0 text-xs text-muted-foreground group-open/rule:hidden">
+                              <bdi className="wrap-anywhere">{primary}</bdi>
+                              {fallbacks > 0 && (
+                                <span className="ms-2">
+                                  {label('fallbackCount').replace(
+                                    '{count}',
+                                    numbers.number(fallbacks)
+                                  )}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          <ChevronDown
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-muted-foreground group-open/rule:rotate-180 motion-safe:transition-transform"
+                          />
+                        </summary>
+                        <fieldset
+                          {...routingBinding(ruleField(type))}
+                          className="min-w-0 space-y-1.5 px-4 pb-3 sm:px-6"
+                        >
+                          <legend className="sr-only">{label(type)}</legend>
+                          <AssignmentFallbackEditor
+                            workType={type}
+                            feedback={{
+                              'aria-invalid':
+                                routingForm.form.getFieldState(ruleField(type)).invalid ||
+                                undefined,
+                              'aria-describedby': routingForm.errorId(ruleField(type)),
+                            }}
+                            rule={rule}
+                            teams={teams}
+                            label={label}
+                            number={numbers.number}
+                            onChange={(rule) => updateRule(type, rule)}
+                            locale={locale}
+                            disabled={!!action || pending || rulesStale || rulesUncertain}
+                            primaryField={routingForm.bind(`${ruleField(type)}.teamId`)}
+                          />
+                          {feedback('rules', ruleField(type))}
+                        </fieldset>
+                      </details>
+                    );
+                  })}
                 </fieldset>
                 <StickyRecordEditorActions>
                   <Button
@@ -1557,6 +1615,7 @@ export default function AdminStaffTeamsPage({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary={!!action.assignmentReview}
           finalFocus={action.path.includes('/assignment-rules') ? rulesRefresh : teamRefresh}
           confirmationDisabled={
             loading ||
@@ -1587,6 +1646,45 @@ export default function AdminStaffTeamsPage({
           }
           summary={
             <div className="space-y-2">
+              {action.assignmentReview && (
+                <div data-testid="assignment-review" className="divide-y rounded-lg border text-sm">
+                  {action.assignmentReview.map(({ workType, teams }) => (
+                    <section
+                      key={workType}
+                      aria-labelledby={`assignment-review-${workType}`}
+                      className="min-w-0 space-y-1.5 px-3 py-2.5"
+                    >
+                      <h3 id={`assignment-review-${workType}`} className="font-semibold">
+                        {label(workType)}
+                      </h3>
+                      {teams.length > 0 && (
+                        // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Preserve list semantics in Safari.
+                        <ol role="list" className="space-y-1.5">
+                          {teams.map(({ name, strategy }, index) => (
+                            <li key={index} className="flex min-w-0 items-baseline gap-2">
+                              <span
+                                aria-hidden="true"
+                                className="inline-grid size-5 shrink-0 place-items-center rounded bg-primary/10 text-xs tabular-nums"
+                              >
+                                {numbers.number(index + 1)}
+                              </span>
+                              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <bdi className="font-medium wrap-anywhere">{name}</bdi>
+                                <span className="text-xs text-muted-foreground">
+                                  {label(strategy)}
+                                </span>
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {label(teams.length ? 'manualFallback' : 'manual')}
+                      </p>
+                    </section>
+                  ))}
+                </div>
+              )}
               {teamToSave && (
                 <dl className="grid gap-2 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
                   <div>

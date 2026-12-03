@@ -269,6 +269,7 @@ for (const locale of ['en', 'fa'] as const)
       let fail = false,
         malformed = false,
         wrongReceipt = true,
+        invalidRule = false,
         denied = false;
       const bodies: unknown[] = [];
       await page.route('**/api/admin/staff-teams', (route) =>
@@ -285,6 +286,11 @@ for (const locale of ['en', 'fa'] as const)
           });
         const body = route.request().postDataJSON();
         bodies.push(body);
+        if (invalidRule)
+          return route.fulfill({
+            status: 400,
+            json: { error: { code: 'VALIDATION:INPUT:INVALID', fields: ['consultationRule'] } },
+          });
         if (wrongReceipt) return route.fulfill({ json: { ok: true } });
         rules = body;
         return route.fulfill({ json: rules });
@@ -301,6 +307,10 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('button', { name: text('resetTeam'), exact: true }).click();
       await expect(page.locator('#staff-team-name')).toHaveValue('Concurrent team');
       await page.goto('/admin/staff-teams/assignment');
+      const consultationToggle = page.locator('[data-rule-toggle=consultation]');
+      await expect(consultationToggle).toContainText(text('manual'));
+      await expect(page.locator('#team-consultation')).toBeHidden();
+      await consultationToggle.press('Enter');
       await page.locator('#team-consultation').click();
       await page.getByRole('option', { name: 'Concurrent team', exact: true }).click();
       await page
@@ -309,9 +319,47 @@ for (const locale of ['en', 'fa'] as const)
         .click();
       await page.getByRole('option', { name: 'Fallback team', exact: true }).click();
       await page.locator('#fallback-strategy-consultation-2').selectOption('expertise');
+      await consultationToggle.press('Enter');
+      await expect(consultationToggle).toContainText('Concurrent team');
+      await expect(consultationToggle).toContainText(
+        text('fallbackCount').replace('{count}', new Intl.NumberFormat(locale).format(1))
+      );
+      await expect(page.locator('#fallback-strategy-consultation-2')).toBeHidden();
+      await consultationToggle.press('Enter');
+      await expect(page.locator('#fallback-strategy-consultation-2')).toHaveValue('expertise');
       const save = page.getByRole('button', { name: text('saveRules'), exact: true });
       await save.click();
       let dialog = page.getByRole('dialog');
+      await expect(
+        dialog.getByRole('heading', { name: text('saveRules'), exact: true })
+      ).toBeFocused();
+      const review = dialog.getByTestId('assignment-review');
+      const consultation = review.getByRole('region', { name: text('consultation'), exact: true });
+      const priorities = consultation.getByRole('listitem');
+      await expect(priorities).toHaveCount(2);
+      await expect(priorities.nth(0)).toContainText('Concurrent team');
+      await expect(priorities.nth(1)).toContainText('Fallback team');
+      await expect(priorities.nth(1)).toContainText(text('expertise'));
+      await expect(consultation).toContainText(text('manualFallback'));
+      await expect(review.getByRole('region', { name: text('ticket'), exact: true })).toContainText(
+        text('manual')
+      );
+      expect(bodies).toEqual([]);
+      await dialog
+        .getByRole('button', { name: locale === 'fa' ? 'انصراف' : 'Cancel', exact: true })
+        .click();
+      await consultationToggle.press('Enter');
+      await expect(page.locator('#team-consultation')).toBeHidden();
+      invalidRule = true;
+      await save.click();
+      await dialog.locator('button[type=submit]').click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.locator('#team-consultation')).toBeFocused();
+      await expect(page.locator('#team-consultation')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.locator('#fallback-strategy-consultation-2')).toHaveValue('expertise');
+      expect(bodies).toHaveLength(1);
+      invalidRule = false;
+      await save.click();
       fail = true;
       await dialog.getByRole('button', { name: text('refreshRules'), exact: true }).click();
       await expect(dialog.locator('button[type=submit]')).toBeDisabled();
@@ -348,8 +396,8 @@ for (const locale of ['en', 'fa'] as const)
       await save.click();
       await page.getByRole('dialog').locator('button[type=submit]').click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      expect(bodies).toHaveLength(2);
-      expect(bodies[1]).toEqual({
+      expect(bodies).toHaveLength(3);
+      expect(bodies[2]).toEqual({
         ...staffRoutingRules,
         consultation: { teamId: staffTeamId, strategy: 'load' },
       });

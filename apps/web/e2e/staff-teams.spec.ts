@@ -284,8 +284,12 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     await expect(page.locator('#fallback-team-ticket-2')).toHaveValue('Beta');
     await expect(page.locator('#fallback-strategy-ticket-2')).toHaveValue('expertise');
+    const consultationToggle = page.locator('[data-rule-toggle=consultation]');
+    await consultationToggle.press('Enter');
+    await expect(page.locator('#strategy-consultation')).toBeVisible();
     for (const select of await page.locator('form select').all())
       await expect(select).toHaveAccessibleName(/.+/);
+    await consultationToggle.press('Enter');
     await save.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Alpha');
