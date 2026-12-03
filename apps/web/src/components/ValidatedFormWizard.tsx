@@ -1,8 +1,28 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { FormStep, type FieldPath, type FieldValues, type UseFormReturn } from '@barghsa/ui/form';
 import { t } from '@barghsa/i18n/workspace';
 import { useLocale } from '../hooks/useLocale.js';
 import { FormWizard, type FormWizardProps } from './FormWizard.js';
+
+function keepWizardFieldVisible({ currentTarget, target }: FocusEvent<HTMLDivElement>) {
+  const actions = currentTarget.querySelector('[data-wizard-actions]');
+  if (!actions || actions.contains(target)) return;
+
+  requestAnimationFrame(() => {
+    if (
+      document.activeElement !== target ||
+      !actions.isConnected ||
+      getComputedStyle(actions).position !== 'sticky'
+    )
+      return;
+
+    const field = target.getBoundingClientRect();
+    const bar = actions.getBoundingClientRect();
+    if (field.bottom > bar.top && field.top < bar.bottom) {
+      target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  });
+}
 
 export function ValidatedFormWizard<Input extends FieldValues>({
   form,
@@ -92,7 +112,7 @@ export function ValidatedFormWizard<Input extends FieldValues>({
           </>
         );
         return (
-          <div ref={region}>
+          <div ref={region} onFocus={keepWizardFieldVisible}>
             <FormWizard
               {...wizard}
               saving={wizard.saving || validating}

@@ -1280,6 +1280,53 @@ for (const mode of ['saving', 'solar'] as const)
     });
   }
 
+for (const mode of ['saving', 'solar'] as const)
+  test(`${mode} keeps a focused address visible above the mobile wizard actions`, async ({
+    page,
+  }) => {
+    const locale = 'fa';
+    await page.setViewportSize({ width: 390, height: 568 });
+    await fixture(page, mode, locale);
+    await open(page, mode, locale);
+    if (mode === 'solar') {
+      const note = page.locator('#solar-site-description');
+      await page.locator('details').filter({ has: note }).locator('summary').click();
+    } else {
+      await expect(savingReviewButton(page, locale)).toBeEnabled();
+    }
+    const address = page.locator(
+      mode === 'solar' ? '#solar-site-address-id' : 'input[name="addressId"]'
+    );
+    const actions = page.locator('[data-wizard-actions]');
+    await expect(actions).toHaveCSS('position', 'sticky');
+    await expect(address).toBeVisible();
+    const barTop = (await actions.boundingBox())!.y;
+    await address.evaluate((field, top) => {
+      const scroller = field.closest('.app-content');
+      if (scroller) scroller.scrollTop += field.getBoundingClientRect().top - top;
+    }, barTop + 3);
+    expect((await address.boundingBox())!.y).toBeGreaterThanOrEqual(
+      (await actions.boundingBox())!.y
+    );
+
+    await address.focus();
+    await expect(address).toBeFocused();
+    await expect
+      .poll(async () => {
+        const field = (await address.boundingBox())!;
+        return field.y + field.height <= (await actions.boundingBox())!.y;
+      })
+      .toBe(true);
+    expect(
+      await address.evaluate((field) => {
+        const rect = field.getBoundingClientRect();
+        return field.contains(
+          document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        );
+      })
+    ).toBe(true);
+  });
+
 test('solar rejects an authoritative review for another profile', async ({ page }) => {
   const state = await fixture(page, 'solar', 'en');
   state.badReview = true;

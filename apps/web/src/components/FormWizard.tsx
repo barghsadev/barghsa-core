@@ -82,7 +82,7 @@ export function FormWizard({
   const locale = useLocale();
   const numbers = useNumberFormatting(locale);
   const actions = (
-    <div className={cn('flex flex-wrap items-center gap-3', actionsClassName)}>
+    <div data-wizard-actions className={cn('flex flex-wrap items-center gap-3', actionsClassName)}>
       {actionSummary}
       {step > 1 && (
         <Button
