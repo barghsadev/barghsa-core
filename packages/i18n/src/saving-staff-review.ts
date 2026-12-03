@@ -54,6 +54,12 @@ const en: Record<string, string> = {
   staffStageReviewStage: 'Current stage',
   staffStageReviewTransition: 'Status change',
   staffStageReviewNext: 'Next stage',
+  staffStageReviewOrderStatus: 'Order status after confirmation',
+  staffStageReviewNote: 'Customer-visible update',
+  staffStageInvoiceTotal: 'Invoice total',
+  staffStagePaidAmount: 'Amount paid',
+  staffStageReviewDetails: 'Order and agreement details',
+  staffStageReviewAgreement: 'Agreement text',
 };
 
 const fa: Record<string, string> = {
@@ -112,6 +118,12 @@ const fa: Record<string, string> = {
   staffStageReviewStage: 'مرحله فعلی',
   staffStageReviewTransition: 'تغییر وضعیت',
   staffStageReviewNext: 'مرحله بعدی',
+  staffStageReviewOrderStatus: 'وضعیت سفارش پس از تأیید',
+  staffStageReviewNote: 'گزارش قابل مشاهده برای مشتری',
+  staffStageInvoiceTotal: 'مبلغ کل فاکتور',
+  staffStagePaidAmount: 'مبلغ پرداخت‌شده',
+  staffStageReviewDetails: 'جزئیات سفارش و توافق‌نامه',
+  staffStageReviewAgreement: 'متن توافق‌نامه',
 };
 
 export function tSavingStaffReview(key: string, locale: 'fa' | 'en') {

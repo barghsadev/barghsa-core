@@ -8,7 +8,11 @@ import { readWithDeadline } from '../lib/server-query-client.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
-import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import {
+  RecordEditorActions,
+  RecordEditorDisclosure,
+  recordEditorSurface,
+} from '../components/RecordEditorLayout.js';
 import { SavingStaffOperationForm } from '../components/SavingStaffOperationForm.js';
 import { SavingTextCount } from '../components/SavingTextCount.js';
 import { SavingFulfillmentHistory } from '../components/SavingFulfillmentProgress.js';
@@ -1186,101 +1190,167 @@ export default function AdminSavingOrdersPage({
   );
 }
 
+function SavingStageSummary({
+  review,
+}: {
+  review: Extract<SavingOperationReview, { kind: 'stage' }>;
+}) {
+  const locale = useLocale();
+  const money = useNumberFormatting(locale);
+  const copy = savingStaffCopy(locale);
+  const stage = review.value.data;
+  return (
+    <section aria-label={copy('staffStageReviewTitle')} className={recordEditorSurface}>
+      <div className="space-y-3 px-4 py-3 sm:px-5">
+        <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-sm">
+          <div className="min-w-0 space-y-1">
+            <dt className="text-muted-foreground">{copy('staffStageReviewStage')}</dt>
+            <dd className="font-medium">{copy(stage.stage)}</dd>
+          </div>
+          <div className="min-w-0 space-y-1 border-s ps-3">
+            <dt className="text-muted-foreground">
+              {copy(stage.nextStage ? 'staffStageReviewNext' : 'staffStageReviewOrderStatus')}
+            </dt>
+            <dd className="font-semibold">{copy(stage.nextStage ?? stage.commercialStatus)}</dd>
+          </div>
+          <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t pt-2">
+            <dt className="text-muted-foreground">{copy('staffStageReviewTransition')}</dt>
+            <dd className="font-medium">
+              {copy(stage.currentStatus === 'in_progress' ? 'inProgress' : stage.currentStatus)}
+              {locale === 'fa' ? ' ← ' : ' → '}
+              {copy(stage.nextStatus)}
+            </dd>
+          </div>
+        </dl>
+        <dl className="space-y-3 text-sm">
+          <div className="min-w-0 space-y-1">
+            <dt className="text-muted-foreground">{copy('staffStageReviewNote')}</dt>
+            <dd className="whitespace-pre-wrap wrap-anywhere text-start" dir="auto">
+              {stage.explanation}
+            </dd>
+          </div>
+          {stage.handoverDescription && (
+            <div className="min-w-0 space-y-1">
+              <dt className="text-muted-foreground">{copy('staffHandover')}</dt>
+              <dd className="whitespace-pre-wrap wrap-anywhere text-start" dir="auto">
+                {stage.handoverDescription}
+              </dd>
+            </div>
+          )}
+        </dl>
+        <dl className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-2 text-sm tabular-nums">
+          {(
+            [
+              ['staffStageInvoiceTotal', stage.invoiceTotalIrR],
+              ['staffStagePaidAmount', stage.paidAmountIrR],
+            ] as const
+          ).map(([label, amount]) => (
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2" key={label}>
+              <dt className="text-muted-foreground">{copy(label)}</dt>
+              <dd className="font-medium">
+                <bdi>{money.money(amount)}</bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="border-t">
+        <RecordEditorDisclosure label={copy('staffStageReviewDetails')}>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            {(
+              [
+                ['customer', stage.customerName],
+                ['staffReviewProfile', stage.profileName],
+                ['staffContract', copy(stage.contractState)],
+                ['staffInvoice', t(`invoices.state.${stage.invoiceState}`, locale)],
+              ] as const
+            ).map(([label, value]) => (
+              <div className="min-w-0 space-y-1" key={label}>
+                <dt className="text-muted-foreground">{copy(label)}</dt>
+                <dd className="wrap-anywhere text-start" dir="auto">
+                  {value}
+                </dd>
+              </div>
+            ))}
+            <div className="col-span-2 min-w-0 space-y-1 border-t pt-3">
+              <dt className="text-muted-foreground">{copy('staffStageReviewAgreement')}</dt>
+              <dd className="whitespace-pre-wrap wrap-anywhere text-start" dir="auto">
+                {stage.agreementSnapshot}
+              </dd>
+            </div>
+          </dl>
+        </RecordEditorDisclosure>
+      </div>
+    </section>
+  );
+}
+
 function SavingStaffOperationSummary({ review }: { review: SavingOperationReview }) {
   const locale = useLocale();
   const money = useNumberFormatting(locale);
   const copy = savingStaffCopy(locale);
-  const data = review.value.data;
+  if (review.kind === 'stage') return <SavingStageSummary review={review} />;
+  const decision = review.value.data;
   const row = (id: string, value: ReactNode) => ({ id, label: copy(id), value });
-  const identity = [
-    row('customer', data.customerName),
-    row('staffReviewProfile', data.profileName),
-  ];
-  const invoice = row('staffInvoice', t(`invoices.state.${data.invoiceState}`, locale));
   const note = (value: string) => (
     <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
       {value}
     </span>
   );
-  let rows;
-  if (review.kind === 'decision') {
-    const decision = review.value.data;
-    rows = [
-      ...identity,
-      row('staffBill', decision.billIdentifier),
-      row('stepHardware', decision.hardwareTitle[locale]),
-      row('staffAddress', String(decision.addressSnapshot.full_address ?? '')),
-      row('staffReviewContractVersion', money.number(decision.versionNumber)),
-      invoice,
-      row('staffPaid', money.money(decision.paidAmount)),
-      ...(decision.refundedAmount !== '0'
-        ? [row('staffReviewRefunded', money.money(decision.refundedAmount))]
-        : []),
-      ...(decision.pendingRefundAmount !== '0'
-        ? [row('staffReviewPendingRefund', money.money(decision.pendingRefundAmount))]
-        : []),
-      row('staffReviewOutcome', copy(`staffReviewOutcome.${decision.outcome}`)),
-      ...reviewPriceLines(decision.pricingSnapshot).map((line, index) => ({
-        id: `price-${index}`,
-        label: line.title[locale],
-        value: (
-          <span className="space-y-1 text-sm">
-            {(
-              [
-                ['staffPrice', line.amountIrR],
-                ['discount', line.discountIrR],
-                ['staffReviewNet', line.netIrR],
-                ['vat', line.vatIrR],
-              ] as const
-            ).map(([label, amount]) => (
-              <span className="block" key={label}>
-                {copy(label)}: {money.money(amount)}
-              </span>
-            ))}
-          </span>
-        ),
-      })),
-      ...(decision.refundAmount !== '0'
-        ? [row('staffReviewRefund', money.money(decision.refundAmount))]
-        : []),
-      ...(decision.releasesGiftCode ? [row('giftCode', copy('staffReviewGiftRelease'))] : []),
-    ];
-  } else {
-    const stage = review.value.data;
-    rows = [
-      row('staffStageReviewStage', copy(stage.stage)),
-      row(
-        'staffStageReviewTransition',
-        `${copy(stage.currentStatus === 'in_progress' ? 'inProgress' : stage.currentStatus)} ${locale === 'fa' ? '←' : '→'} ${copy(stage.nextStatus)}`
+  const rows = [
+    row('customer', decision.customerName),
+    row('staffReviewProfile', decision.profileName),
+    row('staffBill', decision.billIdentifier),
+    row('stepHardware', decision.hardwareTitle[locale]),
+    row('staffAddress', String(decision.addressSnapshot.full_address ?? '')),
+    row('staffReviewContractVersion', money.number(decision.versionNumber)),
+    row('staffInvoice', t(`invoices.state.${decision.invoiceState}`, locale)),
+    row('staffPaid', money.money(decision.paidAmount)),
+    ...(decision.refundedAmount !== '0'
+      ? [row('staffReviewRefunded', money.money(decision.refundedAmount))]
+      : []),
+    ...(decision.pendingRefundAmount !== '0'
+      ? [row('staffReviewPendingRefund', money.money(decision.pendingRefundAmount))]
+      : []),
+    row('staffReviewOutcome', copy(`staffReviewOutcome.${decision.outcome}`)),
+    ...reviewPriceLines(decision.pricingSnapshot).map((line, index) => ({
+      id: `price-${index}`,
+      label: line.title[locale],
+      value: (
+        <span className="space-y-1 text-sm">
+          {(
+            [
+              ['staffPrice', line.amountIrR],
+              ['discount', line.discountIrR],
+              ['staffReviewNet', line.netIrR],
+              ['vat', line.vatIrR],
+            ] as const
+          ).map(([label, amount]) => (
+            <span className="block" key={label}>
+              {copy(label)}: {money.money(amount)}
+            </span>
+          ))}
+        </span>
       ),
-      row('staffStageReviewNext', copy(stage.nextStage ?? 'completed')),
-      row('staffReason', note(stage.explanation)),
-      ...(stage.handoverDescription ? [row('staffHandover', note(stage.handoverDescription))] : []),
-      ...identity,
-      row('staffContract', copy(stage.contractState)),
-      invoice,
-      row('staffPaid', money.money(stage.paidAmountIrR)),
-    ];
-  }
+    })),
+    ...(decision.refundAmount !== '0'
+      ? [row('staffReviewRefund', money.money(decision.refundAmount))]
+      : []),
+    ...(decision.releasesGiftCode ? [row('giftCode', copy('staffReviewGiftRelease'))] : []),
+  ];
   return (
     <FinancialReviewSummary
-      title={copy(review.kind === 'stage' ? 'staffStageReviewTitle' : 'staffReviewTitle')}
+      title={copy('staffReviewTitle')}
       rows={rows}
       total={{
         label: copy('staffTotal'),
-        value: money.money(
-          review.kind === 'stage'
-            ? review.value.data.invoiceTotalIrR
-            : review.value.data.invoiceTotal
-        ),
+        value: money.money(decision.invoiceTotal),
       }}
       notice={
         <>
-          {review.kind === 'decision' && review.value.data.reason && (
-            <p className="mb-2">{note(review.value.data.reason)}</p>
-          )}
+          {decision.reason && <p className="mb-2">{note(decision.reason)}</p>}
           <p className="whitespace-pre-wrap break-words" dir="auto">
-            {data.agreementSnapshot}
+            {decision.agreementSnapshot}
           </p>
         </>
       }

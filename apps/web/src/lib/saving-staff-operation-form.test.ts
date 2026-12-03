@@ -34,7 +34,7 @@ it('validates consumed intent fields without changing raw or unused drafts', () 
   });
   expect(raw.note).toBe(' ' + 'x'.repeat(1000) + ' ');
 });
-it('requires handover only for completion and binds any supplied descriptor on skip', () => {
+it('requires valid handover details for completion and omits hidden details when skipping', () => {
   const skip: SavingOperationIntent = {
     kind: 'stage',
     stage: 'equipment_handover',
@@ -50,17 +50,29 @@ it('requires handover only for completion and binds any supplied descriptor on s
     }).success
   ).toBe(false);
   expect(
-    savingOperationSchema(skip, messages).safeParse({
+    savingOperationSchema({ ...skip, action: 'complete' }, messages).safeParse({
       note: ' explain ',
       handover: 'x'.repeat(1001),
     }).success
   ).toBe(false);
+  const draft = { note: ' explain ', handover: 'x'.repeat(1001) };
+  expect(savingOperationSchema(skip, messages).safeParse(draft).success).toBe(true);
+  expect(savingOperationPreviewBody(skip, draft)).toEqual({
+    expectedStatus: 'in_progress',
+    explanation: 'explain',
+  });
   expect(
-    savingOperationPreviewBody(skip, { note: ' explain ', handover: ' optional details ' })
+    savingOperationPreviewBody(
+      { ...skip, action: 'complete' },
+      {
+        note: ' explain ',
+        handover: ' handover details ',
+      }
+    )
   ).toEqual({
     expectedStatus: 'in_progress',
     explanation: 'explain',
-    handoverDescription: 'optional details',
+    handoverDescription: 'handover details',
   });
 });
 it.each(['decision', 'stage'] as const)(

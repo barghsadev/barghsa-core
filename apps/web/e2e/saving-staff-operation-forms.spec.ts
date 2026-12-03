@@ -265,14 +265,18 @@ for (const [locale, theme] of [
     const progress = form(page).locator(`details[aria-label="${formCopy('stageProgress')}"]`);
     await expect(handover).toBeVisible();
     await expect(handover).toHaveAttribute('aria-required', 'true');
+    const handoverOutcome = form(page).getByRole('group', { name: formCopy('handoverOutcome') });
+    const record = handoverOutcome.getByRole('radio', { name: formCopy('recordHandover') });
+    const omit = handoverOutcome.getByRole('radio', { name: formCopy('skipHandover') });
+    await expect(record).toBeChecked();
     if (intent === 'skip') {
-      const omit = form(page).getByRole('checkbox', { name: copy('staffSkip'), exact: true });
       const earlierDraft = 'x'.repeat(1001);
       await handover.fill(earlierDraft);
       await omit.check();
       await expect(handover).toHaveCount(0);
+      await expect(note).toHaveAccessibleName(formCopy('skipHandoverReason'));
       await expect(note).toHaveAccessibleDescription(new RegExp(formCopy('skipHandoverPrompt')));
-      await omit.uncheck();
+      await record.check();
       await expect(handover).toHaveValue(earlierDraft);
       await omit.check();
     }
@@ -332,9 +336,21 @@ for (const [locale, theme] of [
     await submit().click();
     const review = page.getByRole('region', { name: copy('staffStageReviewTitle'), exact: true });
     await expect(review.getByRole('term').first()).toHaveText(copy('staffStageReviewStage'));
-    const reviewedNote = review.locator('dd .whitespace-pre-wrap').first();
+    const reviewedNote = review.locator('dd.whitespace-pre-wrap').first();
     await expect(reviewedNote).toHaveCSS('white-space', 'pre-wrap');
     expect(await reviewedNote.textContent()).toBe(explanation);
+    await expect(review.getByText(copy('staffStageInvoiceTotal'), { exact: true })).toBeVisible();
+    await expect(review.getByText(copy('staffStagePaidAmount'), { exact: true })).toBeVisible();
+    const details = review.locator('details');
+    const disclosure = details.locator('summary');
+    await expect(details).not.toHaveAttribute('open');
+    await disclosure.focus();
+    await disclosure.press('Enter');
+    await expect(
+      details.getByText(state.details.get(savingChangeOrder)!.agreementSnapshot)
+    ).toBeVisible();
+    await disclosure.press('Enter');
+    await expect(details).not.toHaveAttribute('open');
     await expect(review.getByText(copy('staffHandover'), { exact: true })).toHaveCount(
       intent === 'complete' ? 1 : 0
     );

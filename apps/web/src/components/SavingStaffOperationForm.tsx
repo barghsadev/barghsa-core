@@ -457,7 +457,7 @@ function OwnedSavingStaffOperationForm({
   ) => (
     <Button
       type="button"
-      variant={action === 'skip' ? 'outline' : 'default'}
+      variant={action === 'skip' && !chooseHandover ? 'outline' : 'default'}
       disabled={blocked || blockedByStage}
       onClick={() => prepare({ kind: 'stage', stage, action })}
     >
@@ -516,16 +516,28 @@ function OwnedSavingStaffOperationForm({
               )}
               <div className="space-y-4 px-4 py-4 sm:px-6">
                 {chooseHandover && (
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary/5">
-                    <input
-                      type="checkbox"
-                      checked={skipHandover}
-                      onChange={(event) => setSkipHandover(event.target.checked)}
-                      disabled={blocked}
-                      className="accent-primary"
-                    />
-                    {copy('staffSkip')}
-                  </label>
+                  <fieldset disabled={blocked} className="min-w-0">
+                    <legend className="mb-1.5 text-sm font-medium">
+                      {formCopy('handoverOutcome')}
+                    </legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['recordHandover', 'skipHandover'] as const).map((option) => (
+                        <label
+                          key={option}
+                          className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-sm has-checked:border-primary has-checked:bg-primary/5"
+                        >
+                          <input
+                            type="radio"
+                            name="handover-outcome"
+                            checked={skipHandover === (option === 'skipHandover')}
+                            onChange={() => setSkipHandover(option === 'skipHandover')}
+                            className="shrink-0 accent-primary"
+                          />
+                          {formCopy(option)}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                 )}
                 {operation === 'reject' && (
                   <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
@@ -545,9 +557,11 @@ function OwnedSavingStaffOperationForm({
                         <FormLabel>
                           {reviewingForm
                             ? formCopy('rejectionReason')
-                            : operation
-                              ? formCopy(`${operation}Label`)
-                              : copy('staffReason')}
+                            : chooseHandover && skipHandover
+                              ? formCopy('skipHandoverReason')
+                              : operation
+                                ? formCopy(`${operation}Label`)
+                                : copy('staffReason')}
                         </FormLabel>
                         {operation && (
                           <p
