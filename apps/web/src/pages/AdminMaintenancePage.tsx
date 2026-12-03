@@ -18,6 +18,11 @@ import {
 import { tMaintenance } from '@barghsa/i18n/maintenance';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { MaintenanceRecovery } from '../components/MaintenanceRecovery.js';
+import {
+  MaintenanceNoticeLanguage,
+  MaintenanceSaveReview,
+  maintenanceReviewText,
+} from '../components/MaintenanceSaveReview.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
@@ -83,6 +88,9 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
   const captured = useRef<{
     capability: MaintenanceSetting['capability'];
     body: ReturnType<typeof maintenancePayload>;
+    previousActive: boolean;
+    deadlineLabel: string;
+    timezone: string;
     generation: number;
   } | null>(null);
   const errorFocus = useRef<keyof MaintenanceDraft | null>(null);
@@ -266,10 +274,21 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
       await form.handleSubmit((value) => {
         if (current !== generation.current) return;
         const body = maintenancePayload(value, draftZone, selected.version, recoveryDraft?.id);
-        captured.current = { capability: selected.capability, body, generation: current };
+        captured.current = {
+          capability: selected.capability,
+          body,
+          previousActive: selected.active,
+          deadlineLabel: time.format(body.estimatedUntil),
+          timezone: draftZone,
+          generation: current,
+        };
         setAction({
           ...(value.active ? { risk: 'destructive' as const } : {}),
-          title: copy(recoveryDraft ? 'activateRecovery' : 'save'),
+          title: recoveryDraft
+            ? copy('activateRecovery')
+            : selected.active === body.active
+              ? copy('save')
+              : maintenanceReviewText[locale][body.active ? 'pause' : 'resume'],
           description: copy('confirm'),
           path: `/api/admin/maintenance/${selected.capability}`,
           method: 'PUT',
@@ -628,189 +647,96 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                 />
               </div>
               {draft.active && (
-                <>
-                  <RecordEditorSection title={copy('noticeContent')}>
-                    <FormField
+                <RecordEditorSection title={copy('noticeContent')}>
+                  <FormField
+                    control={form.control}
+                    name="publishReason"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <div
+                            role="radiogroup"
+                            aria-label={copy('publicNotice')}
+                            aria-describedby="maintenance-notice-help"
+                            ref={field.ref}
+                            tabIndex={-1}
+                            onBlur={field.onBlur}
+                            className="grid gap-2 sm:grid-cols-2"
+                          >
+                            {(['standardNotice', 'writeNotice'] as const).map((key) => {
+                              const publish = key === 'writeNotice';
+                              return (
+                                <label
+                                  key={key}
+                                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted/40 has-checked:border-primary/40 has-checked:bg-primary/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+                                >
+                                  <input
+                                    type="radio"
+                                    name={field.name}
+                                    className="size-4 shrink-0 accent-primary"
+                                    checked={field.value === publish}
+                                    onChange={() => changeNotice(publish)}
+                                  />
+                                  {copy(key)}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <p id="maintenance-notice-help" className="text-sm text-muted-foreground">
+                    {copy(draft.publishReason ? 'publicMessageHelp' : 'privateMessageHelp')}
+                  </p>
+                  <div className={recordEditorGrid}>
+                    <FormTextarea
                       control={form.control}
-                      name="publishReason"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <div
-                              role="radiogroup"
-                              aria-label={copy('publicNotice')}
-                              aria-describedby="maintenance-notice-help"
-                              ref={field.ref}
-                              tabIndex={-1}
-                              onBlur={field.onBlur}
-                              className="grid gap-2 sm:grid-cols-2"
-                            >
-                              {(['standardNotice', 'writeNotice'] as const).map((key) => {
-                                const publish = key === 'writeNotice';
-                                return (
-                                  <label
-                                    key={key}
-                                    className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted/40 has-checked:border-primary/40 has-checked:bg-primary/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-                                  >
-                                    <input
-                                      type="radio"
-                                      name={field.name}
-                                      className="size-4 shrink-0 accent-primary"
-                                      checked={field.value === publish}
-                                      onChange={() => changeNotice(publish)}
-                                    />
-                                    {copy(key)}
-                                  </label>
-                                );
-                              })}
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <p id="maintenance-notice-help" className="text-sm text-muted-foreground">
-                      {copy(draft.publishReason ? 'publicMessageHelp' : 'privateMessageHelp')}
-                    </p>
-                    <div className={recordEditorGrid}>
-                      <FormTextarea
-                        control={form.control}
-                        name="reasonFa"
-                        label={copy(draft.publishReason ? 'reasonFa' : 'privateReasonFa')}
-                        description={
-                          <span lang="fa" dir="rtl" className="block">
-                            {tMaintenance(noticeExample, 'fa')}
-                          </span>
-                        }
-                        reserveMessageSpace={false}
-                        inputProps={{
-                          dir: 'rtl',
-                          rows: 2,
-                          className: 'min-h-14 max-h-56 resize-y',
-                          maxLength: 500,
-                          'aria-required': true,
-                        }}
-                      />
-                      <FormTextarea
-                        control={form.control}
-                        name="reasonEn"
-                        label={copy(draft.publishReason ? 'reasonEn' : 'privateReasonEn')}
-                        description={
-                          <span lang="en" dir="ltr" className="block">
-                            {tMaintenance(noticeExample, 'en')}
-                          </span>
-                        }
-                        reserveMessageSpace={false}
-                        inputProps={{
-                          dir: 'ltr',
-                          rows: 2,
-                          className: 'min-h-14 max-h-56 resize-y',
-                          maxLength: 500,
-                          'aria-required': true,
-                        }}
-                      />
-                    </div>
-                  </RecordEditorSection>
-                  <RecordEditorSection
-                    title={copy('returnPlan')}
-                    description={copy('returnPlanHelp')}
-                  >
-                    <FormInput
-                      control={form.control}
-                      itemClassName="max-w-sm"
-                      name="owner"
-                      label={copy('owner')}
-                      description={copy('ownerExample')}
+                      name="reasonFa"
+                      label={copy(draft.publishReason ? 'reasonFa' : 'privateReasonFa')}
+                      description={
+                        <span lang="fa" dir="rtl" className="block">
+                          {tMaintenance(noticeExample, 'fa')}
+                        </span>
+                      }
                       reserveMessageSpace={false}
                       inputProps={{
-                        dir: draft.owner ? 'auto' : undefined,
-                        maxLength: 100,
+                        dir: 'rtl',
+                        rows: 2,
+                        className: 'min-h-14 max-h-56 resize-y',
+                        maxLength: 500,
                         'aria-required': true,
                       }}
                     />
-                    <p className="text-sm text-muted-foreground">
-                      {copy('accountTime')}: <bdi>{draftZone}</bdi>
-                    </p>
-                    <FormField
+                    <FormTextarea
                       control={form.control}
-                      name="deadline"
-                      render={({ field }) => (
-                        <FormItem id={deadlineId}>
-                          <FormControl>
-                            <div
-                              role="group"
-                              aria-label={copy('estimatedUntil')}
-                              tabIndex={-1}
-                              ref={field.ref}
-                              onBlur={field.onBlur}
-                            >
-                              <div className={recordEditorGrid}>
-                                <div className={recordEditorField}>
-                                  <Label htmlFor="maintenance-date">{copy('returnDate')}</Label>
-                                  <DatePicker
-                                    id="maintenance-date"
-                                    className="min-h-11"
-                                    label={copy('returnDate')}
-                                    locale={locale}
-                                    timezone={draftZone}
-                                    value={draft.deadline.date}
-                                    disabled={locked || !canEdit}
-                                    triggerProps={{
-                                      'aria-required': true,
-                                      'aria-describedby': deadlineErrorId,
-                                    }}
-                                    onChange={(date) => setDeadline({ date })}
-                                  />
-                                </div>
-                                <div className={recordEditorField}>
-                                  <Label htmlFor="maintenance-time">{copy('returnTime')}</Label>
-                                  <RecordTimeInput
-                                    id="maintenance-time"
-                                    locale={locale}
-                                    aria-required="true"
-                                    aria-describedby={deadlineErrorId}
-                                    value={draft.deadline.time}
-                                    onChange={(time) => setDeadline({ time })}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </FormControl>
-                          <FormMessage reserveSpace className="min-h-5" />
-                        </FormItem>
-                      )}
+                      name="reasonEn"
+                      label={copy(draft.publishReason ? 'reasonEn' : 'privateReasonEn')}
+                      description={
+                        <span lang="en" dir="ltr" className="block">
+                          {tMaintenance(noticeExample, 'en')}
+                        </span>
+                      }
+                      reserveMessageSpace={false}
+                      inputProps={{
+                        dir: 'ltr',
+                        rows: 2,
+                        className: 'min-h-14 max-h-56 resize-y',
+                        maxLength: 500,
+                        'aria-required': true,
+                      }}
                     />
-                  </RecordEditorSection>
-                </>
-              )}
-              {form.formState.errors.root?.validation?.message && (
-                <p role="alert" className="px-4 py-2 text-sm text-destructive sm:px-6">
-                  {form.formState.errors.root.validation.message}
-                </p>
+                  </div>
+                </RecordEditorSection>
               )}
               {workspace?.view === 'editor' && currentSetting && (
                 <RecordEditorSection title={copy('publicNotice')}>
                   {(currentSetting.active || draft.active) && (
-                    <div
-                      role="group"
-                      aria-label={copy('noticeLanguage')}
-                      className="inline-flex rounded-lg bg-muted/60 p-1"
-                    >
-                      {(['fa', 'en'] as const).map((language) => (
-                        <Button
-                          key={language}
-                          type="button"
-                          size="sm"
-                          lang={language}
-                          className="min-h-10 px-3"
-                          variant={noticeLanguage === language ? 'outline' : 'ghost'}
-                          aria-pressed={noticeLanguage === language}
-                          onClick={() => setPreviewLanguage(language)}
-                        >
-                          {language === 'fa' ? 'فارسی' : 'English'}
-                        </Button>
-                      ))}
-                    </div>
+                    <MaintenanceNoticeLanguage
+                      language={noticeLanguage}
+                      onChange={setPreviewLanguage}
+                    />
                   )}
                   <dl className="grid min-w-0 overflow-hidden rounded-lg border text-sm sm:grid-cols-2">
                     <div className="min-w-0 space-y-1 px-3 py-2.5">
@@ -855,6 +781,83 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                     </div>
                   </dl>
                 </RecordEditorSection>
+              )}
+              {draft.active && (
+                <RecordEditorSection
+                  title={copy('returnPlan')}
+                  description={copy('returnPlanHelp')}
+                >
+                  <FormInput
+                    control={form.control}
+                    itemClassName="max-w-sm"
+                    name="owner"
+                    label={copy('owner')}
+                    description={copy('ownerExample')}
+                    reserveMessageSpace={false}
+                    inputProps={{
+                      dir: draft.owner ? 'auto' : undefined,
+                      maxLength: 100,
+                      'aria-required': true,
+                    }}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    {copy('accountTime')}: <bdi>{draftZone}</bdi>
+                  </p>
+                  <FormField
+                    control={form.control}
+                    name="deadline"
+                    render={({ field }) => (
+                      <FormItem id={deadlineId}>
+                        <FormControl>
+                          <div
+                            role="group"
+                            aria-label={copy('estimatedUntil')}
+                            tabIndex={-1}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                          >
+                            <div className={recordEditorGrid}>
+                              <div className={recordEditorField}>
+                                <Label htmlFor="maintenance-date">{copy('returnDate')}</Label>
+                                <DatePicker
+                                  id="maintenance-date"
+                                  className="min-h-11"
+                                  label={copy('returnDate')}
+                                  locale={locale}
+                                  timezone={draftZone}
+                                  value={draft.deadline.date}
+                                  disabled={locked || !canEdit}
+                                  triggerProps={{
+                                    'aria-required': true,
+                                    'aria-describedby': deadlineErrorId,
+                                  }}
+                                  onChange={(date) => setDeadline({ date })}
+                                />
+                              </div>
+                              <div className={recordEditorField}>
+                                <Label htmlFor="maintenance-time">{copy('returnTime')}</Label>
+                                <RecordTimeInput
+                                  id="maintenance-time"
+                                  locale={locale}
+                                  aria-required="true"
+                                  aria-describedby={deadlineErrorId}
+                                  value={draft.deadline.time}
+                                  onChange={(time) => setDeadline({ time })}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </FormControl>
+                        <FormMessage reserveSpace className="min-h-5" />
+                      </FormItem>
+                    )}
+                  />
+                </RecordEditorSection>
+              )}
+              {form.formState.errors.root?.validation?.message && (
+                <p role="alert" className="px-4 py-2 text-sm text-destructive sm:px-6">
+                  {form.formState.errors.root.validation.message}
+                </p>
               )}
               <RecordEditorActions>
                 <Button
@@ -908,66 +911,11 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary
           confirmationDisabled={!canEdit}
           summary={
             captured.current && (
-              <dl className="space-y-2 break-words text-sm">
-                <div>
-                  <dt className="font-medium">{copy('service')}</dt>
-                  <dd>{copy(captured.current.capability)}</dd>
-                </div>
-                <div>
-                  <dt className="font-medium">{copy('status')}</dt>
-                  <dd>{copy(captured.current.body.active ? 'active' : 'inactive')}</dd>
-                </div>
-                {captured.current.body.active && (
-                  <>
-                    <div>
-                      <dt className="font-medium">{copy('publicNotice')}</dt>
-                      <dd>
-                        {copy(
-                          captured.current.body.publishReason === false
-                            ? 'standardNotice'
-                            : 'customNotice'
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium">
-                        {copy(
-                          captured.current.body.publishReason === false
-                            ? 'privateReasonFa'
-                            : 'reasonFa'
-                        )}
-                      </dt>
-                      <dd dir="rtl">{captured.current.body.reason?.fa}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium">
-                        {copy(
-                          captured.current.body.publishReason === false
-                            ? 'privateReasonEn'
-                            : 'reasonEn'
-                        )}
-                      </dt>
-                      <dd dir="ltr">{captured.current.body.reason?.en}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium">{copy('owner')}</dt>
-                      <dd>{captured.current.body.owner}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium">{copy('estimatedUntil')}</dt>
-                      <dd>
-                        <time dateTime={captured.current.body.estimatedUntil ?? undefined}>
-                          {time.format(captured.current.body.estimatedUntil)}
-                        </time>{' '}
-                        · <bdi>{draftZone}</bdi>
-                      </dd>
-                    </div>
-                  </>
-                )}
-              </dl>
+              <MaintenanceSaveReview {...captured.current} initialLanguage={noticeLanguage} />
             )
           }
           onClose={closeAction}

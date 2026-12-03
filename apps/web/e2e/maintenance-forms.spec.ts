@@ -274,6 +274,11 @@ for (const locale of ['en', 'fa'] as const) {
       page.getByLabel(word('privateReasonEn'), { exact: true })
     ).toHaveAccessibleDescription(tMaintenance('privateExample', 'en'));
     const preview = page.getByRole('region', { name: word('publicNotice'), exact: true });
+    await expect(
+      preview
+        .getByRole('heading', { name: word('publicNotice'), exact: true })
+        .or(page.getByRole('heading', { name: word('returnPlan'), exact: true }))
+    ).toHaveText([word('publicNotice'), word('returnPlan')]);
     const languageGroup = preview.getByRole('group', {
       name: word('noticeLanguage'),
       exact: true,
@@ -322,8 +327,21 @@ for (const locale of ['en', 'fa'] as const) {
     });
     await page.getByRole('button', { name: word('save'), exact: true }).click();
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { level: 2 }).first()).toBeFocused();
     await expect(dialog.getByText(word('standardNotice'), { exact: true })).toBeVisible();
     await expect(dialog.getByText(privateReason.en, { exact: true })).toBeVisible();
+    const customer = dialog.getByRole('region', { name: word('publicNotice'), exact: true });
+    for (const [language, name] of [
+      ['fa', 'فارسی'],
+      ['en', 'English'],
+    ] as const) {
+      await customer.getByRole('button', { name, exact: true }).click();
+      await expect(
+        customer.getByText(standardMaintenanceNotice[language], { exact: true })
+      ).toBeVisible();
+      await expect(customer.getByText(privateReason[language], { exact: true })).toHaveCount(0);
+    }
+    expect(writes).toHaveLength(0);
     await inspect(page, locale, info, 'private-reason-confirmation');
     await confirmPause();
     await expect
@@ -406,6 +424,7 @@ for (const locale of ['en', 'fa'] as const) {
     });
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'English', exact: true }).click();
     await expect(dialog.getByText('A new customer message', { exact: true })).toBeVisible();
     await expect(dialog.getByText('Asia/Tehran', { exact: true })).toBeVisible();
     await expect(page.locator('main button[type=submit]')).toBeDisabled();
@@ -487,6 +506,9 @@ for (const locale of ['en', 'fa'] as const) {
     for (const key of ['reasonFa', 'reasonEn', 'owner', 'returnDate', 'returnTime'])
       await expect(page.getByLabel(word(key), { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: word('save'), exact: true }).click();
+    const review = page.getByRole('dialog').getByTestId('maintenance-save-review');
+    await expect(review.getByText(word('active'), { exact: true })).toBeVisible();
+    await expect(review.getByText(word('inactive'), { exact: true })).toBeVisible();
     await confirm().click();
     await expect(page).toHaveURL('/admin/maintenance/electricity_checkout');
     expect(writes[2]).toEqual({
