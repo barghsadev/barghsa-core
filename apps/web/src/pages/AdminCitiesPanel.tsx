@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
@@ -200,6 +201,8 @@ export function ImportCitiesDialog({
   const t = (key: GeographyTextKey) => geographyText(key, locale);
   const importForm = useRef<HTMLFormElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  const [sourceOpen, setSourceOpen] = useState(true);
   const [editingRow, setEditingRow] = useState<number | null>(null);
   const native = useWizardForm<{ rows: string }>(
     async () =>
@@ -243,12 +246,34 @@ export function ImportCitiesDialog({
   }, []);
   useEffect(() => {
     if (!busy && invalidFocus.current && mounted.current) {
+      if (!sourceOpen) {
+        setSourceOpen(true);
+        return;
+      }
       invalidFocus.current = false;
       native.form.setFocus('rows');
     }
-  }, [busy, native.errors, native.form]);
+  }, [busy, native.errors, native.form, sourceOpen]);
   const preview = useMemo(() => inspectCityRows(text), [text]);
   const issues = preview?.filter((row) => row.issue).length ?? 0;
+  const rootError = catalogueRootMessage(native.errors);
+  function toggleSource(open: boolean) {
+    setSourceOpen(open);
+    requestAnimationFrame(() => (open ? field.current : previewHeading.current)?.focus());
+  }
+  function pasteRows(event: ClipboardEvent<HTMLTextAreaElement>) {
+    if (!standalone || inFlight.current || editingRow !== null) return;
+    const input = event.currentTarget;
+    if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return;
+    const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+    if (!parseCityRows(pasted)) return;
+    event.preventDefault();
+    native.form.clearErrors('rows');
+    setRejectedRows(false);
+    setError(null);
+    setText(pasted);
+    toggleSource(false);
+  }
   function closeRow(focusRow?: number) {
     setEditingRow(null);
     requestAnimationFrame(() => {
@@ -259,19 +284,26 @@ export function ImportCitiesDialog({
       (target && !target.disabled ? target : field.current)?.focus();
     });
   }
-  function applyRow(row: number, nameFa: string, nameEn: string): GeographyTextKey | null {
+  function applyRow(row: CityImportRow, nameFa: string, nameEn: string): GeographyTextKey | null {
     if (!validGeographyName(nameFa, 'nameFa') || nameFa.includes('\t')) return 'invalidFa';
     if (!validGeographyName(nameEn, 'nameEn') || nameEn.includes('\t')) return 'invalidEn';
     const lines = text.split('\n');
-    lines[row - 1] = `${nameFa}\t${nameEn}`;
+    lines[row.number - 1] = `${nameFa}\t${nameEn}`;
     const next = lines.join('\n');
     const nextRows = inspectCityRows(next);
-    const updated = nextRows?.find((candidate) => candidate.number === row);
+    const updated = nextRows?.find((candidate) => candidate.number === row.number);
     if (!nextRows || !updated) return 'importInvalid';
     if (updated.issue) return updated.issue;
+    if (
+      updated.nameEn !== row.nameEn &&
+      nextRows.some(
+        (candidate) => candidate.nameEn === updated.nameEn && candidate.issue === 'importDuplicate'
+      )
+    )
+      return 'importDuplicate';
     setRejectedRows(false);
     setText(next);
-    closeRow(nextRows.find((candidate) => candidate.issue)?.number);
+    closeRow(row.issue ? nextRows.find((candidate) => candidate.issue)?.number : row.number);
     return null;
   }
   async function submit(event: React.FormEvent) {
@@ -351,8 +383,11 @@ export function ImportCitiesDialog({
       onFocus={standalone ? keepRecordFieldVisible : undefined}
       aria-busy={busy}
     >
-      <div className={standalone ? 'space-y-3 px-4 py-4 sm:px-6' : 'space-y-3'}>
-        {standalone && (
+      <div
+        hidden={!sourceOpen && !error && !rootError}
+        className={standalone ? 'space-y-3 px-4 py-4 sm:px-6' : 'space-y-3'}
+      >
+        {standalone && sourceOpen && (
           <div className="space-y-3 text-sm">
             <p id="city-import-format" className="text-muted-foreground">
               {t('importDescription')}
@@ -387,48 +422,49 @@ export function ImportCitiesDialog({
             <AlertDescription>{t(error)}</AlertDescription>
           </Alert>
         )}
-        {catalogueRootMessage(native.errors) && (
-          <Alert variant="destructive">{catalogueRootMessage(native.errors)}</Alert>
-        )}
-        <Field className="min-w-0 gap-1">
-          <FieldLabel htmlFor="city-import-rows">{t('importRows')}</FieldLabel>
-          <Textarea
-            {...native.bind('rows')}
-            id="city-import-rows"
-            ref={(node) => {
-              field.current = node;
-              native.bind('rows').ref(node);
-            }}
-            rows={4}
-            dir="ltr"
-            className="max-h-56 min-h-24 overflow-auto leading-6 whitespace-pre [tab-size:4]"
-            maxLength={41000}
-            disabled={busy}
-            readOnly={editingRow !== null}
-            onBlur={() => {
-              if (!native.isPending()) native.bind('rows').onBlur();
-            }}
-            aria-invalid={!!rowsError || undefined}
-            aria-describedby={
-              [standalone && 'city-import-format', rowsError && native.errorId('rows')]
-                .filter(Boolean)
-                .join(' ') || undefined
-            }
-            value={text}
-            onChange={(event) => {
-              if (!inFlight.current && event.target.value !== text) {
-                setRejectedRows(false);
-                setText(event.target.value);
+        {rootError && <Alert variant="destructive">{rootError}</Alert>}
+        <div id="city-import-source" hidden={!sourceOpen}>
+          <Field className="min-w-0 gap-1">
+            <FieldLabel htmlFor="city-import-rows">{t('importRows')}</FieldLabel>
+            <Textarea
+              {...native.bind('rows')}
+              id="city-import-rows"
+              ref={(node) => {
+                field.current = node;
+                native.bind('rows').ref(node);
+              }}
+              rows={4}
+              dir="ltr"
+              className="max-h-56 min-h-24 overflow-auto leading-6 whitespace-pre [tab-size:4]"
+              maxLength={41000}
+              disabled={busy}
+              readOnly={editingRow !== null}
+              onBlur={() => {
+                if (!native.isPending()) native.bind('rows').onBlur();
+              }}
+              aria-invalid={!!rowsError || undefined}
+              aria-describedby={
+                [standalone && 'city-import-format', rowsError && native.errorId('rows')]
+                  .filter(Boolean)
+                  .join(' ') || undefined
               }
-            }}
-          />
-          <CatalogueFieldFeedback
-            id={native.errorId('rows')}
-            error={rowsError}
-            message={t('importInvalid')}
-            compact
-          />
-        </Field>
+              value={text}
+              onPaste={pasteRows}
+              onChange={(event) => {
+                if (!inFlight.current && event.target.value !== text) {
+                  setRejectedRows(false);
+                  setText(event.target.value);
+                }
+              }}
+            />
+            <CatalogueFieldFeedback
+              id={native.errorId('rows')}
+              error={rowsError}
+              message={t('importInvalid')}
+              compact
+            />
+          </Field>
+        </div>
         {!standalone && preview && !issues && (
           <p role="status" className="text-sm">
             {t('importCount').replace('{count}', number(preview.length))}
@@ -436,18 +472,36 @@ export function ImportCitiesDialog({
         )}
       </div>
       {standalone && preview && (
-        <div className="space-y-2 border-t px-4 py-4 sm:px-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-base font-semibold">{t('importPreview')}</h2>
-            <p
-              role="status"
-              className={issues ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}
+        <div
+          className={`space-y-2 px-4 py-4 sm:px-6 ${sourceOpen || error || rootError ? 'border-t' : ''}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 ref={previewHeading} tabIndex={-1} className="rounded-sm text-base font-semibold">
+                {t('importPreview')}
+              </h2>
+              <p
+                role="status"
+                className={issues ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}
+              >
+                {t(issues ? 'importNeedsCorrection' : 'importCount').replace(
+                  '{count}',
+                  number(issues || preview.length)
+                )}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="min-h-10 px-0"
+              aria-controls="city-import-source"
+              aria-expanded={sourceOpen}
+              disabled={busy || editingRow !== null}
+              onClick={() => toggleSource(!sourceOpen)}
             >
-              {t(issues ? 'importNeedsCorrection' : 'importCount').replace(
-                '{count}',
-                number(issues || preview.length)
-              )}
-            </p>
+              {t(sourceOpen ? 'importHideSource' : 'importShowSource')}
+            </Button>
           </div>
           <div
             className="max-h-80 overflow-auto rounded-lg border"
@@ -462,6 +516,7 @@ export function ImportCitiesDialog({
                 <col className="w-12 sm:w-16" />
                 <col />
                 <col />
+                <col className="w-16" />
               </colgroup>
               <thead className="sticky top-0 z-10 bg-card shadow-[0_1px_var(--border)]">
                 <tr>
@@ -474,18 +529,21 @@ export function ImportCitiesDialog({
                       {column}
                     </th>
                   ))}
+                  <th scope="col" data-table-actions>
+                    <span className="sr-only">{t('actions')}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {preview.map((row) =>
                   editingRow === row.number ? (
                     <tr key={row.number} className="border-t bg-muted/40">
-                      <td colSpan={3} className="p-2">
+                      <td colSpan={4} className="p-2">
                         <CityImportRowEditor
                           row={row}
                           title={t('importEditRow').replace('{row}', number(row.number))}
                           t={t}
-                          onApply={(nameFa, nameEn) => applyRow(row.number, nameFa, nameEn)}
+                          onApply={(nameFa, nameEn) => applyRow(row, nameFa, nameEn)}
                           onCancel={() => closeRow(row.number)}
                         />
                       </td>
@@ -506,25 +564,32 @@ export function ImportCitiesDialog({
                             {row.nameEn.slice(0, 100) || '—'}
                           </bdi>
                         </td>
+                        <td data-table-actions className="py-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={busy || editingRow !== null}
+                            aria-describedby={
+                              row.issue ? `city-import-issue-${row.number}` : undefined
+                            }
+                            data-table-action-tooltip={t('importEditRow').replace(
+                              '{row}',
+                              number(row.number)
+                            )}
+                            data-city-import-line={row.number}
+                            onClick={() => setEditingRow(row.number)}
+                          >
+                            <TableActionIcon icon={TablePencilIcon}>
+                              {t('importEditRow').replace('{row}', number(row.number))}
+                            </TableActionIcon>
+                          </Button>
+                        </td>
                       </tr>
                       {row.issue && (
                         <tr className="bg-destructive/5">
-                          <td colSpan={3} className="px-2 text-destructive">
-                            <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs sm:text-sm">
-                              <span id={`city-import-issue-${row.number}`}>{t(row.issue)}</span>
-                              <Button
-                                type="button"
-                                variant="link"
-                                size="sm"
-                                className="min-h-10 px-1"
-                                disabled={busy || editingRow !== null}
-                                aria-describedby={`city-import-issue-${row.number}`}
-                                data-city-import-line={row.number}
-                                onClick={() => setEditingRow(row.number)}
-                              >
-                                {t('importEditRow').replace('{row}', number(row.number))}
-                              </Button>
-                            </div>
+                          <td colSpan={4} className="px-2 py-1 text-xs text-destructive sm:text-sm">
+                            <span id={`city-import-issue-${row.number}`}>{t(row.issue)}</span>
                           </td>
                         </tr>
                       )}

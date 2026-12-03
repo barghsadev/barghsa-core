@@ -192,6 +192,41 @@ for (const locale of ['en', 'fa'] as const) {
     const draft = `${firstRow}\n\nشهر دوم\t Second City `;
     await expect(rows).toHaveValue(draft);
     await expect(preview).toContainText('Second City');
+    await rows.evaluate(
+      (input: HTMLTextAreaElement, pasted) => {
+        input.focus();
+        input.select();
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', pasted);
+        input.dispatchEvent(
+          new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
+        );
+      },
+      draft.replaceAll('\n', '\r\n')
+    );
+    await expect(rows).toBeHidden();
+    const previewHeading = dialog.getByRole('heading', { name: t('importPreview'), exact: true });
+    await expect(previewHeading).toBeFocused();
+    await dialog.getByRole('button', { name: t('importShowSource'), exact: true }).click();
+    await expect(rows).toBeFocused();
+    await expect(rows).toHaveValue(draft);
+    await dialog.getByRole('button', { name: t('importHideSource'), exact: true }).click();
+    await expect(previewHeading).toBeFocused();
+    const firstEdit = preview.getByRole('button', {
+      name: t('importEditRow').replace('{row}', new Intl.NumberFormat(locale).format(1)),
+      exact: true,
+    });
+    await firstEdit.click();
+    const firstCity = preview.getByLabel(t('nameEn'), { exact: true });
+    await firstCity.fill('Second City');
+    await firstCity.press('Enter');
+    await expect(firstCity).toHaveAccessibleDescription(t('importDuplicate'));
+    await firstCity.fill('First New City');
+    await firstCity.press('Enter');
+    await expect(firstEdit).toBeFocused();
+    await expect(rows).toBeHidden();
+    await expect(preview).toContainText('First New City');
+    const editedDraft = draft.replace(firstRow, 'شهر نخست\tFirst New City');
     expect(writes).toHaveLength(0);
     await dialog.evaluate((element) => {
       element.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -200,7 +235,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect.poll(() => writes.length).toBe(1);
     await expect(rows).toHaveAttribute('aria-invalid', 'true');
     await expect(rows).toBeFocused();
-    await expect(rows).toHaveValue(draft);
+    await expect(rows).toHaveValue(editedDraft);
     await expect(dialog).not.toContainText('private import detail');
     await rows.blur();
     await expect(rows).toHaveAttribute('aria-invalid', 'true');
@@ -209,7 +244,7 @@ for (const locale of ['en', 'fa'] as const) {
       path: '/api/admin/geography/provinces/province-1/cities/import',
       body: {
         cities: [
-          { nameFa: 'شهر نخست', nameEn: 'First City' },
+          { nameFa: 'شهر نخست', nameEn: 'First New City' },
           { nameFa: 'شهر دوم', nameEn: 'Second City' },
         ],
       },
