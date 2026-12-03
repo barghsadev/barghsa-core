@@ -373,6 +373,7 @@ function Results({
   embedded = false,
   relatedLinks,
   summaryLabel,
+  onReviewFilesChange,
 }: {
   staff: boolean;
   showRetention?: boolean;
@@ -385,6 +386,7 @@ function Results({
   embedded?: boolean;
   relatedLinks?: RelatedDocumentLinks;
   summaryLabel?: string;
+  onReviewFilesChange?: (state: { pending: boolean; rejected: boolean }) => void;
 }) {
   const locale = useLocale();
   const word = (key: string) => documentText(key, locale);
@@ -423,6 +425,12 @@ function Results({
   }, []);
   const items = denied ? null : queries ? urlRows.rows : localItems;
   const next = denied ? null : queries ? urlRows.next : localNext;
+  useEffect(() => {
+    onReviewFilesChange?.({
+      pending: !!items?.some(({ state }) => state === 'Uploading' || state === 'PendingScan'),
+      rejected: !!items?.some(({ state }) => state === 'Rejected'),
+    });
+  }, [items, onReviewFilesChange]);
   const [localSelected, setLocalSelected] = useState<string | null>(null);
   const queryRef = useRef(queries);
   queryRef.current = queries;
@@ -751,9 +759,9 @@ function Results({
               {items.map((item) => (
                 <li
                   key={item.id}
-                  className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5"
+                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5"
                 >
-                  <span className="flex min-w-0 grow basis-36 items-center gap-2 text-sm font-medium">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
                     <FileText
                       aria-hidden="true"
                       className="size-4 shrink-0 text-muted-foreground"

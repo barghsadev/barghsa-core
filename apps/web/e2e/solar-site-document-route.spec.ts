@@ -46,6 +46,8 @@ test('solar site document pages keep replacement and upload bound to the same re
   let wrongRequest = false;
   let confirmed = false;
   let policyReads = 0;
+  let scanPending = true;
+  let documentSubmissions = 0;
   await page.route(`**/api${request}`, (route) =>
     route.fulfill({
       json: {
@@ -75,11 +77,17 @@ test('solar site document pages keep replacement and upload bound to the same re
   await page.route('**/api/documents?*', (route) =>
     route.fulfill({
       json: {
-        documents: confirmed ? [{ ...successor, state: 'Available', revision: 2 }] : [original],
+        documents: confirmed
+          ? [{ ...successor, state: 'Available', revision: 2 }]
+          : [{ ...original, state: scanPending ? 'PendingScan' : original.state }],
         nextBefore: null,
       },
     })
   );
+  await page.route(`**/api${queue}/complete`, (route) => {
+    documentSubmissions++;
+    return route.fulfill({ status: 409, json: {} });
+  });
   await page.route(`**/api/documents/${id}`, (route) =>
     route.fulfill({
       json: { ...original, businessRecordId: wrongRequest ? olderSolar : firstSolar, history: [] },
@@ -145,7 +153,21 @@ test('solar site document pages keep replacement and upload bound to the same re
   await expect(page.getByRole('link', { name: docs('replace'), exact: true })).toHaveCount(0);
   const submission = page.getByRole('button', { name: copy('sendReview'), exact: true });
   await expect(submission).toBeDisabled();
+  const processing = page.getByText(copy('waitForDocumentProcessing'), { exact: true });
+  await expect(processing).toBeVisible();
   await all.check();
+  await expect(submission).toBeDisabled();
+  await page
+    .getByRole('form', { name: copy('confirmDocumentSet'), exact: true })
+    .dispatchEvent('submit');
+  expect(documentSubmissions).toBe(0);
+  scanPending = false;
+  await page
+    .getByRole('region', { name: copy('reviewDocumentSet'), exact: true })
+    .getByRole('button', { name: docs('refresh'), exact: true })
+    .click();
+  await expect(processing).toHaveCount(0);
+  await expect(page.getByText(copy('replaceRejectedDocument'), { exact: true })).toBeVisible();
   await expect(submission).toBeEnabled();
   await page.getByRole('link', { name: copy('backToSolarDocuments'), exact: true }).click();
   await review.getByRole('link', { name: docs('upload'), exact: true }).click();
@@ -155,6 +177,13 @@ test('solar site document pages keep replacement and upload bound to the same re
   await expect(
     editor.getByRole('heading', { name: copy('siteDocumentNew'), exact: true })
   ).toBeFocused();
+  const guidance = editor.getByText('نقشه محل را بررسی و بارگذاری کنید.', { exact: true });
+  await expect(guidance).toBeHidden();
+  await editor
+    .locator('summary')
+    .filter({ hasText: copy('documentGuidance') })
+    .press('Enter');
+  await expect(guidance).toBeVisible();
   await editor.getByRole('button', { name: docs('cancel'), exact: true }).click();
   await expect(reviewSubmission).toBeEnabled();
 

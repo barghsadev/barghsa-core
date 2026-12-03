@@ -158,6 +158,9 @@ function SolarRequestDetail({
     requestedDocuments: Array<{ id: string; description: string }>;
   } | null>(null);
   const [allUploaded, setAllUploaded] = useState(false);
+  const [reviewFiles, setReviewFiles] = useState<{ pending: boolean; rejected: boolean } | null>(
+    null
+  );
   const [siteUploadState, setSiteUploadState] = useState<'Available' | 'PendingScan' | null>(null);
   const [documentOutcome, setDocumentOutcome] = useState<
     'reviewSent' | 'documentError' | 'documentUnconfirmed' | null
@@ -171,6 +174,7 @@ function SolarRequestDetail({
     if (!reviewDocuments) {
       setAllUploaded(false);
       setDocumentOutcome(null);
+      setReviewFiles(null);
     } else {
       reviewHeading.current?.focus();
     }
@@ -365,6 +369,7 @@ function SolarRequestDetail({
       !reviewDocuments ||
       !allUploaded ||
       !documentsInfo ||
+      (!retry && reviewFiles?.pending) ||
       detailPending.current ||
       documentsPending.current ||
       completionPending.current ||
@@ -783,7 +788,10 @@ function SolarRequestDetail({
                         businessRecordId: requestId,
                       }}
                       embedded
-                      {...(reviewDocuments && { summaryLabel: copy('uploadedDocumentSet') })}
+                      {...(reviewDocuments && {
+                        summaryLabel: copy('uploadedDocumentSet'),
+                        onReviewFilesChange: setReviewFiles,
+                      })}
                       relatedLinks={{
                         context: { kind: 'solar_request', id: requestId },
                         disabled: documentChangeBlocked || !documentsInfo,
@@ -811,6 +819,16 @@ function SolarRequestDetail({
                     }}
                   >
                     <div className="space-y-2.5 border-t px-4 py-3 sm:px-6">
+                      {reviewFiles?.pending && documentOutcome !== 'documentUnconfirmed' && (
+                        <p role="status" className="rounded-lg bg-muted/45 px-3 py-2.5 text-sm">
+                          {copy('waitForDocumentProcessing')}
+                        </p>
+                      )}
+                      {reviewFiles?.rejected && (
+                        <p className="text-sm text-muted-foreground">
+                          {copy('replaceRejectedDocument')}
+                        </p>
+                      )}
                       <label className="touch-label flex items-start gap-2 rounded-lg bg-muted/45 px-3 py-2.5 text-sm font-medium">
                         <input
                           type="checkbox"
@@ -845,6 +863,7 @@ function SolarRequestDetail({
                         disabled={
                           !allUploaded ||
                           !documentsInfo ||
+                          !!reviewFiles?.pending ||
                           sendingDocuments ||
                           documentOutcome === 'documentUnconfirmed'
                         }

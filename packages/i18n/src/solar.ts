@@ -250,7 +250,11 @@ const en: Record<string, string> = {
   documentStageUnavailable: 'Document submission is unavailable at this stage.',
   suggestedDocuments: 'Suggested documents',
   requestedDocuments: 'Additional documents requested by staff',
-  allUploaded: 'I have uploaded all documents',
+  allUploaded: 'I confirm this is the document set I want reviewed.',
+  waitForDocumentProcessing:
+    'An upload or scan is still in progress. Refresh the file list after it finishes.',
+  replaceRejectedDocument:
+    'To resubmit a rejected file, replace it from the solar documents page before sending.',
   reviewDocumentSet: 'Review document set',
   confirmDocumentSet: 'Confirm your document set',
   uploadedDocumentSet: 'Uploaded files',
@@ -655,7 +659,11 @@ const fa: Record<string, string> = {
   documentStageUnavailable: 'ارسال مدارک در این مرحله در دسترس نیست.',
   suggestedDocuments: 'مدارک پیشنهادی',
   requestedDocuments: 'مدارک تکمیلی درخواست‌شده',
-  allUploaded: 'همه مدارک را بارگذاری کرده‌ام',
+  allUploaded: 'تأیید می‌کنم که این مجموعه مدارک برای بررسی ارسال شود.',
+  waitForDocumentProcessing:
+    'بارگذاری یا اسکن یکی از فایل‌ها ادامه دارد. پس از پایان، فهرست فایل‌ها را تازه‌سازی کنید.',
+  replaceRejectedDocument:
+    'برای ارسال دوباره فایل ردشده، پیش از ارسال آن را در صفحه مدارک خورشیدی جایگزین کنید.',
   reviewDocumentSet: 'مرور مجموعه مدارک',
   confirmDocumentSet: 'تأیید مجموعه مدارک',
   uploadedDocumentSet: 'فایل‌های بارگذاری‌شده',
