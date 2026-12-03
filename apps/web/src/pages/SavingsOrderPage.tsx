@@ -1623,32 +1623,34 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                             />
                           </>
                         }
+                        agreementConsent={
+                          <label className="touch-label mx-3 flex items-center gap-2.5 border-t py-2 text-sm font-medium">
+                            <input
+                              type="checkbox"
+                              {...fields.bind('agreementAccepted')}
+                              aria-required="true"
+                              className="size-4 shrink-0 accent-primary"
+                              checked={agreementAccepted}
+                              disabled={!quote || quoting || quoteError}
+                              onChange={(event) => setAgreementAccepted(event.target.checked)}
+                            />
+                            {copy('acceptAgreement')}
+                          </label>
+                        }
                         onEdit={(target) => void protection.save(target)}
                         editDisabled={pending || protection.busy || protection.completed.current}
                       />
-                      <div className="divide-y rounded-lg border px-3">
-                        <label className="touch-label flex items-center gap-2 py-2">
-                          <input
-                            type="checkbox"
-                            {...fields.bind('agreementAccepted')}
-                            aria-required="true"
-                            checked={agreementAccepted}
-                            disabled={!quote || quoting || quoteError}
-                            onChange={(event) => setAgreementAccepted(event.target.checked)}
-                          />
-                          {copy('acceptAgreement')}
-                        </label>
-                        <label className="touch-label flex items-center gap-2 py-2">
-                          <input
-                            type="checkbox"
-                            {...fields.bind('submitForReview')}
-                            aria-required="true"
-                            checked={submitForReview}
-                            onChange={(event) => setSubmitForReview(event.target.checked)}
-                          />
-                          {copy('submitForReview')}
-                        </label>
-                      </div>
+                      <label className="touch-label flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm">
+                        <input
+                          type="checkbox"
+                          {...fields.bind('submitForReview')}
+                          aria-required="true"
+                          className="size-4 shrink-0 accent-primary"
+                          checked={submitForReview}
+                          onChange={(event) => setSubmitForReview(event.target.checked)}
+                        />
+                        {copy('submitForReview')}
+                      </label>
                       <CommandFeedback
                         message={submitError || null}
                         kind="error"

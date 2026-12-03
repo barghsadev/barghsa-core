@@ -720,12 +720,21 @@ for (const locale of ['en', 'fa'] as const)
     );
     await expect(page.locator('[data-review-section=bill]')).toContainText(billBefore);
     await expect(page.locator('[data-review-section=address]')).toContainText(address.postalCode);
-    const agreement = page.getByLabel(tSaving('acceptAgreement', locale), { exact: true });
+    const agreementGroup = page.locator('[data-review-group=agreement]');
+    const agreement = agreementGroup.getByLabel(tSaving('acceptAgreement', locale), {
+      exact: true,
+    });
+    const agreementHelp = agreementGroup.getByText(tSaving('agreementAfterQuote', locale), {
+      exact: true,
+    });
     await expect(agreement).toBeDisabled();
+    await expect(agreementHelp).toBeVisible();
     expect(quotes).toHaveLength(1);
     await quoteError.getByRole('button', { name: tSaving('retry', locale), exact: true }).click();
     await expect(quoteError).toHaveCount(0);
     await expect(total).toBeVisible();
+    await expect(agreementHelp).toHaveCount(0);
+    await expect(agreement).not.toBeChecked();
     const breakdown = price.getByText(tSaving('priceBreakdown', locale), { exact: true });
     await expect(price.getByText(tSaving('subtotal', locale), { exact: true })).toBeHidden();
     await breakdown.click();

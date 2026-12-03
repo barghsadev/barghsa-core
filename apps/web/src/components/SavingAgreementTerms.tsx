@@ -1,4 +1,12 @@
-export function SavingAgreementTerms({ title, body }: { title: string; body: string }) {
+export function SavingAgreementTerms({
+  title,
+  body,
+  bodyLabel,
+}: {
+  title: string;
+  body: string;
+  bodyLabel: string;
+}) {
   return (
     <div className="space-y-2 text-sm">
       {title && (
@@ -7,12 +15,16 @@ export function SavingAgreementTerms({ title, body }: { title: string; body: str
         </p>
       )}
       {body && (
-        <p
-          dir="auto"
-          className="max-h-80 overflow-y-auto whitespace-break-spaces wrap-anywhere rounded-md bg-muted/30 p-4"
+        <section
+          aria-label={title || bodyLabel}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to scroll long agreements.
+          tabIndex={0}
+          className="max-h-80 overflow-y-auto rounded-md bg-muted/30 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          {body}
-        </p>
+          <p dir="auto" className="whitespace-break-spaces wrap-anywhere">
+            {body}
+          </p>
+        </section>
       )}
     </div>
   );

@@ -100,10 +100,19 @@ for (const locale of ['en', 'fa'] as const)
       locale === 'fa'
         ? `The customer accepts this plan.\n${termsReference}`
         : `لورم ایپسوم، شرایط صرفه‌جویی انرژی\n${termsReference}`;
-    const quotedTermsBody =
-      locale === 'fa'
-        ? `The quoted agreement body.\n${termsReference}`
-        : `لورم ایپسوم، شرایط استعلام‌شده\nThe quoted agreement body.\n${termsReference}`;
+    const quotedTermsBody = [
+      locale === 'en' ? 'شرایط استعلام‌شده' : 'The quoted agreement body.',
+      ...(locale === 'en' ? ['The quoted agreement body.'] : []),
+      'Equipment is dispatched after order confirmation.',
+      'The installer will contact you to schedule the visit.',
+      'Before installation, check the delivery address and contact number.',
+      'Changes to the appointment can be requested from the support page.',
+      'Keep a copy of the delivery receipt in your account.',
+      'Warranty details are on the sheet that comes with the equipment.',
+      'Keep the shipping packaging until installation is complete.',
+      'Contact support if the equipment arrives damaged.',
+      termsReference,
+    ].join('\n\n');
     const acceptedTerms = `${termsTitle}\n${termsBody}`;
 
     await page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} }));
@@ -848,8 +857,23 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page.locator(`input[name=addressId][value="${addressId}"]`)).toBeChecked();
     await clickOrTap(reviewOrder);
     await checkAgreementPresentation(page, quotedTermsBody, termsDirection);
-    await expect(checkbox('acceptAgreement')).toHaveAttribute('aria-required', 'true');
-    await checkChoiceTarget(checkbox('acceptAgreement'));
+    const agreementGroup = page.locator('[data-review-group=agreement]');
+    const quotedTerms = agreementGroup.getByRole('region', {
+      name: 'Quoted terms',
+      exact: true,
+    });
+    const acceptAgreement = agreementGroup.getByRole('checkbox', {
+      name: savingCopy('acceptAgreement', locale),
+      exact: true,
+    });
+    await expect(acceptAgreement).toHaveAttribute('aria-required', 'true');
+    await expect(acceptAgreement).not.toBeChecked();
+    await page.locator('[data-review-section=address]').getByRole('button').focus();
+    await page.keyboard.press('Tab');
+    await expect(quotedTerms).toBeFocused();
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => quotedTerms.evaluate((terms) => terms.scrollTop)).toBeGreaterThan(0);
+    await checkChoiceTarget(acceptAgreement);
     await expect(page.getByText(`${savingCopy('walletBalance', locale)}:`)).toContainText(
       new Intl.NumberFormat(locale).format(500000)
     );

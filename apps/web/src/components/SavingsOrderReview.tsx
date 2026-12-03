@@ -19,6 +19,7 @@ interface Props {
   address: { fullAddress: string; postalCode: string } | undefined;
   appliedGiftCode: string;
   paymentControls: ReactNode;
+  agreementConsent: ReactNode;
   onEdit: (step: number) => void;
   editDisabled: boolean;
 }
@@ -36,6 +37,7 @@ export default function SavingsOrderReview({
   address,
   appliedGiftCode,
   paymentControls,
+  agreementConsent,
   onEdit,
   editDisabled,
 }: Props) {
@@ -134,20 +136,23 @@ export default function SavingsOrderReview({
         </div>
       ),
     },
-    ...(quote
-      ? [
-          {
-            id: 'agreement',
-            title: copy('stepAgreement'),
-            content: (
-              <SavingAgreementTerms title={quote.agreement.title} body={quote.agreement.body} />
-            ),
-          },
-        ]
-      : []),
+    {
+      id: 'agreement',
+      title: copy('stepAgreement'),
+      content: quote ? (
+        <SavingAgreementTerms
+          title={quote.agreement.title}
+          body={quote.agreement.body}
+          bodyLabel={copy('stepAgreement')}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">{copy('agreementAfterQuote')}</p>
+      ),
+      following: agreementConsent,
+    },
   ];
   return (
-    <div className="min-[375px]:[&>section]:grid min-[375px]:[&>section]:grid-cols-2 min-[375px]:[&>section]:gap-3 min-[375px]:[&>section]:space-y-0 min-[375px]:[&>section>div]:col-span-full lg:[&>section]:grid-cols-4 [&_[data-review-section=price]]:bg-card lg:[&_[data-review-group=price]]:col-span-2 lg:[&_[data-review-group=price]]:row-span-2 [&_[data-review-section=address]]:max-sm:col-span-full [&_[data-review-section=bill]]:max-sm:col-span-full [&_[data-review-section=agreement]]:col-span-full">
+    <div className="min-[375px]:[&>section]:grid min-[375px]:[&>section]:grid-cols-2 min-[375px]:[&>section]:gap-3 min-[375px]:[&>section]:space-y-0 min-[375px]:[&>section>div]:col-span-full lg:[&>section]:grid-cols-4 [&_[data-review-section=price]]:bg-card lg:[&_[data-review-group=price]]:col-span-2 lg:[&_[data-review-group=price]]:row-span-2 [&_[data-review-section=address]]:max-sm:col-span-full [&_[data-review-section=bill]]:max-sm:col-span-full [&_[data-review-group=agreement]]:space-y-0 [&_[data-review-group=agreement]]:rounded-lg [&_[data-review-group=agreement]]:border [&_[data-review-group=agreement]]:bg-muted/25 [&_[data-review-section=agreement]]:border-0 [&_[data-review-section=agreement]]:bg-transparent">
       <StepReviewPage
         compact
         title={copy('stepReview')}

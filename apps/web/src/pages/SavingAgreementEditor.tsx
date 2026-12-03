@@ -63,7 +63,11 @@ function AgreementComparison({
             className="min-w-0 space-y-2 rounded-lg border p-3"
           >
             <h3 className="text-sm font-semibold">{label('activeAgreement')}</h3>
-            <SavingAgreementTerms title={active.title} body={active.body} />
+            <SavingAgreementTerms
+              title={active.title}
+              body={active.body}
+              bodyLabel={label('agreementBody')}
+            />
           </section>
         )}
         <section
@@ -72,7 +76,11 @@ function AgreementComparison({
         >
           <h3 className="text-sm font-semibold">{label('draftAgreement')}</h3>
           {proposed.title || proposed.body ? (
-            <SavingAgreementTerms title={proposed.title} body={proposed.body} />
+            <SavingAgreementTerms
+              title={proposed.title}
+              body={proposed.body}
+              bodyLabel={label('agreementBody')}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">{label('agreementPreviewEmpty')}</p>
           )}
@@ -399,11 +407,12 @@ export function SavingAgreementEditor({
           onUnconfirmed={editor.onUnconfirmed}
           {...(activation ? {} : { onValidationError: editor.onValidationError })}
           summary={
-            <div className="space-y-2 rounded-md border p-3">
-              <p className="font-medium break-words">{String(summary?.title ?? '')}</p>
-              <p className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words">
-                {String(summary?.body ?? '')}
-              </p>
+            <div className="space-y-2 rounded-md border p-3 [&_section]:max-h-48">
+              <SavingAgreementTerms
+                title={String(summary?.title ?? '')}
+                body={String(summary?.body ?? '')}
+                bodyLabel={label('agreementBody')}
+              />
               {editor.uncertain && <Alert variant="destructive">{label('unverifiedSaving')}</Alert>}
             </div>
           }
