@@ -1,6 +1,6 @@
 # v0.6.0 package-specific license review
 
-This is the owner-requested review packet. It records specific dispositions against the existing MIT, Apache-2.0, ISC, BSD-2-Clause and BSD-3-Clause allowlist. The GeoLite2 fallback is owner approved. The owner approved 388 exact exceptions on November 19, 2026, two additional Ubuntu package versions on November 20, 13 updated runtime package entries on November 25, and five staging PostgreSQL package versions on November 26.
+This is the owner-requested review packet. It records specific dispositions against the existing MIT, Apache-2.0, ISC, BSD-2-Clause and BSD-3-Clause allowlist. The GeoLite2 fallback is owner approved. The owner approved 388 exact exceptions on November 19, 2026, two additional Ubuntu package versions on November 20, 13 updated runtime package entries on November 25, five staging PostgreSQL package versions on November 26, and 35 updated runtime package entries on December 3.
 
 ## Owner approval on 2026-11-19
 
@@ -77,6 +77,19 @@ The approval keeps the existing notice, corresponding-source, packaging
 patch and applicable replacement obligations. For `libtiff6`, review the
 original mixed terms and map the grant and conditions to the shipped files.
 Verify the conditions against the final image before distribution.
+
+## December 3 runtime package refresh
+
+On December 3, 2026, Majid Najafi approved the 35 exact package, image scope,
+and reported license set combinations flagged for review in preflight
+`47043013411` at `eb02ffead2c2414b59c4160a3ee728b470f9caca`. The inventory
+contains four application, three ClamAV, five PostgreSQL, 20 staging PostgreSQL,
+and three web entries. Each reported license set matches a prior approval for
+the package in the same image scope. [Exact runtime inventory](https://github.com/barghsadev/barghsa-core/actions/runs/47043013411/artifacts/15688862156)
+
+The policy carries forward each package's applicable notice, source,
+packaging patch, license-choice, replacement, and relinking conditions.
+Verify those conditions against the final distributed images.
 
 ## Staging PostgreSQL supplement
 

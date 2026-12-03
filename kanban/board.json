@@ -31640,7 +31640,7 @@
             1499669892738514,
             3092736784003532,
             283370916728061,
-            2847169715895337,
+            1814274494580681,
             2258714948440049,
             3686522554446218,
             665678974495353,
@@ -31983,7 +31983,8 @@
             1450044836163130,
             4357119060140536,
             2409746884866117,
-            2266401269406965
+            2266401269406965,
+            4153016401456684
           ],
           "presentation_renewals": [
             {
@@ -402761,7 +402762,7 @@
             3324887888030648,
             1519067751003713,
             2456642983541496,
-            2255304683659422,
+            2357864244021411,
             4211370678637064
           ],
           "checks": [
@@ -402775,7 +402776,8 @@
             3917151634109845,
             1382402414051747,
             4200943763172086,
-            758976162319505
+            758976162319505,
+            2824746413527869
           ]
         },
         "exact_license_report": {
@@ -811857,9 +811859,9 @@
         "path": "docs/security/session-location.md",
         "sha256": "8c9e0f38ad77ec685486025a5f8e2c9cd2e0a18523991d3668614cd4343c6469"
       },
-      "2847169715895337": {
+      "1814274494580681": {
         "path": "docs/security/release-license-review.md",
-        "sha256": "9247e1779abcff8cd6a70ea455d384d075c7b870ec09f304c603bb900e1b87db"
+        "sha256": "c9ca2748ab1eeec6f7a931da6d13f264ddc3016646e8f898753f58a77e2ba771"
       },
       "3686522554446218": {
         "path": "apps/web/e2e/security-settings-forms.spec.ts",
@@ -821129,9 +821131,9 @@
         "path": "scripts/test_check_release_licenses.py",
         "sha256": "bb556d358519db16e97cfe92f5403e9787985ec72dbb9f33519fac882a940543"
       },
-      "2255304683659422": {
+      "2357864244021411": {
         "path": "deploy/licenses/release-approvals.json",
-        "sha256": "b2e20133f61e63136b27258d6b3e633e60b21e3f1ceb649e2f9d0b375f06ff8b"
+        "sha256": "b658f2b36cf0ba70dbcc251c3f1da7d20e90db142b663cfdc3d80d4768cd6cc2"
       },
       "2882020909847356": {
         "path": "deploy/staging/Dockerfile.postgres",
@@ -832633,6 +832635,14 @@
           "docs/security/release-license-review.md"
         ],
         "scope": "Five exact owner-approved Ubuntu staging PostgreSQL license decisions and the retained obligations."
+      },
+      "4153016401456684": {
+        "batch": "release-0.6-december-3-runtime-license-refresh",
+        "base_commit": "eb02ffead2c2414b59c4160a3ee728b470f9caca",
+        "paths": [
+          "docs/security/release-license-review.md"
+        ],
+        "scope": "Owner approved the 35 exact entries from hosted preflight 47043013411. Existing notice, source, packaging patch, license-choice, replacement and relinking conditions were retained. All 858 inventory dispositions and all 12 license policy tests passed locally. The new candidate still requires hosted verification."
       },
       "359379790510643": {
         "batch": "release-0.5-expanded-verification-settings",
@@ -850696,6 +850706,14 @@
           "deploy/licenses/release-approvals.json"
         ],
         "scope": "Five exact owner-approved Ubuntu staging PostgreSQL license decisions and the retained obligations."
+      },
+      "2824746413527869": {
+        "batch": "release-0.6-december-3-runtime-license-refresh",
+        "base_commit": "eb02ffead2c2414b59c4160a3ee728b470f9caca",
+        "paths": [
+          "deploy/licenses/release-approvals.json"
+        ],
+        "scope": "Owner approved the 35 exact entries from hosted preflight 47043013411. Existing notice, source, packaging patch, license-choice, replacement and relinking conditions were retained. All 858 inventory dispositions and all 12 license policy tests passed locally. The new candidate still requires hosted verification."
       },
       "1356482214862201": {
         "batch": "release-0.6-environment-indicator",
