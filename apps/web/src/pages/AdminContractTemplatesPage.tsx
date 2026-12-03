@@ -1,8 +1,10 @@
 import {
   Eye as TableEyeIcon,
+  FileText,
   FileUp,
   Pencil as TablePencilIcon,
   Trash2 as TableTrash2Icon,
+  X,
 } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
@@ -75,7 +77,11 @@ import {
 type Draft = ContractTemplateDraft;
 type MetadataPayload = Pick<Draft, 'name' | 'description'> & Partial<Pick<Draft, 'status'>>;
 type Upload = { fileName: string; contentType: string; content: string };
-type UploadReview = Upload & { placeholders: string[] };
+type UploadReview = Upload & { size: number; placeholders: string[] };
+type FileError = {
+  name: string;
+  reason: 'fileEmptyError' | 'fileSizeError' | 'fileTypeError' | 'fileReadError';
+};
 type TemplateAction = TeamAction & {
   metadataReview?: { base: Draft | null; draft: MetadataPayload; versionCount: number };
   versionReview?: {
@@ -200,11 +206,12 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
   const [action, setAction] = useState<TemplateAction | null>(null),
     [saved, setSaved] = useState(false);
   const [upload, setUpload] = useState<UploadReview | null>(null),
-    [fileError, setFileError] = useState(false),
+    [fileError, setFileError] = useState<FileError | null>(null),
     [reading, setReading] = useState(false);
   const fileGeneration = useRef(0),
     workGeneration = useRef(0),
-    fileInput = useRef<HTMLInputElement>(null);
+    fileInput = useRef<HTMLInputElement>(null),
+    chooseFileButton = useRef<HTMLButtonElement>(null);
   const actionRef = useRef<TeamAction | null>(null),
     acceptedDetail = useRef<ContractTemplateDetailDto | null>(null);
   const acceptedRows = useRef<ContractTemplateDto[] | null>(null);
@@ -224,7 +231,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     setUncertain(false);
     setRecoveryReady(false);
     setUpload(null);
-    setFileError(false);
+    setFileError(null);
     setReading(false);
     setSaved(false);
     if (fileInput.current) fileInput.current.value = '';
@@ -482,7 +489,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
   async function readFile(file: File | undefined) {
     const generation = ++fileGeneration.current;
     setUpload(null);
-    setFileError(false);
+    setFileError(null);
     setReading(false);
     if (
       !file ||
@@ -495,28 +502,41 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       selected === 'new'
     )
       return;
-    if (
-      file.size > MAX_BYTES ||
-      file.size === 0 ||
-      (file.type && !/^text\/[a-z0-9.+-]+$/i.test(file.type))
-    ) {
-      setFileError(true);
+    const reason =
+      file.size === 0
+        ? 'fileEmptyError'
+        : file.size > MAX_BYTES
+          ? 'fileSizeError'
+          : file.type && !/^text\/[a-z0-9.+-]+$/i.test(file.type)
+            ? 'fileTypeError'
+            : null;
+    if (reason) {
+      setFileError({ name: file.name, reason });
       return;
     }
     setReading(true);
     try {
       const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
       if (generation !== fileGeneration.current) return;
-      if (content.includes('\0') || new TextEncoder().encode(content).byteLength > MAX_BYTES)
-        throw new Error('Invalid text');
+      const size = new TextEncoder().encode(content).byteLength;
+      if (size > MAX_BYTES) {
+        setFileError({ name: file.name, reason: 'fileSizeError' });
+        return;
+      }
+      if (content.includes('\0')) {
+        setFileError({ name: file.name, reason: 'fileReadError' });
+        return;
+      }
       setUpload({
         fileName: file.name,
         contentType: file.type || 'text/plain',
         content,
+        size: file.size,
         placeholders: extractContractTemplatePlaceholders(content),
       });
     } catch {
-      if (generation === fileGeneration.current) setFileError(true);
+      if (generation === fileGeneration.current)
+        setFileError({ name: file.name, reason: 'fileReadError' });
     } finally {
       if (generation === fileGeneration.current) setReading(false);
     }
@@ -947,10 +967,11 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                       }}
                     >
                       <Button
+                        ref={chooseFileButton}
                         type="button"
                         variant="outline"
                         className={recordFilePickerAction}
-                        aria-invalid={fileError || undefined}
+                        aria-invalid={fileError ? true : undefined}
                         aria-describedby={
                           fileError
                             ? 'template-file-help template-file-error'
@@ -981,18 +1002,51 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                       />
                     </div>
                     {fileError && (
-                      <p id="template-file-error" role="alert" className="text-sm text-destructive">
-                        {label('fileError')}
-                      </p>
+                      <div
+                        id="template-file-error"
+                        role="alert"
+                        className="min-w-0 space-y-0.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive wrap-anywhere"
+                      >
+                        <p className="font-medium">
+                          <bdi>{fileError.name}</bdi>
+                        </p>
+                        <p>{label(fileError.reason)}</p>
+                      </div>
                     )}
                     {reading && <p role="status">{label('reading')}</p>}
-                  </RecordEditorSection>
-                  {upload && (
-                    <>
-                      <div className="space-y-2 px-4 pt-3 sm:px-6">
-                        <h2 className="font-semibold [overflow-wrap:anywhere]">
-                          <bdi>{upload.fileName}</bdi>
-                        </h2>
+                    {upload && (
+                      <div className="space-y-2">
+                        <div className="flex min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm">
+                          <FileText
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-muted-foreground"
+                          />
+                          <div role="status" className="min-w-0 flex-1 wrap-anywhere">
+                            <bdi className="font-medium">{upload.fileName}</bdi>
+                            <p className="text-xs text-muted-foreground">
+                              {new Intl.NumberFormat(locale, {
+                                style: 'unit',
+                                unit: upload.size < 1024 ? 'byte' : 'kilobyte',
+                                maximumFractionDigits: 1,
+                              }).format(upload.size < 1024 ? upload.size : upload.size / 1024)}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-9 shrink-0 touch-action"
+                            aria-label={label('removeFile')}
+                            title={label('removeFile')}
+                            disabled={!!action || editor.pending || uncertain || needsReset}
+                            onClick={() => {
+                              void readFile(undefined);
+                              chooseFileButton.current?.focus();
+                            }}
+                          >
+                            <X aria-hidden="true" />
+                          </Button>
+                        </div>
                         <dl className="space-y-0.5 text-sm [overflow-wrap:anywhere]">
                           <dt className="font-medium">{label('placeholders')}</dt>
                           <dd className="text-muted-foreground">
@@ -1006,24 +1060,26 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                           </dd>
                         </dl>
                       </div>
-                      <RecordEditorDisclosure label={label('sourcePreview')}>
-                        <pre
-                          dir="auto"
-                          role="region"
-                          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The source preview scrolls independently and needs keyboard access.
-                          tabIndex={0}
-                          aria-label={label('sourcePreview')}
-                          className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          {upload.content.slice(0, 12000)}
-                        </pre>
-                        {upload.content.length > 12000 && (
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            {label('previewTruncated')}
-                          </p>
-                        )}
-                      </RecordEditorDisclosure>
-                    </>
+                    )}
+                  </RecordEditorSection>
+                  {upload && (
+                    <RecordEditorDisclosure label={label('sourcePreview')}>
+                      <pre
+                        dir="auto"
+                        role="region"
+                        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The source preview scrolls independently and needs keyboard access.
+                        tabIndex={0}
+                        aria-label={label('sourcePreview')}
+                        className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {upload.content.slice(0, 12000)}
+                      </pre>
+                      {upload.content.length > 12000 && (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {label('previewTruncated')}
+                        </p>
+                      )}
+                    </RecordEditorDisclosure>
                   )}
                   <RecordEditorActions>
                     <Button type="submit" disabled={!upload || reading || !ready || !!action}>

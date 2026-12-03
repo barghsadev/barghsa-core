@@ -45,7 +45,12 @@ const fa = {
   'admin.templates.history': 'تاریخچه نسخه‌ها',
   'admin.templates.file': 'فایل قالب',
   'admin.templates.fileHelp': 'فقط فایل متنی UTF-8 · تا ۱۰ مگابایت',
-  'admin.templates.fileError': 'یک فایل متنی UTF-8 غیرخالی با حجم حداکثر ۱۰ مگابایت انتخاب کنید.',
+  'admin.templates.fileEmptyError': 'فایل خالی است. یک فایل متنی دارای محتوا انتخاب کنید.',
+  'admin.templates.fileSizeError': 'حجم فایل از ۱۰ مگابایت بیشتر است. فایل کوچک‌تری انتخاب کنید.',
+  'admin.templates.fileTypeError': 'این نوع فایل پشتیبانی نمی‌شود. یک فایل متنی UTF-8 انتخاب کنید.',
+  'admin.templates.fileReadError':
+    'خواندن فایل به‌صورت متن UTF-8 ممکن نبود. فایل دیگری انتخاب کنید.',
+  'admin.templates.removeFile': 'برداشتن فایل انتخاب‌شده',
   'admin.templates.reading': 'در حال خواندن فایل…',
   'admin.templates.upload': 'بارگذاری نسخه',
   'admin.templates.confirmUpload':
@@ -117,7 +122,12 @@ const en: Record<keyof typeof fa, string> = {
   'admin.templates.history': 'Version history',
   'admin.templates.file': 'Template file',
   'admin.templates.fileHelp': 'UTF-8 text only · Up to 10 MB',
-  'admin.templates.fileError': 'Choose a nonempty UTF-8 text file up to 10 MB.',
+  'admin.templates.fileEmptyError': 'This file is empty. Choose a text file with content.',
+  'admin.templates.fileSizeError': 'This file exceeds 10 MB. Choose a smaller file.',
+  'admin.templates.fileTypeError': 'This file type is unsupported. Choose a UTF-8 text file.',
+  'admin.templates.fileReadError':
+    'This file could not be read as UTF-8 text. Choose another file.',
+  'admin.templates.removeFile': 'Remove selected file',
   'admin.templates.reading': 'Reading file…',
   'admin.templates.upload': 'Upload version',
   'admin.templates.confirmUpload':

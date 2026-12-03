@@ -92,7 +92,9 @@ for (const [locale, darkMode] of [
       buffer: Buffer.from('%PDF'),
     });
     await expect(picker).toHaveAttribute('aria-invalid', 'true');
-    await expect(picker).toHaveAccessibleDescription(`${word('fileHelp')} ${word('fileError')}`);
+    await expect(picker).toHaveAccessibleDescription(
+      [word('fileHelp'), 'unsupported.pdf', word('fileTypeError')].join(' ')
+    );
     await expect(page.getByRole('button', { name: word('upload'), exact: true })).toBeDisabled();
     await picker.focus();
     const chooserPromise = page.waitForEvent('filechooser');
@@ -135,6 +137,12 @@ for (const [locale, darkMode] of [
     await expect(page.getByRole('button', { name: word('upload'), exact: true })).toBeEnabled();
     expect(listReads).toBe(listBefore);
     expect(detailReads).toBe(attemptsBefore + 2);
+    const remove = upload.getByRole('button', { name: word('removeFile'), exact: true });
+    await remove.focus();
+    await remove.press('Enter');
+    await expect(picker).toBeFocused();
+    await expect(upload.getByText('terms.txt', { exact: true })).toHaveCount(0);
+    await expect(upload.getByRole('button', { name: word('upload'), exact: true })).toBeDisabled();
   });
   test(`template confirmation preserves prepared version and rejects changed history (${locale}, dark=${darkMode})`, async ({
     page,
