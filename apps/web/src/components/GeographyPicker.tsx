@@ -7,6 +7,16 @@ import { addressesText } from '@barghsa/i18n/addresses';
 import type { GeographyOption } from '../hooks/useGeographyOptions.js';
 import { usePickerSearch } from '../hooks/usePickerSearch.js';
 
+const pickerCopy = {
+  province: { clear: 'clearProvince', loading: 'loadingProvinces', empty: 'noMatch' },
+  city: { clear: 'clearCity', loading: 'loadingCities', empty: 'noMatch' },
+  companyType: {
+    clear: 'clearCompanyType',
+    loading: 'loadingCompanyTypes',
+    empty: 'noMatchingCompanyTypes',
+  },
+} as const;
+
 function matchableName(value: string) {
   return value
     .trim()
@@ -31,7 +41,7 @@ export function GeographyPicker({
   onBlur,
   ...inputProps
 }: {
-  kind: 'province' | 'city';
+  kind: keyof typeof pickerCopy;
   locale: 'fa' | 'en';
   options: readonly GeographyOption[];
   selected: string;
@@ -49,34 +59,30 @@ export function GeographyPicker({
     options.find((option) => option.id === selected) ??
     (savedLabel ? { id: selected, nameFa: savedLabel, nameEn: savedLabel } : null);
   const search = usePickerSearch(value ? label(value) : '', onBlur);
+  const term = matchableName(search.query);
+  const matches = term
+    ? options.filter(
+        (option) =>
+          matchableName(option.nameFa).includes(term) || matchableName(option.nameEn).includes(term)
+      )
+    : options;
   const direction = locale === 'fa' ? 'rtl' : 'ltr';
-  const clearLabel = addressesText(kind === 'province' ? 'clearProvince' : 'clearCity', locale);
+  const copy = pickerCopy[kind];
+  const clearLabel = addressesText(copy.clear, locale);
   const placeholder = addressesText(
-    !hasProvince
-      ? 'provinceFirst'
-      : loading
-        ? kind === 'city'
-          ? 'loadingCities'
-          : 'loadingProvinces'
-        : kind,
+    !hasProvince ? 'provinceFirst' : loading ? copy.loading : kind,
     locale
   );
 
   return (
     <ComboBox
       items={options}
+      filteredItems={matches}
       value={value}
       {...search.rootProps}
       itemToStringLabel={label}
       itemToStringValue={(option) => option.id}
       isItemEqualToValue={(option, selection) => option.id === selection.id}
-      filter={(option, query) => {
-        const search = matchableName(query);
-        return (
-          matchableName(option.nameFa).includes(search) ||
-          matchableName(option.nameEn).includes(search)
-        );
-      }}
       autoHighlight
       openOnInputClick
       disabled={disabled}
@@ -114,7 +120,7 @@ export function GeographyPicker({
       <ComboBoxPopup
         positionMethod="fixed"
         dir={direction}
-        emptyMessage={addressesText('noMatch', locale)}
+        emptyMessage={addressesText(copy.empty, locale)}
         className="max-h-[min(15rem,var(--available-height))] w-(--anchor-width) min-w-0 overscroll-y-contain p-1 sm:max-h-[min(18rem,var(--available-height))] data-closed:animate-none"
       >
         {(option: GeographyOption) => (

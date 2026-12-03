@@ -2,7 +2,7 @@ import { lazy, Suspense, useId, useRef, useState, type RefObject } from 'react';
 import { z } from 'zod';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
-import { Button, Input, Label, NativeSelect, Textarea } from '@barghsa/ui';
+import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { tCrmForm as t } from '@barghsa/i18n/crm-forms';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
@@ -285,41 +285,29 @@ export function CrmLegalEditor({
         <Label htmlFor={fieldId}>{label(field)}</Label>
         {list ? (
           <>
-            {field === 'companyTypeId' ? (
-              <NativeSelect {...inputProps} disabled={!list.ready} className="w-full">
-                <option value="">{label(field)}</option>
-                {savedLabel && !list.options.some((row) => row.id === value) && (
-                  <option value={value}>{savedLabel}</option>
-                )}
-                {list.options.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {locale === 'fa' ? row.nameFa : row.nameEn}
-                  </option>
-                ))}
-              </NativeSelect>
-            ) : (
-              <GeographyPicker
-                key={dependencyField ? values[dependencyField] : field}
-                kind={dependencyField ? 'city' : 'province'}
-                locale={locale}
-                id={fieldId}
-                inputRef={binding.ref}
-                onBlur={binding.onBlur}
-                aria-invalid={binding['aria-invalid']}
-                aria-describedby={binding['aria-describedby']}
-                options={list.options}
-                selected={value}
-                hasProvince={!dependencyField || !!values[dependencyField]}
-                savedLabel={
-                  !dependencyField || values[dependencyField] === legalInfo[dependencyField]
-                    ? savedLabel
-                    : undefined
-                }
-                loading={list.loading}
-                disabled={disabled || !list.ready}
-                onChange={(value) => change(field, value)}
-              />
-            )}
+            <GeographyPicker
+              key={dependencyField ? values[dependencyField] : field}
+              kind={
+                field === 'companyTypeId' ? 'companyType' : dependencyField ? 'city' : 'province'
+              }
+              locale={locale}
+              id={fieldId}
+              inputRef={binding.ref}
+              onBlur={binding.onBlur}
+              aria-invalid={binding['aria-invalid']}
+              aria-describedby={binding['aria-describedby']}
+              options={list.options}
+              selected={value}
+              hasProvince={!dependencyField || !!values[dependencyField]}
+              savedLabel={
+                !dependencyField || values[dependencyField] === legalInfo[dependencyField]
+                  ? savedLabel
+                  : undefined
+              }
+              loading={list.loading}
+              disabled={disabled || !list.ready}
+              onChange={(value) => change(field, value)}
+            />
             <GeographyLoadError
               {...list}
               locale={locale}

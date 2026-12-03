@@ -168,8 +168,9 @@ it('retains unknown current geography and exposes failed option loads', async ()
     companyTypeId: 'old-type',
     companyTypeName: { nameEn: 'Retired company', nameFa: 'شرکت' },
   });
-  expect(host.querySelector('select')?.textContent).toContain('Retired company');
-  expect(host.querySelector('select')?.disabled).toBe(true);
+  const companyType = host.querySelector<HTMLInputElement>('input[role=combobox]');
+  expect(companyType?.value).toBe('Retired company');
+  expect(companyType?.disabled).toBe(true);
   expect(host.querySelector('[role=alert]')).not.toBeNull();
 });
 

@@ -1,6 +1,5 @@
 import { GeographyPicker, StreetAddressCount } from '../../../components/GeographyPicker.js';
 import { CompanyRegistrationDateField } from '../../../components/CompanyRegistrationDateField.js';
-import { Skeleton } from '@barghsa/ui';
 import { useOnboardingForm } from '../../../hooks/useOnboardingForm.js';
 import {
   OnboardingWizard,
@@ -40,15 +39,7 @@ import {
   INVOICE_BANK_RECEIPT_FILE_ACCEPT,
 } from '@barghsa/shared/finance/browser';
 import { FileText, RotateCw, Trash2, UploadIcon, X } from 'lucide-react';
-import {
-  Button,
-  Input,
-  Label,
-  NativeSelect,
-  Textarea,
-  cn,
-  datePickerCalendarDate,
-} from '@barghsa/ui';
+import { Button, Input, Label, Textarea, cn, datePickerCalendarDate } from '@barghsa/ui';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 
@@ -961,8 +952,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                         )}
                       </div>
 
-                      <div className="grid min-w-0 gap-x-4 gap-y-3 min-[380px]:grid-cols-2">
-                        {/* Company type (select) */}
+                      <div className="grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2">
                         <div className="min-w-0 space-y-1">
                           <Label htmlFor="companyTypeId">
                             {isRtl ? 'نوع شرکت' : 'Company Type'}
@@ -970,13 +960,26 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                               *
                             </span>
                           </Label>
-                          {loadingCompanyTypes ? (
-                            <div className="flex h-10 items-center gap-2 text-sm text-muted-foreground">
-                              <Skeleton className="h-6 w-20 shrink-0" />
-                              {isRtl ? 'در حال بارگذاری...' : 'Loading...'}
-                            </div>
-                          ) : companyTypesError ? (
-                            <div className="flex h-10 items-center gap-2 text-sm text-destructive">
+                          <GeographyPicker
+                            kind="companyType"
+                            locale={locale}
+                            id="companyTypeId"
+                            inputRef={form.register('companyTypeId').ref}
+                            options={companyTypes}
+                            selected={companyTypeId}
+                            onChange={setCompanyTypeId}
+                            onBlur={() => handleBlur('companyTypeId')}
+                            loading={loadingCompanyTypes}
+                            disabled={locked || !companyTypeOptions.ready}
+                            aria-invalid={touched.companyTypeId && !!errors.companyTypeId}
+                            aria-describedby={
+                              touched.companyTypeId && errors.companyTypeId
+                                ? 'companyTypeId-error'
+                                : undefined
+                            }
+                          />
+                          {companyTypesError && (
+                            <div className="flex flex-wrap items-center gap-2 text-sm text-destructive">
                               <span>{isRtl ? 'خطا در بارگذاری' : 'Failed to load'}</span>
                               <button
                                 type="button"
@@ -988,32 +991,6 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                                 {isRtl ? 'تلاش مجدد' : 'Retry'}
                               </button>
                             </div>
-                          ) : (
-                            <NativeSelect
-                              id="companyTypeId"
-                              aria-required="true"
-                              ref={form.register('companyTypeId').ref}
-                              value={companyTypeId}
-                              onChange={(e) => setCompanyTypeId(e.target.value)}
-                              onBlur={() => handleBlur('companyTypeId')}
-                              disabled={locked}
-                              className="w-full"
-                              aria-invalid={touched.companyTypeId && !!errors.companyTypeId}
-                              aria-describedby={
-                                touched.companyTypeId && errors.companyTypeId
-                                  ? 'companyTypeId-error'
-                                  : undefined
-                              }
-                            >
-                              <option value="">
-                                {isRtl ? 'نوع شرکت را انتخاب کنید' : 'Select company type'}
-                              </option>
-                              {companyTypes.map((ct) => (
-                                <option key={ct.id} value={ct.id}>
-                                  {isRtl ? ct.nameFa : ct.nameEn}
-                                </option>
-                              ))}
-                            </NativeSelect>
                           )}
                           {touched.companyTypeId && errors.companyTypeId && (
                             <p

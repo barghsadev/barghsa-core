@@ -1074,13 +1074,24 @@ for (const locale of ['en', 'fa'] as const) {
     const companyType = page.locator('#companyTypeId');
     await expect(companyType).toHaveAccessibleName(locale === 'fa' ? 'نوع شرکت' : 'Company Type');
     await expect(companyType).toHaveAttribute('aria-required', 'true');
-    await companyType.selectOption('');
+    await expect(companyType).toHaveValue(locale === 'fa' ? 'مسئولیت محدود' : 'Limited liability');
+    await page
+      .getByRole('button', { name: locale === 'fa' ? 'پاک کردن نوع شرکت' : 'Clear company type' })
+      .click();
     await next(page, locale, false);
     await expect(companyType).toBeFocused();
     await expect(companyType).toHaveAccessibleDescription(
       locale === 'fa' ? 'نوع شرکت الزامی است' : 'Company type is required'
     );
-    await companyType.selectOption(legal.companyTypeId);
+    await companyType.fill(locale === 'fa' ? 'Limited liab' : 'مسئولیت');
+    await expect(
+      page.getByRole('option', {
+        name: locale === 'fa' ? 'مسئولیت محدود' : 'Limited liability',
+        exact: true,
+      })
+    ).toBeVisible();
+    await companyType.press('Enter');
+    await expect(companyType).toHaveValue(locale === 'fa' ? 'مسئولیت محدود' : 'Limited liability');
     const date = page.locator('#registrationDate');
     const dateLabel = t('onboarding.legal.registrationDate', locale);
     await expect(date).not.toHaveAttribute('aria-required', 'true');
@@ -1454,7 +1465,11 @@ for (const locale of ['fa', 'en'] as const)
             nationalIdentifier: legal.nationalIdentifier,
             registrationNumber: legal.registrationNumber,
           });
-          await page.locator('#companyTypeId').selectOption(legal.companyTypeId);
+          await selectAddressLocation(
+            page,
+            page.locator('#companyTypeId'),
+            locale === 'fa' ? 'مسئولیت محدود' : 'Limited liability'
+          );
           await next(page, locale);
           await address('official', legal.officialFullAddress);
           await next(page, locale);

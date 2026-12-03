@@ -17,6 +17,8 @@ const c1 = '55555555-5555-4555-8555-555555555555',
 type Locale = 'fa' | 'en';
 const oldName = { nameFa: 'محل قبلی', nameEn: 'Original place' };
 const newName = { nameFa: 'محل جدید', nameEn: 'New place' };
+const oldCompany = { nameFa: 'سهامی خاص', nameEn: 'Private Joint Stock' };
+const newCompany = { nameFa: 'مسئولیت محدود', nameEn: 'Limited Liability' };
 const isLocationField = (field: string) => /(?:Province|City)Id$/.test(field);
 const changes = {
   registrationNumber: 'REG-NEW',
@@ -124,7 +126,7 @@ async function setup(page: Page, locale: Locale, dark = false, allowed = true, a
       representativeCityId: c1,
       representativeFullAddress: null,
       representativePostalCode: null,
-      companyTypeName: oldName,
+      companyTypeName: oldCompany,
       officialProvinceName: oldName,
       officialCityName: oldName,
       representativeProvinceName: oldName,
@@ -183,8 +185,8 @@ async function setup(page: Page, locale: Locale, dark = false, allowed = true, a
   await page.route('**/api/geography/company-types', (route) =>
     route.fulfill({
       json: [
-        { id: 'old-company', ...oldName },
-        { id: 'new-company', ...newName },
+        { id: 'old-company', ...oldCompany },
+        { id: 'new-company', ...newCompany },
       ],
     })
   );
@@ -239,7 +241,7 @@ for (const locale of ['fa', 'en'] as const) {
           const saved = {
             ...fixture.current.legalInfo,
             ...body.legal.changes,
-            companyTypeName: newName,
+            companyTypeName: newCompany,
             officialProvinceName: newName,
             officialCityName: newName,
             representativeProvinceName: newName,
@@ -330,11 +332,25 @@ for (const locale of ['fa', 'en'] as const) {
         await edit.click();
         await expect(registry).toHaveValue('REG-OLD');
         const placeName = locale === 'fa' ? newName.nameFa : newName.nameEn;
+        const companyName = locale === 'fa' ? newCompany.nameFa : newCompany.nameEn;
         for (const [field, value] of Object.entries(changes)) {
           const control = form.getByLabel(label(field, locale), { exact: true });
           if (isLocationField(field)) await selectAddressLocation(page, control, placeName);
-          else if (field === 'companyTypeId') await control.selectOption(value);
-          else if (field === 'registrationDate') {
+          else if (field === 'companyTypeId') {
+            await control.fill('unmatched-company');
+            await expect(
+              page.getByText(locale === 'fa' ? 'نوع شرکتی یافت نشد' : 'No matching company types', {
+                exact: true,
+              })
+            ).toBeVisible();
+            await control.press('Escape');
+            await expect(control).toHaveValue(
+              locale === 'fa' ? oldCompany.nameFa : oldCompany.nameEn
+            );
+            await control.fill(locale === 'fa' ? newCompany.nameEn : newCompany.nameFa);
+            await page.getByRole('option', { name: companyName, exact: true }).click();
+            await expect(control).toHaveValue(companyName);
+          } else if (field === 'registrationDate') {
             const parts = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR-u-nu-latn' : 'en-US', {
               timeZone: 'UTC',
               year: 'numeric',
@@ -450,6 +466,7 @@ for (const locale of ['fa', 'en'] as const) {
           .locator('..');
         await expect(registryRow.locator('dd')).toContainText('REG-OLD');
         await expect(registryRow.locator('dd')).toContainText('REG-NEW');
+        await expect(group('registrationDetails')).toContainText(companyName);
         await expect(group('registrationDetails').locator('time')).toHaveAttribute(
           'datetime',
           changes.registrationDate
@@ -513,6 +530,7 @@ for (const locale of ['fa', 'en'] as const) {
           const control = form.getByLabel(label(field, locale), { exact: true });
           if (field === 'registrationDate')
             await expect(control).toHaveText(registrationDateLabel(locale));
+          else if (field === 'companyTypeId') await expect(control).toHaveValue(companyName);
           else await expect(control).toHaveValue(isLocationField(field) ? placeName : value);
         }
         if (locale === 'fa' && !dark) {

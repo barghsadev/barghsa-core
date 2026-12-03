@@ -5,10 +5,14 @@ const en = {
   loadingCities: 'Loading cities…',
   clearProvince: 'Clear province',
   clearCity: 'Clear city',
+  clearCompanyType: 'Clear company type',
   province: 'Search or choose a province',
   city: 'Search or choose a city',
+  companyType: 'Search or choose a company type',
   loadingProvinces: 'Loading provinces…',
+  loadingCompanyTypes: 'Loading company types…',
   noMatch: 'No matching locations',
+  noMatchingCompanyTypes: 'No matching company types',
 };
 const fa: Record<keyof typeof en, string> = {
   streetExample: 'خیابان، پلاک، طبقه و واحد',
@@ -17,10 +21,14 @@ const fa: Record<keyof typeof en, string> = {
   loadingCities: 'در حال دریافت شهرها…',
   clearProvince: 'پاک کردن استان',
   clearCity: 'پاک کردن شهر',
+  clearCompanyType: 'پاک کردن نوع شرکت',
   province: 'جستجو یا انتخاب استان',
   city: 'جستجو یا انتخاب شهر',
+  companyType: 'جستجو یا انتخاب نوع شرکت',
   loadingProvinces: 'در حال دریافت استان‌ها…',
+  loadingCompanyTypes: 'در حال دریافت انواع شرکت…',
   noMatch: 'موردی پیدا نشد',
+  noMatchingCompanyTypes: 'نوع شرکتی یافت نشد',
 };
 
 export function addressesText(key: keyof typeof en, locale: 'fa' | 'en'): string {

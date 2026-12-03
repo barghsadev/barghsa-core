@@ -683,7 +683,11 @@ for (const locale of ['en', 'fa']) {
     await page.locator('#legalName').fill('Company');
     await page.locator('#nationalIdentifier').fill(locale === 'fa' ? '۱۲۳۴۵۶۷۸۹۰۱' : '١٢٣٤٥٦٧٨٩٠١');
     await page.locator('#registrationNumber').fill('123');
-    await page.locator('#companyTypeId').selectOption('limited-liability');
+    await selectAddressLocation(
+      page,
+      page.locator('#companyTypeId'),
+      locale === 'fa' ? 'شرکت' : 'Company'
+    );
     await wizardNext(page, locale);
     await wizardNext(page, locale, false);
     expect(submissions).toBe(0);
@@ -4190,7 +4194,11 @@ for (const locale of ['en', 'fa'])
         await expect(companyRetry).toBeVisible();
         companyResponse = [{ id: 'limited', nameEn: 'Limited', nameFa: 'محدود' }];
         await companyRetry.click();
-        await page.locator('#companyTypeId').selectOption('limited');
+        await selectAddressLocation(
+          page,
+          page.locator('#companyTypeId'),
+          locale === 'fa' ? 'محدود' : 'Limited'
+        );
         await page.locator('#legalName').fill('Company');
         await page.locator('#nationalIdentifier').fill('12345678901');
         await page.locator('#registrationNumber').fill('123');
