@@ -282,10 +282,22 @@ for (const locale of ['fa', 'en'] as const) {
           includeHidden: true,
         });
         await expect(form.getByLabel(label('legalName', locale), { exact: true })).toHaveCount(0);
-        await expect(
-          form.getByRole('button', { name: t('crm.profile.edit.save', locale), exact: true })
-        ).toBeInViewport({ ratio: 0.99 });
+        const review = form.getByRole('button', {
+          name: tCrmForm('crm.legal.reviewChanges', locale),
+          exact: true,
+        });
+        const footer = form.locator('.record-editor-sticky-actions');
+        await expect(review).toBeInViewport({ ratio: 0.99 });
+        await expect(review).toBeDisabled();
+        await expect(footer).toContainText(tCrmForm('crm.legal.noChanges', locale));
         const registry = form.getByLabel(label('registrationNumber', locale), { exact: true });
+        const originalRegistry = await registry.inputValue();
+        await registry.fill('Discard this draft');
+        await expect(review).toBeEnabled();
+        await expect(footer).toContainText(tCrmForm('crm.legal.oneChangedField', locale));
+        await registry.fill(originalRegistry);
+        await expect(review).toBeDisabled();
+        await expect(footer).toContainText(tCrmForm('crm.legal.noChanges', locale));
         await registry.fill('Discard this draft');
         const sections = form.getByRole('navigation', {
           name: tCrmForm('crm.legal.formSections', locale),
@@ -380,7 +392,7 @@ for (const locale of ['fa', 'en'] as const) {
         const postal = form.getByLabel(label('officialPostalCode', locale), { exact: true });
         await postal.fill('0123456789');
         const save = form.getByRole('button', {
-          name: t('crm.profile.edit.save', locale),
+          name: tCrmForm('crm.legal.reviewChanges', locale),
           exact: true,
         });
         await save.click();
@@ -582,7 +594,7 @@ for (const locale of ['fa', 'en'] as const) {
     const registry = form.getByLabel(label('registrationNumber', locale), { exact: true });
     await registry.fill('STALE');
     await form
-      .getByRole('button', { name: t('crm.profile.edit.save', locale), exact: true })
+      .getByRole('button', { name: tCrmForm('crm.legal.reviewChanges', locale), exact: true })
       .click();
     const dialog = page.getByRole('dialog');
     await dialog
@@ -645,7 +657,7 @@ for (const locale of ['fa', 'en'] as const)
     await email.fill('draft@example.test');
     await expect(email).not.toHaveAttribute('aria-invalid', 'true');
     const save = panel.getByRole('button', {
-      name: t('crm.profile.edit.save', locale),
+      name: tCrmForm('crm.legal.reviewChanges', locale),
       exact: true,
     });
     await save.click();

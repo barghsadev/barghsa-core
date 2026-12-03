@@ -40426,10 +40426,10 @@
             2192543520119603,
             2258714948440049,
             613456134082390,
-            2043150874624626,
+            1058863296126913,
             4075318654980263,
             425798110645366,
-            3395448619068122,
+            2245862717627157,
             202118064320611,
             3946009835706948,
             2981432109614253,
@@ -43400,10 +43400,10 @@
             4177014092591485,
             2258714948440049,
             613456134082390,
-            2043150874624626,
+            1058863296126913,
             4075318654980263,
             425798110645366,
-            3395448619068122,
+            2245862717627157,
             202118064320611,
             2642732775705303,
             3946009835706948,
@@ -50568,14 +50568,14 @@
             3683804559591357,
             613456134082390,
             1499366300978654,
-            2043150874624626,
+            1058863296126913,
             4426486251880254,
             3817337598802695,
             335271907751690,
             1764979051958502,
             425798110645366,
             1748687612676950,
-            3395448619068122,
+            2245862717627157,
             3477948771225756,
             4368300356533091,
             312384687747967,
@@ -50653,7 +50653,7 @@
             4460609602073650,
             3137958322736607,
             448875248842546,
-            79454007960307,
+            808749723038254,
             2378424252337853,
             2031310961452253,
             4330304083498722,
@@ -50753,7 +50753,8 @@
             4246191963520872,
             2642425079382604,
             3979024672442683,
-            3738743136894880
+            3738743136894880,
+            3747932388734375
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/crm-acceptance",
           "limitations": [
@@ -53710,7 +53711,7 @@
             2133923039016395,
             2192543520119603,
             738324130165064,
-            79454007960307,
+            808749723038254,
             964389982532504,
             731601357606946,
             1935632366376757,
@@ -435952,7 +435953,7 @@
             2541067058995060,
             425798110645366,
             4372929545949791,
-            3395448619068122,
+            2245862717627157,
             1839642951993113,
             4134335073616775,
             631361496323960,
@@ -439565,7 +439566,7 @@
             2541067058995060,
             425798110645366,
             4372929545949791,
-            3395448619068122,
+            2245862717627157,
             1839642951993113,
             4134335073616775,
             631361496323960,
@@ -455749,7 +455750,7 @@
             2546389353980798,
             4408726616395130,
             425798110645366,
-            3395448619068122,
+            2245862717627157,
             2221899003117184,
             3687857580058134,
             2207791119389415,
@@ -805754,6 +805755,7 @@
       "2642425079382604": "Staff address confirmation highlights changed street, province, city and postal values using the accepted address as its comparison. Both locales cover all changed values in the browser tests, while matched 390-pixel and desktop captures verify a street-only update. The 139 scoped unit tests and 216 gzip budgets passed.",
       "3979024672442683": "The CRM legal form displays normalized edit counts in its section navigation. The save dialog identifies the company and groups only edited fields into saved and proposed values. It labels cleared values, resolves geography names and presents the registration date in the active locale with its exact date. The review and receipt validation load when requested. The existing 500 KB route gate remains in place with a separate 35 KB review budget. Verified 24 legal Chromium and mobile Safari cases against the final build, 25 focused unit tests, 217 gzip budgets and the local before-and-after captures. A broader pass covered 132 CRM legal, address and permission cases before moving the unchanged receipt validation into the lazy review module.",
       "3738743136894880": "CRM staff action dialogs load when opened. Verified 72 Chromium and mobile Safari cases and the separate staff confirmation gzip budget.",
+      "3747932388734375": "The CRM legal editor shows the normalized count of fields changed and disables Review changes when the draft matches the saved profile. Review opens the existing confirmation. Invalid edited fields still trigger validation and focus. Passed 24 CRM legal browser cases, 18 web unit tests and 221 gzip budgets. Compared eight captures and checked Persian and English at 320 pixels.",
       "423656879904700": "Verify accepts DRAFT/ACTIVE/PENDING_VERIFICATION; unverify/reverify accept VERIFIED and require a nonblank reason. Unsupported actions/source states, absent/archived profiles and denied current permission remain protected. UI shows only available transitions, current status, reason and confirmation; invalid/mismatched acknowledgements cannot announce success.",
       "2152149945437030": "Current profile/owner lock and final crm:verify/session/CSRF/recent step-up checks surround state/audit/notice transaction. Metadata records before/after, actor, reason and owner. Concurrent same-state review writes one notice; owner changes after lock acquisition target the correct recipient. In-app and local test email/SMS outbox/delivery preserve preferences and atomic rollback. No live external-provider delivery certification.",
       "963614986719981": "Current verified profiles show both choices with their effects and require an explicit selection. Verification notes and evidence override reasons show a localized character count. Keyboard selection and preserved per-action drafts are covered. Passed 36 focused production Chromium and mobile Safari cases, 40 verification settings and CRM recovery browser cases, 15 focused web unit tests and 214 route and interaction gzip budgets. Captured 66 before-and-after views and checked 15 live preview scenarios across English and Farsi.",
@@ -813288,9 +813290,9 @@
         "path": "apps/web/e2e/crm-address-edit.spec.ts",
         "sha256": "82659de07466b20f6777ab2429cda0b388cf6c5ed84df4aad549c41e6eff2425"
       },
-      "2043150874624626": {
+      "1058863296126913": {
         "path": "apps/web/e2e/crm-legal-edit.spec.ts",
-        "sha256": "b447321d4579d4c8b7c6312a54255464361b4c22470b90d3934f1f1035c417a0"
+        "sha256": "6b567c40ae9f76e11778f5836e677fdf5f55de25a09e647c901066decbc72d44"
       },
       "4075318654980263": {
         "path": "apps/web/e2e/profile-address-forms.spec.ts",
@@ -813300,9 +813302,9 @@
         "path": "apps/web/src/components/CrmAddressEditor.tsx",
         "sha256": "54d26718d8f0e568458326097883ffccee568d1d7b37715eb138f85eb834de78"
       },
-      "3395448619068122": {
+      "2245862717627157": {
         "path": "apps/web/src/components/CrmLegalEditor.tsx",
-        "sha256": "9b39d79aa9da7cf7d663f23f647a1ed4ec950ce5febe46edfc7ea08b56c4e864"
+        "sha256": "93b351a0992cda85590d6995eebb3862f7dc2d3f5a4b41895c30c52bb4c89507"
       },
       "202118064320611": {
         "path": "apps/web/src/lib/settings-form-schemas.ts",
@@ -813908,9 +813910,9 @@
         "path": "apps/web/src/routes/admin/crm/profiles.$profileId_.legal.edit.tsx",
         "sha256": "4213d0cb6db19b6b3235a69435982c7d4fb558ea6d8ca903574fb5de815e8562"
       },
-      "79454007960307": {
+      "808749723038254": {
         "path": "packages/i18n/src/crm-forms.ts",
-        "sha256": "3301af308d8d3a2a0b92d9e7fb9b340d42c437520b36c4453a8d9e024935a56b"
+        "sha256": "2870752aa5193900b39d4135b175f1f238982770559a22ae5bc0d6834af01e66"
       },
       "4330304083498722": {
         "path": "apps/web/src/routes/admin/crm/profiles.$profileId_.addresses.$addressId.edit.tsx",

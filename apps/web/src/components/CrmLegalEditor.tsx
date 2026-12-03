@@ -382,6 +382,13 @@ export function CrmLegalEditor({
   }
 
   const edited = inspect(values).changes;
+  const changedCount = Object.keys(edited).length;
+  const changeSummary =
+    changedCount === 0
+      ? t('crm.legal.noChanges', locale)
+      : changedCount === 1
+        ? t('crm.legal.oneChangedField', locale)
+        : t('crm.legal.changedFields', locale).replace('{count}', numbers.number(changedCount));
 
   return (
     <>
@@ -435,12 +442,18 @@ export function CrmLegalEditor({
               <div className={recordEditorGrid}>{sectionFields.map(renderField)}</div>
             </RecordEditorSection>
           ))}
-          <StickyRecordEditorActions>
+          <StickyRecordEditorActions
+            secondary={
+              <p aria-live="polite" className="text-xs text-muted-foreground">
+                {changeSummary}
+              </p>
+            }
+          >
             <Button type="button" variant="outline" onClick={onCancel}>
               {t('crm.profile.edit.cancel', locale)}
             </Button>
-            <Button ref={saveButton} type="submit">
-              {t('crm.profile.edit.save', locale)}
+            <Button ref={saveButton} type="submit" disabled={changedCount === 0}>
+              {t('crm.legal.reviewChanges', locale)}
             </Button>
           </StickyRecordEditorActions>
         </fieldset>
