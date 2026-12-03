@@ -4,6 +4,7 @@ import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
+import { httpsUrl } from '../lib/knowledge-policy-form.js';
 
 /** Present the same draft as individual entries or as a pasteable list. */
 export function RecordListField({
@@ -43,10 +44,16 @@ export function RecordListField({
   const entries = lines.filter((item) => item.trim());
   const [editingBulk, setEditingBulk] = useState(false);
   const bulk = editingBulk || lines.length > limit;
+  const invalidRows =
+    invalid && urls && !bulk ? lines.map((line) => !!line.trim() && !httpsUrl(line.trim())) : [];
+  const firstInvalidRow = invalidRows.indexOf(true);
+  const focusRow = Math.max(0, firstInvalidRow);
+  const rowErrors = firstInvalidRow < 0 ? [invalid] : invalidRows;
   const focusId = useRef<string | null>(null);
   const helpId = `${id}-help`;
   const guidanceId = guidance ? `${id}-guidance` : undefined;
   const describedBy = [descriptionId, guidanceId, helpId].filter(Boolean).join(' ');
+  const guidanceAndHelp = [guidanceId, helpId].filter(Boolean).join(' ');
   const rowId = (index: number) => (index === 0 ? id : `${id}-${index + 1}`);
   useEffect(() => {
     if (!focusId.current) return;
@@ -131,7 +138,7 @@ export function RecordListField({
               <div key={index} className="flex min-w-0 items-center gap-1.5">
                 <Input
                   id={rowId(index)}
-                  ref={index === 0 ? focusRef : undefined}
+                  ref={index === focusRow ? focusRef : undefined}
                   inputMode={urls ? 'url' : undefined}
                   autoCapitalize={urls ? 'none' : undefined}
                   autoCorrect={urls ? 'off' : undefined}
@@ -139,14 +146,19 @@ export function RecordListField({
                   dir={urls ? 'ltr' : line ? 'auto' : undefined}
                   aria-label={
                     index
-                      ? copy('listItemNumber').replace('{number}', number(index + 1))
+                      ? copy(urls ? 'webAddressNumber' : 'listItemNumber').replace(
+                          '{number}',
+                          number(index + 1)
+                        )
                       : undefined
                   }
                   className="min-w-0"
                   value={line}
                   aria-required={lines.length === 1 || undefined}
-                  aria-invalid={index === 0 && invalid ? true : undefined}
-                  aria-describedby={describedBy}
+                  aria-invalid={rowErrors[index] || undefined}
+                  aria-describedby={
+                    firstInvalidRow < 0 || rowErrors[index] ? describedBy : guidanceAndHelp
+                  }
                   onBlur={onBlur}
                   onPaste={(event) => pasteRows(event, index)}
                   onChange={(event) => {

@@ -212,7 +212,24 @@ for (const locale of ['en', 'fa'] as const)
       await source.press('Enter');
       const secondAddress = page.locator('#kb-source-url-2');
       await expect(secondAddress).toBeFocused();
+      await expect(secondAddress).toHaveAccessibleName(
+        copy('webAddressNumber').replace('{number}', new Intl.NumberFormat(locale).format(2))
+      );
+      await secondAddress.fill('http://two.example.test');
+      await button(kbText('save')).click();
+      await expect(secondAddress).toBeFocused();
+      await expect(secondAddress).toHaveAttribute('aria-invalid', 'true');
+      await expect(secondAddress).toHaveAccessibleDescription(
+        `${copy('sourceUrl')} ${copy('webSourceExample')} ${copy('urlRowsHelp')}`
+      );
+      await expect(source).not.toHaveAttribute('aria-invalid', 'true');
+      await expect(source).toHaveAccessibleDescription(
+        `${copy('webSourceExample')} ${copy('urlRowsHelp')}`
+      );
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(kbWrites).toHaveLength(0);
       await secondAddress.fill('https://two.example.test');
+      await expect(secondAddress).not.toHaveAttribute('aria-invalid', 'true');
       await api.check();
       await expect(source).toHaveValue('https://api.example.test/help');
       await webPages.check();

@@ -47,7 +47,7 @@ const urls = (value: string) =>
     .split(/\r?\n/)
     .map((url) => url.trim())
     .filter(Boolean);
-function httpsUrl(value: string) {
+export function httpsUrl(value: string) {
   try {
     const url = new URL(value);
     return (
