@@ -15,6 +15,11 @@ import {
   LoadingSkeleton,
   LoadingStatus,
   Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -39,7 +44,7 @@ import { useState, useEffect, useCallback, useId, useRef, type ReactNode } from 
 import { brandingText } from '@barghsa/i18n/branding';
 import { t as authText } from '@barghsa/i18n/auth';
 import { dashboardText } from '@barghsa/i18n/dashboard';
-import { Bell, ChevronDown, CircleUserRound, ImagePlus } from 'lucide-react';
+import { Bell, ChevronDown, CircleUserRound, Eye, ImagePlus } from 'lucide-react';
 import { shellText } from '@barghsa/i18n/shell';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formatInTimezone } from '@barghsa/i18n/date-time';
@@ -335,6 +340,9 @@ export default function AdminBrandingConfig({
   const [previewMode, setPreviewMode] = useState<'auto' | 'light' | 'dark'>('auto');
   const [previewSurface, setPreviewSurface] = useState<'workspace' | 'signin'>('workspace');
   const [previewLanguage, setPreviewLanguage] = useState<'fa' | 'en' | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewTrigger = useRef<HTMLButtonElement>(null);
+  const previewTitle = useRef<HTMLHeadingElement>(null);
   const sectionDestination = useRef<HTMLElement | null>(null);
   const [draftConfig, setConfig] = useState<BrandConfig | null>(null);
   const config = draftConfig ?? DEFAULT_CONFIG;
@@ -354,6 +362,9 @@ export default function AdminBrandingConfig({
     [needsReset, setNeedsReset] = useState(false);
   const editing = routeEditing ?? localEditing;
   const setEditing = onEditingChange ?? setLocalEditing;
+  useEffect(() => {
+    if (!editing) setPreviewOpen(false);
+  }, [editing]);
   const accepted = useRef<BrandConfigDto | null>(null),
     generation = useRef(0),
     actionRef = useRef<TeamAction | null>(null);
@@ -415,6 +426,7 @@ export default function AdminBrandingConfig({
   }, []);
   const clear = useCallback(() => {
     closeAction();
+    setPreviewOpen(false);
     setRequiredRead(null);
     uploadRequest.current?.abort();
     setUploadTarget(null);
@@ -653,6 +665,111 @@ export default function AdminBrandingConfig({
   const displayedLogo = logoPreview ?? staffBrandImage(config.logoUrl);
   const displayedLogoDark = logoDarkPreview ?? staffBrandImage(config.logoDarkUrl);
   const displayedFavicon = faviconPreview ?? staffBrandImage(config.faviconUrl);
+  const renderPreview = (id: string, inDialog = false) =>
+    activeConfig && (
+      <ConfigPreviewCard
+        title={text('preview')}
+        hideTitle={inDialog}
+        stacked
+        controls={
+          <div className="grid min-w-0 gap-3">
+            <div className="space-y-1.5">
+              <label htmlFor={`${id}-surface`} className="block text-sm font-medium">
+                {text('previewSurface')}
+              </label>
+              <NativeSelect
+                id={`${id}-surface`}
+                value={previewSurface}
+                onChange={(event) =>
+                  setPreviewSurface(event.target.value === 'signin' ? 'signin' : 'workspace')
+                }
+                className="w-full"
+              >
+                <NativeSelectOption value="workspace">
+                  {text('previewWorkspace')}
+                </NativeSelectOption>
+                <NativeSelectOption value="signin">{text('previewSignIn')}</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            <div className="grid min-w-0 grid-cols-2 items-end gap-2">
+              <div className="min-w-0 space-y-1.5">
+                <label htmlFor={`${id}-mode`} className="block text-sm font-medium">
+                  {text('previewMode')}
+                </label>
+                <NativeSelect
+                  id={`${id}-mode`}
+                  value={previewMode}
+                  className="w-full"
+                  onChange={(event) => {
+                    const mode = event.target.value;
+                    setPreviewMode(mode === 'light' || mode === 'dark' ? mode : 'auto');
+                  }}
+                >
+                  <NativeSelectOption value="auto">{text('previewAutomatic')}</NativeSelectOption>
+                  <NativeSelectOption value="light">
+                    {shellText('themeLight', locale)}
+                  </NativeSelectOption>
+                  <NativeSelectOption value="dark">
+                    {shellText('themeDark', locale)}
+                  </NativeSelectOption>
+                </NativeSelect>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <label htmlFor={`${id}-language`} className="block text-sm font-medium">
+                  {text('previewLanguage')}
+                </label>
+                <NativeSelect
+                  id={`${id}-language`}
+                  value={previewLanguage ?? locale}
+                  onChange={(event) =>
+                    setPreviewLanguage(event.target.value === 'en' ? 'en' : 'fa')
+                  }
+                  className="w-full"
+                >
+                  <NativeSelectOption value="fa" lang="fa">
+                    فارسی
+                  </NativeSelectOption>
+                  <NativeSelectOption value="en" lang="en">
+                    English
+                  </NativeSelectOption>
+                </NativeSelect>
+              </div>
+            </div>
+          </div>
+        }
+        current={
+          published || activeConfig.version === 0 ? (
+            <BrandingPreview
+              config={published?.config ?? activeConfig.config}
+              locale={previewLanguage ?? locale}
+              mode={previewMode}
+              surface={previewSurface}
+            />
+          ) : (
+            <p>{word('noActive')}</p>
+          )
+        }
+        draft={
+          <>
+            {!validConfig && (
+              <p className="mb-2 text-xs text-muted-foreground" role="status">
+                {text('previewSavedWhileInvalid')}
+              </p>
+            )}
+            <BrandingPreview
+              config={validConfig ? config : savedAppearance}
+              locale={previewLanguage ?? locale}
+              mode={previewMode}
+              surface={previewSurface}
+              logo={validConfig ? displayedLogo : staffBrandImage(savedAppearance.logoUrl)}
+              logoDark={
+                validConfig ? displayedLogoDark : staffBrandImage(savedAppearance.logoDarkUrl)
+              }
+            />
+          </>
+        }
+      />
+    );
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {action && (
@@ -930,55 +1047,71 @@ export default function AdminBrandingConfig({
             {editing && (
               <div className="sticky top-0 z-10 overflow-hidden rounded-lg border bg-card">
                 <RecordEditorActions
-                  className="px-2 sm:px-6"
+                  className="gap-1 px-2 py-2 sm:gap-2 sm:px-6 sm:py-3"
                   secondary={
-                    <DropdownMenu modal={false}>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="sm" className="min-h-11 px-2" />}
-                      >
-                        {text('sections')}
-                        <ChevronDown aria-hidden="true" className="size-3.5 opacity-70" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        aria-label={text('sections')}
-                        className="w-max max-w-[calc(100vw-2rem)]"
-                        finalFocus={() => {
-                          const destination = sectionDestination.current;
-                          sectionDestination.current = null;
-                          if (!destination) return true;
-                          destination.scrollIntoView({ block: 'start', inline: 'nearest' });
-                          return destination;
-                        }}
-                      >
-                        {brandingSections.map((section) => (
-                          <DropdownMenuItem
-                            key={section}
-                            className="min-h-9 px-2.5 pointer-coarse:min-h-11"
-                            onClick={() => {
-                              sectionDestination.current = document.getElementById(
-                                `branding-section-${section}`
-                              );
-                            }}
-                          >
-                            {text(section)}
-                          </DropdownMenuItem>
-                        ))}
-                        {historyRead.data && (
-                          <>
-                            <DropdownMenuSeparator />
+                    <div className="flex flex-wrap items-center gap-1">
+                      <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="sm" className="min-h-11 px-2" />}
+                        >
+                          {text('sections')}
+                          <ChevronDown aria-hidden="true" className="size-3.5 opacity-70" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          aria-label={text('sections')}
+                          className="w-max max-w-[calc(100vw-2rem)]"
+                          finalFocus={() => {
+                            const destination = sectionDestination.current;
+                            sectionDestination.current = null;
+                            if (!destination) return true;
+                            destination.scrollIntoView({ block: 'start', inline: 'nearest' });
+                            return destination;
+                          }}
+                        >
+                          {brandingSections.map((section) => (
                             <DropdownMenuItem
+                              key={section}
                               className="min-h-9 px-2.5 pointer-coarse:min-h-11"
                               onClick={() => {
-                                sectionDestination.current =
-                                  document.getElementById('branding-preview');
+                                sectionDestination.current = document.getElementById(
+                                  `branding-section-${section}`
+                                );
                               }}
                             >
-                              {text('preview')}
+                              {text(section)}
                             </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                          ))}
+                          {historyRead.data && (
+                            <>
+                              <DropdownMenuSeparator className="hidden xl:block" />
+                              <DropdownMenuItem
+                                className="hidden min-h-9 px-2.5 pointer-coarse:min-h-11 xl:flex"
+                                onClick={() => {
+                                  sectionDestination.current =
+                                    document.getElementById('branding-preview');
+                                }}
+                              >
+                                {text('preview')}
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      {historyRead.data && (
+                        <Button
+                          ref={previewTrigger}
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="min-h-11 px-2 text-primary xl:hidden"
+                          aria-haspopup="dialog"
+                          onClick={() => setPreviewOpen(true)}
+                        >
+                          <Eye aria-hidden="true" className="hidden size-4 sm:block" />
+                          {text('preview')}
+                        </Button>
+                      )}
+                    </div>
                   }
                 >
                   <Button
@@ -1115,19 +1248,9 @@ export default function AdminBrandingConfig({
 
                 {/* ── Colors ────────────────────────────────────────────────────── */}
                 <section className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="branding-section-colors" tabIndex={-1} className={sectionHeading}>
-                      {text('colors')}
-                    </h2>
-                    {historyRead.data && (
-                      <a
-                        className="touch-action text-sm font-medium text-primary underline underline-offset-4 xl:hidden"
-                        href="#branding-preview"
-                      >
-                        {text('preview')}
-                      </a>
-                    )}
-                  </div>
+                  <h2 id="branding-section-colors" tabIndex={-1} className={sectionHeading}>
+                    {text('colors')}
+                  </h2>
                   <p id="branding-color-format" className="text-xs text-muted-foreground">
                     {text('colorFormat')}
                   </p>
@@ -1420,130 +1543,40 @@ export default function AdminBrandingConfig({
             </div>
           </form>
           {historyRead.data && (
-            <div
-              id="branding-preview"
-              tabIndex={-1}
-              className="min-w-0 scroll-mt-20 xl:top-20 xl:[@media(min-height:800px)]:sticky xl:[@media(min-height:800px)]:max-h-[calc(100dvh-6rem)] xl:[@media(min-height:800px)]:overflow-y-auto"
-            >
-              <ConfigPreviewCard
-                title={text('preview')}
-                stacked
-                controls={
-                  <div className="grid min-w-0 gap-3">
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="branding-preview-surface"
-                        className="block text-sm font-medium"
-                      >
-                        {text('previewSurface')}
-                      </label>
-                      <NativeSelect
-                        id="branding-preview-surface"
-                        value={previewSurface}
-                        onChange={(event) =>
-                          setPreviewSurface(
-                            event.target.value === 'signin' ? 'signin' : 'workspace'
-                          )
-                        }
-                        className="w-full"
-                      >
-                        <NativeSelectOption value="workspace">
-                          {text('previewWorkspace')}
-                        </NativeSelectOption>
-                        <NativeSelectOption value="signin">
-                          {text('previewSignIn')}
-                        </NativeSelectOption>
-                      </NativeSelect>
-                    </div>
-                    <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                      <div className="min-w-0 space-y-1.5">
-                        <label
-                          htmlFor="branding-preview-mode"
-                          className="block text-sm font-medium"
-                        >
-                          {text('previewMode')}
-                        </label>
-                        <NativeSelect
-                          id="branding-preview-mode"
-                          value={previewMode}
-                          className="w-full"
-                          onChange={(event) => {
-                            const mode = event.target.value;
-                            setPreviewMode(mode === 'light' || mode === 'dark' ? mode : 'auto');
-                          }}
-                        >
-                          <NativeSelectOption value="auto">
-                            {text('previewAutomatic')}
-                          </NativeSelectOption>
-                          <NativeSelectOption value="light">
-                            {shellText('themeLight', locale)}
-                          </NativeSelectOption>
-                          <NativeSelectOption value="dark">
-                            {shellText('themeDark', locale)}
-                          </NativeSelectOption>
-                        </NativeSelect>
-                      </div>
-                      <div className="min-w-0 space-y-1.5">
-                        <label
-                          htmlFor="branding-preview-language"
-                          className="block text-sm font-medium"
-                        >
-                          {text('previewLanguage')}
-                        </label>
-                        <NativeSelect
-                          id="branding-preview-language"
-                          value={previewLanguage ?? locale}
-                          onChange={(event) =>
-                            setPreviewLanguage(event.target.value === 'en' ? 'en' : 'fa')
-                          }
-                          className="w-full"
-                        >
-                          <NativeSelectOption value="fa" lang="fa">
-                            فارسی
-                          </NativeSelectOption>
-                          <NativeSelectOption value="en" lang="en">
-                            English
-                          </NativeSelectOption>
-                        </NativeSelect>
-                      </div>
-                    </div>
-                  </div>
-                }
-                current={
-                  published || activeConfig.version === 0 ? (
-                    <BrandingPreview
-                      config={published?.config ?? activeConfig.config}
-                      locale={previewLanguage ?? locale}
-                      mode={previewMode}
-                      surface={previewSurface}
-                    />
-                  ) : (
-                    <p>{word('noActive')}</p>
-                  )
-                }
-                draft={
-                  <>
-                    {!validConfig && (
-                      <p className="mb-2 text-xs text-muted-foreground" role="status">
-                        {text('previewSavedWhileInvalid')}
-                      </p>
-                    )}
-                    <BrandingPreview
-                      config={validConfig ? config : savedAppearance}
-                      locale={previewLanguage ?? locale}
-                      mode={previewMode}
-                      surface={previewSurface}
-                      logo={validConfig ? displayedLogo : staffBrandImage(savedAppearance.logoUrl)}
-                      logoDark={
-                        validConfig
-                          ? displayedLogoDark
-                          : staffBrandImage(savedAppearance.logoDarkUrl)
+            <>
+              <div
+                id="branding-preview"
+                tabIndex={-1}
+                className="min-w-0 scroll-mt-20 xl:top-20 xl:[@media(min-height:800px)]:sticky xl:[@media(min-height:800px)]:max-h-[calc(100dvh-6rem)] xl:[@media(min-height:800px)]:overflow-y-auto"
+              >
+                {renderPreview('branding-preview')}
+              </div>
+              <Dialog open={editing && previewOpen} onOpenChange={setPreviewOpen}>
+                <DialogContent
+                  size="fullscreen"
+                  showCloseButton={false}
+                  initialFocus={previewTitle}
+                  finalFocus={previewTrigger}
+                  className="gap-0 p-0"
+                >
+                  <DialogHeader className="sticky top-0 z-10 flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-popover px-4 py-2">
+                    <DialogTitle ref={previewTitle} tabIndex={-1} className="font-semibold">
+                      {text('preview')}
+                    </DialogTitle>
+                    <DialogClose
+                      render={
+                        <Button type="button" variant="ghost" className="min-h-11 text-primary" />
                       }
-                    />
-                  </>
-                }
-              />
-            </div>
+                    >
+                      {text('backToEditor')}
+                    </DialogClose>
+                  </DialogHeader>
+                  <div className="mx-auto w-full max-w-lg px-3 py-3">
+                    {renderPreview('branding-dialog-preview', true)}
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </>
           )}
         </div>
       )}

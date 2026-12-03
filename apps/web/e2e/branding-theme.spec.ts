@@ -202,16 +202,25 @@ for (const locale of ['fa', 'en'] as const)
           .locator(':scope > div')
       ).toHaveCSS('background-color', darkMode ? 'rgb(244, 247, 242)' : 'rgb(20, 33, 26)');
       await expect(page.locator('html')).toHaveClass(darkMode ? /dark/ : /^(?!.*\bdark\b)/);
-      const previewMode = preview.getByRole('combobox', {
-        name: brandingText('previewMode', locale),
-        exact: true,
-      });
-      const previewLink = page.getByRole('link', {
+      const previewButton = page.getByRole('button', {
         name: brandingText('preview', locale),
         exact: true,
       });
-      await previewLink.press('Enter');
-      await expect(page.locator('#branding-preview')).toBeFocused();
+      const compactPreview = await previewButton.isVisible();
+      const previewDialog = page.getByRole('dialog', {
+        name: brandingText('preview', locale),
+        exact: true,
+      });
+      if (compactPreview) {
+        await expect(previewButton).toBeInViewport();
+        await previewButton.press('Enter');
+        await expect(previewDialog.getByRole('heading').first()).toBeFocused();
+      }
+      const comparison = compactPreview ? previewDialog : preview;
+      const previewMode = comparison.getByRole('combobox', {
+        name: brandingText('previewMode', locale),
+        exact: true,
+      });
       for (const [mode, background] of [
         ['light', 'rgb(244, 247, 242)'],
         ['dark', 'rgb(20, 33, 26)'],
@@ -219,7 +228,7 @@ for (const locale of ['fa', 'en'] as const)
         await previewMode.selectOption(mode);
         for (const version of ['current', 'draft'] as const) {
           await expect(
-            preview
+            comparison
               .getByRole('group', {
                 name: settingsText(`admin.settings.${version}`, locale),
                 exact: true,
@@ -229,16 +238,16 @@ for (const locale of ['fa', 'en'] as const)
         }
         await expect(page.locator('html')).toHaveClass(darkMode ? /dark/ : /^(?!.*\bdark\b)/);
       }
-      const screen = preview.getByRole('combobox', {
+      const screen = comparison.getByRole('combobox', {
         name: brandingText('previewSurface', locale),
       });
-      const language = preview.getByRole('combobox', {
+      const language = comparison.getByRole('combobox', {
         name: brandingText('previewLanguage', locale),
       });
       const previewLocale = locale === 'fa' ? 'en' : 'fa';
       await screen.selectOption('signin');
       await language.selectOption(previewLocale);
-      const signIn = preview
+      const signIn = comparison
         .getByRole('group', { name: settingsText('admin.settings.draft', locale), exact: true })
         .locator(':scope > div');
       await expect(signIn).toHaveAttribute('lang', previewLocale);
@@ -253,6 +262,15 @@ for (const locale of ['fa', 'en'] as const)
       await language.selectOption(locale);
       await previewMode.selectOption('auto');
       await scan();
+      if (compactPreview) {
+        await previewDialog
+          .getByRole('button', { name: brandingText('backToEditor', locale), exact: true })
+          .click();
+        await expect(previewDialog).toHaveCount(0);
+        await expect(previewButton).toBeFocused();
+        await expect(primary).toHaveValue('#777777');
+        await expect(page).toHaveURL('/admin/branding/edit');
+      }
       const accountMenu = page.getByRole('button', {
         name: shellText('accountMenu', locale),
         exact: true,
