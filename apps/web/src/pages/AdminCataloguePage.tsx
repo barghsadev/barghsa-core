@@ -171,6 +171,7 @@ export default function AdminCataloguePage({
   const address = useRef(requestedId ?? null);
   const [editor, setEditor] = useState<string | null>(requestedId ?? null),
     [detail, setDetail] = useState<Detail | null>(null);
+  const openPriceVersion = detail?.priceHistory.find((version) => version.effectiveUntil === null);
   const [hasDraft, setHasDraft] = useState(false);
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'denied'>('loading'),
     [revision, setRevision] = useState(0);
@@ -250,6 +251,7 @@ export default function AdminCataloguePage({
   const productErrors = useActionFieldErrors(productForm.form, productMessages, label('invalid'));
   const priceErrors = useActionFieldErrors(priceForm.form, priceMessages, label('invalid'));
   const invalidFocus = useRef<{ kind: 'product' | 'price'; field: string } | null>(null);
+  const immediatePriceRef = useRef<HTMLInputElement>(null);
   const pending =
     productForm.pending ||
     priceForm.pending ||
@@ -261,6 +263,7 @@ export default function AdminCataloguePage({
     invalidFocus.current = null;
     if (!target.field) return;
     if (target.kind === 'product') productForm.form.setFocus(target.field as keyof Draft);
+    else if (target.field === 'scheduled') immediatePriceRef.current?.focus();
     else priceForm.form.setFocus(target.field as keyof PriceDraft);
   }, [pending, productForm.form, priceForm.form]);
   const { register } = productForm.form;
@@ -937,10 +940,25 @@ export default function AdminCataloguePage({
             return;
           const effectiveFrom = values.scheduled ? priceInstant(values, zone) : undefined;
           if (values.scheduled && !effectiveFrom) return;
+          const amount = catalogueInteger(values.price);
+          if (
+            openPriceVersion &&
+            amount !== openPriceVersion.price &&
+            (effectiveFrom ? Date.parse(effectiveFrom) : Date.now()) <=
+              Date.parse(openPriceVersion.effectiveFrom)
+          ) {
+            const field = effectiveFrom ? 'date' : 'scheduled';
+            priceForm.form.setError(field, {
+              type: 'versionOrder',
+              message: label(effectiveFrom ? 'priceBeforeLatest' : 'priceAlreadyScheduled'),
+            });
+            invalidFocus.current = { kind: 'price', field };
+            return;
+          }
           setInvalidDate(false);
           commandKind.current = 'price';
           const change = {
-            price: catalogueInteger(values.price),
+            price: amount,
             ...(effectiveFrom ? { effectiveFrom } : {}),
           };
           propose(
@@ -1784,32 +1802,72 @@ export default function AdminCataloguePage({
                                 </div>
                               </RecordEditorSection>
                               <RecordEditorSection title={label('priceTiming')}>
+                                {openPriceVersion && (
+                                  <dl className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg bg-muted/35 px-3 py-2.5 text-sm">
+                                    <dt className="font-medium">{label('latestPriceVersion')}</dt>
+                                    <dd className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                                      <bdi className="wrap-anywhere tabular-nums">
+                                        {priceDisplay(openPriceVersion.price)}
+                                      </bdi>
+                                      <time
+                                        className="text-xs text-muted-foreground"
+                                        dateTime={openPriceVersion.effectiveFrom}
+                                      >
+                                        {dateText(openPriceVersion.effectiveFrom)}
+                                      </time>
+                                    </dd>
+                                  </dl>
+                                )}
                                 <fieldset className="grid min-w-0 gap-2 sm:grid-cols-2">
                                   <legend className="sr-only">{label('priceTiming')}</legend>
                                   {(['now', 'scheduled'] as const).map((option) => (
                                     <label
                                       key={option}
-                                      className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm has-checked:border-primary/35 has-checked:bg-primary/5"
+                                      className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm has-checked:border-primary/35 has-checked:bg-primary/5"
                                     >
                                       <input
                                         type="radio"
                                         name="catalogue-price-timing"
                                         value={option}
-                                        className="size-4 shrink-0 accent-primary"
+                                        ref={option === 'now' ? immediatePriceRef : undefined}
+                                        className="mt-0.5 size-4 shrink-0 accent-primary"
                                         checked={scheduled === (option === 'scheduled')}
-                                        onChange={() => setScheduled(option === 'scheduled')}
-                                        aria-describedby="catalogue-price-timing-help"
+                                        onChange={() => {
+                                          setScheduled(option === 'scheduled');
+                                          priceForm.form.clearErrors('scheduled');
+                                        }}
+                                        aria-labelledby={`catalogue-price-${option}-label`}
+                                        aria-invalid={
+                                          option === 'now' && !!priceForm.errors.scheduled
+                                            ? true
+                                            : undefined
+                                        }
+                                        aria-describedby={
+                                          option === 'now' && priceForm.errors.scheduled
+                                            ? `catalogue-price-now-help ${priceForm.errorId('scheduled')}`
+                                            : `catalogue-price-${option}-help`
+                                        }
                                       />
-                                      {label(option === 'scheduled' ? 'schedule' : 'applyNow')}
+                                      <span className="min-w-0 space-y-0.5">
+                                        <span
+                                          id={`catalogue-price-${option}-label`}
+                                          className="block font-medium"
+                                        >
+                                          {label(option === 'scheduled' ? 'schedule' : 'applyNow')}
+                                        </span>
+                                        <span
+                                          id={`catalogue-price-${option}-help`}
+                                          className="block text-xs text-muted-foreground"
+                                        >
+                                          {label(
+                                            option === 'scheduled' ? 'scheduledHelp' : 'immediate'
+                                          )}
+                                        </span>
+                                      </span>
                                     </label>
                                   ))}
                                 </fieldset>
-                                <p
-                                  id="catalogue-price-timing-help"
-                                  className="text-sm text-muted-foreground"
-                                >
-                                  {label(scheduled ? 'scheduledHelp' : 'immediate')}
-                                </p>
+                                {priceForm.errors.scheduled && priceFeedback('scheduled')}
                                 {scheduled && (
                                   <p className="text-xs text-muted-foreground">
                                     {label('timezone')} · <bdi>{zone}</bdi>

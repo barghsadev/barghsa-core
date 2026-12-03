@@ -531,6 +531,17 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
   await setup(page, 'en', false);
   await reads(page);
   let zone = 'America/New_York';
+  const latest = '2026-03-08T06:30:00.000Z';
+  await page.route(`**${base}/${id}`, (route) =>
+    route.fulfill({
+      json: {
+        ...catalogueDetail(),
+        priceHistory: [
+          { id: 'booked', price: '1250000', effectiveFrom: latest, effectiveUntil: null },
+        ],
+      },
+    })
+  );
   await page.route('**/api/user/settings/timezone', (route) =>
     route.fulfill({ json: { timezone: zone } })
   );
@@ -555,16 +566,34 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
   await page.goto('/admin/catalogue');
   await page.getByRole('link', { name: 'Sample product', exact: true }).click();
   await page.getByRole('link', { name: 'Add price version', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Apply after confirmation' })).toBeChecked();
+  const now = page.getByRole('radio', { name: 'Apply after confirmation' });
+  const schedule = page.getByRole('radio', { name: 'Use a specific effective date' });
+  const editor = page.getByRole('form', { name: 'Price editor' });
+  const save = editor.getByRole('button', { name: 'Save price', exact: true });
+  await expect(editor.locator('time')).toHaveAttribute('datetime', latest);
+  await expect(now).toBeChecked();
+  await expect(now).toHaveAccessibleDescription(tCatalogue('immediate', 'en'));
+  await expect(schedule).toHaveAccessibleDescription(tCatalogue('scheduledHelp', 'en'));
   await page.locator('#catalogue-price').fill('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳');
-  await page.getByLabel('Use a specific effective date').check();
-  await page.getByRole('button', { name: 'Save price', exact: true }).click();
+  await save.click();
+  await expect(now).toBeFocused();
+  await expect(now).toHaveAttribute('aria-invalid', 'true');
+  await expect(editor.getByText(tCatalogue('priceAlreadyScheduled', 'en'))).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(writes).toEqual([]);
+  await schedule.check();
+  await save.click();
   await expect(page.locator('#catalogue-date')).toBeFocused();
   await page.locator('#catalogue-date').click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: /March 8th/ })
     .click();
+  await page.locator('#catalogue-time').fill('01:30');
+  await save.click();
+  await expect(editor.getByText(tCatalogue('priceBeforeLatest', 'en'))).toBeVisible();
+  await expect(page.locator('#catalogue-date')).toBeFocused();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.locator('#catalogue-time').fill('02:30');
   await page.getByRole('button', { name: 'Save price', exact: true }).click();
   await expect(page.locator('#catalogue-date')).toHaveAttribute('aria-invalid', 'true');
