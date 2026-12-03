@@ -7,6 +7,7 @@ import {
 import {
   Ban as TableBanIcon,
   CheckCircle as TableCheckCircleIcon,
+  ChevronDown,
   Pencil as TablePencilIcon,
 } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
@@ -70,6 +71,7 @@ import {
   giftDraftPayload,
   giftFieldNames,
   giftIrrAmount,
+  giftUsageLimit,
   type GiftDraft as Draft,
 } from '../lib/gift-code-form.js';
 import {
@@ -91,6 +93,9 @@ type GiftWorkspace =
       goToRecord: (id: string, replace?: boolean) => void;
       goToList: () => void;
     } & ({ view: 'create' } | { view: 'detail' | 'edit'; codeId: string }));
+
+const usageCountFields = ['totalLimit', 'perProfileLimit'] as const;
+const usageLimitFields = [...usageCountFields, 'minimum'] as const;
 
 function availability(row: GiftCodeDto, at: number) {
   if (row.status === 'inactive') return 'inactive';
@@ -166,6 +171,7 @@ export default function AdminGiftCodesPage({
     [saved, setSaved] = useState(false);
   const draft = editing ? form.watch() : null;
   const locked = validating || !!action || uncertain;
+  const usageLimits = useRef<HTMLDetailsElement>(null);
   const errorFocus = useRef<keyof Draft | null>(null);
   useEffect(() => {
     if (!locked && errorFocus.current) {
@@ -432,23 +438,29 @@ export default function AdminGiftCodesPage({
       basis = editorBasis,
       query = queryScope;
     try {
-      await form.handleSubmit((value) => {
-        if (
-          scope.live.current !== epoch ||
-          liveReview.current.basis !== basis ||
-          liveReview.current.queryScope !== query
-        )
-          return;
-        const body = giftDraftPayload(value, zone);
-        owner.current = null;
-        propose(
-          `/api/admin/promotions/gift-codes${editor === 'new' ? '' : `/${editor}`}`,
-          editor === 'new' ? 'POST' : 'PATCH',
-          label('save'),
-          label('confirmSave'),
-          body
-        );
-      })(event);
+      await form.handleSubmit(
+        (value) => {
+          if (
+            scope.live.current !== epoch ||
+            liveReview.current.basis !== basis ||
+            liveReview.current.queryScope !== query
+          )
+            return;
+          const body = giftDraftPayload(value, zone);
+          owner.current = null;
+          propose(
+            `/api/admin/promotions/gift-codes${editor === 'new' ? '' : `/${editor}`}`,
+            editor === 'new' ? 'POST' : 'PATCH',
+            label('save'),
+            label('confirmSave'),
+            body
+          );
+        },
+        (errors) => {
+          if (usageLimits.current && usageLimitFields.some((field) => errors[field]))
+            usageLimits.current.open = true;
+        }
+      )(event);
     } finally {
       setValidating(false);
       if (owner.current === 'validating') owner.current = null;
@@ -486,6 +498,21 @@ export default function AdminGiftCodesPage({
     );
   const canRender = !scope.denied && (loadList ? catalogue.rows !== null : !!editor);
   const capSubtotal = draft?.discountType === 'percentage' ? giftCapSubtotal(draft) : null;
+  const limitSummary = draft
+    ? usageLimitFields.flatMap((field) => {
+        const value =
+          field === 'minimum' ? giftIrrAmount(draft.minimum) : giftUsageLimit(draft[field]);
+        return value
+          ? [
+              {
+                field,
+                value: typeof value === 'string' ? numbers.irrDigits(value) : numbers.number(value),
+              },
+            ]
+          : [];
+      })
+    : [];
+  const limitError = usageLimitFields.find((field) => form.formState.errors[field]);
   const isEditorRoute = !!record && record.view !== 'detail';
   return (
     <div
@@ -984,42 +1011,93 @@ export default function AdminGiftCodesPage({
                           </fieldset>
                         )}
                       </RecordEditorSection>
-                      <RecordEditorSection title={label('usageLimits')}>
-                        <p id="gift-usage-help" className="text-sm text-muted-foreground">
-                          {label('usageHelp')}
-                        </p>
-                        <div className={recordEditorGrid}>
-                          {(['totalLimit', 'perProfileLimit'] as const).map((field) => (
-                            <FormInput
-                              key={field}
-                              control={form.control}
-                              name={field}
-                              id={`gift-${field}`}
-                              label={label(field)}
-                              disabled={locked}
-                              inputProps={{
-                                inputMode: 'numeric',
-                                maxLength: 10,
-                                'aria-describedby': 'gift-usage-help',
-                                dir: 'ltr',
-                              }}
+                      <section
+                        aria-labelledby="gift-limits-label"
+                        className="min-w-0 border-b px-4 py-4 sm:px-6"
+                      >
+                        <h2 id="gift-limits-label" className="sr-only">
+                          {label('usageLimits')}
+                        </h2>
+                        <details ref={usageLimits} className="group rounded-lg border bg-muted/20">
+                          <summary
+                            aria-labelledby="gift-limits-label"
+                            aria-describedby="gift-limits-summary"
+                            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+                          >
+                            <span className="min-w-0">
+                              <span
+                                aria-hidden="true"
+                                className="block text-base font-medium text-primary"
+                              >
+                                {label('usageLimits')}
+                              </span>
+                              <span
+                                id="gift-limits-summary"
+                                className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground group-open:hidden"
+                              >
+                                {limitError ? (
+                                  <span className="text-destructive">
+                                    {form.formState.errors[limitError]?.message}
+                                  </span>
+                                ) : limitSummary.length ? (
+                                  limitSummary.map(({ field, value }) => (
+                                    <span key={field} className="wrap-anywhere">
+                                      {label(field)}{' '}
+                                      <bdi className="font-medium text-foreground">{value}</bdi>
+                                    </span>
+                                  ))
+                                ) : (
+                                  <span>
+                                    {label('unlimited')} · {label('noMinimum')}
+                                  </span>
+                                )}
+                              </span>
+                            </span>
+                            <ChevronDown
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-primary transition-transform group-open:rotate-180 motion-reduce:transition-none"
                             />
-                          ))}
-                          <FormInput
-                            control={form.control}
-                            name="minimum"
-                            id="gift-minimum"
-                            label={label('minimum')}
-                            description={amountDescription(draft.minimum, true)}
-                            disabled={locked}
-                            inputProps={{
-                              inputMode: 'numeric',
-                              dir: 'ltr',
-                              'aria-required': true,
-                            }}
-                          />
-                        </div>
-                      </RecordEditorSection>
+                          </summary>
+                          <div className="space-y-2 border-t px-3 py-3">
+                            <p id="gift-usage-help" className="text-sm text-muted-foreground">
+                              {label('usageHelp')}
+                            </p>
+                            <div className={recordEditorGrid}>
+                              {usageCountFields.map((field) => (
+                                <FormInput
+                                  key={field}
+                                  control={form.control}
+                                  name={field}
+                                  id={`gift-${field}`}
+                                  label={label(field)}
+                                  disabled={locked}
+                                  reserveMessageSpace={false}
+                                  inputProps={{
+                                    inputMode: 'numeric',
+                                    maxLength: 10,
+                                    'aria-describedby': 'gift-usage-help',
+                                    dir: 'ltr',
+                                  }}
+                                />
+                              ))}
+                              <FormInput
+                                control={form.control}
+                                name="minimum"
+                                id="gift-minimum"
+                                label={label('minimum')}
+                                description={amountDescription(draft.minimum, true)}
+                                disabled={locked}
+                                reserveMessageSpace={false}
+                                inputProps={{
+                                  inputMode: 'numeric',
+                                  dir: 'ltr',
+                                  'aria-required': true,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </details>
+                      </section>
                       <RecordEditorSection title={label('window')}>
                         <p
                           id="gift-validity-timezone"
@@ -1584,6 +1662,8 @@ export default function AdminGiftCodesPage({
               )
               .map((field) => giftFieldNames[field]!);
             if (!names.length) return false;
+            if (usageLimits.current && usageLimitFields.some((field) => names.includes(field)))
+              usageLimits.current.open = true;
             for (const name of names)
               form.setError(name, {
                 type: 'server',

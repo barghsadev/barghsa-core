@@ -219,15 +219,18 @@ for (const locale of ['en', 'fa'] as const) {
     const form = page.getByRole('form', { name: word('editor'), exact: true });
     const code = page.locator('#gift-code'),
       value = page.locator('#gift-value'),
-      minimum = page.locator('#gift-minimum');
+      minimum = page.locator('#gift-minimum'),
+      totalLimit = page.locator('#gift-totalLimit');
+    const limits = form.getByRole('region', { name: word('usageLimits'), exact: true });
+    const usageSummary = limits.locator('summary');
+    await expect(usageSummary).toHaveAccessibleName(word('usageLimits'));
+    await expect(usageSummary).toContainText(word('noMinimum'));
+    await expect(totalLimit).toBeHidden();
     for (const id of ['gift-code', 'gift-type', 'gift-value', 'gift-eligibility', 'gift-minimum']) {
       await expect(form.locator(`#${id}`)).toHaveAttribute('aria-required', 'true');
     }
     const codeHelp = `${word('codeHelp')} WORKSHOP-25`;
     await expect(code).toHaveAccessibleDescription(codeHelp);
-    for (const limit of ['gift-totalLimit', 'gift-perProfileLimit']) {
-      await expect(form.locator(`#${limit}`)).toHaveAccessibleDescription(word('usageHelp'));
-    }
     await code.fill('   ');
     await value.fill('-1');
     await form.getByRole('button', { name: word('save'), exact: true }).click();
@@ -252,13 +255,27 @@ for (const locale of ['en', 'fa'] as const) {
         locale === 'fa' ? '۹۰۰٬۷۱۹٬۹۲۵٬۴۷۴٬۰۹۹٫۳' : '900,719,925,474,099.3'
       )
     );
-    await page.locator('#gift-totalLimit').fill('٢');
+    await usageSummary.press('Enter');
+    for (const limit of ['gift-totalLimit', 'gift-perProfileLimit']) {
+      await expect(form.locator(`#${limit}`)).toHaveAccessibleDescription(word('usageHelp'));
+    }
+    await totalLimit.fill('0');
+    await usageSummary.press('Enter');
+    await expect(totalLimit).toBeHidden();
+    await form.getByRole('button', { name: word('save'), exact: true }).click();
+    await expect(totalLimit).toBeFocused();
+    await expect(totalLimit).toHaveAttribute('aria-invalid', 'true');
+    expect(writes).toHaveLength(0);
+    await totalLimit.fill('٢');
     await minimum.fill('1,005');
     await expect(minimum).toHaveAccessibleDescription(
       word('tomanEquivalent').replace('{amount}', locale === 'fa' ? '۱۰۰٫۵' : '100.5')
     );
     await minimum.fill('۰۰');
     await expect(minimum).toHaveAccessibleDescription(word('noMinimum'));
+    await usageSummary.press('Enter');
+    await expect(totalLimit).toBeHidden();
+    await expect(usageSummary).toContainText(word('totalLimit'));
     const noExpiry = form.getByRole('radio', { name: word('noExpiry'), exact: true });
     const setEnd = form.getByRole('radio', { name: word('setEnd'), exact: true });
     await expect(form.getByRole('radio', { name: word('startImmediately') })).toBeChecked();
@@ -319,8 +336,13 @@ for (const locale of ['en', 'fa'] as const) {
     page,
   }, info) => {
     const { word, confirm, save, fail } = await setup(page, locale);
+    save({ ...giftCode(), totalLimit: 100, perProfileLimit: 3, minOrderAmount: '5000000' });
     await page.getByRole('link', { name: `${word('edit')} CODE00`, exact: true }).click();
     const form = page.getByRole('form', { name: word('editor'), exact: true });
+    const perProfileLimit = form.locator('#gift-perProfileLimit');
+    const usageSummary = form.getByRole('region', { name: word('usageLimits') }).locator('summary');
+    await expect(usageSummary).toContainText(word('perProfileLimit'));
+    await expect(perProfileLimit).toBeHidden();
     await page.locator('#gift-type').selectOption('percentage');
     const value = page.locator('#gift-value'),
       cap = page.locator('#gift-cap');
@@ -357,7 +379,7 @@ for (const locale of ['en', 'fa'] as const) {
           json: {
             error: {
               code: 'VALIDATION:INPUT:INVALID',
-              fields: ['discountValue', 'privateUnknown'],
+              fields: ['perProfileLimit', 'discountValue', 'privateUnknown'],
             },
           },
         });
@@ -375,7 +397,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(value).toHaveValue('۱۲٫۳۴');
     await expect(cap).toHaveValue('9,007,199,254,740,993');
     await expect(value).toHaveAttribute('aria-invalid', 'true');
-    await expect(value).toBeFocused();
+    await expect(perProfileLimit).toBeFocused();
+    await expect(perProfileLimit).toHaveValue('3');
+    await expect(perProfileLimit).toHaveAttribute('aria-invalid', 'true');
+    await perProfileLimit.fill('2');
     await value.fill(' 12.34 ');
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     await confirm().click();
@@ -401,6 +426,7 @@ for (const locale of ['en', 'fa'] as const) {
       discountType: 'percentage',
       discountValue: '1234',
       maxCapIrr: '9007199254740993',
+      perProfileLimit: 2,
     });
     await inspect(page, locale, info, 'editing');
   });

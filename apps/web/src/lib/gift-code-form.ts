@@ -92,7 +92,7 @@ export function giftCapSubtotal({ value, cap }: Pick<GiftDraft, 'value' | 'cap'>
   const rate = BigInt(bps);
   return (BigInt(limit) * 10000n + rate - 1n) / rate;
 }
-function limit(value: string): number | null | undefined {
+export function giftUsageLimit(value: string): number | null | undefined {
   const text = digits(value);
   if (!text) return null;
   if (!/^\d{1,10}$/.test(text)) return undefined;
@@ -133,7 +133,7 @@ export function giftDraftErrors(
   )
     invalid.push('profileIds');
   for (const name of ['totalLimit', 'perProfileLimit'] as const)
-    if (limit(value[name]) === undefined) invalid.push(name);
+    if (giftUsageLimit(value[name]) === undefined) invalid.push(name);
   if (giftIrrAmount(value.minimum, false) === null) invalid.push('minimum');
   if (
     new Set(value.categories).size !== value.categories.length ||
@@ -170,8 +170,8 @@ export function giftDraftPayload(value: GiftDraft, zone: string) {
     maxCapIrr: value.discountType === 'percentage' ? giftIrrAmount(value.cap) : null,
     eligibility: value.eligibility,
     profileIds: value.eligibility === 'profile' ? [...value.profileIds] : [],
-    totalLimit: limit(value.totalLimit)!,
-    perProfileLimit: limit(value.perProfileLimit)!,
+    totalLimit: giftUsageLimit(value.totalLimit)!,
+    perProfileLimit: giftUsageLimit(value.perProfileLimit)!,
     minOrderAmount: giftIrrAmount(value.minimum, false)!,
     categories: [...value.categories],
     restoreOnCancel: value.restoreOnCancel,
