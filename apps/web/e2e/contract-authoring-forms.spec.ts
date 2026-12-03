@@ -339,27 +339,22 @@ for (const [locale, theme] of [
     await expect.poll(() => !!state.heldChoices).toBe(true);
     const oldChoices = state.heldChoices!;
     state.holdChoices = false;
-    const directory = draftForm(page)
-      .locator('summary')
-      .filter({ hasText: authoring('searchAllProfiles') });
-    await directory.click();
-    const fullSearch = draftField(page, 'draftSearchProfiles');
-    await fullSearch.fill('Other');
-    await fullSearch.press('Enter');
     const profile = draftField(page, 'draftProfile');
-    await profile.click();
+    await profile.fill('Other');
     const other = page.getByRole('option', { name: 'Other authorized buyer', exact: true });
     await expect(other).toBeVisible();
+    await expect(profile).toBeFocused();
     await expect(page.getByRole('option')).toHaveCount(1);
     await error(oldChoices, 403, ErrorCodes.AUTHZ_FORBIDDEN.code);
     await expect(other).toBeVisible();
-    await profile.press('Escape');
-    await fullSearch.fill('');
-    await fullSearch.press('Enter');
-    await directory.click();
-    await profile.click();
     await profile.fill('Authoring buyer');
-    await expect(page.getByRole('option')).toHaveCount(1);
+    const authoringBuyer = page.getByRole('option', { name: 'Authoring buyer', exact: true });
+    await expect(authoringBuyer).toBeVisible();
+    await profile.press('ArrowDown');
+    await expect(profile).toHaveAttribute(
+      'aria-activedescendant',
+      (await authoringBuyer.getAttribute('id'))!
+    );
     await profile.press('Enter');
     for (const key of [
       'draftProfile',
@@ -372,6 +367,44 @@ for (const [locale, theme] of [
     await expect(draftField(page, 'draftOrder')).not.toHaveAttribute('aria-required', 'true');
     await draftField(page, 'draftOrder').click();
     await page.getByRole('option', { name: word('electricity'), exact: true }).click();
+    await profile.fill('Other');
+    await expect(other).toBeVisible();
+    await profile.press('Escape');
+    await expect(profile).toHaveValue('Authoring buyer');
+    await expect(draftField(page, 'draftOrder')).toHaveValue(word('electricity'));
+    const directory = Array.from({ length: 51 }, (_, index) => ({
+      id: `87000000-0000-4000-8000-${String(950 - index).padStart(12, '0')}`,
+      title: `Directory buyer ${index + 1}`,
+      profileType: 'INDIVIDUAL',
+    }));
+    const cursor = directory[49]!.id;
+    const pages: (string | null)[] = [];
+    await page.route('**/api/admin/contracts/authoring-options?*', (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      if (params.get('search') !== 'Directory') return route.fallback();
+      const before = params.get('before');
+      pages.push(before);
+      return route.fulfill({
+        json: {
+          profiles: before === cursor ? directory.slice(50) : directory.slice(0, 50),
+          nextBefore: before === cursor ? null : cursor,
+        },
+      });
+    });
+    await profile.fill('Directory');
+    const moreProfiles = page.getByRole('button', { name: authoring('moreProfiles'), exact: true });
+    await expect(moreProfiles).toBeVisible();
+    await moreProfiles.focus();
+    await moreProfiles.press('Enter');
+    await expect.poll(() => pages).toEqual([null, cursor]);
+    await profile.click();
+    await expect(profile).toHaveValue('Directory');
+    await expect(
+      page.getByRole('option', { name: 'Directory buyer 51', exact: true })
+    ).toBeVisible();
+    await profile.press('Escape');
+    await expect(profile).toHaveValue('Authoring buyer');
+    await expect(draftField(page, 'draftOrder')).toHaveValue(word('electricity'));
     await draftField(page, 'serviceType').selectOption('savings');
     await expect(draftField(page, 'draftOrder')).toHaveValue(word('draftNoOrder'));
     await draftField(page, 'serviceType').selectOption('electricity');

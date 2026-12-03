@@ -8,8 +8,7 @@ import {
   type ReactNode,
   type RefCallback,
 } from 'react';
-import { Button, Field, FieldLabel, Input } from '@barghsa/ui';
-import { ChevronDown } from 'lucide-react';
+import { Button, FieldLabel } from '@barghsa/ui';
 import { contractText } from '@barghsa/i18n/contracts';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { useLocale } from '../hooks/useLocale.js';
@@ -22,7 +21,7 @@ import {
   type ContractAuthoringChoice,
 } from '../lib/contract-authoring-form.js';
 import type { ContractFormCoordination } from '../lib/contract-review-signature-form.js';
-import { recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
+import { recordEditorField } from './RecordEditorLayout.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 
 const noOrder = 'no-order';
@@ -66,8 +65,7 @@ export function ContractDraftChoices({
     fieldId = useId(),
     choiceId = id ?? fieldId + '-choice';
   const time = useAccountTime(locale, order);
-  const [search, setSearch] = useState(''),
-    [query, setQuery] = useState('');
+  const [query, setQuery] = useState('');
   const [rows, setRows] = useState<ContractAuthoringChoice[]>([]),
     [next, setNext] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string | null>(null),
@@ -76,28 +74,19 @@ export function ContractDraftChoices({
     [failed, setFailed] = useState(false);
   const parentBlocked = !!coordination?.blocked(),
     parentRevision = coordination?.revision?.();
-  const scope = JSON.stringify([
-    actor,
-    profileRevision,
-    profileId,
-    serviceType,
-    query,
-    cursor,
-    revision,
-    parentBlocked,
-    parentRevision,
-  ]);
+  const owner = JSON.stringify([actor, profileRevision, profileId, serviceType]);
+  const scope = JSON.stringify([owner, query, cursor, revision, parentBlocked, parentRevision]);
   const current = useRef(scope);
   current.current = scope;
   const readContract = useOwnedContractRead(actor, profileRevision, profileId, scope);
   const acceptedScope = useRef<string | null>(null),
-    rowsRef = useRef(rows);
+    rowsRef = useRef(rows),
+    selectedProfile = useRef<{ owner: string; row: ContractAuthoringChoice } | null>(null);
   rowsRef.current = rows;
-  const callbacks = useRef({ onChange, onOptions, onDenied, blocked, coordination });
-  callbacks.current = { onChange, onOptions, onDenied, blocked, coordination };
-  const available =
-    acceptedScope.current ===
-    JSON.stringify([actor, profileRevision, profileId, serviceType, query]);
+  const callbacks = useRef({ onChange, onOptions, onDenied, blocked, coordination, value });
+  callbacks.current = { onChange, onOptions, onDenied, blocked, coordination, value };
+  const resultScope = JSON.stringify([owner, query]);
+  const available = acceptedScope.current === resultScope;
   useEffect(() => {
     const abort = new AbortController(),
       parentRevision = coordination?.revision?.();
@@ -113,70 +102,77 @@ export function ContractDraftChoices({
     }
     setBusy(true);
     setFailed(false);
-    callbacks.current.onOptions?.([]);
+    const retainedProfile = () => {
+      const cached = selectedProfile.current;
+      return !order && cached?.owner === owner && cached.row.id === callbacks.current.value
+        ? cached.row.id
+        : null;
+    };
+    const retained = retainedProfile();
+    callbacks.current.onOptions?.(retained ? [retained] : []);
     const params = new URLSearchParams(order ? { profileId } : { search: query });
     if (order && serviceType) params.set('serviceType', serviceType);
     if (cursor) params.set('before', cursor);
-    void readContract<unknown>(`/api/admin/contracts/authoring-options?${params}`, {
-      signal: abort.signal,
-    })
-      .then((result) => {
-        if (!fresh()) return;
-        const parsed = contractAuthoringOptions(result, order);
-        if (!parsed || (parsed.nextBefore === cursor && cursor !== null))
-          throw new Error('Invalid authoring options');
-        // The list can refresh from the same cursor after the review closes.
-        const previous =
-          cursor && available
-            ? rowsRef.current.slice(0, rowsRef.current.findIndex((row) => row.id === cursor) + 1)
-            : [];
-        if (parsed.rows.some((row) => previous.some((item) => item.id === row.id)))
-          throw new Error('Repeated authoring option');
-        const nextRows = [...previous, ...parsed.rows];
-        acceptedScope.current = JSON.stringify([
-          actor,
-          profileRevision,
-          profileId,
-          serviceType,
-          query,
-        ]);
-        setRows(nextRows);
-        rowsRef.current = nextRows;
-        setNext(parsed.nextBefore);
-        callbacks.current.onOptions?.(
-          nextRows.filter((row) => !order || row.serviceType === serviceType).map((row) => row.id)
-        );
+    const load = () =>
+      void readContract<unknown>(`/api/admin/contracts/authoring-options?${params}`, {
+        signal: abort.signal,
       })
-      .catch((failure) => {
-        if (!fresh()) return;
-        acceptedScope.current = null;
-        setRows([]);
-        setNext(null);
-        setFailed(true);
-        callbacks.current.onOptions?.([]);
-        if (failure instanceof DocumentRequestError && [401, 403, 404].includes(failure.status)) {
-          callbacks.current.onChange('');
-          callbacks.current.onDenied?.();
-        }
-      })
-      .finally(() => {
-        if (fresh()) setBusy(false);
-      });
-    return () => abort.abort();
+        .then((result) => {
+          if (!fresh()) return;
+          const parsed = contractAuthoringOptions(result, order);
+          if (!parsed || (parsed.nextBefore === cursor && cursor !== null))
+            throw new Error('Invalid authoring options');
+          // The list can refresh from the same cursor after the review closes.
+          const previous =
+            cursor && available
+              ? rowsRef.current.slice(0, rowsRef.current.findIndex((row) => row.id === cursor) + 1)
+              : [];
+          if (parsed.rows.some((row) => previous.some((item) => item.id === row.id)))
+            throw new Error('Repeated authoring option');
+          const nextRows = [...previous, ...parsed.rows];
+          acceptedScope.current = resultScope;
+          setRows(nextRows);
+          rowsRef.current = nextRows;
+          setNext(parsed.nextBefore);
+          const ids = nextRows
+            .filter((row) => !order || row.serviceType === serviceType)
+            .map((row) => row.id);
+          const retained = retainedProfile();
+          if (retained && !ids.includes(retained)) ids.push(retained);
+          callbacks.current.onOptions?.(ids);
+        })
+        .catch((failure) => {
+          if (!fresh()) return;
+          acceptedScope.current = null;
+          setRows([]);
+          setNext(null);
+          setFailed(true);
+          callbacks.current.onOptions?.([]);
+          if (failure instanceof DocumentRequestError && [401, 403, 404].includes(failure.status)) {
+            selectedProfile.current = null;
+            callbacks.current.onChange('');
+            callbacks.current.onDenied?.();
+          }
+        })
+        .finally(() => {
+          if (fresh()) setBusy(false);
+        });
+    const timer = !order && query && !cursor ? window.setTimeout(load, 250) : undefined;
+    if (timer === undefined) load();
+    return () => {
+      window.clearTimeout(timer);
+      abort.abort();
+    };
   }, [scope, disabled, readContract]);
   function locked() {
     return disabled || callbacks.current.blocked?.() || callbacks.current.coordination?.blocked();
   }
-  function submitSearch() {
+  function searchProfiles(input: string) {
     if (locked()) return;
-    callbacks.current.onChange('');
-    callbacks.current.onOptions?.([]);
-    acceptedScope.current = null;
-    setRows([]);
-    setNext(null);
+    const nextQuery = input.trim().slice(0, 100);
+    if (nextQuery === query) return;
     setCursor(null);
-    setQuery(search.trim());
-    setRevision((n) => n + 1);
+    setQuery(nextQuery);
   }
   const choices = (available ? rows : []).filter(
     (row) => !order || row.serviceType === serviceType
@@ -191,7 +187,7 @@ export function ContractDraftChoices({
     row.productTitle?.[locale]?.trim() ||
     row.productTitle?.[locale === 'fa' ? 'en' : 'fa']?.trim() ||
     word(row.serviceType!);
-  const options = choices.map((row) => {
+  const toOption = (row: ContractAuthoringChoice) => {
     const detail = order
       ? orderDetails(row)
       : `${word(row.profileType === 'LEGAL' ? 'draftLegal' : 'draftIndividual')} · \u2066…${row.id.slice(-8)}\u2069`;
@@ -201,12 +197,16 @@ export function ContractDraftChoices({
       detail,
       searchText: `${row.id} ${row.createdAt?.slice(0, 10) ?? ''} ${detail}`,
     };
-  });
-  const selectedDetail = options.find((option) => option.id === value)?.detail;
+  };
+  const options = choices.map(toOption);
+  const cached = selectedProfile.current;
+  const selectedOption =
+    !order && cached?.owner === owner && cached.row.id === value ? toOption(cached.row) : undefined;
+  const selectedDetail = (options.find((option) => option.id === value) ?? selectedOption)?.detail;
   const selectedInfoId = fieldId + '-selected-info';
   const copy = (key: string) => tContractAuthoring(key, locale);
   return (
-    <div className={order ? 'min-w-0' : recordEditorGrid}>
+    <div className={order ? 'min-w-0' : 'min-w-0 max-w-lg'}>
       <div className={recordEditorField}>
         {label ?? (
           <FieldLabel htmlFor={choiceId}>{word(order ? 'draftOrder' : 'draftProfile')}</FieldLabel>
@@ -221,28 +221,40 @@ export function ContractDraftChoices({
             [describedBy, selectedDetail && selectedInfoId].filter(Boolean).join(' ') || undefined
           }
           options={order ? [{ id: noOrder, title: word('draftNoOrder') }, ...options] : options}
-          selected={available ? value || (order ? noOrder : '') : ''}
-          disabled={busy || failed || !available || !!disabled || parentBlocked}
+          selected={order ? (available ? value || noOrder : '') : value}
+          disabled={!!disabled || parentBlocked || (order && (busy || failed || !available))}
+          remoteSearch={
+            order
+              ? undefined
+              : {
+                  query,
+                  onQueryChange: searchProfiles,
+                  selectedOption,
+                  status: failed
+                    ? word('draftOptionsError')
+                    : busy || !available
+                      ? word('loading')
+                      : undefined,
+                  maxLength: 100,
+                }
+          }
           labels={{
             search: copy(order ? 'orderFind' : 'profileFind'),
             noMatches: copy(
-              order ? (next ? 'orderFindMore' : 'orderNoMatches') : 'profileFindMore'
+              order ? (next ? 'orderFindMore' : 'orderNoMatches') : 'profileNoMatches'
             ),
-            empty: word('draftNoMatches'),
+            empty: order ? word('draftNoMatches') : copy('profileNoMatches'),
             unavailable: copy(order ? 'orderInvalid' : 'profileInvalid'),
           }}
           onChange={(id) => {
             const selected = id === noOrder ? '' : id;
-            if (
-              !locked() &&
-              available &&
-              selected !== value &&
-              (!selected ||
-                rowsRef.current.some(
-                  (row) => row.id === selected && (!order || row.serviceType === serviceType)
-                ))
-            )
-              callbacks.current.onChange(selected);
+            if (locked() || !available || busy || selected === value) return;
+            const row = rowsRef.current.find(
+              (row) => row.id === selected && (!order || row.serviceType === serviceType)
+            );
+            if (selected && !row) return;
+            if (!order && row) selectedProfile.current = { owner, row };
+            callbacks.current.onChange(selected);
           }}
         />
         {selectedDetail && (
@@ -251,7 +263,7 @@ export function ContractDraftChoices({
           </p>
         )}
         {busy && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <p role="status" className={order ? 'text-sm text-muted-foreground' : 'sr-only'}>
             {word('loading')}
           </p>
         )}
@@ -270,12 +282,12 @@ export function ContractDraftChoices({
             </Button>
           </div>
         )}
-        {!busy && !failed && !choices.length && (!order || !next) && (
+        {order && !busy && !failed && !choices.length && !next && (
           <p className="text-sm text-muted-foreground">
-            {order ? tContractAuthoring('noOrdersForService', locale) : word('draftNoMatches')}
+            {tContractAuthoring('noOrdersForService', locale)}
           </p>
         )}
-        {next && !failed && (
+        {next && available && !failed && (
           <Button
             className="self-start"
             type="button"
@@ -287,50 +299,10 @@ export function ContractDraftChoices({
               else setCursor(next);
             }}
           >
-            {order ? tContractAuthoring('moreOrders', locale) : word('next')}
+            {copy(order ? 'moreOrders' : 'moreProfiles')}
           </Button>
         )}
       </div>
-      {!order && (
-        <details className="group min-w-0 sm:mt-6">
-          <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 text-sm font-medium text-primary hover:underline [&::-webkit-details-marker]:hidden">
-            {copy('searchAllProfiles')}
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            />
-          </summary>
-          <Field className="min-w-0 gap-1 pb-1">
-            <FieldLabel htmlFor={fieldId + '-search'}>{word('draftSearchProfiles')}</FieldLabel>
-            <div className="flex min-w-0 items-center gap-2">
-              <Input
-                id={fieldId + '-search'}
-                value={search}
-                maxLength={100}
-                className="min-w-0"
-                disabled={!!disabled || parentBlocked}
-                placeholder={copy('profileExample')}
-                onChange={(event) => {
-                  if (!locked()) setSearch(event.target.value);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-                  event.preventDefault();
-                  submitSearch();
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!!disabled || parentBlocked}
-                onClick={submitSearch}
-              >
-                {word('draftSearch')}
-              </Button>
-            </div>
-          </Field>
-        </details>
-      )}
     </div>
   );
 }

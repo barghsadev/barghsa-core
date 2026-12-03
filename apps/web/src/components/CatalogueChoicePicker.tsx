@@ -23,6 +23,7 @@ export function CatalogueChoicePicker({
   defaultOpen,
   clearLabel,
   field,
+  remoteSearch,
   'aria-label': ariaLabel,
   'aria-invalid': invalid,
   'aria-describedby': describedBy,
@@ -38,6 +39,15 @@ export function CatalogueChoicePicker({
   defaultOpen?: boolean;
   clearLabel?: string;
   field?: Partial<WizardFieldBinding>;
+  remoteSearch?:
+    | {
+        query: string;
+        onQueryChange: (query: string) => void;
+        selectedOption?: CatalogueChoice | undefined;
+        status?: string | undefined;
+        maxLength: number;
+      }
+    | undefined;
   'aria-label'?: string;
   'aria-invalid'?: boolean | undefined;
   'aria-describedby'?: string | undefined;
@@ -46,15 +56,17 @@ export function CatalogueChoicePicker({
 }) {
   const selectedOption =
     options.find((option) => option.id === selected) ??
+    remoteSearch?.selectedOption ??
     (selected ? { id: selected, title: labels.unavailable } : null);
   const search = usePickerSearch(selectedOption?.title ?? '', field?.onBlur);
   const terms = catalogueSearchText(search.query).split(' ').filter(Boolean);
-  const matches = terms.length
-    ? options.filter((option) => {
-        const text = catalogueSearchText(`${option.title} ${option.searchText ?? ''}`);
-        return terms.every((term) => text.includes(term));
-      })
-    : options;
+  const matches =
+    !remoteSearch && terms.length
+      ? options.filter((option) => {
+          const text = catalogueSearchText(`${option.title} ${option.searchText ?? ''}`);
+          return terms.every((term) => text.includes(term));
+        })
+      : options;
 
   return (
     <ComboBox
@@ -62,6 +74,20 @@ export function CatalogueChoicePicker({
       filteredItems={matches}
       value={selectedOption}
       {...search.rootProps}
+      {...(remoteSearch && {
+        onInputValueChange(input, details) {
+          search.rootProps.onInputValueChange(input, details);
+          if (details.reason === 'input-change' || details.reason === 'input-clear')
+            remoteSearch.onQueryChange(input);
+        },
+        onOpenChange(open, details) {
+          search.rootProps.onOpenChange(open);
+          if (open && remoteSearch.query && details.reason !== 'input-change')
+            search.rootProps.onInputValueChange(remoteSearch.query, { reason: 'input-change' });
+          if (!open && (details.reason === 'escape-key' || details.reason === 'item-press'))
+            remoteSearch.onQueryChange('');
+        },
+      })}
       defaultOpen={defaultOpen}
       itemToStringLabel={(option) => option.title}
       itemToStringValue={(option) => option.id}
@@ -91,6 +117,7 @@ export function CatalogueChoicePicker({
         id={id}
         ref={field?.ref}
         {...search.inputProps}
+        maxLength={remoteSearch?.maxLength}
         placeholder={labels.search}
         aria-label={ariaLabel}
         aria-required={required || undefined}
@@ -109,7 +136,7 @@ export function CatalogueChoicePicker({
       <ComboBoxPopup
         positionMethod="fixed"
         dir={locale === 'fa' ? 'rtl' : 'ltr'}
-        emptyMessage={options.length ? labels.noMatches : labels.empty}
+        emptyMessage={remoteSearch?.status ?? (options.length ? labels.noMatches : labels.empty)}
         className="max-h-[min(18rem,var(--available-height))] w-(--anchor-width) min-w-0 p-1 data-closed:animate-none"
       >
         {(option: CatalogueChoice) => (

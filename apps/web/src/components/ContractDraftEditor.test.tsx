@@ -324,24 +324,22 @@ it('requires an explicit replacement for an unsupported imported commercial valu
     'commercialValue'
   );
 });
-it('clears a linked order when its service or profile search changes', async () => {
+it('keeps a linked order while searching for a profile and clears it when service changes', async () => {
   await render();
   await pick(en.draftProfile, 'Acme');
   await pick(en.draftOrder, en.electricity);
+  await field(en.draftProfile, 'Next');
+  await vi.waitFor(() =>
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('search=Next'), expect.any(Object))
+  );
+  expect(screen.getByRole('combobox', { name: en.draftOrder })).toHaveProperty(
+    'value',
+    en.electricity
+  );
   await field(en.serviceType, 'solar');
   expect(screen.getByRole('combobox', { name: en.draftOrder })).toHaveProperty(
     'value',
     en.draftNoOrder
-  );
-  await act(async () =>
-    screen.getByText(tContractAuthoring('searchAllProfiles', 'en'), { selector: 'summary' }).click()
-  );
-  await field(en.draftSearchProfiles, 'Next');
-  await click(en.draftSearch);
-  expect(screen.queryByRole('combobox', { name: en.draftOrder })).toBeNull();
-  expect(fetch).toHaveBeenLastCalledWith(
-    expect.stringContaining('search=Next'),
-    expect.any(Object)
   );
 });
 it('recovers option failures and appends distinct pagination results', async () => {
@@ -373,7 +371,7 @@ it('recovers option failures and appends distinct pagination results', async () 
       })
     )
   );
-  await click(en.next);
+  await click(tContractAuthoring('moreProfiles', 'en'));
   await openPicker(en.draftProfile);
   expect(await screen.findAllByRole('option')).toHaveLength(51);
   expect(screen.getAllByRole('option', { name: 'Acme' })).toHaveLength(1);

@@ -271,6 +271,18 @@ it('limits draft profile lookup to contract writers, active names and stable pag
   expect(
     new Set([...page.profiles, ...second.profiles].map((p: { id: string }) => p.id)).size
   ).toBe(51);
+  const match = page.profiles[0]!;
+  const title = 'علی‌ کاوه ۴۲';
+  await http.pool.query('UPDATE profiles SET title=$2 WHERE id=$1', [match.id, title]);
+  for (const search of ['كاوه 42 علی', match.id, match.id.slice(-8)]) {
+    const result = (await (
+      await send('/authoring-options?search=' + encodeURIComponent(search))
+    ).json()) as ProfileOptions;
+    expect(result.profiles).toContainEqual({ ...match, title });
+  }
+  const unfiltered = await send('/authoring-options');
+  expect(unfiltered.status).toBe(200);
+  expect(((await unfiltered.json()) as ProfileOptions).profiles).toHaveLength(50);
   expect(
     ((await (await send('/authoring-options?search=%25')).json()) as ProfileOptions).profiles
   ).toEqual([]);

@@ -87,10 +87,14 @@ export async function contractAuthoringOptions(
     `SELECT id, COALESCE(NULLIF(title,''), NULLIF(concat_ws(' ',first_name,last_name),''),'') AS title,
        profile_type AS "profileType"
      FROM profiles WHERE NOT archived
-       AND strpos(lower(concat_ws(' ',title,first_name,last_name)),lower($1))>0
+       AND ($1='' OR NOT EXISTS (
+         SELECT 1
+         FROM regexp_split_to_table(translate(lower($1),$3,$4),'[[:space:]\u200c]+') AS terms(term)
+         WHERE strpos(translate(lower(concat_ws(' ',title,first_name,last_name,id::text)),$3,$4),term)=0
+       ))
        AND ($2::uuid IS NULL OR id<$2)
      ORDER BY id DESC LIMIT 51`,
-    [input.search, input.before ?? null]
+    [input.search, input.before ?? null, 'يىك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', 'ییک01234567890123456789']
   );
   return {
     profiles: result.rows.slice(0, 50),
