@@ -16846,10 +16846,10 @@
             913193208462959,
             4208899529561123,
             2192543520119603,
-            1455012684599571,
+            3527435109126801,
             4376264799342260,
-            3471351408769610,
-            157929646017224
+            3371458614078918,
+            1183019032575665
           ],
           "checks": [
             951702645418932,
@@ -40686,7 +40686,7 @@
             4376264799342260,
             2642732775705303,
             848341217898986,
-            3471351408769610,
+            3371458614078918,
             2192543520119603,
             3473138481892198,
             2986954024632692,
@@ -40707,10 +40707,11 @@
             1499669892738514,
             3092736784003532,
             2258714948440049,
-            1455012684599571,
+            3527435109126801,
             1490782710851506,
             1610602706796068,
-            157929646017224
+            1183019032575665,
+            2119539564260048
           ],
           "checks": [
             2379886278478597,
@@ -40751,7 +40752,8 @@
             951305325835911,
             1712356329198246,
             2440473332368631,
-            4246191963520872
+            4246191963520872,
+            2051365634722156
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/account-preferences-acceptance",
           "limitations": [
@@ -405857,7 +405859,7 @@
             4416263492157986,
             2301471494644168,
             1089476042445857,
-            3471351408769610,
+            3371458614078918,
             2619018701892959,
             1721493326883833,
             4410012910049702,
@@ -406514,7 +406516,7 @@
           "source_evidence": [
             1501764925946930,
             4176031122589978,
-            1455012684599571,
+            3527435109126801,
             4438393078117115,
             4197151587237844,
             2671977669592795,
@@ -434366,7 +434368,7 @@
             4198543266741263,
             4097873975886547,
             4064541050897765,
-            3471351408769610,
+            3371458614078918,
             3673895041082761,
             4167131397813063,
             3383012227954287,
@@ -455402,7 +455404,7 @@
             2298525357747668,
             81943344094645,
             4176031122589978,
-            1455012684599571,
+            3527435109126801,
             4269575471697209,
             1095838941825321,
             671441203279292,
@@ -455617,7 +455619,7 @@
             1066751637718303,
             1285876651858571,
             3463657272435900,
-            959943352212701,
+            2119539564260048,
             2077657104876325,
             1624634655048497,
             1920318667794394,
@@ -455721,7 +455723,7 @@
             4097873975886547,
             4064541050897765,
             3860461563992307,
-            3471351408769610,
+            3371458614078918,
             904613638761647,
             3820243221258468,
             2365832993224458,
@@ -490403,7 +490405,7 @@
             81943344094645,
             2833258522912203,
             4176031122589978,
-            1455012684599571,
+            3527435109126801,
             3941425941120851,
             1256130124586782,
             3109530344062506,
@@ -490750,7 +490752,7 @@
             2825587339320651,
             3993119357549749,
             3498441372293988,
-            959943352212701,
+            2119539564260048,
             4131619651280800,
             4353667903982030,
             3905279575319458,
@@ -491071,7 +491073,7 @@
             4064541050897765,
             4221161135034333,
             3860461563992307,
-            3471351408769610,
+            3371458614078918,
             904613638761647,
             3820243221258468,
             82601238675596,
@@ -506468,7 +506470,7 @@
             347884646638088,
             2685058020364728,
             1066751637718303,
-            959943352212701,
+            2119539564260048,
             938898566832829,
             3905279575319458,
             1108835836193999,
@@ -506621,7 +506623,7 @@
             4064541050897765,
             4460881776019823,
             3860461563992307,
-            3471351408769610,
+            3371458614078918,
             4358323859189496,
             31164825818013,
             901313330439448,
@@ -590116,7 +590118,7 @@
             347884646638088,
             2600553065663705,
             365372439380422,
-            959943352212701,
+            2119539564260048,
             938898566832829,
             3905279575319458,
             1108835836193999,
@@ -590283,7 +590285,7 @@
             4064541050897765,
             4460881776019823,
             3860461563992307,
-            3471351408769610,
+            3371458614078918,
             4358323859189496,
             31164825818013,
             901313330439448,
@@ -590968,7 +590970,7 @@
             1321732095819831,
             365372439380422,
             3261357889059016,
-            959943352212701,
+            2119539564260048,
             3905279575319458,
             1759229191913215,
             1108835836193999,
@@ -591144,7 +591146,7 @@
             4097873975886547,
             4064541050897765,
             3860461563992307,
-            3471351408769610,
+            3371458614078918,
             904613638761647,
             3813712748202203,
             3820243221258468,
@@ -805432,6 +805434,7 @@
       "3558769291920643": "Profile address editing shows the trimmed address length and rejects over-limit input before confirmation. Verified across 11 editor states with 66 before-and-after captures, 22 live preview checks, 40 production Chromium cases, 53 web unit and component tests, and 212 route and interaction budgets.",
       "604969798865403": "Verified personal and company profile detail and edit pages show an actionable support request when the customer has ticket access. The action opens the dedicated new-ticket page and asks before discarding any unsaved profile edits. Identity write rules remain enforced. Reviewed 30 before-and-after captures and 15 live preview checks across English desktop and Farsi phone widths. Passed 22 production browser cases, 37 web unit and component tests, and 212 route and interaction budgets.",
       "2379886278478597": "Inspected normalized paired old/new username OTPs with actor/session/purpose/destination/current account-version binding, availability/dedup/quotas and transactional uniqueness/audit/replay. Primary username changes retain the initiating session and revoke peers, matching recorded policy; adding verified secondary contact retains sessions. Verified email/mobile aliases support alternate login/recovery. Preserve these distinct policies; no new session-policy decision inferred.",
+      "2051365634722156": "Sign-in and contact verification show compact rows with the destination beside each code input. Editing a destination retains that draft and clears only its challenge and entered codes. The companion draft and codes stay available, and a replacement challenge is requested only after explicit submit. Verified 28 browser cases, 26 unit tests, all 216 gzip budgets, 16 matched captures and checks at 320 pixels.",
       "3744718836688442": "Inspected per-account default/all-available channels, currently verified primary/secondary destinations, always-IN_APP normalization, account/current-session row locks, before/after audit and final authority recheck. Native UI blocks unavailable channels, explains security recommendations, preserves companion choices and requires real saved receipts; dispatch and per-profile marketing consent remain independently enforced.",
       "1649343416459914": "Scoped completed-refund native receipt delivery renewal: /Users/majid/.local/state/barghsa-manual-batches/refund-outcome-notification-producers.319 distinct passing cases;original financial/caller/SQL sources byte exact,original native receipt and prior loader AST exact after completion-only attachment/guard. All previous assertions and test prefixes retained. Twenty raised/silent rollback/recovery checks preserve original financial savepoint/full external transaction boundaries. Historical/read/no-resend,private payload and current actual refund/owner/history binding tested. Internal failed/rejected event classification and other unfinished Appendix/live launch excluded. See scope-proof.json and finalcheck receipts;original UI/87 budgets source/output bound.",
       "3829139418396630": "Scoped internal per-audited-refund-failure delivery renewal: /Users/majid/.local/state/barghsa-manual-batches/internal-refund-failure-notification-producers.358 current passing cases;2 unchanged TTL fa/en duplicate-outbox regressions separately recorded and original TTL task partial. Whole original financial processor/transport/content AST preserved after isolated failure hook/audit-ID/strict storage,event-private authority and bilingual label. All old assertions retained;10 full public-row fault rollbacks and NOWAIT collision recovery. Prior completion fault guards bind only intended completion event without weakening money/recovery assertions. Original other events/caller/financial/shared source and production JS unchanged;282 regenerated CJS debug maps source-content validated. Current web build and87 budgets pass. Remaining Appendix/live launch not inferred accepted.",
@@ -810481,21 +810484,21 @@
         "path": "packages/shared/src/validation/validation.test.ts",
         "sha256": "2c32b76f1fdccb77b1bef95deb93bb4815c358960b89348b2f39028be5df1860"
       },
-      "1455012684599571": {
+      "3527435109126801": {
         "path": "apps/web/e2e/account-settings-forms.spec.ts",
-        "sha256": "a613142c65756b23d0b945ed772779d16abf444c714a76b95a4809cef9c96559"
+        "sha256": "45427292deecca483fedd2b4353d8a4b417ce85f24255fcb5b3408839fe53d56"
       },
       "4376264799342260": {
         "path": "apps/web/e2e/username-pair.spec.ts",
         "sha256": "e4f7273a614cf85d9d51a19bde77f45a63bafb12439c93e97d3ae54ce1373b17"
       },
-      "3471351408769610": {
+      "3371458614078918": {
         "path": "apps/web/src/routes/_app/settings/username.tsx",
-        "sha256": "2e56bf4e7e3597d22a16647dca113739cd3f870522b96477a3fe86b11738566e"
+        "sha256": "99118660164f5fd48b3861b50b6bdf98ea471ab103a7fd313de3138bbf4bac44"
       },
-      "157929646017224": {
+      "1183019032575665": {
         "path": "packages/i18n/src/account-settings-forms.ts",
-        "sha256": "4b553e8b1967b779f0bf1e41b06f355da01744b55cb661f09bc6d0946c4b26dc"
+        "sha256": "9cb621714167d8280af57e603434eca411712e4d40cc236a17ca7ce87247fc22"
       },
       "4250281943852466": {
         "path": "apps/api/src/auth/dto/force-change-password.dto.ts",
@@ -813056,6 +813059,10 @@
       "249116718948216": {
         "path": "packages/i18n/src/profile-correction.ts",
         "sha256": "3e5164e28c4fc286bb5c8e44e59102b28954a8c1bfa904269839320719764411"
+      },
+      "2119539564260048": {
+        "path": "apps/web/src/hooks/useAccountSettingsEditor.ts",
+        "sha256": "01347a5dac53077b2274769e555218add5fe4030f21e11a57c14bb3ecef2c74b"
       },
       "798664278507078": {
         "path": "apps/api/src/user-settings/notification-preferences-http.integration.test.ts",
@@ -823344,10 +823351,6 @@
       "1882450617775138": {
         "path": "apps/web/src/components/CommandFeedback.tsx",
         "sha256": "ea7f2a98774bc0ae31959ad3d381e0aa21797a43de4b533f8741424b33ba6fc7"
-      },
-      "959943352212701": {
-        "path": "apps/web/src/hooks/useAccountSettingsEditor.ts",
-        "sha256": "c959a4e62f9c06d02c0d9c447ca8b943977096e142f0dd129cbd71515b67efa8"
       },
       "1624634655048497": {
         "path": "apps/web/src/hooks/useCommandFeedback.ts",

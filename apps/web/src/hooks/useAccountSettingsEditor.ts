@@ -499,10 +499,8 @@ export function useAccountSettingsEditor(locale: Locale) {
       }
     }
   }
-  function restart() {
-    const held = capture.current;
-    if (!held?.checked || sending.current || !permitted(held.command.actor)) return;
-    if (held.command.family === 'username') {
+  function clearChallenge(family: Family) {
+    if (family === 'username') {
       usernameBinding.current = null;
       setUsernameChallenge(null);
       usernameForm.setValue('otp', '');
@@ -514,6 +512,17 @@ export function useAccountSettingsEditor(locale: Locale) {
       contactForm.setValue('otp', '');
       contactForm.clearErrors();
     }
+  }
+  function editDestination(family: Family) {
+    const binding = family === 'username' ? usernameBinding : contactBinding;
+    if (!permitted() || owner.current || !binding.current) return;
+    clearChallenge(family);
+    setError(null);
+  }
+  function restart() {
+    const held = capture.current;
+    if (!held?.checked || sending.current || !permitted(held.command.actor)) return;
+    clearChallenge(held.command.family);
     capture.current = null;
     setUncertain(false);
     setCanRestart(false);
@@ -556,6 +565,7 @@ export function useAccountSettingsEditor(locale: Locale) {
     openUsername,
     openContact,
     cancel,
+    editDestination,
     refresh,
     confirm,
     restart,

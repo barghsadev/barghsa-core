@@ -77,11 +77,19 @@ function AccountField<Values extends FieldValues>({
         <FormItem
           id={id}
           className={
-            otp ? 'min-w-0 space-y-1.5 rounded-lg border bg-card px-3 py-2' : 'space-y-1.5'
+            otp
+              ? 'grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2'
+              : 'space-y-1.5'
           }
         >
-          <FormLabel htmlFor={id}>{label}</FormLabel>
-          {otp && hint}
+          {otp ? (
+            <div className="min-w-0 space-y-1">
+              <FormLabel htmlFor={id}>{label}</FormLabel>
+              {hint}
+            </div>
+          ) : (
+            <FormLabel htmlFor={id}>{label}</FormLabel>
+          )}
           <FormControl>
             <Input
               {...field}
@@ -100,12 +108,12 @@ function AccountField<Values extends FieldValues>({
               {...(otp
                 ? { inputMode: 'numeric' as const, autoComplete: 'one-time-code', maxLength: 6 }
                 : {})}
-              className={otp ? 'max-w-40 text-center font-mono tracking-widest' : 'max-w-sm'}
+              className={otp ? 'px-2 text-center font-mono tracking-widest' : 'max-w-sm'}
               dir="ltr"
             />
           </FormControl>
           {!otp && hint}
-          <FormMessage reserveSpace className="min-h-4 text-xs leading-4" />
+          <FormMessage reserveSpace={!otp} className="col-span-full text-xs leading-4" />
         </FormItem>
       )}
     />
@@ -161,6 +169,22 @@ function SettingsUsernamePage() {
             ? copy('sendUsernameCodes')
             : t('settings.contact.sendOtp', locale)}
       </Button>
+    );
+  }
+  function verificationHeading(family: 'username' | 'contact', title: string) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <Button
+          type="button"
+          variant="link"
+          className="px-0"
+          disabled={locked}
+          onClick={() => editor.editDestination(family)}
+        >
+          {copy('editCodeDestination')}
+        </Button>
+      </div>
     );
   }
   function destinationHint(raw: string, help: string, type?: ContactType) {
@@ -298,13 +322,13 @@ function SettingsUsernamePage() {
                       </>
                     ) : (
                       <>
-                        <div className="space-y-1">
-                          <h3 className="text-sm font-semibold">{copy('usernameCodes')}</h3>
+                        <div>
+                          {verificationHeading('username', copy('usernameCodes'))}
                           <p className="text-sm text-muted-foreground">
                             {t('settings.username.pairSent', locale)}
                           </p>
                         </div>
-                        <div className="grid min-w-0 gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
+                        <div className="grid min-w-0 gap-2">
                           <AccountField
                             form={usernameForm}
                             name="previousOtp"
@@ -459,9 +483,7 @@ function SettingsUsernamePage() {
                             />
                           ) : (
                             <>
-                              <div className="space-y-1">
-                                <h3 className="text-sm font-semibold">{copy('contactCode')}</h3>
-                              </div>
+                              {verificationHeading('contact', copy('contactCode'))}
                               <AccountField
                                 form={contactForm}
                                 name="otp"

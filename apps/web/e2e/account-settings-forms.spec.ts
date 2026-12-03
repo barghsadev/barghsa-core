@@ -206,6 +206,69 @@ async function guards(
   expect({ reads: state.reads, writes: state.writes.length, url: page.url() }).toEqual(before);
 }
 for (const locale of ['en', 'fa'] as const) {
+  test(`account verification can edit either destination while keeping the other codes (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setup(page, locale);
+    await page.goto('/settings/username');
+    await page
+      .getByRole('button', { name: t('settings.username.change', locale), exact: true })
+      .click();
+    await page
+      .getByRole('button', { name: t('settings.contact.addMobile', locale), exact: true })
+      .click();
+    const username = page.locator('#new-username');
+    const mobile = page.locator('#new-contact');
+    const oldCode = page.locator('#previous-otp');
+    const newCode = page.locator('#change-otp');
+    const mobileCode = page.locator('#contact-otp');
+    const edit = (family: 'username' | 'contact') =>
+      form(page, family).getByRole('button', { name: copy('editCodeDestination', locale) });
+    await username.fill('  FIRST@example.test  ');
+    await mobile.fill('09121234567 ');
+    await submit(form(page, 'username')).click();
+    await oldCode.fill('112233');
+    await newCode.fill('223344');
+    await submit(form(page, 'contact')).click();
+    await mobileCode.fill('334455');
+
+    await edit('username').click();
+    await expect(username).toBeFocused();
+    await expect(username).toHaveValue('  FIRST@example.test  ');
+    await expect(oldCode).toHaveCount(0);
+    await expect(mobileCode).toHaveValue('334455');
+    expect(state.writes).toHaveLength(2);
+    await username.fill('second@example.test');
+    await submit(form(page, 'username')).click();
+    await expect(oldCode).toHaveValue('');
+    await expect(newCode).toHaveValue('');
+    await oldCode.fill('445566');
+
+    await edit('contact').click();
+    await expect(mobile).toBeFocused();
+    await expect(mobile).toHaveValue('09121234567 ');
+    await expect(oldCode).toHaveValue('445566');
+    expect(state.writes).toHaveLength(3);
+    await mobile.fill('09121234568');
+    await submit(form(page, 'contact')).click();
+    await expect(mobileCode).toHaveValue('');
+    expect(state.writes.map(({ path, body }) => ({ path, body }))).toEqual([
+      { path: '/api/auth/change-username/send-otp', body: { newUsername: 'first@example.test' } },
+      {
+        path: '/api/auth/add-contact/send-otp',
+        body: { contactType: 'mobile', contactValue: '+989121234567' },
+      },
+      {
+        path: '/api/auth/change-username/send-otp',
+        body: { newUsername: 'second@example.test' },
+      },
+      {
+        path: '/api/auth/add-contact/send-otp',
+        body: { contactType: 'mobile', contactValue: '+989121234568' },
+      },
+    ]);
+  });
+
   test(`account username recovers a stalled challenge without automatic resend (${locale})`, async ({
     page,
   }) => {
