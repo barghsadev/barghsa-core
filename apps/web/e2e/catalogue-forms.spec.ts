@@ -237,7 +237,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(price).toBeFocused();
       await expect(price).toHaveAccessibleDescription(label('invalidPrice'));
       const amount = locale === 'fa' ? ' ۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳ ' : ' 9007199254740993 ';
+      const toman = locale === 'fa' ? '۹۰۰٬۷۱۹٬۹۲۵٬۴۷۴٬۰۹۹٫۳' : '900,719,925,474,099.3';
       await price.fill(amount);
+      await expect(price).toHaveAccessibleDescription(new RegExp(toman.replace('.', '\\.')));
       await page.getByRole('radio', { name: label('schedule'), exact: true }).check();
       const clock = page.locator('#catalogue-time');
       await clock.fill(locale === 'fa' ? '۱۴۳۵' : '14:35');
@@ -250,6 +252,7 @@ for (const locale of ['en', 'fa'] as const)
       await expect(priceReview.locator('dd').nth(1)).toContainText(
         locale === 'fa' ? '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳' : '9,007,199,254,740,993'
       );
+      await expect(priceReview.locator('dd').nth(1)).toContainText(toman);
       await expect(
         priceReview.getByText(label('afterConfirmation'), { exact: true })
       ).toBeVisible();
@@ -300,11 +303,18 @@ for (const locale of ['en', 'fa'] as const)
     const label = (key: string) => tCatalogue(key, locale);
     await page.goto('/admin/catalogue');
     await page.getByRole('link', { name: label('add'), exact: true }).click();
+    const initialPrice = page.locator('#catalogue-initial-price');
+    await expect(initialPrice).toHaveAccessibleDescription(label('unset'));
+    await initialPrice.fill('1500001');
+    await expect(initialPrice).toHaveAccessibleDescription(
+      locale === 'fa' ? /۱۵۰٬۰۰۰٫۱/ : /150,000\.1/
+    );
     await page.locator('#catalogue-titleFa').fill('محصول');
     await page.locator('#catalogue-titleEn').fill('Keep draft');
     await page.getByRole('button', { name: label('save'), exact: true }).click();
     await expect(page.getByRole('alert')).toContainText(label('validationUnavailable'));
     await expect(page.locator('#catalogue-titleEn')).toHaveValue('Keep draft');
+    await expect(initialPrice).toHaveValue('1500001');
     await expect(page.locator('#catalogue-titleEn')).toBeEnabled();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });

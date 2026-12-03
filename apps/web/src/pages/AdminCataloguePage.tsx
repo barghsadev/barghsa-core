@@ -23,7 +23,7 @@ import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import type { ProductCatalogueType } from '../lib/catalogue-category-query.js';
-import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
+import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import {
   lazy,
   Suspense,
@@ -34,6 +34,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from 'react';
 import {
   LoadingStatus,
@@ -120,8 +121,16 @@ export default function AdminCataloguePage({
   const preference = useTimezone(!view || view === 'detail' || view === 'price');
   const locale = useLocale();
   const read = useStaffQueryRead('catalogue');
-  const numbers = useNumberFormatting(locale);
+  const numbers = useFinancialFormatting(locale);
   const label = (key: string) => tCatalogue(key, locale);
+  const priceDisplay = (amount: string | null) =>
+    amount === null ? label('unset') : numbers.reviewMoney(amount);
+  function priceHint(raw: string, optional = false) {
+    const amount = catalogueInteger(raw);
+    if (amount !== null)
+      return <bdi className="wrap-anywhere tabular-nums">{priceDisplay(amount)}</bdi>;
+    return optional && !raw.trim() ? label('unset') : label('invalidPrice');
+  }
   const listView = !view || view === 'list';
   const productFormView = !view || view === 'new' || view === 'edit';
   const detailsView = !view || view === 'detail';
@@ -264,23 +273,25 @@ export default function AdminCataloguePage({
       ref: field === 'categories' ? categoriesRef : hardwareRef,
     };
   }
-  function feedback(field: keyof Draft) {
+  function feedback(field: keyof Draft, hint?: ReactNode) {
     return (
       <CatalogueFieldFeedback
         compact
         id={productForm.errorId(field)}
         error={productForm.errors[field]}
         message={productMessages[field]}
+        hint={hint}
       />
     );
   }
-  function priceFeedback(field: keyof PriceDraft) {
+  function priceFeedback(field: keyof PriceDraft, hint?: ReactNode) {
     return (
       <CatalogueFieldFeedback
         compact
         id={priceForm.errorId(field)}
         error={priceForm.errors[field]}
         message={priceMessages[field]}
+        hint={hint}
       />
     );
   }
@@ -1324,6 +1335,7 @@ export default function AdminCataloguePage({
                                 <Input
                                   id="catalogue-initial-price"
                                   {...productForm.bind('price')}
+                                  aria-describedby={productForm.errorId('price')}
                                   dir="ltr"
                                   inputMode="numeric"
                                   value={draft.price}
@@ -1331,7 +1343,7 @@ export default function AdminCataloguePage({
                                     setDraft({ ...draft, price: event.target.value })
                                   }
                                 />
-                                {feedback('price')}
+                                {feedback('price', priceHint(draft.price, true))}
                               </div>
                               <p className="text-sm text-muted-foreground">
                                 {label('launchStatus')}
@@ -1602,23 +1614,31 @@ export default function AdminCataloguePage({
                             <fieldset disabled={blocked} className="min-w-0">
                               <legend className="sr-only">{label('priceEditor')}</legend>
                               <RecordEditorSection title={label('priceEditor')}>
-                                <div className="flex max-w-sm flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/35 px-3 py-2">
-                                  <span className="text-sm text-muted-foreground">
-                                    {label('currentPrice')}
-                                  </span>
-                                  <span className="font-semibold">{money(detail.price)}</span>
-                                </div>
-                                <div className={`max-w-sm ${recordEditorField}`}>
-                                  <Label htmlFor="catalogue-price">{label('price')}</Label>
-                                  <Input
-                                    id="catalogue-price"
-                                    {...priceForm.bind('price')}
-                                    dir="ltr"
-                                    inputMode="numeric"
-                                    value={price}
-                                    onChange={(event) => setPrice(event.target.value)}
-                                  />
-                                  {priceFeedback('price')}
+                                <div className={`${recordEditorGrid} items-start gap-y-3`}>
+                                  <dl className="min-w-0 rounded-lg bg-muted/35 px-3 py-2.5">
+                                    <dt className="text-xs text-muted-foreground">
+                                      {label('currentPrice')}
+                                    </dt>
+                                    <dd className="mt-0.5 wrap-anywhere text-sm font-medium tabular-nums">
+                                      <bdi>{priceDisplay(detail.price)}</bdi>
+                                    </dd>
+                                  </dl>
+                                  <div className={recordEditorField}>
+                                    <Label htmlFor="catalogue-price">
+                                      {label('newPrice')} ({label('irr')})
+                                    </Label>
+                                    <Input
+                                      id="catalogue-price"
+                                      {...priceForm.bind('price')}
+                                      aria-describedby={priceForm.errorId('price')}
+                                      dir="ltr"
+                                      inputMode="numeric"
+                                      required
+                                      value={price}
+                                      onChange={(event) => setPrice(event.target.value)}
+                                    />
+                                    {priceFeedback('price', priceHint(price))}
+                                  </div>
                                 </div>
                               </RecordEditorSection>
                               <RecordEditorSection title={label('priceTiming')}>
@@ -1997,13 +2017,13 @@ export default function AdminCataloguePage({
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">{label('currentPrice')}</dt>
                     <dd className="mt-0.5 wrap-anywhere tabular-nums">
-                      <bdi>{money(priceReview.previousPrice)}</bdi>
+                      <bdi>{priceDisplay(priceReview.previousPrice)}</bdi>
                     </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">{label('newPrice')}</dt>
                     <dd className="mt-0.5 wrap-anywhere font-semibold tabular-nums">
-                      <bdi>{money(priceReview.change.price)}</bdi>
+                      <bdi>{priceDisplay(priceReview.change.price)}</bdi>
                     </dd>
                   </div>
                   <div className="col-span-2 min-w-0 border-t pt-2.5">
