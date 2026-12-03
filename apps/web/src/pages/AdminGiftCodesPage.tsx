@@ -16,6 +16,8 @@ import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { formatToman } from '@barghsa/i18n/numbers';
 import { Link } from '@tanstack/react-router';
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -46,7 +48,8 @@ import { GIFT_CODE_CATEGORIES, type GiftCodeDto } from '@barghsa/shared/promotio
 import { useTimezone } from '../hooks/useTimezone.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
-import { GiftProfilePicker } from '../components/GiftProfilePicker.js';
+import { GiftProfilePicker, type GiftProfileOption } from '../components/GiftProfilePicker.js';
+import type { GiftSaveSnapshot } from '../components/GiftCodeSaveReview.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
 import { useGiftCodeCatalogue } from '../hooks/useGiftCodeCatalogue.js';
@@ -80,11 +83,13 @@ import {
   matchesGiftReceipt,
   type GiftCodeStats,
 } from '../lib/gift-code-catalogue.js';
+const GiftCodeSaveReview = lazy(() => import('../components/GiftCodeSaveReview.js'));
 type GiftReview = TeamAction & {
   epoch: number;
   id: string | null;
   basis: string;
   queryScope: string;
+  saveReview?: GiftSaveSnapshot;
 };
 type GiftWorkspace =
   | { view: 'list'; search: Record<string, string> }
@@ -131,6 +136,7 @@ export default function AdminGiftCodesPage({
   }
   const owner = useRef<'validating' | 'review' | null>(null);
   const sending = useRef(false);
+  const knownProfiles = useRef(new Map<string, GiftProfileOption>());
   const [validating, setValidating] = useState(false),
     [uncertain, setUncertain] = useState(false),
     [pending, setPending] = useState(false);
@@ -246,6 +252,7 @@ export default function AdminGiftCodesPage({
   }, [appliedKey]);
   const refreshButton = useRef<HTMLButtonElement>(null);
   const clearPrivate = useCallback(() => {
+    knownProfiles.current = new Map();
     setDraft(null);
     setDraftBasis(null);
     setEditor(null);
@@ -272,6 +279,7 @@ export default function AdminGiftCodesPage({
       : localEditor;
   const [editorScope, setEditorScope] = useState(editor);
   if (editorScope !== editor) {
+    knownProfiles.current = new Map();
     setEditorScope(editor);
     setEditing(false);
     setDraftBasis(null);
@@ -279,6 +287,14 @@ export default function AdminGiftCodesPage({
     owner.current = null;
     setUncertain(false);
   }
+  const profileNames = knownProfiles.current;
+  const rememberProfiles = useCallback(
+    (rows: GiftProfileOption[]) => {
+      if (scope.live.current !== scope.version || knownProfiles.current !== profileNames) return;
+      for (const row of rows) profileNames.set(row.id, row);
+    },
+    [profileNames, scope.live, scope.version]
+  );
   const queryScope = JSON.stringify([filter, queries?.query.cursor ?? '', editor]);
   const validateStats = useCallback(
     (value: unknown): value is GiftCodeStats => isGiftCodeStats(value) && value.code.id === editor,
@@ -370,7 +386,8 @@ export default function AdminGiftCodesPage({
       <Button
         ref={dialog ? undefined : refreshButton}
         type="button"
-        variant="outline"
+        variant={dialog ? 'ghost' : 'outline'}
+        size={dialog ? 'sm' : 'default'}
         disabled={
           pending ||
           (dialog && (catalogue.loading || detail.loading || preference.status === 'loading'))
@@ -399,10 +416,25 @@ export default function AdminGiftCodesPage({
     method: TeamAction['method'],
     title: string,
     description: string,
-    body: unknown,
+    body: GiftSaveSnapshot['proposed'] | { status: 'active' | 'inactive' },
     row?: GiftCodeDto
   ) {
     if (!ready || action || owner.current || (editor && (!editorReady || stale))) return;
+    const saved = editor === 'new' ? null : (stats?.code ?? null);
+    const saveReview =
+      'code' in body
+        ? {
+            proposed: body,
+            saved,
+            timezone: zone,
+            profiles: Object.fromEntries(
+              [...(saved?.profileIds ?? []), ...body.profileIds].map((id) => [
+                id,
+                knownProfiles.current.get(id),
+              ])
+            ),
+          }
+        : undefined;
     owner.current = 'review';
     setSaved(false);
     setAction({
@@ -412,9 +444,8 @@ export default function AdminGiftCodesPage({
       basis: row ? giftCodeBasis(row) : editorBasis!,
       path,
       method,
-      ...(body && typeof body === 'object' && 'status' in body && body.status === 'inactive'
-        ? { risk: 'destructive' as const }
-        : {}),
+      ...(saveReview ? { saveReview } : {}),
+      ...('status' in body && body.status === 'inactive' ? { risk: 'destructive' as const } : {}),
       title,
       description,
       body,
@@ -466,10 +497,6 @@ export default function AdminGiftCodesPage({
       if (owner.current === 'validating') owner.current = null;
     }
   }
-  const proposed =
-    action && !action.path.endsWith('/toggle')
-      ? (action.body as ReturnType<typeof giftDraftPayload>)
-      : null;
   const now = Date.now();
   const restoration = (row: GiftCodeDto) =>
     label(
@@ -974,6 +1001,7 @@ export default function AdminGiftCodesPage({
                             <GiftProfilePicker
                               ids={draft.profileIds}
                               onChange={(profileIds) => updateDraft({ ...draft, profileIds })}
+                              onKnownProfiles={rememberProfiles}
                               onDenied={scope.deny}
                               label={label}
                             />
@@ -1631,188 +1659,127 @@ export default function AdminGiftCodesPage({
         </ListPage.Content>
       </ListPage>
       {action && (
-        <TeamActionDialog
-          action={action}
-          onClose={closeAction}
-          onDenied={scope.deny}
-          onPendingChange={(value) => {
-            sending.current = value;
-            setPending(value);
-          }}
-          onUnconfirmed={() => {
-            if (scope.live.current !== action.epoch || liveReview.current.action !== action) return;
-            setUncertain(true);
-            setAction(null);
-            sending.current = false;
-            setPending(false);
-            if (loadList) catalogue.retry();
-            detail.retry();
-          }}
-          onValidationError={(fields) => {
-            if (
-              scope.live.current !== action.epoch ||
-              liveReview.current.action !== action ||
-              action.path.endsWith('/toggle')
-            )
-              return false;
-            const names = fields
-              .filter(
-                (field): field is string =>
-                  typeof field === 'string' && Object.hasOwn(giftFieldNames, field)
+        <Suspense fallback={<p role="status">{label('loading')}</p>}>
+          <TeamActionDialog
+            action={action}
+            focusSummary={!!action.saveReview}
+            onClose={closeAction}
+            onDenied={scope.deny}
+            onPendingChange={(value) => {
+              sending.current = value;
+              setPending(value);
+            }}
+            onUnconfirmed={() => {
+              if (scope.live.current !== action.epoch || liveReview.current.action !== action)
+                return;
+              setUncertain(true);
+              setAction(null);
+              sending.current = false;
+              setPending(false);
+              if (loadList) catalogue.retry();
+              detail.retry();
+            }}
+            onValidationError={(fields) => {
+              if (
+                scope.live.current !== action.epoch ||
+                liveReview.current.action !== action ||
+                action.path.endsWith('/toggle')
               )
-              .map((field) => giftFieldNames[field]!);
-            if (!names.length) return false;
-            if (usageLimits.current && usageLimitFields.some((field) => names.includes(field)))
-              usageLimits.current.open = true;
-            for (const name of names)
-              form.setError(name, {
-                type: 'server',
-                message: label(
-                  name === 'start' || name === 'end'
-                    ? 'invalidDate'
-                    : name === 'profileIds'
-                      ? 'profilesRequired'
-                      : 'invalidField'
-                ),
-              });
-            errorFocus.current = names[0]!;
-            return true;
-          }}
-          confirmationDisabled={
-            uncertain ||
-            !ready ||
-            (!!editor && (!editorReady || stale)) ||
-            action.basis !== reviewBasis ||
-            action.epoch !== scope.version
-          }
-          summary={
-            <div className="space-y-3">
-              {proposed && (
-                <dl className="grid gap-2 text-sm">
-                  {[
-                    ['code', proposed.code],
-                    [
-                      'type',
-                      label(proposed.discountType === 'percentage' ? 'percentage' : 'fixed'),
-                    ],
-                    [
-                      proposed.discountType === 'percentage' ? 'percent' : 'amount',
-                      proposed.discountType === 'percentage'
-                        ? numbers.percent(Number(proposed.discountValue) / 10000)
-                        : numbers.reviewMoney(proposed.discountValue),
-                    ],
-                    ...(proposed.maxCapIrr
-                      ? [['cap', numbers.reviewMoney(proposed.maxCapIrr)]]
-                      : []),
-                    [
-                      'minimum',
-                      proposed.minOrderAmount === '0'
-                        ? label('noMinimum')
-                        : numbers.reviewMoney(proposed.minOrderAmount),
-                    ],
-                    [
-                      'eligibility',
-                      label(proposed.eligibility === 'profile' ? 'restricted' : 'public'),
-                    ],
-                    ['categories', categories(proposed.categories)],
-                    [
-                      'totalLimit',
-                      proposed.totalLimit === null
-                        ? label('unlimited')
-                        : numbers.number(proposed.totalLimit),
-                    ],
-                    [
-                      'perProfileLimit',
-                      proposed.perProfileLimit === null
-                        ? label('unlimited')
-                        : numbers.number(proposed.perProfileLimit),
-                    ],
-                    [
-                      'start',
-                      proposed.validFrom ? formatDate(proposed.validFrom) : label('immediate'),
-                    ],
-                    [
-                      'end',
-                      proposed.validUntil ? formatDate(proposed.validUntil) : label('noExpiry'),
-                    ],
-                    [
-                      'restorationPolicy',
-                      label(
-                        !proposed.restoreOnCancel
-                          ? 'noRestoration'
-                          : proposed.restoreAfterPayment
-                            ? 'restorePaid'
-                            : 'restoreUnpaid'
-                      ),
-                    ],
-                  ].map(([key, value]) => (
-                    <div key={key}>
-                      <dt>{label(key!)}</dt>
-                      <dd dir="auto">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              {currentBasis && (
-                <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-muted-foreground">{label('discount')}</dt>
-                    <dd>{discount(currentBasis)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{label('categories')}</dt>
-                    <dd>{categories(currentBasis.categories)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{label('eligibility')}</dt>
-                    <dd>
-                      {label(currentBasis.eligibility === 'profile' ? 'restricted' : 'public')}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{label('consumed')}</dt>
-                    <dd>{numbers.number(currentBasis.usage.consumed)}</dd>
-                  </div>
-                </dl>
-              )}
-              {recovery(true)}
-            </div>
-          }
-          finalFocus={() => refreshButton.current}
-          onSuccess={async (result) => {
-            if (
-              scope.live.current !== action.epoch ||
-              liveReview.current.action !== action ||
-              liveReview.current.basis !== action.basis ||
-              liveReview.current.queryScope !== action.queryScope
-            )
-              throw new Error('Obsolete gift receipt');
-            if (!matchesGiftReceipt(result, action.body, action.id))
-              throw new Error('Invalid gift receipt');
-            if (!record) catalogue.accept(result);
-            if (!workspace) setEditor(null);
-            setDraft(null);
-            setDraftBasis(null);
-            setAction(null);
-            owner.current = null;
-            sending.current = false;
-            setPending(false);
-            setUncertain(false);
-            if (record) {
-              if (showDetail) {
-                if (stats) detail.accept({ ...stats, code: result });
-                detail.retry();
-                setSaved(true);
-              } else {
-                toast.success(label('saved'));
-                record.goToRecord(result.id, true);
-              }
-            } else {
-              setSaved(true);
-              catalogue.retry();
+                return false;
+              const names = fields
+                .filter(
+                  (field): field is string =>
+                    typeof field === 'string' && Object.hasOwn(giftFieldNames, field)
+                )
+                .map((field) => giftFieldNames[field]!);
+              if (!names.length) return false;
+              if (usageLimits.current && usageLimitFields.some((field) => names.includes(field)))
+                usageLimits.current.open = true;
+              for (const name of names)
+                form.setError(name, {
+                  type: 'server',
+                  message: label(
+                    name === 'start' || name === 'end'
+                      ? 'invalidDate'
+                      : name === 'profileIds'
+                        ? 'profilesRequired'
+                        : 'invalidField'
+                  ),
+                });
+              errorFocus.current = names[0]!;
+              return true;
+            }}
+            confirmationDisabled={
+              uncertain ||
+              !ready ||
+              (!!editor && (!editorReady || stale)) ||
+              action.basis !== reviewBasis ||
+              action.epoch !== scope.version
             }
-          }}
-        />
+            summary={
+              <div className="space-y-3">
+                {action.saveReview && <GiftCodeSaveReview snapshot={action.saveReview} />}
+                {currentBasis && (
+                  <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className="text-muted-foreground">{label('discount')}</dt>
+                      <dd>{discount(currentBasis)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{label('categories')}</dt>
+                      <dd>{categories(currentBasis.categories)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{label('eligibility')}</dt>
+                      <dd>
+                        {label(currentBasis.eligibility === 'profile' ? 'restricted' : 'public')}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{label('consumed')}</dt>
+                      <dd>{numbers.number(currentBasis.usage.consumed)}</dd>
+                    </div>
+                  </dl>
+                )}
+                {recovery(true)}
+              </div>
+            }
+            finalFocus={() => refreshButton.current}
+            onSuccess={async (result) => {
+              if (
+                scope.live.current !== action.epoch ||
+                liveReview.current.action !== action ||
+                liveReview.current.basis !== action.basis ||
+                liveReview.current.queryScope !== action.queryScope
+              )
+                throw new Error('Obsolete gift receipt');
+              if (!matchesGiftReceipt(result, action.body, action.id))
+                throw new Error('Invalid gift receipt');
+              if (!record) catalogue.accept(result);
+              if (!workspace) setEditor(null);
+              setDraft(null);
+              setDraftBasis(null);
+              setAction(null);
+              owner.current = null;
+              sending.current = false;
+              setPending(false);
+              setUncertain(false);
+              if (record) {
+                if (showDetail) {
+                  if (stats) detail.accept({ ...stats, code: result });
+                  detail.retry();
+                  setSaved(true);
+                } else {
+                  toast.success(label('saved'));
+                  record.goToRecord(result.id, true);
+                }
+              } else {
+                setSaved(true);
+                catalogue.retry();
+              }
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

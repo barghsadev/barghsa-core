@@ -1,13 +1,13 @@
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { useEffect, useRef, useState } from 'react';
 import { LoadingStatus, Button, Input, Label } from '@barghsa/ui';
-interface ProfileOption {
+export interface GiftProfileOption {
   id: string;
   title: string;
   profileType: string;
   archived: boolean;
 }
-function isProfileOptions(value: unknown): value is ProfileOption[] {
+function isProfileOptions(value: unknown): value is GiftProfileOption[] {
   return (
     Array.isArray(value) &&
     value.length <= 200 &&
@@ -29,18 +29,20 @@ export function GiftProfilePicker({
   onChange,
   label,
   onDenied,
+  onKnownProfiles,
 }: {
   ids: string[];
   onChange?: (ids: string[]) => void;
   label: (key: string) => string;
   onDenied?: () => void;
+  onKnownProfiles?: (rows: GiftProfileOption[]) => void;
 }) {
   const [search, setSearch] = useState(''),
     [query, setQuery] = useState(''),
     [searchRevision, setSearchRevision] = useState(0),
     [selectedRevision, setSelectedRevision] = useState(0);
-  const [options, setOptions] = useState<ProfileOption[]>([]),
-    [selected, setSelected] = useState<ProfileOption[]>([]);
+  const [options, setOptions] = useState<GiftProfileOption[]>([]),
+    [selected, setSelected] = useState<GiftProfileOption[]>([]);
   const editable = onChange !== undefined;
   const [loading, setLoading] = useState(editable),
     [selectedLoading, setSelectedLoading] = useState(ids.length > 0),
@@ -107,7 +109,10 @@ export function GiftProfilePicker({
       )
     )
       .then((rows) => {
-        if (!abort.signal.aborted) setSelected(rows.flat());
+        if (abort.signal.aborted) return;
+        const resolved = rows.flat();
+        setSelected(resolved);
+        onKnownProfiles?.(resolved);
       })
       .catch(() => {
         if (!abort.signal.aborted) setSelectedError(true);
@@ -116,7 +121,7 @@ export function GiftProfilePicker({
         if (!abort.signal.aborted) setSelectedLoading(false);
       });
     return () => abort.abort();
-  }, [selectedIds, selectedRevision, onDenied]);
+  }, [selectedIds, selectedRevision, onDenied, onKnownProfiles]);
   const byId = new Map([...options, ...selected].map((row) => [row.id, row]));
   if (!onChange)
     return (
@@ -171,6 +176,7 @@ export function GiftProfilePicker({
           onChange={(event) => {
             const input = event.currentTarget;
             const retainFocus = document.activeElement === input;
+            if (row && input.checked) onKnownProfiles?.([row]);
             onChange(input.checked ? [...ids, id] : ids.filter((value) => value !== id));
             if (retainFocus)
               requestAnimationFrame(() => {

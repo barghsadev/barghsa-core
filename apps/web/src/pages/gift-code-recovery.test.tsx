@@ -41,6 +41,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 async function click(name: string, dialog = false) {
+  if (dialog) {
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(document.querySelector('[role=dialog]')).not.toBeNull();
+    });
+  }
   const area = dialog ? document.querySelector('[role=dialog]')! : host;
   const button = [...area.querySelectorAll<HTMLButtonElement>('button')].find(
     (n) => n.textContent?.trim() === name

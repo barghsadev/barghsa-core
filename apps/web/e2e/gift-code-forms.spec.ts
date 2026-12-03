@@ -302,7 +302,12 @@ for (const locale of ['en', 'fa'] as const) {
       node.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       node.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
-    await expect(page.getByRole('dialog')).toContainText('EXACT');
+    const review = page.getByRole('dialog').getByRole('region', { name: word('reviewSettings') });
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'EXACT' })).toBeVisible();
+    await expect(review.getByRole('region', { name: word('discount'), exact: true })).toContainText(
+      locale === 'fa' ? '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳' : '9,007,199,254,740,993'
+    );
+    await expect(review.getByText(word('immediate'), { exact: true })).toBeVisible();
     await confirm().click();
     await expect.poll(() => writes.length).toBe(1);
     await expect(code).toBeDisabled();
@@ -336,7 +341,14 @@ for (const locale of ['en', 'fa'] as const) {
     page,
   }, info) => {
     const { word, confirm, save, fail } = await setup(page, locale);
-    save({ ...giftCode(), totalLimit: 100, perProfileLimit: 3, minOrderAmount: '5000000' });
+    const expiry = '2031-06-05T09:30:00.000Z';
+    save({
+      ...giftCode(),
+      totalLimit: 100,
+      perProfileLimit: 3,
+      minOrderAmount: '5000000',
+      validUntil: expiry,
+    });
     await page.getByRole('link', { name: `${word('edit')} CODE00`, exact: true }).click();
     const form = page.getByRole('form', { name: word('editor'), exact: true });
     const perProfileLimit = form.locator('#gift-perProfileLimit');
@@ -369,6 +381,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(profiles).toBeFocused();
     await form.getByRole('checkbox', { name: /Customer One/ }).check();
     await expect(profiles).not.toHaveAttribute('aria-invalid', 'true');
+    await form.getByRole('radio', { name: word('noExpiry'), exact: true }).check();
     const writes: Record<string, unknown>[] = [];
     await page.route(`**/api/admin/promotions/gift-codes/${giftCode().id}`, async (route) => {
       const body = route.request().postDataJSON();
@@ -392,6 +405,16 @@ for (const locale of ['en', 'fa'] as const) {
       return route.fulfill({ json: result });
     });
     await form.getByRole('button', { name: word('save'), exact: true }).click();
+    const review = page.getByRole('dialog').getByRole('region', { name: word('reviewSettings') });
+    await expect(review.getByText('Customer One', { exact: true })).toBeVisible();
+    await expect(review).not.toContainText('11111111-1111-4111-8111-111111111111');
+    await expect(review.locator(`time[datetime="${expiry}"]`)).toBeVisible();
+    await expect(review.getByText(word('noExpiry'), { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('dialog').getByText(word('reviewExpiryRemoved'), { exact: true })
+    ).toBeVisible();
+    await expect(review.getByText(word('totalLimit'), { exact: true })).toHaveCount(0);
+    expect(writes).toHaveLength(0);
     await confirm().click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(value).toHaveValue('۱۲٫۳۴');
@@ -427,6 +450,7 @@ for (const locale of ['en', 'fa'] as const) {
       discountValue: '1234',
       maxCapIrr: '9007199254740993',
       perProfileLimit: 2,
+      validUntil: null,
     });
     await inspect(page, locale, info, 'editing');
   });
