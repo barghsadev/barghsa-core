@@ -1,5 +1,7 @@
 import type { Ticket, TicketStatus, TicketViewer } from '../components/TicketQueueRecords.js';
 import { documentUrl } from './documents.js';
+export const ticketTextLimits = { subject: 200, body: 10000 } as const;
+
 export interface TicketIntakeValues {
   subject: string;
   body: string;
@@ -92,9 +94,9 @@ export function ticketRecord(value: unknown, expectedId?: string): Ticket | null
     !account(value.userId) ||
     typeof value.subject !== 'string' ||
     !value.subject.trim() ||
-    value.subject.length > 200 ||
+    value.subject.length > ticketTextLimits.subject ||
     typeof value.body !== 'string' ||
-    value.body.length > 10000 ||
+    value.body.length > ticketTextLimits.body ||
     typeof value.category !== 'string' ||
     !['general', 'billing', 'orders', 'privacy'].includes(value.category) ||
     typeof value.priority !== 'string' ||

@@ -23,7 +23,8 @@ export function ticketIntakeSchema(
   copy: Copy,
   profile: (id: string) => boolean,
   record: (id: string) => boolean,
-  file: (value: File) => boolean
+  file: (value: File) => boolean,
+  limits: { subject: number; body: number }
 ) {
   return z.custom<TicketIntakeValues>().check((ctx) => {
     const v = ctx.value;
@@ -31,8 +32,9 @@ export function ticketIntakeSchema(
       ctx.issues.push(issue('root', copy('validationUnavailable'), v));
       return;
     }
-    if (!text(v.subject, 200)) ctx.issues.push(issue('subject', copy('subjectInvalid'), v.subject));
-    if (!text(v.body, 10000)) ctx.issues.push(issue('body', copy('bodyInvalid'), v.body));
+    if (!text(v.subject, limits.subject))
+      ctx.issues.push(issue('subject', copy('subjectInvalid'), v.subject));
+    if (!text(v.body, limits.body)) ctx.issues.push(issue('body', copy('bodyInvalid'), v.body));
     if (!['general', 'billing', 'orders', 'privacy'].includes(v.category))
       ctx.issues.push(issue('category', copy('categoryInvalid'), v.category));
     if (!['normal', 'high'].includes(v.priority))
@@ -49,14 +51,18 @@ export function ticketIntakeSchema(
       ctx.issues.push(issue('files', copy('filesInvalid'), v.files));
   });
 }
-export function ticketReplySchema(copy: Copy, file: (value: File) => boolean) {
+export function ticketReplySchema(copy: Copy, file: (value: File) => boolean, maxLength: number) {
   return z.custom<TicketReplyValues>().check((ctx) => {
     const v = ctx.value;
     if (!v || typeof v !== 'object' || Array.isArray(v)) {
       ctx.issues.push(issue('root', copy('validationUnavailable'), v));
       return;
     }
-    if (typeof v.body !== 'string' || v.body.length > 10000 || (!v.body.trim() && !v.files?.length))
+    if (
+      typeof v.body !== 'string' ||
+      v.body.length > maxLength ||
+      (!v.body.trim() && !v.files?.length)
+    )
       ctx.issues.push(issue('body', copy('replyInvalid'), v.body));
     if (
       !Array.isArray(v.files) ||

@@ -13,6 +13,29 @@ export const recordFilePickerAction =
 export const recordFilePickerHelp =
   'min-w-0 grow basis-20 text-xs text-muted-foreground [overflow-wrap:anywhere]';
 
+export function RecordCharacterCount({
+  length,
+  maxLength,
+  locale,
+}: {
+  length: number;
+  maxLength: number;
+  locale: 'en' | 'fa';
+}) {
+  const { number } = useNumberFormatting(locale);
+  return (
+    <bdi
+      dir="ltr"
+      className={cn(
+        'shrink-0 text-xs tabular-nums',
+        length > maxLength ? 'text-destructive' : 'text-muted-foreground'
+      )}
+    >
+      {number(length)} / {number(maxLength)}
+    </bdi>
+  );
+}
+
 export function RecordNoteHelp({
   id,
   children,
@@ -28,7 +51,6 @@ export function RecordNoteHelp({
   locale: 'en' | 'fa';
   invalid?: boolean;
 }) {
-  const { number } = useNumberFormatting(locale);
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
       <p
@@ -38,9 +60,7 @@ export function RecordNoteHelp({
       >
         {children}
       </p>
-      <bdi dir="ltr" className="shrink-0 tabular-nums">
-        {number(length)} / {number(maxLength)}
-      </bdi>
+      <RecordCharacterCount length={length} maxLength={maxLength} locale={locale} />
     </div>
   );
 }

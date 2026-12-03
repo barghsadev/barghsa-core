@@ -1434,10 +1434,7 @@ for (const staff of [false, true])
         )
       );
       await composer.getByRole('button', { name: copy('insertLink'), exact: true }).click();
-      await composer
-        .locator('summary')
-        .filter({ hasText: copy('previewReply') })
-        .click();
+      await composer.getByLabel(copy('previewReply'), { exact: true }).click();
       await expect(composer.locator('strong')).toContainText('Reply evidence');
       await expect(composer.locator('a[href="https://example.test/help"]')).toHaveText(
         'Reply evidence'

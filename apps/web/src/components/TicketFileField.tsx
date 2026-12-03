@@ -55,41 +55,44 @@ export function TicketFileField({
 
   return (
     <div
-      className="min-w-0 space-y-2 rounded-lg border border-dashed p-2.5"
+      className="min-w-0 space-y-2 rounded-lg border border-dashed bg-muted/20 px-2.5 py-1.5"
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
         addFiles(Array.from(event.dataTransfer.files));
       }}
     >
-      <div className="relative inline-flex min-h-11 max-w-full items-center rounded-lg border border-border bg-card px-3 py-2 focus-within:ring-2 focus-within:ring-ring hover:bg-muted/50 has-[:disabled]:opacity-60">
-        <FormLabel className="flex min-w-0 items-center gap-2">
-          <Paperclip aria-hidden="true" className="size-4 shrink-0" />
-          {label}
-        </FormLabel>
-        <FormControl>
-          <input
-            type="file"
-            ref={(node) => {
-              inputRef.current = node;
-              input.ref(node);
-            }}
-            name={input.name}
-            onBlur={input.onBlur}
-            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-            multiple
-            disabled={disabled}
-            onChange={(event) => {
-              addFiles(Array.from(event.target.files ?? []));
-              event.target.value = '';
-            }}
-            className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-          />
-        </FormControl>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="relative inline-flex min-h-11 max-w-full items-center rounded-md px-2 py-2 text-primary focus-within:ring-2 focus-within:ring-ring hover:bg-muted/50 has-[:disabled]:opacity-60">
+          <FormLabel className="flex min-w-0 items-center gap-2">
+            <Paperclip aria-hidden="true" className="size-4 shrink-0" />
+            {label}
+          </FormLabel>
+          <FormControl>
+            <input
+              type="file"
+              ref={(node) => {
+                inputRef.current = node;
+                input.ref(node);
+              }}
+              name={input.name}
+              onBlur={input.onBlur}
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              multiple
+              disabled={disabled}
+              onChange={(event) => {
+                addFiles(Array.from(event.target.files ?? []));
+                event.target.value = '';
+              }}
+              className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            />
+          </FormControl>
+        </div>
+        <FormDescription className="min-w-0 grow basis-32 text-xs">
+          <span className="pointer-coarse:hidden">{documentText('dropFiles', locale)}. </span>
+          {tTicketForms('attachmentLimits', locale)}
+        </FormDescription>
       </div>
-      <FormDescription>
-        {documentText('dropFiles', locale)}. {t('tickets.fileHelp', locale)}
-      </FormDescription>
       <FormMessage />
       <DynamicFieldArray
         value={files}

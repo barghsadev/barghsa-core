@@ -7,6 +7,7 @@ import {
   ticketRecord,
   ticketReplyReceipt,
   ticketStatusReceipt,
+  ticketTextLimits,
 } from './ticket-form.js';
 import {
   inactiveTicketSchema,
@@ -48,9 +49,10 @@ const intake = ticketIntakeSchema(
   copy,
   (value) => value === '' || value === profileId,
   (value) => value === '',
-  allowedFile
+  allowedFile,
+  ticketTextLimits
 );
-const reply = ticketReplySchema(copy, allowedFile);
+const reply = ticketReplySchema(copy, allowedFile, ticketTextLimits.body);
 const status = ticketStatusSchema(copy, () => ['waiting_customer']);
 const assignment = ticketAssignmentSchema(
   copy,

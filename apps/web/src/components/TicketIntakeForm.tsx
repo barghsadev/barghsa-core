@@ -24,6 +24,7 @@ import {
 import {
   ticketIntakeReceipt,
   ticketOptions,
+  ticketTextLimits,
   type TicketOptions,
   type TicketIntakeValues,
   type TicketCommandSender,
@@ -31,6 +32,7 @@ import {
 } from '../lib/ticket-form.js';
 import { useTicketFormFeedback } from '../hooks/useTicketFormFeedback.js';
 import {
+  RecordCharacterCount,
   RecordEditorActions,
   RecordEditorSection,
   recordEditorGrid,
@@ -119,7 +121,8 @@ export function TicketIntakeForm({
               (id === '' && !identityCorrectionFor) ||
               !!offered.current?.profiles.some((p) => p.id === id),
             (id) => id === '' || !!offered.current?.records.some((r) => r.type + ':' + r.id === id),
-            isAllowedInvoiceReceiptFile
+            isAllowedInvoiceReceiptFile,
+            ticketTextLimits
           )
         : schema.inactiveTicketSchema;
     },
@@ -400,6 +403,7 @@ export function TicketIntakeForm({
     choices?: { value: string; label: string }[],
     context?: { help?: ReactNode }
   ) {
+    const lengthLimit = name === 'subject' || name === 'body' ? ticketTextLimits[name] : 0;
     return (
       <FormField
         control={form.control}
@@ -442,14 +446,23 @@ export function TicketIntakeForm({
                 />
               )}
             </FormControl>
-            {context?.help && (
-              <FormDescription
-                className={name === 'subject' || name === 'body' ? 'text-xs' : undefined}
-              >
-                {context.help}
-              </FormDescription>
-            )}
-            <FormMessage />
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+              <div className="min-w-0 grow basis-36">
+                {context?.help && (
+                  <FormDescription className={lengthLimit ? 'text-xs' : undefined}>
+                    {context.help}
+                  </FormDescription>
+                )}
+                <FormMessage />
+              </div>
+              {!!lengthLimit && (
+                <RecordCharacterCount
+                  length={field.value.trim().length}
+                  maxLength={lengthLimit}
+                  locale={locale}
+                />
+              )}
+            </div>
           </FormItem>
         )}
       />

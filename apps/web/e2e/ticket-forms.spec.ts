@@ -485,6 +485,10 @@ for (const [locale, theme] of [
     await expect(intake.locator('#ticket-subject')).toHaveAccessibleDescription(
       tTicketForms('subjectExample', locale)
     );
+    const number = new Intl.NumberFormat(locale);
+    await expect(intake.locator('#ticket-subject').locator('..').locator('bdi')).toHaveText(
+      `${number.format('Ticket form journey'.length)} / ${number.format(200)}`
+    );
     await intake.locator('#ticket-category').selectOption('orders');
     await chooseProfile(page, 'Owned profile');
     await chooseRecord(page, /10482/);
@@ -564,13 +568,17 @@ for (const [locale, theme] of [
     fixture.injectCustomerPrivateNote();
     const reply = form(page, 'ticket-reply-input');
     await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
-      `${tTicketForms('replyExample', locale)} ${tTicketForms('replyInvalid', locale)}`
+      `${tTicketForms('replyExample', locale)} ${tTicketForms('replyAttachmentHelp', locale)}`
     );
     await expect(
       reply.getByRole('group', { name: text('formatting') })
     ).toHaveAccessibleDescription(text('formatHelp'));
     await expect(reply.locator('#ticket-reply')).not.toHaveAttribute('aria-required', 'true');
-    await reply.locator('#ticket-reply').fill('  **Public evidence** remains ordered  ');
+    const draftReply = '  **Public evidence** remains ordered  ';
+    await reply.locator('#ticket-reply').fill(draftReply);
+    await expect(reply.locator('#ticket-reply').locator('..').locator('bdi')).toHaveText(
+      `${number.format(draftReply.length)} / ${number.format(10000)}`
+    );
     await reply
       .locator('#ticket-reply-files')
       .setInputFiles([pdf('reply-first.pdf'), pdf('reply-second.pdf')]);
@@ -701,7 +709,7 @@ for (const [locale, theme] of [
     );
     await reply.locator('#ticket-reply').fill('  Public branch draft  ');
     await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
-      ['publicVisibility', 'replyExample', 'replyInvalid']
+      ['publicVisibility', 'replyExample', 'replyAttachmentHelp']
         .map((key) => tTicketForms(key, locale))
         .join(' ')
     );
@@ -712,7 +720,7 @@ for (const [locale, theme] of [
     await expect(reply.locator('#ticket-reply')).toHaveValue('');
     await reply.locator('#ticket-reply').fill('  **Private branch** draft  ');
     await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
-      ['internalVisibility', 'internalExample', 'replyInvalid']
+      ['internalVisibility', 'internalExample', 'replyAttachmentHelp']
         .map((key) => tTicketForms(key, locale))
         .join(' ')
     );

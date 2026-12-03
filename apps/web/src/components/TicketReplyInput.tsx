@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bold, Italic, List, Link as LinkIcon } from 'lucide-react';
+import { Bold, ChevronDown, Italic, List, Link as LinkIcon } from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { t, type Locale } from '@barghsa/i18n/app';
+import { documentText } from '@barghsa/i18n/documents';
 import TosContent from './TosContent.js';
 import {
   isAllowedInvoiceReceiptFile,
@@ -20,8 +21,16 @@ import {
 } from '@barghsa/ui/form';
 import { tTicketForms } from '@barghsa/i18n/ticket-forms';
 import { useTicketFormFeedback } from '../hooks/useTicketFormFeedback.js';
-import type { TicketCoordination, TicketReplyValues } from '../lib/ticket-form.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import {
+  ticketTextLimits,
+  type TicketCoordination,
+  type TicketReplyValues,
+} from '../lib/ticket-form.js';
+import {
+  RecordCharacterCount,
+  RecordEditorActions,
+  recordEditorSurface,
+} from './RecordEditorLayout.js';
 import { TicketFileField } from './TicketFileField.js';
 type ReplyPayload = {
   body: string;
@@ -96,7 +105,7 @@ export function TicketReplyInput({
         visibility = branch;
       const schema = await import('../lib/ticket-form-schemas.js');
       return alive.current && current.current === token && branchRef.current === visibility
-        ? schema.ticketReplySchema(feedback, isAllowedInvoiceReceiptFile)
+        ? schema.ticketReplySchema(feedback, isAllowedInvoiceReceiptFile, ticketTextLimits.body)
         : schema.inactiveTicketSchema;
     },
     {
@@ -154,7 +163,7 @@ export function TicketReplyInput({
     const start = textarea.current?.selectionStart ?? body.length,
       end = textarea.current?.selectionEnd ?? start,
       next = body.slice(0, start) + before + body.slice(start, end) + after + body.slice(end);
-    if (next.length > 10000) return;
+    if (next.length > ticketTextLimits.body) return;
     selection.current = [start + before.length, end + before.length];
     onBodyChange(next);
   }
@@ -311,10 +320,19 @@ export function TicketReplyInput({
                     }}
                   />
                 </FormControl>
-                <FormDescription>
-                  {`${feedback(branch === 'internal' ? 'internalExample' : 'replyExample')} ${feedback('replyInvalid')}`}
-                </FormDescription>
-                <FormMessage />
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                  <div className="min-w-0 grow basis-36">
+                    <FormDescription className="text-xs">
+                      {`${feedback(branch === 'internal' ? 'internalExample' : 'replyExample')} ${feedback('replyAttachmentHelp')}`}
+                    </FormDescription>
+                    <FormMessage />
+                  </div>
+                  <RecordCharacterCount
+                    length={body.length}
+                    maxLength={ticketTextLimits.body}
+                    locale={locale}
+                  />
+                </div>
               </FormItem>
             )}
           />
@@ -322,7 +340,7 @@ export function TicketReplyInput({
             role="group"
             aria-label={copy('formatting')}
             title={copy('formatHelp')}
-            className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/40 p-1"
+            className="flex flex-wrap items-center gap-0.5 rounded-lg bg-muted/40 px-1 py-0.5"
           >
             {(
               [
@@ -338,7 +356,7 @@ export function TicketReplyInput({
                     const before = start && body[start - 1] !== '\n' ? '\n' : '';
                     const formatted = before + '- ' + selected.replaceAll('\n', '\n- ');
                     const next = body.slice(0, start) + formatted + body.slice(end);
-                    if (next.length <= 10000) {
+                    if (next.length <= ticketTextLimits.body) {
                       selection.current = [start + before.length + 2, start + formatted.length];
                       onBodyChange(next);
                     }
@@ -362,8 +380,12 @@ export function TicketReplyInput({
               </Button>
             ))}
             <details className="min-w-0 open:basis-full">
-              <summary className="cursor-pointer rounded-md px-2 py-2 text-sm hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:py-3">
-                <LinkIcon aria-hidden="true" className="inline size-4" /> {copy('insertLink')}
+              <summary
+                className="flex size-8 cursor-pointer list-none items-center justify-center rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11 [&::-webkit-details-marker]:hidden"
+                title={copy('insertLink')}
+              >
+                <LinkIcon aria-hidden="true" className="size-4" />
+                <span className="sr-only">{copy('insertLink')}</span>
               </summary>
               <div className="mt-1 flex flex-wrap items-end gap-2 rounded-md border bg-card p-2">
                 <div className="min-w-0 flex-1">
@@ -386,18 +408,24 @@ export function TicketReplyInput({
                 </Button>
               </div>
             </details>
+            {body.trim() && (
+              <details className="group ms-auto min-w-0 open:basis-full">
+                <summary
+                  aria-label={copy('previewReply')}
+                  className="ms-auto flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 rounded-md px-2 text-sm font-medium text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
+                >
+                  {documentText('preview', locale)}
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                  />
+                </summary>
+                <div className="mb-1 mt-0.5 rounded-md border bg-card p-3">
+                  <TosContent content={body} language={locale} />
+                </div>
+              </details>
+            )}
           </div>
-
-          {body.trim() && (
-            <details>
-              <summary className="cursor-pointer text-sm text-primary pointer-coarse:min-h-11 pointer-coarse:py-3">
-                {copy('previewReply')}
-              </summary>
-              <div className="mt-2 rounded-md border bg-card p-3">
-                <TosContent content={body} language={locale} />
-              </div>
-            </details>
-          )}
           <FormField
             control={form.control}
             name="files"
