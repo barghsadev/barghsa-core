@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { cn } from '@barghsa/ui';
 
@@ -48,5 +48,26 @@ export function RecordSummaryDisclosure({
       </summary>
       <div className="rounded-b-lg border-t bg-card p-3">{children}</div>
     </details>
+  );
+}
+
+export function RecordDescriptionDisclosure({
+  value,
+  hint,
+  ...props
+}: Omit<ComponentProps<typeof RecordSummaryDisclosure>, 'summary'> & {
+  value: string;
+  hint: string;
+}) {
+  const preview = value.trim();
+  return (
+    <RecordSummaryDisclosure
+      {...props}
+      summary={
+        <span className="block group-open:hidden">
+          {preview ? <bdi className="block truncate">{preview}</bdi> : hint}
+        </span>
+      }
+    />
   );
 }

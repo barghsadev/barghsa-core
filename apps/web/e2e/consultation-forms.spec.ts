@@ -76,10 +76,17 @@ for (const [locale, theme] of settings) {
       ).toHaveCount(0);
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
       await scanCriticalMain(page);
-      const brief = page.getByRole('textbox', { name: briefCopy('label') });
+      const brief = page.locator('#consultation-brief');
+      const briefToggle = page.locator('details').filter({ has: brief }).locator('summary');
+      await expect(brief).toBeHidden();
+      await expect(briefToggle).toHaveAccessibleDescription(briefCopy('example'));
+      await briefToggle.press('Enter');
+      await expect(brief).toHaveAccessibleName(briefCopy('label'));
       await expect(brief).toHaveAccessibleDescription(
         `${briefCopy('help')} ${briefCopy('example')}`
       );
+      await briefToggle.click();
+      await expect(brief).toBeHidden();
       await page.getByRole('checkbox', { name: copy('confirm'), exact: true }).check();
       const submit = page
         .getByRole('group', { name: copy('intakeForm'), exact: true })
@@ -112,7 +119,8 @@ for (const [locale, theme] of settings) {
     const products = page.getByRole('radiogroup', { name: copy('available'), exact: true });
     const initial = page.locator(`#consultation-product-${consultationProduct}`);
     const solarChoice = page.locator(`#consultation-product-${solar.id}`);
-    const brief = page.getByRole('textbox', { name: briefCopy('label') });
+    const brief = page.locator('#consultation-brief');
+    const briefToggle = page.locator('details').filter({ has: brief }).locator('summary');
     const noResults = page.getByText(serviceCopy('noMatches'), { exact: true });
     await expect(products.getByRole('radio')).toHaveCount(6);
     await search.fill('zzzz');
@@ -120,7 +128,10 @@ for (const [locale, theme] of settings) {
     await expect(products).toHaveCount(0);
     await search.clear();
     await initial.check();
+    await expect(brief).toBeHidden();
+    await briefToggle.click();
     await brief.fill('Same description');
+    await briefToggle.click();
     await page.getByRole('checkbox', { name: copy('confirm'), exact: true }).check();
     await search.fill(locale === 'fa' ? 'خورشيدي' : 'solar');
     await expect(products.getByRole('radio')).toHaveCount(2);
@@ -133,6 +144,7 @@ for (const [locale, theme] of settings) {
     await expect(products.getByRole('radio')).toHaveCount(1);
     await expect(solarChoice).toBeChecked();
     await expect(brief).toHaveValue('Same description');
+    await expect(briefToggle).toHaveAccessibleDescription('Same description');
     await search.clear();
     await expect(products.getByRole('radio')).toHaveCount(6);
     await expect(solarChoice).toBeChecked();
@@ -147,12 +159,14 @@ for (const [locale, theme] of settings) {
     await page.goto('/consultations/new');
     const product = page.locator(`#consultation-product-${consultationProduct}`);
     const replacement = page.locator(`#consultation-product-${alternateProduct.id}`);
-    const brief = page.getByRole('textbox', { name: briefCopy('label') });
+    const brief = page.locator('#consultation-brief');
+    const briefToggle = page.locator('details').filter({ has: brief }).locator('summary');
     const confirm = page.getByRole('checkbox', { name: copy('confirm'), exact: true });
     const message = page.getByText(briefCopy('serviceRemoved'), { exact: true });
     await expect(product).toBeChecked();
     const description =
       locale === 'fa' ? 'کم کردن مصرف برق کارگاه' : 'Reduce workshop electricity use';
+    await briefToggle.click();
     await brief.fill(description);
     await expect(brief).toHaveAccessibleDescription(`${briefCopy('help')} ${briefCopy('example')}`);
     await confirm.check();
@@ -196,7 +210,8 @@ for (const [locale, theme] of settings) {
     const productGroup = page.getByRole('radiogroup', { name: copy('available'), exact: true });
     const confirmation = page.locator('#consultation-confirmation');
     const submit = group.locator('button[type=submit]');
-    const description = group.getByRole('textbox', { name: briefCopy('label') });
+    const description = page.locator('#consultation-brief');
+    const briefToggle = group.locator('details').filter({ has: description }).locator('summary');
     const brief =
       locale === 'fa'
         ? 'ظرفیت مناسب تولید برای سایت من چقدر است؟'
@@ -225,6 +240,16 @@ for (const [locale, theme] of settings) {
     );
     expect(state.intakeWrites).toEqual([]);
     await confirmation.check();
+    await briefToggle.click();
+    await description.evaluate((field) => field.removeAttribute('maxlength'));
+    await description.fill('x'.repeat(2001));
+    await briefToggle.click();
+    await submit.click();
+    await focusedError(description);
+    expect(state.intakeWrites).toEqual([]);
+    await description.clear();
+    await briefToggle.click();
+    await expect(description).toBeHidden();
     await submit.click();
     await focusedError(product, productGroup);
     await expect(errorToast(copy('submitError'))).toBeVisible();
@@ -253,6 +278,7 @@ for (const [locale, theme] of settings) {
     await group.screenshot({ path: info.outputPath(`consultation-intake-${locale}-${theme}.png`) });
 
     state.intakeMode = 'held';
+    await briefToggle.click();
     await description.fill(brief);
     await submit.click();
     await expect.poll(() => !!state.intake).toBe(true);

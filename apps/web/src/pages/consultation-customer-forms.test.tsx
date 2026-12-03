@@ -236,6 +236,7 @@ it('keeps the same submission key when recovery races the original request', asy
     await vi.waitFor(() =>
       expect(view.host.textContent).toContain(tConsultationBrief('reenter', 'en'))
     );
+    expect(view.host.querySelector('#consultation-brief')?.closest('details')?.open).toBe(true);
     expect(writes).toHaveLength(0);
     const brief = 'Assess the site for a mid-sized generator';
     await view.fill(brief, 'textarea[name=brief]');

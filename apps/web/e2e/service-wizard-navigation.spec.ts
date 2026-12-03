@@ -1499,9 +1499,17 @@ for (const locale of ['en', 'fa'] as const)
           expect(state.orders).toEqual([]);
         } else {
           await expect(page).toHaveURL(/step=1$/);
-          await page
-            .getByRole('textbox', { name: tSolar('description', locale), exact: true })
-            .fill('Updated survey');
+          const description = page.locator('#solar-site-description');
+          const descriptionToggle = page
+            .locator('details')
+            .filter({ has: description })
+            .locator('summary');
+          await expect(description).toBeHidden();
+          await expect(descriptionToggle).toHaveAccessibleDescription(solarData.siteDescription);
+          await clickOrTap(descriptionToggle);
+          await description.fill('Updated survey');
+          await clickOrTap(descriptionToggle);
+          await expect(descriptionToggle).toHaveAccessibleDescription('Updated survey');
           await clickOrTap(button(page, 'electricity.order.next', locale));
           await clickOrTap(solarReviewButton(page, locale));
           await expect(section.getByText(address.fullAddress, { exact: true })).toBeVisible();

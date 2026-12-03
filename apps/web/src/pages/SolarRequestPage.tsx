@@ -12,6 +12,7 @@ import { useOwnedManualServerRead } from '../hooks/useServerQuery.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
 import { SolarRequestReview } from '../components/SolarRequestReview.js';
+import { RecordDescriptionDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDownIcon, Info, PlusIcon } from 'lucide-react';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -79,6 +80,7 @@ const structuralFrames = ['concrete', 'steel', 'other'] as const;
 const siteCategories = ['agricultural', 'industrial'] as const;
 const installationSurfaces = ['land', 'rooftop', 'both'] as const;
 const siteRelationships = ['owner', 'tenant', 'authorized_operator'] as const;
+const siteDescriptionLimit = 2000;
 interface SolarDraft {
   buildingType: BuildingType;
   propertyForm: '' | (typeof propertyForms)[number];
@@ -219,6 +221,8 @@ export function SolarRequestPage() {
             invalid('siteRelationship', solarIntakeText('chooseSiteRelationship', locale));
           if (!areaValid(value.usableAreaSqm))
             invalid('usableAreaSqm', solarIntakeText('areaFormat', locale));
+          if (value.siteDescription.length > siteDescriptionLimit)
+            invalid('siteDescription', solarIntakeText('descriptionLimit', locale));
         }
         if (!value.gridType) invalid('gridType', solarIntakeText('chooseGridType', locale));
         if (
@@ -278,6 +282,7 @@ export function SolarRequestPage() {
   const siteAddressField = fields.bind('siteAddressId');
   const [siteRelationship, setSiteRelationship] = fields.field('siteRelationship');
   const [siteDescription, setSiteDescription] = fields.field('siteDescription');
+  const descriptionError = fields.errors.siteDescription;
   const [gridType, setGridType] = fields.field('gridType');
   const [billIdentifier, setBillIdentifier] = fields.field('billIdentifier');
   const [agreementAccepted, setAgreementAccepted] = fields.field('agreementAccepted');
@@ -776,7 +781,11 @@ export function SolarRequestPage() {
                     { name: 'installationSurface' as const, label: copy('installationSurface') },
                     { name: 'usableAreaSqm' as const, label: copy('usableArea') },
                     { name: 'siteRelationship' as const, label: copy('relationship') },
-                    { name: 'siteDescription' as const, label: copy('description') },
+                    {
+                      name: 'siteDescription' as const,
+                      label: copy('description'),
+                      inlineError: true,
+                    },
                   ]),
             ],
             [
@@ -1132,17 +1141,13 @@ export function SolarRequestPage() {
                               ))}
                             </NativeSelect>
                           </div>
-                          <details
-                            open={siteDescription !== '' || undefined}
-                            className="group col-span-full border-t pt-1"
+                          <RecordDescriptionDisclosure
+                            className="col-span-full"
+                            title={copy('description')}
+                            value={siteDescription}
+                            hint={solarIntakeText('descriptionExample', locale)}
+                            invalid={!!descriptionError}
                           >
-                            <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-primary">
-                              {copy('description')}
-                              <ChevronDownIcon
-                                aria-hidden="true"
-                                className="size-4 motion-safe:transition-transform group-open:rotate-180"
-                              />
-                            </summary>
                             <div className="min-w-0 space-y-1">
                               <Textarea
                                 id="solar-site-description"
@@ -1150,10 +1155,10 @@ export function SolarRequestPage() {
                                 rows={2}
                                 dir="auto"
                                 className="min-h-14"
-                                maxLength={2000}
+                                maxLength={siteDescriptionLimit}
                                 {...fields.bind('siteDescription')}
                                 aria-describedby={
-                                  fields.form.getFieldState('siteDescription').invalid
+                                  descriptionError
                                     ? fields.errorId('siteDescription')
                                     : 'solar-site-description-help'
                                 }
@@ -1161,13 +1166,23 @@ export function SolarRequestPage() {
                                 onChange={(e) => setSiteDescription(e.target.value)}
                               />
                               <p
-                                id="solar-site-description-help"
-                                className="text-xs text-muted-foreground"
+                                id={
+                                  descriptionError
+                                    ? fields.errorId('siteDescription')
+                                    : 'solar-site-description-help'
+                                }
+                                role={descriptionError ? 'alert' : undefined}
+                                className={
+                                  descriptionError
+                                    ? 'text-xs text-destructive'
+                                    : 'text-xs text-muted-foreground'
+                                }
                               >
-                                {solarIntakeText('descriptionExample', locale)}
+                                {descriptionError?.message ??
+                                  solarIntakeText('descriptionExample', locale)}
                               </p>
                             </div>
-                          </details>
+                          </RecordDescriptionDisclosure>
                         </>
                       )}
                       <div className="col-span-full min-w-0 space-y-1 border-t pt-2">

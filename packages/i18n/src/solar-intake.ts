@@ -15,6 +15,7 @@ const en = {
   chooseSavedAddress: 'Choose a saved address',
   savedAddressUnavailable: 'The site address in this draft is unavailable.',
   descriptionExample: 'Mention shading or access restrictions that could affect installation.',
+  descriptionLimit: 'Enter up to 2,000 characters.',
   chooseGridType: 'Choose a connection type.',
   offGridOutage:
     'Power may be available during grid outages, depending on the final system design and installed storage equipment.',
@@ -39,6 +40,7 @@ const fa: Record<keyof typeof en, string> = {
   chooseSavedAddress: 'یک نشانی ذخیره‌شده انتخاب کنید',
   savedAddressUnavailable: 'نشانی محل در این پیش‌نویس در دسترس نیست.',
   descriptionExample: 'سایه‌اندازی یا محدودیت دسترسی مؤثر بر نصب را شرح دهید.',
+  descriptionLimit: 'حداکثر ۲٬۰۰۰ نویسه وارد کنید.',
   chooseGridType: 'نوع اتصال را انتخاب کنید.',
   offGridOutage:
     'امکان استفاده از برق هنگام قطعی شبکه به طراحی نهایی سامانه و تجهیزات ذخیره‌سازی نصب‌شده بستگی دارد.',

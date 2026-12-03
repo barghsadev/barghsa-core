@@ -12,6 +12,7 @@ import {
 import { Plus, UserRound } from 'lucide-react';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordEditorActions } from '../components/RecordEditorLayout.js';
+import { RecordDescriptionDisclosure } from '../components/RecordSummaryDisclosure.js';
 import {
   useHistoryFilterDraft,
   type HistoryFilterSelection,
@@ -254,6 +255,7 @@ function ConsultationWorkspace({
     copy('submitError')
   );
   const selectedProductId = intake.watch('productId');
+  const brief = intake.watch('brief');
   const [profileRead, setProfileRead] = useState({
     owner: identity,
     status: 'loading' as 'loading' | 'ready' | 'error' | 'denied',
@@ -1085,24 +1087,33 @@ function ConsultationWorkspace({
                           </Alert>
                         )}
                         {briefRecovery !== 'check' && (
-                          <FormTextarea
-                            control={intake.control}
-                            name="brief"
-                            label={briefCopy('label')}
-                            description={`${briefCopy('help')} ${briefCopy('example')}`}
-                            reserveMessageSpace={false}
-                            inputProps={{
-                              dir: 'auto',
-                              rows: 1,
-                              maxLength: 2000,
-                              className: 'min-h-14 max-h-56 resize-y',
-                            }}
-                            disabled={
-                              submitting ||
-                              intake.formState.isSubmitting ||
-                              (intakeUnconfirmed && briefRecovery !== 'reenter')
-                            }
-                          />
+                          <RecordDescriptionDisclosure
+                            title={briefCopy('label')}
+                            value={brief}
+                            hint={briefCopy('example')}
+                            invalid={!!intake.formState.errors.brief}
+                            initiallyOpen={briefRecovery === 'reenter'}
+                          >
+                            <FormTextarea
+                              control={intake.control}
+                              name="brief"
+                              id="consultation-brief"
+                              label={<span className="sr-only">{briefCopy('label')}</span>}
+                              description={`${briefCopy('help')} ${briefCopy('example')}`}
+                              reserveMessageSpace={false}
+                              inputProps={{
+                                dir: 'auto',
+                                rows: 2,
+                                maxLength: 2000,
+                                className: 'min-h-14 max-h-56 resize-y',
+                              }}
+                              disabled={
+                                submitting ||
+                                intake.formState.isSubmitting ||
+                                (intakeUnconfirmed && briefRecovery !== 'reenter')
+                              }
+                            />
+                          </RecordDescriptionDisclosure>
                         )}
                         <FormField
                           control={intake.control}

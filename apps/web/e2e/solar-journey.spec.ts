@@ -1220,16 +1220,19 @@ for (const locale of ['en', 'fa'] as const)
         });
         if (buildingType === 'non_household') {
           await expect(page.locator('#solar-area')).toHaveValue('250');
-          await expect(page.locator('#solar-site-description')).toBeVisible();
-          await expect(page.locator('#solar-site-description')).toHaveValue(siteNotes);
+          const notes = page.locator('#solar-site-description');
+          const notesToggle = page.locator('details').filter({ has: notes }).locator('summary');
+          await expect(notes).toBeHidden();
+          await expect(notesToggle).toHaveAccessibleDescription(siteNotes);
+          await notesToggle.press('Enter');
+          await expect(notes).toHaveValue(siteNotes);
+          await expect(notes).toHaveAccessibleName(tSolar('description', locale));
           for (const key of ['siteCategory', 'installationSurface', 'usableArea', 'relationship'])
             await expect(page.getByLabel(tSolar(key, locale), { exact: true })).toHaveAttribute(
               'aria-required',
               'true'
             );
-          await expect(
-            page.getByLabel(tSolar('description', locale), { exact: true })
-          ).not.toHaveAttribute('aria-required', 'true');
+          await expect(notes).not.toHaveAttribute('aria-required', 'true');
           for (const [key, value] of [
             ['siteCategory', 'industrial'],
             ['installationSurface', 'rooftop'],
@@ -1241,6 +1244,18 @@ for (const locale of ['en', 'fa'] as const)
             await field.selectOption(value);
           }
           await expect(next).toBeEnabled();
+          await notes.evaluate((field) => field.removeAttribute('maxlength'));
+          await notes.fill('x'.repeat(2001));
+          await notesToggle.click();
+          await next.click();
+          await expect(notes).toBeFocused();
+          await expect(notes).toHaveAttribute('aria-invalid', 'true');
+          await expect(notes).toHaveAccessibleDescription(
+            solarIntakeText('descriptionLimit', locale)
+          );
+          await notes.fill(siteNotes);
+          await notesToggle.click();
+          await expect(notes).toBeHidden();
         } else {
           await expect(page.locator('#solar-completion-hint time')).toHaveAttribute(
             'datetime',
