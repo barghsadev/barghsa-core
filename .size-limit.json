@@ -487,5 +487,11 @@
     "entries": ["src/components/SolarGuidancePreview.tsx"],
     "phase": "interaction",
     "limitKB": 40
+  },
+  {
+    "name": "Solar postal receipt preview on demand",
+    "entries": ["src/components/SolarPostalReceiptImage.tsx"],
+    "phase": "interaction",
+    "limitKB": 13
   }
 ]

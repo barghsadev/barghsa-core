@@ -51,6 +51,7 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { withCsrf } from '../lib/csrf.js';
 import { documentRequest, type BusinessDocument, type DocumentPage } from '../lib/documents.js';
 import { DocumentUpload } from './DocumentUpload.js';
+import { SolarPostalReceiptPreview } from './SolarPostalReceiptPreview.js';
 import { SolarPostalTrackingSummary } from './SolarPostalTrackingSummary.js';
 
 interface Guidance {
@@ -753,6 +754,14 @@ function OwnedSolarPostalPanel({
                               validationMessage={messages[name]}
                               invalid={!!fieldState.error?.message}
                             />
+                            {name === 'receiptImageId' && field.value && (
+                              <SolarPostalReceiptPreview
+                                requestId={requestId}
+                                profileId={profileId}
+                                receiptId={field.value}
+                                disabled={sending || unconfirmed}
+                              />
+                            )}
                             {name === 'receiptImageId' && field.value === latestReceipt?.id && (
                               <p
                                 role="status"

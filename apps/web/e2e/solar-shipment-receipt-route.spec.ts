@@ -2,15 +2,123 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { documentText } from '@barghsa/i18n/documents';
 import { tSolar } from '@barghsa/i18n/solar';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
-import { solarProfile } from '../src/test/solar-staff-fixtures.js';
+import { solarPostal, solarProfile } from '../src/test/solar-staff-fixtures.js';
 import {
   postalSiteAddress,
+  postalReceipt,
   setSolarShipmentDate,
   setupSolarPostalForms,
 } from './solar-postal-form-fixture';
 import { test, expect, pdfPreviewImage } from './upload-fixture';
+import { productionManifest } from './production-manifest';
 
 for (const locale of ['en', 'fa'] as const) {
+  for (const staff of [false, true]) {
+    test(`${staff ? 'Staff' : 'Customer'} inspects the shipment receipt inside the current form (${locale})`, async ({
+      page,
+    }) => {
+      const copy = (key: string) => tSolar(key, locale);
+      const docs = (key: string) => documentText(key, locale);
+      const previewAsset = (await productionManifest())[
+        'src/components/SolarPostalReceiptImage.tsx'
+      ]!.file;
+      let assetRequests = 0;
+      page.on('request', (request) => {
+        if (new URL(request.url()).pathname.endsWith(`/${previewAsset}`)) assetRequests += 1;
+      });
+      const { firstSolar, olderSolar, state } = await setupSolarPostalForms(
+        page,
+        locale,
+        false,
+        !staff
+      );
+      const shipment = `/solar/requests/${firstSolar}/shipment`;
+      const decision = `/admin/solar-requests/${firstSolar}/postal/mark-incomplete`;
+      const base = staff ? '/api/admin/documents' : '/api/documents';
+      await page.route(`**/api/admin/solar/requests/${firstSolar}/postal`, (route) =>
+        route.fulfill({ json: { ...solarPostal(firstSolar), receipt_image_id: postalReceipt } })
+      );
+      state.parcels[firstSolar]!.receipt_image_id = postalReceipt;
+      let metadataReads = 0;
+      let previews = 0;
+      const fileName = 'postal-receipt.png';
+      await page.route(`**${base}/${postalReceipt}`, (route) => {
+        metadataReads += 1;
+        return route.fulfill({
+          json: {
+            id: postalReceipt,
+            profileId: solarProfile,
+            businessRecordType: 'solar_request',
+            businessRecordId: metadataReads === 1 ? olderSolar : firstSolar,
+            category: 'image',
+            originalName: fileName,
+            detectedMime: 'image/png',
+            state: 'Available',
+            uploadedBy: 'buyer',
+            uploadedByType: 'customer',
+            revision: 2,
+            sizeBytes: pdfPreviewImage.length,
+            createdAt: '2026-09-23T10:00:00.000Z',
+            updatedAt: '2026-09-23T10:00:00.000Z',
+            history: [],
+          },
+        });
+      });
+      await page.route(`**${base}/${postalReceipt}/preview`, (route) => {
+        previews += 1;
+        expect(route.request().method()).toBe('GET');
+        return route.fulfill({
+          json: { url: new URL('/api/solar-postal-test-image', page.url()).href },
+        });
+      });
+      await page.route('**/api/solar-postal-test-image', (route) =>
+        route.fulfill({ contentType: 'image/png', body: pdfPreviewImage })
+      );
+      await page.goto(staff ? decision : shipment);
+      const form = staff
+        ? page.getByRole('form', { name: copy('postal_mark-incomplete') })
+        : page.getByRole('group', { name: copy('postalShipment'), exact: true });
+      const draft = staff
+        ? form.locator('#solar-postal-reason')
+        : form.getByLabel(copy('postalTracking'), { exact: true });
+      const value = staff ? 'The original ownership certificate is missing.' : 'TRACK-72419';
+      await draft.fill(value);
+      expect(assetRequests).toBe(0);
+      expect(metadataReads).toBe(0);
+      expect(previews).toBe(0);
+
+      const open = form.getByRole('button', { name: copy('postalPreviewReceipt'), exact: true });
+      await open.press('Enter');
+      await expect(form.getByText(docs('previewUnavailable'), { exact: true })).toBeVisible();
+      expect(assetRequests).toBe(1);
+      expect(previews).toBe(0);
+      await form.getByRole('button', { name: docs('retry'), exact: true }).click();
+      const image = form.locator('[data-slot="file-preview"] img');
+      await expect(image).toHaveAttribute('alt', /postal-receipt\.png/);
+      await expect
+        .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
+        .toBeGreaterThan(0);
+      await expect(draft).toHaveValue(value);
+      expect(previews).toBe(1);
+      expect(state.shipmentWrites).toEqual([]);
+      expect(state.postalPreviews).toEqual([]);
+      expect(state.postalWrites).toEqual([]);
+      if (staff) {
+        await form
+          .getByRole('button', { name: copy('postalHideReceiptPreview'), exact: true })
+          .press('Enter');
+        await expect(open).toBeFocused();
+      } else {
+        const receipt = form.getByLabel(copy('postalReceipt'), { exact: true });
+        await receipt.click();
+        await page.getByRole('option', { name: copy('postalNoReceipt'), exact: true }).click();
+        await expect(open).toHaveCount(0);
+      }
+      await expect(image).toHaveCount(0);
+      await expect(draft).toHaveValue(value);
+    });
+  }
+
   test(`receipt page checks access and attaches only the confirmed image to the same draft (${locale})`, async ({
     page,
     uploadReceiver,

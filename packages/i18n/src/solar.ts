@@ -310,6 +310,8 @@ const en: Record<string, string> = {
   postalSendDate: 'Send date',
   postalReceipt: 'Receipt image (optional)',
   postalNoReceipt: 'No receipt image',
+  postalPreviewReceipt: 'Preview receipt',
+  postalHideReceiptPreview: 'Hide receipt preview',
   postalUploadReceipt: 'Upload a receipt image',
   postalBackToShipment: 'Back to shipment details',
   postalReceiptUploadHelp:
@@ -721,6 +723,8 @@ const fa: Record<string, string> = {
   postalSendDate: 'تاریخ ارسال',
   postalReceipt: 'تصویر رسید (اختیاری)',
   postalNoReceipt: 'بدون تصویر رسید',
+  postalPreviewReceipt: 'پیش‌نمایش رسید',
+  postalHideReceiptPreview: 'بستن پیش‌نمایش رسید',
   postalUploadReceipt: 'بارگذاری تصویر رسید',
   postalBackToShipment: 'بازگشت به اطلاعات ارسال',
   postalReceiptUploadHelp:

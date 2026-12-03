@@ -56,6 +56,7 @@ import {
 } from '../components/RecordEditorLayout.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { SolarPostalTrackingEditor } from '../components/SolarPostalTrackingEditor.js';
+import { SolarPostalReceiptPreview } from '../components/SolarPostalReceiptPreview.js';
 import { postalCalendarDate } from '../lib/solar-postal-tracking.js';
 import { SolarContractForm } from '../components/SolarContractForm.js';
 import { SolarGuidanceField, SolarGuidanceItems } from '../components/SolarGuidanceFields.js';
@@ -1097,6 +1098,15 @@ function AdminSolarPostalWorkspace({
               </div>
               {canDecide ? (
                 <>
+                  {row.receipt_image_id && (
+                    <SolarPostalReceiptPreview
+                      requestId={row.id}
+                      profileId={row.profile_id}
+                      receiptId={row.receipt_image_id}
+                      staff
+                      disabled={editorLocked || decisionUnconfirmed}
+                    />
+                  )}
                   <p className="text-sm text-muted-foreground">
                     {tSolarStaffRecord(decision.help, locale)}
                   </p>
