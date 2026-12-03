@@ -11,7 +11,6 @@ import { useAccountUser } from '../hooks/useAccountUser.js';
 import { tInvoiceCorrections as tc } from '@barghsa/i18n/invoice-corrections';
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type Dispatch,
@@ -63,7 +62,6 @@ import {
 import { invoiceFinancialReviewRows } from './InvoiceFinancialReviewRows.js';
 import { InvoiceReviewSummary } from './InvoiceReviewSummary.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
-import { ChevronDown } from 'lucide-react';
 import { RecordEditorSection, recordEditorGrid } from './RecordEditorLayout.js';
 import {
   StickyRecordEditorActions,
@@ -198,18 +196,24 @@ function OwnedManualInvoiceForm({
       shouldValidate: draft.form.formState.isSubmitted,
     });
   };
-  const profileLookupForm = useId();
-  const [search, setSearch] = useState(''),
-    [query, setQuery] = useState('');
+  const [query, setQuery] = useState('');
   const [revision, setRevision] = useState(0),
     [profiles, setProfiles] = useState<Profile[]>([]);
+  const [before, setBefore] = useState<string | null>(null);
+  const [nextBefore, setNextBefore] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!correction);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
+  const ready = !!correction || loadedQuery === query;
+  const lookupScope = JSON.stringify([query, before, revision]);
+  const currentLookup = useRef(lookupScope);
+  currentLookup.current = lookupScope;
   const [selectedRecipient, setSelectedRecipient] = useState<Profile | null>(null);
   const retainedRecipient =
-    selectedRecipient?.id === profileId && !profiles.some((profile) => profile.id === profileId)
+    selectedRecipient?.id === profileId &&
+    (!ready || !profiles.some((profile) => profile.id === profileId))
       ? selectedRecipient
       : null;
-  const recipientChoices = retainedRecipient ? [retainedRecipient, ...profiles] : profiles;
-  const profileOptions = recipientChoices.map((profile) => {
+  const profileOption = (profile: Profile) => {
     const detail = [
       profileTypeText(profile.profileType, locale),
       `\u2066${profileReference(profile.id)}\u2069`,
@@ -220,14 +224,12 @@ function OwnedManualInvoiceForm({
       id: profile.id,
       title: profile.title || text('untitled'),
       detail,
-      searchText: `${profile.id} ${detail}`,
     };
-  });
-  const billedProfile = profileOptions.find((option) => option.id === profileId);
-  const [before, setBefore] = useState<string | null>(null);
-  const [nextBefore, setNextBefore] = useState<string | null>(null);
-  const [loading, setLoading] = useState(!correction),
-    [ready, setReady] = useState(Boolean(correction));
+  };
+  const profileOptions = ready ? profiles.map(profileOption) : [];
+  const retainedOption = retainedRecipient ? profileOption(retainedRecipient) : undefined;
+  const billedProfile = profileOptions.find((option) => option.id === profileId) ?? retainedOption;
+  const retainedDuringSearch = ready && query ? retainedOption : undefined;
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null),
     [acting, setActing] = useState(false);
@@ -333,58 +335,74 @@ function OwnedManualInvoiceForm({
   useEffect(() => {
     if (correction) return;
     const abort = new AbortController();
+    const active = () => !abort.signal.aborted && currentLookup.current === lookupScope;
     setLoading(true);
     setLookupError(null);
-    if (!before) {
-      setReady(false);
-    }
+    if (!before) setLoadedQuery(null);
     const params = new URLSearchParams({ search: query });
     if (before) params.set('before', before);
-    void readStaff(
-      'profiles',
-      'list',
-      `/api/admin/invoices/manual/profiles?${params}`,
-      abort.signal
-    )
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error(response.status === 403 || response.status === 401 ? 'denied' : 'lookup');
-        const data = (await response.json()) as {
-          items?: Profile[];
-          nextBefore?: string | null;
-        };
-        if (
-          !Array.isArray(data.items) ||
-          data.items.some((item) => typeof item.id !== 'string' || typeof item.title !== 'string')
-        )
-          throw new Error('lookup');
-        if (!abort.signal.aborted) {
-          setSelectedRecipient((current) =>
-            current ? (data.items!.find((profile) => profile.id === current.id) ?? current) : null
-          );
-          setProfiles((current) => {
-            if (!before) return data.items!;
-            const shown = new Set(current.map((profile) => profile.id));
-            return [...current, ...data.items!.filter((profile) => !shown.has(profile.id))];
-          });
-          setNextBefore(data.nextBefore ?? null);
-          setReady(true);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (!abort.signal.aborted) {
-          if (cause instanceof Error && cause.message === 'denied') {
-            denyWork();
-            return;
+    const load = () =>
+      void readStaff(
+        'profiles',
+        'list',
+        `/api/admin/invoices/manual/profiles?${params}`,
+        abort.signal
+      )
+        .then(async (response) => {
+          if (!response.ok)
+            throw new Error(
+              response.status === 403 || response.status === 401 ? 'denied' : 'lookup'
+            );
+          const data = (await response.json()) as {
+            items?: Profile[];
+            nextBefore?: string | null;
+          };
+          if (
+            !Array.isArray(data.items) ||
+            data.items.some((item) => typeof item.id !== 'string' || typeof item.title !== 'string')
+          )
+            throw new Error('lookup');
+          if (active()) {
+            setSelectedRecipient((current) =>
+              current ? (data.items!.find((profile) => profile.id === current.id) ?? current) : null
+            );
+            setProfiles((current) => {
+              if (!before) return data.items!;
+              const shown = new Set(current.map((profile) => profile.id));
+              return [...current, ...data.items!.filter((profile) => !shown.has(profile.id))];
+            });
+            setNextBefore(data.nextBefore ?? null);
+            setLoadedQuery(query);
           }
-          setLookupError(cause instanceof Error ? cause.message : 'lookup');
-        }
-      })
-      .finally(() => {
-        if (!abort.signal.aborted) setLoading(false);
-      });
-    return () => abort.abort();
-  }, [query, revision, correction, before, readStaff]);
+        })
+        .catch((cause: unknown) => {
+          if (active()) {
+            if (cause instanceof Error && cause.message === 'denied') {
+              denyWork();
+              return;
+            }
+            setLookupError(cause instanceof Error ? cause.message : 'lookup');
+          }
+        })
+        .finally(() => {
+          if (active()) setLoading(false);
+        });
+    const timer = query && !before ? window.setTimeout(load, 250) : undefined;
+    if (timer === undefined) load();
+    return () => {
+      window.clearTimeout(timer);
+      abort.abort();
+    };
+  }, [lookupScope, correction, readStaff]);
+
+  function searchProfiles(input: string) {
+    if (locked || busy.current) return;
+    const nextQuery = input.trim().slice(0, 100);
+    if (nextQuery === query) return;
+    setBefore(null);
+    setNextBefore(null);
+    setQuery(nextQuery);
+  }
 
   useEffect(() => {
     if (!locked) return;
@@ -424,7 +442,7 @@ function OwnedManualInvoiceForm({
     setProfiles([]);
     setSelectedRecipient(null);
     setNextBefore(null);
-    setReady(false);
+    setLoadedQuery(null);
     const line = blankLine();
     draft.form.reset({
       profileId: '',
@@ -926,20 +944,6 @@ function OwnedManualInvoiceForm({
 
   return (
     <>
-      {!correction && (
-        <form
-          id={profileLookupForm}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!locked && !busy.current) {
-              setBefore(null);
-              setNextBefore(null);
-              setQuery(search.trim());
-              setRevision((value) => value + 1);
-            }
-          }}
-        />
-      )}
       <form
         onSubmit={submit}
         noValidate
@@ -950,10 +954,10 @@ function OwnedManualInvoiceForm({
       >
         {!correction && (
           <RecordEditorSection title={text('billTo')}>
-            <div className={recordEditorGrid}>
+            <div className="min-w-0 max-w-lg">
               <Field
                 className="min-w-0 gap-1"
-                data-disabled={locked || !ready}
+                data-disabled={locked}
                 data-invalid={error === 'invalid' && !profileId}
               >
                 <FieldLabel htmlFor="manual-profile">{text('profile')}</FieldLabel>
@@ -963,25 +967,36 @@ function OwnedManualInvoiceForm({
                   field={profileField}
                   options={profileOptions}
                   selected={profileId}
-                  disabled={locked || !ready}
+                  disabled={locked}
+                  remoteSearch={{
+                    query,
+                    onQueryChange: searchProfiles,
+                    selectedOption: retainedOption,
+                    status: lookupError
+                      ? text('lookup')
+                      : loading || !ready
+                        ? text('loading')
+                        : undefined,
+                    maxLength: 100,
+                  }}
                   aria-describedby={
                     [
                       profileField['aria-describedby'],
                       billedProfile && 'manual-profile-details',
-                      ready && retainedRecipient && 'manual-profile-retained',
+                      retainedDuringSearch && 'manual-profile-retained',
                     ]
                       .filter(Boolean)
                       .join(' ') || undefined
                   }
                   labels={{
                     search: text('findProfile'),
-                    noMatches: text('noLoadedProfiles'),
+                    noMatches: text('noProfiles'),
                     empty: text('noProfiles'),
                     unavailable: text('profileInvalid'),
                   }}
                   onChange={(id) => {
                     if (locked || busy.current || !ready || id === profileId) return;
-                    const recipient = recipientChoices.find((profile) => profile.id === id);
+                    const recipient = profiles.find((profile) => profile.id === id);
                     if (!recipient) return;
                     setSelectedRecipient(recipient);
                     setProfileId(id);
@@ -998,18 +1013,14 @@ function OwnedManualInvoiceForm({
                   error={draft.errors.profileId}
                   message={text('profileInvalid')}
                 />
-                {ready && retainedRecipient && (
+                {retainedDuringSearch && (
                   <p
                     id="manual-profile-retained"
                     role="status"
-                    className="text-sm text-muted-foreground"
+                    className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground"
                   >
-                    {text('recipientRetained')}
-                  </p>
-                )}
-                {ready && profiles.length === 0 && (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {text('noProfiles')}
+                    <span>{text('recipientRetained')}</span>
+                    <bdi className="font-medium text-foreground">{retainedDuringSearch.title}</bdi>
                   </p>
                 )}
                 {nextBefore && (
@@ -1028,38 +1039,6 @@ function OwnedManualInvoiceForm({
                   </Button>
                 )}
               </Field>
-              <details className="group min-w-0 sm:mt-6">
-                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                  />
-                  {text('searchDirectory')}
-                </summary>
-                <Field className="min-w-0 gap-1" data-disabled={locked || unavailable}>
-                  <FieldLabel htmlFor="manual-profile-search">{text('searchProfiles')}</FieldLabel>
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Input
-                      id="manual-profile-search"
-                      form={profileLookupForm}
-                      maxLength={100}
-                      value={search}
-                      className="min-w-0"
-                      placeholder={text('searchExample')}
-                      disabled={locked || unavailable}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
-                    <Button
-                      form={profileLookupForm}
-                      type="submit"
-                      variant="outline"
-                      disabled={locked || loading}
-                    >
-                      {loading ? text('loading') : text('search')}
-                    </Button>
-                  </div>
-                </Field>
-              </details>
             </div>
             {lookupError && (
               <Alert variant="destructive">
@@ -1393,7 +1372,7 @@ function OwnedManualInvoiceForm({
               acting ||
               draft.form.formState.isSubmitting ||
               stepUp ||
-              (!locked && (!ready || !!lookupError || unavailable))
+              (!locked && (!ready || loading || !!lookupError || unavailable))
             }
           >
             {acting && (

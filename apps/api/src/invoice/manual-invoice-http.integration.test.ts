@@ -118,6 +118,21 @@ it('offers only matching active profiles to current Finance staff', async () => 
     items: [{ id: legalId, title: 'Acme Solar Ltd', profileType: 'LEGAL' }],
     nextBefore: null,
   });
+  const localizedReference = profileId
+    .slice(-8)
+    .replace(/[0-9]/g, (digit) => String.fromCharCode(0x06f0 + Number(digit)));
+  for (const search of ['customer Invoice', localizedReference, profileId]) {
+    const query = await fetch(
+      `${http.base}/api/admin/invoices/manual/profiles?search=${encodeURIComponent(search)}`,
+      { headers }
+    );
+    expect(query.status).toBe(200);
+    expect((await query.json()).items).toContainEqual({
+      id: profileId,
+      title: 'Invoice customer',
+      profileType: 'INDIVIDUAL',
+    });
+  }
   expect((await fetch(url)).status).toBe(401);
   try {
     await http.pool.query("DELETE FROM user_roles WHERE user_id='manual-finance'");
@@ -153,6 +168,10 @@ it('pages matching profiles with a stable cursor and rejects invalid boundaries'
   expect(firstPage.items.some((row) => row.id === secondPage.items[0]!.id)).toBe(false);
   expect((await fetch(`${path}&before=bad`, { headers })).status).toBe(400);
   expect((await fetch(`${path}&before=${randomUUID()}`, { headers })).status).toBe(404);
+  expect(
+    (await fetch(`${path.replace('Pageable', 'Acme')}&before=${firstPage.nextBefore}`, { headers }))
+      .status
+  ).toBe(404);
 });
 
 it('Finance issues exact amounts and one audit; concurrent identical retries return one invoice', async () => {

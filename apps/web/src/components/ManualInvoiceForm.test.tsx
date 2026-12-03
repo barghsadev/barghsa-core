@@ -88,7 +88,7 @@ async function mount() {
     root.render(<QueryComponentProvider>{<ManualInvoiceForm />}</QueryComponentProvider>)
   );
   await vi.waitFor(() =>
-    expect(host.querySelector<HTMLInputElement>('#manual-profile')?.disabled).toBe(false)
+    expect(screen.getByRole('button', { name: reviewInvoice })).toHaveProperty('disabled', false)
   );
 }
 async function set(input: HTMLInputElement | HTMLSelectElement, value: string) {
@@ -186,14 +186,14 @@ it('keeps indexed feedback attached to the captured row after reordering', async
   expect(input('price', 0).value).toBe('۵۰');
   expect(input('price', 1).value).toBe('۴۰');
 });
-it('retains the customer and raw rows after a failed unchanged search and recovers', async () => {
+it('retains the customer and raw rows after a failed recipient search and retries the same query', async () => {
   await mount();
   await fill();
   const picker = host.querySelector<HTMLInputElement>('#manual-profile')!;
-  await act(async () => host.querySelector<HTMLElement>('summary')!.click());
   readStatus = 503;
-  await click('Search');
+  await set(picker, 'Different customer');
   await vi.waitFor(() => expect(host.textContent).toContain('Customers could not be loaded'));
+  await act(async () => input('price').focus());
   expect(picker.value).toBe('Customer');
   expect(input('price').value).toBe('۴۰');
   expect(
@@ -202,9 +202,16 @@ it('retains the customer and raw rows after a failed unchanged search and recove
   ).toBe(true);
   readStatus = 200;
   await click('Retry customer lookup');
-  await vi.waitFor(() => expect(picker.disabled).toBe(false));
+  await vi.waitFor(() =>
+    expect(screen.getByRole('button', { name: reviewInvoice })).toHaveProperty('disabled', false)
+  );
   expect(picker.value).toBe('Customer');
+  expect(fetch).toHaveBeenLastCalledWith(
+    expect.stringContaining('search=Different+customer'),
+    expect.any(Object)
+  );
   await issue();
+  expect(reviews[0]?.profileId).toBe(profileId);
 });
 it('maps confirmation feedback back to the enabled row and preserves raw draft', async () => {
   const feedback = vi.spyOn(toast, 'error').mockImplementation(() => {});

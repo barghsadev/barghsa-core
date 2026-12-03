@@ -1,6 +1,6 @@
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { fullNavigation } from './navigation-fixture';
@@ -76,17 +76,27 @@ for (const locale of ['fa', 'en'] as const)
       });
       const previews: ManualReviewCommand[] = [],
         commands: ManualReviewCommand[] = [];
-      await page.route('**/api/admin/invoices/manual/profiles?*', (route) =>
-        route.fulfill({
+      const recipientQuery = locale === 'fa' ? '۱۱۱۱ cus' : '1111 cus';
+      const lookups: string[] = [];
+      let abandonedLookup: Route | undefined;
+      await page.route('**/api/admin/invoices/manual/profiles?*', (route) => {
+        const search = new URL(route.request().url()).searchParams.get('search') ?? '';
+        lookups.push(search);
+        if (search === 'Abandoned lookup') {
+          abandonedLookup = route;
+          return;
+        }
+        return route.fulfill({
           status: readStatus,
           json: {
-            items: new URL(route.request().url()).searchParams.get('search')
-              ? []
-              : [{ id: profileId, title: 'Customer', profileType: 'LEGAL' }],
+            items:
+              !search || search === recipientQuery
+                ? [{ id: profileId, title: 'Customer', profileType: 'LEGAL' }]
+                : [],
             nextBefore: null,
           },
-        })
-      );
+        });
+      });
       await page.route('**/api/admin/invoices/manual/review', (route) => {
         const body = route.request().postDataJSON() as ManualReviewCommand;
         previews.push(body);
@@ -129,8 +139,17 @@ for (const locale of ['fa', 'en'] as const)
       await expect(customer).toHaveAttribute('aria-invalid', 'true');
       expect(previews).toHaveLength(0);
       await customer.click();
-      await customer.fill(locale === 'fa' ? '۱۱۱۱ cus' : '1111 cus');
-      await page.getByRole('option', { name: 'Customer', exact: true }).click();
+      await customer.fill(recipientQuery);
+      const customerOption = page.getByRole('option', { name: 'Customer', exact: true });
+      await expect(customerOption).toBeVisible();
+      await customer.press('ArrowDown');
+      await expect(customer).toHaveAttribute(
+        'aria-activedescendant',
+        (await customerOption.getAttribute('id'))!
+      );
+      await customer.press('Enter');
+      await expect(customer).toHaveValue('Customer');
+      expect(lookups).toContain(recipientQuery);
       const description = panel.getByLabel(m('lineDescription'), { exact: true });
       const price = panel.getByLabel(m('unitPrice'), { exact: true });
       const quantity = panel.getByLabel(m('quantity'), { exact: true });
@@ -154,23 +173,24 @@ for (const locale of ['fa', 'en'] as const)
       await expect(description.first()).toHaveValue('  Second line  ');
       await expect(price.first()).toHaveValue('۵۰');
       await quantity.first().fill('۲');
-      const directory = panel.locator('summary').filter({ hasText: m('searchDirectory') });
-      const profileSearch = panel.getByLabel(m('searchProfiles'), { exact: true });
-      await expect(profileSearch).not.toBeVisible();
-      await directory.click();
+      await customer.fill('Abandoned lookup');
+      await expect.poll(() => Boolean(abandonedLookup)).toBe(true);
       readStatus = 503;
-      await panel.getByRole('button', { name: m('search'), exact: true }).click();
+      await customer.fill('Unmatched billing profile');
       await expect(panel.getByRole('alert')).toContainText(m('lookup'));
+      await abandonedLookup!.fulfill({ status: 403, json: {} });
+      await price.first().focus();
       await expect(customer).toHaveValue('Customer');
       await expect(price.first()).toHaveValue('۵۰');
       await expect(issue).toBeDisabled();
       readStatus = 200;
       await panel.getByRole('button', { name: m('retryLookup'), exact: true }).click();
-      await expect(customer).toBeEnabled();
-      await expect(customer).toHaveValue('Customer');
-      await profileSearch.fill('Unmatched billing profile');
-      await profileSearch.press('Enter');
-      await expect(panel.getByText(m('noProfiles'), { exact: true })).toBeVisible();
+      await expect(issue).toBeEnabled();
+      await customer.click();
+      await expect(customer).toHaveValue('Unmatched billing profile');
+      await expect(page.getByText(m('noProfiles'), { exact: true })).toBeVisible();
+      await customer.press('Enter');
+      await price.first().focus();
       await expect(customer).toHaveValue('Customer');
       await expect(customer).toHaveAccessibleDescription(new RegExp(m('recipientRetained')));
       expect(previews).toHaveLength(1);

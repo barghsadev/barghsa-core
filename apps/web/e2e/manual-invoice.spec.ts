@@ -5,6 +5,7 @@ import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tManualInvoice } from '@barghsa/i18n/manual-invoice';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { fullNavigation } from './navigation-fixture';
+import { catalogueSearchText } from '../src/lib/catalogue-search';
 
 const profileId = '11111111-1111-7111-8111-111111111111';
 const homonymId = '33333333-3333-7333-8333-333333333333';
@@ -63,20 +64,18 @@ for (const locale of ['fa', 'en'] as const)
           },
         })
       );
-      await page.route('**/api/admin/invoices/manual/profiles?*', (route) =>
-        route.fulfill({
-          json: {
-            items: [
-              {
-                id: homonymId,
-                title: fa ? 'شرکت نمونه' : 'Example company',
-                profileType: 'INDIVIDUAL',
-              },
-              { id: profileId, title: fa ? 'شرکت نمونه' : 'Example company', profileType: 'LEGAL' },
-            ],
-          },
-        })
-      );
+      const exactName = fa ? 'شرکت نمونه' : 'Example company';
+      const profileLookups: string[] = [];
+      await page.route('**/api/admin/invoices/manual/profiles?*', (route) => {
+        const raw = new URL(route.request().url()).searchParams.get('search') ?? '';
+        profileLookups.push(raw);
+        const query = catalogueSearchText(raw);
+        const items = [
+          { id: homonymId, title: exactName, profileType: 'INDIVIDUAL' },
+          { id: profileId, title: exactName, profileType: 'LEGAL' },
+        ].filter((row) => catalogueSearchText(`${row.title} ${row.id}`).includes(query));
+        return route.fulfill({ json: { items, nextBefore: null } });
+      });
       const reviewHash = 'a'.repeat(64);
       const previews: Array<Record<string, unknown>> = [];
       const rejectedReviews: unknown[] = [];
@@ -201,7 +200,6 @@ for (const locale of ['fa', 'en'] as const)
         name: fa ? 'پروفایل مشتری' : 'Customer profile',
       });
       await expect(profile).toHaveAttribute('aria-required', 'true');
-      const exactName = fa ? 'شرکت نمونه' : 'Example company';
       await profile.click();
       await profile.fill(exactName);
       const matches = page.getByRole('option', { name: exactName, exact: true });
@@ -211,8 +209,10 @@ for (const locale of ['fa', 'en'] as const)
       );
       const billedOption = matches.filter({ hasText: profileId.slice(-8) });
       await expect(billedOption).toHaveAccessibleDescription(fa ? /حقوقی/ : /Legal Entity/);
-      await profile.fill(fa ? '۱۱۱۱۱۱۱۱' : '11111111');
+      const reference = fa ? '۱۱۱۱۱۱۱۱' : '11111111';
+      await profile.fill(reference);
       await expect(matches).toHaveCount(1);
+      expect(profileLookups).toContain(reference);
       await billedOption.click();
       await expect(profile).toHaveValue(exactName);
       await expect(profile).toHaveAccessibleDescription(/11111111/);

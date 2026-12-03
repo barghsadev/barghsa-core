@@ -68,6 +68,16 @@ import { DueAtCalculationService } from './due-at.service.js';
 import type { ResolvedInvoiceDueAt } from './due-at.service.js';
 import { ReviewSnapshotService } from '../finance/review-snapshot.service.js';
 
+const directoryArabic = 'يىك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
+const directoryNormalized = 'ییک01234567890123456789';
+const matchesInvoiceRecipient = `($1='' OR NOT EXISTS (
+  SELECT 1 FROM regexp_split_to_table(
+    translate(lower($1),'${directoryArabic}','${directoryNormalized}'),'[[:space:]\u200c]+'
+  ) AS terms(term)
+  WHERE strpos(translate(lower(concat_ws(' ',p.title,p.first_name,p.last_name,lp.legal_name,u.username,p.id::text)),
+    '${directoryArabic}','${directoryNormalized}'),term)=0
+))`;
+
 /** Command to create and issue one manual invoice. */
 export interface CreateManualInvoiceCommand {
   /** Join an existing caller-owned transaction; the caller commits or rolls it back. */
@@ -299,7 +309,7 @@ export class ManualInvoiceService {
                JOIN users u ON u.user_id=p.user_id
                LEFT JOIN legal_profiles lp ON lp.id=p.id
                WHERE p.id=$2 AND NOT p.archived
-                 AND strpos(lower(concat_ws(' ',p.title,p.first_name,p.last_name,lp.legal_name,u.username)),lower($1))>0`,
+                 AND ${matchesInvoiceRecipient}`,
               [search, before]
             )
           ).rows[0]
@@ -312,7 +322,7 @@ export class ManualInvoiceService {
          FROM profiles p JOIN users u ON u.user_id=p.user_id
          LEFT JOIN legal_profiles lp ON lp.id=p.id
          WHERE NOT p.archived
-           AND strpos(lower(concat_ws(' ',p.title,p.first_name,p.last_name,lp.legal_name,u.username)),lower($1))>0
+           AND ${matchesInvoiceRecipient}
            AND ($2::timestamptz IS NULL OR (p.created_at,p.id)<($2::timestamptz,$3::uuid))
          ORDER BY p.created_at DESC,p.id DESC LIMIT 51`,
         [search, cursor?.created_at ?? null, before ?? null]
