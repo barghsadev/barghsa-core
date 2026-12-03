@@ -5,7 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../lib/query-keys.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDownToLine, CheckCircle2, TriangleAlert } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  ArrowUpRight,
+  CheckCircle2,
+  ShieldCheck,
+  TriangleAlert,
+} from 'lucide-react';
 import { Alert, AlertDescription, Badge, Button, buttonVariants, PageHeader } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/app';
 import { lifecycleFormText } from '@barghsa/i18n/profile-lifecycle-forms';
@@ -23,6 +29,7 @@ import {
   lifecyclePreview,
   lifecycleRequestReceipt,
   lifecycleExportReceipt,
+  type LifecycleBlocker,
   type LifecyclePreview,
   type LifecycleType,
 } from '../lib/profile-lifecycle-form.js';
@@ -33,6 +40,15 @@ import {
   RecordEditorSection,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
+
+const closureDestinations: Partial<
+  Record<LifecycleBlocker['code'], { href: string; label: Parameters<typeof lifecycleFormText>[0] }>
+> = {
+  unpaidInvoice: { href: '/invoices', label: 'viewClosureInvoices' },
+  walletBalance: { href: '/wallet', label: 'viewClosureWallet' },
+  activeContract: { href: '/contracts', label: 'viewClosureContracts' },
+};
+
 export function ProfileLifecyclePanel() {
   const actor = useAccountUser(),
     revision = useProfileContextRevision(),
@@ -62,6 +78,8 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
   const workspaceProfile = useWorkspaceActiveProfile();
   const revision = useProfileContextRevision();
   const reader = useId();
+  const outstandingTitle = useId();
+  const supportTitle = useId();
   const readSequence = useRef(0);
   const reads = useRef(new Set<AbortController>());
   const locale = useLocale(),
@@ -272,7 +290,17 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
     });
   }
   const blockers = preview?.blockers.filter((blocker) => blocker.count > 0) ?? [];
+  const outstanding = blockers.filter((blocker) => blocker.nextStep !== 'staffReview');
+  const supportChecks = blockers.filter((blocker) => blocker.nextStep === 'staffReview');
   const clearChecks = preview?.blockers.filter((blocker) => blocker.count === 0) ?? [];
+  const blockerCount = (count: number, variant: 'warning' | 'secondary') => (
+    <Badge variant={variant} className="tabular-nums">
+      <span className="sr-only">
+        {t('settings.privacy.blocked', locale).replace('{count}', numbers.number(count))}
+      </span>
+      <span aria-hidden="true">{numbers.number(count)}</span>
+    </Badge>
+  );
   return (
     <div
       data-slot="profile-lifecycle"
@@ -445,52 +473,99 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
                   title={t('settings.privacy.closure.title', locale)}
                   description={lifecycleFormText('closureNext', locale)}
                 >
-                  {blockers.length > 0 && !closureRequest && (
-                    <p className="text-sm text-muted-foreground">
-                      {t('settings.privacy.closure.description', locale)}
-                    </p>
-                  )}
                   {closureRequest && (
                     <p className="text-sm text-muted-foreground">
                       {lifecycleFormText('closureSubmitted', locale)}
                     </p>
                   )}
-                  {blockers.length > 0 ? (
-                    <ul className="divide-y rounded-lg border bg-muted/25 px-3">
-                      {blockers.map((blocker) => (
-                        <li key={blocker.code} className="flex items-start gap-2.5 py-2.5 text-sm">
-                          <TriangleAlert
-                            aria-hidden="true"
-                            className="mt-0.5 size-4 shrink-0 text-warning"
-                          />
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                              <strong className="font-semibold">
-                                {t(`settings.privacy.blocker.${blocker.code}`, locale)}
-                              </strong>
-                              <Badge variant="warning" className="tabular-nums">
-                                <span className="sr-only">
-                                  {t('settings.privacy.blocked', locale).replace(
-                                    '{count}',
-                                    numbers.number(blocker.count)
-                                  )}
-                                </span>
-                                <span aria-hidden="true">{numbers.number(blocker.count)}</span>
-                              </Badge>
-                            </div>
-                            <p>{t(`settings.privacy.step.${blocker.nextStep}`, locale)}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {t(`settings.privacy.owner.${blocker.owner}`, locale)}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                  {outstanding.length > 0 ? (
+                    <section aria-labelledby={outstandingTitle} className="space-y-2">
+                      <h3
+                        id={outstandingTitle}
+                        className="flex items-center gap-2 text-sm font-semibold"
+                      >
+                        <TriangleAlert
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-warning"
+                        />
+                        {lifecycleFormText('outstandingClosureItems', locale)}
+                      </h3>
+                      {!closureRequest && (
+                        <p className="text-sm text-muted-foreground">
+                          {t('settings.privacy.closure.description', locale)}
+                        </p>
+                      )}
+                      <ul className="divide-y rounded-lg border px-3">
+                        {outstanding.map((blocker) => {
+                          const destination = closureDestinations[blocker.code];
+                          return (
+                            <li key={blocker.code} className="space-y-1 py-2.5 text-sm">
+                              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                                <strong className="font-semibold">
+                                  {t(`settings.privacy.blocker.${blocker.code}`, locale)}
+                                </strong>
+                                {blockerCount(blocker.count, 'warning')}
+                              </div>
+                              <p>{t(`settings.privacy.step.${blocker.nextStep}`, locale)}</p>
+                              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                                <p className="text-xs text-muted-foreground">
+                                  {t(`settings.privacy.owner.${blocker.owner}`, locale)}
+                                </p>
+                                {destination && (
+                                  <a
+                                    href={destination.href}
+                                    className="touch-action inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                  >
+                                    {lifecycleFormText(destination.label, locale)}
+                                    <ArrowUpRight
+                                      className="size-3.5 shrink-0 rtl:-scale-x-100"
+                                      aria-hidden="true"
+                                    />
+                                  </a>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
                   ) : (
                     <p className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
                       <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
-                      {t('settings.privacy.clear', locale)}
+                      {lifecycleFormText('noClosureItems', locale)}
                     </p>
+                  )}
+                  {supportChecks.length > 0 && (
+                    <section
+                      aria-labelledby={supportTitle}
+                      className="space-y-2 rounded-lg border bg-muted/25 px-3 py-2.5"
+                    >
+                      <h3
+                        id={supportTitle}
+                        className="flex items-center gap-2 text-sm font-semibold"
+                      >
+                        <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                        {lifecycleFormText('supportClosureChecks', locale)}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {t('settings.privacy.step.staffReview', locale)}
+                      </p>
+                      <ul className="divide-y border-t text-sm">
+                        {supportChecks.map((check) => (
+                          <li
+                            key={check.code}
+                            className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 py-2 last:pb-0"
+                          >
+                            <span>{t(`settings.privacy.blocker.${check.code}`, locale)}</span>
+                            {(check.code !== 'securityReview' || check.count !== 1) &&
+                              blockerCount(check.count, 'secondary')}
+                            <span className="basis-full text-xs text-muted-foreground">
+                              {t(`settings.privacy.owner.${check.owner}`, locale)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
                   )}
                   {clearChecks.length > 0 && (
                     <details className="text-sm">

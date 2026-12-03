@@ -138,6 +138,10 @@ for (const locale of ['en', 'fa'] as const) {
       t('settings.privacy.closure.title', locale),
     ]);
     const clear = owner.locator('details');
+    const supportChecks = owner.getByRole('region', {
+      name: lifecycleFormText('supportClosureChecks', locale),
+      exact: true,
+    });
     const activeOrder = owner.getByText(t('settings.privacy.blocker.activeOrder', locale), {
       exact: true,
     });
@@ -145,8 +149,12 @@ for (const locale of ['en', 'fa'] as const) {
       owner.getByText(lifecycleFormText('noRequests', locale), { exact: true })
     ).toBeVisible();
     await expect(
-      owner.getByText(t('settings.privacy.blocker.securityReview', locale), { exact: true })
+      supportChecks.getByText(t('settings.privacy.blocker.securityReview', locale), { exact: true })
     ).toBeVisible();
+    await expect(
+      owner.getByText(lifecycleFormText('noClosureItems', locale), { exact: true })
+    ).toBeVisible();
+    await expect(supportChecks.locator('[data-slot=badge]')).toHaveCount(0);
     await expect(activeOrder).toBeHidden();
     await clear.locator('summary').press('Enter');
     await expect(activeOrder).toBeVisible();
@@ -197,9 +205,37 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(closure).toHaveCount(0);
     expect(writes).toHaveLength(2);
     value.requests[0]!.status = 'closed';
+    for (const blocker of value.blockers) {
+      if (blocker.code === 'unpaidInvoice') blocker.count = 2;
+      if (blocker.code === 'walletBalance' || blocker.code === 'pendingVerification')
+        blocker.count = 1;
+      if (blocker.code === 'activeContract') blocker.count = 3;
+    }
     await page.reload();
     await expect(closure).toBeEnabled();
     await expect(closureRequest).toHaveCount(0);
+    const outstanding = owner.getByRole('region', {
+      name: lifecycleFormText('outstandingClosureItems', locale),
+      exact: true,
+    });
+    await expect(outstanding.getByRole('listitem')).toHaveCount(3);
+    await expect(supportChecks.getByRole('listitem')).toHaveCount(2);
+    await expect(supportChecks.locator('[data-slot=badge]')).toHaveCount(1);
+    for (const [label, path] of [
+      ['viewClosureInvoices', '/invoices'],
+      ['viewClosureWallet', '/wallet'],
+      ['viewClosureContracts', '/contracts'],
+    ] as const) {
+      await expect(
+        outstanding.getByRole('link', { name: lifecycleFormText(label, locale), exact: true })
+      ).toHaveAttribute('href', path);
+    }
+    await quality(page, 'profile-lifecycle');
+    await outstanding
+      .getByRole('link', { name: lifecycleFormText('viewClosureInvoices', locale), exact: true })
+      .press('Enter');
+    await expect(page).toHaveURL(/\/invoices\/?$/);
+    expect(writes).toHaveLength(2);
   });
   test(`lifecycle ${locale}: saved export ticket retry and confirmed live job`, async ({
     page,

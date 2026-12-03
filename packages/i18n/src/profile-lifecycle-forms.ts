@@ -21,8 +21,13 @@ const en = {
   submittedNow: 'Just now',
   exportNext:
     'Prepare a copy of this profile’s data. Track progress and download it in Recent requests.',
-  closureNext:
-    'Support reviews the request first. Approval ends access to this profile. Financial and legal records are retained.',
+  closureNext: 'Approval ends access to this profile. Financial and legal records are retained.',
+  outstandingClosureItems: 'Items to resolve',
+  noClosureItems: 'There are no items for you to resolve.',
+  supportClosureChecks: 'Checks handled by support',
+  viewClosureInvoices: 'View invoices',
+  viewClosureWallet: 'View wallet',
+  viewClosureContracts: 'View contracts',
   downloadBeforeClosure: 'Request and download any data export before closure is approved.',
   closureSubmitted: 'Follow progress and reply to support in the existing request.',
   openClosureRequest: 'View closure request',
@@ -60,8 +65,13 @@ const fa: Record<keyof typeof en, string> = {
   submittedNow: 'همین حالا',
   exportNext:
     'نسخه‌ای از داده‌های این پروفایل آماده کنید. وضعیت آماده‌سازی و دریافت فایل را در درخواست‌های اخیر ببینید.',
-  closureNext:
-    'پشتیبانی ابتدا درخواست را بررسی می‌کند. پس از تأیید، دسترسی به این پروفایل پایان می‌یابد. سوابق مالی و حقوقی حفظ می‌شوند.',
+  closureNext: 'پس از تأیید، دسترسی به این پروفایل پایان می‌یابد. سوابق مالی و حقوقی حفظ می‌شوند.',
+  outstandingClosureItems: 'موارد نیازمند پیگیری',
+  noClosureItems: 'موردی برای پیگیری از طرف شما وجود ندارد.',
+  supportClosureChecks: 'بررسی‌های پشتیبانی',
+  viewClosureInvoices: 'مشاهده فاکتورها',
+  viewClosureWallet: 'مشاهده کیف پول',
+  viewClosureContracts: 'مشاهده قراردادها',
   downloadBeforeClosure:
     'اگر به داده‌ها نیاز دارید، پیش از تأیید بستن پروفایل درخواست دهید و فایل را دریافت کنید.',
   closureSubmitted: 'وضعیت را از درخواست ثبت‌شده پیگیری کنید و همان‌جا به پشتیبانی پاسخ دهید.',
