@@ -33,6 +33,7 @@ export const en: Record<string, string> = {
   staffAddressHelp: 'Choose the replacement installation address from this profile.',
   staffCurrentAddress: 'Current installation address',
   staffReplacementAddress: 'New installation address',
+  staffReviewAddressChange: 'Review address change',
   staffChooseAddress: 'Choose an address',
   staffAddressReasonPrompt:
     'Describe the correction, such as a building number or a different installation site.',
@@ -78,6 +79,7 @@ export const fa: Record<string, string> = {
   staffAddressHelp: 'نشانی نصب جایگزین را از این پروفایل انتخاب کنید.',
   staffCurrentAddress: 'نشانی فعلی نصب',
   staffReplacementAddress: 'نشانی جدید نصب',
+  staffReviewAddressChange: 'بازبینی تغییر نشانی',
   staffChooseAddress: 'نشانی را انتخاب کنید',
   staffAddressReasonPrompt: 'اصلاح نشانی را توضیح دهید، مثلاً پلاک یا محل نصب جدید.',
   staffReasonHelp: 'دلیل تغییر نشانی را در حداکثر ۱٬۰۰۰ نویسه بنویسید.',

@@ -43,6 +43,7 @@ it('localizes saving customer and paid-address form feedback and exact retries',
     'staffReasonInvalid',
     'staffReplacementAddress',
     'staffRetryCaptured',
+    'staffReviewAddressChange',
     'staffUncertain',
     'validationUnavailable',
   ]);

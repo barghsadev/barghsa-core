@@ -98,7 +98,10 @@ for (const [locale, theme] of [
     const region = page.getByTestId('saving-staff-address-form');
     const address = region.locator('#saving-amend-address');
     const reason = region.locator('#saving-amend-reason');
-    const preview = region.getByRole('button', { name: copy('staffAmendAddress'), exact: true });
+    const preview = region.getByRole('button', {
+      name: formCopy('staffReviewAddressChange'),
+      exact: true,
+    });
     const refresh = page.getByRole('button', { name: copy('staffRefresh'), exact: true }).first();
     await chooseAddress(page, address, replacementAddressLabel);
     await reason.fill('  Confirmed installation address  ');
@@ -351,7 +354,7 @@ for (const [locale, theme] of [
     let address = page.locator('#saving-amend-address');
     let reason = page.locator('#saving-amend-reason');
     const preview = () =>
-      form.getByRole('button', { name: copy('staffAmendAddress'), exact: true });
+      form.getByRole('button', { name: formCopy('staffReviewAddressChange'), exact: true });
     const hardwareReason = page.locator('#saving-amend-hardware-reason');
     const note = page.locator('#saving-staff-note');
     await savingOperationLink(page, 'hardware').click();
@@ -362,6 +365,7 @@ for (const [locale, theme] of [
     await backToSavingOrder(page, locale).click();
     await savingOperationLink(page, 'installation-address').click();
     await expect(region).toBeVisible();
+    await expect(form.getByText('1234567890', { exact: true })).toBeVisible();
     await expect(address).toHaveAttribute('aria-required', 'true');
     await expect(address).toHaveValue('');
     await address.click();
@@ -383,16 +387,17 @@ for (const [locale, theme] of [
     await preview().click();
     await focusedError(reason);
     expect(state.staffReviews).toEqual([]);
-    await reason.fill('  Customer confirmed replacement  ');
+    const addressReason = 'Customer confirmed replacement.\nUse the courtyard entrance.';
+    await reason.fill(`  ${addressReason}  `);
     await preview().click();
     await focusedError(reason);
     await expect(address).toHaveValue(replacementAddressLabel);
-    await expect(reason).toHaveValue('  Customer confirmed replacement  ');
+    await expect(reason).toHaveValue(`  ${addressReason}  `);
     expect(state.staffReviews[0]).toEqual({
       expectedVersionId: changeVersion,
       expectedAddressId: currentAddress,
       addressId: replacementAddress,
-      reason: 'Customer confirmed replacement',
+      reason: addressReason,
     });
     await expect(region).not.toContainText('PRIVATE_CHANGE_SERVER_MESSAGE');
     await inspect(page, region, '[data-testid="saving-staff-address-form"]', preview());
@@ -403,13 +408,27 @@ for (const [locale, theme] of [
     await preview().click();
     await expect(region.getByRole('alert')).toContainText(copy('staffReviewError'));
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(reason).toHaveValue('  Customer confirmed replacement  ');
+    await expect(reason).toHaveValue(`  ${addressReason}  `);
     state.staffReviewMode = 'success';
     await preview().click();
     let dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText(copy('staffAddressReviewReplacement'));
-    await expect(dialog).toContainText('Replacement installation address');
-    await expect(dialog).toContainText(copy('staffAddressReviewOutcome'));
+    const comparison = dialog.getByRole('region', {
+      name: copy('staffAddressReviewTitle'),
+      exact: true,
+    });
+    const addresses = comparison.locator('dl').filter({
+      hasText: copy('staffAddressReviewPostal'),
+    });
+    await expect(addresses.nth(0)).toContainText(copy('staffAddressReviewCurrent'));
+    await expect(addresses.nth(0)).toContainText('Original installation address');
+    await expect(addresses.nth(0)).toContainText('1234567890');
+    await expect(addresses.nth(1)).toContainText(copy('staffAddressReviewReplacement'));
+    await expect(addresses.nth(1)).toContainText('Replacement installation address');
+    await expect(addresses.nth(1)).toContainText('9876543210');
+    await expect(comparison).toContainText(copy('staffAddressReviewOutcome'));
+    const reviewedReason = comparison.locator('dd.whitespace-pre-wrap');
+    await expect(reviewedReason).toHaveCSS('white-space', 'pre-wrap');
+    expect(await reviewedReason.textContent()).toBe(addressReason);
     state.staffWriteMode = 'held';
     state.needsStepUp = true;
     await dialog.locator('button[type=submit]').click();
@@ -442,7 +461,7 @@ for (const [locale, theme] of [
     const retry = region.getByTestId('saving-staff-address-retry');
     await expect(retry).toHaveText(formCopy('staffRetryCaptured'));
     await expect(address).toBeDisabled();
-    await expect(reason).toHaveValue('  Customer confirmed replacement  ');
+    await expect(reason).toHaveValue(`  ${addressReason}  `);
     const refresh = page.getByRole('button', { name: copy('staffRefresh'), exact: true }).first();
     await expect(refresh).toBeDisabled();
     const writes = state.staffWrites.length,

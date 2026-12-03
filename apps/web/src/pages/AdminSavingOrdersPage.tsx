@@ -1366,6 +1366,33 @@ function SavingStaffOperationSummary({ review }: { review: SavingOperationReview
   ) : undefined;
 }
 
+function SavingAddressCard({
+  label,
+  postalLabel,
+  address,
+}: {
+  label: string;
+  postalLabel: string;
+  address: { full_address?: unknown; postal_code?: unknown };
+}) {
+  return (
+    <dl className="min-w-0 space-y-1 rounded-lg border p-3 text-sm">
+      <div>
+        <dt className="font-semibold">{label}</dt>
+        <dd className="wrap-anywhere" dir="auto">
+          {String(address.full_address ?? '')}
+        </dd>
+      </div>
+      <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+        <dt>{postalLabel}</dt>
+        <dd>
+          <bdi dir="ltr">{String(address.postal_code ?? '')}</bdi>
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
 function SavingAddressReviewSummary({
   addressReview,
 }: {
@@ -1374,80 +1401,60 @@ function SavingAddressReviewSummary({
   const locale = useLocale();
   const money = useNumberFormatting(locale);
   const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
+  const data = addressReview.data;
   return (
-    <FinancialReviewSummary
-      title={copy('staffAddressReviewTitle')}
-      rows={[
-        {
-          id: 'customer',
-          label: copy('customer'),
-          value: addressReview.data.customerName,
-        },
-        {
-          id: 'profile',
-          label: copy('staffReviewProfile'),
-          value: addressReview.data.profileName,
-        },
-        {
-          id: 'bill',
-          label: copy('staffBill'),
-          value: addressReview.data.billIdentifier,
-        },
-        {
-          id: 'hardware',
-          label: copy('stepHardware'),
-          value: addressReview.data.hardwareTitle[locale],
-        },
-        {
-          id: 'previous-address',
-          label: copy('staffAddressReviewCurrent'),
-          value: String(addressReview.data.previousAddress.full_address ?? ''),
-        },
-        {
-          id: 'previous-postal',
-          label: copy('staffAddressReviewPostal'),
-          value: String(addressReview.data.previousAddress.postal_code ?? ''),
-        },
-        {
-          id: 'replacement-address',
-          label: copy('staffAddressReviewReplacement'),
-          value: addressReview.data.replacementAddress.full_address,
-        },
-        {
-          id: 'replacement-postal',
-          label: copy('staffAddressReviewPostal'),
-          value: addressReview.data.replacementAddress.postal_code,
-        },
-        {
-          id: 'contract',
-          label: copy('staffReviewContractVersion'),
-          value: money.number(addressReview.data.versionNumber),
-        },
-        {
-          id: 'invoice',
-          label: copy('staffInvoice'),
-          value: t(`invoices.state.${addressReview.data.invoiceState}`, locale),
-        },
-        {
-          id: 'paid',
-          label: copy('staffPaid'),
-          value: money.money(addressReview.data.paidAmountIrR),
-        },
-      ]}
-      total={{
-        label: copy('staffTotal'),
-        value: money.money(addressReview.data.invoiceTotalIrR),
-      }}
-      notice={
-        <div className="space-y-2">
-          <p>{copy('staffAddressReviewOutcome')}</p>
-          <p>{addressReview.data.reason}</p>
-          <p className="whitespace-pre-wrap break-words" dir="auto">
-            {addressReview.data.agreementSnapshot}
-          </p>
+    <div className="space-y-3">
+      <section
+        aria-label={copy('staffAddressReviewTitle')}
+        data-slot="saving-address-comparison"
+        className="space-y-3 rounded-xl border bg-card p-4 text-sm"
+      >
+        <h3 className="font-semibold">{copy('staffAddressReviewTitle')}</h3>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <SavingAddressCard
+            label={copy('staffAddressReviewCurrent')}
+            postalLabel={copy('staffAddressReviewPostal')}
+            address={data.previousAddress}
+          />
+          <SavingAddressCard
+            label={copy('staffAddressReviewReplacement')}
+            postalLabel={copy('staffAddressReviewPostal')}
+            address={data.replacementAddress}
+          />
         </div>
-      }
-    />
+        <dl className="space-y-1">
+          <dt className="font-semibold">{copy('staffAmendReason')}</dt>
+          <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+            {data.reason}
+          </dd>
+        </dl>
+        <p className="text-muted-foreground">{copy('staffAddressReviewOutcome')}</p>
+      </section>
+      <FinancialReviewSummary
+        compact
+        title={copy('staffReviewTitle')}
+        rows={(
+          [
+            ['customer', data.customerName],
+            ['staffReviewProfile', data.profileName],
+            ['staffBill', data.billIdentifier],
+            ['stepHardware', data.hardwareTitle[locale]],
+            ['staffReviewContractVersion', money.number(data.versionNumber)],
+            ['staffInvoice', t(`invoices.state.${data.invoiceState}`, locale)],
+            ['staffPaid', money.money(data.paidAmountIrR)],
+          ] as const
+        ).map(([id, value]) => ({ id, label: copy(id), value }))}
+        total={{
+          label: copy('staffTotal'),
+          value: money.money(data.invoiceTotalIrR),
+        }}
+        notice={
+          <p className="whitespace-pre-wrap break-words" dir="auto">
+            {data.agreementSnapshot}
+          </p>
+        }
+      />
+    </div>
   );
 }
 
@@ -1798,44 +1805,47 @@ function PaidSavingAddressForm({
         >
           <div className="space-y-4 px-4 py-4 sm:px-6">
             {!dedicated && <h3 className="font-semibold">{copy('staffAmendAddress')}</h3>}
-            {dedicated && (
-              <dl className="rounded-lg bg-muted/50 px-3 py-2 text-sm">
-                <dt className="text-muted-foreground">{formCopy('staffCurrentAddress')}</dt>
-                <dd className="wrap-anywhere font-medium" dir="auto">
-                  {order.addressSnapshot.full_address}
-                </dd>
-              </dl>
-            )}
-            <FormField
-              control={form.control}
-              name="addressId"
-              render={({ field, fieldState }) => (
-                <FormItem id="saving-amend-address">
-                  <FormLabel>
-                    {dedicated ? formCopy('staffReplacementAddress') : copy('stepAddress')}
-                  </FormLabel>
-                  <FormControl>
-                    <SavingInstallationAddressPicker
-                      id={field.name}
-                      field={field}
-                      locale={locale}
-                      addresses={order.addressOptions.filter(
-                        (address) => !dedicated || address.id !== order.installationAddressId
-                      )}
-                      selected={field.value}
-                      disabled={frozen}
-                      unavailable={messages.addressId}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                  <CompactFieldFeedback
-                    help={formCopy('staffAddressHelp')}
-                    validationMessage={messages.addressId}
-                    invalid={!!fieldState.error?.message}
-                  />
-                </FormItem>
+            <div
+              className={dedicated ? 'grid min-w-0 items-start gap-3 sm:grid-cols-2' : undefined}
+            >
+              {dedicated && (
+                <SavingAddressCard
+                  label={formCopy('staffCurrentAddress')}
+                  postalLabel={copy('staffAddressReviewPostal')}
+                  address={order.addressSnapshot}
+                />
               )}
-            />
+              <FormField
+                control={form.control}
+                name="addressId"
+                render={({ field, fieldState }) => (
+                  <FormItem id="saving-amend-address">
+                    <FormLabel>
+                      {dedicated ? formCopy('staffReplacementAddress') : copy('stepAddress')}
+                    </FormLabel>
+                    <FormControl>
+                      <SavingInstallationAddressPicker
+                        id={field.name}
+                        field={field}
+                        locale={locale}
+                        addresses={order.addressOptions.filter(
+                          (address) => !dedicated || address.id !== order.installationAddressId
+                        )}
+                        selected={field.value}
+                        disabled={frozen}
+                        unavailable={messages.addressId}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <CompactFieldFeedback
+                      help={formCopy('staffAddressHelp')}
+                      validationMessage={messages.addressId}
+                      invalid={!!fieldState.error?.message}
+                    />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
               name="reason"
@@ -1851,8 +1861,10 @@ function PaidSavingAddressForm({
                     {dedicated ? (
                       <Textarea
                         {...field}
+                        onBlur={undefined}
                         dir="auto"
                         rows={2}
+                        className="min-h-14 max-h-36 resize-y"
                         aria-required="true"
                         aria-describedby="saving-amend-reason-prompt address-reason-count"
                         disabled={frozen}
@@ -1889,7 +1901,7 @@ function PaidSavingAddressForm({
           </div>
           <RecordEditorActions>
             <Button type="submit" disabled={frozen || busy || blocked()} loading={busy}>
-              {copy('staffAmendAddress')}
+              {dedicated ? formCopy('staffReviewAddressChange') : copy('staffAmendAddress')}
             </Button>
           </RecordEditorActions>
           {busy && (
