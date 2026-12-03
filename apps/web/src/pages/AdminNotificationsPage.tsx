@@ -51,6 +51,10 @@ import {
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import {
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
+import {
   notificationEventTitle,
   notificationFormText,
   type NotificationFormKey,
@@ -200,6 +204,7 @@ function OwnedNotificationsPage({
   const initializedRoute = useRef(false);
   const [protectedAction, setProtectedAction] = useState<{
     action: TeamAction;
+    publication?: NotificationTemplate;
     onSuccess: (result: unknown) => Promise<void>;
     onUnconfirmed: () => void;
     current: () => boolean;
@@ -667,6 +672,7 @@ function OwnedNotificationsPage({
             description: t('admin.notifications.confirmAction', uiLocale),
             requiresPassword: true,
           },
+          ...(selected && action.path.endsWith('/publish') ? { publication: selected } : {}),
           current,
           onUnconfirmed: markUnconfirmed,
           ...(onValidationError
@@ -1163,6 +1169,37 @@ function OwnedNotificationsPage({
   const label = (key: string) => t(`admin.notifications.${key}`, uiLocale);
   const editorCopy = (key: Parameters<typeof notificationFormText>[0]) =>
     notificationFormText(key, uiLocale);
+  function publicationScope(template: NotificationTemplate) {
+    const eventTitle = notificationEventTitle(template.eventKey, uiLocale);
+    return (
+      <section aria-label={editorCopy('publishScope')} className="min-w-0 space-y-2.5">
+        <h2 className="text-sm font-semibold">{editorCopy('publishScope')}</h2>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-4">
+          <div className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label('eventKey')}</dt>
+            <dd className="font-medium wrap-anywhere">
+              <bdi>{eventTitle}</bdi>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">{label('channel')}</dt>
+            <dd className="font-medium">{channelLabels[template.channel]}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">{label('locale')}</dt>
+            <dd className="font-medium">
+              <bdi>{LOCALE_LABELS[template.locale]}</bdi>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">{editorCopy('publishDraftVersion')}</dt>
+            <dd className="font-medium tabular-nums">{numbers.number(template.version)}</dd>
+          </div>
+        </dl>
+        <p className="text-sm text-muted-foreground">{editorCopy('publishEffect')}</p>
+      </section>
+    );
+  }
   const subjectLabel = (channel: TemplateChannel) =>
     channel === 'email'
       ? label('subject')
@@ -1535,14 +1572,17 @@ function OwnedNotificationsPage({
           }
           finalFocus={() => refreshButton.current}
           summary={
-            <Button
-              type="button"
-              variant="outline"
-              disabled={loading}
-              onClick={() => void fetchTemplates()}
-            >
-              {t('admin.notifications.refresh', uiLocale)}
-            </Button>
+            <div className="space-y-2">
+              {protectedAction.publication && publicationScope(protectedAction.publication)}
+              <Button
+                type="button"
+                variant={protectedAction.publication ? 'ghost' : 'outline'}
+                disabled={loading}
+                onClick={() => void fetchTemplates()}
+              >
+                {t('admin.notifications.refresh', uiLocale)}
+              </Button>
+            </div>
           }
         />
       )}
@@ -1897,7 +1937,8 @@ function OwnedNotificationsPage({
                       )}
                     </section>
                   )}
-                  {(view === 'preview' || view === 'publish') && (
+                  {(view === 'preview' ||
+                    (view === 'publish' && (!publishId || publishNeedsSubject))) && (
                     <TemplatePreviewPanel
                       exact
                       uiLocale={uiLocale}
@@ -2363,7 +2404,13 @@ function OwnedNotificationsPage({
                         {testSendControls}
                       </RecordEditorSection>
                     )}
-                    <RecordEditorActions>
+                    <RecordEditorActions
+                      secondary={
+                        <p className="max-w-sm text-xs text-muted-foreground">
+                          {editorCopy('draftSaveHelp')}
+                        </p>
+                      }
+                    >
                       <Button
                         type="button"
                         onClick={() => (onSettled ? onSettled(templateId) : closeEditor())}
@@ -2396,19 +2443,23 @@ function OwnedNotificationsPage({
                 </form>
               )}
 
-              {/* Publish confirm dialog */}
-              {publishId && !publishNeedsSubject && (
+              {publishId && publishTarget && !publishNeedsSubject && (
                 <section
                   aria-label={label('publishTitle')}
-                  className={`${recordEditorSurface} max-w-4xl border-warning/20`}
+                  className={`${recordEditorFormSurface} max-w-4xl`}
                 >
-                  <div className="space-y-2 px-4 py-4 sm:px-6">
-                    {!view && <h2 className="font-semibold">{label('publishTitle')}</h2>}
-                    <p className="text-sm text-muted-foreground">
-                      {t('admin.notifications.publishDesc', uiLocale)}
-                    </p>
+                  <div className="border-b px-4 py-4 sm:px-6">
+                    {publicationScope(publishTarget)}
                   </div>
-                  <RecordEditorActions>
+                  <TemplatePreviewPanel
+                    exact
+                    publication
+                    uiLocale={uiLocale}
+                    templates={[publishTarget]}
+                    loading={loading}
+                    ready={ready}
+                  />
+                  <StickyRecordEditorActions>
                     <Button
                       onClick={() => (onSettled ? onSettled(templateId) : setPublishId(null))}
                       variant="outline"
@@ -2423,7 +2474,7 @@ function OwnedNotificationsPage({
                         ? t('admin.notifications.publishing', uiLocale)
                         : t('admin.notifications.publish', uiLocale)}
                     </Button>
-                  </RecordEditorActions>
+                  </StickyRecordEditorActions>
                 </section>
               )}
 

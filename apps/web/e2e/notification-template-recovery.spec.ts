@@ -1,6 +1,6 @@
 import { t } from '@barghsa/i18n/admin-ui';
 import { confirmationText } from '@barghsa/i18n/confirmation';
-import { notificationFormText } from '@barghsa/i18n/notification-forms';
+import { notificationEventTitle, notificationFormText } from '@barghsa/i18n/notification-forms';
 import { crmShell } from './crm-shell-fixture';
 import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
 import { test, expect } from './coverage-fixture';
@@ -199,7 +199,34 @@ for (const operation of ['publish', 'unpublish', 'delete', 'test-send', 'edit'] 
     if (operation === 'publish') {
       await row.getByRole('link', { name: 'Publish', exact: true }).click();
       await expect(page).toHaveURL(details + '/publish');
-      await publishReview(page).getByRole('button', { name: 'Publish', exact: true }).click();
+      const review = publishReview(page);
+      const scope = review.getByRole('region', {
+        name: notificationFormText('publishScope', 'en'),
+      });
+      await expect(
+        scope.getByText(notificationEventTitle(template.eventKey, 'en'), { exact: true })
+      ).toBeVisible();
+      await expect(
+        scope.getByText(t('admin.notifications.channelEmail', 'en'), { exact: true })
+      ).toBeVisible();
+      await expect(scope.getByText('English', { exact: true })).toBeVisible();
+      await expect(
+        scope.getByText(notificationFormText('publishDraftVersion', 'en'))
+      ).toBeVisible();
+      await expect(scope.getByText(notificationFormText('publishEffect', 'en'))).toBeVisible();
+      await expect(review.getByText(template.subject!, { exact: true })).toBeVisible();
+      await expect(
+        review.frameLocator('iframe').getByText(template.bodyTemplate, { exact: true })
+      ).toBeVisible();
+      expect(calls).toBe(0);
+      const publish = review.getByRole('button', { name: 'Publish', exact: true });
+      await expect(publish).toBeInViewport();
+      await publish.click();
+      await expect(
+        page
+          .getByRole('dialog')
+          .getByRole('region', { name: notificationFormText('publishScope', 'en') })
+      ).toContainText('English');
     } else if (operation === 'test-send' || operation === 'edit') {
       await row.getByRole('link', { name: 'Edit', exact: true }).click();
       const editor = page

@@ -1,5 +1,10 @@
 import type { Locale } from './app.js';
 const en = {
+  publishScope: 'Delivery scope',
+  publishDraftVersion: 'Draft version',
+  publishEffect:
+    'This draft will replace any active template for the same event, channel and language.',
+  draftSaveHelp: 'Saves a draft. Publish it separately to change delivery.',
   correctionNotePrompt:
     'Staff only. Example: Verified the new email by phone and updated the record.',
   correctionsBack: 'Back to contact corrections',
@@ -83,6 +88,10 @@ const en = {
   denied: 'You no longer have access to these delivery settings.',
 };
 const fa: Record<keyof typeof en, string> = {
+  publishScope: 'دامنه ارسال',
+  publishDraftVersion: 'نسخه پیش‌نویس',
+  publishEffect: 'این پیش‌نویس جایگزین قالب فعال همین رویداد، کانال و زبان می‌شود.',
+  draftSaveHelp: 'به‌صورت پیش‌نویس ذخیره می‌شود. برای تغییر ارسال، آن را جداگانه منتشر کنید.',
   correctionNotePrompt: 'ویژه کارکنان. نمونه: ایمیل جدید را تلفنی تأیید و در پرونده ثبت کردم.',
   correctionsBack: 'بازگشت به پیگیری‌های اطلاعات تماس',
   correctionsNotifications: 'بازگشت به پیام‌های ناموفق',

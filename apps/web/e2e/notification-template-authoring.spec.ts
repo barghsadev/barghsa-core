@@ -140,6 +140,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(preview.getByText('Notice for user.name', { exact: true })).toBeVisible();
     expect((await preview.boundingBox())!.y).toBeLessThan((await variables.boundingBox())!.y);
     await expect(editor).toContainText(t('admin.notifications.insertHint', locale));
+    await expect(editor.getByText(notificationFormText('draftSaveHelp', locale))).toBeVisible();
     await add.click();
     await name.last().fill('user.name');
     await editor.locator('button[type=submit]').click();

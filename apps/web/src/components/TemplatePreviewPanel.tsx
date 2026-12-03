@@ -70,6 +70,7 @@ interface TemplatePreviewPanelProps {
   ready?: boolean;
   queries?: ListQueryBinding | undefined;
   exact?: boolean;
+  publication?: boolean;
 }
 
 export default function TemplatePreviewPanel({
@@ -79,6 +80,7 @@ export default function TemplatePreviewPanel({
   ready = !loading,
   queries,
   exact = false,
+  publication = false,
 }: TemplatePreviewPanelProps) {
   const numbers = useNumberFormatting(uiLocale);
   const channelLabels: Record<TemplateChannel, string> = {
@@ -177,8 +179,33 @@ export default function TemplatePreviewPanel({
   ]);
   const problems = new Set([...undeclared, ...missingRequired]);
 
+  const variableList = selected && (
+    <ul className="space-y-1.5">
+      {selected.variables.map((v) => {
+        const problem = problems.has(v.name);
+        return (
+          <li
+            key={v.name}
+            className={`text-sm px-3 py-1.5 rounded border ${
+              problem
+                ? 'bg-warning-soft border-warning/20 text-warning'
+                : 'bg-muted/40 border-border text-foreground'
+            }`}
+          >
+            <bdi className="font-mono [overflow-wrap:anywhere]">
+              {'{{'}
+              {v.name}
+              {'}}'}
+            </bdi>
+            {v.description && <span className="ms-2 text-muted-foreground">{v.description}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
-    <div className={recordEditorSurface}>
+    <div className={publication ? 'min-w-0' : recordEditorSurface}>
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-6">
         <div>
           <h2 className="text-lg font-semibold">
@@ -298,16 +325,18 @@ export default function TemplatePreviewPanel({
               {t('admin.notifications.preview.empty', uiLocale)}
             </p>
           ) : (
-            <div className="space-y-3 border-t px-4 py-4 sm:px-6">
+            <div className={`min-w-0 space-y-3 px-4 py-4 sm:px-6 ${publication ? '' : 'border-t'}`}>
               {/* Emphasize version metadata + selected identity */}
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <p>
-                  <bdi className="[overflow-wrap:anywhere]">{selected.eventKey}</bdi> ·{' '}
-                  {channelLabels[selected.channel]} · {LOCALE_LABELS[selected.locale]} · v
-                  {numbers.number(selected.version)}
-                </p>
-                <Badge variant="outline">{statusLabel(selected.status)}</Badge>
-              </div>
+              {!publication && (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <p>
+                    <bdi className="[overflow-wrap:anywhere]">{selected.eventKey}</bdi> ·{' '}
+                    {channelLabels[selected.channel]} · {LOCALE_LABELS[selected.locale]} · v
+                    {numbers.number(selected.version)}
+                  </p>
+                  <Badge variant="outline">{statusLabel(selected.status)}</Badge>
+                </div>
+              )}
 
               {/* Rendered subject (email only) */}
               {selected.channel === 'email' && subjectPreview != null && (
@@ -317,7 +346,7 @@ export default function TemplatePreviewPanel({
                   </h3>
                   <p
                     dir={selected.locale === 'fa' ? 'rtl' : 'ltr'}
-                    className="text-sm text-foreground"
+                    className="text-sm text-foreground wrap-anywhere"
                   >
                     {subjectPreview.output}
                   </p>
@@ -325,7 +354,14 @@ export default function TemplatePreviewPanel({
               )}
 
               {/* Rendered body */}
-              <div className="border border-border rounded-lg p-4 bg-muted/40">
+              <div
+                role={publication ? 'region' : undefined}
+                aria-label={
+                  publication ? t('admin.notifications.bodyTemplate', uiLocale) : undefined
+                }
+                tabIndex={publication && selected.channel !== 'email' ? 0 : undefined}
+                className={`rounded-lg border border-border bg-muted/40 p-4 ${publication && selected.channel !== 'email' ? 'max-h-[min(21rem,40dvh)] overflow-y-auto overscroll-y-contain focus-visible:outline focus-visible:outline-offset-2' : ''}`}
+              >
                 <h3 className="text-xs font-semibold text-muted-foreground mb-2 uppercase">
                   {selected.channel === 'in_app'
                     ? channelLabels.in_app
@@ -358,42 +394,29 @@ export default function TemplatePreviewPanel({
                 )}
               </div>
 
-              {/* Available variables + descriptions */}
-              <div className="border border-border rounded-lg p-4">
-                <h3 className="text-xs font-semibold text-muted-foreground mb-2 uppercase">
-                  {t('admin.notifications.preview.variables', uiLocale)}
-                </h3>
-                {selected.variables.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t('admin.notifications.preview.noVariables', uiLocale)}
-                  </p>
-                ) : (
-                  <ul className="space-y-1.5">
-                    {selected.variables.map((v) => {
-                      const problem = problems.has(v.name);
-                      return (
-                        <li
-                          key={v.name}
-                          className={`text-sm px-3 py-1.5 rounded border ${
-                            problem
-                              ? 'bg-warning-soft border-warning/20 text-warning'
-                              : 'bg-muted/40 border-border text-foreground'
-                          }`}
-                        >
-                          <bdi className="font-mono [overflow-wrap:anywhere]">
-                            {'{{'}
-                            {v.name}
-                            {'}}'}
-                          </bdi>
-                          {v.description && (
-                            <span className="ms-2 text-muted-foreground">{v.description}</span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+              {publication ? (
+                selected.variables.length > 0 && (
+                  <details className="rounded-lg border border-border px-3 py-2 text-sm">
+                    <summary className="cursor-pointer font-medium">
+                      {t('admin.notifications.preview.variables', uiLocale)}
+                    </summary>
+                    <div className="mt-2">{variableList}</div>
+                  </details>
+                )
+              ) : (
+                <div className="border border-border rounded-lg p-4">
+                  <h3 className="text-xs font-semibold text-muted-foreground mb-2 uppercase">
+                    {t('admin.notifications.preview.variables', uiLocale)}
+                  </h3>
+                  {selected.variables.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t('admin.notifications.preview.noVariables', uiLocale)}
+                    </p>
+                  ) : (
+                    variableList
+                  )}
+                </div>
+              )}
 
               {/* Missing / undeclared variable warnings */}
               {problems.size > 0 && (
