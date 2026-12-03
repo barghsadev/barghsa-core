@@ -172,6 +172,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
   const [contentFa, setContentFa] = editor.field('contentFa');
   const [contentEn, setContentEn] = editor.field('contentEn');
   const [contentLanguage, setContentLanguage] = useState(locale);
+  const selectedLanguageTab = useRef<HTMLButtonElement>(null);
   const [saving, setSaving] = useState(false);
   const draftLocked = saving || !historyReady || loading || editConflict || uncertainSave;
   const invalidFocus = useRef<keyof TermsDraft | null>(null);
@@ -1085,6 +1086,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
               {showEditor && (
                 <form
                   noValidate
+                  aria-label={editId ? text.editDraft : text.createNewDraft}
                   onSubmit={handleSave}
                   onFocus={keepRecordFieldVisible}
                   className={recordEditorFormSurface}
@@ -1164,6 +1166,41 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                           onValueChange={setContentLanguage}
                           className="min-w-0 gap-3 border-t pt-3"
                         >
+                          {!editId &&
+                            !hasDraft &&
+                            activeVersion?.status === 'published' &&
+                            !contentFa.trim() &&
+                            !contentEn.trim() && (
+                              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2">
+                                <dl className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
+                                  <dt className="text-muted-foreground">{text.currentVersion}</dt>
+                                  <dd className="font-medium wrap-anywhere">
+                                    <bdi>{activeVersion.versionId}</bdi>
+                                  </dd>
+                                </dl>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="min-h-11"
+                                  disabled={draftLocked}
+                                  onClick={() => {
+                                    if (
+                                      saveInFlight.current ||
+                                      editor.form.getValues('contentFa').trim() ||
+                                      editor.form.getValues('contentEn').trim()
+                                    )
+                                      return;
+                                    editorGeneration.current++;
+                                    setContentFa(activeVersion.contentFa);
+                                    setContentEn(activeVersion.contentEn);
+                                    selectedLanguageTab.current?.focus();
+                                  }}
+                                >
+                                  {text.copyPublishedText}
+                                </Button>
+                              </div>
+                            )}
                           <TabsList
                             aria-label={text.draftLanguage}
                             variant="line"
@@ -1173,6 +1210,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                               <TabsTrigger
                                 key={language}
                                 value={language}
+                                ref={language === contentLanguage ? selectedLanguageTab : undefined}
                                 aria-label={label}
                                 aria-describedby={`terms-${language}-status`}
                                 className="h-auto min-h-11 flex-col gap-0 px-2 py-1 text-xs sm:min-w-36 sm:text-sm"

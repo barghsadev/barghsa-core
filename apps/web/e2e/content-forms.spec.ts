@@ -15,6 +15,65 @@ import AxeBuilder from '@axe-core/playwright';
 import { measureControlContrast } from './control-contrast';
 
 test.use({ viewport: { width: 390, height: 844 } });
+for (const locale of ['en', 'fa'] as const) {
+  test(`a new terms draft can copy both published translations (${locale})`, async ({ page }) => {
+    await setupCatalogueForms(page, locale, locale === 'fa');
+    const text = adminTosText(locale);
+    const draft = termsVersion();
+    const published = {
+      ...draft,
+      id: 'published-one',
+      versionId: 'v1',
+      status: 'published',
+      isActive: true,
+      publishedAt: '2026-10-01T00:00:00Z',
+      contentFa: '## متن شرایط\nشرایط فعلی را بررسی کنید.',
+      contentEn: '| Item | Term |\n| --- | --- |\n| Service | Current terms |',
+    };
+    const writes: unknown[] = [];
+    let saved = draft;
+    await page.route('**/api/admin/tos/versions', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: [published] });
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      saved = { ...draft, ...body };
+      return route.fulfill({ status: 201, json: saved });
+    });
+    await page.route(`**/api/admin/tos/versions/${draft.id}`, (route) =>
+      route.fulfill({ json: saved })
+    );
+    await page.goto('/admin/tos/versions/new');
+    const form = page.getByRole('form', { name: text.createNewDraft, exact: true });
+    const id = form.getByRole('textbox', { name: text.versionId, exact: true });
+    const persianTab = form.getByRole('tab', { name: text.persian, exact: true });
+    const englishTab = form.getByRole('tab', { name: text.english, exact: true });
+    const persian = form.getByRole('textbox', { name: text.persian, exact: true });
+    const english = form.getByRole('textbox', { name: text.english, exact: true });
+    const copy = form.getByRole('button', { name: text.copyPublishedText, exact: true });
+
+    await id.fill('v2');
+    await persianTab.click();
+    await persian.fill('نوشته جدید');
+    await expect(copy).toHaveCount(0);
+    await expect(persian).toHaveText('نوشته جدید');
+    await persian.fill('');
+    await copy.press('Enter');
+    await expect(persianTab).toBeFocused();
+    await expect(persian).toContainText('شرایط فعلی را بررسی کنید.');
+    await expect(id).toHaveValue('v2');
+    await expect(copy).toHaveCount(0);
+    expect(writes).toEqual([]);
+
+    await englishTab.click();
+    await expect(english).toHaveValue(published.contentEn);
+    await form.getByRole('button', { name: text.createDraft, exact: true }).click();
+    await expect(page).toHaveURL(`/admin/tos/versions/${draft.id}`);
+    expect(writes).toEqual([
+      { versionId: 'v2', contentFa: published.contentFa, contentEn: published.contentEn },
+    ]);
+  });
+}
+
 for (const locale of ['en', 'fa'] as const)
   for (const operation of ['update', 'publish', 'discard'] as const) {
     test(`a stalled terms ${operation} requires current history (${locale})`, async ({ page }) => {
