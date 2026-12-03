@@ -11,6 +11,7 @@ import { crmShell } from './crm-shell-fixture';
 import { cookieResponse } from './cookie-response';
 import { test, expect, type Locator, type Page } from './coverage-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { providerSaveReviewText } from '../src/components/ProviderSaveReview';
 
 async function confirmProviderChange(page: Page, locale: 'en' | 'fa', isMobile = false) {
   const confirm = page
@@ -300,6 +301,14 @@ for (const locale of ['en', 'fa'] as const) {
     await page.locator('button[type="submit"]').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    const review = dialog.getByTestId('provider-save-review');
+    await expect(review.locator('dd')).toHaveText([
+      'Protected provider',
+      'Resend',
+      'sender@example.test',
+      providerSaveReviewText[locale].credentialEntered,
+    ]);
+    await expect(dialog).not.toContainText('captured-test-key');
     await startProviderOtp(page, locale);
     const confirm = dialog.getByRole('button', {
       name: t('admin.stepUp.verify', locale),

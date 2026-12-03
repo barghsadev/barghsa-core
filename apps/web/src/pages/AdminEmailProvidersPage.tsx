@@ -34,6 +34,11 @@ import {
 } from '../hooks/useProviderCatalogue.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import {
+  ProviderSaveReview,
+  providerSaveReviewText,
+  type ProviderSaveReviewRow,
+} from '../components/ProviderSaveReview.js';
 import { DeliveryProviderDetail } from '../components/DeliveryProviderDetail.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
@@ -147,6 +152,7 @@ export default function AdminEmailProvidersPage({
     basis: string;
     onSuccess: (result: unknown) => Promise<void>;
     kind: 'save' | 'test' | 'change';
+    review?: readonly ProviderSaveReviewRow[];
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -410,7 +416,8 @@ export default function AdminEmailProvidersPage({
     title: string,
     description: string,
     onSuccess: (result: unknown) => Promise<void>,
-    kind: 'save' | 'test' | 'change'
+    kind: 'save' | 'test' | 'change',
+    review?: readonly ProviderSaveReviewRow[]
   ): boolean {
     if (!(error instanceof ProviderStepUpError)) return false;
     setProtectedAction({
@@ -418,6 +425,7 @@ export default function AdminEmailProvidersPage({
       action: { ...error.action, title, description, requiresOtp: true, responseDeadline: true },
       onSuccess,
       kind,
+      ...(review && { review }),
     });
     return true;
   }
@@ -507,16 +515,38 @@ export default function AdminEmailProvidersPage({
           return;
         }
         if (err instanceof ProviderRequestError && fieldErrors(err.fields)) return;
+        const copy = providerSaveReviewText[uiLocale];
+        const word = (key: string) => providerText(`admin.providers.${key}`, uiLocale);
+        const review = [
+          { label: word('label'), value: draft.label.trim() },
+          { label: word('transport'), value: word(`transport.${kind}`) },
+          { label: word('field.fromEmail'), value: draft.fromEmail },
+        ];
+        if (kind === 'smtp') {
+          review.push({
+            label: word('field.host'),
+            value: `${draft.host}:${Number(draft.port)} · ${draft.security}`,
+          });
+        } else if (draft.sendingDomain) {
+          review.push({ label: word('field.sendingDomain'), value: draft.sendingDomain });
+        }
+        review.push({
+          label: providerFormText('credentials', uiLocale),
+          value:
+            config.password || config.api_key
+              ? copy.credentialEntered
+              : id
+                ? copy.credentialUnchanged
+                : copy.credentialAbsent,
+        });
         if (
           offerStepUp(
             err,
-            providerText(
-              id ? 'admin.providers.update.title' : 'admin.providers.create.title',
-              uiLocale
-            ),
-            draft.label.trim(),
+            word(id ? 'update.title' : 'create.title'),
+            copy.description,
             accept,
-            'save'
+            'save',
+            review
           )
         )
           return;
@@ -1097,6 +1127,7 @@ export default function AdminEmailProvidersPage({
       {protectedAction && (
         <TeamActionDialog
           action={protectedAction.action}
+          focusSummary={!!protectedAction.review}
           onSuccess={protectedAction.onSuccess}
           {...(protectedAction.kind === 'save' ? { onValidationError: fieldErrors } : {})}
           confirmationDisabled={
@@ -1117,7 +1148,8 @@ export default function AdminEmailProvidersPage({
                   )}
                 </p>
               )}
-              {recovery()}
+              {protectedAction.review && <ProviderSaveReview rows={protectedAction.review} />}
+              {recovery(!!protectedAction.review && !loadFailed && !scope.denied)}
             </>
           }
           onUnconfirmed={() => command.mark(protectedAction.kind)}

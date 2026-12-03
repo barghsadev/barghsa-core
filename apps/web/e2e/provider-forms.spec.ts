@@ -3,6 +3,8 @@ import { setupCatalogueForms } from './catalogue-form-fixture';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
 import { providerFormText, smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
 import { emailProviderEntryText } from '@barghsa/i18n/email-provider-entry';
+import { t } from '@barghsa/i18n/admin-ui';
+import { providerSaveReviewText } from '../src/components/ProviderSaveReview';
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -37,10 +39,15 @@ for (const locale of ['en', 'fa'] as const) {
     };
     const providers = [original];
     const writes: Array<{ label: string; config: typeof original.maskedConfig }> = [];
+    let challenged = false;
     await page.route('**/api/admin/sms-providers', async (route) => {
       if (route.request().method() === 'GET') return route.fulfill({ json: providers });
       const body = route.request().postDataJSON();
       writes.push(body);
+      if (!challenged) {
+        challenged = true;
+        return route.fulfill({ status: 403, json: { error: 'AUTHZ:STEP_UP_REQUIRED' } });
+      }
       const draft = {
         ...original,
         id: 'copied-sms',
@@ -103,20 +110,34 @@ for (const locale of ['en', 'fa'] as const) {
     const label = 'Customer SMS v2';
     await form.locator('#sms-label').fill(label);
     await save.click();
-    await expect(page).toHaveURL(/\/providers\/sms\/copied-sms$/);
-    expect(writes).toEqual([
-      {
-        label,
-        config: {
-          ...original.maskedConfig,
-          api_key: apiKey,
-          template_mappings: [
-            original.maskedConfig.template_mappings[0],
-            { ...original.maskedConfig.template_mappings[1], template_id: '51' },
-          ],
-        },
+    const proposed = {
+      label,
+      config: {
+        ...original.maskedConfig,
+        api_key: apiKey,
+        template_mappings: [
+          original.maskedConfig.template_mappings[0],
+          { ...original.maskedConfig.template_mappings[1], template_id: '51' },
+        ],
       },
+    };
+    const dialog = page.getByRole('dialog');
+    const review = dialog.getByTestId('provider-save-review');
+    await expect(review.locator('dd')).toHaveText([
+      label,
+      proposed.config.sender,
+      new Intl.NumberFormat(locale).format(2),
+      providerSaveReviewText[locale].credentialEntered,
     ]);
+    await expect(dialog).not.toContainText(apiKey);
+    await expect(dialog).not.toContainText(original.maskedConfig.api_key);
+    expect(writes).toEqual([proposed]);
+    await dialog.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(key).toHaveValue(apiKey);
+    await save.click();
+    await expect(page).toHaveURL(/\/providers\/sms\/copied-sms$/);
+    expect(writes).toEqual([proposed, proposed]);
   });
 }
 

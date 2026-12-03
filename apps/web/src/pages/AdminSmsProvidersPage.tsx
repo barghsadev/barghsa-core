@@ -51,6 +51,11 @@ import { providerText, smsProviderText } from '@barghsa/i18n/providers';
 import { tAccountSettingsForms } from '@barghsa/i18n/account-settings-forms';
 import { normalizeProfileDigits } from '../lib/profile-digits.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import {
+  ProviderSaveReview,
+  providerSaveReviewText,
+  type ProviderSaveReviewRow,
+} from '../components/ProviderSaveReview.js';
 import { DeliveryProviderDetail } from '../components/DeliveryProviderDetail.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
@@ -179,6 +184,7 @@ export default function AdminSmsProvidersPage({
     basis: string;
     onSuccess: (result: unknown) => Promise<void>;
     kind: 'save' | 'test' | 'change';
+    review?: readonly ProviderSaveReviewRow[];
   } | null>(null);
   const inFlight = useRef(false);
   const protectedDispatched = useRef(false);
@@ -405,7 +411,8 @@ export default function AdminSmsProvidersPage({
   async function mutate(
     action: Pick<TeamAction, 'path' | 'method' | 'body'>,
     accept: (result: unknown) => Promise<void>,
-    kind: 'save' | 'test'
+    kind: 'save' | 'test',
+    review?: readonly ProviderSaveReviewRow[]
   ) {
     if (inFlight.current || disabled || !eventsReady) return;
     const guard = capture();
@@ -438,11 +445,12 @@ export default function AdminSmsProvidersPage({
           kind,
           action: {
             ...e.action,
-            title: text('title'),
-            description: text('confirm'),
+            title: text(review ? 'save' : 'title'),
+            description: review ? providerSaveReviewText[locale].description : text('confirm'),
             requiresOtp: true,
             responseDeadline: true,
           },
+          ...(review && { review }),
           onSuccess: async (result) => {
             if (!current()) throw new ProviderRequestError(false, [], true);
             await accept(result);
@@ -510,7 +518,18 @@ export default function AdminSmsProvidersPage({
           setNotice(text('saved'));
           await refresh();
         },
-        'save'
+        'save',
+        [
+          { label: text('label'), value: label },
+          { label: text('sender'), value: config.sender },
+          { label: text('mappings'), value: number(config.template_mappings.length) },
+          {
+            label: text('key'),
+            value: draft.key
+              ? providerSaveReviewText[locale].credentialEntered
+              : providerSaveReviewText[locale].credentialUnchanged,
+          },
+        ]
       );
     } finally {
       if (owner === validationOwner.current) form.setValidationPending(false);
@@ -829,6 +848,7 @@ export default function AdminSmsProvidersPage({
       {protectedAction && (
         <TeamActionDialog
           action={protectedAction.action}
+          focusSummary={!!protectedAction.review}
           onClose={() => {
             protectedDispatched.current = false;
             setProtectedAction(null);
@@ -840,7 +860,8 @@ export default function AdminSmsProvidersPage({
               {(loadFailed || scope.denied) && (
                 <p role="alert">{text(scope.denied ? 'denied' : 'loadFailed')}</p>
               )}
-              {recovery()}
+              {protectedAction.review && <ProviderSaveReview rows={protectedAction.review} />}
+              {recovery(!!protectedAction.review && !loadFailed && !scope.denied && eventsReady)}
             </>
           }
           onUnconfirmed={() => command.mark(protectedAction.kind)}
