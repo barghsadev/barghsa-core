@@ -19,6 +19,7 @@ import {
 import { t } from '@barghsa/i18n/admin-ui';
 import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
 import { AgentSlotChoiceForm } from '../components/AgentSlotChoiceForm.js';
+import { AgentSlotAssignmentComparison } from '../components/AgentSlotAssignmentComparison.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
@@ -29,6 +30,7 @@ import {
   isAssignmentAgents,
   isAgentSlot,
   slotBasis,
+  type AgentRef,
   type AgentSlot,
   type SlotKey,
 } from '../lib/assignment-settings.js';
@@ -38,6 +40,9 @@ type AssignmentReview = TeamAction & {
   agentId: string | null;
   basis: string;
   epoch: number;
+  saved: AgentRef | null;
+  proposed: AgentRef | null;
+  shared: string[];
 };
 type SlotWorkspace =
   | { view: 'list'; slotKey?: never }
@@ -149,6 +154,10 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
     setSaved(false);
   }
 
+  const sharing = (slotKey: SlotKey, agentId: string | null) =>
+    agentId
+      ? (slots.data ?? []).filter((row) => row.slotKey !== slotKey && row.agent?.id === agentId)
+      : [];
   const reviewBasis = (slotKey: SlotKey, agentId: string | null) => {
     const slot = slots.data?.find((row) => row.slotKey === slotKey);
     const agent = agents.data?.find((row) => row.id === agentId);
@@ -159,10 +168,7 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
         : agent
           ? [agent.id, agent.title, agent.enabled, agent.updatedAt]
           : 'unavailable',
-      slots.data
-        ?.filter((row) => row.slotKey !== slotKey && agentId && row.agent?.id === agentId)
-        .map((row) => slotBasis(row))
-        .sort(),
+      sharing(slotKey, agentId).map(slotBasis).sort(),
     ]);
   };
   const currentBasis = action ? reviewBasis(action.slotKey, action.agentId) : null;
@@ -178,7 +184,8 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
         <Button
           ref={dialog ? undefined : refreshButton}
           type="button"
-          variant="outline"
+          variant={dialog ? 'ghost' : 'outline'}
+          size={dialog ? 'sm' : 'default'}
           disabled={slots.loading}
           onClick={refreshSlots}
         >
@@ -189,7 +196,13 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
         <div className="space-y-2">
           {agents.loading && <LoadingStatus>{label('agentsLoading')}</LoadingStatus>}
           {agents.error && <p role="alert">{label('agentsError')}</p>}
-          <Button type="button" variant="outline" disabled={agents.loading} onClick={refreshAgents}>
+          <Button
+            type="button"
+            variant={dialog ? 'ghost' : 'outline'}
+            size={dialog ? 'sm' : 'default'}
+            disabled={agents.loading}
+            onClick={refreshAgents}
+          >
             {label('agentsRetry')}
           </Button>
         </div>
@@ -203,13 +216,8 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
   const renderSlotForm = (slot: AgentSlot) => {
     const draft = choices[slot.slotKey],
       choice = draft?.id ?? slot.agent?.id ?? '';
-    const selected = agents.data?.find((agent) => agent.id === choice);
     const stale = !!draft && draft.basis !== slotBasis(slot);
-    const shared = slots
-      .data!.filter(
-        (other) => other.slotKey !== slot.slotKey && choice && other.agent?.id === choice
-      )
-      .map((other) => label(other.slotKey));
+    const shared = sharing(slot.slotKey, choice || null).map((other) => label(other.slotKey));
     return (
       <AgentSlotChoiceForm
         slot={slot}
@@ -237,6 +245,8 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
         finish={finish}
         propose={(epoch, agentId, errors) => {
           if (!current(epoch) || !ready || stale || actionRef.current || uncertainSlot) return;
+          const proposed = agents.data?.find((agent) => agent.id === agentId) ?? null;
+          if (agentId !== null && !proposed) return;
           setSaved(false);
           validationErrors.current = errors;
           const next: AssignmentReview = {
@@ -244,9 +254,12 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
             agentId,
             basis: reviewBasis(slot.slotKey, agentId),
             epoch: scope.version,
+            saved: slot.agent,
+            proposed,
+            shared: sharing(slot.slotKey, agentId).map((other) => label(other.slotKey)),
             ...(!agentId ? { risk: 'destructive' as const } : {}),
             title: label('save'),
-            description: `${label(slot.slotKey)}: ${slot.agent?.title ?? label('unassigned')} → ${selected?.title ?? label('unassigned')}. ${selected && !selected.enabled ? label('disabledHelp') : ''} ${shared.length ? `${label('shared')}: ${shared.join(locale === 'fa' ? '، ' : ', ')}. ` : ''}${label('confirm')}`,
+            description: label('confirm'),
             path: `/api/admin/agent-slots/${slot.slotKey}/agent`,
             method: 'PUT',
             responseDeadline: true,
@@ -523,7 +536,39 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
           onDenied={scope.deny}
           onUnconfirmed={unconfirmed}
           onValidationError={(fields) => validationErrors.current?.(fields) ?? false}
-          summary={recovery(true)}
+          focusSummary
+          summary={
+            <>
+              <section aria-label={label(action.slotKey)} className="min-w-0 space-y-2">
+                <h3 className="font-semibold">{label(action.slotKey)}</h3>
+                <AgentSlotAssignmentComparison
+                  saved={action.saved}
+                  proposed={action.proposed}
+                  proposedLabel={copy('proposedAssignment')}
+                  label={label}
+                />
+                {!action.proposed?.enabled && (
+                  <div className="space-y-1 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
+                    {action.proposed && <p>{label('disabledHelp')}</p>}
+                    <p>{label('fallback')}</p>
+                  </div>
+                )}
+                {action.shared.length > 0 && (
+                  <div className="space-y-1 border-t pt-2 text-sm">
+                    <h4 className="text-xs font-medium text-muted-foreground">{label('shared')}</h4>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {action.shared.map((surface) => (
+                        <li key={surface} className="rounded bg-muted/50 px-2 py-1">
+                          {surface}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+              {recovery(true)}
+            </>
+          }
           confirmationDisabled={
             !ready ||
             !!uncertainSlot ||
@@ -540,13 +585,7 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
             )
               return;
             const chosen = agents.data!.find((agent) => agent.id === action.agentId);
-            const sharing = slots
-              .data!.filter(
-                (row) =>
-                  row.slotKey !== action.slotKey &&
-                  action.agentId !== null &&
-                  row.agent?.id === action.agentId
-              )
+            const sharedSlots = sharing(action.slotKey, action.agentId)
               .map((row) => row.slotKey)
               .sort();
             if (
@@ -556,7 +595,7 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
               (result.agent !== null &&
                 (result.agent.title !== chosen?.title ||
                   result.agent.enabled !== chosen?.enabled)) ||
-              JSON.stringify([...result.alsoUsedIn].sort()) !== JSON.stringify(sharing)
+              JSON.stringify([...result.alsoUsedIn].sort()) !== JSON.stringify(sharedSlots)
             )
               throw new Error('Invalid assignment acknowledgement');
             const nextSlots = slots.data!.map((row) =>

@@ -2,12 +2,14 @@ import { setupCatalogueForms } from './catalogue-form-fixture';
 import { cookieResponse } from './cookie-response';
 import { assignmentAgent, assignmentSlots } from '../src/test/assignment-settings-fixtures';
 import { test, expect } from './coverage-fixture';
-for (const locale of ['en', 'fa'])
+import { t } from '@barghsa/i18n/admin-ui';
+import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
+for (const locale of ['en', 'fa'] as const)
   test(`slot assignment retries after password verification (${locale})`, async ({
     page,
   }, info) => {
     const fa = locale === 'fa';
-    await setupCatalogueForms(page, locale as 'en' | 'fa', false);
+    await setupCatalogueForms(page, locale, false);
     await page.setViewportSize({ width: 1280, height: 900 });
     let failed = true,
       verified = false,
@@ -106,6 +108,16 @@ for (const locale of ['en', 'fa'])
       .click();
     const dialog = page.getByRole('dialog'),
       confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+    const label = (key: string) => t(`admin.slots.${key}`, locale);
+    const review = dialog.getByRole('region', { name: label('individual_chatbot') });
+    const proposed = review.locator('[data-slot=slot-assignment-summary]');
+    await expect(proposed.getByText(label('current'), { exact: true })).toBeVisible();
+    await expect(proposed.getByText(aiAgentFormText('proposedAssignment', locale))).toBeVisible();
+    await expect(proposed.getByText(agent.title, { exact: true })).toBeVisible();
+    await expect(review.getByText(label('staff_chatbot'), { exact: true })).toBeVisible();
+    await expect(review.getByText(label('disabledHelp'), { exact: true })).toBeVisible();
+    await expect(review.getByText(label('fallback'), { exact: true })).toBeVisible();
+    expect(attempts).toHaveLength(0);
     await confirm.click();
     await dialog.locator('input[type="password"]').fill('wrong');
     await confirm.click();

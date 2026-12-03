@@ -307,7 +307,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(individual).toHaveValue('');
       await expect(individual).toBeFocused();
       await saveSlot.click();
-      await expect(page.getByRole('dialog').locator('button[type=submit]')).toBeDisabled();
+      const slotReview = page.getByRole('dialog');
+      await expect(slotReview.getByText(slotText('unassigned'), { exact: true })).toBeVisible();
+      await expect(slotReview.getByText(slotText('fallback'), { exact: true })).toBeVisible();
+      await expect(slotReview.getByText(slotText('shared'), { exact: true })).toHaveCount(0);
+      await expect(slotReview.locator('button[type=submit]')).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'destructive');
       await confirm();
       await expect(page).toHaveURL('/admin/agent-slots/individual_chatbot');

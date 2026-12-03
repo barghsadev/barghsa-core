@@ -1,5 +1,5 @@
 import { useEffect, useRef, type FormEvent } from 'react';
-import { Badge, Button, Label } from '@barghsa/ui';
+import { Button, Label } from '@barghsa/ui';
 import type { Locale } from '@barghsa/i18n/app';
 import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
 import { useWizardForm } from '../hooks/useWizardForm.js';
@@ -11,6 +11,7 @@ import {
 } from './CatalogueEditorFeedback.js';
 import type { AgentSlot, AssignmentAgent } from '../lib/assignment-settings.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { AgentSlotAssignmentComparison } from './AgentSlotAssignmentComparison.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
@@ -79,10 +80,6 @@ export function AgentSlotChoiceForm({
     missing = !!choice && !selected,
     changed = choice !== (slot.agent?.id ?? ''),
     dedicatedEditor = savedAt !== undefined;
-  const comparison = [
-    { label: label('current'), agent: slot.agent, saved: true },
-    ...(changed ? [{ label: copy('proposedAssignment'), agent: selected, saved: false }] : []),
-  ];
   const reset = form.form.reset;
   useEffect(() => {
     if (!draft) reset({ agentId: choice });
@@ -124,36 +121,14 @@ export function AgentSlotChoiceForm({
             <p role="alert">{catalogueRootMessage(form.errors)}</p>
           )}
           {dedicatedEditor && (
-            <dl
-              aria-label={label('assignmentReview')}
-              data-slot="slot-assignment-summary"
-              className={`grid min-w-0 gap-2 ${changed ? 'grid-cols-2' : ''}`}
-            >
-              {comparison.map(({ label: title, agent, saved }) => (
-                <div
-                  key={title}
-                  className={`min-w-0 space-y-1 rounded-lg px-3 py-2 ${saved ? 'bg-muted/50' : 'bg-primary/8'}`}
-                >
-                  <dt className="text-xs font-medium text-muted-foreground">{title}</dt>
-                  <dd className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-medium">
-                    <bdi className="min-w-0 [overflow-wrap:anywhere]">
-                      {agent?.title ||
-                        label(!saved && missing ? 'unavailableChoice' : 'unassigned')}
-                    </bdi>
-                    {agent && (
-                      <Badge variant="outline">
-                        {label(agent.enabled ? 'eligibleAgent' : 'disabled')}
-                      </Badge>
-                    )}
-                  </dd>
-                  {saved && (
-                    <dd className="text-xs text-muted-foreground">
-                      <time dateTime={slot.updatedAt}>{savedAt}</time>
-                    </dd>
-                  )}
-                </div>
-              ))}
-            </dl>
+            <AgentSlotAssignmentComparison
+              saved={slot.agent}
+              proposed={changed ? (selected ?? null) : undefined}
+              proposedLabel={copy('proposedAssignment')}
+              savedAt={{ value: slot.updatedAt, text: savedAt }}
+              unavailable={missing}
+              label={label}
+            />
           )}
           <div className={recordEditorField}>
             <Label htmlFor={`slot-${slot.slotKey}`}>
