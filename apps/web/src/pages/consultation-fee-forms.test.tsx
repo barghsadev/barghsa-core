@@ -201,7 +201,7 @@ it('fences an edited raw draft across a held lazy validation import', async () =
     expect(document.querySelector('[role=dialog]')).toBeNull();
     await vi.waitFor(async () => {
       await act(async () => {});
-      expect(button(view.container, tConsultation('issueFee', 'en')).disabled).toBe(false);
+      expect(button(view.container, tConsultationFee('reviewFee', 'en')).disabled).toBe(false);
     });
     await view.submit();
     await view.dialog();
@@ -607,16 +607,16 @@ it('blocks fee preparation through a held or failed timezone read and enables it
       url.endsWith('/settings/timezone') && ++timezoneReads === 1 ? held.promise : undefined,
   });
   try {
-    expect(button(view.container, tConsultation('issueFee', 'en')).disabled).toBe(true);
+    expect(button(view.container, tConsultationFee('reviewFee', 'en')).disabled).toBe(true);
     expect(view.field('valid-until').disabled).toBe(true);
     await view.submit();
     expect(view.previews()).toHaveLength(0);
     expect(view.field('valid-until').getAttribute('aria-invalid')).not.toBe('true');
     await act(async () => held.resolve(new Response('{}', { status: 503 })));
-    expect(button(view.container, tConsultation('issueFee', 'en')).disabled).toBe(true);
+    expect(button(view.container, tConsultationFee('reviewFee', 'en')).disabled).toBe(true);
     await act(async () => window.dispatchEvent(new Event('barghsa:timezone-changed')));
     await vi.waitFor(() =>
-      expect(button(view.container, tConsultation('issueFee', 'en')).disabled).toBe(false)
+      expect(button(view.container, tConsultationFee('reviewFee', 'en')).disabled).toBe(false)
     );
     await openManualRecordDateTime('consultation-valid-until');
     expect(view.field('valid-until').value).toBe('2099-01-01T12:30');

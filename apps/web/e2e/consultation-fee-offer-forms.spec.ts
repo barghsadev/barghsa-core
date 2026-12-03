@@ -165,6 +165,11 @@ for (const [locale, theme] of [
     await expect(form(page).getByTestId('consultation-fee-exact-amount')).toHaveCount(0);
     await fee(page).fill(locale === 'fa' ? '۶۰۰٬۰۰۰' : '600,000');
     await expect(fee(page)).toHaveValue('600000');
+    await fee(page).fill('650000');
+    await fee(page).evaluate((element: HTMLInputElement) => element.setSelectionRange(1, 2));
+    await page.keyboard.insertText('٠');
+    await expect(fee(page)).toHaveValue('600000');
+    expect(await fee(page).evaluate((element: HTMLInputElement) => element.selectionStart)).toBe(2);
     await expect(form(page).getByTestId('consultation-fee-exact-amount')).toBeVisible();
     await scope.fill('x'.repeat(4001));
     await submit(page).click();

@@ -22,6 +22,7 @@ import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import type { useReceiptForm } from '../hooks/useReceiptForm.js';
 import type { ReceiptFormValues } from '../lib/customer-finance-form-schemas.js';
 import { normalizeIrrAmountDigits } from '../lib/invoice-bank-receipt-fields.js';
+import { normalizeIrrAmountField } from '../lib/irr-amount-field.js';
 import { RecordNoteHelp } from './RecordEditorLayout.js';
 
 type ReceiptField = keyof ReceiptFormValues;
@@ -148,7 +149,9 @@ export function CustomerReceiptFields({
             value={value}
             disabled={disabled}
             onChange={(event) => {
-              setValue(amount ? normalizeIrrAmountDigits(event.target.value) : event.target.value);
+              setValue(
+                amount ? normalizeIrrAmountField(event.currentTarget) : event.currentTarget.value
+              );
               onEdit(name);
             }}
           />

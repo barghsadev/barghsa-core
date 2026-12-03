@@ -5,7 +5,7 @@ import { RecordEditorActions, recordEditorSurface } from '../components/RecordEd
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import { formatToman } from '@barghsa/i18n/numbers';
-import { normalizeIrrAmountDigits } from '../lib/irr-amount-input.js';
+import { normalizeIrrAmountField } from '../lib/irr-amount-field.js';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedFinancialRead } from '../hooks/useOwnedFinancialRead.js';
@@ -1518,7 +1518,7 @@ function OwnedAdminConsultationsPage({
                     aria-required="true"
                     inputMode="numeric"
                     disabled={disabled}
-                    onChange={(event) => change(normalizeIrrAmountDigits(event.target.value))}
+                    onChange={(event) => change(normalizeIrrAmountField(event.currentTarget))}
                     className="min-w-0"
                   />
                 )}

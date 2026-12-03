@@ -41,6 +41,7 @@ import {
 import type { OnlineTopUpActionError } from '../lib/online-topup-action.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { normalizeIrrAmountDigits } from '../lib/invoice-bank-receipt-fields.js';
+import { normalizeIrrAmountField } from '../lib/irr-amount-field.js';
 import { rememberWalletInvoiceReturn } from '../lib/wallet-invoice-return.js';
 import { useMaintenance } from '../hooks/useMaintenance.js';
 import { MaintenanceNotice } from '../components/MaintenanceNotice.js';
@@ -624,7 +625,7 @@ function CustomerWalletPage({
                           .filter(Boolean)
                           .join(' ')}
                         onChange={(event) =>
-                          setAmountInput(normalizeIrrAmountDigits(event.target.value))
+                          setAmountInput(normalizeIrrAmountField(event.currentTarget))
                         }
                         className="sm:max-w-xs"
                       />

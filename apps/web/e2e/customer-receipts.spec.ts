@@ -283,6 +283,15 @@ for (const kind of ['wallet', 'invoice'] as const) {
       const { prefix, uploads, submissions, receipts } = await setup(page, locale, kind);
       const amountInput = page.getByTestId(`${prefix}-amount`);
       const originalAmount = await amountInput.inputValue();
+      await amountInput.fill('12345');
+      await amountInput.evaluate((element: HTMLInputElement) => element.setSelectionRange(2, 2));
+      await page.keyboard.insertText('۹');
+      await page.keyboard.insertText('٨');
+      await expect(amountInput).toHaveValue('1298345');
+      expect(
+        await amountInput.evaluate((element: HTMLInputElement) => element.selectionStart)
+      ).toBe(4);
+      await amountInput.fill(originalAmount);
       const file = page.getByTestId(`${prefix}-file`);
       const submit = page.getByTestId(`${prefix}-submit`);
       let recordRequests = 0;
@@ -933,7 +942,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(input).toBeFocused();
       expect(reviews).toBe(0);
       expect(writes).toHaveLength(0);
-      await input.fill(locale === 'fa' ? '۷۵۰' : '750');
+      await input.fill('700');
+      await input.evaluate((element: HTMLInputElement) => element.setSelectionRange(1, 2));
+      await page.keyboard.insertText('۵');
+      await expect(input).toHaveValue('750');
+      expect(await input.evaluate((element: HTMLInputElement) => element.selectionStart)).toBe(2);
       await submit.click();
       await expect(input).toBeFocused();
       await expect(input).toHaveAttribute('aria-invalid', 'true');
