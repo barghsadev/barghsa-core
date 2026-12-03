@@ -200,10 +200,15 @@ it('shows the locked saving decision and submits its exact review hash', async (
       button.textContent?.includes('Buyer Company')
     );
     await act(async () => item!.click());
-    const approve = [...container.querySelectorAll('button')].find(
-      (button) => button.textContent === 'Approve request'
-    );
-    await act(async () => approve!.click());
+    const approve = await vi.waitFor(async () => {
+      await act(async () => {});
+      const button = [...container.querySelectorAll('button')].find(
+        (entry) => entry.textContent === 'Approve request'
+      );
+      expect(button).toBeDefined();
+      return button!;
+    });
+    await act(async () => approve.click());
     await vi.waitFor(async () => {
       await act(async () => {});
       expect(document.querySelector('[role="dialog"]')).not.toBeNull();
@@ -348,7 +353,12 @@ it('previews a fulfillment transition and submits its exact review hash', async 
       button.textContent?.includes('Buyer Company')
     );
     await act(async () => item!.click());
-    const note = container.querySelector<HTMLTextAreaElement>('#saving-staff-note')!;
+    const note = await vi.waitFor(async () => {
+      await act(async () => {});
+      const field = container.querySelector<HTMLTextAreaElement>('#saving-staff-note');
+      expect(field).not.toBeNull();
+      return field!;
+    });
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
         note,

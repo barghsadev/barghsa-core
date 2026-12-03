@@ -190,10 +190,12 @@ async function click(label: string) {
   await act(async () => button!.click());
 }
 async function submit() {
+  const selector = '[data-testid="saving-staff-operation-form"] form';
+  await settled(() => expect(host.querySelector(selector)).not.toBeNull());
   await approveVisibleConfirmation();
   await act(async () =>
     host
-      .querySelector('[data-testid="saving-staff-operation-form"] form')!
+      .querySelector(selector)!
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   );
 }

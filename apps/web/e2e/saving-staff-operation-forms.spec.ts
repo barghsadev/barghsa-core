@@ -255,6 +255,15 @@ for (const [locale, theme] of [
     await page.clock.install();
     const { state, persistStage } = await setupSavingStaffOperations(page, locale, 'stage');
     const release = await holdSchema(page);
+    const editorAsset = (await productionManifest())['src/components/SavingStaffOperationForm.tsx']
+      .file;
+    const editorRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/' + editorAsset) editorRequests.push(request.url());
+    });
+    await page.goto('/admin/saving-orders?lane=fulfillment');
+    await expect(page.getByText('Change Buyer', { exact: true })).toBeVisible();
+    expect(editorRequests).toHaveLength(0);
     await page.goto(`/admin/saving-orders?lane=fulfillment&orderId=${savingChangeOrder}`);
     await savingOperationLink(page, 'equipment-handover').click();
     const note = page.locator('#saving-staff-note'),
@@ -263,6 +272,16 @@ for (const [locale, theme] of [
     const explanation = 'Delivery handover recorded.\nThe customer has a copy.';
     const submit = () => stageReview(page, 'equipment_handover');
     const progress = form(page).locator(`details[aria-label="${formCopy('stageProgress')}"]`);
+    const order = state.details.get(savingChangeOrder)!;
+    const site = form(page).locator('[data-slot="saving-fulfillment-site"]');
+    expect(editorRequests.length).toBeGreaterThan(0);
+    const siteValues = [
+      order.hardwareTitle[locale],
+      String(order.addressSnapshot.full_address),
+      String(order.addressSnapshot.postal_code),
+    ];
+    for (const value of siteValues)
+      await expect(site.getByText(value, { exact: true })).toBeVisible();
     await expect(handover).toBeVisible();
     await expect(handover).toHaveAttribute('aria-required', 'true');
     const handoverOutcome = form(page).getByRole('group', { name: formCopy('handoverOutcome') });
@@ -335,6 +354,9 @@ for (const [locale, theme] of [
     state.stageMode = 'success';
     await submit().click();
     const review = page.getByRole('region', { name: copy('staffStageReviewTitle'), exact: true });
+    const reviewSite = review.locator('[data-slot="saving-fulfillment-site"]');
+    for (const value of siteValues)
+      await expect(reviewSite.getByText(value, { exact: true })).toBeVisible();
     await expect(review.getByRole('term').first()).toHaveText(copy('staffStageReviewStage'));
     const reviewedNote = review.locator('dd.whitespace-pre-wrap').first();
     await expect(reviewedNote).toHaveCSS('white-space', 'pre-wrap');

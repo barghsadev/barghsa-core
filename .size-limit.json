@@ -206,6 +206,12 @@
     "limitKB": 255
   },
   {
+    "name": "Staff saving fulfillment editor on demand",
+    "phase": "interaction",
+    "entries": ["src/components/SavingStaffOperationForm.tsx"],
+    "limitKB": 255
+  },
+  {
     "name": "Staff saving address picker on demand",
     "phase": "interaction",
     "entries": ["src/components/SavingInstallationAddressPicker.tsx"],

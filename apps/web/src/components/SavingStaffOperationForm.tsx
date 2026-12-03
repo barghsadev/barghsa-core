@@ -8,6 +8,7 @@ import { Link } from '@tanstack/react-router';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import { SavingTextCount } from './SavingTextCount.js';
+import { SavingFulfillmentSite } from './SavingFulfillmentSite.js';
 import {
   savingOperationPath,
   savingOperations,
@@ -515,6 +516,7 @@ function OwnedSavingStaffOperationForm({
                 </header>
               )}
               <div className="space-y-4 px-4 py-4 sm:px-6">
+                {operation && operation !== 'reject' && <SavingFulfillmentSite site={order} />}
                 {chooseHandover && (
                   <fieldset disabled={blocked} className="min-w-0">
                     <legend className="mb-1.5 text-sm font-medium">

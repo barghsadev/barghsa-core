@@ -13,7 +13,7 @@ import {
   RecordEditorDisclosure,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
-import { SavingStaffOperationForm } from '../components/SavingStaffOperationForm.js';
+import { SavingFulfillmentSite } from '../components/SavingFulfillmentSite.js';
 import { SavingTextCount } from '../components/SavingTextCount.js';
 import { SavingFulfillmentHistory } from '../components/SavingFulfillmentProgress.js';
 import type { SavingFulfillmentEvent } from '../lib/saving-fulfillment.js';
@@ -122,6 +122,11 @@ function savingStaffCopy(locale: ReturnType<typeof useLocale>) {
 const SavingHardwareCommandForm = lazy(() =>
   import('../components/SavingHardwareCommandForm.js').then((module) => ({
     default: module.SavingHardwareCommandForm,
+  }))
+);
+const SavingStaffOperationForm = lazy(() =>
+  import('../components/SavingStaffOperationForm.js').then((module) => ({
+    default: module.SavingStaffOperationForm,
   }))
 );
 const SavingInstallationAddressPicker = lazy(() =>
@@ -690,38 +695,42 @@ export default function AdminSavingOrdersPage({
       (editorKind === 'hardware' && !detail.canAmendHardware) ||
       (editorKind === 'cancel-upgrade' && !upgrade));
   const operationForm = detail && (!editor || operation) && (
-    <SavingStaffOperationForm
-      key={operationScope}
-      order={detail}
-      workflow={recordId ? { orderId: recordId, search: queueSearch ?? {}, operation } : undefined}
-      draft={
-        recordId
-          ? (operation && operationDrafts.current[operation]) || { note: '', handover: '' }
-          : { note, handover }
-      }
-      onDraft={(value) => {
-        if (operationCurrentScope.current !== operationScope) return;
-        if (operation) operationDrafts.current[operation] = value;
-        else if (!recordId) {
-          setNote(value.note);
-          setHandover(value.handover);
+    <Suspense fallback={<LoadingStatus>{copy('staffLoading')}</LoadingStatus>}>
+      <SavingStaffOperationForm
+        key={operationScope}
+        order={detail}
+        workflow={
+          recordId ? { orderId: recordId, search: queueSearch ?? {}, operation } : undefined
         }
-      }}
-      owner={addressOwner}
-      scope={operationScope}
-      currentScope={operationCurrentScope}
-      notify={() => setAddressLockRevision((value) => value + 1)}
-      onPending={() => {
-        ++readEpoch.current;
-        queueAbort.current?.abort();
-        detailAbort.current?.abort();
-        setState(acceptedCurrent ? 'ready' : 'error');
-      }}
-      onSuccess={refreshQueue}
-      onWithdraw={(reason) => withdrawSelected(reason, detail.id)}
-      prerequisites={(stage) => stagePrerequisites(stage, detail).map((reason) => copy(reason))}
-      summary={(review) => <SavingStaffOperationSummary review={review} />}
-    />
+        draft={
+          recordId
+            ? (operation && operationDrafts.current[operation]) || { note: '', handover: '' }
+            : { note, handover }
+        }
+        onDraft={(value) => {
+          if (operationCurrentScope.current !== operationScope) return;
+          if (operation) operationDrafts.current[operation] = value;
+          else if (!recordId) {
+            setNote(value.note);
+            setHandover(value.handover);
+          }
+        }}
+        owner={addressOwner}
+        scope={operationScope}
+        currentScope={operationCurrentScope}
+        notify={() => setAddressLockRevision((value) => value + 1)}
+        onPending={() => {
+          ++readEpoch.current;
+          queueAbort.current?.abort();
+          detailAbort.current?.abort();
+          setState(acceptedCurrent ? 'ready' : 'error');
+        }}
+        onSuccess={refreshQueue}
+        onWithdraw={(reason) => withdrawSelected(reason, detail.id)}
+        prerequisites={(stage) => stagePrerequisites(stage, detail).map((reason) => copy(reason))}
+        summary={(review) => <SavingStaffOperationSummary review={review} />}
+      />
+    </Suspense>
   );
   const Content = showQueue ? ListPage : 'div';
   return (
@@ -1222,6 +1231,7 @@ function SavingStageSummary({
             </dd>
           </div>
         </dl>
+        <SavingFulfillmentSite site={stage} />
         <dl className="space-y-3 text-sm">
           <div className="min-w-0 space-y-1">
             <dt className="text-muted-foreground">{copy('staffStageReviewNote')}</dt>
