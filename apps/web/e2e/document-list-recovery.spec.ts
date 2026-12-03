@@ -670,9 +670,9 @@ for (const locale of ['en', 'fa'] as const) {
     const date = holds.getByRole('combobox', { name: word('holdExpiryDate'), exact: true });
     const time = holds.getByLabel(word('holdExpiryTime'), { exact: true });
     const release = holds.getByRole('textbox', { name: word('releaseNote'), exact: true });
-    await expect(
-      holds.getByRole('combobox', { name: word('holdScope'), exact: true })
-    ).toHaveAttribute('aria-required', 'true');
+    const documentScope = holds.getByRole('radio', { name: word('holdDocument'), exact: true });
+    await expect(documentScope).toHaveJSProperty('required', true);
+    await expect(documentScope).toBeChecked();
     await expect(reason).toHaveAttribute('aria-required', 'true');
     await expect(expiry).not.toHaveAttribute('aria-required', 'true');
     await expect(release).toHaveCount(0);
@@ -688,11 +688,14 @@ for (const locale of ['en', 'fa'] as const) {
     await reason.fill('Preserve the sealed original');
     await clickOrTap(expiry);
     await expect(reason).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(date).toHaveCount(0);
-    await expect(time).toHaveCount(0);
+    await expect(date).toBeHidden();
+    await expect(time).toBeHidden();
     await expect(expiry).toHaveAccessibleDescription(word('holdUntilReleased'));
     await clickOrTap(holds.getByRole('button', { name: word('reviewHold'), exact: true }));
-    await expect(page.getByRole('dialog')).toContainText('Preserve the sealed original');
+    const holdReview = page.getByRole('dialog');
+    await expect(holdReview).toContainText('Preserve the sealed original');
+    await expect(holdReview).toContainText(documentRow.originalName);
+    await expect(holdReview).toContainText(documentRow.id);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await clickOrTap(page.getByRole('link', { name: word('backToHolds'), exact: true }));
@@ -794,8 +797,9 @@ for (const locale of ['en', 'fa'] as const) {
     await clickOrTap(back);
     const start = holds.getByRole('link', { name: word('newHold'), exact: true });
     await clickOrTap(start);
-    const scope = holds.getByRole('combobox', { name: word('holdScope'), exact: true });
-    await scope.selectOption('profile');
+    const scope = holds.getByRole('radio', { name: word('holdProfile'), exact: true });
+    await clickOrTap(scope);
+    await expect(scope).toBeChecked();
     await expect(scope).toHaveAccessibleDescription(word('holdProfileHelp'));
     const expiry = holds.getByRole('checkbox', { name: word('setHoldExpiry'), exact: true });
     const date = holds.getByRole('combobox', { name: word('holdExpiryDate'), exact: true });
@@ -824,11 +828,16 @@ for (const locale of ['en', 'fa'] as const) {
       expect(writes).toEqual([]);
     }
     await time.fill(locale === 'fa' ? '۰۷۴۵' : '07:45');
+    await clickOrTap(expiry);
+    await expect(time).toBeHidden();
+    await clickOrTap(expiry);
     await expect(time).toHaveValue('07:45');
     await clickOrTap(review);
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(reason);
     await expect(dialog).toContainText(word('holdProfile'));
+    await expect(dialog).toContainText(documentRow.profileId);
+    await expect(dialog).toContainText('Asia/Tehran');
     await clickOrTap(dialog.locator('button[type=submit]'));
     await expect(holds.getByRole('status').filter({ hasText: word('holdRecorded') })).toBeVisible();
     expect(writes).toEqual([{ profileId: documentRow.profileId, reason, expiresAt }]);
@@ -840,6 +849,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(releaseNote).toHaveAccessibleDescription(word('releaseExample'));
     await clickOrTap(holds.getByRole('button', { name: word('reviewRelease'), exact: true }));
     await expect(dialog).toContainText(note);
+    await expect(dialog).toContainText(documentRow.profileId);
+    await expect(dialog).toContainText(createdId);
+    await expect(dialog).toContainText('Asia/Tehran');
     await approveRiskConfirmation(page, locale, 'destructive');
     await clickOrTap(dialog.locator('button[type=submit]'));
     await expect(

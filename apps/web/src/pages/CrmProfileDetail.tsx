@@ -29,9 +29,19 @@ import { formatDate } from '@barghsa/i18n/date-time';
 import { CrmProfileRecords } from '../components/CrmProfileRecords.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
-import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import type { TeamAction } from '../components/TeamActionDialog.js';
 import { Button, Label, Skeleton, Textarea, buttonVariants, inputVariants } from '@barghsa/ui';
-import { useState, useCallback, useEffect, useId, useRef, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useState,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { useBlocker, useParams, useNavigate, Link } from '@tanstack/react-router';
 import { Lock } from 'lucide-react';
 import { t, type Locale } from '@barghsa/i18n/crm';
@@ -40,6 +50,20 @@ import { tAccountSettingsForms } from '@barghsa/i18n/account-settings-forms';
 import { verificationConfigText } from '@barghsa/i18n/verification-config';
 import { useLocale } from '../hooks/useLocale.js';
 import { normalizeProfileDigits } from '../lib/profile-digits.js';
+
+const TeamActionDialog = lazy(() =>
+  import('../components/TeamActionDialog.js').then(({ TeamActionDialog }) => ({
+    default: TeamActionDialog,
+  }))
+);
+
+function CrmActionDialog(props: ComponentProps<typeof TeamActionDialog> & { action: TeamAction }) {
+  return (
+    <Suspense fallback={<p role="status">{props.action.title}</p>}>
+      <TeamActionDialog {...props} />
+    </Suspense>
+  );
+}
 
 interface Profile {
   id: string;
@@ -726,7 +750,7 @@ function CrmProfileDetailContent({
           />
         )}
         {verificationAllowed && pendingAction?.kind === 'verification' && (
-          <TeamActionDialog
+          <CrmActionDialog
             action={pendingAction.action}
             summary={pendingAction.summary}
             onPendingChange={onPendingChange}
@@ -789,7 +813,7 @@ function CrmProfileDetailContent({
         }}
         review={
           pendingAction && allowed ? (
-            <TeamActionDialog
+            <CrmActionDialog
               action={pendingAction.action}
               onPendingChange={onPendingChange}
               onClose={() => {
@@ -978,7 +1002,7 @@ function CrmProfileDetailContent({
           </>
         )}
         {pendingAction?.kind === 'edit' && (
-          <TeamActionDialog
+          <CrmActionDialog
             action={pendingAction.action}
             onPendingChange={onPendingChange}
             onClose={() => {

@@ -11,7 +11,6 @@ import {
   Field,
   FieldLabel,
   LoadingStatus,
-  NativeSelect,
   StatusBadge,
   Textarea,
   buttonVariants,
@@ -22,12 +21,13 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { type BusinessDocument } from '../lib/documents.js';
 import { staffOrderId } from '../lib/staff-order-list-query.js';
-import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import type { TeamAction } from './TeamActionDialog.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
 import type { HoldExpiryFields } from './LegalHoldExpiryDatePicker.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 
@@ -35,6 +35,8 @@ export type DocumentHoldPage = 'history' | 'new' | { releaseId: string };
 type HoldLocation = { page: 'summary' | DocumentHoldPage; search: Record<string, unknown> };
 const holdsRoute = '/admin/documents/$documentId/{-$section}/{-$action}/{-$holdId}';
 const ExpiryDatePicker = lazy(() => import('./LegalHoldExpiryDatePicker.js'));
+const HoldReviewDialog = lazy(() => import('./DocumentHoldReviewDialog.js'));
+const maxNoteLength = 1000;
 
 type Hold = {
   id: string;
@@ -47,9 +49,10 @@ type Hold = {
   active: boolean;
 };
 type HoldsResponse = { held: boolean; canManage: boolean; holds: Hold[] };
-type HoldAction = TeamAction & {
+export type HoldAction = TeamAction & {
   target: Pick<Hold, 'documentId' | 'profileId' | 'reason' | 'expiresAt'> & { holdId?: string };
   note?: string;
+  scopeTarget: string;
 };
 
 function matchesHold(value: unknown, { target }: HoldAction) {
@@ -118,6 +121,7 @@ function OwnedDocumentLegalHolds({
   const [scope, setScope] = useState<'document' | 'profile'>('document');
   const [reason, setReason] = useState('');
   const [expiryEnabled, setExpiryEnabled] = useState(false);
+  const [expiryOpened, setExpiryOpened] = useState(false);
   const [releaseDraft, setReleaseDraft] = useState<{
     holdId: string;
     note: string;
@@ -176,12 +180,14 @@ function OwnedDocumentLegalHolds({
     return () => controller.abort();
   }, [document.id, document.profileId, reload, readDocument]);
 
+  const documentTarget = `${document.originalName}\n${document.id}`;
+
   function create(event: FormEvent) {
     event.preventDefault();
     if (!data?.canManage || error || action || needsCheck || recorded) return;
     const expiry = expiryEnabled ? (holdExpiry.current?.read() ?? null) : null;
     const cleanedReason = reason.trim();
-    const reasonInvalid = cleanedReason.length < 3 || cleanedReason.length > 1000;
+    const reasonInvalid = cleanedReason.length < 3 || cleanedReason.length > maxNoteLength;
     const expiryInvalid = expiryEnabled && (!expiry || Date.parse(expiry) <= Date.now());
     setInvalidReason(reasonInvalid);
     setInvalidExpiry(expiryInvalid);
@@ -191,6 +197,7 @@ function OwnedDocumentLegalHolds({
       return;
     }
     setAction({
+      scopeTarget: scope === 'profile' ? document.profileId : documentTarget,
       target: {
         profileId: scope === 'profile' ? document.profileId : null,
         documentId: scope === 'document' ? document.id : null,
@@ -223,13 +230,14 @@ function OwnedDocumentLegalHolds({
     )
       return;
     const note = releaseDraft.note.trim();
-    if (note.length < 3 || note.length > 1000) {
+    if (note.length < 3 || note.length > maxNoteLength) {
       setReleaseDraft({ ...releaseDraft, invalid: true });
       releaseNote.current?.focus();
       return;
     }
     setAction({
       target: { ...hold, holdId: hold.id },
+      scopeTarget: hold.profileId ?? documentTarget,
       risk: 'destructive',
       title: word('releaseHold'),
       description: word('releaseEffect'),
@@ -266,7 +274,7 @@ function OwnedDocumentLegalHolds({
               id="hold-release-note"
               ref={releaseNote}
               value={releaseDraft.note}
-              maxLength={1000}
+              maxLength={maxNoteLength}
               rows={2}
               dir="auto"
               className="max-h-56 min-h-14 resize-y"
@@ -287,9 +295,14 @@ function OwnedDocumentLegalHolds({
                   : 'hold-release-note-help'
               }
             />
-            <p id="hold-release-note-help" className="text-xs text-muted-foreground">
+            <RecordNoteHelp
+              id="hold-release-note-help"
+              length={releaseDraft.note.length}
+              maxLength={maxNoteLength}
+              locale={locale}
+            >
               {word('releaseExample')}
-            </p>
+            </RecordNoteHelp>
             {releaseDraft.invalid && (
               <p id="hold-release-note-error" role="alert" className="text-sm text-destructive">
                 {word('legalReasonLength')}
@@ -312,24 +325,46 @@ function OwnedDocumentLegalHolds({
   const createForm = (
     <form noValidate onSubmit={create} className={recordEditorSurface}>
       <RecordEditorSection title={word('holdSettings')} description={word('holdEffect')}>
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-          <Field className="min-w-0 gap-1.5">
-            <FieldLabel htmlFor="hold-scope">{word('holdScope')}</FieldLabel>
-            <NativeSelect
-              id="hold-scope"
-              className="w-full"
-              aria-required="true"
-              aria-describedby="hold-scope-help"
-              value={scope}
-              onChange={(event) => setScope(event.target.value as 'document' | 'profile')}
-            >
-              <option value="document">{word('holdDocument')}</option>
-              <option value="profile">{word('holdProfile')}</option>
-            </NativeSelect>
-            <p id="hold-scope-help" className="text-xs text-muted-foreground">
-              {word(scope === 'profile' ? 'holdProfileHelp' : 'holdDocumentHelp')}
-            </p>
-          </Field>
+        <div className="min-w-0 space-y-3">
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="mb-2 text-sm font-medium">{word('holdScope')}</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(['document', 'profile'] as const).map((option) => (
+                <label
+                  key={option}
+                  className={`flex min-w-0 cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 text-sm ${scope === option ? 'border-primary bg-primary/5' : 'bg-card'}`}
+                >
+                  <input
+                    type="radio"
+                    name="hold-scope"
+                    value={option}
+                    checked={scope === option}
+                    required
+                    aria-labelledby={`hold-scope-${option}-label`}
+                    aria-describedby={`hold-scope-${option}-help`}
+                    className="mt-0.5 size-4 shrink-0 accent-primary"
+                    onChange={() => setScope(option)}
+                  />
+                  <span className="min-w-0 space-y-1">
+                    <span id={`hold-scope-${option}-label`} className="block font-medium">
+                      {word(option === 'profile' ? 'holdProfile' : 'holdDocument')}
+                    </span>
+                    <span
+                      id={`hold-scope-${option}-help`}
+                      className="block text-xs text-muted-foreground"
+                    >
+                      {word(option === 'profile' ? 'holdProfileHelp' : 'holdDocumentHelp')}
+                    </span>
+                    {scope === option && (
+                      <bdi className="block wrap-anywhere text-xs">
+                        {option === 'profile' ? document.profileId : document.originalName}
+                      </bdi>
+                    )}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <Field className="min-w-0 gap-1.5" data-invalid={invalidExpiry || undefined}>
             <label className="flex min-h-11 w-fit items-center gap-2 text-sm font-medium">
               <input
@@ -340,21 +375,24 @@ function OwnedDocumentLegalHolds({
                 aria-describedby="hold-expiry-help"
                 onChange={(event) => {
                   setExpiryEnabled(event.target.checked);
+                  if (event.target.checked) setExpiryOpened(true);
                   setInvalidExpiry(false);
                 }}
               />
               {word('setHoldExpiry')}
             </label>
-            {expiryEnabled && (
-              <Suspense fallback={<LoadingStatus>{word('holdExpiryLoading')}</LoadingStatus>}>
-                <ExpiryDatePicker
-                  locale={locale}
-                  timezone={timezone}
-                  invalid={invalidExpiry}
-                  editorRef={holdExpiry}
-                  onEdit={() => setInvalidExpiry(false)}
-                />
-              </Suspense>
+            {expiryOpened && (
+              <div hidden={!expiryEnabled}>
+                <Suspense fallback={<LoadingStatus>{word('holdExpiryLoading')}</LoadingStatus>}>
+                  <ExpiryDatePicker
+                    locale={locale}
+                    timezone={timezone}
+                    invalid={invalidExpiry}
+                    editorRef={holdExpiry}
+                    onEdit={() => setInvalidExpiry(false)}
+                  />
+                </Suspense>
+              </div>
             )}
             {invalidExpiry ? (
               <p id="hold-expiry-error" role="alert" className="text-sm text-destructive">
@@ -373,16 +411,13 @@ function OwnedDocumentLegalHolds({
               )}
             </p>
           </Field>
-          <Field
-            className="max-w-prose gap-1.5 sm:col-span-2"
-            data-invalid={invalidReason || undefined}
-          >
+          <Field className="max-w-prose gap-1.5" data-invalid={invalidReason || undefined}>
             <FieldLabel htmlFor="hold-reason">{word('holdReason')}</FieldLabel>
             <Textarea
               id="hold-reason"
               ref={holdReason}
               value={reason}
-              maxLength={1000}
+              maxLength={maxNoteLength}
               rows={2}
               dir="auto"
               className="max-h-56 min-h-14 resize-y"
@@ -397,9 +432,14 @@ function OwnedDocumentLegalHolds({
                 invalidReason ? 'hold-reason-error hold-reason-help' : 'hold-reason-help'
               }
             />
-            <p id="hold-reason-help" className="text-xs text-muted-foreground">
+            <RecordNoteHelp
+              id="hold-reason-help"
+              length={reason.length}
+              maxLength={maxNoteLength}
+              locale={locale}
+            >
               {word('holdExample')}
-            </p>
+            </RecordNoteHelp>
             {invalidReason && (
               <p id="hold-reason-error" role="alert" className="text-sm text-destructive">
                 {word('legalReasonLength')}
@@ -580,60 +620,34 @@ function OwnedDocumentLegalHolds({
               </details>
             ))}
       {action && (
-        <TeamActionDialog
-          action={action}
-          summary={
-            <dl className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
-              <div>
-                <dt className="text-muted-foreground">{word('holdScope')}</dt>
-                <dd>{word(action.target.profileId ? 'holdProfile' : 'holdDocument')}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{word('holdReason')}</dt>
-                <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                  {action.target.reason}
-                </dd>
-              </div>
-              {action.target.expiresAt && (
-                <div>
-                  <dt className="text-muted-foreground">{word('holdExpires')}</dt>
-                  <dd>{time.format(action.target.expiresAt)}</dd>
-                </div>
-              )}
-              {action.note && (
-                <div>
-                  <dt className="text-muted-foreground">{word('releaseNote')}</dt>
-                  <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                    {action.note}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          }
-          onClose={() => setAction(null)}
-          onDenied={() => {
-            setAction(null);
-            setData(null);
-            setError(true);
-          }}
-          onUnconfirmed={() => {
-            setAction(null);
-            setData(null);
-            if (editor) setNeedsCheck(true);
-            else setReload((value) => value + 1);
-          }}
-          onSuccess={async (result) => {
-            if (!matchesHold(result, action)) throw new Error('Legal hold receipt mismatch');
-            setReload((value) => value + 1);
-            if (editor) setRecorded(true);
-            if (action.target.holdId) setReleaseDraft(null);
-            else {
-              setReason('');
-              setInvalidReason(false);
-            }
-            return editor ? undefined : confirmationText('recorded', locale);
-          }}
-        />
+        <Suspense fallback={<LoadingStatus>{action.title}</LoadingStatus>}>
+          <HoldReviewDialog
+            action={action}
+            onClose={() => setAction(null)}
+            onDenied={() => {
+              setAction(null);
+              setData(null);
+              setError(true);
+            }}
+            onUnconfirmed={() => {
+              setAction(null);
+              setData(null);
+              if (editor) setNeedsCheck(true);
+              else setReload((value) => value + 1);
+            }}
+            onSuccess={async (result) => {
+              if (!matchesHold(result, action)) throw new Error('Legal hold receipt mismatch');
+              setReload((value) => value + 1);
+              if (editor) setRecorded(true);
+              if (action.target.holdId) setReleaseDraft(null);
+              else {
+                setReason('');
+                setInvalidReason(false);
+              }
+              return editor ? undefined : confirmationText('recorded', locale);
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );

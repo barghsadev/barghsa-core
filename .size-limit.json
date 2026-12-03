@@ -312,6 +312,18 @@
     "limitKB": 60
   },
   {
+    "name": "Document legal hold confirmation on demand",
+    "phase": "interaction",
+    "entries": ["src/components/DocumentHoldReviewDialog.tsx"],
+    "limitKB": 30
+  },
+  {
+    "name": "Staff action confirmation on demand",
+    "phase": "interaction",
+    "entries": ["chunk:TeamActionDialog"],
+    "limitKB": 30
+  },
+  {
     "name": "CRM legal changes review on demand",
     "phase": "interaction",
     "entries": ["src/components/CrmLegalReviewDialog.tsx"],

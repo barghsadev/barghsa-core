@@ -193,6 +193,7 @@ it('shows a Persian legal hold and binds release to the selected hold', async ()
   await click('رفع توقف');
   await value('#hold-release-note', 'Inquiry is complete');
   await click('رفع توقف');
+  await act(async () => vi.dynamicImportSettled());
   expect(harness.action).toMatchObject({
     path: '/api/admin/document-retention/holds/33333333-3333-4333-8333-333333333333/release',
     body: { note: 'Inquiry is complete' },
