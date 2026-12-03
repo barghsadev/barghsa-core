@@ -401,6 +401,19 @@ for (const locale of ['en', 'fa'] as const)
     }) => {
       const state = await fixture(page, locale);
       state.provinceFailed = state.cityInvalid = state.writeFailed = false;
+      await page.route(`**/api/geography/provinces/${p2}/cities`, (route) =>
+        route.fulfill({
+          json: [
+            ...Array.from({ length: 16 }, (_, index) => ({
+              id: `73300000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+              provinceId: p2,
+              nameFa: `شهر نمونه ${index + 1}`,
+              nameEn: `Sample City ${index + 1}`,
+            })),
+            { id: c2, provinceId: p2, nameFa: 'شیراز', nameEn: 'Shiraz' },
+          ],
+        })
+      );
       await page.goto('/settings/addresses');
       await expect
         .poll(() => page.locator('html').evaluate((root) => root.classList.contains('dark')))
@@ -435,6 +448,20 @@ for (const locale of ['en', 'fa'] as const)
       await selectAddressLocation(page, province, locale === 'fa' ? 'فارس' : 'Fars');
       await expect(city).toHaveValue('');
       await expect(city).toBeEnabled();
+      await city.click();
+      const cityPopup = page.locator('[data-slot="combobox-popup"][data-open]');
+      await expect(cityPopup.getByRole('option')).toHaveCount(17);
+      await expect(cityPopup).toHaveCSS('overscroll-behavior-y', 'contain');
+      expect(
+        await cityPopup.evaluate((element) => {
+          const maxRem = matchMedia('(min-width: 40rem)').matches ? 18 : 15;
+          const maxHeight =
+            parseFloat(getComputedStyle(document.documentElement).fontSize) * maxRem;
+          return (
+            element.clientHeight <= maxHeight + 1 && element.scrollHeight > element.clientHeight
+          );
+        })
+      ).toBe(true);
       await city.fill('Unavailable');
       await expect(
         page.getByText(locale === 'fa' ? 'موردی پیدا نشد' : 'No matching locations')

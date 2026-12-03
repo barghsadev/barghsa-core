@@ -112,21 +112,22 @@ export function GeographyPicker({
         title={clearLabel}
       />
       <ComboBoxPopup
+        positionMethod="fixed"
         dir={direction}
         emptyMessage={addressesText('noMatch', locale)}
-        className="w-(--anchor-width) min-w-0 p-1"
+        className="max-h-[min(15rem,var(--available-height))] w-(--anchor-width) min-w-0 overscroll-y-contain p-1 sm:max-h-[min(18rem,var(--available-height))] data-closed:animate-none"
       >
         {(option: GeographyOption) => (
           <ComboBoxItem
             key={option.id}
             value={option}
             aria-label={label(option)}
-            className="min-h-10"
+            className="min-h-11 data-highlighted:bg-primary/10 data-highlighted:text-foreground"
           >
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
-              <bdi className="font-medium">{label(option)}</bdi>
+              <bdi className="min-w-0 font-medium wrap-anywhere">{label(option)}</bdi>
               {option.nameFa !== option.nameEn && (
-                <bdi className="text-xs" lang={locale === 'fa' ? 'en' : 'fa'}>
+                <bdi className="min-w-0 text-xs wrap-anywhere" lang={locale === 'fa' ? 'en' : 'fa'}>
                   {locale === 'fa' ? option.nameEn : option.nameFa}
                 </bdi>
               )}
