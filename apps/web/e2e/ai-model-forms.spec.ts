@@ -81,6 +81,7 @@ for (const locale of ['en', 'fa'] as const)
       };
       await page.goto('/admin/ai-models');
       await page.getByRole('link', { name: label('edit'), exact: true }).click();
+      await expect(button('save')).toBeInViewport({ ratio: 0.99 });
       const max = page.locator('#ai-model-max-tokens'),
         base = page.locator('#ai-model-baseUrl'),
         choice = page.locator('#ai-model-token-choice'),
@@ -104,6 +105,17 @@ for (const locale of ['en', 'fa'] as const)
         await button('save').click();
         await expect(max).toBeFocused();
         await expect(max).toHaveAttribute('aria-invalid', 'true');
+        await expect
+          .poll(() =>
+            max.evaluate((field) => {
+              const footer = field.closest('form')?.querySelector('.record-editor-sticky-actions');
+              return (
+                !!footer &&
+                field.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top
+              );
+            })
+          )
+          .toBe(true);
         expect(modelWrites).toHaveLength(0);
       }
       const preset512 = page

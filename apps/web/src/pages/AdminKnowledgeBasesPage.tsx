@@ -48,6 +48,11 @@ import {
   recordEditorGrid,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import {
   type KnowledgeDraft as Draft,
@@ -1151,7 +1156,8 @@ function OwnedKnowledgeBasesPage({
                 aria-busy={form.pending || undefined}
                 onSubmit={(event) => void save(event)}
                 aria-label={label('editor')}
-                className={recordEditorSurface}
+                onFocus={keepRecordFieldVisible}
+                className={recordEditorFormSurface}
               >
                 {changed && (
                   <p className="mx-4 mt-4 text-sm text-destructive" role="alert">
@@ -1489,7 +1495,7 @@ function OwnedKnowledgeBasesPage({
                       </RecordEditorSection>
                     </>
                   )}
-                  <RecordEditorActions
+                  <StickyRecordEditorActions
                     secondary={
                       <Button
                         type="button"
@@ -1520,7 +1526,7 @@ function OwnedKnowledgeBasesPage({
                       pending={form.pending}
                       disabled={disabled || changed || uncertain}
                     />
-                  </RecordEditorActions>
+                  </StickyRecordEditorActions>
                 </fieldset>
               </form>
             )}
@@ -2244,7 +2250,7 @@ function OwnedKnowledgeBasesPage({
               submitted ? (
                 <>
                   <AiCatalogueSaveReview snapshot={{ family: 'kb', ...submitted }} />
-                  {actionReadIssue && recovery}
+                  {recovery}
                 </>
               ) : actionContext ? (
                 <>

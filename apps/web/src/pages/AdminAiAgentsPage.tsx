@@ -47,12 +47,15 @@ import {
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
 import {
-  RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
   recordEditorGrid,
-  recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
@@ -863,7 +866,8 @@ function OwnedAiAgentsPage({
                 noValidate
                 aria-busy={form.pending || undefined}
                 onSubmit={(event) => void save(event)}
-                className={recordEditorSurface}
+                onFocus={keepRecordFieldVisible}
+                className={recordEditorFormSurface}
               >
                 {catalogueRootMessage(form.errors) && (
                   <Alert variant="destructive" className="m-4">
@@ -1145,7 +1149,7 @@ function OwnedAiAgentsPage({
                     </div>
                   </RecordEditorSection>
                 </fieldset>
-                <RecordEditorActions>
+                <StickyRecordEditorActions>
                   <Button
                     type="button"
                     variant="outline"
@@ -1159,7 +1163,7 @@ function OwnedAiAgentsPage({
                     pending={form.pending}
                     disabled={saveDisabled || busy}
                   />
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </form>
             )}
             {showDetails && detail && (

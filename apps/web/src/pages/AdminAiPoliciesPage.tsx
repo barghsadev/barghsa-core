@@ -38,12 +38,16 @@ import {
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
 import {
-  RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import {
   type PolicyDraft as Draft,
@@ -977,7 +981,8 @@ function OwnedAiPoliciesPage({
                 aria-busy={form.pending || undefined}
                 onSubmit={(event) => void save(event)}
                 aria-label={label('editor')}
-                className={recordEditorSurface}
+                onFocus={keepRecordFieldVisible}
+                className={recordEditorFormSurface}
               >
                 {changed && (
                   <p className="mx-4 mt-4 text-sm text-destructive" role="alert">
@@ -1462,7 +1467,7 @@ function OwnedAiPoliciesPage({
                       )}
                     </RecordEditorSection>
                   )}
-                  <RecordEditorActions
+                  <StickyRecordEditorActions
                     secondary={
                       <Button
                         type="button"
@@ -1493,7 +1498,7 @@ function OwnedAiPoliciesPage({
                       pending={form.pending}
                       disabled={disabled || changed || uncertain}
                     />
-                  </RecordEditorActions>
+                  </StickyRecordEditorActions>
                 </fieldset>
               </form>
             )}
@@ -1943,7 +1948,7 @@ function OwnedAiPoliciesPage({
               submitted ? (
                 <>
                   <AiCatalogueSaveReview snapshot={{ family: 'policies', ...submitted }} />
-                  {actionReadIssue && recovery}
+                  {recovery}
                 </>
               ) : operationCapture.current ? (
                 <>

@@ -53,12 +53,15 @@ import {
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
 import {
-  RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
   recordEditorGrid,
-  recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
 import { Alert } from '@barghsa/ui';
 const TeamActionDialog = lazy(() =>
@@ -821,7 +824,8 @@ function OwnedAiModelsPage({
                 noValidate
                 aria-busy={modelForm.pending || undefined}
                 onSubmit={(event) => void submit(event)}
-                className={recordEditorSurface}
+                onFocus={keepRecordFieldVisible}
+                className={recordEditorFormSurface}
                 aria-label={label('form')}
               >
                 {catalogueRootMessage(modelForm.errors) && (
@@ -1085,7 +1089,7 @@ function OwnedAiModelsPage({
                     </div>
                   </RecordEditorSection>
                 </fieldset>
-                <RecordEditorActions>
+                <StickyRecordEditorActions>
                   <Button type="button" variant="outline" disabled={pending} onClick={closeEditor}>
                     {label('cancel')}
                   </Button>
@@ -1094,7 +1098,7 @@ function OwnedAiModelsPage({
                     pending={modelForm.pending}
                     disabled={disabled || busy}
                   />
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </form>
             )}
             {budgetDraft && (
@@ -1102,7 +1106,8 @@ function OwnedAiModelsPage({
                 noValidate
                 aria-busy={budgetForm.pending || undefined}
                 onSubmit={(event) => void submitBudget(event)}
-                className={recordEditorSurface}
+                onFocus={keepRecordFieldVisible}
+                className={recordEditorFormSurface}
                 aria-label={label('budgetForm')}
               >
                 {catalogueRootMessage(budgetForm.errors) && (
@@ -1214,7 +1219,7 @@ function OwnedAiModelsPage({
                     </RecordEditorSection>
                   ))}
                 </fieldset>
-                <RecordEditorActions>
+                <StickyRecordEditorActions>
                   <Button type="button" variant="outline" disabled={pending} onClick={closeEditor}>
                     {label('cancel')}
                   </Button>
@@ -1223,7 +1228,7 @@ function OwnedAiModelsPage({
                     pending={budgetForm.pending}
                     disabled={disabled || busy}
                   />
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </form>
             )}
             {workspace?.view === 'detail' && currentModel && (

@@ -79,6 +79,7 @@ for (const locale of ['en', 'fa'] as const)
       await page
         .getByRole('link', { name: `${agentText('edit')} ${aiAgent.title}`, exact: true })
         .click();
+      await expect(button(agentText('save'))).toBeInViewport({ ratio: 0.99 });
       const description = page.locator('#agent-description');
       const descriptionToggle = page
         .locator('details')
