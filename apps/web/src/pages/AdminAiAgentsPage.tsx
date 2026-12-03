@@ -1,3 +1,4 @@
+import { CatalogueDescriptionField } from '../components/CatalogueDescriptionField.js';
 import { Pencil as TablePencilIcon, Trash2 as TableTrash2Icon } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
@@ -28,7 +29,6 @@ import {
   Label,
   ListPage,
   ListRefreshButton,
-  Textarea,
   Badge,
   buttonVariants,
 } from '@barghsa/ui';
@@ -916,27 +916,18 @@ function OwnedAiAgentsPage({
                         />
                       </div>
                     </div>
-                    <div className={recordEditorField}>
-                      <Label htmlFor="agent-description">{label('description')}</Label>
-                      <Textarea
-                        {...form.bind('description')}
-                        id="agent-description"
-                        aria-describedby={form.errorId('description')}
-                        maxLength={2000}
-                        value={draft.description}
-                        dir="auto"
-                        rows={2}
-                        className="max-h-40 min-h-14 resize-y"
-                        onChange={(event) => form.field('description')[1](event.target.value)}
-                      />
-                      <CatalogueFieldFeedback
-                        compact
-                        id={form.errorId('description')}
-                        error={form.errors.description}
-                        message={messages.description}
-                        hint={copy('descriptionPlaceholder')}
-                      />
-                    </div>
+                    <CatalogueDescriptionField
+                      id="agent-description"
+                      label={label('description')}
+                      hint={copy('descriptionPlaceholder')}
+                      binding={form.bind('description')}
+                      errorId={form.errorId('description')}
+                      error={form.errors.description}
+                      message={messages.description}
+                      value={draft.description}
+                      onChange={form.field('description')[1]}
+                      maxLength={2000}
+                    />
                     <label className="flex min-h-8 w-fit cursor-pointer items-center gap-2 font-medium">
                       <input
                         {...form.bind('enabled')}

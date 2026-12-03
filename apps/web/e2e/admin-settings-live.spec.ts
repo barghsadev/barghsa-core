@@ -1425,7 +1425,9 @@ for (const locale of ['en', 'fa'])
       .getByRole('link', { name: fa ? 'افزودن پایگاه دانش' : 'Add knowledge base', exact: true })
       .click();
     await page.getByLabel(fa ? 'عنوان' : 'Title', { exact: true }).fill(name);
-    await page.getByLabel(fa ? 'توضیحات' : 'Description', { exact: true }).fill('Meter guidance');
+    const description = page.locator('#kb-description');
+    await page.locator('details').filter({ has: description }).locator('summary').click();
+    await description.fill('Meter guidance');
     await expect(page.locator('#kb-chunk-size')).toBeHidden();
     await page.getByRole('button', { name: fa ? 'ذخیره' : 'Save', exact: true }).click();
     await confirm();
@@ -1599,7 +1601,9 @@ for (const locale of ['en', 'fa'])
     await page.goto('/admin/policies');
     await page.getByRole('link', { name: fa ? 'افزودن سیاست' : 'Add policy', exact: true }).click();
     await page.getByLabel(fa ? 'عنوان' : 'Title', { exact: true }).fill(name);
-    await page.getByLabel(fa ? 'توضیحات' : 'Description', { exact: true }).fill('Meter guidance');
+    const description = page.locator('#policy-description');
+    await page.locator('details').filter({ has: description }).locator('summary').click();
+    await description.fill('Meter guidance');
     await page.locator('#policy-type').selectOption('data_access_scope');
     const scopePicker = page.locator('#policy-items');
     await scopePicker.scrollIntoViewIfNeeded();

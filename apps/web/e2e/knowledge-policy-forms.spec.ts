@@ -90,9 +90,16 @@ for (const locale of ['en', 'fa'] as const)
       await page
         .getByRole('link', { name: `${kbText('edit')} ${knowledgeBase.title}`, exact: true })
         .click();
-      await expect(page.locator('#kb-description')).toHaveAccessibleDescription(
-        copy('knowledgeDescription')
-      );
+      const kbDescription = page.locator('#kb-description');
+      const kbDescriptionToggle = page
+        .locator('details')
+        .filter({ has: kbDescription })
+        .locator('summary');
+      await expect(kbDescription).toBeHidden();
+      await expect(kbDescriptionToggle).toHaveAccessibleDescription(knowledgeBase.description);
+      await kbDescriptionToggle.press('Enter');
+      await expect(kbDescription).toHaveAccessibleDescription(copy('knowledgeDescription'));
+      await kbDescriptionToggle.click();
       const kbTitle = page.locator('#kb-title'),
         size = page.locator('#kb-chunk-size'),
         overlap = page.locator('#kb-chunk-overlap'),
@@ -270,9 +277,16 @@ for (const locale of ['en', 'fa'] as const)
       await page
         .getByRole('link', { name: `${policyText('edit')} ${policyEntry.title}`, exact: true })
         .click();
-      await expect(page.locator('#policy-description')).toHaveAccessibleDescription(
-        copy('policyDescription')
-      );
+      const policyDescription = page.locator('#policy-description');
+      const policyDescriptionToggle = page
+        .locator('details')
+        .filter({ has: policyDescription })
+        .locator('summary');
+      await expect(policyDescription).toBeHidden();
+      await expect(policyDescriptionToggle).toHaveAccessibleDescription(policyEntry.description);
+      await policyDescriptionToggle.press('Enter');
+      await expect(policyDescription).toHaveAccessibleDescription(copy('policyDescription'));
+      await policyDescriptionToggle.click();
       const priority = page.locator('#policy-priority'),
         enabled = page.getByRole('checkbox', { name: policyText('enabled'), exact: true });
       for (const id of ['policy-title', 'policy-type', 'policy-priority', 'policy-items']) {
@@ -424,10 +438,19 @@ for (const locale of ['en', 'fa'] as const)
         await expect(title).toHaveAttribute('aria-invalid', 'true');
         await title.fill('New group');
         const description = page.locator(`#${group.field}-description`);
+        const descriptionToggle = page
+          .locator('details')
+          .filter({ has: description })
+          .locator('summary');
+        await expect(description).toBeHidden();
+        await expect(descriptionToggle).toHaveAccessibleDescription(copy('groupDescription'));
+        await descriptionToggle.press('Enter');
         await expect(description).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
         await description.fill('Group description');
         await expect(description).toHaveCSS('direction', 'ltr');
         await expect(description).toHaveAccessibleDescription(copy('groupDescription'));
+        await descriptionToggle.click();
+        await expect(descriptionToggle).toHaveAccessibleDescription('Group description');
         await button(group.text('save')).click();
         await confirm();
         await expect(title).toBeFocused();

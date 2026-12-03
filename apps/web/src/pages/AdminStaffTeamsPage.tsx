@@ -1,3 +1,4 @@
+import { CatalogueDescriptionField } from '../components/CatalogueDescriptionField.js';
 import {
   ChevronDown,
   Pencil as TablePencilIcon,
@@ -36,7 +37,6 @@ import {
   ListRefreshButton,
   NativeSelect,
   TextCell,
-  Textarea,
   buttonVariants,
 } from '@barghsa/ui';
 import {
@@ -57,7 +57,6 @@ import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import {
   catalogueRootMessage,
-  CatalogueFieldFeedback,
   CatalogueSaveButton,
 } from '../components/CatalogueEditorFeedback.js';
 import {
@@ -1088,28 +1087,17 @@ export default function AdminStaffTeamsPage({
                           />
                           {feedback('team', 'name')}
                         </div>
-                        <div className={recordEditorField}>
-                          <Label htmlFor="staff-team-description">{label('teamDescription')}</Label>
-                          <Textarea
-                            id="staff-team-description"
-                            {...teamForm.bind('description')}
-                            aria-describedby={teamForm.errorId('description')}
-                            rows={2}
-                            dir="auto"
-                            className="max-h-40 min-h-14 resize-y"
-                            value={draft.description}
-                            onChange={(event) =>
-                              setDraft({ ...draft, description: event.target.value })
-                            }
-                          />
-                          <CatalogueFieldFeedback
-                            compact
-                            id={teamForm.errorId('description')}
-                            error={teamForm.errors.description}
-                            message={teamMessages.description}
-                            hint={label('descriptionExample')}
-                          />
-                        </div>
+                        <CatalogueDescriptionField
+                          id="staff-team-description"
+                          label={label('teamDescription')}
+                          hint={label('descriptionExample')}
+                          binding={teamForm.bind('description')}
+                          errorId={teamForm.errorId('description')}
+                          error={teamForm.errors.description}
+                          message={teamMessages.description}
+                          value={draft.description}
+                          onChange={(description) => setDraft({ ...draft, description })}
+                        />
                         <div className="space-y-3 border-t pt-3">
                           <div className={recordEditorField}>
                             <Label htmlFor="staff-team-skill">{label('tags')}</Label>

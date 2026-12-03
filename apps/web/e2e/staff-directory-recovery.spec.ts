@@ -260,7 +260,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.locator('#team-ticket')).toHaveValue(staffTeam.name);
     await page.goto(`/admin/staff-teams/${staffTeamId}/edit`);
     await expect(page.locator('#staff-team-lead')).toHaveValue(staffMember.name);
-    await page.locator('#staff-team-description').fill('Keep team explanation');
+    const description = page.locator('#staff-team-description');
+    await page.locator('details').filter({ has: description }).locator('summary').click();
+    await description.fill('Keep team explanation');
     teamStatus = 503;
     await page.getByRole('button', { name: g('refresh'), exact: true }).click();
     await expect(page.getByRole('button', { name: g('retry'), exact: true })).toBeVisible();

@@ -221,7 +221,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('alert').filter({ hasText: a('detailError') })).toContainText(
       a('detailError')
     );
-    await page.locator('#agent-description').fill('During recovery');
+    const description = page.locator('#agent-description');
+    await page.locator('details').filter({ has: description }).locator('summary').click();
+    await description.fill('During recovery');
     const optionsBefore = optionReads,
       detailBefore = detailReads;
     failDetail = false;

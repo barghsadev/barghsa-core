@@ -240,7 +240,9 @@ for (const locale of ['en', 'fa'] as const) {
     fail = true;
     await page.getByRole('button', { name: p('refresh'), exact: true }).click();
     await expect(page.getByRole('alert')).toContainText(p('error'));
-    await page.locator('#policy-description').fill('During recovery');
+    const description = page.locator('#policy-description');
+    await page.locator('details').filter({ has: description }).locator('summary').click();
+    await description.fill('During recovery');
     await expect(page.getByRole('button', { name: p('save'), exact: true })).toBeDisabled();
     fail = false;
     await page.getByRole('button', { name: p('retry'), exact: true }).click();

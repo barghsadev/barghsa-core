@@ -79,9 +79,26 @@ for (const locale of ['en', 'fa'] as const)
       await page
         .getByRole('link', { name: `${agentText('edit')} ${aiAgent.title}`, exact: true })
         .click();
-      await expect(page.locator('#agent-description')).toHaveAccessibleDescription(
-        copy('descriptionPlaceholder')
-      );
+      const description = page.locator('#agent-description');
+      const descriptionToggle = page
+        .locator('details')
+        .filter({ has: description })
+        .locator('summary');
+      await expect(description).toBeHidden();
+      await expect(descriptionToggle).toHaveAccessibleDescription(aiAgent.description);
+      await descriptionToggle.press('Enter');
+      await expect(description).toHaveAccessibleName(agentText('description'));
+      await expect(description).toHaveAccessibleDescription(copy('descriptionPlaceholder'));
+      await description.evaluate((field) => field.removeAttribute('maxlength'));
+      await description.fill('x'.repeat(2001));
+      await descriptionToggle.click();
+      await button(agentText('save')).click();
+      await expect(description).toBeFocused();
+      await expect(description).toHaveAttribute('aria-invalid', 'true');
+      expect(agentWrites).toHaveLength(0);
+      await description.fill(aiAgent.description);
+      await descriptionToggle.click();
+      await expect(description).toBeHidden();
       const max = page.locator('#agent-max-tokens'),
         temperature = page.locator('#agent-temperature'),
         inheritMax = page.locator('button[aria-controls="agent-max-tokens"]'),

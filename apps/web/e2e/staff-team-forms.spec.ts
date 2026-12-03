@@ -44,10 +44,17 @@ for (const locale of ['en', 'fa'] as const)
     });
     await page.goto(`/admin/staff-teams/${staffTeamId}/edit`);
     const form = page.locator('form').filter({ has: page.locator('#staff-team-name') });
-    const description = form.locator('#staff-team-description');
+    const description = page.locator('#staff-team-description');
+    const descriptionToggle = form
+      .locator('details')
+      .filter({ has: description })
+      .locator('summary');
     const save = form.getByRole('button', { name: text('saveTeam'), exact: true });
     const retry = form.getByRole('button', { name: text('memberRetry'), exact: true });
     const selected = form.getByRole('list', { name: text('selected') });
+    await expect(description).toBeHidden();
+    await expect(descriptionToggle).toHaveAccessibleDescription(staffTeam.description);
+    await descriptionToggle.press('Enter');
     await description.fill('Keep unsent team description');
     await expect(description).toHaveAccessibleDescription(text('descriptionExample'));
     await expect.poll(() => memberReads).toBe(1);

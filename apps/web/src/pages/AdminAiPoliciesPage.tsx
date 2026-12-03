@@ -1,3 +1,4 @@
+import { CatalogueDescriptionField } from '../components/CatalogueDescriptionField.js';
 import {
   Eye as TableEyeIcon,
   Pencil as TablePencilIcon,
@@ -64,7 +65,6 @@ import {
   ListPage,
   ListRefreshButton,
   NativeSelect,
-  Textarea,
   buttonVariants,
 } from '@barghsa/ui';
 import { Link } from '@tanstack/react-router';
@@ -1002,29 +1002,18 @@ function OwnedAiPoliciesPage({
                         message={messages.title}
                       />
                     </div>
-                    <div className={recordEditorField}>
-                      <Label htmlFor="policy-description">{label('description')}</Label>
-                      <Textarea
-                        {...form.bind('description')}
-                        id="policy-description"
-                        aria-describedby={form.errorId('description')}
-                        dir="auto"
-                        rows={2}
-                        className="max-h-40 min-h-14 resize-y"
-                        maxLength={2000}
-                        value={draft.description}
-                        onChange={(event) =>
-                          form.field('description')[1](event.target.value as Draft['description'])
-                        }
-                      />
-                      <CatalogueFieldFeedback
-                        compact
-                        id={form.errorId('description')}
-                        error={form.errors.description}
-                        message={messages.description}
-                        hint={copy(kind === 'policies' ? 'policyDescription' : 'groupDescription')}
-                      />
-                    </div>
+                    <CatalogueDescriptionField
+                      id="policy-description"
+                      label={label('description')}
+                      hint={copy(kind === 'policies' ? 'policyDescription' : 'groupDescription')}
+                      binding={form.bind('description')}
+                      errorId={form.errorId('description')}
+                      error={form.errors.description}
+                      message={messages.description}
+                      value={draft.description}
+                      onChange={form.field('description')[1]}
+                      maxLength={2000}
+                    />
                   </RecordEditorSection>
                   {kind === 'policies' && (
                     <RecordEditorSection title={label('rules')}>
