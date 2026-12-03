@@ -2,6 +2,7 @@ import { test, expect } from './coverage-fixture';
 import { en, fa } from '../../../packages/i18n/src/admin-ui';
 import { t as appText } from '../../../packages/i18n/src/app';
 import { tWorkspace } from '@barghsa/i18n/workspace-admin';
+import { contractText } from '@barghsa/i18n/contracts';
 import { refundDecisionReviewFixture, refundReviewFixture } from './refund-review-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { refundEditorMessages } from '@barghsa/i18n/refund-editor';
@@ -185,7 +186,13 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page.getByRole('dialog')).toContainText(word('targetState'));
     await confirm();
     await page.getByTestId(`invoice-refund-process-${refundId}`).click();
+    const walletDestination = contractText('cancellation.wallet', locale);
+    await expect(panel.getByText(walletDestination, { exact: true })).toBeVisible();
     await panel.getByRole('button', { name: word('process') }).click();
+    await expect(
+      page.getByRole('dialog').getByText(walletDestination, { exact: true })
+    ).toBeVisible();
+    expect(actions).toEqual(['request', 'approve']);
     await confirm();
     await expect(panel.getByText(word('state.Completed'))).toBeVisible();
     expect(actions).toEqual(['request', 'approve', 'process']);

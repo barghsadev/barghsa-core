@@ -738,21 +738,48 @@ function RefundWorkspace({
         {decision && focusedRefund && (
           <div className="space-y-2">
             <div className="rounded-lg bg-muted/40 px-3 py-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <dl className="min-w-0">
-                  <dt className="text-sm text-muted-foreground">{editorText.refundAmount}</dt>
-                  <dd className="break-words text-lg font-semibold tabular-nums">
-                    {numbers.money(focusedRefund.amount)}
-                  </dd>
+              <div className="relative sm:pe-11">
+                <dl className="grid min-w-0 grid-cols-2 items-start gap-x-4 gap-y-2.5 text-sm sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]">
+                  <div className="col-span-2 min-w-0 pe-11 sm:col-span-1 sm:pe-0">
+                    <dt className="text-muted-foreground">{editorText.refundAmount}</dt>
+                    <dd className="[overflow-wrap:anywhere] tabular-nums">
+                      <bdi className="block text-lg font-semibold leading-tight">
+                        {numbers.money(focusedRefund.amount)}
+                      </bdi>
+                      <bdi className="mt-0.5 block text-muted-foreground">
+                        {editorText.tomanEquivalent.replace(
+                          '{amount}',
+                          formatToman(focusedRefund.amount, locale, {
+                            numberStyle: numbers.numberStyle,
+                          })
+                        )}
+                      </bdi>
+                    </dd>
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <dt className="text-muted-foreground">
+                      {contractText('cancellationDestination', locale)}
+                    </dt>
+                    <dd className="font-medium">
+                      {contractText(`cancellation.${focusedRefund.destination}`, locale)}
+                    </dd>
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <dt className="text-muted-foreground">{word('state')}</dt>
+                    <dd>
+                      <StatusBadge
+                        label={word(`state.${focusedRefund.state}`)}
+                        className="max-w-full whitespace-normal"
+                      />
+                    </dd>
+                  </div>
                 </dl>
-                <div className="flex items-center gap-2">
-                  <StatusBadge label={word(`state.${focusedRefund.state}`)} />
-                  <ListRefreshButton
-                    label={word('refresh')}
-                    refreshing={visibleStatus === 'loading'}
-                    onClick={refresh}
-                  />
-                </div>
+                <ListRefreshButton
+                  label={word('refresh')}
+                  refreshing={visibleStatus === 'loading'}
+                  onClick={refresh}
+                  className="absolute end-0 top-0"
+                />
               </div>
               {focusedRefund.bankReference && !showReferenceInForm && (
                 <dl className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 border-t pt-2">

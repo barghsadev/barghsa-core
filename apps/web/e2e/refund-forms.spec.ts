@@ -307,11 +307,17 @@ for (const locale of ['en', 'fa'] as const)
       const transferLink = page.getByTestId(`invoice-refund-record-transfer-${refundId}`);
       await expect(reference).toHaveCount(0);
       await cancelLink.click();
+      const bankDestination = contractText('cancellation.external_bank', locale);
+      await expect(panel.getByText(bankDestination, { exact: true })).toBeVisible();
+      await expect(
+        panel.getByText(locale === 'fa' ? '۴ تومان' : '4 toman', { exact: true })
+      ).toBeVisible();
       await panel.getByRole('button', { name: shared('cancel'), exact: true }).click();
       await expect(decisionReason).toBeFocused();
       await decisionReason.fill('  Decline return  ');
       await panel.getByRole('button', { name: shared('cancel'), exact: true }).click();
       const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText(bankDestination, { exact: true })).toBeVisible();
       await dialog.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
       await expect(decisionReason).toHaveValue('  Decline return  ');
       await backToHistory.click();
@@ -355,6 +361,7 @@ for (const locale of ['en', 'fa'] as const)
       await confirm.click();
       await expect(dialog).toHaveCount(0);
       await page.getByTestId(`invoice-refund-reconcile-${refundId}`).click();
+      await expect(panel.getByText(bankDestination, { exact: true })).toBeVisible();
       await expect(panel.getByText(bank('secondReviewer'), { exact: true })).toBeVisible();
       await reference.fill('BANK-WRONG');
       await panel.getByRole('button', { name: editor.reviewReconciliation, exact: true }).click();

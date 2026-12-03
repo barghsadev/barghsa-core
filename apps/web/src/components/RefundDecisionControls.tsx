@@ -69,6 +69,9 @@ export function RefundDecisionControls({
   const reasonField = draft.bind('reason');
   const bankField = draft.bind('bankReference');
   const recordedReference = operation === 'reconcile' ? row.bankReference : null;
+  const bankError = !referenceVisible ? draft.errors.bankReference?.message : undefined;
+  const formError = draft.errors.root?.validation?.message;
+  const showDetails = reasonVisible || referenceVisible || bankError || formError;
   const ReasonInput = operation ? Textarea : Input;
   const buttons = operations.map((choice) => (
     <Button
@@ -109,7 +112,11 @@ export function RefundDecisionControls({
         if (operations[0]) choose(operations[0]);
       }}
     >
-      <div className={operation ? 'space-y-2.5 px-4 py-4 sm:px-6' : 'space-y-2'}>
+      <div
+        className={
+          operation ? (showDetails ? 'space-y-2.5 px-4 py-4 sm:px-6' : undefined) : 'space-y-2'
+        }
+      >
         {operation === 'reconcile' && (
           <p id={bankId + '-help'} className="text-sm text-muted-foreground">
             {word('secondReviewer')}
@@ -216,17 +223,14 @@ export function RefundDecisionControls({
               </Field>
             </div>
           )}
-          {operation && !reasonVisible && !referenceVisible && (
-            <p className="text-sm text-muted-foreground">{editorText.reviewDecisionHelp}</p>
-          )}
         </div>
-        {!referenceVisible && draft.errors.bankReference && (
-          <RefundFormAlert message={draft.errors.bankReference.message} />
-        )}
-        <RefundFormAlert message={draft.errors.root?.validation?.message} />
+        <RefundFormAlert message={bankError} />
+        <RefundFormAlert message={formError} />
       </div>
       {operation ? (
-        <RecordEditorActions>{buttons}</RecordEditorActions>
+        <RecordEditorActions className={showDetails ? '' : 'border-t-0'}>
+          {buttons}
+        </RecordEditorActions>
       ) : (
         <div className="flex flex-wrap justify-end gap-2">{buttons}</div>
       )}

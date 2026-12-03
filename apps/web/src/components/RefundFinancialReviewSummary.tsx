@@ -1,4 +1,5 @@
 import type { RefundDecisionReview, RefundRequestReview } from '@barghsa/shared/finance';
+import { contractText } from '@barghsa/i18n/contracts';
 import { FinancialReviewSummary } from '@barghsa/ui';
 import { useLocale } from '../hooks/useLocale.js';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
@@ -19,6 +20,11 @@ export default function RefundFinancialReviewSummary({
     <FinancialReviewSummary
       title={word('review')}
       rows={[
+        {
+          id: 'destination',
+          label: contractText('cancellationDestination', locale),
+          value: contractText(`cancellation.${refund.destination}`, locale),
+        },
         ...invoiceFinancialReviewRows(review.data, locale, numbers, (value) =>
           new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : 'en-US', {
             dateStyle: 'medium',
