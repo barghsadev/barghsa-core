@@ -257,6 +257,7 @@ export function AdvancedElectricityOrderPage() {
   const { reset: resetDraft, retire: retireDraft, readRevision } = drafts;
   const saving = drafts.working;
   const [focusGift, setFocusGift] = useState(false);
+  const [editingReviewedQuantities, setEditingReviewedQuantities] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const wizard = useWizardStep('/electricity/orders/new/advanced', 5, advancePastPrice);
   const { step } = wizard;
@@ -306,6 +307,7 @@ export function AdvancedElectricityOrderPage() {
   activeBlocker.current = blocker;
   const selectedAddress = addresses.find((address) => address.id === addressId);
   const savedAddressUnavailable = !!addressId && !selectedAddress;
+  const returnToReview = step === 2 && editingReviewedQuantities && !!selectedAddress;
   const startAt = useMemo(() => parseJalaliDateTime(start), [start]);
   const endAt = useMemo(() => parseJalaliDateTime(end), [end]);
   const deliveryTime = useMemo(
@@ -416,6 +418,7 @@ export function AdvancedElectricityOrderPage() {
     const epoch = ++generation.current;
     const abort = new AbortController();
     wizard.reset();
+    setEditingReviewedQuantities(false);
     command.current = null;
     completed.current = false;
     resetDraft();
@@ -557,10 +560,10 @@ export function AdvancedElectricityOrderPage() {
 
   async function saveDraft(
     next: boolean,
-    target = next ? advancePastPrice(step + 1) : step,
+    target = next ? (returnToReview ? 5 : advancePastPrice(step + 1)) : step,
     leave = false
   ) {
-    if (next && step === 4 && !selectedAddress) return false;
+    if (next && target === 5 && !selectedAddress) return false;
     if (
       command.current ||
       held ||
@@ -598,8 +601,10 @@ export function AdvancedElectricityOrderPage() {
         if (epoch !== generation.current) return false;
         savedSignature.current = snapshot;
         if (liveSignature.current !== snapshot) return false;
-        if (target !== step) await wizard.go(target, step);
-        else toast.success(t('electricity.order.draftSaved', locale));
+        if (target !== step) {
+          setEditingReviewedQuantities(step === 5 && target === 2);
+          await wizard.go(target, step);
+        } else toast.success(t('electricity.order.draftSaved', locale));
         return true;
       },
       leave
@@ -857,7 +862,10 @@ export function AdvancedElectricityOrderPage() {
         ariaLabel={t('electricity.order.steps', locale)}
         backLabel={t('electricity.order.back', locale)}
         saveLabel={t('electricity.order.saveDraft', locale)}
-        nextLabel={t('electricity.order.next', locale)}
+        nextLabel={t(
+          returnToReview ? 'electricity.order.review' : 'electricity.order.next',
+          locale
+        )}
         submitLabel={t('electricity.order.submit', locale)}
         savingLabel={t('electricity.order.savingDraft', locale)}
         submittingLabel={t('electricity.order.submitting', locale)}

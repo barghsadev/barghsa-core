@@ -14,6 +14,7 @@ import { fullNavigation } from './navigation-fixture';
 import { checkRoutePresentation } from './route-presentation';
 import { scanCriticalMain } from './critical-accessibility';
 import { expectNoticeBelowPageHeader } from './notice-placement';
+import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 
 type Mode = 'simple' | 'advanced';
 type Locale = 'en' | 'fa';
@@ -649,8 +650,20 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByText('0.6 kW', { exact: true })).toBeVisible();
     await oldRadio.check();
     await expect(next).toBeEnabled();
-    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches))
-      await expect(next).toBeInViewport({ ratio: 1 });
+    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+      await expect
+        .poll(() =>
+          next.evaluate((control) => {
+            const { left, right, top, bottom } = control.getBoundingClientRect();
+            const edges = [left, top, innerWidth - right, innerHeight - bottom];
+            return (
+              edges.every((edge) => Math.round(edge * devicePixelRatio) >= 0) &&
+              control.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2))
+            );
+          })
+        )
+        .toBe(true);
+    }
     await page
       .getByRole('button', { name: t('electricity.order.addAddress', locale), exact: true })
       .click();
@@ -667,7 +680,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.locator('#addresses-field-3').fill(added.fullAddress);
     await page.locator('#addresses-field-4').fill(added.postalCode);
     await page
-      .getByRole('button', { name: t('settings.addresses.form.save', locale), exact: true })
+      .getByRole('button', { name: addressWorkspaceText('saveAndReturn', locale), exact: true })
       .click();
     await expect(page).toHaveURL(/\/electricity\/orders\/new\/advanced\?step=4$/);
     await expect(page.locator(`input[type=radio][value="${added.id}"]`)).toBeChecked();
@@ -1580,21 +1593,50 @@ for (const locale of ['en', 'fa'] as const)
         await expect(page).toHaveURL(mode === 'simple' ? /step=1$/ : /step=2$/);
         await expect(field(page, mode)).toHaveValue('100');
         await checkRoutePresentation(page, info, locale);
+        let releaseQuote: (() => void) | undefined;
+        if (mode === 'advanced') {
+          const heldQuote = new Promise<void>((resolve) => {
+            releaseQuote = resolve;
+          });
+          await page.route('**/api/electricity/preview/advanced', async (route) => {
+            await heldQuote;
+            await route.fallback();
+          });
+        }
+        const beforeReturn = state.saves.length;
+        const reviewOrder = button(page, 'electricity.order.review', locale);
         await field(page, mode).fill('120');
         if (mode === 'advanced') {
-          await next(page, mode, locale).click();
-          await expect(page).toHaveURL(/step=4$/);
+          try {
+            await expect(reviewOrder).toBeDisabled();
+            expect(state.saves).toHaveLength(beforeReturn);
+          } finally {
+            releaseQuote?.();
+          }
+        } else {
+          await expect(page.locator(`#order-address-${address.id}`)).toBeChecked();
         }
-        await expect(
-          page.locator(
-            mode === 'simple' ? `#order-address-${address.id}` : 'input[name="addressId"]'
-          )
-        ).toBeChecked();
-        await next(page, mode, locale).click();
+        await reviewOrder.click();
         await expect(page).toHaveURL(mode === 'simple' ? /step=2$/ : /step=5$/);
+        if (mode === 'advanced') {
+          expect(state.saves.slice(beforeReturn)).toEqual([
+            expect.objectContaining({
+              currentStep: 5,
+              data: expect.objectContaining({
+                addressId: address.id,
+                quantities: expect.objectContaining({ thermal: '120' }),
+              }),
+            }),
+          ]);
+        }
         await expect(
           page.locator(`[data-review-section=${mode === 'simple' ? 'quantity' : 'products'}]`)
         ).toContainText(locale === 'fa' ? '۱۲۰' : '120');
+        if (mode === 'advanced' && (page.viewportSize()?.width ?? 0) >= 1024) {
+          const period = await page.locator('[data-review-section=period]').boundingBox();
+          const delivery = await page.locator('[data-review-section=address]').boundingBox();
+          expect(period?.y).toBe(delivery?.y);
+        }
         expect(state.orders).toHaveLength(0);
         expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
         expect(

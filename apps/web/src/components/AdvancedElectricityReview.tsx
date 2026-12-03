@@ -44,7 +44,9 @@ export function AdvancedElectricityReview({
   const quantity =
     quote?.totalKwh ?? requested.reduce((sum, line) => sum + BigInt(line.quantityKwh), 0n);
   return (
-    <div className="lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:gap-3 lg:[&>section]:space-y-0 lg:[&>section>div]:col-span-full lg:[&_[data-review-section=price]]:row-span-2 lg:[&_[data-review-section=price]]:self-start lg:[&_[data-review-section=terms]]:col-span-full">
+    <div
+      className={`lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:gap-3 lg:[&>section]:space-y-0 lg:[&>section>div]:col-span-full lg:[&_[data-review-section=terms]]:col-span-full ${giftCode ? '' : 'lg:[&_[data-review-section=profile]]:col-span-full'}`}
+    >
       <StepReviewPage
         compact
         title={copy('review')}
