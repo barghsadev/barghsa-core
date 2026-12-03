@@ -30,6 +30,7 @@ import {
 
 type Scope = ReturnType<typeof usePreferenceSettingsOwner>;
 type Action = 'create' | 'confirm' | 'revoke';
+const stepSurface = 'min-w-0 space-y-3 rounded-lg border bg-muted/30 p-3 sm:p-4';
 export default function TelegramLinkPanel(props: { scope: Scope; standalone?: boolean }) {
   return (
     <ConfirmProvider>
@@ -287,6 +288,8 @@ function OwnedTelegramLinkPanel({ scope, standalone }: { scope: Scope; standalon
     }
   }
   const Title = standalone ? 'h1' : 'h2';
+  const StepTitle = standalone ? 'h2' : 'h3';
+  const stepTitle = id + '-step-title';
   const activeUrl = url && source?.intent?.id === url.id ? url.value : null;
   const formDisabled = scope.locked || uncertain;
   const awaitingCode = source?.intent?.status === 'claimed';
@@ -294,9 +297,10 @@ function OwnedTelegramLinkPanel({ scope, standalone }: { scope: Scope; standalon
   const canStart = source?.available && !needsPassword;
   const canCheck = scope.locked || loading || error || source?.intent || source?.latestDelivery;
   const reconnecting = source?.link || source?.intent;
+  const chatAction = copy(awaitingCode ? 'reopenChat' : 'open');
   const chatLink = activeUrl && (
     <Button
-      variant={awaitingCode ? 'outline' : 'default'}
+      variant={awaitingCode ? 'ghost' : 'default'}
       className="h-auto min-h-11 max-w-full whitespace-normal"
       render={
         <a
@@ -304,15 +308,20 @@ function OwnedTelegramLinkPanel({ scope, standalone }: { scope: Scope; standalon
           target="_blank"
           rel="noopener noreferrer"
           referrerPolicy="no-referrer"
-          aria-label={copy('open')}
+          aria-label={chatAction}
         />
       }
       nativeButton={false}
       role="link"
       disabled={formDisabled}
     >
-      {copy('open')}
+      {chatAction}
       <ArrowUpRight aria-hidden="true" className="rtl:-scale-x-100" />
+    </Button>
+  );
+  const submitProof = proof && (
+    <Button type="submit" disabled={formDisabled} className="w-fit">
+      {copy(proof === 'revoke' ? 'revoke' : proof === 'confirm' ? 'confirm' : 'connect')}
     </Button>
   );
   const hasNextStep = Boolean(proof || chatLink);
@@ -385,68 +394,92 @@ function OwnedTelegramLinkPanel({ scope, standalone }: { scope: Scope; standalon
                 </div>
               </div>
             )}
-            {source?.intent && !needsPassword && (
-              <div className="space-y-1.5 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm">
-                <p id={id + '-pending'}>{copy(awaitingCode ? 'claimed' : 'pending')}</p>
-                {!awaitingCode && !activeUrl && (
-                  <p className="text-muted-foreground">{copy('pendingNoLink')}</p>
-                )}
-              </div>
+            {source?.intent && !awaitingCode && !needsPassword && (
+              <section aria-labelledby={stepTitle} className={stepSurface}>
+                <div className="space-y-1">
+                  <StepTitle id={stepTitle} className="text-sm font-semibold">
+                    {copy('openChatStep')}
+                  </StepTitle>
+                  <p className="text-sm text-muted-foreground">
+                    {copy(activeUrl ? 'pending' : 'pendingNoLink')}
+                  </p>
+                </div>
+                {chatLink}
+              </section>
             )}
             {awaitingCode && !needsPassword && (
               <form
                 onSubmit={(event) => void act('confirm', event)}
-                id={id + '-proof'}
+                aria-labelledby={stepTitle}
                 aria-busy={scope.locked}
+                className={stepSurface}
               >
-                <div className={recordEditorField}>
-                  <Label htmlFor={id + '-code'}>{copy('code')}</Label>
-                  <Input
-                    id={id + '-code'}
-                    ref={codeInput}
-                    value={code}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    dir="ltr"
-                    className="min-h-11 max-w-40 font-mono tracking-widest text-center"
-                    placeholder="000000"
-                    aria-required="true"
-                    aria-describedby={id + '-pending' + (error ? ' ' + id + '-error' : '')}
-                    aria-invalid={error === copy('invalidCode')}
-                    disabled={formDisabled}
-                    onChange={(event) => {
-                      if (!scope.isCurrent() || scope.isLocked()) return;
-                      setCode(telegramCode(event.target.value));
-                      if (error === copy('invalidCode')) setError(null);
-                    }}
-                  />
+                <div className="space-y-1">
+                  <StepTitle id={stepTitle} className="text-sm font-semibold">
+                    {copy('confirmLinkStep')}
+                  </StepTitle>
+                  <p id={id + '-pending'} className="text-sm text-muted-foreground">
+                    {copy('claimed')}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className={recordEditorField}>
+                    <Label htmlFor={id + '-code'}>{copy('code')}</Label>
+                    <Input
+                      id={id + '-code'}
+                      ref={codeInput}
+                      value={code}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      dir="ltr"
+                      className="min-h-11 w-32 max-w-full font-mono tracking-widest text-center"
+                      placeholder="000000"
+                      aria-required="true"
+                      aria-describedby={id + '-pending' + (error ? ' ' + id + '-error' : '')}
+                      aria-invalid={error === copy('invalidCode')}
+                      disabled={formDisabled}
+                      onChange={(event) => {
+                        if (!scope.isCurrent() || scope.isLocked()) return;
+                        setCode(telegramCode(event.target.value));
+                        if (error === copy('invalidCode')) setError(null);
+                      }}
+                    />
+                  </div>
+                  {submitProof}
                 </div>
               </form>
             )}
             {needsPassword && (
               <form
                 onSubmit={(event) => void act(needsPassword, event)}
-                id={id + '-proof'}
+                aria-labelledby={stepTitle}
                 aria-busy={scope.locked}
+                className={stepSurface}
               >
-                <div className={`${recordEditorField} w-full max-w-64`}>
-                  <Label htmlFor={id + '-password'}>
-                    {t('settings.security.passwordLabel', locale)}
-                  </Label>
-                  <Input
-                    id={id + '-password'}
-                    ref={passwordInput}
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    disabled={formDisabled}
-                    aria-required="true"
-                    aria-describedby={error ? id + '-error' : undefined}
-                    onChange={(event) => {
-                      if (scope.isCurrent() && !scope.isLocked()) setPassword(event.target.value);
-                    }}
-                  />
+                <StepTitle id={stepTitle} className="text-sm font-semibold">
+                  {copy('passwordStep')}
+                </StepTitle>
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className={`${recordEditorField} min-w-0 w-full max-w-64`}>
+                    <Label htmlFor={id + '-password'}>
+                      {t('settings.security.passwordLabel', locale)}
+                    </Label>
+                    <Input
+                      id={id + '-password'}
+                      ref={passwordInput}
+                      type="password"
+                      autoComplete="current-password"
+                      value={password}
+                      disabled={formDisabled}
+                      aria-required="true"
+                      aria-describedby={error ? id + '-error' : undefined}
+                      onChange={(event) => {
+                        if (scope.isCurrent() && !scope.isLocked()) setPassword(event.target.value);
+                      }}
+                    />
+                  </div>
+                  {submitProof}
                 </div>
               </form>
             )}
@@ -470,33 +503,12 @@ function OwnedTelegramLinkPanel({ scope, standalone }: { scope: Scope; standalon
               </p>
             )}
           </div>
-          {hasNextStep ? (
-            <RecordEditorActions className="[&>div]:w-full">
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  {proof && (
-                    <Button type="submit" form={id + '-proof'} disabled={formDisabled}>
-                      {copy(
-                        proof === 'revoke' ? 'revoke' : proof === 'confirm' ? 'confirm' : 'connect'
-                      )}
-                    </Button>
-                  )}
-                  {!needsPassword && chatLink}
-                </div>
-                <div className="flex min-w-0 flex-wrap items-center gap-x-1 empty:hidden">
-                  {checkStatus}
-                  {restart}
-                  {unlink}
-                </div>
-              </div>
+          {(canCheck || canStart || unlink) && (
+            <RecordEditorActions secondary={checkStatus}>
+              {awaitingCode && !needsPassword && chatLink}
+              {restart}
+              {unlink}
             </RecordEditorActions>
-          ) : (
-            (canCheck || canStart || unlink) && (
-              <RecordEditorActions secondary={checkStatus}>
-                {restart}
-                {unlink}
-              </RecordEditorActions>
-            )
           )}
         </>
       )}

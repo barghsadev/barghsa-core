@@ -10,7 +10,17 @@ import { t as appText } from '@barghsa/i18n/app';
 import { securitySettingsText } from '@barghsa/i18n/security-settings-forms';
 const uuid = '0199f111-1111-7111-8111-111111111111';
 const url = 'https://t.me/barghsa_dev_bot?start=' + 'a'.repeat(43);
-async function setup(page: Page, locale: 'en' | 'fa') {
+const intent = (status: 'pending' | 'claimed') => ({
+  id: uuid,
+  status,
+  telegram_user_id: status === 'claimed' ? '123' : null,
+  expires_at: '2030-01-01T00:00:00Z',
+});
+async function setup(
+  page: Page,
+  locale: 'en' | 'fa',
+  initialStatus: 'pending' | 'claimed' = 'claimed'
+) {
   await setupCatalogueForms(page, locale, locale === 'fa');
   await page.route('**/api/auth/user', (route) =>
     route.fulfill({
@@ -66,17 +76,15 @@ async function setup(page: Page, locale: 'en' | 'fa') {
       state.intent = null;
       return route.fulfill({ json: { revoked: true } });
     }
-    state.intent = {
-      id: uuid,
-      status: 'claimed',
-      telegram_user_id: '123',
-      expires_at: '2030-01-01T00:00:00Z',
-    };
+    state.intent = intent(initialStatus);
     return route.fulfill({ json: { id: uuid, url } });
   });
   return {
     state,
     requests,
+    claim() {
+      state.intent = intent('claimed');
+    },
     fail() {
       failure = true;
     },
@@ -122,16 +130,27 @@ for (const locale of ['en', 'fa'] as const) {
   test(`private Telegram settings confirm normalized code and unlink (${locale})`, async ({
     page,
   }, info) => {
-    const f = await setup(page, locale);
+    const f = await setup(page, locale, 'pending');
     await page.goto('/settings/security/telegram');
     const panel = page.getByRole('region', { name: copy('title', locale), exact: true });
     await panel.getByRole('button', { name: copy('connect', locale), exact: true }).click();
-    const link = panel.getByRole('link', { name: copy('open', locale), exact: true });
-    await expect(link).toHaveAttribute('href', url);
-    await expect(link).toHaveAttribute('referrerpolicy', 'no-referrer');
-    const code = panel.getByLabel(copy('code', locale), { exact: true });
+    const chatStep = panel.getByRole('region', { name: copy('openChatStep', locale), exact: true });
+    const open = { name: copy('open', locale), exact: true };
+    await expect(chatStep.getByRole('link', open)).toHaveAttribute('href', url);
+    await expect(chatStep.getByRole('link', open)).toHaveAttribute('referrerpolicy', 'no-referrer');
+    const codeStep = panel.getByRole('form', {
+      name: copy('confirmLinkStep', locale),
+      exact: true,
+    });
+    await expect(codeStep).toHaveCount(0);
+    f.claim();
+    const code = codeStep.getByLabel(copy('code', locale), { exact: true });
+    await expect(code).toBeVisible();
+    await expect(chatStep).toHaveCount(0);
+    const reopen = panel.getByRole('link', { name: copy('reopenChat', locale), exact: true });
+    await expect(reopen).toHaveAttribute('href', url);
     await expect(code).toHaveAttribute('aria-required', 'true');
-    await panel.getByRole('button', { name: copy('confirm', locale), exact: true }).click();
+    await codeStep.getByRole('button', { name: copy('confirm', locale), exact: true }).click();
     await expect(code).toBeFocused();
     await expect(code).toHaveAttribute('aria-invalid', 'true');
     expect(f.requests.filter((r) => r.method === 'POST')).toHaveLength(1);
@@ -151,10 +170,10 @@ for (const locale of ['en', 'fa'] as const) {
     await panel.screenshot({
       path: info.outputPath(`telegram-claimed-${locale}.png`),
     });
-    await panel.getByRole('button', { name: copy('confirm', locale), exact: true }).click();
+    await code.press('Enter');
     await expect(panel.getByRole('status')).toContainText(copy('linked', locale));
     await expect(code).toHaveCount(0);
-    await expect(link).toHaveCount(0);
+    await expect(reopen).toHaveCount(0);
     await panel.getByRole('button', { name: copy('revoke', locale), exact: true }).click();
     const confirm = page.getByRole('dialog').getByRole('button', {
       name: t('team.confirm', locale),
@@ -221,7 +240,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(connect).toBeDisabled();
     await expect(refresh).toBeEnabled();
     await refresh.click();
-    await expect(panel.getByText(copy('pending', locale), { exact: true })).toBeVisible();
+    await expect(panel.getByText(copy('pendingNoLink', locale), { exact: true })).toBeVisible();
     await expect(panel.getByRole('link', { name: copy('open', locale), exact: true })).toHaveCount(
       0
     );
