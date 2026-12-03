@@ -40,6 +40,7 @@ for (const locale of ['en', 'fa'] as const) {
     const add = page.getByRole('link', { name: t('add'), exact: true });
     await add.click();
     let dialog = page.getByRole('form', { name: t('add'), exact: true });
+    await expect(dialog.getByText(t('createActiveStatus'), { exact: true })).toBeVisible();
     const nameFa = dialog.getByLabel(t('nameFa'), { exact: true });
     const nameEn = dialog.getByLabel(t('nameEn'), { exact: true });
     await expect(nameFa).toHaveAttribute('aria-required', 'true');

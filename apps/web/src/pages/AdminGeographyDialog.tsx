@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   AlertDescription,
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -49,7 +50,7 @@ function failureKey(error: unknown): GeographyTextKey {
   return error instanceof GeographyRequestError ? error.code : 'requestFailed';
 }
 export function GeographyDialog({
-  provinceId,
+  parentProvince,
   modal,
   onClose,
   onSaved,
@@ -61,13 +62,14 @@ export function GeographyDialog({
   readReady?: boolean;
   recovery?: React.ReactNode;
   onDenied?: () => void;
-  provinceId?: string;
+  parentProvince?: Province;
   standalone?: boolean;
   modal: GeographyModal;
   onClose: () => void;
   onSaved: (record: Province | null) => void;
 }) {
   const locale = useLocale();
+  const provinceId = parentProvince?.id;
   const t = (key: GeographyTextKey) =>
     geographyText(
       provinceId
@@ -310,6 +312,27 @@ export function GeographyDialog({
       onFocus={standalone ? keepRecordFieldVisible : undefined}
     >
       <div className={standalone ? 'space-y-3 px-4 py-4 sm:px-6' : 'space-y-3'}>
+        {parentProvince && !deactivating && (
+          <div className="min-w-0 space-y-1 rounded-lg bg-muted/45 px-3 py-2">
+            <dl className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                <dt className="text-muted-foreground">{t('province')}</dt>
+                <dd className="min-w-0 font-medium wrap-anywhere">
+                  <bdi>{locale === 'fa' ? parentProvince.nameFa : parentProvince.nameEn}</bdi>
+                </dd>
+              </div>
+              <div>
+                <dt className="sr-only">{t('status')}</dt>
+                <dd>
+                  <Badge variant="outline">{t(parentProvince.status)}</Badge>
+                </dd>
+              </div>
+            </dl>
+            {parentProvince.status === 'inactive' && (
+              <p className="text-xs text-muted-foreground">{t('inactiveProvinceAddressHelp')}</p>
+            )}
+          </div>
+        )}
         {standalone && (
           <div className="space-y-1">
             <h2 className="text-base font-semibold">{t(deactivating ? 'status' : 'names')}</h2>
@@ -441,6 +464,9 @@ export function GeographyDialog({
               </div>
             )}
           </fieldset>
+        )}
+        {modal.kind === 'add' && (
+          <p className="text-xs text-muted-foreground">{t('createActiveStatus')}</p>
         )}
         {!standalone && recovery}
         {destructive && <ConfirmationFields gate={gate} disabled={busy} />}

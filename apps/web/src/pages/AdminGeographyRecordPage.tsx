@@ -286,7 +286,7 @@ export default function AdminGeographyRecordPage({
         <GeographyDialog
           key={formKey}
           standalone
-          {...(cityRoute ? { provinceId } : {})}
+          {...(cityRoute && province ? { parentProvince: province } : {})}
           modal={modal}
           readReady={ready}
           recovery={recovery}

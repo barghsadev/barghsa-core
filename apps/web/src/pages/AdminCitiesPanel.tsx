@@ -1011,7 +1011,7 @@ export function CitiesPanel({
       {modal && (
         <GeographyDialog
           key={`${modal.kind}:${modal.province?.id ?? 'new'}`}
-          provinceId={province.id}
+          parentProvince={province}
           modal={modal}
           readReady={ready}
           recovery={recovery}

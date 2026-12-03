@@ -49,6 +49,9 @@ const en = {
   nameEnFormat: 'Use English letters and spaces, such as',
   addressStatusHelp: 'New addresses require an active province and city.',
   inactiveAddressStatusHelp: 'Unavailable for new addresses.',
+  inactiveProvinceAddressHelp:
+    'Cities in this province are unavailable for new addresses while the province is inactive.',
+  createActiveStatus: 'This record will be created as active.',
   names: 'Names in both languages',
   namesAndStatus: 'Names and status',
   status: 'Status',
@@ -135,6 +138,9 @@ const fa: Record<keyof typeof en, string> = {
   nameEnFormat: 'از حروف انگلیسی و فاصله استفاده کنید. برای نمونه',
   addressStatusHelp: 'برای ثبت نشانی جدید، استان و شهر باید فعال باشند.',
   inactiveAddressStatusHelp: 'برای نشانی‌های جدید قابل انتخاب نیست.',
+  inactiveProvinceAddressHelp:
+    'تا زمانی که استان غیرفعال است، شهرهای آن در نشانی‌های جدید قابل انتخاب نیستند.',
+  createActiveStatus: 'این مورد با وضعیت فعال ایجاد می‌شود.',
   names: 'نام‌ها به هر دو زبان',
   namesAndStatus: 'نام‌ها و وضعیت',
   status: 'وضعیت',

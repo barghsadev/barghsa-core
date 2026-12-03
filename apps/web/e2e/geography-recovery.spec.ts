@@ -57,9 +57,10 @@ for (const locale of ['en', 'fa'] as const) {
       route.fulfill({ json: { cities: [city], total: 1 } })
     );
     const exactReads = new Set<string>();
+    let parentStatus: 'active' | 'inactive' = province.status;
     await page.route('**/api/admin/geography/provinces/p1', (route) => {
       exactReads.add(new URL(route.request().url()).pathname);
-      return route.fulfill({ json: province });
+      return route.fulfill({ json: { ...province, status: parentStatus } });
     });
     await page.route('**/api/admin/geography/provinces/p1/cities/c1', (route) => {
       exactReads.add(new URL(route.request().url()).pathname);
@@ -83,6 +84,10 @@ for (const locale of ['en', 'fa'] as const) {
     await page.reload();
     const cityForm = page.getByRole('form', { name: word('editCity'), exact: true });
     await expect(cityForm.getByLabel(word('nameEn'), { exact: true })).toHaveValue(city.nameEn);
+    const provinceName = locale === 'fa' ? province.nameFa : province.nameEn;
+    const parent = cityForm.locator('dl').filter({ hasText: provinceName });
+    await expect(parent.getByText(word('active'), { exact: true })).toBeVisible();
+    await expect(cityForm.getByText(word('inactiveProvinceAddressHelp'))).toHaveCount(0);
     expect([...exactReads].sort()).toEqual([
       '/api/admin/geography/provinces/p1',
       '/api/admin/geography/provinces/p1/cities/c1',
@@ -95,6 +100,13 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('link', { name: locale === 'fa' ? province.nameFa : province.nameEn, exact: true })
       .click();
     await expect(cityWorkspace).toBeVisible();
+    parentStatus = 'inactive';
+    await page.goto('/admin/geography/provinces/p1/cities/new');
+    const createCity = page.getByRole('form', { name: word('addCity'), exact: true });
+    const createParent = createCity.locator('dl').filter({ hasText: provinceName });
+    await expect(createParent.getByText(word('inactive'), { exact: true })).toBeVisible();
+    await expect(createCity.getByText(word('inactiveProvinceAddressHelp'))).toBeVisible();
+    await expect(createCity.getByText(word('createActiveStatus'), { exact: true })).toBeVisible();
   });
 }
 
