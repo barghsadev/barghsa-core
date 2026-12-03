@@ -3868,11 +3868,12 @@ test('TOS preview renders safely, shows changes and blocks stale publication', a
   await page.route('**/api/user/settings/timezone', (route) =>
     route.fulfill({ json: { timezone: 'Asia/Tehran' } })
   );
+  const intro = '## Account details\n\nSign in with your account email.\n\n## Getting support\n\n';
   const current = {
     id: 'current-terms',
     versionId: 'v1',
     contentFa: 'Terms',
-    contentEn: 'Old wording',
+    contentEn: intro + 'Old wording',
     status: 'published',
     isActive: true,
     publishedAt: '2026-09-01T00:00:00Z',
@@ -3886,6 +3887,7 @@ test('TOS preview renders safely, shows changes and blocks stale publication', a
     id: 'draft-terms',
     versionId: 'v2',
     contentEn:
+      intro +
       '## New wording\n\n**Important**\n\n<script>window.__tosInjected=true</script>\n\n[Unsafe](javascript:alert(1))',
     status: 'draft',
     isActive: false,
@@ -3914,16 +3916,31 @@ test('TOS preview renders safely, shows changes and blocks stale publication', a
   await page.goto('/admin/tos');
   await page.getByRole('link', { name: 'Publish', exact: true }).click();
   const proposed = page.getByRole('region', { name: 'Draft preview', exact: true });
+  const changes = page.getByRole('region', { name: 'Text changes', exact: true });
+  const fullVersions = page.getByText('Read full versions', { exact: true });
+  await expect(changes.locator('del')).toContainText('Old wording');
+  await expect(changes.locator('ins')).toContainText('New wording');
+  await expect(changes).toContainText('Getting support');
+  await expect(changes).not.toContainText('Account details');
+  await expect(proposed).toHaveCount(0);
+  await page.getByRole('button', { name: 'Persian content', exact: true }).click();
+  await expect(changes).toContainText('This translation matches the published text.');
+  await expect(changes.locator('ins, del')).toHaveCount(0);
+  await page.getByRole('button', { name: 'English content', exact: true }).click();
+  await fullVersions.press('Enter');
   await expect(proposed.getByRole('heading', { name: 'New wording', exact: true })).toBeVisible();
   await expect(proposed.locator('strong')).toHaveText('Important');
   await expect(proposed.locator('script')).toHaveCount(0);
   await expect(proposed.locator('a[href^="javascript:"]')).toHaveCount(0);
+  await expect(
+    proposed.getByRole('heading', { name: 'Account details', exact: true })
+  ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Current published version' })).toContainText(
     'Old wording'
   );
-  await page.getByText('Show text changes', { exact: true }).click();
-  await expect(page.locator('del')).toContainText('Old wording');
-  await expect(page.locator('ins')).toContainText('New wording');
+  await fullVersions.press('Enter');
+  await expect(proposed).toHaveCount(0);
+  expect(writes).toHaveLength(0);
   await page.getByRole('radio', { name: 'Material change', exact: true }).check();
   const publish = page
     .getByRole('region', { name: 'Publish TOS Version', exact: true })
@@ -3936,7 +3953,7 @@ test('TOS preview renders safely, shows changes and blocks stale publication', a
   reload = true;
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('link', { name: 'Publish', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Draft preview' })).toContainText('Latest wording');
+  await expect(changes.locator('ins')).toContainText('Latest wording');
   await expect(page.getByRole('radio', { name: 'Minor correction', exact: true })).toBeChecked();
   await publish.click();
   await expect.poll(() => writes.length).toBe(2);

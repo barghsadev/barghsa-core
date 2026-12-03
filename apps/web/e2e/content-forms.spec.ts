@@ -125,6 +125,12 @@ for (const locale of ['en', 'fa'] as const)
         await page.getByRole('button', { name: text.updateDraft, exact: true }).click();
       } else if (operation === 'publish') {
         await publish.click();
+        await expect(
+          preview.getByRole('region', { name: text.proposedVersion, exact: true })
+        ).toContainText(locale === 'fa' ? draft.contentFa : draft.contentEn);
+        await expect(
+          preview.getByRole('region', { name: text.textChanges, exact: true })
+        ).toHaveCount(0);
         const changeType = preview.getByRole('radiogroup', { name: text.changeType, exact: true });
         const minor = changeType.getByRole('radio', { name: text.minor, exact: true });
         const major = changeType.getByRole('radio', { name: text.major, exact: true });

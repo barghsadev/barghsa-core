@@ -18,11 +18,7 @@ import {
 } from '../components/CatalogueEditorFeedback.js';
 import { Alert } from '@barghsa/ui';
 import { adminTosText } from './admin-tos-text.js';
-import {
-  RecordEditorActions,
-  recordEditorField,
-  recordEditorSurface,
-} from '../components/RecordEditorLayout.js';
+import { recordEditorField } from '../components/RecordEditorLayout.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -1327,19 +1323,23 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
 
               {/* Publish dialog */}
               {publishVersion && (
-                <div role="region" aria-label={text.publishTitle} className={recordEditorSurface}>
+                <div
+                  role="region"
+                  aria-label={text.publishTitle}
+                  className={recordEditorFormSurface}
+                >
                   <div className="space-y-3 px-4 py-4 sm:px-6">
                     {!recordRoute && <h3 className="font-semibold">{text.publishTitle}</h3>}
                     <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
                       <div>
                         <dt className="text-muted-foreground">{text.currentVersion}</dt>
-                        <dd>
+                        <dd className="wrap-anywhere">
                           {activeVersion ? <bdi>{activeVersion.versionId}</bdi> : text.noCurrent}
                         </dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">{text.proposedVersion}</dt>
-                        <dd>
+                        <dd className="wrap-anywhere">
                           <bdi>{publishVersion.versionId}</bdi>
                         </dd>
                       </div>
@@ -1388,7 +1388,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                         })}
                       </div>
                     </fieldset>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {(['fa', 'en'] as const).map((language) => (
                         <Button
                           type="button"
@@ -1421,7 +1421,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                       />
                     </Suspense>
                   </div>
-                  <RecordEditorActions>
+                  <StickyRecordEditorActions>
                     <Button
                       disabled={publishing}
                       onClick={() => {
@@ -1441,7 +1441,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                     >
                       {publishing ? text.publishing : text.publish}
                     </Button>
-                  </RecordEditorActions>
+                  </StickyRecordEditorActions>
                 </div>
               )}
 
