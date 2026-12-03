@@ -58,7 +58,16 @@ import {
 import type { KnowledgeCatalogueKind } from '../lib/catalogue-category-query.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
-import { useEffect, useState, useRef, useCallback, useMemo, type FormEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+  type FormEvent,
+} from 'react';
 import {
   Badge,
   Alert,
@@ -80,6 +89,8 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
 import { withCsrf } from '../lib/csrf.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
+const AiCatalogueSaveReview = lazy(() => import('../components/AiCatalogueSaveReview.js'));
+type KnowledgeSave = ReturnType<typeof knowledgeBody>;
 interface Entry {
   id: string;
   title: string;
@@ -326,7 +337,11 @@ function OwnedKnowledgeBasesPage({
   const validationBusy = useRef(false),
     networkPending = useRef(false),
     requiredRead = useRef(0);
-  const formCapture = useRef<{ body: Record<string, unknown>; id?: string } | null>(null);
+  const formCapture = useRef<{
+    body: KnowledgeSave;
+    previous: KnowledgeSave | null;
+    id?: string;
+  } | null>(null);
   const actionRef = useRef<TeamAction | null>(null);
   const operationCapture = useRef<ReviewedMembershipCommand | null>(null),
     uncertainOperation = useRef<ReviewedMembershipCommand | DocumentReview | null>(null);
@@ -688,7 +703,11 @@ function OwnedKnowledgeBasesPage({
             return;
           validationBusy.current = false;
           const body = knowledgeBody(value, kindRef.current);
-          formCapture.current = { body, ...(value.id ? { id: value.id } : {}) };
+          const previous =
+            value.id && detail?.id === value.id
+              ? knowledgeBody(draftFor(detail), kindRef.current)
+              : null;
+          formCapture.current = { body, previous, ...(value.id ? { id: value.id } : {}) };
           propose(
             `/api/admin/${kind}${value.id ? `/${value.id}` : ''}`,
             value.id ? 'PUT' : 'POST',
@@ -946,6 +965,7 @@ function OwnedKnowledgeBasesPage({
     (view === 'detail' && kind === 'kb-groups');
   const reviewedIndex = action?.indexReview;
   const actionReadIssue = list.error || choices.error || selectedRead.error || selectedRead.loading;
+  const submitted = action?.body === formCapture.current?.body ? formCapture.current : null;
   const actionContext = reviewedDocument ? (
     reviewDocument(reviewedDocument)
   ) : reviewedMembership ? (
@@ -2195,125 +2215,138 @@ function OwnedKnowledgeBasesPage({
         )}
       </ListPage>
       {action && (
-        <TeamActionDialog
-          action={action}
-          confirmationDisabled={
-            operationUncertain ||
-            commandDisabled(action.path, action.body) ||
-            (!!formCapture.current && (changed || uncertain))
-          }
-          onPendingChange={onPendingChange}
-          onDenied={scope.deny}
-          onValidationError={(fields) => {
-            const owner = operationCapture.current?.owner ?? documentCapture.current?.owner;
-            if (owner) return owner.fields(fields);
-            const submitted = formCapture.current?.body;
-            if (!submitted) return false;
-            const owned =
-              submitted.sourceType === 'api'
-                ? fields.map((field) => (field === 'sourceUrl' ? 'apiSourceUrl' : field))
-                : fields;
-            if (!ownedFields(owned)) return false;
-            revealPassageErrors(fields);
-            return true;
-          }}
-          onUnconfirmed={unconfirmed}
-          summary={
-            actionContext ? (
-              <>
-                {actionContext}
-                {actionReadIssue && recovery}
-              </>
-            ) : (
-              recovery
-            )
-          }
-          onClose={() => {
-            generation.current++;
-            setAction(null);
-            onPendingChange(false);
-          }}
-          onSuccess={((command, version) => async (value: unknown) => {
-            if (actionRef.current !== command) return;
-            const operation = operationCapture.current;
-            if (operation) {
-              const response = await confirmationRead(`/api/admin/kb-groups/${operation.groupId}`);
-              if (actionRef.current !== command) return;
-              if (response.status === 401 || response.status === 403) {
-                scope.deny();
-                return;
-              }
-              if (response.status !== 200) throw new Error('Unconfirmed group membership');
-              const fresh: unknown = response.value;
-              if (actionRef.current !== command) return;
-              if (!validateDetail(fresh) || !matchesMembership(fresh, operation))
-                throw new Error('Unconfirmed group membership');
-              if (!selectedRead.accept(fresh)) throw new Error('Obsolete group membership');
-              operation.owner?.verified(memberIdsBasis(fresh.members ?? []));
-              operationCapture.current = null;
+        <Suspense fallback={<p role="status">{label('loading')}</p>}>
+          <TeamActionDialog
+            action={action}
+            focusSummary={!!submitted}
+            confirmationDisabled={
+              operationUncertain ||
+              commandDisabled(action.path, action.body) ||
+              (!!formCapture.current && (changed || uncertain))
+            }
+            onPendingChange={onPendingChange}
+            onDenied={scope.deny}
+            onValidationError={(fields) => {
+              const owner = operationCapture.current?.owner ?? documentCapture.current?.owner;
+              if (owner) return owner.fields(fields);
+              const submitted = formCapture.current?.body;
+              if (!submitted) return false;
+              const owned =
+                submitted.sourceType === 'api'
+                  ? fields.map((field) => (field === 'sourceUrl' ? 'apiSourceUrl' : field))
+                  : fields;
+              if (!ownedFields(owned)) return false;
+              revealPassageErrors(fields);
+              return true;
+            }}
+            onUnconfirmed={unconfirmed}
+            summary={
+              submitted ? (
+                <>
+                  <AiCatalogueSaveReview snapshot={{ family: 'kb', ...submitted }} />
+                  {actionReadIssue && recovery}
+                </>
+              ) : actionContext ? (
+                <>
+                  {actionContext}
+                  {actionReadIssue && recovery}
+                </>
+              ) : (
+                recovery
+              )
+            }
+            onClose={() => {
+              generation.current++;
               setAction(null);
               onPendingChange(false);
+            }}
+            onSuccess={((command, version) => async (value: unknown) => {
+              if (actionRef.current !== command) return;
+              const operation = operationCapture.current;
+              if (operation) {
+                const response = await confirmationRead(
+                  `/api/admin/kb-groups/${operation.groupId}`
+                );
+                if (actionRef.current !== command) return;
+                if (response.status === 401 || response.status === 403) {
+                  scope.deny();
+                  return;
+                }
+                if (response.status !== 200) throw new Error('Unconfirmed group membership');
+                const fresh: unknown = response.value;
+                if (actionRef.current !== command) return;
+                if (!validateDetail(fresh) || !matchesMembership(fresh, operation))
+                  throw new Error('Unconfirmed group membership');
+                if (!selectedRead.accept(fresh)) throw new Error('Obsolete group membership');
+                operation.owner?.verified(memberIdsBasis(fresh.members ?? []));
+                operationCapture.current = null;
+                setAction(null);
+                onPendingChange(false);
+                setNotice(true);
+                list.retry();
+                choices.retry();
+                return;
+              }
+              const document = documentCapture.current;
+              if (document) {
+                if (document.expected === 'present') {
+                  if (!matchesKnowledgeDocumentReceipt(value, document))
+                    throw new Error('Unconfirmed document attachment');
+                  document.documentId = value.id;
+                }
+                const response = await confirmationRead(
+                  `/api/admin/knowledge-bases/${document.kbId}`
+                );
+                if (actionRef.current !== command) return;
+                if (response.status === 401 || response.status === 403) {
+                  scope.deny();
+                  return;
+                }
+                if (response.status !== 200) throw new Error('Unconfirmed document catalogue');
+                const fresh: unknown = response.value;
+                if (actionRef.current !== command) return;
+                if (!validateDetail(fresh) || !matchesKnowledgeDocuments(fresh, document))
+                  throw new Error('Unconfirmed document catalogue');
+                if (!selectedRead.accept(fresh)) throw new Error('Obsolete document catalogue');
+                document.owner?.verified('');
+                setAction(null);
+                onPendingChange(false);
+                setNotice(true);
+                list.retry();
+                return;
+              }
+              const captured = formCapture.current;
+              if (version !== generation.current && !captured) return;
+              if (captured && !matchesAiCatalogueReceipt(value, captured.body, captured.id))
+                throw new Error('Unconfirmed catalogue settings');
+              if (command.body && typeof command.body === 'object' && 'title' in command.body) {
+                setDraft(null);
+                draftBasis.current = null;
+                if (workspace && workspace.view !== 'list' && validEntries([value])) {
+                  toast.success(label('saved'));
+                  workspace.showRecord((value as Entry).id, true);
+                  return;
+                }
+              }
+              if (command.path.endsWith('/members')) setMember('');
+              if (
+                command.method === 'DELETE' &&
+                command.path === `/api/admin/${kind}/${selected}`
+              ) {
+                clearDetail();
+                if (workspace && workspace.view !== 'list') {
+                  toast.success(label('saved'));
+                  workspace.showList(true);
+                  return;
+                }
+              }
               setNotice(true);
               list.retry();
               choices.retry();
-              return;
-            }
-            const document = documentCapture.current;
-            if (document) {
-              if (document.expected === 'present') {
-                if (!matchesKnowledgeDocumentReceipt(value, document))
-                  throw new Error('Unconfirmed document attachment');
-                document.documentId = value.id;
-              }
-              const response = await confirmationRead(
-                `/api/admin/knowledge-bases/${document.kbId}`
-              );
-              if (actionRef.current !== command) return;
-              if (response.status === 401 || response.status === 403) {
-                scope.deny();
-                return;
-              }
-              if (response.status !== 200) throw new Error('Unconfirmed document catalogue');
-              const fresh: unknown = response.value;
-              if (actionRef.current !== command) return;
-              if (!validateDetail(fresh) || !matchesKnowledgeDocuments(fresh, document))
-                throw new Error('Unconfirmed document catalogue');
-              if (!selectedRead.accept(fresh)) throw new Error('Obsolete document catalogue');
-              document.owner?.verified('');
-              setAction(null);
-              onPendingChange(false);
-              setNotice(true);
-              list.retry();
-              return;
-            }
-            const captured = formCapture.current;
-            if (version !== generation.current && !captured) return;
-            if (captured && !matchesAiCatalogueReceipt(value, captured.body, captured.id))
-              throw new Error('Unconfirmed catalogue settings');
-            if (command.body && typeof command.body === 'object' && 'title' in command.body) {
-              setDraft(null);
-              draftBasis.current = null;
-              if (workspace && workspace.view !== 'list' && validEntries([value])) {
-                toast.success(label('saved'));
-                workspace.showRecord((value as Entry).id, true);
-                return;
-              }
-            }
-            if (command.path.endsWith('/members')) setMember('');
-            if (command.method === 'DELETE' && command.path === `/api/admin/${kind}/${selected}`) {
-              clearDetail();
-              if (workspace && workspace.view !== 'list') {
-                toast.success(label('saved'));
-                workspace.showList(true);
-                return;
-              }
-            }
-            setNotice(true);
-            list.retry();
-            choices.retry();
-            selectedRead.retry();
-          })(action, commandGeneration.current)}
-        />
+              selectedRead.retry();
+            })(action, commandGeneration.current)}
+          />
+        </Suspense>
       )}
     </div>
   );

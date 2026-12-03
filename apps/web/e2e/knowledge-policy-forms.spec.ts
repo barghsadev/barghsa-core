@@ -34,6 +34,8 @@ for (const locale of ['en', 'fa'] as const)
           },
         },
       });
+      const review = () =>
+        page.getByRole('dialog').getByRole('region', { name: copy('reviewFields') });
       const confirm = async (risk?: 'destructive') => {
         if (risk) await approveRiskConfirmation(page, locale, risk);
         const dialog = page.getByRole('dialog');
@@ -176,6 +178,12 @@ for (const locale of ['en', 'fa'] as const)
       await source.fill('https://api.example.test/help');
       await expect(source).toHaveAccessibleDescription(copy('apiSourceHint'));
       await button(kbText('save')).click();
+      await expect(review().getByText('https://guide.example.test', { exact: true })).toBeVisible();
+      await expect(
+        review().getByText('https://api.example.test/help', { exact: true })
+      ).toBeVisible();
+      await expect(review().getByText(kbText('chunkSize'), { exact: true })).toHaveCount(0);
+      expect(apiWrites).toHaveLength(0);
       await confirm();
       expect(apiWrites).toHaveLength(1);
       expect(apiWrites[0]?.sourceConfig).toEqual({ apiUrl: 'https://api.example.test/help' });
@@ -346,6 +354,11 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('checkbox', { name: policyText('requireSources'), exact: true }).check();
       await expect(enabled).not.toBeChecked();
       await button(policyText('save')).click();
+      await expect(review().getByText(policyText('disabled'), { exact: true })).toBeVisible();
+      await expect(review().getByText(policyText('response_style'), { exact: true })).toBeVisible();
+      await expect(review().getByText('Friendly', { exact: true })).toBeVisible();
+      await expect(review().getByText('energy', { exact: true })).toBeVisible();
+      expect(policyWrites).toHaveLength(0);
       await confirm('destructive');
       await expect(page.locator('#policy-tone')).toHaveCount(0);
       expect(policyWrites[0]).toEqual({
@@ -452,6 +465,11 @@ for (const locale of ['en', 'fa'] as const)
         await descriptionToggle.click();
         await expect(descriptionToggle).toHaveAccessibleDescription('Group description');
         await button(group.text('save')).click();
+        await expect(
+          page.getByRole('dialog').getByRole('heading', { name: 'New group' })
+        ).toBeVisible();
+        await expect(review().getByText('Group description', { exact: true })).toBeVisible();
+        expect(writes).toHaveLength(0);
         await confirm();
         await expect(title).toBeFocused();
         await expect(title).toHaveAttribute('aria-invalid', 'true');

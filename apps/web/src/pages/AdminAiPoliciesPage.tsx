@@ -53,7 +53,16 @@ import {
   policyPriority,
 } from '../lib/knowledge-policy-form.js';
 import type { PolicyCatalogueKind } from '../lib/catalogue-category-query.js';
-import { useEffect, useState, useRef, useCallback, useMemo, type FormEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+  type FormEvent,
+} from 'react';
 import { t } from '@barghsa/i18n/admin-ui';
 import {
   Badge,
@@ -73,6 +82,8 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+const AiCatalogueSaveReview = lazy(() => import('../components/AiCatalogueSaveReview.js'));
+type PolicySave = ReturnType<typeof policyBody>;
 const types = [
   'allowed_topics',
   'disallowed_actions',
@@ -271,7 +282,9 @@ function OwnedAiPoliciesPage({
   const validationBusy = useRef(false),
     networkPending = useRef(false),
     requiredRead = useRef(0);
-  const formCapture = useRef<{ body: Record<string, unknown>; id?: string } | null>(null);
+  const formCapture = useRef<{ body: PolicySave; previous: PolicySave | null; id?: string } | null>(
+    null
+  );
   const actionRef = useRef<TeamAction | null>(null);
   const operationCapture = useRef<ReviewedMembershipCommand | null>(null),
     uncertainOperation = useRef<ReviewedMembershipCommand | null>(null);
@@ -638,7 +651,11 @@ function OwnedAiPoliciesPage({
           return;
         validationBusy.current = false;
         const body = policyBody(value, kindRef.current);
-        formCapture.current = { body, ...(value.id ? { id: value.id } : {}) };
+        const previous =
+          value.id && detail?.id === value.id
+            ? policyBody(draftFor(detail), kindRef.current)
+            : null;
+        formCapture.current = { body, previous, ...(value.id ? { id: value.id } : {}) };
         let ruleReview: string | null = null;
         if (kindRef.current === 'policies') {
           if (value.policyType === 'rate_limit') ruleReview = rateLimitSummary(value);
@@ -818,6 +835,7 @@ function OwnedAiPoliciesPage({
   const isEditor = workspace?.view === 'create' || workspace?.view === 'edit';
   const hasInlineRefresh = isEditor || (workspace?.view === 'detail' && kind === 'policy-groups');
   const actionReadIssue = list.error || choices.error || selectedRead.error || selectedRead.loading;
+  const submitted = action?.body === formCapture.current?.body ? formCapture.current : null;
   return (
     <div
       className={`mx-auto flex w-full min-w-0 flex-col p-4 md:px-8 ${isEditor ? 'max-w-3xl gap-4' : 'max-w-5xl gap-6 md:py-8'}`}
@@ -1905,111 +1923,126 @@ function OwnedAiPoliciesPage({
         )}
       </ListPage>
       {action && (
-        <TeamActionDialog
-          action={action}
-          confirmationDisabled={
-            operationUncertain ||
-            commandDisabled(action.path, action.body) ||
-            (!!formCapture.current && (changed || uncertain))
-          }
-          onPendingChange={onPendingChange}
-          onDenied={scope.deny}
-          onValidationError={(fields) =>
-            operationCapture.current?.owner?.fields(fields) ??
-            (formCapture.current ? ownedFields(fields) : false)
-          }
-          onUnconfirmed={unconfirmed}
-          summary={
-            operationCapture.current ? (
-              <>
-                <CatalogueMembershipReview
-                  command={operationCapture.current}
-                  locale={locale}
-                  refresh={
-                    actionReadIssue
-                      ? undefined
-                      : {
-                          label: label('refresh'),
-                          disabled: pending || list.loading || choices.loading,
-                          onClick: refresh,
-                        }
-                  }
-                />
-                {actionReadIssue && recovery}
-              </>
-            ) : (
-              recovery
-            )
-          }
-          onClose={() => {
-            generation.current++;
-            setAction(null);
-            onPendingChange(false);
-          }}
-          onSuccess={((command, version) => async (value: unknown) => {
-            if (actionRef.current !== command) return;
-            const operation = operationCapture.current;
-            if (operation) {
-              const response = await confirmationRead(
-                `/api/admin/policy-groups/${operation.groupId}`
-              );
-              if (actionRef.current !== command) return;
-              if (response.status === 401 || response.status === 403) {
-                scope.deny();
-                return;
-              }
-              if (response.status !== 200) throw new Error('Unconfirmed group membership');
-              const fresh: unknown = response.value;
-              if (actionRef.current !== command) return;
-              if (!validateDetail(fresh) || !fresh.members || !matchesMembership(fresh, operation))
-                throw new Error('Unconfirmed group membership');
-              if (!selectedRead.accept(fresh)) throw new Error('Obsolete group membership');
-              operation.owner?.verified(
-                operation.choicesRequired
-                  ? memberIdsBasis(fresh.members)
-                  : operation.expected === 'absent'
-                    ? ''
-                    : priorityBasis(fresh.members.find((row) => row.id === operation.memberId)!)
-              );
-              operationCapture.current = null;
+        <Suspense fallback={<p role="status">{label('loading')}</p>}>
+          <TeamActionDialog
+            action={action}
+            focusSummary={!!submitted}
+            confirmationDisabled={
+              operationUncertain ||
+              commandDisabled(action.path, action.body) ||
+              (!!formCapture.current && (changed || uncertain))
+            }
+            onPendingChange={onPendingChange}
+            onDenied={scope.deny}
+            onValidationError={(fields) =>
+              operationCapture.current?.owner?.fields(fields) ??
+              (formCapture.current ? ownedFields(fields) : false)
+            }
+            onUnconfirmed={unconfirmed}
+            summary={
+              submitted ? (
+                <>
+                  <AiCatalogueSaveReview snapshot={{ family: 'policies', ...submitted }} />
+                  {actionReadIssue && recovery}
+                </>
+              ) : operationCapture.current ? (
+                <>
+                  <CatalogueMembershipReview
+                    command={operationCapture.current}
+                    locale={locale}
+                    refresh={
+                      actionReadIssue
+                        ? undefined
+                        : {
+                            label: label('refresh'),
+                            disabled: pending || list.loading || choices.loading,
+                            onClick: refresh,
+                          }
+                    }
+                  />
+                  {actionReadIssue && recovery}
+                </>
+              ) : (
+                recovery
+              )
+            }
+            onClose={() => {
+              generation.current++;
               setAction(null);
               onPendingChange(false);
+            }}
+            onSuccess={((command, version) => async (value: unknown) => {
+              if (actionRef.current !== command) return;
+              const operation = operationCapture.current;
+              if (operation) {
+                const response = await confirmationRead(
+                  `/api/admin/policy-groups/${operation.groupId}`
+                );
+                if (actionRef.current !== command) return;
+                if (response.status === 401 || response.status === 403) {
+                  scope.deny();
+                  return;
+                }
+                if (response.status !== 200) throw new Error('Unconfirmed group membership');
+                const fresh: unknown = response.value;
+                if (actionRef.current !== command) return;
+                if (
+                  !validateDetail(fresh) ||
+                  !fresh.members ||
+                  !matchesMembership(fresh, operation)
+                )
+                  throw new Error('Unconfirmed group membership');
+                if (!selectedRead.accept(fresh)) throw new Error('Obsolete group membership');
+                operation.owner?.verified(
+                  operation.choicesRequired
+                    ? memberIdsBasis(fresh.members)
+                    : operation.expected === 'absent'
+                      ? ''
+                      : priorityBasis(fresh.members.find((row) => row.id === operation.memberId)!)
+                );
+                operationCapture.current = null;
+                setAction(null);
+                onPendingChange(false);
+                setNotice(true);
+                list.retry();
+                choices.retry();
+                return;
+              }
+              const captured = formCapture.current;
+              if (version !== generation.current && !captured) return;
+              if (captured && !matchesAiCatalogueReceipt(value, captured.body, captured.id))
+                throw new Error('Unconfirmed catalogue settings');
+              if (command.body && typeof command.body === 'object' && 'title' in command.body) {
+                setDraft(null);
+                draftBasis.current = null;
+                if (workspace && workspace.view !== 'list' && validEntries([value])) {
+                  toast.success(label('saved'));
+                  workspace.showRecord((value as Entry).id, true);
+                  return;
+                }
+              }
+              if (command.path.endsWith('/members')) {
+                setMember('');
+                setMemberPriority('');
+              }
+              if (
+                command.method === 'DELETE' &&
+                command.path === `/api/admin/${kind}/${selected}`
+              ) {
+                clearSelection();
+                if (workspace && workspace.view !== 'list') {
+                  toast.success(label('saved'));
+                  workspace.showList(true);
+                  return;
+                }
+              }
               setNotice(true);
               list.retry();
               choices.retry();
-              return;
-            }
-            const captured = formCapture.current;
-            if (version !== generation.current && !captured) return;
-            if (captured && !matchesAiCatalogueReceipt(value, captured.body, captured.id))
-              throw new Error('Unconfirmed catalogue settings');
-            if (command.body && typeof command.body === 'object' && 'title' in command.body) {
-              setDraft(null);
-              draftBasis.current = null;
-              if (workspace && workspace.view !== 'list' && validEntries([value])) {
-                toast.success(label('saved'));
-                workspace.showRecord((value as Entry).id, true);
-                return;
-              }
-            }
-            if (command.path.endsWith('/members')) {
-              setMember('');
-              setMemberPriority('');
-            }
-            if (command.method === 'DELETE' && command.path === `/api/admin/${kind}/${selected}`) {
-              clearSelection();
-              if (workspace && workspace.view !== 'list') {
-                toast.success(label('saved'));
-                workspace.showList(true);
-                return;
-              }
-            }
-            setNotice(true);
-            list.retry();
-            choices.retry();
-            selectedRead.retry();
-          })(action, commandGeneration.current)}
-        />
+              selectedRead.retry();
+            })(action, commandGeneration.current)}
+          />
+        </Suspense>
       )}
     </div>
   );
