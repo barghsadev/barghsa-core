@@ -55,41 +55,52 @@ for (const locale of ['en', 'fa'] as const) {
     );
     failLoad = false;
     await main.getByRole('button', { name: fa ? 'تلاش دوباره' : 'Try again' }).click();
-    const zones = main.getByRole('listbox');
-    await expect(zones).toHaveValue('Asia/Tehran');
-    await expect(zones).toHaveAttribute('aria-required', 'true');
-    const search = main.getByRole('searchbox');
-    await expect(search).not.toHaveAttribute('aria-required', 'true');
-    await search.fill(' New York ');
-    await expect(zones.getByRole('option', { name: /America\/New_York/ })).toHaveCount(1);
-    await search.fill(fa ? 'استانبول' : 'Europe/Istanbul');
-    await expect(zones.getByRole('option', { name: /Europe\/Istanbul/ })).toHaveCount(1);
-    await zones.focus();
-    await zones.press('ArrowDown');
-    await expect(zones).toHaveValue('Europe/Istanbul');
-    await expect(
-      main.getByRole('region', { name: tPreferenceSettingsForms('timezonePreview', locale) })
-    ).toContainText('Europe/Istanbul');
+    const zone = main.getByRole('combobox', {
+      name: tPreferenceSettingsForms('timezoneZoneLabel', locale),
+      exact: true,
+    });
+    const preview = main.getByRole('region', {
+      name: tPreferenceSettingsForms('timezonePreview', locale),
+      includeHidden: true,
+    });
+    const zones = page.getByRole('listbox');
+    const tehran = fa ? 'تهران' : 'Tehran';
+    const istanbul = fa ? 'استانبول' : 'Istanbul';
+    await expect(zone).toHaveValue(tehran);
+    await expect(zone).toHaveAttribute('aria-required', 'true');
+    await expect(zone).toHaveAccessibleDescription(
+      tPreferenceSettingsForms('timezoneSearchExample', locale)
+    );
+    await zone.fill(' New York ');
+    await expect(zones.getByRole('option').filter({ hasText: 'America/New_York' })).toHaveCount(1);
+    await expect(preview).toContainText('Asia/Tehran');
+    await zone.fill(fa ? 'استانبول' : 'Europe/Istanbul');
+    await expect(zones.getByRole('option').filter({ hasText: 'Europe/Istanbul' })).toHaveCount(1);
+    await zone.press('Enter');
+    await expect(zones).toBeHidden();
+    await expect(zone).toHaveValue(istanbul);
+    await expect(preview).toContainText('Europe/Istanbul');
     await expect(main.getByText(fa ? 'منطقه زمانی ذخیره‌شده' : 'Saved time zone')).toContainText(
       'Asia/Tehran'
     );
-    await search.fill('No matching city');
+    await zone.fill('No matching city');
     await expect(
-      main.getByText(tPreferenceSettingsForms('timezoneNoMatches', locale), { exact: true })
+      page.getByText(tPreferenceSettingsForms('timezoneNoMatches', locale), { exact: true })
     ).toBeVisible();
-    await expect(zones).toBeHidden();
-    await search.press('Enter');
-    await expect(search).toBeFocused();
+    await expect(zones.getByRole('option')).toHaveCount(0);
+    await zone.press('Enter');
+    await expect(zone).toBeFocused();
     expect(writes).toEqual([]);
-    await search.fill(fa ? 'استانبول' : 'Europe/Istanbul');
-    await expect(zones).toHaveValue('Europe/Istanbul');
+    await zone.press('Escape');
+    await expect(zones).toBeHidden();
+    await expect(zone).toHaveValue(istanbul);
     await save.click();
     await expect(
       page.getByText(fa ? 'خطا در ذخیره تنظیمات منطقه زمانی' : 'Failed to save timezone settings', {
         exact: true,
       })
     ).toBeVisible();
-    await expect(zones).toHaveValue('Europe/Istanbul');
+    await expect(zone).toHaveValue(istanbul);
     await main
       .getByRole('button', {
         name: locale === 'fa' ? 'بررسی تنظیمات ذخیره‌شده' : 'Check saved settings',
@@ -106,9 +117,10 @@ for (const locale of ['en', 'fa'] as const) {
     failSave = false;
     await save.click();
     await expect.poll(() => saved).toBe('Europe/Istanbul');
-    await expect(zones).toHaveValue('Europe/Istanbul');
+    await expect(zone).toHaveValue(istanbul);
     expect(writes).toEqual([{ timezone: 'Europe/Istanbul' }, { timezone: 'Europe/Istanbul' }]);
     await page.reload();
-    await expect(main.getByRole('listbox')).toHaveValue('Europe/Istanbul');
+    await expect(zone).toHaveValue(istanbul);
+    await expect(preview).toContainText('Europe/Istanbul');
   });
 }

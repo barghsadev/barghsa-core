@@ -1,15 +1,24 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/app';
 import { timezoneCityName, timezoneText } from '@barghsa/i18n/timezone';
-import { ClockIcon, SearchIcon } from 'lucide-react';
-import { Button, Input, Label } from '@barghsa/ui';
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@barghsa/ui/form';
+import { ClockIcon } from 'lucide-react';
+import { Button } from '@barghsa/ui';
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormDescription,
+  FormMessage,
+} from '@barghsa/ui/form';
 import {
   usePreferenceSettingsOwner,
   usePreferenceSettingsForm,
 } from '../../../hooks/usePreferenceSettingsForm.js';
 import { PreferenceSettingsStatus } from '../../../components/PreferenceSettingsStatus.js';
+import { CatalogueChoicePicker } from '../../../components/CatalogueChoicePicker.js';
 import {
   RecordEditorActions,
   recordEditorSurface,
@@ -89,26 +98,21 @@ function SettingsTimezonePage() {
       ),
     accepted: () => window.dispatchEvent(new Event('barghsa:timezone-changed')),
   });
-  const timezone = editor.form.watch('timezone'),
-    [searchQuery, setSearchQuery] = useState('');
-  useEffect(() => {
-    setSearchQuery('');
-  }, [scope.key, scope.denied]);
+  const timezone = editor.form.watch('timezone');
   const savedTimezone = editor.source?.timezone;
   const timezoneOptions = useMemo(() => {
     if (!savedTimezone) return [];
-    const query = timezoneSearchTerms(searchQuery);
-    return [...new Set([savedTimezone, ...ALL_TIMEZONES])].flatMap((value) => {
-      const city = timezoneCityName(value, locale);
-      if (
-        query &&
-        !timezoneSearchTerms(value).includes(query) &&
-        !timezoneSearchTerms(city).includes(query)
-      )
-        return [];
-      return [{ value, label: city ? `${city} · ${value}` : value }];
+    return [...new Set([savedTimezone, ...ALL_TIMEZONES])].map((id) => {
+      const title =
+        timezoneCityName(id, locale) || id.slice(id.lastIndexOf('/') + 1).replaceAll('_', ' ');
+      return {
+        id,
+        title,
+        ...(title !== id && { description: id }),
+        searchText: `${id} ${timezoneSearchTerms(id)}`,
+      };
     });
-  }, [savedTimezone, searchQuery, locale]);
+  }, [savedTimezone, locale]);
   const currentTime = timezone ? getCurrentTimeInTimezone(timezone, locale) : '';
   const currentDate = timezone ? getCurrentDateInTimezone(timezone, locale) : '';
   const offset = timezone ? formatOffset(timezone) : '';
@@ -134,79 +138,39 @@ function SettingsTimezonePage() {
             >
               {editor.source && (
                 <div className="grid min-w-0 gap-4 px-4 py-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:gap-5 sm:px-6">
-                  <div className="min-w-0 space-y-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="settings-timezone-search">
-                        {copy('timezoneSearchExample')}
-                      </Label>
-                      <div className="relative">
-                        <SearchIcon
-                          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <Input
-                          id="settings-timezone-search"
-                          type="search"
-                          value={searchQuery}
-                          onChange={(event) => {
-                            if (!scope.isLocked()) setSearchQuery(event.target.value);
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' && !event.nativeEvent.isComposing)
-                              event.preventDefault();
-                          }}
-                          className="ps-9"
-                          disabled={editor.locked}
-                        />
-                      </div>
-                    </div>
-                    <FormField
-                      control={editor.form.control}
-                      name="timezone"
-                      render={({ field }) => (
-                        <FormItem id="settings-timezone" hidden={timezoneOptions.length === 0}>
-                          <FormLabel>{copy('timezoneZoneLabel')}</FormLabel>
+                  <FormField
+                    control={editor.form.control}
+                    name="timezone"
+                    render={({ field }) => (
+                      <FormItem id="settings-timezone" className="min-w-0 space-y-1.5">
+                        <FormLabel>{copy('timezoneZoneLabel')}</FormLabel>
+                        <div className="relative">
                           <FormControl>
-                            <select
-                              name={field.name}
-                              ref={field.ref}
-                              onBlur={field.onBlur}
-                              aria-required="true"
-                              size={4}
-                              value={field.value}
-                              onChange={(event) => {
-                                if (!scope.isLocked() && editor.ready)
-                                  field.onChange(event.target.value);
+                            <CatalogueChoicePicker
+                              key={scope.key}
+                              id="settings-timezone"
+                              locale={locale}
+                              options={timezoneOptions}
+                              selected={field.value}
+                              disabled={editor.locked || !editor.ready}
+                              field={{ ref: field.ref, onBlur: field.onBlur }}
+                              labels={{
+                                search: timezoneText('searchPlaceholder', locale),
+                                noMatches: copy('timezoneNoMatches'),
+                                empty: copy('timezoneNoMatches'),
+                                unavailable: timezoneText('error.invalid', locale),
                               }}
-                              disabled={editor.locked}
-                              className="w-full min-w-0 rounded-lg border border-input bg-background p-2 text-sm text-foreground"
-                              dir="ltr"
-                            >
-                              {!timezoneOptions.some((option) => option.value === timezone) && (
-                                <option value={timezone} hidden>
-                                  {timezone}
-                                </option>
-                              )}
-                              {timezoneOptions.map(({ value, label }) => (
-                                <option key={value} value={value}>
-                                  {label}
-                                </option>
-                              ))}
-                            </select>
+                              onChange={(value) => {
+                                if (!scope.isLocked() && editor.ready) field.onChange(value);
+                              }}
+                            />
                           </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    {timezoneOptions.length === 0 && (
-                      <p
-                        role="status"
-                        className="rounded-md bg-muted/35 px-3 py-2 text-sm text-muted-foreground"
-                      >
-                        {copy('timezoneNoMatches')}
-                      </p>
+                        </div>
+                        <FormDescription>{copy('timezoneSearchExample')}</FormDescription>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                  </div>
+                  />
                   {timezone && (
                     <section
                       aria-labelledby="timezone-preview-title"

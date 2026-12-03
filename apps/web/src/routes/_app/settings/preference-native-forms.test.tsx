@@ -11,6 +11,8 @@ import { shellText } from '@barghsa/i18n/shell';
 import { tPreferenceSettingsForms as copy } from '@barghsa/i18n/preference-settings-forms';
 import { QueryProvider } from '../../../providers/QueryProvider.js';
 import { connectToast, toast } from '../../../lib/toast-api.js';
+import { fireEvent } from '@testing-library/react';
+import { chooseComboboxOption } from '../../../test/choose-combobox-option.js';
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: unknown) => ({
     options,
@@ -128,17 +130,8 @@ async function submit(family: 'notifications' | 'marketing' | 'timezone') {
 async function toggle(id: string) {
   await act(async () => host.querySelector<HTMLButtonElement>('#' + id)!.click());
 }
-async function zone(value: string) {
-  const select = host.querySelector<HTMLSelectElement>('#settings-timezone')!;
-  if (!Array.from(select.options).some((v) => v.value === value)) {
-    const option = new Option(value, value);
-    select.add(option);
-  }
-  await act(async () => {
-    select.value = value;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-}
+const timezonePicker = () => host.querySelector<HTMLInputElement>('#settings-timezone')!;
+const zone = (name: string) => chooseComboboxOption(timezonePicker(), name);
 async function click(key: string, parent: ParentNode = host) {
   const button = Array.from(parent.querySelectorAll<HTMLButtonElement>('button')).find(
     (v) => v.textContent === copy(key, 'en')
@@ -184,23 +177,27 @@ it('saves an offered timezone with the exact wire and announces the confirmed pr
     listener = vi.fn();
   window.addEventListener('barghsa:timezone-changed', listener);
   await mount(true);
-  await zone('Europe/Istanbul');
+  await zone('Istanbul');
   await submit('timezone');
   expect(state.writes[0]!.body).toEqual({ timezone: 'Europe/Istanbul' });
   expect(listener).toHaveBeenCalledTimes(1);
   window.removeEventListener('barghsa:timezone-changed', listener);
 });
-it('rejects an injected non-offered timezone with native linked feedback, focus and zero PUTs', async () => {
+it('keeps unrecognized search text out of the timezone draft and prevents Enter from saving', async () => {
   const state = fixture();
   await mount(true);
-  await zone('not/a-zone');
-  await submit('timezone');
+  const input = timezonePicker();
+  await act(async () => {
+    input.focus();
+    fireEvent.input(input, { target: { value: 'not/a-zone' }, inputType: 'insertText' });
+  });
+  expect(document.body.textContent).toContain(copy('timezoneNoMatches', 'en'));
+  await act(async () => {
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+    fireEvent.keyDown(input, { key: 'Escape' });
+  });
+  expect(input.value).toBe('Tehran');
   expect(state.writes).toHaveLength(0);
-  await vi.waitFor(() =>
-    expect(document.activeElement).toBe(host.querySelector('#settings-timezone'))
-  );
-  expect(host.textContent).toContain(copy('timezoneInvalid', 'en'));
-  expect(host.querySelector('#settings-timezone')?.getAttribute('aria-invalid')).toBe('true');
 });
 it('claims one synchronous owner for duplicate/companion native submissions and analytics actions', async () => {
   const state = fixture(),
@@ -230,7 +227,7 @@ it('claims one synchronous owner for duplicate/companion native submissions and 
 it('proves a committed lost timezone result with authorized reads and no second PUT', async () => {
   const state = fixture();
   await mount(true);
-  await zone('Europe/Istanbul');
+  await zone('Istanbul');
   state.override = (_path, body) => {
     state.timezone = body.timezone as string;
     return Response.json({ message: 'PRIVATE-RESULT' });
@@ -265,23 +262,21 @@ it('requires a valid confirmation before deliberate restart and keeps both indep
 it('keeps a same-actor refresh from overwriting unsaved timezone choice', async () => {
   const state = fixture();
   await mount(true);
-  await zone('Europe/Istanbul');
+  await zone('Istanbul');
   await click('refresh');
   expect(state.writes).toHaveLength(0);
-  expect(host.querySelector<HTMLSelectElement>('#settings-timezone')!.value).toBe(
-    'Europe/Istanbul'
-  );
+  expect(timezonePicker().value).toBe('Istanbul');
 });
 it('fences an old actor write while a new actor source is accepted', async () => {
   const state = fixture(),
     held = deferred<Response>();
   await mount(true);
-  await zone('Europe/Istanbul');
+  await zone('Istanbul');
   state.override = () => held.promise;
   await submit('timezone');
   await mount(true, 'new-user');
   await act(async () => held.resolve(Response.json({ timezone: 'Europe/Istanbul' })));
-  expect(host.querySelector<HTMLSelectElement>('#settings-timezone')!.value).toBe('Asia/Tehran');
+  expect(timezonePicker().value).toBe('Tehran');
   expect(host.textContent).not.toContain(timezoneText('success', 'en'));
 });
 it('retires private choices on a denied confirmation read', async () => {
@@ -300,7 +295,7 @@ it('retires private choices on a denied confirmation read', async () => {
 it('keeps the synchronous read owner when a prior restart control is dispatched during rechecking', async () => {
   const state = fixture();
   await mount(true);
-  await zone('Europe/Istanbul');
+  await zone('Istanbul');
   state.override = () => Response.json({}, { status: 503 });
   await submit('timezone');
   await click('confirm');
@@ -343,7 +338,7 @@ it('toasts only a confirmed preference save and labels a lost result without cla
   });
   try {
     await mount(true);
-    await zone('Europe/Istanbul');
+    await zone('Istanbul');
     state.override = (_path, body) => {
       state.timezone = body.timezone as string;
       return Response.json({ message: 'PRIVATE-UNKNOWN-RESULT' });
@@ -355,7 +350,7 @@ it('toasts only a confirmed preference save and labels a lost result without cla
     await click('confirm');
     expect(state.writes).toHaveLength(1);
     expect(host.textContent).toContain(timezoneText('success', 'en'));
-    await zone('Asia/Tehran');
+    await zone('Tehran');
     state.override = undefined;
     await submit('timezone');
     expect(success).toHaveBeenCalledExactlyOnceWith(copy('savedToast', 'en'), undefined);
@@ -397,9 +392,7 @@ it('cancels retired actor reads and refuses a late denial without retiring the n
   await mount(true, 'replacement-user');
   expect(signal?.aborted).toBe(true);
   await act(async () => held.resolve(Response.json({}, { status: 403 })));
-  expect(host.querySelector<HTMLSelectElement>('#settings-timezone')!.value).toBe(
-    'Europe/Istanbul'
-  );
+  expect(timezonePicker().value).toBe('Istanbul');
   expect(host.textContent).not.toContain(copy('forbidden', 'en'));
   expect(state.writes).toHaveLength(0);
 });
@@ -407,7 +400,7 @@ it('cancels retired actor reads and refuses a late denial without retiring the n
 it('gives each explicit refresh a new abortable read and aborts it on unmount', async () => {
   const state = fixture();
   await mount(true);
-  await zone('Europe/Istanbul');
+  await zone('Istanbul');
   await click('refresh');
   const before = state.reads.length,
     held = deferred<Response>();
