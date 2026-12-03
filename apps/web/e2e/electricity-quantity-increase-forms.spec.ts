@@ -7,6 +7,7 @@ import { t } from '@barghsa/i18n/app';
 import { adminText, editorText } from '@barghsa/i18n/electricity-increase-decision-forms';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
+import { increaseSigningText } from '../src/pages/electricity-increase-signing-text';
 import {
   approvedIncrease,
   contractId,
@@ -49,6 +50,13 @@ for (const [locale, theme] of [
   test(`an existing increase request cannot reopen the editor (${locale})`, async ({ page }) => {
     const state = await setupElectricityQuantityIncreaseForms(page, locale, theme === 'dark');
     state.request = increaseRequest();
+    await page.goto(`/electricity/orders/${orderId}/increases/sign`);
+    await expect(
+      page.getByText(copy('electricity.increase.status.pending'), { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: copy('electricity.increase.sign'), exact: true })
+    ).toHaveCount(0);
     await page.goto(`/electricity/orders/${orderId}/increases/new`);
     await expect(page.getByText(copy('electricity.increaseForm.requestUnavailable'))).toBeVisible();
     await expect(page.getByTestId('electricity-increase-form')).toHaveCount(0);
@@ -63,6 +71,7 @@ for (const [locale, theme] of [
       page.getByRole('link', { name: copy('electricity.increaseForm.openRequest'), exact: true })
     ).toHaveCount(0);
     expect(state.requestWrites).toEqual([]);
+    expect(state.signWrites).toEqual([]);
   });
   test(`quantity request and adjacent signing retain exact attempts (${locale}, ${theme})`, async ({
     page,
@@ -185,6 +194,34 @@ for (const [locale, theme] of [
     await expect(page).toHaveURL(`/electricity/orders/${orderId}`);
     expect(state.requestWrites.slice(1)).toEqual([command, command, command]);
     const sign = page.getByRole('button', { name: copy('electricity.increase.sign'), exact: true });
+    await expect(sign).toHaveCount(0);
+    const openSigning = page.getByRole('link', {
+      name: increaseSigningText('open', locale),
+      exact: true,
+    });
+    await expect(openSigning).toHaveAttribute(
+      'href',
+      `/electricity/orders/${orderId}/increases/sign`
+    );
+    await openSigning.click();
+    await expect(page).toHaveURL(`/electricity/orders/${orderId}/increases/sign`);
+    const review = increaseSigningReview(state.request);
+    const quote = page.getByRole('region', { name: copy('electricity.increase.reviewTitle') });
+    const adjustmentTotal = quote
+      .getByText(copy('electricity.increase.adjustment'), { exact: true })
+      .locator('..');
+    await expect(adjustmentTotal).toContainText(
+      formatCurrencyIrr(review.data.adjustmentIrR, locale)
+    );
+    const contractReference = quote.getByText(contractId, { exact: true });
+    await expect(contractReference).toBeHidden();
+    const references = quote
+      .locator('summary')
+      .filter({ hasText: increaseSigningText('references', locale) });
+    await references.press('Enter');
+    await expect(contractReference).toBeVisible();
+    await references.press('Enter');
+    await expect(contractReference).toBeHidden();
     await expect(sign).toBeDisabled();
     const consent = page.getByRole('checkbox', {
       name: copy('electricity.increase.agree'),
@@ -193,7 +230,6 @@ for (const [locale, theme] of [
     await consent.check();
     await sign.click();
     await expect.poll(() => !!state.signRoute).toBe(true);
-    const review = increaseSigningReview(state.request);
     const signCommand = state.signWrites[0]!;
     expect(signCommand).toEqual({
       expectedAmendmentSha256: state.request.amendmentSha256,
@@ -207,6 +243,12 @@ for (const [locale, theme] of [
     const signRetry = page.getByTestId('electricity-increase-sign-retry');
     await expect(signRetry).toBeEnabled();
     await expect(sign).toBeDisabled();
+    await expect(
+      page.getByRole('link', {
+        name: copy('electricity.increaseForm.backToOrder'),
+        exact: true,
+      })
+    ).toHaveAttribute('aria-disabled', 'true');
     await expect(consent).toBeChecked();
     state.signMode = 'stepup';
     await signRetry.click();

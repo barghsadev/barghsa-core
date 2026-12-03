@@ -314,12 +314,14 @@ export function ElectricityOrderDetailsPage({
   cancel = false,
   onCorrectionComplete,
   onIncreaseRequestComplete,
+  increaseSigning = false,
 }: {
   orderId: string;
   edit?: boolean;
   cancel?: boolean;
   onCorrectionComplete?: () => void;
   onIncreaseRequestComplete?: () => void;
+  increaseSigning?: boolean;
 }) {
   const locale = useLocale();
   const time = useAccountTime(locale);
@@ -911,7 +913,10 @@ export function ElectricityOrderDetailsPage({
           )
         ? 'customer'
         : 'staff';
-  const increaseRoute = onIncreaseRequestComplete !== undefined;
+  const increaseRoute = onIncreaseRequestComplete !== undefined || increaseSigning;
+  const increaseTitle = increaseSigning
+    ? increaseText('electricity.increase.amendment', locale)
+    : increaseText('electricity.increase.title', locale);
   const showingIncreaseForm =
     increaseRoute && !loading && !error && detail?.contractState === 'Active';
   const orderActionPage = edit || increaseRoute || cancel;
@@ -958,7 +963,7 @@ export function ElectricityOrderDetailsPage({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-2xl leading-tight font-semibold sm:text-3xl">
                 {increaseRoute
-                  ? increaseText('electricity.increase.title', locale)
+                  ? increaseTitle
                   : t(
                       cancel
                         ? 'electricity.order.detail.cancel'
@@ -1113,7 +1118,7 @@ export function ElectricityOrderDetailsPage({
               : electricityCancellationText('cancelUnavailable', locale)}
           </p>
         )
-      ) : onIncreaseRequestComplete ? (
+      ) : increaseRoute ? (
         detail.contractState === 'Active' ? (
           <Suspense
             fallback={
@@ -1125,8 +1130,11 @@ export function ElectricityOrderDetailsPage({
               profileId={detail.profileId}
               versionId={detail.versionId}
               formatTimestamp={time.format}
-              onRequestComplete={onIncreaseRequestComplete}
-              requestNavigation={(blocked, disabled) => (
+              {...(onIncreaseRequestComplete
+                ? { onRequestComplete: onIncreaseRequestComplete }
+                : {})}
+              signing={increaseSigning}
+              actionNavigation={(blocked, disabled) => (
                 <>
                   <RecordCommandGuard blocked={blocked} />
                   <Link
@@ -1142,7 +1150,11 @@ export function ElectricityOrderDetailsPage({
             />
           </Suspense>
         ) : (
-          <p role="status">{increaseText('electricity.increaseForm.requestUnavailable', locale)}</p>
+          <p role="status">
+            {increaseSigning
+              ? increaseText('electricity.increase.reviewUnavailable', locale)
+              : increaseText('electricity.increaseForm.requestUnavailable', locale)}
+          </p>
         )
       ) : edit ? (
         detail.electricityStatus === 'changes_requested' ? (
@@ -1584,10 +1596,19 @@ export function ElectricityOrderDetailsPage({
                 profileId={detail.profileId}
                 versionId={detail.versionId}
                 formatTimestamp={time.format}
+                signAction={(label) => (
+                  <Link
+                    to="/electricity/orders/$orderId/increases/$action"
+                    params={{ orderId, action: 'sign' }}
+                    className={buttonVariants()}
+                  >
+                    {label}
+                  </Link>
+                )}
                 requestAction={
                   <Link
-                    to="/electricity/orders/$orderId/increases/new"
-                    params={{ orderId }}
+                    to="/electricity/orders/$orderId/increases/$action"
+                    params={{ orderId, action: 'new' }}
                     className={buttonVariants({ variant: 'outline' })}
                   >
                     {increaseText('electricity.increaseForm.openRequest', locale)}

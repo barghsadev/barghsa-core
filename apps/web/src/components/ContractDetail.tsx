@@ -112,8 +112,8 @@ function ContractIncreaseEntry(props: {
     );
   return available ? (
     <Link
-      to="/electricity/orders/$orderId/increases/new"
-      params={{ orderId: props.orderId }}
+      to="/electricity/orders/$orderId/increases/$action"
+      params={{ orderId: props.orderId, action: 'new' }}
       className={buttonVariants({ variant: 'outline' })}
     >
       {increaseText('electricity.increaseForm.openRequest', locale)}

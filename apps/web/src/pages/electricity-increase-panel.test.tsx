@@ -19,7 +19,7 @@ import {
 } from './electricity-increase-fixtures.js';
 
 vi.mock('../hooks/useNumberFormatting.js', () => ({
-  useNumberFormatting: () => ({ irrDigits: String }),
+  useNumberFormatting: () => ({ irrDigits: String, money: (value: string) => `${value} IRR` }),
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -168,9 +168,11 @@ it('shows approved amendment terms before the customer signs', async () => {
         </QueryProvider>
       )
     );
-    expect(container.textContent).toContain('Quantity increase amendment');
-    expect(container.textContent).toContain('Additional quantity: 20 kWh');
-    expect(container.textContent).toContain('SHA-256: ' + 'a'.repeat(64));
+    const references = container.querySelector('details');
+    expect(references?.open).toBe(false);
+    expect(references?.textContent).toContain('SHA-256: ' + 'a'.repeat(64));
+    expect(container.textContent).toContain('Financial review before signing');
+    expect(container.textContent).toContain('Additional quantity20 kWh');
     expect(container.textContent).toContain('Adjustment invoice amount at signature200000 IRR');
     expect(container.textContent).toContain('Paid price basis1000000 IRR');
     const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');

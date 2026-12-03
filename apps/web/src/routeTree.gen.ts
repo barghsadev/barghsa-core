@@ -241,7 +241,7 @@ import { Route as AdminSolarRequestsRequestIdChar123OperationChar125Char123Docum
 import { Route as AdminTosVersionsVersionIdChar123ActionChar125RouteImport } from './routes/admin/tos_.versions.$versionId.{-$action}'
 import { Route as AdminUploadPoliciesCategoryVersionsVersionIdRouteImport } from './routes/admin/upload-policies_.$category.versions.$versionId'
 import { Route as AdminVatKindRecordIdChar123ActionChar125RouteImport } from './routes/admin/vat_.$kind.$recordId.{-$action}'
-import { Route as AppElectricityOrdersOrderIdIncreasesNewRouteImport } from './routes/_app/electricity/orders.$orderId_.increases.new'
+import { Route as AppElectricityOrdersOrderIdIncreasesActionRouteImport } from './routes/_app/electricity/orders.$orderId_.increases.$action'
 import { Route as AppSettingsTeamSectionRecordIdChar123ActionChar125RouteImport } from './routes/_app/settings/team_.$section_.$recordId.{-$action}'
 import { Route as AppSolarRequestsRequestIdDocumentsReviewRouteImport } from './routes/_app/solar.requests.$requestId_.documents.review'
 import { Route as AppSolarRequestsRequestIdShipmentUploadReceiptRouteImport } from './routes/_app/solar.requests.$requestId_.shipment.upload-receipt'
@@ -1546,10 +1546,10 @@ const AdminVatKindRecordIdChar123ActionChar125Route =
     path: '/vat/$kind/$recordId/{-$action}',
     getParentRoute: () => AdminRoute,
   } as any)
-const AppElectricityOrdersOrderIdIncreasesNewRoute =
-  AppElectricityOrdersOrderIdIncreasesNewRouteImport.update({
-    id: '/$orderId_/increases/new',
-    path: '/$orderId/increases/new',
+const AppElectricityOrdersOrderIdIncreasesActionRoute =
+  AppElectricityOrdersOrderIdIncreasesActionRouteImport.update({
+    id: '/$orderId_/increases/$action',
+    path: '/$orderId/increases/$action',
     getParentRoute: () => AppElectricityOrdersRoute,
   } as any)
 const AppSettingsTeamSectionRecordIdChar123ActionChar125Route =
@@ -1899,7 +1899,7 @@ export interface FileRoutesByFullPath {
   '/admin/tos/versions/$versionId/{-$action}': typeof AdminTosVersionsVersionIdChar123ActionChar125Route
   '/admin/upload-policies/$category/versions/$versionId': typeof AdminUploadPoliciesCategoryVersionsVersionIdRoute
   '/admin/vat/$kind/$recordId/{-$action}': typeof AdminVatKindRecordIdChar123ActionChar125Route
-  '/electricity/orders/$orderId/increases/new': typeof AppElectricityOrdersOrderIdIncreasesNewRoute
+  '/electricity/orders/$orderId/increases/$action': typeof AppElectricityOrdersOrderIdIncreasesActionRoute
   '/settings/team/$section/$recordId/{-$action}': typeof AppSettingsTeamSectionRecordIdChar123ActionChar125Route
   '/solar/requests/$requestId/documents/review': typeof AppSolarRequestsRequestIdDocumentsReviewRoute
   '/solar/requests/$requestId/shipment/upload-receipt': typeof AppSolarRequestsRequestIdShipmentUploadReceiptRoute
@@ -2139,7 +2139,7 @@ export interface FileRoutesByTo {
   '/admin/tos/versions/$versionId/{-$action}': typeof AdminTosVersionsVersionIdChar123ActionChar125Route
   '/admin/upload-policies/$category/versions/$versionId': typeof AdminUploadPoliciesCategoryVersionsVersionIdRoute
   '/admin/vat/$kind/$recordId/{-$action}': typeof AdminVatKindRecordIdChar123ActionChar125Route
-  '/electricity/orders/$orderId/increases/new': typeof AppElectricityOrdersOrderIdIncreasesNewRoute
+  '/electricity/orders/$orderId/increases/$action': typeof AppElectricityOrdersOrderIdIncreasesActionRoute
   '/settings/team/$section/$recordId/{-$action}': typeof AppSettingsTeamSectionRecordIdChar123ActionChar125Route
   '/solar/requests/$requestId/documents/review': typeof AppSolarRequestsRequestIdDocumentsReviewRoute
   '/solar/requests/$requestId/shipment/upload-receipt': typeof AppSolarRequestsRequestIdShipmentUploadReceiptRoute
@@ -2391,7 +2391,7 @@ export interface FileRoutesById {
   '/admin/tos_/versions/$versionId/{-$action}': typeof AdminTosVersionsVersionIdChar123ActionChar125Route
   '/admin/upload-policies_/$category/versions/$versionId': typeof AdminUploadPoliciesCategoryVersionsVersionIdRoute
   '/admin/vat_/$kind/$recordId/{-$action}': typeof AdminVatKindRecordIdChar123ActionChar125Route
-  '/_app/electricity/orders/$orderId_/increases/new': typeof AppElectricityOrdersOrderIdIncreasesNewRoute
+  '/_app/electricity/orders/$orderId_/increases/$action': typeof AppElectricityOrdersOrderIdIncreasesActionRoute
   '/_app/settings/team_/$section_/$recordId/{-$action}': typeof AppSettingsTeamSectionRecordIdChar123ActionChar125Route
   '/_app/solar/requests/$requestId_/documents/review': typeof AppSolarRequestsRequestIdDocumentsReviewRoute
   '/_app/solar/requests/$requestId_/shipment/upload-receipt': typeof AppSolarRequestsRequestIdShipmentUploadReceiptRoute
@@ -2643,7 +2643,7 @@ export interface FileRouteTypes {
     | '/admin/tos/versions/$versionId/{-$action}'
     | '/admin/upload-policies/$category/versions/$versionId'
     | '/admin/vat/$kind/$recordId/{-$action}'
-    | '/electricity/orders/$orderId/increases/new'
+    | '/electricity/orders/$orderId/increases/$action'
     | '/settings/team/$section/$recordId/{-$action}'
     | '/solar/requests/$requestId/documents/review'
     | '/solar/requests/$requestId/shipment/upload-receipt'
@@ -2883,7 +2883,7 @@ export interface FileRouteTypes {
     | '/admin/tos/versions/$versionId/{-$action}'
     | '/admin/upload-policies/$category/versions/$versionId'
     | '/admin/vat/$kind/$recordId/{-$action}'
-    | '/electricity/orders/$orderId/increases/new'
+    | '/electricity/orders/$orderId/increases/$action'
     | '/settings/team/$section/$recordId/{-$action}'
     | '/solar/requests/$requestId/documents/review'
     | '/solar/requests/$requestId/shipment/upload-receipt'
@@ -3134,7 +3134,7 @@ export interface FileRouteTypes {
     | '/admin/tos_/versions/$versionId/{-$action}'
     | '/admin/upload-policies_/$category/versions/$versionId'
     | '/admin/vat_/$kind/$recordId/{-$action}'
-    | '/_app/electricity/orders/$orderId_/increases/new'
+    | '/_app/electricity/orders/$orderId_/increases/$action'
     | '/_app/settings/team_/$section_/$recordId/{-$action}'
     | '/_app/solar/requests/$requestId_/documents/review'
     | '/_app/solar/requests/$requestId_/shipment/upload-receipt'
@@ -4795,11 +4795,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminVatKindRecordIdChar123ActionChar125RouteImport
       parentRoute: typeof AdminRoute
     }
-    '/_app/electricity/orders/$orderId_/increases/new': {
-      id: '/_app/electricity/orders/$orderId_/increases/new'
-      path: '/$orderId/increases/new'
-      fullPath: '/electricity/orders/$orderId/increases/new'
-      preLoaderRoute: typeof AppElectricityOrdersOrderIdIncreasesNewRouteImport
+    '/_app/electricity/orders/$orderId_/increases/$action': {
+      id: '/_app/electricity/orders/$orderId_/increases/$action'
+      path: '/$orderId/increases/$action'
+      fullPath: '/electricity/orders/$orderId/increases/$action'
+      preLoaderRoute: typeof AppElectricityOrdersOrderIdIncreasesActionRouteImport
       parentRoute: typeof AppElectricityOrdersRoute
     }
     '/_app/settings/team_/$section_/$recordId/{-$action}': {
@@ -4979,7 +4979,7 @@ interface AppElectricityOrdersRouteChildren {
   AppElectricityOrdersOrderIdCancelRoute: typeof AppElectricityOrdersOrderIdCancelRoute
   AppElectricityOrdersOrderIdEditRoute: typeof AppElectricityOrdersOrderIdEditRoute
   AppElectricityOrdersNewAdvancedRoute: typeof AppElectricityOrdersNewAdvancedRoute
-  AppElectricityOrdersOrderIdIncreasesNewRoute: typeof AppElectricityOrdersOrderIdIncreasesNewRoute
+  AppElectricityOrdersOrderIdIncreasesActionRoute: typeof AppElectricityOrdersOrderIdIncreasesActionRoute
 }
 
 const AppElectricityOrdersRouteChildren: AppElectricityOrdersRouteChildren = {
@@ -4990,8 +4990,8 @@ const AppElectricityOrdersRouteChildren: AppElectricityOrdersRouteChildren = {
     AppElectricityOrdersOrderIdCancelRoute,
   AppElectricityOrdersOrderIdEditRoute: AppElectricityOrdersOrderIdEditRoute,
   AppElectricityOrdersNewAdvancedRoute: AppElectricityOrdersNewAdvancedRoute,
-  AppElectricityOrdersOrderIdIncreasesNewRoute:
-    AppElectricityOrdersOrderIdIncreasesNewRoute,
+  AppElectricityOrdersOrderIdIncreasesActionRoute:
+    AppElectricityOrdersOrderIdIncreasesActionRoute,
 }
 
 const AppElectricityOrdersRouteWithChildren =

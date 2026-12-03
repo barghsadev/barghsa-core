@@ -231,7 +231,7 @@ it('preserves an unknown full-row response and retries the exact captured comman
   expect(String(posts()[2]?.[1]?.body)).toBe(body);
   expect(retry()).toBeNull();
   expect(input()).toBeNull();
-  expect(host.textContent).toContain(t('electricity.increase.amendment', 'en'));
+  expect(host.textContent).toContain(t('electricity.increase.reviewTitle', 'en'));
 });
 it('retains an unrecognized complete 4xx as uncertain but permits editing after known legacy validation rejection', async () => {
   write = () => Response.json(error([], 'VALIDATION:INPUT_INVALID'), { status: 400 });

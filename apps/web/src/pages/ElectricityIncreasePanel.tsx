@@ -36,6 +36,7 @@ import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { withCsrf } from '../lib/csrf.js';
 import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
+import { increaseSigningText } from './electricity-increase-signing-text.js';
 import {
   boundIncreaseSigningReview,
   confirmedIncreaseRequest,
@@ -64,7 +65,9 @@ export function ElectricityIncreasePanel({
   profileId,
   formatTimestamp,
   requestAction,
-  requestNavigation,
+  actionNavigation,
+  signAction,
+  signing = false,
   onRequestComplete,
 }: {
   contractId: string;
@@ -72,7 +75,9 @@ export function ElectricityIncreasePanel({
   profileId: string;
   formatTimestamp?: (value: string) => string;
   requestAction?: ReactNode;
-  requestNavigation?: (blocked: () => boolean, disabled: boolean) => ReactNode;
+  actionNavigation?: (blocked: () => boolean, disabled: boolean) => ReactNode;
+  signAction?: (label: string) => ReactNode;
+  signing?: boolean;
   onRequestComplete?: () => void;
 }) {
   const locale = useLocale();
@@ -452,19 +457,25 @@ export function ElectricityIncreasePanel({
       }
     }
   }
-  if (!onRequestComplete && !loading && !error && data && !data.canRequest && !data.request)
-    return null;
+  const signingReview =
+    data?.request?.status === 'awaiting_signature' ? confirmedReview?.data : undefined;
+  const dedicated = signing || !!onRequestComplete;
+  if (!dedicated && !loading && !error && data && !data.canRequest && !data.request) return null;
   return (
     <>
-      {onRequestComplete && (
+      {dedicated && (
         <header className="space-y-2" data-toast-anchor>
-          {requestNavigation?.(() => pending.current || !!attempt.current, saving || !!captured)}
-          <h1 className="text-2xl font-semibold">{t('electricity.increase.title', locale)}</h1>
+          {actionNavigation?.(() => pending.current || !!attempt.current, saving || !!captured)}
+          <h1 className="text-2xl font-semibold">
+            {signing
+              ? increaseSigningText('title', locale)
+              : t('electricity.increase.title', locale)}
+          </h1>
         </header>
       )}
       <Card size="sm">
         <CardContent className="space-y-3 text-sm">
-          {!onRequestComplete && (
+          {!dedicated && (
             <h2 className="text-base font-semibold">{t('electricity.increase.title', locale)}</h2>
           )}
           {loading ? (
@@ -486,6 +497,9 @@ export function ElectricityIncreasePanel({
             (!data?.canRequest || data.request) && (
               <p role="status">{copy('requestUnavailable')}</p>
             )}
+          {signing && !loading && error !== 'load' && !data?.request && (
+            <p role="status">{increaseSigningText('unavailable', locale)}</p>
+          )}
           {!onRequestComplete && data?.request ? (
             <div className="space-y-2">
               <p>
@@ -498,7 +512,7 @@ export function ElectricityIncreasePanel({
                   {t('electricity.increase.reason', locale)}: {data.request.reviewReason}
                 </p>
               ) : null}
-              {data.request.amendmentDocument ? (
+              {data.request.amendmentDocument && !signingReview ? (
                 <section
                   className="rounded-md border p-3"
                   aria-label={t('electricity.increase.amendment', locale)}
@@ -528,92 +542,132 @@ export function ElectricityIncreasePanel({
                   )}
                 </section>
               ) : null}
-              {data.request.status === 'awaiting_signature' && data.quote && confirmedReview ? (
-                <div className="space-y-3">
-                  <>
-                    <FinancialReviewSummary
-                      title={t('electricity.increase.reviewTitle', locale)}
-                      rows={[
-                        {
-                          id: 'contract',
-                          label: t('electricity.increase.contractId', locale),
-                          value: confirmedReview.data.contractId,
-                        },
-                        {
-                          id: 'invoice',
-                          label: t('electricity.increase.originalInvoice', locale),
-                          value: confirmedReview.data.originalInvoiceId,
-                        },
-                        {
-                          id: 'paid',
-                          label: t('electricity.increase.paidBasis', locale),
-                          value: `${numbers.irrDigits(confirmedReview.data.originalInvoiceIrR)} IRR`,
-                        },
-                        {
-                          id: 'quantity',
-                          label: t('electricity.increase.increment', locale),
-                          value: `${numbers.irrDigits(confirmedReview.data.incrementalKwh)} kWh`,
-                        },
-                        {
-                          id: 'period',
-                          label: t('electricity.increase.period', locale),
-                          value: `${timestamp(confirmedReview.data.periodStart)} – ${timestamp(confirmedReview.data.periodEnd)}`,
-                        },
-                        {
-                          id: 'effective',
-                          label: t('electricity.increase.earliest', locale),
-                          value: timestamp(confirmedReview.data.effectiveFrom),
-                        },
-                        {
-                          id: 'eligible',
-                          label: t('electricity.increase.priceBegins', locale),
-                          value: timestamp(confirmedReview.data.eligibleFrom),
-                        },
-                        {
-                          id: 'base',
-                          label: t('electricity.increase.baseShare', locale),
-                          value: `${numbers.irrDigits(confirmedReview.data.baseShareIrR)} IRR`,
-                        },
-                        ...confirmedReview.data.priceAdjustments.map((component, index) => ({
-                          id: `price-${index}`,
-                          label: `${t('electricity.increase.priceChange', locale)} ${index + 1} · ${component.invoiceId}`,
-                          value: `${numbers.irrDigits(component.increaseShareIrR)} IRR`,
-                        })),
-                      ]}
-                      total={{
-                        label: t('electricity.increase.adjustment', locale),
-                        value: `${numbers.irrDigits(confirmedReview.data.adjustmentIrR)} IRR`,
-                      }}
-                      notice={t('electricity.increase.activationRule', locale)}
-                    />
-                    <OrderWalletBalance
-                      profileId={profileId}
-                      total={confirmedReview.data.adjustmentIrR}
-                      scopeKey={JSON.stringify([scopeKey, confirmedReview.hash])}
-                    />
-                  </>
-                  <label className="touch-label flex items-start gap-2 rounded-lg bg-muted/35 px-3 py-2.5">
-                    <input
-                      type="checkbox"
-                      className="mt-0.5 size-4 shrink-0 accent-primary"
-                      checked={agreed}
-                      disabled={saving || !!captured}
-                      onChange={(event) => {
-                        if (scope.current === scopeKey && !pending.current && !attempt.current)
-                          setAgreed(event.target.checked);
-                      }}
-                    />
-                    <span>{t('electricity.increase.agree', locale)}</span>
-                  </label>
-                  <Button
-                    type="button"
-                    loading={saving}
-                    disabled={!agreed || saving || !!captured}
-                    onClick={() => void sign()}
-                  >
-                    {t('electricity.increase.sign', locale)}
-                  </Button>
-                </div>
+              {signingReview && confirmedReview ? (
+                signAction ? (
+                  signAction(increaseSigningText('open', locale))
+                ) : (
+                  <div className="space-y-3">
+                    <>
+                      <FinancialReviewSummary
+                        title={t('electricity.increase.reviewTitle', locale)}
+                        compact
+                        totalFirst
+                        rows={[
+                          {
+                            id: 'quantity',
+                            label: t('electricity.increase.increment', locale),
+                            value: `${numbers.irrDigits(signingReview.incrementalKwh)} kWh`,
+                          },
+                          {
+                            id: 'period',
+                            label: t('electricity.increase.period', locale),
+                            value: `${timestamp(signingReview.periodStart)} – ${timestamp(signingReview.periodEnd)}`,
+                          },
+                          ...(Date.parse(signingReview.effectiveFrom) ===
+                          Date.parse(signingReview.eligibleFrom)
+                            ? []
+                            : [
+                                {
+                                  id: 'effective',
+                                  label: t('electricity.increase.earliest', locale),
+                                  value: timestamp(signingReview.effectiveFrom),
+                                },
+                              ]),
+                          {
+                            id: 'eligible',
+                            label: t('electricity.increase.priceBegins', locale),
+                            value: timestamp(signingReview.eligibleFrom),
+                          },
+                          {
+                            id: 'paid',
+                            label: t('electricity.increase.paidBasis', locale),
+                            value: numbers.money(signingReview.originalInvoiceIrR),
+                          },
+                          {
+                            id: 'base',
+                            label: t('electricity.increase.baseShare', locale),
+                            value: numbers.money(signingReview.baseShareIrR),
+                          },
+                          ...signingReview.priceAdjustments.map((component, index) => ({
+                            id: `price-${index}`,
+                            label: `${t('electricity.increase.priceChange', locale)} ${numbers.irrDigits(index + 1)}`,
+                            value: numbers.money(component.increaseShareIrR),
+                          })),
+                        ]}
+                        total={{
+                          label: t('electricity.increase.adjustment', locale),
+                          value: numbers.money(signingReview.adjustmentIrR),
+                        }}
+                        notice={
+                          <>
+                            <p>{t('electricity.increase.activationRule', locale)}</p>
+                            <p className="mt-2 text-muted-foreground">
+                              {t('electricity.increase.priceRule', locale)}
+                            </p>
+                            <details className="mt-2 min-w-0">
+                              <summary className="touch-action w-fit cursor-pointer rounded-sm py-1 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring">
+                                {increaseSigningText('references', locale)}
+                              </summary>
+                              <dl className="mt-2 space-y-2">
+                                {[
+                                  [
+                                    t('electricity.increase.contractId', locale),
+                                    signingReview.contractId,
+                                  ],
+                                  [
+                                    t('electricity.increase.originalInvoice', locale),
+                                    signingReview.originalInvoiceId,
+                                  ],
+                                  ...signingReview.priceAdjustments.map((component, index) => [
+                                    `${t('electricity.increase.priceChange', locale)} ${numbers.irrDigits(index + 1)}`,
+                                    component.invoiceId,
+                                  ]),
+                                  [
+                                    copy('documentFingerprint'),
+                                    `SHA-256: ${signingReview.amendmentSha256}`,
+                                  ],
+                                ].map(([label, reference]) => (
+                                  <div key={label}>
+                                    <dt className="text-muted-foreground">{label}</dt>
+                                    <dd className="wrap-anywhere">
+                                      <bdi dir="ltr">{reference}</bdi>
+                                    </dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            </details>
+                          </>
+                        }
+                      />
+                      <OrderWalletBalance
+                        profileId={profileId}
+                        total={signingReview.adjustmentIrR}
+                        scopeKey={JSON.stringify([scopeKey, confirmedReview.hash])}
+                      />
+                    </>
+                    <label className="touch-label flex items-start gap-2 rounded-lg bg-muted/35 px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                        checked={agreed}
+                        disabled={saving || !!captured}
+                        onChange={(event) => {
+                          if (scope.current === scopeKey && !pending.current && !attempt.current)
+                            setAgreed(event.target.checked);
+                        }}
+                      />
+                      <span>{t('electricity.increase.agree', locale)}</span>
+                    </label>
+                    <Button
+                      type="button"
+                      loading={saving}
+                      disabled={!agreed || saving || !!captured}
+                      onClick={() => void sign()}
+                    >
+                      {t('electricity.increase.sign', locale)}
+                    </Button>
+                  </div>
+                )
               ) : null}
               {data.request.status === 'awaiting_signature' && data.quote && !confirmedReview ? (
                 <p role="alert">{t('electricity.increase.reviewUnavailable', locale)}</p>
@@ -643,7 +697,12 @@ export function ElectricityIncreasePanel({
               {error === 'stepup' ? (
                 <p role="alert">
                   {t('electricity.increase.stepup', locale)}{' '}
-                  <a className="underline" href="/settings/security">
+                  <a
+                    className="underline"
+                    href="/settings/security"
+                    target={signing ? '_blank' : undefined}
+                    rel={signing ? 'noopener' : undefined}
+                  >
                     {t('electricity.increase.security', locale)}
                   </a>
                 </p>
@@ -658,7 +717,7 @@ export function ElectricityIncreasePanel({
               ) : null}
             </div>
           ) : null}
-          {data?.canRequest && !data.request
+          {!signing && data?.canRequest && !data.request
             ? (requestAction ?? (
                 <Form {...form}>
                   <form
