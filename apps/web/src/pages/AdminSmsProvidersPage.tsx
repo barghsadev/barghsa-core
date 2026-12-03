@@ -86,6 +86,7 @@ import {
 import { providerFormText, smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
 import {
   editorFor,
+  smsVersionLabel,
   configFor,
   mapping,
   variable,
@@ -521,6 +522,9 @@ export default function AdminSmsProvidersPage({
         'save',
         [
           { label: text('label'), value: label },
+          ...(copySource
+            ? [{ label: providerFormText('smsCopiedFrom', locale), value: copySource.label }]
+            : []),
           { label: text('sender'), value: config.sender },
           { label: text('mappings'), value: number(config.template_mappings.length) },
           {
@@ -634,7 +638,9 @@ export default function AdminSmsProvidersPage({
     generation.current++;
     command.reset();
     form.setValidationPending(false);
-    setEditor(editorFor(row, clone));
+    const draft = editorFor(row, clone);
+    if (clone && row) draft.label = smsVersionLabel(row.label, providers, text('draft'), number);
+    setEditor(draft);
     setEditSource(row ? { id: row.id, basis: rowBasis(row, false) } : null);
     setSelected(null);
     setError(null);
@@ -1044,7 +1050,10 @@ export default function AdminSmsProvidersPage({
               description={
                 copySource && (
                   <>
-                    {providerFormText('smsCopiedFrom', locale)} <bdi>{copySource.label}</bdi>
+                    <span className="block wrap-anywhere">
+                      {providerFormText('smsCopiedFrom', locale)} <bdi>{copySource.label}</bdi>
+                    </span>
+                    <span className="block">{providerFormText('smsCopyDraftHelp', locale)}</span>
                   </>
                 )
               }

@@ -37,7 +37,11 @@ for (const locale of ['en', 'fa'] as const) {
         ],
       },
     };
-    const providers = [original];
+    const draftLabel = `${original.label} · ${text('draft')}`;
+    const providers = [
+      original,
+      { ...original, id: 'existing-sms-draft', label: draftLabel, status: 'draft' },
+    ];
     const writes: Array<{ label: string; config: typeof original.maskedConfig }> = [];
     let challenged = false;
     await page.route('**/api/admin/sms-providers', async (route) => {
@@ -81,6 +85,10 @@ for (const locale of ['en', 'fa'] as const) {
     const key = form.locator('#sms-key');
     const save = form.locator('button[type=submit]');
     await expect(form.getByText(original.label, { exact: true })).toBeVisible();
+    await expect(form.locator('#sms-label')).toHaveValue(
+      `${draftLabel} ${new Intl.NumberFormat(locale).format(2)}`
+    );
+    await expect(form).toContainText(providerFormText('smsCopyDraftHelp', locale));
     await expect(key).toHaveValue('');
     await expect(key).toHaveAccessibleDescription(providerFormText('smsCopyKey', locale));
     await expect(originalTemplate).toBeHidden();
@@ -125,6 +133,7 @@ for (const locale of ['en', 'fa'] as const) {
     const review = dialog.getByTestId('provider-save-review');
     await expect(review.locator('dd')).toHaveText([
       label,
+      original.label,
       proposed.config.sender,
       new Intl.NumberFormat(locale).format(2),
       providerSaveReviewText[locale].credentialEntered,

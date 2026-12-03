@@ -3,6 +3,7 @@ import {
   emptyEmailDraft,
   emailInvalidFields,
   editorFor,
+  smsVersionLabel,
   smsInvalidFields,
   smtpConfig,
   resendConfig,
@@ -20,6 +21,16 @@ it('SMTP rejects blank, fractional and out-of-range numeric drafts without coerc
   for (const port of ['', '0', '65536', '2.5', '1e2'])
     expect(emailInvalidFields({ ...draft, port }, 'smtp', false)).toContain('port');
   expect(smtpConfig(draft).password).toBeUndefined();
+});
+
+it('suggests an unused SMS version label within the provider name limit', () => {
+  expect(smsVersionLabel('Orders', [{ label: 'orders · draft ' }], 'Draft', String)).toBe(
+    'Orders · Draft 2'
+  );
+  const long = 'A'.repeat(111) + '🔋tail';
+  const suggested = smsVersionLabel(long, [], 'Draft', String);
+  expect(suggested).toBe('A'.repeat(111) + ' · Draft');
+  expect(suggested.length).toBeLessThanOrEqual(120);
 });
 it('Resend requires a key on creation and omits it on an edit', () => {
   const draft = { ...emptyEmailDraft(), label: 'Resend', fromEmail: 'sender@example.test' };

@@ -163,6 +163,21 @@ export function editorFor(row?: SmsProvider, clone = false): SmsEditor {
     })) ?? [mapping()],
   };
 }
+export function smsVersionLabel(
+  source: string,
+  providers: readonly Pick<SmsProvider, 'label'>[],
+  draftLabel: string,
+  formatNumber: (value: number) => string
+): string {
+  const used = new Set(providers.map(({ label }) => label.trim().toLowerCase()));
+  for (let version = 1; ; version++) {
+    const suffix = ` · ${draftLabel}${version === 1 ? '' : ` ${formatNumber(version)}`}`;
+    const base = source.trim().slice(0, 120 - suffix.length);
+    // A provider name is limited to 120 UTF-16 code units.
+    const label = base.replace(/[\uD800-\uDBFF]$/, '').trimEnd() + suffix;
+    if (!used.has(label.toLowerCase())) return label;
+  }
+}
 export function configFor(editor: SmsEditor): SmsConfig {
   const integer = (value: string, min: number, max: number) => {
     const n = Number(value);
