@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
 import type { TeamActionDialog } from '../components/TeamActionDialog.js';
+import { ProfileVerificationReview } from '../components/ProfileVerificationReview.js';
 import { t } from '@barghsa/i18n/crm';
 import CrmProfileDetail, { CrmProfileEditor } from './CrmProfileDetail.js';
 const profileId = '11111111-1111-4111-8111-111111111111';
@@ -117,7 +118,11 @@ async function mount(
               (editor ? (
                 <CrmProfileEditor
                   profileId={profileId}
-                  editor={{ kind: editor === 'verification' ? 'verification' : 'contact' }}
+                  editor={
+                    editor === 'verification'
+                      ? { kind: 'verification', Component: ProfileVerificationReview }
+                      : { kind: 'contact' }
+                  }
                 />
               ) : (
                 <CrmProfileDetail />

@@ -1,6 +1,6 @@
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
-import { ProfileVerificationReview } from '../components/ProfileVerificationReview.js';
+import type { ProfileVerificationReview } from '../components/ProfileVerificationReview.js';
 import { DEFAULT_VERIFICATION_POLICY, type VerificationPolicy } from '@barghsa/shared/verification';
 import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
@@ -263,7 +263,7 @@ type ProfileEditEntry =
   | { kind: 'legal'; Component: typeof CrmLegalEditor }
   | { kind: 'address'; addressId: string; Component: typeof CrmAddressEditor }
   | { kind: 'action'; action: CrmProfileAction }
-  | { kind: 'verification' };
+  | { kind: 'verification'; Component: typeof ProfileVerificationReview };
 
 export default function CrmProfileDetail({
   initialTab = 'overview',
@@ -707,6 +707,7 @@ function CrmProfileDetailContent({
     ['DRAFT', 'ACTIVE', 'PENDING_VERIFICATION', 'VERIFIED'].includes(profile.status);
 
   if (editor?.kind === 'verification') {
+    const { Component: VerificationReview } = editor;
     const heading = verificationConfigText('identityReview', locale);
     return (
       <section className="mx-auto max-w-2xl space-y-3" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
@@ -732,7 +733,7 @@ function CrmProfileDetailContent({
         ) : actionSuccess ? (
           <CommandFeedback message={actionSuccess} />
         ) : (
-          <ProfileVerificationReview
+          <VerificationReview
             key={JSON.stringify([profileId, profile.updatedAt])}
             profileId={profileId}
             profileType={profileType}

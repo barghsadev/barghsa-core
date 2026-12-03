@@ -3,6 +3,7 @@ import { fullNavigation } from './navigation-fixture';
 import { t } from '@barghsa/i18n/crm';
 import { tCrmForm } from '@barghsa/i18n/crm-forms';
 import { verificationConfigText } from '@barghsa/i18n/verification-config';
+import { DEFAULT_VERIFICATION_POLICY } from '@barghsa/shared/verification';
 import { verifyClippedContrast } from './clipped-contrast';
 import { formatBrowserDate } from './browser-date';
 import { test, expect } from './coverage-fixture';
@@ -58,6 +59,89 @@ function detail(targetAdmin: boolean, allowed: boolean) {
     siblingProfiles: [],
   };
 }
+
+for (const locale of ['en', 'fa'] as const)
+  test(`CRM inspects and replaces identity evidence before uploading (${locale})`, async ({
+    page,
+  }) => {
+    const text = (key: Parameters<typeof verificationConfigText>[0]) =>
+      verificationConfigText(key, locale);
+    await page.addInitScript(
+      (language) => localStorage.setItem('barghsa.locale', language),
+      locale
+    );
+    await page.route('**/api/**', defaultApiResponse);
+    await page.route('**/api/user/settings/timezone', (route) =>
+      route.fulfill({ json: { timezone: 'Asia/Tehran' } })
+    );
+    const profile = detail(false, true);
+    profile.profile.status = 'PENDING_VERIFICATION';
+    const policy = structuredClone(DEFAULT_VERIFICATION_POLICY);
+    policy.INDIVIDUAL.documents = ['national_id', 'birth_certificate'];
+    await page.route(`**/api/crm/profiles/${id}`, (route) =>
+      route.fulfill({ json: { ...profile, verificationPolicy: policy } })
+    );
+    const writes: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith('/api/') && request.method() !== 'GET') writes.push(path);
+    });
+    await page.goto(`/admin/crm/profiles/${id}/verification`);
+    const form = page.getByRole('form', { name: text('identityReview') });
+    const card = form.getByLabel(text('national_id'), { exact: true });
+    const certificate = form.getByLabel(text('birth_certificate'), { exact: true });
+    const note = form.getByLabel(text('optionalReviewNote'), { exact: true });
+    await note.fill('Checked with the customer');
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNQ9isEAAF6AONEg4cPAAAAAElFTkSuQmCC',
+      'base64'
+    );
+    await card.setInputFiles({ name: 'identity.png', mimeType: 'image/png', buffer: png });
+    await certificate.setInputFiles({
+      name: 'certificate.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4'),
+    });
+    const evidenceAction = (
+      key: 'previewEvidence' | 'hideEvidencePreview',
+      type: 'national_id' | 'birth_certificate'
+    ) =>
+      form.getByRole('button', { name: text(key).replace('{document}', text(type)), exact: true });
+    const image = form.locator('img[src^="blob:"]');
+    await expect(evidenceAction('previewEvidence', 'birth_certificate')).toHaveCount(0);
+    await expect(image).toHaveCount(0);
+    await evidenceAction('previewEvidence', 'national_id').press('Enter');
+    await expect(evidenceAction('hideEvidencePreview', 'national_id')).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    await expect
+      .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+      .toBe(1);
+    await card.setInputFiles({
+      name: 'broken.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('not an image'),
+    });
+    await expect(image).toHaveCount(0);
+    await evidenceAction('previewEvidence', 'national_id').click();
+    await expect(form.getByText(text('evidencePreviewUnavailable'), { exact: true })).toBeVisible();
+    await form
+      .getByRole('button', {
+        name: text('removeEvidence').replace('{document}', text('national_id')),
+        exact: true,
+      })
+      .press('Enter');
+    await expect(card).toBeFocused();
+    await expect(card).toHaveValue('');
+    await expect(form.getByText('certificate.pdf', { exact: true })).toBeVisible();
+    await expect(form.getByText(text('evidencePreviewUnavailable'), { exact: true })).toHaveCount(
+      0
+    );
+    await expect(note).toHaveValue('Checked with the customer');
+    expect(writes).toEqual([]);
+  });
+
 for (const allowed of [true, false])
   test(`CRM actions follow viewer access, not customer admin flag (${allowed})`, async ({
     page,

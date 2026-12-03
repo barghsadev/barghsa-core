@@ -48,7 +48,7 @@ async function mount() {
     },
   };
 }
-const button = (host: HTMLElement) => host.querySelector('button')!;
+const button = (host: HTMLElement) => host.querySelector<HTMLButtonElement>('button[type=submit]')!;
 async function selectFile(host: HTMLElement) {
   const input = host.querySelector<HTMLInputElement>('input[type=file]')!;
   Object.defineProperty(input, 'files', {

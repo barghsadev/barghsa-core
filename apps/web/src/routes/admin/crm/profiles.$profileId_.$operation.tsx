@@ -1,4 +1,5 @@
 import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
+import { ProfileVerificationReview } from '../../../components/ProfileVerificationReview.js';
 import { StaffRecordLoading } from '../../../components/RouteSkeleton.js';
 
 const Page = lazyRouteComponent(
@@ -10,7 +11,12 @@ function EditProfileRoute() {
   const { profileId, operation } = Route.useParams();
   if (operation === 'edit') return <Page profileId={profileId} editor={{ kind: 'contact' }} />;
   if (operation === 'verification') {
-    return <Page profileId={profileId} editor={{ kind: 'verification' }} />;
+    return (
+      <Page
+        profileId={profileId}
+        editor={{ kind: 'verification', Component: ProfileVerificationReview }}
+      />
+    );
   }
   if (
     operation === 'archive' ||

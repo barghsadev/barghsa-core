@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { FileUp } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Eye, EyeOff, FileUp, X } from 'lucide-react';
 import { Alert, Button, Label, Textarea } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/crm';
 import { verificationConfigText as copy } from '@barghsa/i18n/verification-config';
+import { invoiceBankReceiptContentTypeFromName } from '@barghsa/shared/finance/browser';
 import type {
   VerificationDocumentType,
   VerificationPolicy,
@@ -27,6 +28,9 @@ const verificationEffects = {
   reverify: 'recheckEffect',
 } as const;
 const noteLimit = 1000;
+const FilePreview = lazy(() =>
+  import('./FilePreview.js').then(({ FilePreview }) => ({ default: FilePreview }))
+);
 
 export function ProfileVerificationReview({
   profileId,
@@ -58,6 +62,9 @@ export function ProfileVerificationReview({
   const [override, setOverride] = useState(false),
     [overrideReason, setOverrideReason] = useState('');
   const [files, setFiles] = useState<Partial<Record<VerificationDocumentType, File>>>({});
+  const [preview, setPreview] = useState<VerificationDocumentType | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const failPreview = useCallback(() => setPreviewFailed(true), []);
   const uploaded = useRef(new Map<File, string>()),
     live = useRef(false),
     sending = useRef(false);
@@ -99,6 +106,14 @@ export function ProfileVerificationReview({
       : t(`crm.profile.verification.${value}`, locale);
   const overrideAllowed = canOverride && policy.allowManualOverride;
   const useOverride = verifying && override && overrideAllowed;
+
+  function selectFile(type: VerificationDocumentType, file?: File) {
+    setFiles((current) => ({ ...current, [type]: file }));
+    if (preview === type) setPreview(null);
+    if (issue?.field === 'upload' || (issue?.field === 'document' && issue.document === type))
+      setIssue(null);
+  }
+
   async function review() {
     if (!action || disabled || sending.current) return;
     if (!verifying && !reason.trim()) {
@@ -250,6 +265,7 @@ export function ProfileVerificationReview({
                         className="mt-0.5 size-4 shrink-0 accent-primary"
                         onChange={() => {
                           setSelected(value);
+                          setPreview(null);
                           setIssue(null);
                         }}
                       />
@@ -276,11 +292,25 @@ export function ProfileVerificationReview({
                 <p id="verification-evidence-formats" className="text-xs text-muted-foreground">
                   {text('evidenceFormats')}
                 </p>
-                <div className="grid gap-3 md:grid-cols-2">
+                <div
+                  className={
+                    policy.documents.length > 1
+                      ? 'grid items-start gap-3 md:grid-cols-2'
+                      : 'grid gap-3'
+                  }
+                >
                   {policy.documents.map((type) => {
                     const id = `verification-file-${type}`;
                     const file = files[type];
                     const invalid = issue?.field === 'document' && issue.document === type;
+                    const contentType =
+                      file?.type || invoiceBankReceiptContentTypeFromName(file?.name);
+                    const previewable =
+                      file &&
+                      contentType?.startsWith('image/') &&
+                      isAllowedInvoiceReceiptFile(file);
+                    const open = preview === type;
+                    const PreviewIcon = open ? EyeOff : Eye;
                     return (
                       <div key={type} className="min-w-0 space-y-1.5">
                         <Label htmlFor={id} id={`${id}-label`}>
@@ -304,17 +334,25 @@ export function ProfileVerificationReview({
                                 : 'verification-evidence-formats'
                             }
                             accept={INVOICE_BANK_RECEIPT_FILE_ACCEPT}
-                            onChange={(event) => {
-                              const selectedFile = event.currentTarget.files?.[0];
-                              setFiles((current) => ({ ...current, [type]: selectedFile }));
-                              if (invalid || issue?.field === 'upload') setIssue(null);
-                            }}
+                            onChange={(event) => selectFile(type, event.currentTarget.files?.[0])}
                           />
                           <span className="flex min-h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm text-primary hover:bg-muted/45 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-aria-invalid:border-destructive peer-disabled:opacity-60">
                             <FileUp className="size-4 shrink-0" aria-hidden="true" />
-                            <bdi className="min-w-0 truncate" title={file?.name}>
-                              {file?.name ?? text('selectEvidence')}
-                            </bdi>
+                            {file ? (
+                              <>
+                                <bdi
+                                  className="min-w-0 flex-1 truncate text-foreground"
+                                  title={file.name}
+                                >
+                                  {file.name}
+                                </bdi>
+                                <span className="shrink-0 text-xs font-medium">
+                                  {text('replaceEvidence')}
+                                </span>
+                              </>
+                            ) : (
+                              text('selectEvidence')
+                            )}
                           </span>
                         </label>
                         {invalid && (
@@ -324,6 +362,76 @@ export function ProfileVerificationReview({
                               text(type)
                             )}
                           </p>
+                        )}
+                        {file && (
+                          <div className="flex flex-wrap gap-x-1">
+                            {previewable && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="min-h-11 px-2 text-primary"
+                                aria-label={text(
+                                  open ? 'hideEvidencePreview' : 'previewEvidence'
+                                ).replace('{document}', text(type))}
+                                aria-expanded={open}
+                                aria-controls={`${id}-preview`}
+                                onClick={() => {
+                                  setPreviewFailed(false);
+                                  setPreview(open ? null : type);
+                                }}
+                              >
+                                <PreviewIcon aria-hidden="true" />
+                                {text(open ? 'hidePreview' : 'showPreview')}
+                              </Button>
+                            )}
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="min-h-11 px-2 text-muted-foreground"
+                              aria-label={text('removeEvidence').replace('{document}', text(type))}
+                              onClick={() => {
+                                const input = fileInputs.current[type];
+                                if (input) input.value = '';
+                                selectFile(type);
+                                input?.focus();
+                              }}
+                            >
+                              <X aria-hidden="true" />
+                              {text('removeSelection')}
+                            </Button>
+                          </div>
+                        )}
+                        {previewable && (
+                          <div
+                            id={`${id}-preview`}
+                            hidden={!open}
+                            className="rounded-lg border bg-muted/25 p-2 [&_img]:mx-auto [&_img]:max-h-72"
+                          >
+                            {open &&
+                              (previewFailed ? (
+                                <p role="status" className="text-sm text-muted-foreground">
+                                  {text('evidencePreviewUnavailable')}
+                                </p>
+                              ) : (
+                                <Suspense
+                                  fallback={
+                                    <p role="status" className="text-sm text-muted-foreground">
+                                      {text('loadingEvidencePreview')}
+                                    </p>
+                                  }
+                                >
+                                  <FilePreview
+                                    file={file}
+                                    name={file.name}
+                                    locale={locale}
+                                    contentType={contentType ?? undefined}
+                                    onError={failPreview}
+                                  />
+                                </Suspense>
+                              ))}
+                          </div>
                         )}
                       </div>
                     );
@@ -340,6 +448,7 @@ export function ProfileVerificationReview({
                     className="size-4 shrink-0 accent-primary"
                     onChange={(event) => {
                       setOverride(event.target.checked);
+                      setPreview(null);
                       setIssue(null);
                     }}
                   />
