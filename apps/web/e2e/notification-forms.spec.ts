@@ -140,13 +140,41 @@ for (const locale of ['en', 'fa'] as const)
         `${notificationFormText('emailPublishSubjectHint', locale)} ${numbers.format(201)}/${numbers.format(200)} ${notificationFormText('subject', locale)}`
       );
       expect(writes).toHaveLength(0);
+      const subjectFeedback = form.locator('#notification-subject-placeholders');
+      await subject.fill('Order {{order.number}}');
+      await expect(subjectFeedback).toContainText('{{order.number}}');
+      await expect(subject).toHaveAccessibleDescription(/\{\{order\.number\}\}/);
+      await subject.fill('Order {{order.number');
+      await expect(subjectFeedback).toContainText(
+        notificationFormText('placeholderSyntax', locale)
+      );
       await subject.fill(initialSubject);
+      await expect(subjectFeedback).toHaveCount(0);
       await body.fill('Hello {{unknown}}');
+      const bodyFeedback = form.locator('#notification-body-placeholders');
+      await expect(bodyFeedback).toContainText('{{unknown}}');
+      await expect(body).toHaveAccessibleDescription(/\{\{unknown\}\}/);
+      const addVariable = form.getByRole('button', {
+        name: notificationFormText('addVariable', locale),
+        exact: true,
+      });
+      await bodyFeedback
+        .getByRole('button', {
+          name: notificationFormText('editDeclaredVariables', locale),
+          exact: true,
+        })
+        .press('Enter');
+      await expect(addVariable).toBeFocused();
       await form.locator('button[type=submit]').click();
       await expect(body).toBeFocused();
       await expect(body).toHaveAttribute('aria-invalid', 'true');
       await expect(body).toHaveAccessibleDescription(/\S/);
       expect(writes).toHaveLength(0);
+      await addVariable.click();
+      const variableName = form.locator('[data-variable-name]');
+      await variableName.fill('unknown');
+      await expect(bodyFeedback).toHaveCount(0);
+      await variableName.fill('');
       await body.fill('Local body');
       await expect(body).toHaveAccessibleDescription(text('bodyHint'));
       await form.locator('button[type=submit]').click();

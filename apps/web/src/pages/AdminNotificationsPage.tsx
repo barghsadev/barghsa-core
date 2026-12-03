@@ -18,8 +18,9 @@ import {
   NOTIFICATION_TYPE_REGISTRY,
   notificationSubjectRequiredForPublish,
   parseTemplateEventKey,
+  validateTemplate,
 } from '@barghsa/shared/notifications';
-import { renderTemplatePreview } from '../lib/template-preview.js';
+import { isValidVariableName, renderTemplatePreview } from '../lib/template-preview.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { withCsrf } from '../lib/csrf.js';
@@ -148,6 +149,62 @@ const REGISTERED_EVENT_KEYS = Object.keys(NOTIFICATION_TYPE_REGISTRY).sort();
 
 const CHANNEL_OPTIONS: TemplateChannel[] = ['email', 'sms', 'in_app'];
 const LOCALE_OPTIONS: TemplateLocale[] = ['fa', 'en'];
+
+function PlaceholderFeedback({
+  id,
+  issues,
+  copy,
+  onVariables,
+}: {
+  id: string;
+  issues: ReturnType<typeof validateTemplate>;
+  copy: (key: NotificationFormKey) => string;
+  onVariables: (() => void) | undefined;
+}) {
+  if (!issues.length) return null;
+  const missing = new Set<string>();
+  let syntaxIssue = false;
+  for (const { variable } of issues) {
+    if (variable && isValidVariableName(variable)) missing.add(variable);
+    else syntaxIssue = true;
+  }
+  return (
+    <div id={id} className="min-w-0 space-y-1 rounded-md border bg-muted/25 px-2.5 py-2 text-xs">
+      {syntaxIssue && (
+        <p>
+          {copy('placeholderSyntax')}{' '}
+          <bdi dir="ltr" className="font-mono">
+            {'{{customer.name}}'}
+          </bdi>
+        </p>
+      )}
+      {missing.size > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="min-w-0 grow basis-32 space-y-0.5">
+            <p className="font-medium">{copy('placeholdersToDeclare')}</p>
+            <ul className="flex flex-wrap gap-x-2 gap-y-1">
+              {[...missing].map((name) => (
+                <li key={name} className="min-w-0 wrap-anywhere">
+                  <bdi dir="ltr" className="font-mono">{`{{${name}}}`}</bdi>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {onVariables && (
+            <Button
+              type="button"
+              variant="link"
+              className="min-h-11 max-w-full whitespace-normal px-0 text-xs"
+              onClick={onVariables}
+            >
+              {copy('editDeclaredVariables')}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type NotificationPageProps = {
   view?: NotificationTemplateView;
@@ -408,6 +465,12 @@ function OwnedNotificationsPage({
     (!filterView || previousCriteria.current === criteria);
   const selectedTemplate = editId ? templates.find((r) => r.id === editId) : null;
   const showSubject = channel !== 'sms' || Boolean(selectedTemplate?.subject);
+  const allowedVariables = parsedVariables.map(({ name }) => name);
+  const subjectPlaceholders =
+    showEditor && showSubject ? validateTemplate(subject, allowedVariables) : [];
+  const bodyPlaceholders = showEditor ? validateTemplate(bodyTemplate, allowedVariables) : [];
+  const focusDeclaredVariables =
+    viewOnly || testSending ? undefined : () => editorForm.form.setFocus('variables');
   const subjectHint =
     channel === 'in_app'
       ? 'inboxTitleHint'
@@ -2201,11 +2264,14 @@ function OwnedNotificationsPage({
                                     subjectRef.current = element;
                                     editorForm.bind('subject').ref(element);
                                   }}
-                                  aria-describedby={
-                                    editorForm.errors.subject
-                                      ? `notification-subject-hint ${editorForm.errorId('subject')}`
-                                      : 'notification-subject-hint'
-                                  }
+                                  aria-describedby={[
+                                    'notification-subject-hint',
+                                    subjectPlaceholders.length > 0 &&
+                                      'notification-subject-placeholders',
+                                    editorForm.errors.subject && editorForm.errorId('subject'),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' ')}
                                   readOnly={viewOnly || testSending}
                                   value={subject}
                                   onChange={(e) => setSubject(e.target.value)}
@@ -2224,6 +2290,12 @@ function OwnedNotificationsPage({
                                     {numbers.number(NOTIFICATION_SUBJECT_LIMIT)}
                                   </bdi>
                                 </p>
+                                <PlaceholderFeedback
+                                  id="notification-subject-placeholders"
+                                  issues={subjectPlaceholders}
+                                  copy={editorCopy}
+                                  onVariables={focusDeclaredVariables}
+                                />
                                 {editorForm.errors.subject && feedback('subject')}
                               </div>
                             )}
@@ -2242,11 +2314,14 @@ function OwnedNotificationsPage({
                                   bodyRef.current = element;
                                   editorForm.bind('bodyTemplate').ref(element);
                                 }}
-                                aria-describedby={
-                                  editorForm.errors.bodyTemplate
-                                    ? `notification-body-hint ${editorForm.errorId('bodyTemplate')}`
-                                    : 'notification-body-hint'
-                                }
+                                aria-describedby={[
+                                  'notification-body-hint',
+                                  bodyPlaceholders.length > 0 && 'notification-body-placeholders',
+                                  editorForm.errors.bodyTemplate &&
+                                    editorForm.errorId('bodyTemplate'),
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ')}
                                 readOnly={viewOnly || testSending}
                                 value={bodyTemplate}
                                 onChange={(e) => setBodyTemplate(e.target.value)}
@@ -2262,6 +2337,12 @@ function OwnedNotificationsPage({
                               >
                                 {t('admin.notifications.bodyHint', uiLocale)}
                               </p>
+                              <PlaceholderFeedback
+                                id="notification-body-placeholders"
+                                issues={bodyPlaceholders}
+                                copy={editorCopy}
+                                onVariables={focusDeclaredVariables}
+                              />
                               {parsedVariables.length > 0 && (
                                 <section
                                   aria-labelledby="notification-template-variable-reference"
