@@ -19,6 +19,7 @@ import { productionManifest } from './production-manifest';
 import { fulfillDashboard } from './dashboard-fixture';
 import { mockPublicAuthCsrf } from './public-auth-fixture';
 import { pdfPreviewFixture, test as uploadTest } from './upload-fixture';
+import { clickOrTap } from './route-presentation';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
 const provinceId = '22222222-2222-4222-8222-222222222222';
@@ -2090,7 +2091,7 @@ test('an existing setup remains resumable when the separate draft list is unavai
 
 for (const locale of ['en', 'fa'] as const)
   for (const type of ['INDIVIDUAL', 'LEGAL'] as const) {
-    test(`${type} review sections return to the matching form without losing fields (${locale})`, async ({
+    test(`${type} edits a review section and returns directly after saving (${locale})`, async ({
       page,
     }) => {
       const state = await fixture(page, locale, type, type === 'INDIVIDUAL' ? individual : legal);
@@ -2113,11 +2114,23 @@ for (const locale of ['en', 'fa'] as const)
       }
       await sections.first().getByRole('button').click();
       await expect(page).toHaveURL(/step=1$/);
-      const field = page.locator(type === 'INDIVIDUAL' ? '#firstName' : '#representativeFirstName');
+      const fieldName = type === 'INDIVIDUAL' ? 'firstName' : 'representativeFirstName';
+      const field = page.locator(`#${fieldName}`);
       await expect(field).toHaveValue('Person');
+      const saveAndReview = page.getByRole('button', {
+        name: t('onboarding.wizard.saveAndReview', locale),
+        exact: true,
+      });
+      await field.fill('');
+      await clickOrTap(saveAndReview);
+      await expect(field).toHaveAttribute('aria-invalid', 'true');
+      await expect(field).toBeFocused();
+      await expect(page).toHaveURL(/step=1$/);
       await field.fill('Edited person');
-      for (let stage = 1; stage < last; stage++) await next(page, locale);
+      await saveAndReview.click();
+      await expect(page).toHaveURL(new RegExp(`step=${last}$`));
       await expect(page.locator('[data-review-section="1"]')).toContainText('Edited person');
+      expect(state.draft.data[fieldName]).toBe('Edited person');
       expect(state.submissions).toHaveLength(0);
       expect((await new AxeBuilder({ page }).include('.container').analyze()).violations).toEqual(
         []
@@ -2130,9 +2143,17 @@ for (const locale of ['en', 'fa'] as const)
       );
       await addressSection.getByRole('button').click();
       await expect(page).toHaveURL(new RegExp(`step=${type === 'INDIVIDUAL' ? 2 : 3}$`));
-      await expect(
-        page.locator(type === 'INDIVIDUAL' ? '#fullAddress' : '#officialFullAddress')
-      ).toHaveValue(type === 'INDIVIDUAL' ? 'Saved Street' : 'Company Street');
+      const personal = type === 'INDIVIDUAL';
+      const address = page.locator(personal ? '#fullAddress' : '#officialFullAddress');
+      await expect(address).toHaveValue(personal ? 'Saved Street' : 'Company Street');
+      await address.fill('18 Sample Street, second floor');
+      await saveAndReview.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`step=${last}$`));
+      await expect(addressSection).toContainText('18 Sample Street, second floor');
+      expect(state.draft.data[personal ? 'fullAddress' : 'officialFullAddress']).toBe(
+        '18 Sample Street, second floor'
+      );
+      expect(state.submissions).toHaveLength(0);
     });
   }
 

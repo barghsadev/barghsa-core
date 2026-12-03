@@ -106,6 +106,8 @@ export function OnboardingWizard({
   const step = draft.ready ? requestedStep : 1;
   const unavailable = disabled || !draft.ready || draft.isSubmitted();
   const [saving, setSaving] = useState(false);
+  const [reviewEditStep, setReviewEditStep] = useState<number | null>(null);
+  const editingFromReview = step === reviewEditStep;
   const busy = useRef(false);
   const validating = useRef(false);
   const [validationPending, setValidationPending] = useState(false);
@@ -138,7 +140,7 @@ export function OnboardingWizard({
     focusStep.current = null;
     region.current?.focus();
   }, [step]);
-  const move = async (target: number) => {
+  const move = async (target: number, editFromReview = false) => {
     if (!Number.isInteger(target) || target < 1 || target > steps.length) return;
     if (busy.current || submitting || working || disabled || !draft.ready || draft.isSubmitted())
       return;
@@ -148,6 +150,7 @@ export function OnboardingWizard({
       const version = await draft.flush();
       if (version !== undefined && mounted.current && stepRef.current === step && target !== step) {
         focusStep.current = target;
+        setReviewEditStep(editFromReview ? target : null);
         await onStepChange(target);
       }
     } finally {
@@ -187,7 +190,7 @@ export function OnboardingWizard({
       fields={steps[step - 1]?.fields ?? []}
       stepKey={step}
       disabled={unavailable || submitting || working}
-      onNext={() => move(step + 1)}
+      onNext={() => move(editingFromReview ? steps.length : step + 1)}
       onSubmit={submit}
       onInvalid={invalid}
       onPendingChange={(pending) => {
@@ -247,6 +250,7 @@ export function OnboardingWizard({
                 disabled={pending || saving || submitting}
                 onClick={() => {
                   if (draft.status === 'conflict' || !draft.ready) {
+                    setReviewEditStep(null);
                     if (step !== 1) focusStep.current = 1;
                     void onStepChange(1);
                     draft.reload();
@@ -266,11 +270,15 @@ export function OnboardingWizard({
             steps={steps.map(({ label }) => label)}
             step={step}
             compactProgress
+            keepInputFocusOnAdvance
             actionsClassName={wizardActionSurface}
             ariaLabel={t('onboarding.wizard.progress', locale)}
             backLabel={t('onboarding.wizard.back', locale)}
             saveLabel={t('onboarding.wizard.save', locale)}
-            nextLabel={t('onboarding.wizard.next', locale)}
+            nextLabel={t(
+              editingFromReview ? 'onboarding.wizard.saveAndReview' : 'onboarding.wizard.next',
+              locale
+            )}
             submitLabel={t('onboarding.wizard.submit', locale)}
             submittingLabel={t('onboarding.wizard.submitting', locale)}
             saving={pending || saving || draft.status === 'saving'}
@@ -300,7 +308,7 @@ export function OnboardingWizard({
                   <legend className="sr-only">{item.label}</legend>
                   {typeof item.content === 'function'
                     ? item.content({
-                        onEdit: (target) => void move(target),
+                        onEdit: (target) => void move(target, true),
                         disabled:
                           pending ||
                           saving ||

@@ -47,6 +47,7 @@ export interface FormWizardProps {
   backDisabled?: boolean;
   anchorNotices?: boolean;
   compactProgress?: boolean;
+  keepInputFocusOnAdvance?: boolean;
   hideProgress?: boolean;
   actionsClassName?: string;
   actionSummary?: ReactNode;
@@ -75,6 +76,7 @@ export function FormWizard({
   backDisabled = false,
   anchorNotices,
   compactProgress = false,
+  keepInputFocusOnAdvance = false,
   hideProgress = false,
   actionsClassName,
   actionSummary,
@@ -125,6 +127,10 @@ export function FormWizard({
           type="button"
           className={wizardPrimaryAction}
           disabled={nextDisabled || saving || submitting}
+          onMouseDown={(event) => {
+            // Let explicit validation run before blur feedback can move the button.
+            if (keepInputFocusOnAdvance && event.button === 0) event.preventDefault();
+          }}
           onClick={onNext}
         >
           {nextLabel}
