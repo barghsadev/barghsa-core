@@ -561,6 +561,10 @@ for (const locale of ['fa', 'en'] as const) {
     const enteredAddress = locale === 'fa' ? ' ۰۹١۲١۲۳۴۵٦۷ ' : ' 09121234567 ';
     await address.fill(enteredAddress);
     await dialog.locator('input[name="role"][value="Finance"]').check();
+    await dialog
+      .locator('summary')
+      .filter({ hasText: word('message') })
+      .click();
     await message.fill('  Reviewed invitation  ');
     await page.clock.install();
     await submit.click();

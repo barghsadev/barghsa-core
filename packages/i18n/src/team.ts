@@ -71,9 +71,9 @@ const fa: Record<string, string> = {
   'team.lastActiveHint':
     'آخرین ورود ثبت\u200cشده به حساب؛ وضعیت آنلاین یا تاریخچه فعالیت این پروفایل نیست.',
   'team.message': 'پیام اختیاری',
+  'team.messageAdded': 'پیام افزوده شد',
   'team.messageExample': 'مثلاً «لطفاً فاکتورهای آبان را بررسی کنید.»',
-  'team.messageHint':
-    'حداکثر ۱۰۰۰ نویسه. گیرنده این پیام را در جزئیات دعوت\u200cنامه می\u200cبیند.',
+  'team.messageHint': 'گیرنده پیام را در جزئیات دعوت‌نامه می‌بیند.',
   'team.unnamed': 'عضو تیم',
   'team.invalidRole': 'یک نقش معتبر انتخاب کنید.',
   'team.invalidRoles': 'حداقل یک نقش معتبر انتخاب کنید؛ هر نقش فقط یک بار.',
@@ -105,6 +105,7 @@ const fa: Record<string, string> = {
     'با پذیرش، مالکیت به شما منتقل و نشست‌های هر دو مالک بسته می‌شود. باید دوباره وارد شوید.',
   'team.decisionWarning': 'این درخواست پایان می‌یابد. مالکیت مالک فعلی حفظ می‌شود.',
   'team.invite': 'دعوت عضو تیم',
+  'team.backToInvitations': 'بازگشت به دعوت‌نامه‌ها',
   'team.invitePreview': 'دعوت {username} به عنوان {role} برای {entity}.',
   'team.inviteDestination': 'اطلاعات ورود گیرنده',
   'team.legalEntity': 'پروفایل حقوقی',
@@ -224,9 +225,9 @@ const en: Record<string, string> = {
   'team.lastActiveHint':
     'Last recorded account sign-in. This does not indicate online presence or activity in this profile.',
   'team.message': 'Optional message',
+  'team.messageAdded': 'Message added',
   'team.messageExample': 'For example, “Please review the November invoices.”',
-  'team.messageHint':
-    'Up to 1,000 characters. The recipient sees this message in the invitation details.',
+  'team.messageHint': 'The recipient sees this message in the invitation.',
   'team.unnamed': 'Team member',
   'team.invalidRole': 'Choose a valid role.',
   'team.invalidRoles': 'Choose at least one valid role, without duplicates.',
@@ -256,6 +257,7 @@ const en: Record<string, string> = {
     'Accepting transfers ownership to you and signs both owners out. You will need to sign in again.',
   'team.decisionWarning': 'This ends the pending request. The current owner keeps ownership.',
   'team.invite': 'Invite a team member',
+  'team.backToInvitations': 'Back to invitations',
   'team.invitePreview': 'Invite {username} as {role} to {entity}.',
   'team.inviteDestination': 'Use their sign-in details.',
   'team.legalEntity': 'Legal profile',

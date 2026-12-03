@@ -88,6 +88,10 @@ for (const locale of ['en', 'fa'] as const)
       const dialog = page.getByRole('form', { name: fa ? 'دعوت عضو تیم' : 'Invite a team member' });
       const username = dialog.locator('#team-username'),
         message = dialog.locator('#invite-message');
+      const messageToggle = dialog
+        .locator('summary')
+        .filter({ hasText: t('team.message', locale) });
+      await expect(message).toBeHidden();
       await expect(username).toHaveAttribute('aria-required', 'true');
       await expect(username).toHaveAccessibleDescription(/09.*\+98/);
       const roles = dialog.getByRole('radio');
@@ -105,7 +109,7 @@ for (const locale of ['en', 'fa'] as const)
         exact: true,
       });
       await username.fill('bad-destination');
-      await message.focus();
+      await username.press('Tab');
       await expect(username).toHaveAttribute('aria-invalid', 'true');
       await expect(dialog.getByText(/bad-destination/)).toHaveCount(0);
       await submit.click();
@@ -123,11 +127,16 @@ for (const locale of ['en', 'fa'] as const)
       const enteredUsername = fa ? ' ۰۹١۲١۲۳۴۵٦۷ ' : ' 09121234567 ';
       await username.fill(enteredUsername);
       await expect(dialog.getByText('+989121234567', { exact: true })).toBeVisible();
+      await messageToggle.click();
       await message.fill('Retained invitation note');
       await expect(message).toHaveAccessibleDescription(
         `${t('team.messageHint', locale)} ${t('team.messageExample', locale)}`
       );
+      await messageToggle.click();
+      await expect(message).toBeHidden();
+      await expect(messageToggle).toContainText(t('team.messageAdded', locale));
       await submit.click();
+      await expect(message).toBeVisible();
       await expect(message).toBeFocused();
       await expect(message).toHaveAttribute('aria-invalid', 'true');
       await expect(username).toHaveValue(enteredUsername);

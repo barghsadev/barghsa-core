@@ -160,6 +160,9 @@ for (const locale of ['en', 'fa'] as const)
       await invitationRole.check();
       await invitationRole.focus();
       await page.keyboard.press('Tab');
+      await expect(dialog.locator('summary')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
       await expect(dialog.locator('#invite-message')).toBeFocused();
       await dialog.locator('#invite-message').fill(note);
       await expect(dialog.locator('#invite-message')).toHaveAttribute('maxlength', '1000');

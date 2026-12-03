@@ -2,6 +2,7 @@ import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import {
   ArrowLeftRight as TableArrowLeftRightIcon,
+  ChevronDown,
   Eye as TableEyeIcon,
   Save as TableSaveIcon,
   Trash2 as TableTrash2Icon,
@@ -61,7 +62,12 @@ import { toast } from '../lib/toast-api.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { AgentDetailDialog } from '../components/AgentDetailDialog.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
-import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import { RecordEditorActions, RecordNoteHelp } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import {
   TeamIdentity,
   TeamRoleFields,
@@ -83,6 +89,8 @@ import {
   type TeamEntry as Entry,
   type Team,
 } from '../lib/team-catalogue.js';
+
+const invitationMessageLimit = 1000;
 
 function invitationDestination(value: string): string | null {
   return normalizeUsername(value.includes('@') ? value : normalizeProfileDigits(value));
@@ -127,7 +135,8 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
   const scope = useCatalogueScope(clearPrivate);
   const profiles = useCatalogueResource(scope, '/api/profiles', validTeamProfiles);
   const showTransfers = !workspace || workspace.section === 'transfers';
-  const editing = workspace?.section === 'invite' || workspace?.edit;
+  const invitePage = workspace?.section === 'invite';
+  const editing = invitePage || workspace?.edit;
   const tabClass = editing ? 'min-h-11 px-2.5 sm:px-3' : 'min-h-11';
   const needTransfers = showTransfers || (workspace?.section === 'members' && !workspace.recordId);
   const checkSessionAfterAcceptance = useCallback(() => {
@@ -180,7 +189,8 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
   return (
     <div
       className={cn(
-        'mx-auto min-w-0 max-w-4xl rounded-lg bg-background p-4 text-foreground',
+        'mx-auto min-w-0 rounded-lg bg-background p-4 text-foreground',
+        invitePage ? 'max-w-2xl' : 'max-w-4xl',
         editing ? 'space-y-3' : 'space-y-6'
       )}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
@@ -188,7 +198,18 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
       {time.notice}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-3xl leading-snug font-semibold">{word('title')}</h1>
+          {invitePage && (
+            <Link
+              to="/settings/team/$section"
+              params={{ section: 'invitations' }}
+              className="inline-flex min-h-10 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {word('backToInvitations')}
+            </Link>
+          )}
+          <h1 className="text-3xl leading-snug font-semibold">
+            {word(invitePage ? 'invite' : 'title')}
+          </h1>
           {workspace && active?.profileType === 'LEGAL' && active.title && (
             <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
               <bdi>{active.title}</bdi>
@@ -197,7 +218,7 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
         </div>
         {workspace?.section !== 'transfers' && profileRefresh}
       </header>
-      {workspace && (
+      {workspace && !invitePage && (
         <nav
           aria-label={word('title')}
           className={cn(
@@ -484,7 +505,7 @@ function TeamMembers({
         .refine((value) => value.length > 0, t('team.invalidRole', locale)),
       message: z
         .string()
-        .max(1000, t('team.invalidMessage', locale))
+        .max(invitationMessageLimit, t('team.invalidMessage', locale))
         .refine((value) => !value.includes('\0'), t('team.invalidMessage', locale)),
     }),
     emptyInvitation
@@ -493,6 +514,11 @@ function TeamMembers({
   const inviteDestination = invitationDestination(username);
   const [role, setRole] = invitation.field('role');
   const [message, setMessage] = invitation.field('message');
+  const messageDisclosure = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (invitation.errors.message && messageDisclosure.current)
+      messageDisclosure.current.open = true;
+  }, [invitation.errors.message]);
   const resetInvitation = invitation.form.reset;
   const invitationFieldErrors = useActionFieldErrors(
     invitation.form,
@@ -976,18 +1002,17 @@ function TeamMembers({
     '{entity}': team?.profileName ?? word('legalEntity'),
   };
   const inviteRoleBinding = invitation.bind('role');
+  const InviteActions = routedInvite ? StickyRecordEditorActions : RecordEditorActions;
   const inviteForm = invitationOpen ? (
     <form
       noValidate
       onSubmit={invite}
+      onFocus={routedInvite ? keepRecordFieldVisible : undefined}
       aria-label={word('invite')}
-      className={routedInvite ? `max-w-2xl ${recordEditorSurface}` : 'min-w-0'}
+      className={routedInvite ? recordEditorFormSurface : 'min-w-0'}
     >
       {routedInvite && (
-        <div className="space-y-1 px-4 pt-4 sm:px-6">
-          <h2 className="text-lg font-semibold">{word('invite')}</h2>
-          <p className="text-sm text-muted-foreground">{word('consent')}</p>
-        </div>
+        <p className="px-4 pt-4 text-sm text-muted-foreground sm:px-6">{word('consent')}</p>
       )}
       <div className={cn('space-y-3', routedInvite && 'px-4 py-4 sm:px-6')}>
         {error && (
@@ -1078,34 +1103,6 @@ function TeamMembers({
             </p>
           )}
         </fieldset>
-        <div className="space-y-1">
-          <Label htmlFor="invite-message">{word('message')}</Label>
-          <Textarea
-            {...invitation.bind('message')}
-            id="invite-message"
-            rows={2}
-            dir="auto"
-            className="min-h-14 max-h-56 resize-y"
-            maxLength={1000}
-            value={message}
-            aria-describedby={[
-              'invite-message-hint',
-              invitation.errors.message ? invitation.errorId('message') : null,
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            disabled={inviting || !!inviteRecovery}
-            onChange={(event) => setMessage(event.target.value)}
-          />
-          <p id="invite-message-hint" className="text-xs text-muted-foreground">
-            {word('messageHint')} {word('messageExample')}
-          </p>
-          {invitation.errors.message && (
-            <p id={invitation.errorId('message')} role="alert" className="text-sm text-destructive">
-              {invitation.errors.message.message}
-            </p>
-          )}
-        </div>
         {inviteDestination && role && (
           <p className="rounded-md bg-muted/60 px-3 py-2 text-sm [overflow-wrap:anywhere]">
             {word('invitePreview')
@@ -1116,8 +1113,59 @@ function TeamMembers({
               })}
           </p>
         )}
+        <details ref={messageDisclosure} className="group min-w-0 rounded-lg border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
+            {word('message')}
+            {message.trim() && (
+              <span className="ms-auto text-xs text-muted-foreground">{word('messageAdded')}</span>
+            )}
+          </summary>
+          <div className="space-y-1.5 border-t px-3 py-3">
+            <Label htmlFor="invite-message" className="sr-only">
+              {word('message')}
+            </Label>
+            <Textarea
+              {...invitation.bind('message')}
+              id="invite-message"
+              rows={2}
+              dir="auto"
+              className="min-h-14 max-h-56 resize-y"
+              maxLength={invitationMessageLimit}
+              value={message}
+              aria-describedby={[
+                'invite-message-hint',
+                invitation.errors.message ? invitation.errorId('message') : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              disabled={inviting || !!inviteRecovery}
+              onChange={(event) => setMessage(event.target.value)}
+            />
+            <RecordNoteHelp
+              id="invite-message-hint"
+              locale={locale}
+              length={message.length}
+              maxLength={invitationMessageLimit}
+            >
+              {word('messageHint')} {word('messageExample')}
+            </RecordNoteHelp>
+            {invitation.errors.message && (
+              <p
+                id={invitation.errorId('message')}
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {invitation.errors.message.message}
+              </p>
+            )}
+          </div>
+        </details>
       </div>
-      <RecordEditorActions
+      <InviteActions
         secondary={
           <ListRefreshButton
             ref={routedInvite ? refreshMembers : undefined}
@@ -1145,6 +1193,8 @@ function TeamMembers({
         </Button>
         <Button
           type="submit"
+          // Keep blur validation from moving the sticky action before the click finishes.
+          onMouseDown={routedInvite ? (event) => event.preventDefault() : undefined}
           aria-busy={inviting || invitation.form.formState.isSubmitting || undefined}
           disabled={
             !ready || inviting || !!inviteRecovery || invitation.form.formState.isSubmitting
@@ -1158,7 +1208,7 @@ function TeamMembers({
           )}
           {word(inviting ? 'working' : 'sendInvite')}
         </Button>
-      </RecordEditorActions>
+      </InviteActions>
     </form>
   ) : null;
 
