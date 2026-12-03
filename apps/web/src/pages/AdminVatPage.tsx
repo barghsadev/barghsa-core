@@ -3,6 +3,7 @@ import { TableActionIcon } from '../components/TableActionIcon.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
+import { RecordChangeReview, type ChangeReviewRow } from '../components/RecordChangeReview.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -56,6 +57,7 @@ import {
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { toast } from '../lib/toast-api.js';
 type Product = { id: string; title: Record<string, string>; type: string };
+type VatAction = TeamAction & { review: ChangeReviewRow[] };
 type Editor =
   | { kind: 'rate' }
   | { kind: 'override' }
@@ -130,6 +132,24 @@ function financialBasis(row: VatConfigDto | VatProductOverrideDto | undefined) {
       ? { product: row.productId, rateId: row.vatConfigId }
       : { category: row.category }),
   };
+}
+function sameOpenRate(
+  rates: VatConfigDto[],
+  category: string,
+  basisPoints: number | null | undefined
+) {
+  return rates.find(
+    (row) =>
+      row.category === category &&
+      row.effectiveUntil === null &&
+      row.rateBasisPoints === basisPoints
+  );
+}
+function sameOpenOverride(overrides: VatProductOverrideDto[], productId: string, rateId: string) {
+  return overrides.find(
+    (row) =>
+      row.productId === productId && row.vatConfigId === rateId && row.effectiveUntil === null
+  );
 }
 function commandBasis(
   command: TeamAction,
@@ -293,7 +313,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
       </p>
     );
   }
-  const [action, setAction] = useState<TeamAction | null>(null),
+  const [action, setAction] = useState<VatAction | null>(null),
     [saved, setSaved] = useState(false);
   const [pendingAction, setPendingAction] = useState<TeamAction | null>(null);
   const [requiredRead, setRequiredRead] = useState<{
@@ -564,6 +584,8 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
   );
   const dateText = (value: string) =>
     hasZone ? new Date(value).toLocaleString(locale, { timeZone: zone }) : label('timezoneLoading');
+  const changeDateText = (value: string) => `${dateText(value)} · ${zone}`;
+  const percentText = (basis: number) => numbers.percent(basis / 10000);
   function overrideStatus(row: VatProductOverrideDto) {
     const rate = rates.find((value) => value.id === row.vatConfigId);
     if (!rate) return 'expired';
@@ -614,27 +636,90 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                 : editor.kind === 'endRate'
                   ? `/${editor.id}/end`
                   : `/overrides/${editor.id}/end`;
-          const body = ending
-            ? { ...(instant ? { effectiveUntil: instant } : {}) }
-            : editor.kind === 'rate'
-              ? {
-                  category: values.category,
-                  rateBasisPoints: vatBasisPoints(values.percent)!,
-                  ...(instant ? { effectiveFrom: instant } : {}),
-                }
-              : {
-                  productId: values.productId,
-                  vatConfigId: values.rateId,
-                  ...(instant ? { effectiveFrom: instant } : {}),
-                };
-          setSaved(false);
-          const command: TeamAction = {
+          const effective = instant ? changeDateText(instant) : label('afterConfirmation');
+          const review: ChangeReviewRow[] = [];
+          const start = instant ? { effectiveFrom: instant } : {};
+          let body: TeamAction['body'];
+          let unchanged = false;
+          if ('id' in editor) {
+            const record = (editor.kind === 'endRate' ? rates : overrides).find(
+              (row) => row.id === editor.id
+            );
+            if (!record) return;
+            body = instant ? { effectiveUntil: instant } : {};
+            review.push(
+              { label: label('scope'), proposed: editor.title },
+              { label: label('endingRate'), proposed: percentText(record.rateBasisPoints) },
+              { label: label('date'), proposed: changeDateText(record.effectiveFrom) },
+              { label: label('ends'), proposed: effective }
+            );
+          } else if (editor.kind === 'rate') {
+            const rateBasisPoints = vatBasisPoints(values.percent);
+            if (rateBasisPoints == null) return;
+            body = { category: values.category, rateBasisPoints, ...start };
+            const categoryRates = rates.filter((row) => row.category === values.category);
+            const current = categoryRates.find(
+              (row) => vatWindowStatus(row.effectiveFrom, row.effectiveUntil) === 'current'
+            );
+            const matching = sameOpenRate(categoryRates, values.category, rateBasisPoints);
+            unchanged = matching !== undefined;
+            review.push(
+              { label: label('category'), proposed: label(`category.${values.category}`) },
+              {
+                label: label('percent'),
+                proposed: percentText(rateBasisPoints),
+                ...(current && { saved: percentText(current.rateBasisPoints) }),
+              },
+              {
+                label: label('date'),
+                proposed: matching ? changeDateText(matching.effectiveFrom) : effective,
+              }
+            );
+          } else {
+            const linked = rates.find((row) => row.id === values.rateId);
+            if (!linked) return;
+            body = { productId: values.productId, vatConfigId: values.rateId, ...start };
+            const matching = sameOpenOverride(overrides, values.productId, linked.id);
+            unchanged = matching !== undefined;
+            const requestedStart = matching?.effectiveFrom ?? instant;
+            const availability = vatOverrideRateChoice(
+              linked,
+              requestedStart ? new Date(requestedStart) : new Date()
+            );
+            review.push(
+              { label: label('product'), proposed: productTitle(values.productId) },
+              {
+                label: label('rate'),
+                proposed: `${percentText(linked.rateBasisPoints)} · ${label(`category.${linked.category}`)}`,
+              },
+              {
+                label: label('overrideStarts'),
+                proposed: matching ? changeDateText(matching.effectiveFrom) : effective,
+              }
+            );
+            if (availability === 'later')
+              review.push({
+                label: label('linkedRateStarts'),
+                proposed: changeDateText(linked.effectiveFrom),
+              });
+            if (linked.effectiveUntil)
+              review.push({
+                label: label('linkedRateEnds'),
+                proposed: changeDateText(linked.effectiveUntil),
+              });
+          }
+          const command: VatAction = {
             path: `/api/admin/finance/vat${path}`,
             method: 'POST',
             ...(ending ? { risk: 'destructive' as const } : {}),
-            title: label(ending ? 'end' : 'save'),
-            description: label(ending ? 'confirmEnd' : 'confirmSave'),
+            title: label(
+              ending ? 'reviewEnd' : editor.kind === 'rate' ? 'reviewRate' : 'reviewOverride'
+            ),
+            description: label(
+              ending ? 'confirmEnd' : unchanged ? 'confirmUnchanged' : 'confirmSave'
+            ),
             body,
+            review,
             forbiddenMessage: label('denied'),
             conflictMessage: label('conflict'),
             errorMessages: {
@@ -760,7 +845,16 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
       ? dateText(proposedInstant)
       : label('chooseDate')
     : label('afterConfirmation');
-  const percentText = (basis: number) => numbers.percent(basis / 10000);
+  const referenceSource =
+    !ending && editor?.kind === 'override'
+      ? label(scopeOverride ? 'productRate' : categoryFallback ? 'categoryRate' : 'zeroRate')
+      : null;
+  const unchangedDraft =
+    editor?.kind === 'rate'
+      ? sameOpenRate(rates, category, draftPercent)
+      : editor?.kind === 'override' && draftPercent !== undefined
+        ? sameOpenOverride(overrides, productId, rateId)
+        : undefined;
   const overrideRateOptions =
     editor?.kind === 'override'
       ? (overrideStart ? (['available', 'later', 'unavailable'] as const) : [undefined]).flatMap(
@@ -1274,6 +1368,9 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                               ? settingsText('admin.settings.none', locale)
                               : percentText(referencePercent)}
                           </dd>
+                          {referenceSource && (
+                            <dd className="break-words text-muted-foreground">{referenceSource}</dd>
+                          )}
                           {referenceRate && (
                             <dd className="break-words text-muted-foreground">
                               {dateText(referenceRate.effectiveFrom)}
@@ -1293,11 +1390,20 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                           </dd>
                           {!ending && (
                             <dd className="break-words text-muted-foreground">
-                              {rateStartsLater ? dateText(rateStartsLater) : proposedDate}
+                              {unchangedDraft
+                                ? dateText(unchangedDraft.effectiveFrom)
+                                : rateStartsLater
+                                  ? dateText(rateStartsLater)
+                                  : proposedDate}
                             </dd>
                           )}
                         </div>
                       </dl>
+                      {unchangedDraft && (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {label('confirmUnchanged')}
+                        </p>
+                      )}
                       {(rateStartsLater || rateEnds) && (
                         <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
                           {rateStartsLater && <span>{label('linkedRateDelayed')}</span>}
@@ -1529,57 +1635,13 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary
           summary={
             <div className="space-y-4">
-              {editor && (
-                <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-muted-foreground">{label('scope')}</dt>
-                    <dd>
-                      {'title' in editor
-                        ? editor.title
-                        : editor.kind === 'rate'
-                          ? label(`category.${category}`)
-                          : productTitle(productId)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">
-                      {ending
-                        ? label('until')
-                        : label(editor.kind === 'override' ? 'overrideStarts' : 'from')}
-                    </dt>
-                    <dd>{proposedDate}</dd>
-                  </div>
-                  {(rateStartsLater || rateEnds) && (
-                    <div className="sm:col-span-2 space-y-2">
-                      {rateStartsLater && (
-                        <div>
-                          <dt className="text-muted-foreground">{label('linkedRateStarts')}</dt>
-                          <dd>{dateText(rateStartsLater)}</dd>
-                        </div>
-                      )}
-                      {rateEnds && (
-                        <div>
-                          <dt className="text-muted-foreground">{label('linkedRateEnds')}</dt>
-                          <dd>{dateText(rateEnds)}</dd>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  <div>
-                    <dt className="text-muted-foreground">{label('percent')}</dt>
-                    <dd>
-                      {percentText(
-                        ending?.rateBasisPoints ??
-                          proposedRate?.rateBasisPoints ??
-                          vatBasisPoints(percent) ??
-                          0
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-              )}
+              <RecordChangeReview
+                rows={action.review}
+                copy={{ saved: label('currentRate'), proposed: label('proposedRate') }}
+              />
               {recovery}
             </div>
           }

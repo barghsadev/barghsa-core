@@ -103,17 +103,22 @@ test('VAT override checks linked rates at the requested start and explains a lat
   await expect(page.getByRole('option', { name: /Electricity/ })).toBeDisabled();
   await expect(laterRate).toHaveAccessibleDescription(/Starts later/);
   await laterRate.click();
-  await expect(page.getByTestId('config-preview')).toContainText(
-    'The selected rate starts later than the override.'
-  );
+  const preview = page.getByTestId('config-preview');
+  await expect(preview).toContainText('Product override');
+  await expect(preview).toContainText('The selected rate starts later than the override.');
   const save = page.getByRole('button', { name: 'Save rate', exact: true });
   await save.click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Review product override' })).toBeFocused();
+  await expect(dialog.getByText(vatProduct.title.en, { exact: true })).toBeVisible();
+  await expect(dialog).toContainText('9% · Product-specific rate');
   await expect(dialog).toContainText('Selected rate starts later');
+  await expect(dialog).toContainText('Asia/Tehran');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await rates.click();
   await availableRate.click();
-  await expect(page.getByTestId('config-preview')).toContainText('Selected rate ends');
+  await expect(preview).toContainText('Selected rate ends');
+  await expect(preview).toContainText(tVat('admin.vat.confirmUnchanged', 'en'));
 
   await page.getByRole('radio', { name: 'Use a specific effective date' }).check();
   await page.getByRole('combobox', { name: 'Effective date', exact: true }).click();
@@ -275,6 +280,9 @@ for (const locale of ['en', 'fa'] as const)
       await immediate.check();
       await page.getByRole('button', { name: label('save'), exact: true }).click();
       const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('heading', { name: label('reviewRate') })).toBeFocused();
+      await expect(dialog.getByText(label('currentRate'), { exact: true })).toBeVisible();
+      await expect(dialog.getByText(label('proposedRate'), { exact: true })).toBeVisible();
       const confirm = () =>
         dialog.getByRole('button', { name: locale === 'fa' ? 'تأیید' : 'Confirm', exact: true });
       await expect(percent).toBeDisabled();
@@ -317,6 +325,7 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('option', { name: vatProduct.title[locale], exact: true }).click();
       await page.locator('#vat-rate').click();
       await page.getByRole('option', { name: new RegExp(label('category.hardware')) }).click();
+      await expect(page.getByTestId('config-preview')).toContainText(label('confirmUnchanged'));
       await page.route('**/api/admin/finance/vat/overrides', (route) =>
         route.fulfill(
           route.request().method() === 'GET'
@@ -334,6 +343,7 @@ for (const locale of ['en', 'fa'] as const)
           fullPage: true,
         });
       await page.getByRole('button', { name: label('save'), exact: true }).click();
+      await expect(dialog).toContainText(label('confirmUnchanged'));
       await confirm().click();
       await expect(dialog).toBeHidden();
       await expect(page.getByRole('alert')).toContainText(label('denied'));

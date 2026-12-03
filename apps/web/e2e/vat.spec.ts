@@ -122,7 +122,9 @@ for (const skippedTime of [false, true]) {
       await expect(page.getByRole('dialog')).toHaveCount(0);
       expect(attempts).toEqual([]);
     } else {
-      await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
+      const review = page.getByRole('dialog');
+      await expect(review).toContainText('10:15:00 AM · Asia/Tehran');
+      await review.getByRole('button', { name: 'Confirm', exact: true }).click();
       await expect
         .poll(() => attempts)
         .toEqual([

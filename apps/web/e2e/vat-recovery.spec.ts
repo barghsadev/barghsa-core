@@ -67,7 +67,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('heading', { name: label('end'), level: 1 })).toBeFocused();
     await expect(editor.getByText(hardware, { exact: true })).toBeVisible();
     await editor.getByRole('button', { name: label('end'), exact: true }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    const review = page.getByRole('dialog');
+    await expect(review.getByRole('heading', { name: label('reviewEnd') })).toBeFocused();
+    await expect(review.getByText(hardware, { exact: true })).toBeVisible();
+    await expect(review.getByText(label('afterConfirmation'), { exact: true })).toBeVisible();
     await page.reload();
     await expect(editor.getByText(hardware, { exact: true })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
