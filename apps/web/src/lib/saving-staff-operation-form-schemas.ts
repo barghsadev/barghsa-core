@@ -23,8 +23,8 @@ export function savingOperationSchema(
       draft.note.trim().length > SAVING_REASON_MAX_LENGTH
     )
       invalid('note');
-    if (intent.kind === 'stage') {
-      const required = intent.stage === 'equipment_handover' && intent.action === 'complete';
+    if (intent.kind === 'stage' && intent.action === 'complete') {
+      const required = intent.stage === 'equipment_handover';
       if (
         typeof draft?.handover !== 'string' ||
         (required && !draft.handover.trim()) ||

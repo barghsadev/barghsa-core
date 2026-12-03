@@ -126,6 +126,7 @@ function OwnedSavingStaffOperationForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  const [skipHandover, setSkipHandover] = useState(false);
   const messages = {
     note: formCopy(
       order.status === 'awaiting_staff_review' ? 'reasonInvalid' : 'explanationInvalid'
@@ -166,6 +167,7 @@ function OwnedSavingStaffOperationForm({
     if (!workflow) return;
     if (operationOwner.current) release();
     intent.current = initialIntent(order, operation);
+    setSkipHandover(false);
     setError(false);
     form.reset(draft);
   }, [routeOperation]);
@@ -363,13 +365,7 @@ function OwnedSavingStaffOperationForm({
                     expectedVersionId: order.versionId,
                     ...(currentIntent.action === 'reject' ? { reason: values.note.trim() } : {}),
                   }
-                : {
-                    expectedStatus: 'in_progress',
-                    explanation: values.note.trim(),
-                    ...(values.handover.trim()
-                      ? { handoverDescription: values.handover.trim() }
-                      : {}),
-                  }),
+                : body),
             }),
             conflictMessage: copy('staffConflict'),
             forbiddenMessage: copy('staffForbidden'),
@@ -422,8 +418,11 @@ function OwnedSavingStaffOperationForm({
   const progress = order.stages.filter((row) => !inProgress.includes(row));
   const explanationRequired = activeStages.length > 0;
   const handoverStage = activeStages.some((row) => row.stage === 'equipment_handover');
+  const chooseHandover = handoverStage && operation === 'equipment_handover';
+  const showHandover = handoverStage && (!chooseHandover || !skipHandover);
+  const handoverAction = skipHandover ? 'skip' : 'complete';
   const handoverFieldLayout =
-    handoverStage && operation
+    showHandover && operation
       ? 'md:row-span-4 md:grid md:grid-rows-subgrid md:space-y-0'
       : undefined;
   const showEditor = reviewingForm || explanationRequired;
@@ -448,8 +447,8 @@ function OwnedSavingStaffOperationForm({
       </Link>
     );
   function stageActionTitle(stage: SavingOperationStage, action: 'complete' | 'skip') {
-    if (action === 'skip') return copy('staffSkip');
-    return operation === stage ? formCopy(`${stage}Review`) : copy('staffComplete');
+    if (operation === stage) return formCopy(`${stage}Review`);
+    return copy(action === 'skip' ? 'staffSkip' : 'staffComplete');
   }
   const stageAction = (
     stage: SavingOperationStage,
@@ -500,7 +499,12 @@ function OwnedSavingStaffOperationForm({
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (showEditor) prepare(intent.current);
+            if (showEditor)
+              prepare(
+                chooseHandover
+                  ? { kind: 'stage', stage: 'equipment_handover', action: handoverAction }
+                  : intent.current
+              );
           }}
         >
           {showEditor && (
@@ -511,6 +515,18 @@ function OwnedSavingStaffOperationForm({
                 </header>
               )}
               <div className="space-y-4 px-4 py-4 sm:px-6">
+                {chooseHandover && (
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary/5">
+                    <input
+                      type="checkbox"
+                      checked={skipHandover}
+                      onChange={(event) => setSkipHandover(event.target.checked)}
+                      disabled={blocked}
+                      className="accent-primary"
+                    />
+                    {copy('staffSkip')}
+                  </label>
+                )}
                 {operation === 'reject' && (
                   <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
                     {formCopy('rejectionNotice')}
@@ -518,7 +534,7 @@ function OwnedSavingStaffOperationForm({
                 )}
                 <div
                   className={
-                    handoverStage ? 'grid gap-x-4 gap-y-3 md:grid-cols-2 md:gap-y-2' : undefined
+                    showHandover ? 'grid gap-x-4 gap-y-3 md:grid-cols-2 md:gap-y-2' : undefined
                   }
                 >
                   <FormField
@@ -539,7 +555,11 @@ function OwnedSavingStaffOperationForm({
                             className="text-sm text-muted-foreground"
                           >
                             {formCopy(
-                              operation === 'reject' ? 'rejectionPrompt' : operation + 'Prompt'
+                              operation === 'reject'
+                                ? 'rejectionPrompt'
+                                : chooseHandover && handoverAction === 'skip'
+                                  ? 'skipHandoverPrompt'
+                                  : operation + 'Prompt'
                             )}
                           </p>
                         )}
@@ -582,7 +602,7 @@ function OwnedSavingStaffOperationForm({
                       </FormItem>
                     )}
                   />
-                  {handoverStage && (
+                  {showHandover && (
                     <FormField
                       control={form.control}
                       name="handover"
@@ -598,6 +618,7 @@ function OwnedSavingStaffOperationForm({
                               rows={2}
                               className="max-h-44 min-h-14 bg-background"
                               dir="auto"
+                              aria-required={chooseHandover || undefined}
                               aria-describedby="saving-handover-prompt handover-count"
                               disabled={frozen}
                               onChange={(event) => {
@@ -667,9 +688,14 @@ function OwnedSavingStaffOperationForm({
                     {activeStages.length > 1 && (
                       <strong className="text-sm">{copy(stage.stage)}</strong>
                     )}
-                    {stage.stage === 'equipment_handover' &&
+                    {!chooseHandover &&
+                      stage.stage === 'equipment_handover' &&
                       stageAction(stage.stage, 'skip', blockedByStage)}
-                    {stageAction(stage.stage, 'complete', blockedByStage)}
+                    {stageAction(
+                      stage.stage,
+                      chooseHandover ? handoverAction : 'complete',
+                      blockedByStage
+                    )}
                   </RecordEditorActions>
                 );
               })}

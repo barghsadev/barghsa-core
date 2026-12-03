@@ -9,11 +9,21 @@ import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import { SavingStaffOperationForm } from '../components/SavingStaffOperationForm.js';
 import { SavingTextCount } from '../components/SavingTextCount.js';
 import { SavingFulfillmentHistory } from '../components/SavingFulfillmentProgress.js';
 import type { SavingFulfillmentEvent } from '../lib/saving-fulfillment.js';
 import { LoadingStatus, ListPage, ListRefreshButton } from '@barghsa/ui';
-import { lazy, Suspense, useEffect, useId, useRef, useState, type RefObject } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   Button,
   buttonVariants,
@@ -28,7 +38,6 @@ import {
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tSavingChange } from '@barghsa/i18n/saving-change';
-import { SavingStaffOperationForm } from '../components/SavingStaffOperationForm.js';
 import type {
   SavingOperationDraft,
   SavingOperationReview,
@@ -101,6 +110,10 @@ type StageName =
   | 'installation_and_document_upload'
   | 'equipment_handover'
   | 'process_completion';
+
+function savingStaffCopy(locale: ReturnType<typeof useLocale>) {
+  return (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
+}
 
 const SavingHardwareCommandForm = lazy(() =>
   import('../components/SavingHardwareCommandForm.js').then((module) => ({
@@ -243,7 +256,7 @@ export default function AdminSavingOrdersPage({
   const profileRevision = useProfileContextRevision();
   const time = useAccountTime(locale);
   const money = useNumberFormatting(locale);
-  const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
+  const copy = savingStaffCopy(locale);
   const statusLabel = (value: string) =>
     copy(
       value === 'awaiting_staff_review'
@@ -1176,194 +1189,103 @@ export default function AdminSavingOrdersPage({
 function SavingStaffOperationSummary({ review }: { review: SavingOperationReview }) {
   const locale = useLocale();
   const money = useNumberFormatting(locale);
-  const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
-  const decisionReview = review.kind === 'decision' ? review.value : null;
-  const stageReview = review.kind === 'stage' ? review.value : null;
-  return decisionReview ? (
+  const copy = savingStaffCopy(locale);
+  const data = review.value.data;
+  const row = (id: string, value: ReactNode) => ({ id, label: copy(id), value });
+  const identity = [
+    row('customer', data.customerName),
+    row('staffReviewProfile', data.profileName),
+  ];
+  const invoice = row('staffInvoice', t(`invoices.state.${data.invoiceState}`, locale));
+  const note = (value: string) => (
+    <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+      {value}
+    </span>
+  );
+  let rows;
+  if (review.kind === 'decision') {
+    const decision = review.value.data;
+    rows = [
+      ...identity,
+      row('staffBill', decision.billIdentifier),
+      row('stepHardware', decision.hardwareTitle[locale]),
+      row('staffAddress', String(decision.addressSnapshot.full_address ?? '')),
+      row('staffReviewContractVersion', money.number(decision.versionNumber)),
+      invoice,
+      row('staffPaid', money.money(decision.paidAmount)),
+      ...(decision.refundedAmount !== '0'
+        ? [row('staffReviewRefunded', money.money(decision.refundedAmount))]
+        : []),
+      ...(decision.pendingRefundAmount !== '0'
+        ? [row('staffReviewPendingRefund', money.money(decision.pendingRefundAmount))]
+        : []),
+      row('staffReviewOutcome', copy(`staffReviewOutcome.${decision.outcome}`)),
+      ...reviewPriceLines(decision.pricingSnapshot).map((line, index) => ({
+        id: `price-${index}`,
+        label: line.title[locale],
+        value: (
+          <span className="space-y-1 text-sm">
+            {(
+              [
+                ['staffPrice', line.amountIrR],
+                ['discount', line.discountIrR],
+                ['staffReviewNet', line.netIrR],
+                ['vat', line.vatIrR],
+              ] as const
+            ).map(([label, amount]) => (
+              <span className="block" key={label}>
+                {copy(label)}: {money.money(amount)}
+              </span>
+            ))}
+          </span>
+        ),
+      })),
+      ...(decision.refundAmount !== '0'
+        ? [row('staffReviewRefund', money.money(decision.refundAmount))]
+        : []),
+      ...(decision.releasesGiftCode ? [row('giftCode', copy('staffReviewGiftRelease'))] : []),
+    ];
+  } else {
+    const stage = review.value.data;
+    rows = [
+      row('staffStageReviewStage', copy(stage.stage)),
+      row(
+        'staffStageReviewTransition',
+        `${copy(stage.currentStatus === 'in_progress' ? 'inProgress' : stage.currentStatus)} ${locale === 'fa' ? '←' : '→'} ${copy(stage.nextStatus)}`
+      ),
+      row('staffStageReviewNext', copy(stage.nextStage ?? 'completed')),
+      row('staffReason', note(stage.explanation)),
+      ...(stage.handoverDescription ? [row('staffHandover', note(stage.handoverDescription))] : []),
+      ...identity,
+      row('staffContract', copy(stage.contractState)),
+      invoice,
+      row('staffPaid', money.money(stage.paidAmountIrR)),
+    ];
+  }
+  return (
     <FinancialReviewSummary
-      title={copy('staffReviewTitle')}
-      rows={[
-        {
-          id: 'customer',
-          label: copy('customer'),
-          value: decisionReview.data.customerName,
-        },
-        {
-          id: 'profile',
-          label: copy('staffReviewProfile'),
-          value: decisionReview.data.profileName,
-        },
-        {
-          id: 'bill',
-          label: copy('staffBill'),
-          value: decisionReview.data.billIdentifier,
-        },
-        {
-          id: 'hardware',
-          label: copy('stepHardware'),
-          value: decisionReview.data.hardwareTitle[locale],
-        },
-        {
-          id: 'address',
-          label: copy('staffAddress'),
-          value: String(decisionReview.data.addressSnapshot.full_address ?? ''),
-        },
-        {
-          id: 'contract',
-          label: copy('staffReviewContractVersion'),
-          value: money.number(decisionReview.data.versionNumber),
-        },
-        {
-          id: 'invoice',
-          label: copy('staffInvoice'),
-          value: t(`invoices.state.${decisionReview.data.invoiceState}`, locale),
-        },
-        {
-          id: 'paid',
-          label: copy('staffPaid'),
-          value: money.money(decisionReview.data.paidAmount),
-        },
-        ...(decisionReview.data.refundedAmount !== '0'
-          ? [
-              {
-                id: 'refunded',
-                label: copy('staffReviewRefunded'),
-                value: money.money(decisionReview.data.refundedAmount),
-              },
-            ]
-          : []),
-        ...(decisionReview.data.pendingRefundAmount !== '0'
-          ? [
-              {
-                id: 'pending-refund',
-                label: copy('staffReviewPendingRefund'),
-                value: money.money(decisionReview.data.pendingRefundAmount),
-              },
-            ]
-          : []),
-        {
-          id: 'outcome',
-          label: copy('staffReviewOutcome'),
-          value: copy(`staffReviewOutcome.${decisionReview.data.outcome}`),
-        },
-        ...reviewPriceLines(decisionReview.data.pricingSnapshot).map((line, index) => ({
-          id: `price-${index}`,
-          label: line.title[locale],
-          value: (
-            <span className="space-y-1 text-sm">
-              <span className="block">
-                {copy('staffPrice')}: {money.money(line.amountIrR)}
-              </span>
-              <span className="block">
-                {copy('discount')}: {money.money(line.discountIrR)}
-              </span>
-              <span className="block">
-                {copy('staffReviewNet')}: {money.money(line.netIrR)}
-              </span>
-              <span className="block">
-                {copy('vat')}: {money.money(line.vatIrR)}
-              </span>
-            </span>
-          ),
-        })),
-        ...(decisionReview.data.refundAmount !== '0'
-          ? [
-              {
-                id: 'refund',
-                label: copy('staffReviewRefund'),
-                value: money.money(decisionReview.data.refundAmount),
-              },
-            ]
-          : []),
-        ...(decisionReview.data.releasesGiftCode
-          ? [
-              {
-                id: 'gift',
-                label: copy('giftCode'),
-                value: copy('staffReviewGiftRelease'),
-              },
-            ]
-          : []),
-      ]}
+      title={copy(review.kind === 'stage' ? 'staffStageReviewTitle' : 'staffReviewTitle')}
+      rows={rows}
       total={{
         label: copy('staffTotal'),
-        value: money.money(decisionReview.data.invoiceTotal),
+        value: money.money(
+          review.kind === 'stage'
+            ? review.value.data.invoiceTotalIrR
+            : review.value.data.invoiceTotal
+        ),
       }}
       notice={
-        <div className="space-y-2">
-          {decisionReview.data.reason ? <p>{decisionReview.data.reason}</p> : null}
+        <>
+          {review.kind === 'decision' && review.value.data.reason && (
+            <p className="mb-2">{note(review.value.data.reason)}</p>
+          )}
           <p className="whitespace-pre-wrap break-words" dir="auto">
-            {decisionReview.data.agreementSnapshot}
+            {data.agreementSnapshot}
           </p>
-        </div>
+        </>
       }
     />
-  ) : stageReview ? (
-    <FinancialReviewSummary
-      title={copy('staffStageReviewTitle')}
-      rows={[
-        { id: 'customer', label: copy('customer'), value: stageReview.data.customerName },
-        {
-          id: 'profile',
-          label: copy('staffReviewProfile'),
-          value: stageReview.data.profileName,
-        },
-        {
-          id: 'stage',
-          label: copy('staffStageReviewStage'),
-          value: copy(stageReview.data.stage),
-        },
-        {
-          id: 'transition',
-          label: copy('staffStageReviewTransition'),
-          value: `${copy(stageReview.data.currentStatus === 'in_progress' ? 'inProgress' : stageReview.data.currentStatus)} ${locale === 'fa' ? '←' : '→'} ${copy(stageReview.data.nextStatus)}`,
-        },
-        {
-          id: 'next',
-          label: copy('staffStageReviewNext'),
-          value: stageReview.data.nextStage ? copy(stageReview.data.nextStage) : copy('completed'),
-        },
-        {
-          id: 'contract',
-          label: copy('staffContract'),
-          value: copy(stageReview.data.contractState),
-        },
-        {
-          id: 'invoice',
-          label: copy('staffInvoice'),
-          value: t(`invoices.state.${stageReview.data.invoiceState}`, locale),
-        },
-        {
-          id: 'paid',
-          label: copy('staffPaid'),
-          value: money.money(stageReview.data.paidAmountIrR),
-        },
-        {
-          id: 'explanation',
-          label: copy('staffReason'),
-          value: stageReview.data.explanation,
-        },
-        ...(stageReview.data.handoverDescription
-          ? [
-              {
-                id: 'handover',
-                label: copy('staffHandover'),
-                value: stageReview.data.handoverDescription,
-              },
-            ]
-          : []),
-      ]}
-      total={{
-        label: copy('staffTotal'),
-        value: money.money(stageReview.data.invoiceTotalIrR),
-      }}
-      notice={
-        <p className="whitespace-pre-wrap break-words" dir="auto">
-          {stageReview.data.agreementSnapshot}
-        </p>
-      }
-    />
-  ) : undefined;
+  );
 }
 
 function SavingAddressCard({
@@ -1400,7 +1322,7 @@ function SavingAddressReviewSummary({
 }) {
   const locale = useLocale();
   const money = useNumberFormatting(locale);
-  const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
+  const copy = savingStaffCopy(locale);
   const data = addressReview.data;
   return (
     <div className="space-y-3">
@@ -1511,7 +1433,7 @@ function PaidSavingAddressForm({
     JSON.stringify([scope, order])
   );
   const locale = useLocale();
-  const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
+  const copy = savingStaffCopy(locale);
   const formCopy = (key: string) => tSavingChange(key, locale);
   const mounted = useRef(false);
   const request = useRef(0);

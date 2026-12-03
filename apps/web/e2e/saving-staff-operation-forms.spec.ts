@@ -260,10 +260,22 @@ for (const [locale, theme] of [
     const note = page.locator('#saving-staff-note'),
       handover = page.locator('#saving-handover');
     const intent = locale === 'en' ? 'complete' : 'skip';
-    const submit = () =>
-      intent === 'complete' ? stageReview(page, 'equipment_handover') : action(page, 'staffSkip');
+    const explanation = 'Delivery handover recorded.\nThe customer has a copy.';
+    const submit = () => stageReview(page, 'equipment_handover');
     const progress = form(page).locator(`details[aria-label="${formCopy('stageProgress')}"]`);
     await expect(handover).toBeVisible();
+    await expect(handover).toHaveAttribute('aria-required', 'true');
+    if (intent === 'skip') {
+      const omit = form(page).getByRole('checkbox', { name: copy('staffSkip'), exact: true });
+      const earlierDraft = 'x'.repeat(1001);
+      await handover.fill(earlierDraft);
+      await omit.check();
+      await expect(handover).toHaveCount(0);
+      await expect(note).toHaveAccessibleDescription(new RegExp(formCopy('skipHandoverPrompt')));
+      await omit.uncheck();
+      await expect(handover).toHaveValue(earlierDraft);
+      await omit.check();
+    }
     const actionsPrecedeProgress = await submit().evaluate(
       (button, history) =>
         !!(button.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -271,7 +283,6 @@ for (const [locale, theme] of [
     );
     expect(actionsPrecedeProgress).toBe(true);
     await expect(note).toHaveAttribute('aria-required', 'true');
-    await expect(handover).not.toHaveAttribute('aria-required', 'true');
     await submit().click();
     await expect(submit()).toBeDisabled();
     await form(page).locator('form').dispatchEvent('submit');
@@ -282,7 +293,7 @@ for (const [locale, theme] of [
     await expect(noteCount(note)).toHaveText(fullCount);
     await submit().click();
     await focusedError(note);
-    await note.fill('  Delivery handover recorded  ');
+    await note.fill(`  ${explanation}  `);
     if (intent === 'complete') {
       await submit().click();
       await focusedError(handover);
@@ -297,15 +308,15 @@ for (const [locale, theme] of [
     state.ownedFields = intent === 'complete' ? ['handoverDescription'] : ['explanation'];
     await submit().click();
     await focusedError(intent === 'complete' ? handover : note);
-    await expect(note).toHaveValue('  Delivery handover recorded  ');
-    await expect(handover).toHaveValue(
-      intent === 'complete' ? '  Meter and accessories received  ' : ''
-    );
+    await expect(note).toHaveValue(`  ${explanation}  `);
+    if (intent === 'complete')
+      await expect(handover).toHaveValue('  Meter and accessories received  ');
+    else await expect(handover).toHaveCount(0);
     await checkRoutePresentation(page, info, locale);
-    await expect(note).toHaveValue('  Delivery handover recorded  ');
+    await expect(note).toHaveValue(`  ${explanation}  `);
     expect(state.stagePreviews[0]!.body).toEqual({
       expectedStatus: 'in_progress',
-      explanation: 'Delivery handover recorded',
+      explanation,
       ...(intent === 'complete' ? { handoverDescription: 'Meter and accessories received' } : {}),
     });
     await inspect(page, form(page), '[data-testid="saving-staff-operation-form"]', submit());
@@ -319,7 +330,14 @@ for (const [locale, theme] of [
     await expect(form(page).getByRole('alert')).toContainText(copy('staffReviewError'));
     state.stageMode = 'success';
     await submit().click();
-    await expect(page.getByRole('dialog')).toContainText(copy('staffStageReviewTitle'));
+    const review = page.getByRole('region', { name: copy('staffStageReviewTitle'), exact: true });
+    await expect(review.getByRole('term').first()).toHaveText(copy('staffStageReviewStage'));
+    const reviewedNote = review.locator('dd .whitespace-pre-wrap').first();
+    await expect(reviewedNote).toHaveCSS('white-space', 'pre-wrap');
+    expect(await reviewedNote.textContent()).toBe(explanation);
+    await expect(review.getByText(copy('staffHandover'), { exact: true })).toHaveCount(
+      intent === 'complete' ? 1 : 0
+    );
     await approveRiskConfirmation(page, locale, 'financial');
     await inspect(page, page.getByRole('dialog'), '[role="dialog"]', confirm(page));
     state.stageWriteMode = 'held';
@@ -353,7 +371,8 @@ for (const [locale, theme] of [
     await expect(retry(page)).toBeVisible();
     await held.fulfill({ status: 503, json: {} }).catch(() => {});
     await expect(note).toBeDisabled();
-    await expect(handover).toBeDisabled();
+    if (intent === 'complete') await expect(handover).toBeDisabled();
+    else await expect(handover).toHaveCount(0);
     const reads = state.reads.length;
     await refresh(page).dispatchEvent('click');
     await form(page).locator('form').dispatchEvent('submit');
@@ -370,7 +389,7 @@ for (const [locale, theme] of [
     await confirm(page).click();
     await cancel(page).click();
     await expect(retry(page)).toBeEnabled();
-    await expect(note).toHaveValue('  Delivery handover recorded  ');
+    await expect(note).toHaveValue(`  ${explanation}  `);
     state.stageWriteMode = 'success';
     await retry(page).click();
     await approveRiskConfirmation(page, locale, 'financial');

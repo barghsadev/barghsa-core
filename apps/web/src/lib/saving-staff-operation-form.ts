@@ -77,7 +77,9 @@ export function savingOperationPreviewBody(
     : {
         expectedStatus: 'in_progress',
         explanation: draft.note.trim(),
-        ...(draft.handover.trim() ? { handoverDescription: draft.handover.trim() } : {}),
+        ...(intent.action === 'complete' && draft.handover.trim()
+          ? { handoverDescription: draft.handover.trim() }
+          : {}),
       };
 }
 
@@ -87,7 +89,9 @@ export function savingOperationFields(fields: unknown[], intent: SavingOperation
       ? intent.action === 'reject'
         ? { reason: 'note' }
         : {}
-      : { explanation: 'note', handoverDescription: 'handover' };
+      : intent.action === 'skip'
+        ? { explanation: 'note' }
+        : { explanation: 'note', handoverDescription: 'handover' };
   return fields.length &&
     fields.every((field) => typeof field === 'string' && Object.hasOwn(owned, field))
     ? fields.map((field) => owned[field as string]!)
@@ -163,7 +167,8 @@ export function matchedSavingOperationReview(
     stage.data.nextStatus !== (intent.action === 'skip' ? 'skipped' : 'completed') ||
     stage.data.commercialStatus !== (expectedNext ? 'in_progress' : 'completed') ||
     stage.data.explanation !== draft.note.trim() ||
-    stage.data.handoverDescription !== (draft.handover.trim() || null) ||
+    stage.data.handoverDescription !==
+      ((intent.action === 'complete' && draft.handover.trim()) || null) ||
     stage.data.invoiceTotalIrR !== source.totalIrR ||
     stage.data.paidAmountIrR !== source.paidIrR ||
     stage.data.refundedAmountIrR !== source.refundedIrR ||
