@@ -493,7 +493,6 @@ it('withdrawn roles can be removed without losing a staff explanation', async ()
     const roles = view.getByRole('group', { name: 'Roles' });
     const summary = roles.querySelector('summary');
     expect(summary).not.toBeNull();
-    fireEvent.click(summary!);
     expect(summary?.parentElement).toHaveProperty('open', true);
     const input = view.getByRole('checkbox', { name: /Role no longer available/ });
     expect(input).toHaveProperty('checked', true);

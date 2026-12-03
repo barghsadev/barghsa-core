@@ -15,6 +15,11 @@ for (const locale of ['en', 'fa'] as const) {
       description: 'Review orders',
     };
     const support = { roleId: 'role-test-support', name: 'Support', description: 'Review tickets' };
+    const otherRoles = [
+      { roleId: 'role-test-legal', name: 'Legal', description: 'Review contracts' },
+      { roleId: 'role-test-crm', name: 'Verification', description: 'Review profiles' },
+      { roleId: 'role-test-audit', name: 'Audit', description: 'Review access history' },
+    ];
     const account = { ...staffUser, roles: [...staffRoles, support] };
     await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
     await page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} }));
@@ -38,7 +43,7 @@ for (const locale of ['en', 'fa'] as const) {
       route.fulfill({ json: { items: [staffUser], total: 1 } })
     );
     await page.route('**/api/admin/staff-role-options', (route) =>
-      route.fulfill({ json: [...staffRoles, operations, support] })
+      route.fulfill({ json: [...staffRoles, operations, support, ...otherRoles] })
     );
     let writes = 0;
     await page.route('**/api/admin/users/create-staff', (route) => {
@@ -54,6 +59,20 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto('/admin/users');
     await page.getByRole('link', { name: label('create'), exact: true }).click();
     const form = page.locator('form');
+    const searchRoles = form.getByRole('searchbox', {
+      name: staffAccessText('searchRoles', locale),
+    });
+    await form.getByText(label('chooseRoles'), { exact: true }).click();
+    await searchRoles.fill('REVIEW ORDERS');
+    await searchRoles.press('Enter');
+    await expect(form.getByRole('checkbox')).toHaveCount(1);
+    await form.getByRole('checkbox', { name: /Operations/ }).check();
+    await expect(form.getByRole('list', { name: label('selectedRoles') })).toContainText(
+      'Operations'
+    );
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(writes).toBe(0);
+    await form.getByText(label('chooseRoles'), { exact: true }).click();
     await form.locator('#staff-lastName').fill('  Retained surname  ');
     await form.getByRole('button', { name: label('create'), exact: true }).click();
     const username = form.locator('#staff-username');
@@ -130,7 +149,12 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     await expect(form.locator('summary')).toBeFocused();
     await expect(selected).not.toContainText(/مالی|Finance/);
-    await form.getByText(label('chooseRoles'), { exact: true }).click();
+    await expect(searchRoles).toBeVisible();
+    await searchRoles.fill('no-such-role');
+    await expect(form.getByRole('status')).toHaveText(staffAccessText('noMatchingRoles', locale));
+    await expect(form.getByRole('checkbox')).toHaveCount(0);
+    await expect(selected).toContainText('Support');
+    await searchRoles.fill('Review orders');
     await form.getByRole('checkbox', { name: /Operations/ }).check();
     const reasonInput = form.locator('#staff-role-reason');
     const longReason = ' ' + 'ن'.repeat(501) + ' ';

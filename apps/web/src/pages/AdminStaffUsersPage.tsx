@@ -4,6 +4,7 @@ import {
   History as TableHistoryIcon,
   KeyRound,
   Mail,
+  Search,
   Send as TableSendIcon,
   ShieldCheck as TableShieldCheckIcon,
   UserCog as TableUserCogIcon,
@@ -59,6 +60,7 @@ import {
 } from '../components/CatalogueEditorFeedback.js';
 import type { StaffCreationDraft, StaffRoleDraft } from '../lib/staff-access-form-schemas.js';
 import { STAFF_ROLE_REASON_LIMIT } from '../lib/staff-access-limits.js';
+import { catalogueSearchText } from '../lib/profile-digits.js';
 
 type StaffAction = TeamAction & { pageOffset: number } & (
     | { kind: 'create'; body: StaffCreationDraft }
@@ -182,6 +184,7 @@ export default function AdminStaffUsersPage({
   const reasonLength = reason.trim().length;
   const [showCreate, setShowCreate] = useState(mode === 'create');
   const [editing, setEditing] = useState<Staff | null>(null);
+  const [roleQuery, setRoleQuery] = useState('');
   const [missing, setMissing] = useState(false);
   const createErrors = useActionFieldErrors(createForm.form, createMessages, label('invalidName'));
   const roleErrors = useActionFieldErrors(roleForm.form, roleMessages, label('invalidReason'));
@@ -262,6 +265,7 @@ export default function AdminStaffUsersPage({
     rowsRef.current = [];
     rolesRef.current = [];
     setRoles([]);
+    setRoleQuery('');
     clearAction();
     clearRecovery();
     setEditing(null);
@@ -325,6 +329,7 @@ export default function AdminStaffUsersPage({
           setDraft(blank());
           setShowCreate(false);
           setEditing(null);
+          setRoleQuery('');
           setRoleIds([]);
           setReason('');
           setHistory(null);
@@ -558,6 +563,7 @@ export default function AdminStaffUsersPage({
   const rolesDisabled = disabled || optionsLoading || optionsError;
   function openRoleEditor(staff: Staff) {
     setEditing(staff);
+    setRoleQuery('');
     roleForm.form.reset({ roleIds: staff.roles.map((role) => role.roleId), reason: '' });
     setShowCreate(false);
   }
@@ -662,117 +668,162 @@ export default function AdminStaffUsersPage({
     selected: string[],
     change: (value: string[]) => void,
     form: typeof roleForm | typeof createForm
-  ) => (
-    <fieldset className="min-w-0 space-y-2">
-      <legend className="text-sm font-medium">{label('roles')}</legend>
-      <details className="group rounded-lg border bg-muted/20">
-        <summary
-          ref={form.bind('roleIds').ref}
-          onBlur={form.bind('roleIds').onBlur}
-          aria-invalid={form.bind('roleIds')['aria-invalid']}
-          aria-describedby={form.bind('roleIds')['aria-describedby']}
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium text-primary hover:bg-muted/45 focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden"
+  ) => {
+    const query = catalogueSearchText(roleQuery);
+    const resultsId = form.errorId('roleIds') + '-options';
+    const visibleRoles = query
+      ? roles.filter((role) =>
+          [role.name, role.description, roleText(role, 'name'), roleText(role, 'description')].some(
+            (value) => typeof value === 'string' && catalogueSearchText(value).includes(query)
+          )
+        )
+      : roles;
+    return (
+      <fieldset className="min-w-0 space-y-2">
+        <legend className="text-sm font-medium">{label('roles')}</legend>
+        {selected.length > 0 ? (
+          <ul className="flex flex-wrap gap-1.5" aria-label={label('selectedRoles')}>
+            {selected.map((id) => {
+              const selectedName = roleName(id, editing?.roles);
+              return (
+                <li
+                  key={id}
+                  className="flex min-w-0 max-w-full items-center gap-1 rounded-md border bg-muted/35 ps-2 text-xs"
+                >
+                  <bdi className="min-w-0 wrap-anywhere">{selectedName}</bdi>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="size-9 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
+                    disabled={rolesDisabled}
+                    aria-label={label('removeSelectedRole').replace('{role}', selectedName)}
+                    onClick={(event) => {
+                      if (validationOwner.current || actionRef.current) return;
+                      change(selected.filter((value) => value !== id));
+                      event.currentTarget.closest('fieldset')?.querySelector('summary')?.focus();
+                    }}
+                  >
+                    <X aria-hidden="true" className="size-3.5" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {label(editing ? 'noRoles' : 'noInitialRoles')}
+          </p>
+        )}
+        <details
+          open={form === roleForm ? true : undefined}
+          onToggle={(event) => {
+            if (!event.currentTarget.open) setRoleQuery('');
+          }}
+          className="group rounded-lg border bg-muted/20"
         >
-          {label('chooseRoles')}
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-          />
-        </summary>
-        <div className="max-h-64 space-y-1 overflow-y-auto border-t p-2">
-          {roles.map((role) => (
-            <label
-              key={role.roleId}
-              className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-md px-2 py-2 hover:bg-muted/35"
-            >
-              <input
-                type="checkbox"
-                className="mt-1 size-4 shrink-0 accent-primary"
-                disabled={rolesDisabled}
-                checked={selected.includes(role.roleId)}
-                onChange={(event) => {
-                  if (validationOwner.current || actionRef.current) return;
-                  change(
-                    event.target.checked
-                      ? [...selected, role.roleId]
-                      : selected.filter((id) => id !== role.roleId)
-                  );
-                }}
+          <summary
+            ref={form.bind('roleIds').ref}
+            onBlur={form.bind('roleIds').onBlur}
+            aria-invalid={form.bind('roleIds')['aria-invalid']}
+            aria-describedby={form.bind('roleIds')['aria-describedby']}
+            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium text-primary hover:bg-muted/45 focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden"
+          >
+            {label('chooseRoles')}
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          {(roles.length > 4 || roleQuery) && (
+            <div className="relative mx-2 mb-2">
+              <Search
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
               />
-              <span>
-                <span className="block font-medium">{roleText(role, 'name')}</span>
-                <span className="text-sm text-muted-foreground">
-                  {roleText(role, 'description')}
-                </span>
-              </span>
-            </label>
-          ))}
-          {selected
-            .filter((id) => !roles.some((role) => role.roleId === id))
-            .map((id) => (
+              <Input
+                type="search"
+                autoComplete="off"
+                aria-label={staffAccessText('searchRoles', locale)}
+                placeholder={staffAccessText('searchRoles', locale)}
+                aria-controls={resultsId}
+                value={roleQuery}
+                disabled={rolesDisabled}
+                onChange={(event) => setRoleQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+                    event.preventDefault();
+                }}
+                className="ps-9"
+              />
+            </div>
+          )}
+          <div id={resultsId} className="max-h-64 space-y-1 overflow-y-auto border-t p-2">
+            {query && !visibleRoles.length && (
+              <p role="status" className="px-2 py-3 text-sm text-muted-foreground">
+                {staffAccessText('noMatchingRoles', locale)}
+              </p>
+            )}
+            {visibleRoles.map((role) => (
               <label
-                key={id}
-                className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-md px-2 py-2 hover:bg-muted/35"
+                key={role.roleId}
+                className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-md px-2 py-2 hover:bg-muted/35 has-checked:bg-primary/5"
               >
                 <input
                   type="checkbox"
                   className="mt-1 size-4 shrink-0 accent-primary"
-                  checked
                   disabled={rolesDisabled}
-                  onChange={() => {
-                    if (!validationOwner.current && !actionRef.current)
-                      change(selected.filter((value) => value !== id));
+                  checked={selected.includes(role.roleId)}
+                  onChange={(event) => {
+                    if (validationOwner.current || actionRef.current) return;
+                    change(
+                      event.target.checked
+                        ? [...selected, role.roleId]
+                        : selected.filter((id) => id !== role.roleId)
+                    );
                   }}
                 />
-                <span>
-                  {label('unavailableRole')}: <span dir="ltr">{id}</span>
+                <span className="min-w-0 wrap-anywhere">
+                  <span className="block text-sm font-medium">{roleText(role, 'name')}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {roleText(role, 'description')}
+                  </span>
                 </span>
               </label>
             ))}
-        </div>
-      </details>
-      {selected.length > 0 ? (
-        <ul className="flex flex-wrap gap-1.5" aria-label={label('selectedRoles')}>
-          {selected.map((id) => {
-            const selectedName = roleName(id, editing?.roles);
-            return (
-              <li
-                key={id}
-                className="flex min-w-0 max-w-full items-center gap-1 rounded-md border bg-muted/35 ps-2 text-xs"
-              >
-                <bdi className="min-w-0 wrap-anywhere">{selectedName}</bdi>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-9 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
-                  disabled={rolesDisabled}
-                  aria-label={label('removeSelectedRole').replace('{role}', selectedName)}
-                  onClick={(event) => {
-                    if (validationOwner.current || actionRef.current) return;
-                    change(selected.filter((value) => value !== id));
-                    event.currentTarget.closest('fieldset')?.querySelector('summary')?.focus();
-                  }}
+            {selected
+              .filter((id) => !roles.some((role) => role.roleId === id))
+              .map((id) => (
+                <label
+                  key={id}
+                  className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-md px-2 py-2 hover:bg-muted/35 has-checked:bg-primary/5"
                 >
-                  <X aria-hidden="true" className="size-3.5" />
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          {label(editing ? 'noRoles' : 'noInitialRoles')}
-        </p>
-      )}
-      <CatalogueFieldFeedback
-        compact
-        id={form.errorId('roleIds')}
-        error={form.errors.roleIds}
-        message={label('invalidRoles')}
-      />
-    </fieldset>
-  );
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 shrink-0 accent-primary"
+                    checked
+                    disabled={rolesDisabled}
+                    onChange={() => {
+                      if (!validationOwner.current && !actionRef.current)
+                        change(selected.filter((value) => value !== id));
+                    }}
+                  />
+                  <span className="min-w-0 wrap-anywhere">
+                    {label('unavailableRole')}: <bdi dir="ltr">{id}</bdi>
+                  </span>
+                </label>
+              ))}
+          </div>
+        </details>
+        <CatalogueFieldFeedback
+          compact
+          id={form.errorId('roleIds')}
+          error={form.errors.roleIds}
+          message={label('invalidRoles')}
+        />
+      </fieldset>
+    );
+  };
   const staffName = (staff: Staff) => (
     <h2 className="font-semibold">
       {mode === 'directory' ? (
@@ -1059,6 +1110,7 @@ export default function AdminStaffUsersPage({
               if (validationOwner.current || actionRef.current) return;
               setShowCreate(true);
               setEditing(null);
+              setRoleQuery('');
               setCreated(null);
               setSaved(false);
             }}

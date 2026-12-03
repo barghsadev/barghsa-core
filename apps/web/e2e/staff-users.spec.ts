@@ -114,7 +114,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page
       .getByRole('link', { name: fa ? 'ویرایش نقش‌ها' : 'Edit roles', exact: true })
       .click();
-    await page.locator('form summary').click();
+    await expect(page.locator('form details')).toHaveAttribute('open', '');
     await page.getByRole('checkbox', { name: fa ? /مالی/ : /Finance/ }).check();
     for (const dark of [false, true]) {
       await page.evaluate(async (value) => {
