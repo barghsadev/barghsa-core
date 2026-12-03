@@ -67,6 +67,8 @@ import { SavingInventoryPanel } from '../components/SavingInventoryPanel.js';
 import {
   types,
   categoryOptions,
+  certificateConsultationCategory,
+  requiresLegalConsultationProfile,
   productDefaults,
   priceDefaults,
   catalogueConsumptionBound,
@@ -172,6 +174,8 @@ export default function AdminCataloguePage({
   const [editor, setEditor] = useState<string | null>(requestedId ?? null),
     [detail, setDetail] = useState<Detail | null>(null);
   const openPriceVersion = detail?.priceHistory.find((version) => version.effectiveUntil === null);
+  const systemRequiresLegalProfile =
+    type === 'consultation' && requiresLegalConsultationProfile([], detail?.systemKey);
   const [hasDraft, setHasDraft] = useState(false);
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'denied'>('loading'),
     [revision, setRevision] = useState(0);
@@ -232,6 +236,12 @@ export default function AdminCataloguePage({
     label('validationUnavailable')
   );
   const draft = hasDraft ? productForm.values : null;
+  const consultationAudience = (categories: readonly string[], systemKey?: string | null) =>
+    label(
+      requiresLegalConsultationProfile(categories, systemKey)
+        ? 'consultationLegalAudience'
+        : 'consultationGeneralAudience'
+    );
   const draftMin = catalogueConsumptionBound(draft?.minKwh ?? '');
   const draftMax = catalogueConsumptionBound(draft?.maxKwh ?? '');
   const allowedQuantity =
@@ -853,14 +863,25 @@ export default function AdminCataloguePage({
               });
           }
           const previousCategories = before?.categories ?? [];
-          if (
+          const categoriesChanged =
             previousCategories.length !== body.categories.length ||
-            previousCategories.some((category) => !body.categories.includes(category))
-          ) {
+            previousCategories.some((category) => !body.categories.includes(category));
+          if (categoriesChanged) {
             review.rows.push({
               label: 'categories',
               previous: before ? previousCategories.map(label).join('\n') : undefined,
               value: body.categories.map(label).join('\n'),
+            });
+          }
+          if (type === 'consultation' && (!before || categoriesChanged)) {
+            const value = consultationAudience(body.categories, before?.systemKey);
+            const previous = before
+              ? consultationAudience(previousCategories, before.systemKey)
+              : undefined;
+            review.rows.push({
+              label: 'consultationAudience',
+              value,
+              previous: previous !== value ? previous : undefined,
             });
           }
           if (type === 'saving_plan') {
@@ -1349,11 +1370,17 @@ export default function AdminCataloguePage({
                                   {categoryOptions[type].map((category) => (
                                     <label
                                       key={category}
-                                      className="flex min-h-9 cursor-pointer items-center gap-2"
+                                      className="flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted/35 has-checked:border-primary/35 has-checked:bg-primary/5"
                                     >
                                       <input
                                         type="checkbox"
-                                        className="size-4 accent-primary"
+                                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                                        aria-labelledby={`catalogue-category-${category}`}
+                                        aria-describedby={
+                                          category === certificateConsultationCategory
+                                            ? 'catalogue-certificate-category-help'
+                                            : undefined
+                                        }
                                         checked={draft.categories.includes(category)}
                                         onChange={(event) =>
                                           setDraft({
@@ -1366,12 +1393,45 @@ export default function AdminCataloguePage({
                                           })
                                         }
                                       />
-                                      {label(category)}
+                                      <span className="min-w-0 space-y-0.5">
+                                        <span
+                                          id={`catalogue-category-${category}`}
+                                          className="block font-medium"
+                                        >
+                                          {label(category)}
+                                        </span>
+                                        {category === certificateConsultationCategory && (
+                                          <span
+                                            id="catalogue-certificate-category-help"
+                                            className="block text-xs text-muted-foreground"
+                                          >
+                                            {label('consultationCertificateCategoryHelp')}
+                                          </span>
+                                        )}
+                                      </span>
                                     </label>
                                   ))}
                                 </div>
                                 {feedback('categories')}
                               </fieldset>
+                              {type === 'consultation' && (
+                                <dl
+                                  id="catalogue-consultation-audience"
+                                  className="rounded-lg bg-muted/35 px-3 py-2.5 text-sm"
+                                >
+                                  <dt className="text-xs text-muted-foreground">
+                                    {label('consultationAudience')}
+                                  </dt>
+                                  <dd aria-live="polite" className="mt-0.5 font-medium">
+                                    {consultationAudience(draft.categories, detail?.systemKey)}
+                                  </dd>
+                                  {systemRequiresLegalProfile && (
+                                    <dd className="text-xs text-muted-foreground">
+                                      {label('consultationSystemAudienceHelp')}
+                                    </dd>
+                                  )}
+                                </dl>
+                              )}
                             </RecordEditorSection>
                           )}
                           {type === 'saving_plan' && (

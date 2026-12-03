@@ -41,11 +41,20 @@ export type Draft = {
   minKwh: string;
   maxKwh: string;
 };
+export const certificateConsultationCategory = 'electricity_saving_certificate_consultation';
+
+export function requiresLegalConsultationProfile(
+  categories: readonly string[],
+  systemKey?: string | null
+) {
+  return (
+    systemKey === 'electricity_saving_certificate' ||
+    categories.includes(certificateConsultationCategory)
+  );
+}
+
 export const categoryOptions: Record<ProductType, string[]> = {
-  consultation: [
-    'electricity_generation_station_consultation',
-    'electricity_saving_certificate_consultation',
-  ],
+  consultation: ['electricity_generation_station_consultation', certificateConsultationCategory],
   electricity: [
     'thermal_electricity',
     'green_electricity',

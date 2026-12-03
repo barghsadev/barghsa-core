@@ -50,6 +50,15 @@ for (const locale of ['en', 'fa'] as const) {
     await notes.fill(description);
     const category = 'electricity_generation_station_consultation';
     await page.getByRole('checkbox', { name: label(category), exact: true }).check();
+    const certificate = 'electricity_saving_certificate_consultation';
+    const certificateChoice = page.getByRole('checkbox', { name: label(certificate), exact: true });
+    const audience = page.locator('#catalogue-consultation-audience');
+    await expect(certificateChoice).toHaveAccessibleDescription(
+      label('consultationCertificateCategoryHelp')
+    );
+    await expect(audience).toContainText(label('consultationGeneralAudience'));
+    await certificateChoice.check();
+    await expect(audience).toContainText(label('consultationLegalAudience'));
     await page.locator('#catalogue-initial-price').fill(locale === 'fa' ? '۱۲۵۰۰۰۰' : '1250000');
 
     const save = page.getByRole('button', { name: label('save'), exact: true });
@@ -60,6 +69,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(review).toContainText(titles.fa);
     await expect(review).toContainText(titles.en);
     await expect(review).toContainText(label(category));
+    await expect(review).toContainText(label('consultationLegalAudience'));
     await expect(review).toContainText(label('launchStatus'));
     await expect(review).toContainText(locale === 'fa' ? '۱٬۲۵۰٬۰۰۰' : '1,250,000');
     await expect(review).toContainText(locale === 'fa' ? '۱۲۵٬۰۰۰' : '125,000');
@@ -83,12 +93,54 @@ for (const locale of ['en', 'fa'] as const) {
       {
         title: titles,
         description: { en: description, fa: '' },
-        categories: [category],
+        categories: [category, certificate],
         type: 'consultation',
         price: '1250000',
         status: 'inactive',
       },
     ]);
+  });
+
+  test(`consultation category edits distinguish the system restriction (${locale})`, async ({
+    page,
+  }) => {
+    await setup(page, locale, locale === 'fa');
+    await reads(page);
+    const label = (key: string) => tCatalogue(key, locale);
+    const certificate = 'electricity_saving_certificate_consultation';
+    const station = 'electricity_generation_station_consultation';
+    const saved = { ...catalogueDetail(), categories: [station, certificate] };
+    let systemKey: string | null = null;
+    const writes: unknown[] = [];
+    await page.route(`**${base}/${id}`, (route) => {
+      if (route.request().method() === 'GET')
+        return route.fulfill({ json: { ...saved, systemKey } });
+      writes.push(route.request().postDataJSON());
+      return route.abort();
+    });
+    const audience = page.locator('#catalogue-consultation-audience');
+    const checkbox = page.getByRole('checkbox', { name: label(certificate), exact: true });
+    const dialog = page.getByRole('dialog');
+    const review = dialog.getByTestId('catalogue-save-review');
+    for (const key of [null, 'electricity_saving_certificate']) {
+      systemKey = key;
+      await page.goto(`/admin/catalogue/consultation/${id}/edit`);
+      await expect(audience).toContainText(label('consultationLegalAudience'));
+      await checkbox.uncheck();
+      await expect(audience).toContainText(
+        label(key ? 'consultationLegalAudience' : 'consultationGeneralAudience')
+      );
+      if (key) await expect(audience).toContainText(label('consultationSystemAudienceHelp'));
+      await page.getByRole('button', { name: label('save'), exact: true }).click();
+      await expect(review).toContainText(label('consultationLegalAudience'));
+      if (key) await expect(review).not.toContainText(label('consultationGeneralAudience'));
+      else await expect(review).toContainText(label('consultationGeneralAudience'));
+      await dialog
+        .getByRole('button', { name: confirmationText('cancel', locale), exact: true })
+        .click();
+      await expect(checkbox).not.toBeChecked();
+    }
+    expect(writes).toEqual([]);
   });
 
   test(`electricity catalogue reviews and persists open quantity bounds (${locale})`, async ({
