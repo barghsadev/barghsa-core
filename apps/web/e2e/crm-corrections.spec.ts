@@ -34,10 +34,13 @@ async function shell(page: Page, locale = 'en', profileType = 'INDIVIDUAL') {
           profileType,
           archived: false,
           firstName: existing.first_name,
+          lastName: 'Sample',
           nationalId: existing.national_id,
         },
         legalInfo:
-          profileType === 'LEGAL' ? { nationalIdentifier: existing.national_identifier } : null,
+          profileType === 'LEGAL'
+            ? { legalName: 'Sample Company', nationalIdentifier: existing.national_identifier }
+            : null,
         viewerPermissions: { canEditIdentity: true },
       },
     })
@@ -267,9 +270,18 @@ for (const [locale, darkMode] of [
     });
     await create.click();
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading').first()).toBeFocused();
     await expect(dialog).toContainText(profileId);
+    await expect(
+      dialog.getByText(company ? 'Sample Company' : 'Before Sample', { exact: true })
+    ).toBeVisible();
     await expect(dialog.getByText(currentValue, { exact: true })).toBeVisible();
     await expect(dialog).toContainText(requestedValue);
+    const attachments = dialog.getByRole('region', {
+      name: tCorrectionForm('crm.corrections.attachments', locale),
+      exact: true,
+    });
+    await expect(attachments.getByRole('listitem')).toHaveText('evidence.pdf');
     await dialog
       .getByRole('button', { name: locale === 'fa' ? 'تأیید' : 'Confirm', exact: true })
       .click();
@@ -568,9 +580,11 @@ for (const [locale, darkMode] of [
     await expect(review).toBeFocused();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading').first()).toBeFocused();
     await expect(dialog).toContainText(caseId);
     await expect(dialog.getByText('Original', { exact: true })).toBeVisible();
     await expect(dialog.getByText(item.requestedValue, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(item.reason, { exact: true })).toBeVisible();
     await expect(dialog.getByText('Evidence checked', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

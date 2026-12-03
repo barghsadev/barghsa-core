@@ -30,6 +30,7 @@ import {
 } from '../components/RecordEditorLayout.js';
 import { VerificationEvidencePicker } from '../components/VerificationEvidencePicker.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import { RecordChangeReview } from '../components/RecordChangeReview.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
@@ -57,11 +58,14 @@ function reviewChoices(status: Status): readonly ReviewDecision[] {
 }
 interface CorrectionAction extends TeamAction {
   expected: { profileId: string; status: Status; id?: string };
-  review?: {
+  review: {
     fieldName: string;
     currentValue: string | null;
     requestedValue: string;
-    notes: string;
+    reason: string;
+    notes?: string;
+    profileName?: string;
+    evidenceFiles?: string[];
   };
 }
 interface Case {
@@ -626,6 +630,12 @@ function Corrections({
   const isIdentifier = isNationalId || isCompanyIdentifier;
   const requestedValue = isIdentifier ? normalizeProfileDigits(value.trim()) : value.trim();
   const record = profileRead.data;
+  const profileName =
+    profileType === 'LEGAL'
+      ? record?.legalInfo?.legalName?.trim()
+      : [record?.profile.firstName?.trim(), record?.profile.lastName?.trim()]
+          .filter(Boolean)
+          .join(' ');
   const storedValues: Record<string, string | null | undefined> = {
     first_name: record?.profile.firstName,
     last_name: record?.profile.lastName,
@@ -696,6 +706,14 @@ function Corrections({
         path: `/api/crm/profiles/${encodeURIComponent(profileId)}/verification-cases`,
         method: 'POST',
         expected: { profileId, status: 'Open' },
+        review: {
+          fieldName: field,
+          currentValue,
+          requestedValue,
+          reason: reason.trim(),
+          ...(profileName ? { profileName } : {}),
+          evidenceFiles: files.map(({ name }) => name),
+        },
         body: {
           fieldName: field,
           requestedValue,
@@ -750,6 +768,7 @@ function Corrections({
         fieldName: detail.fieldName,
         currentValue: detail.currentValue,
         requestedValue: detail.requestedValue,
+        reason: detail.reason,
         notes: reviewerNotes,
       },
       path: `/api/crm/verification-cases/${detail.id}/status`,
@@ -818,6 +837,12 @@ function Corrections({
                   locale
                 )}
           </h1>
+          {creating && canCreate && profileName && (
+            <p className="text-sm text-muted-foreground">
+              {t('crm.corrections.profile', locale)}{' '}
+              <bdi className="font-medium text-foreground wrap-anywhere">{profileName}</bdi>
+            </p>
+          )}
           {!caseId && !creating && (
             <p className="text-sm text-muted-foreground">
               {t('crm.corrections.description', locale)}
@@ -1448,6 +1473,7 @@ function Corrections({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary
           toastErrors={!reviewing}
           key={workGeneration.current}
           confirmationDisabled={
@@ -1465,54 +1491,68 @@ function Corrections({
               : !canCreate || profileRead.loading || profileRead.error || !canRetryCreation)
           }
           summary={
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-3">
+              <RecordChangeReview
+                copy={{
+                  saved: tCorrectionForm('crm.corrections.onFile', locale),
+                  proposed: t('crm.corrections.newValue', locale),
+                }}
+                rows={[
+                  {
+                    label: t(`crm.corrections.${action.review.fieldName}`, locale),
+                    saved:
+                      action.review.currentValue ??
+                      tCorrectionForm('crm.corrections.noCurrentValue', locale),
+                    proposed: action.review.requestedValue,
+                  },
+                  {
+                    label: t('crm.corrections.reason', locale),
+                    proposed: action.review.reason,
+                  },
+                  ...(action.review.notes
+                    ? [
+                        {
+                          label: tCorrectionForm('crm.corrections.reviewNote', locale),
+                          proposed: action.review.notes,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+              {action.review.evidenceFiles && (
+                <section
+                  aria-label={tCorrectionForm('crm.corrections.attachments', locale)}
+                  className="space-y-1 rounded-lg border px-3 py-2.5 text-sm"
+                >
+                  <h3 className="text-xs font-medium text-muted-foreground">
+                    {tCorrectionForm('crm.corrections.attachments', locale)}
+                  </h3>
+                  <ul className="list-disc space-y-1 ps-4 wrap-anywhere">
+                    {action.review.evidenceFiles.map((file, index) => (
+                      <li key={`${index}-${file}`}>
+                        <bdi>{file}</bdi>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <dl className="min-w-0 text-xs text-muted-foreground wrap-anywhere">
+                <dt>
+                  {action.expected.id
+                    ? tCorrectionForm('crm.corrections.caseReference', locale)
+                    : t('crm.corrections.profile', locale)}
+                </dt>
+                {action.review.profileName && (
+                  <dd className="text-sm font-medium text-foreground">
+                    <bdi>{action.review.profileName}</bdi>
+                  </dd>
+                )}
+                <dd>
+                  <bdi dir="ltr">{action.expected.id ?? action.expected.profileId}</bdi>
+                </dd>
+              </dl>
               {action.expected.id ? (
-                <>
-                  {action.review && (
-                    <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/25 p-3 text-sm wrap-anywhere">
-                      <div className="col-span-2">
-                        <dt className="text-xs text-muted-foreground">
-                          {t('crm.corrections.field', locale)}
-                        </dt>
-                        <dd>{t(`crm.corrections.${action.review.fieldName}`, locale)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {t('crm.corrections.currentValue', locale)}
-                        </dt>
-                        <dd>
-                          <bdi>
-                            {action.review.currentValue ??
-                              tCorrectionForm('crm.corrections.noCurrentValue', locale)}
-                          </bdi>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {t('crm.corrections.newValue', locale)}
-                        </dt>
-                        <dd className="font-semibold">
-                          <bdi>{action.review.requestedValue}</bdi>
-                        </dd>
-                      </div>
-                      {action.review.notes && (
-                        <div className="col-span-2 border-t pt-2">
-                          <dt className="text-xs text-muted-foreground">
-                            {tCorrectionForm('crm.corrections.reviewNote', locale)}
-                          </dt>
-                          <dd className="whitespace-pre-wrap" dir="auto">
-                            {action.review.notes}
-                          </dd>
-                        </div>
-                      )}
-                      <div className="col-span-2 text-xs text-muted-foreground">
-                        <dt>{tCorrectionForm('crm.corrections.caseReference', locale)}</dt>
-                        <dd>
-                          <bdi dir="ltr">{action.expected.id}</bdi>
-                        </dd>
-                      </div>
-                    </dl>
-                  )}
+                <div className="flex flex-wrap gap-2">
                   {!caseId && (
                     <Button variant="outline" disabled={loading} onClick={() => void load()}>
                       {t('crm.corrections.queueRetry', locale)}
@@ -1525,57 +1565,13 @@ function Corrections({
                   >
                     {t('crm.corrections.detailRetry', locale)}
                   </Button>
-                </>
+                </div>
               ) : (
-                <>
-                  <dl className="grid grid-cols-2 gap-x-2 gap-y-2 rounded-lg border px-3 py-2.5 text-sm [overflow-wrap:anywhere]">
-                    <div className="col-span-2">
-                      <dt className="text-xs text-muted-foreground">
-                        {t('crm.corrections.profile', locale)}
-                      </dt>
-                      <dd>
-                        <bdi dir="ltr">{action.expected.profileId}</bdi>
-                      </dd>
-                    </div>
-                    <div className="col-span-2">
-                      <dt className="text-xs text-muted-foreground">
-                        {t('crm.corrections.field', locale)}
-                      </dt>
-                      <dd>{t(`crm.corrections.${field}`, locale)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        {tCorrectionForm('crm.corrections.onFile', locale)}
-                      </dt>
-                      <dd>{displayCurrent}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        {t('crm.corrections.newValue', locale)}
-                      </dt>
-                      <dd className="font-medium">
-                        <bdi dir={isIdentifier ? 'ltr' : 'auto'}>{requestedValue}</bdi>
-                      </dd>
-                    </div>
-                    <div className="col-span-2">
-                      <dt className="text-xs text-muted-foreground">
-                        {t('crm.corrections.reason', locale)}
-                      </dt>
-                      <dd>
-                        <bdi dir="auto">{reason.trim()}</bdi>
-                      </dd>
-                    </div>
-                  </dl>
-                  {(creationRecovery || profileRead.error) && (
-                    <Button
-                      variant="outline"
-                      disabled={profileRead.loading}
-                      onClick={refreshProfile}
-                    >
-                      {t('crm.corrections.profileRetry', locale)}
-                    </Button>
-                  )}
-                </>
+                (creationRecovery || profileRead.error) && (
+                  <Button variant="outline" disabled={profileRead.loading} onClick={refreshProfile}>
+                    {t('crm.corrections.profileRetry', locale)}
+                  </Button>
+                )
               )}
             </div>
           }
