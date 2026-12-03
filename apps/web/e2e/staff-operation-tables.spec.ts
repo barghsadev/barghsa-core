@@ -240,10 +240,18 @@ for (const locale of ['en', 'fa'] as const)
       await expect(detail).toBeVisible();
       await expect(root).toHaveCount(0);
       if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+        const pickerTrigger = detail.getByRole('button', { name: copy('team'), exact: true });
+        await expect(pickerTrigger).toHaveAttribute('aria-haspopup', 'listbox');
+        const target = await pickerTrigger.boundingBox();
+        expect(target?.width).toBeGreaterThanOrEqual(44);
+        expect(target?.height).toBeGreaterThanOrEqual(44);
+        await pickerTrigger.click();
         const team = detail.getByRole('combobox', { name: copy('team'), exact: true });
+        await expect(team).toBeVisible();
         const box = await team.boundingBox();
         expect(box?.width).toBeGreaterThanOrEqual(44);
         expect(box?.height).toBeGreaterThanOrEqual(44);
+        await team.press('Escape');
       }
       await detail.getByRole('link', { name: copy('reject'), exact: true }).click();
       await expect(page).toHaveURL(

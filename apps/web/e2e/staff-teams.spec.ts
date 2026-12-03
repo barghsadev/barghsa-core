@@ -3,6 +3,7 @@ import { test, expect } from './coverage-fixture';
 import { DEFAULT_STAFF_ASSIGNMENT_RULES, type StaffAssignmentRules } from '@barghsa/shared/admin';
 import { tStaffTeams as t } from '@barghsa/i18n/staff-team-forms';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { staffTeamReviewText } from '../src/components/staff-team-review-text';
 const id = '11111111-1111-4111-8111-111111111111';
 for (const locale of ['en', 'fa'] as const)
   test(`staff team and routing changes survive confirmation and failure (${locale})`, async ({
@@ -102,6 +103,12 @@ for (const locale of ['en', 'fa'] as const)
       .click();
     await page.getByRole('button', { name: text.save, exact: true }).click();
     const dialog = page.getByRole('dialog');
+    const review = dialog.getByTestId('staff-team-save-review');
+    await expect(review.getByText(t('admin.teams.noLead', locale), { exact: true })).toBeVisible();
+    await expect(
+      review.getByRole('list', { name: staffTeamReviewText('reviewMembers', locale), exact: true })
+    ).toHaveText('Support Alice');
+    expect(bodies).toHaveLength(0);
     await dialog.getByRole('button', { name: text.confirm, exact: true }).click();
     await dialog.getByLabel(text.password).fill('Test-only-password');
     await dialog.getByRole('button', { name: text.confirm, exact: true }).click();

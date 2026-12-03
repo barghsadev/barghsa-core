@@ -48,6 +48,8 @@ import {
   type StaffAssignmentWorkType,
 } from '@barghsa/shared/admin';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import { StaffTeamSaveReview, type StaffTeamReview } from '../components/StaffTeamSaveReview.js';
+import { staffTeamReviewText } from '../components/staff-team-review-text.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useManualServerRead } from '../hooks/useServerQuery.js';
@@ -88,6 +90,7 @@ import {
 type TeamsMode = 'directory' | 'detail' | 'create' | 'edit' | 'assignment';
 
 type StaffTeamAction = TeamAction & {
+  teamReview?: StaffTeamReview;
   assignmentReview?: {
     workType: StaffAssignmentWorkType;
     teams: { name: string; strategy: StaffAssignmentChoice['strategy'] }[];
@@ -671,8 +674,8 @@ export default function AdminStaffTeamsPage({
             !(kind === 'team' ? live.current.teamReady : live.current.rulesReady)
           )
             return;
-          const body =
-            kind === 'team' ? teamBody(value as TeamDraft) : routingBody(value as RoutingDraft);
+          const team = kind === 'team' ? teamBody(value as TeamDraft) : null;
+          const body = team ?? routingBody(value as RoutingDraft);
           const assignmentReview =
             kind === 'rules'
               ? STAFF_ASSIGNMENT_WORK_TYPES.map((workType) => {
@@ -690,8 +693,15 @@ export default function AdminStaffTeamsPage({
                 })
               : undefined;
           const next: StaffTeamAction = {
-            title: label(kind === 'team' ? 'saveTeam' : 'saveRules'),
+            title: team ? staffTeamReviewText('reviewTeamTitle', locale) : label('saveRules'),
             description: label(kind === 'team' ? 'reviewTeam' : 'newWorkHelp'),
+            ...(team && {
+              teamReview: {
+                base: editing ? editedTeam.current : null,
+                draft: team,
+                members: knownRef.current,
+              },
+            }),
             ...(assignmentReview && { assignmentReview }),
             path:
               kind === 'team'
@@ -723,10 +733,6 @@ export default function AdminStaffTeamsPage({
     }
   }
   const actionGeneration = workGeneration.current;
-  const teamToSave =
-    action?.path.startsWith('/api/admin/staff-teams') && action.method !== 'DELETE'
-      ? (action.body as ReturnType<typeof teamBody>)
-      : null;
   const record = teamId ? teams[0] : undefined;
   const heading =
     mode === 'assignment'
@@ -1615,7 +1621,7 @@ export default function AdminStaffTeamsPage({
       {action && (
         <TeamActionDialog
           action={action}
-          focusSummary={!!action.assignmentReview}
+          focusSummary={!!(action.teamReview || action.assignmentReview)}
           finalFocus={action.path.includes('/assignment-rules') ? rulesRefresh : teamRefresh}
           confirmationDisabled={
             loading ||
@@ -1685,75 +1691,17 @@ export default function AdminStaffTeamsPage({
                   ))}
                 </div>
               )}
-              {teamToSave && (
-                <dl className="grid gap-2 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{label('name')}</dt>
-                    <dd className="font-medium" dir="auto">
-                      {teamToSave.name}
-                    </dd>
-                  </div>
-                  {teamToSave.description && (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">{label('teamDescription')}</dt>
-                      <dd className="whitespace-pre-wrap" dir="auto">
-                        {teamToSave.description}
-                      </dd>
-                    </div>
-                  )}
-                  {teamToSave.skillTags.length > 0 && (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">{label('tags')}</dt>
-                      <dd className="mt-1 flex flex-wrap gap-1">
-                        {teamToSave.skillTags.map((skill) => (
-                          <bdi
-                            key={skill}
-                            className="max-w-full rounded bg-muted px-2 py-0.5 text-xs"
-                          >
-                            {skillLabel(skill)}
-                          </bdi>
-                        ))}
-                      </dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{label('lead')}</dt>
-                    <dd>
-                      <bdi>
-                        {teamToSave.leadUserId
-                          ? (known[teamToSave.leadUserId]?.name ?? unavailableMember)
-                          : label('noLead')}
-                      </bdi>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      {label('selected')}{' '}
-                      <bdi>({numbers.number(teamToSave.memberUserIds.length)})</bdi>
-                    </dt>
-                    <dd>
-                      {teamToSave.memberUserIds.length ? (
-                        // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops unmarked list semantics.
-                        <ul role="list" className="mt-1 flex flex-wrap gap-1">
-                          {teamToSave.memberUserIds.map((id) => (
-                            <li
-                              key={id}
-                              className="max-w-full rounded bg-muted px-2 py-0.5 text-xs"
-                            >
-                              <bdi>{known[id]?.name ?? unavailableMember}</bdi>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        label('emptySelection')
-                      )}
-                    </dd>
-                  </div>
-                </dl>
+              {action.teamReview && (
+                <StaffTeamSaveReview
+                  review={action.teamReview}
+                  label={label}
+                  skillLabel={skillLabel}
+                  unavailableMember={unavailableMember}
+                />
               )}
               <Button
                 type="button"
-                variant="outline"
+                variant={action.teamReview ? 'ghost' : 'outline'}
                 disabled={
                   writePending ||
                   (action.path.includes('/assignment-rules') ? rulesLoading : loading)

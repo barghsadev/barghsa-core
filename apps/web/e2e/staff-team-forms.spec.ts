@@ -4,6 +4,8 @@ import { setupCatalogueForms } from './catalogue-form-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { tStaffTeams as t } from '@barghsa/i18n/staff-team-forms';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
+import { t as workspaceText } from '@barghsa/i18n/workspace';
+import { staffTeamReviewText } from '../src/components/staff-team-review-text';
 import {
   staffTeam,
   staffTeamId,
@@ -24,6 +26,11 @@ for (const locale of ['en', 'fa'] as const)
       id: '33333333-3333-4333-8333-333333333333',
       name: 'Current member',
     };
+    const replacement = {
+      ...staffMember,
+      id: '44444444-4444-4444-8444-444444444444',
+      name: 'Replacement member',
+    };
     let listedTeam = staffTeam;
     let memberReads = 0;
     const writes: unknown[] = [];
@@ -32,7 +39,9 @@ for (const locale of ['en', 'fa'] as const)
       const editing = new URL(route.request().url()).searchParams.get('teamId');
       if (editing) memberReads++;
       const selected = editing ? [currentMember] : [];
-      return route.fulfill({ json: { items: selected, selected, hasMore: false } });
+      return route.fulfill({
+        json: { items: [...selected, replacement], selected, hasMore: false },
+      });
     });
     await page.route('**/api/admin/config/assignment-rules', (route) =>
       route.fulfill({ json: staffRoutingRules })
@@ -77,6 +86,42 @@ for (const locale of ['en', 'fa'] as const)
     await expect(form.locator('#staff-team-lead')).toHaveValue(currentMember.name);
     await expect(selected.getByText(currentMember.name)).toBeVisible();
     await expect(save).toBeEnabled();
+    expect(writes).toEqual([]);
+    await form
+      .getByRole('button', { name: `${text('remove')} ${currentMember.name}`, exact: true })
+      .click();
+    await form
+      .getByRole('button', {
+        name: text('addMember').replace('{name}', replacement.name),
+        exact: true,
+      })
+      .click();
+    const lead = form.getByRole('combobox', { name: text('lead'), exact: true });
+    await lead.click();
+    await lead.fill(replacement.name);
+    await page.getByRole('option', { name: replacement.name, exact: true }).click();
+    await form.getByRole('button', { name: `${text('remove')} finance`, exact: true }).click();
+    await form.locator('#staff-team-skill').selectOption('invoice');
+    await save.click();
+    const dialog = page.getByRole('dialog');
+    await expect(
+      dialog.getByRole('heading', { name: staffTeamReviewText('reviewTeamTitle', locale) })
+    ).toBeFocused();
+    const review = dialog.getByTestId('staff-team-save-review');
+    for (const [key, value] of [
+      ['reviewMembersAdded', replacement.name],
+      ['reviewMembersRemoved', currentMember.name],
+      ['reviewSkillsAdded', text('skill.invoice')],
+      ['reviewSkillsRemoved', 'finance'],
+    ] as const) {
+      await expect(
+        review.getByRole('list', { name: staffTeamReviewText(key, locale), exact: true })
+      ).toHaveText(value);
+    }
+    await dialog
+      .getByRole('button', { name: workspaceText('team.cancel', locale), exact: true })
+      .click();
+    await expect(lead).toHaveValue(replacement.name);
     expect(writes).toEqual([]);
   });
 
