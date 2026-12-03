@@ -4,6 +4,7 @@ import { mockOppositeNumerals } from './number-preference-fixture';
 import { test, expect } from './coverage-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
+import { pasteText } from './paste-text-fixture';
 test.use({ viewport: { width: 390, height: 844 } });
 async function mockUnknownApi(page: Page, locale: string) {
   await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
@@ -69,11 +70,29 @@ for (const locale of ['en', 'fa'])
       { exact: true }
     );
     await firstAddress.fill('https://example.org/guide');
+    const addresses = Array.from(
+      { length: 20 },
+      (_, index) => `https://example.org/faq/${index + 1}`
+    );
+    expect(await pasteText(firstAddress, addresses.join('\n'))).toBe(true);
+    const bulkAddresses = page.locator('textarea#kb-source-url');
+    await expect(bulkAddresses).toBeFocused();
+    await expect(bulkAddresses).toHaveValue(['https://example.org/guide', ...addresses].join('\n'));
+    const individual = page.getByRole('button', {
+      name: knowledgePolicyFormText('editIndividualItems', fa ? 'fa' : 'en'),
+      exact: true,
+    });
+    await expect(individual).toBeDisabled();
+    await bulkAddresses.fill('https://example.org/guide\nhttps://example.org/faq');
+    await individual.click();
+    await expect(firstAddress).toBeFocused();
+    await expect(page.locator('#kb-source-url-2')).toHaveValue('https://example.org/faq');
     await page
       .getByRole('button', { name: fa ? 'افزودن نشانی' : 'Add address', exact: true })
       .click();
-    await expect(page.locator('#kb-source-url-2')).toBeFocused();
-    await page.locator('#kb-source-url-2').fill('https://example.org/faq');
+    const extraAddress = page.locator('#kb-source-url-3');
+    await expect(extraAddress).toBeFocused();
+    await extraAddress.locator('..').getByRole('button').click();
     await page.locator('#kb-indexing > summary').press('Enter');
     await page.locator('#kb-chunk-size').fill('600');
     await page.locator('#kb-chunk-overlap').fill('60');

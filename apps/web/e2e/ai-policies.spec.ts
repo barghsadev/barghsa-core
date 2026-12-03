@@ -3,6 +3,7 @@ import { t } from '@barghsa/i18n/admin-ui';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import AxeBuilder from '@axe-core/playwright';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { pasteText } from './paste-text-fixture';
 test.use({ viewport: { width: 390, height: 844 } });
 for (const locale of ['en', 'fa'])
   test(`Policy form retries captured input after password verification (${locale})`, async ({
@@ -72,7 +73,14 @@ for (const locale of ['en', 'fa'])
         `${listText('actionMatchHelp')} ${listText('phraseCaseHelp')} ${listText('actionExample')} ${listText('policyRowsHelp')}`
       );
     }
+    expect(
+      await pasteText(page.locator('#policy-items'), 'Meter readings\r\n\r\nBilling\r\nExtra')
+    ).toBe(true);
+    await expect(page.locator('#policy-items-3')).toBeFocused();
     await page.getByRole('button', { name: listText('editPastedList') }).click();
+    await expect(page.locator('textarea#policy-items')).toHaveValue(
+      'Meter readings\nBilling\nExtra'
+    );
     await page.locator('textarea#policy-items').fill('Meter readings\n\nBilling\nExtra');
     await page.getByRole('button', { name: listText('editIndividualItems') }).click();
     await expect(page.locator('#policy-items')).toBeFocused();

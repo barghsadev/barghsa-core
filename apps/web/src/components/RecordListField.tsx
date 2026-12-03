@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
@@ -68,6 +68,26 @@ export function RecordListField({
     setEditingBulk(!bulk);
   }
 
+  function pasteRows(event: ClipboardEvent<HTMLInputElement>, index: number) {
+    const pasted = event.clipboardData
+      .getData('text/plain')
+      .split(/\r\n?|\n/)
+      .filter((line) => line.trim());
+    if (pasted.length < 2) return;
+
+    event.preventDefault();
+    const { value: current, selectionStart, selectionEnd } = event.currentTarget;
+    const append = Boolean(current.trim()) && selectionStart === selectionEnd;
+    if (!append) {
+      pasted[0] = current.slice(0, selectionStart ?? 0) + pasted[0];
+      pasted[pasted.length - 1] += current.slice(selectionEnd ?? current.length);
+    }
+    const start = append ? index + 1 : index;
+    const next = [...lines.slice(0, start), ...pasted, ...lines.slice(index + 1)];
+    focusId.current = next.length > limit ? id : rowId(start + pasted.length - 1);
+    onChange(next.join('\n'));
+  }
+
   return (
     <div className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -112,7 +132,10 @@ export function RecordListField({
                 <Input
                   id={rowId(index)}
                   ref={index === 0 ? focusRef : undefined}
-                  type={urls ? 'url' : 'text'}
+                  inputMode={urls ? 'url' : undefined}
+                  autoCapitalize={urls ? 'none' : undefined}
+                  autoCorrect={urls ? 'off' : undefined}
+                  spellCheck={urls ? false : undefined}
                   dir={urls ? 'ltr' : line ? 'auto' : undefined}
                   aria-label={
                     index
@@ -125,6 +148,7 @@ export function RecordListField({
                   aria-invalid={index === 0 && invalid ? true : undefined}
                   aria-describedby={describedBy}
                   onBlur={onBlur}
+                  onPaste={(event) => pasteRows(event, index)}
                   onChange={(event) => {
                     const next = [...lines];
                     next[index] = event.target.value;
