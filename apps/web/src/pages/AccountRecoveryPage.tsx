@@ -16,6 +16,7 @@ import {
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { t } from '@barghsa/i18n/recovery';
 import { staffRecoveryText } from '@barghsa/i18n/staff-recovery';
+import { staffRecoveryActionText } from '../lib/staff-recovery-action-text.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -55,6 +56,30 @@ type RecoveryEntry =
   | { mode: 'lookup' | 'create'; openCase: (id: string) => void }
   | { mode: 'record'; id: string; section: RecoverySection | undefined; openDetails: () => void };
 const recoveryCaseRoute = '/admin/crm/recovery/$caseId/{-$section}';
+const confirmationDescription = {
+  approve: 'confirmApproval',
+  reject: 'confirmRejection',
+  sendCode: 'confirmSendCode',
+  apply: 'confirmApply',
+  complete: 'confirmComplete',
+} as const;
+type RecoveryCommand = keyof typeof confirmationDescription;
+type RecoveryReviewRow = { label: string; value: string; dir?: 'ltr' };
+
+function RecoveryReviewDetails({ rows }: { rows: readonly RecoveryReviewRow[] }) {
+  return (
+    <dl className="divide-y rounded-lg border bg-muted/25 px-3 text-sm">
+      {rows.map(({ label, value, dir }) => (
+        <div key={label} className="min-w-0 space-y-1 py-2.5">
+          <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+          <dd className="whitespace-pre-wrap wrap-anywhere">
+            <bdi dir={dir ?? 'auto'}>{value}</bdi>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function maskedContact(login: string) {
   const at = login.lastIndexOf('@');
@@ -283,31 +308,21 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
         submissionKey,
         body: { ...input, evidenceKeys: keys, submissionKey },
         summary: (
-          <dl className="grid gap-3 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-2">
-            {(
-              [
-                ['customerProfile', [profileName, input.profileId].filter(Boolean).join(' · ')],
-                ['newLogin', input.newLogin],
-                ['supportReference', input.supportReference],
-              ] as const
-            ).map(([key, value]) => (
-              <div
-                key={key}
-                className={key === 'customerProfile' ? 'min-w-0 sm:col-span-full' : 'min-w-0'}
-              >
-                <dt className="text-xs text-muted-foreground">{text(key)}</dt>
-                <dd className="font-medium wrap-anywhere">
-                  <bdi>{value}</bdi>
-                </dd>
-              </div>
-            ))}
-            <div className="min-w-0 border-t pt-2.5 sm:col-span-full">
-              <dt className="text-xs text-muted-foreground">{text('reason')}</dt>
-              <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                {input.reason}
-              </dd>
-            </div>
-          </dl>
+          <RecoveryReviewDetails
+            rows={[
+              {
+                label: text('customerProfile'),
+                value: [profileName, input.profileId].filter(Boolean).join(' · '),
+              },
+              { label: text('newLogin'), value: input.newLogin, dir: 'ltr' },
+              { label: text('supportReference'), value: input.supportReference },
+              {
+                label: staffRecoveryActionText('attachedEvidenceCount', locale),
+                value: number(keys.length),
+              },
+              { label: text('reason'), value: input.reason },
+            ]}
+          />
         ),
       });
     } catch {
@@ -318,17 +333,19 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
       if (mounted.current) setBusy(false);
     }
   }
-  function command(
-    kind: 'approve' | 'reject' | 'sendCode' | 'apply' | 'complete',
-    body?: unknown,
-    summary?: ReactNode
-  ) {
+  function command(kind: RecoveryCommand, body?: unknown, rows: RecoveryReviewRow[] = []) {
     if (!data || blocked) return;
     setError(false);
     setCaseRecovery(null);
+    const contacts: RecoveryReviewRow[] = [
+      ...(kind === 'sendCode'
+        ? []
+        : [{ label: text('oldLogin'), value: data.oldLogin, dir: 'ltr' as const }]),
+      { label: text('newLogin'), value: data.newLogin, dir: 'ltr' },
+    ];
     setAction({
-      title: t(`auth.recovery.${kind}`, locale),
-      description: `${data.id} · ${data.targetUserId} · ${data.oldLogin} → ${data.newLogin}`,
+      title: text(kind === 'complete' ? 'completeCaseAction' : kind),
+      description: staffRecoveryActionText(confirmationDescription[kind], locale),
       path: `/api/crm/account-recovery/${data.id}/${kind === 'approve' || kind === 'reject' ? 'review' : kind === 'sendCode' ? 'code' : kind}`,
       method: 'POST',
       caseId: data.id,
@@ -345,7 +362,25 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                     : 'completed',
           }),
       ...(body === undefined ? {} : { body }),
-      ...(summary === undefined ? {} : { summary }),
+      summary: (
+        <div className="min-w-0 space-y-3">
+          <RecoveryReviewDetails
+            rows={[
+              { label: text('caseId'), value: data.id, dir: 'ltr' },
+              ...contacts.map((contact) => ({ ...contact, value: maskedContact(contact.value) })),
+              ...rows,
+            ]}
+          />
+          <details className="rounded-lg border text-sm">
+            <summary className="touch-action cursor-pointer px-3 py-2.5 font-medium">
+              {text('showContactDetails')}
+            </summary>
+            <div className="px-3 pb-3">
+              <RecoveryReviewDetails rows={contacts} />
+            </div>
+          </details>
+        </div>
+      ),
     });
   }
   const canReview = !!(
@@ -362,12 +397,7 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
     command(
       decision,
       { decision: decision === 'approve' ? 'approved' : 'rejected', notes: notes.trim() },
-      <dl className="space-y-1 text-sm">
-        <dt className="text-muted-foreground">{text('notes')}</dt>
-        <dd className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-          {notes.trim()}
-        </dd>
-      </dl>
+      [{ label: text('notes'), value: notes.trim() }]
     );
   }
   function complete(event: FormEvent<HTMLFormElement>) {
@@ -375,25 +405,10 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
     const oldContact = notices.oldContact.trim(),
       newContact = notices.newContact.trim();
     if (data?.state !== 'applied' || !oldContact || !newContact) return;
-    command(
-      'complete',
-      { oldContact, newContact },
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        {(
-          [
-            ['oldNotice', oldContact],
-            ['newNotice', newContact],
-          ] as const
-        ).map(([key, value]) => (
-          <div key={key} className="min-w-0">
-            <dt className="text-muted-foreground">{text(key)}</dt>
-            <dd className="wrap-anywhere">
-              <bdi>{value}</bdi>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    );
+    command('complete', { oldContact, newContact }, [
+      { label: text('oldNotice'), value: oldContact },
+      { label: text('newNotice'), value: newContact },
+    ]);
   }
   return (
     <section className="mx-auto min-w-0 max-w-3xl space-y-3" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
@@ -921,10 +936,21 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
             >
               <div className={recordEditorGrid}>
                 {(['oldContact', 'newContact'] as const).map((key) => (
-                  <div key={key} className={recordEditorField}>
+                  <div
+                    key={key}
+                    className={`${recordEditorField} rounded-lg border bg-muted/25 p-3`}
+                  >
                     <Label htmlFor={`recovery-notice-${key}`}>
                       {text(key === 'oldContact' ? 'oldNotice' : 'newNotice')}
                     </Label>
+                    <p
+                      id={`recovery-notice-${key}-contact`}
+                      className="text-xs text-muted-foreground wrap-anywhere"
+                    >
+                      <bdi dir="ltr">
+                        {maskedContact(key === 'oldContact' ? data.oldLogin : data.newLogin)}
+                      </bdi>
+                    </p>
                     <Input
                       id={`recovery-notice-${key}`}
                       required
@@ -940,14 +966,6 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                         setNotices((old) => ({ ...old, [key]: event.target.value }))
                       }
                     />
-                    <p
-                      id={`recovery-notice-${key}-contact`}
-                      className="text-xs text-muted-foreground"
-                    >
-                      <bdi dir="ltr">
-                        {maskedContact(key === 'oldContact' ? data.oldLogin : data.newLogin)}
-                      </bdi>
-                    </p>
                   </div>
                 ))}
               </div>
@@ -969,6 +987,7 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary
           summary={action.summary}
           onPendingChange={(pending) => {
             writePending.current = pending;

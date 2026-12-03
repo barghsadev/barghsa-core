@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import { t } from '@barghsa/i18n/recovery';
 import { staffRecoveryText } from '@barghsa/i18n/staff-recovery';
+import { staffRecoveryActionText } from '../src/lib/staff-recovery-action-text';
 import { t as authText } from '@barghsa/i18n/auth';
 import { t as appText } from '@barghsa/i18n/app';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
@@ -328,6 +329,8 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     await expect(dialog).toContainText('Independent review');
+    await expect(dialog.getByText('n•••@example.test', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('new@example.test', { exact: true })).toBeHidden();
     expect(reviews).toEqual([]);
     await confirm.click();
     await expect(page).toHaveURL(casePath);
@@ -338,8 +341,16 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('link', { name: word('backToRecoveryCase'), exact: true }).click();
     const apply = page.getByRole('button', { name: t('auth.recovery.apply', locale), exact: true });
     await apply.click();
-    await expect(dialog).toContainText('old@example.test → new@example.test');
-    await expect(dialog).toContainText(id);
+    await expect(dialog.getByRole('heading', { name: word('apply'), exact: true })).toBeFocused();
+    await expect(dialog).toContainText(staffRecoveryActionText('confirmApply', locale));
+    await expect(dialog.getByText(id, { exact: true })).toBeVisible();
+    await expect(dialog.getByText('o•••@example.test', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('n•••@example.test', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('old@example.test', { exact: true })).toBeHidden();
+    await expect(dialog.getByText('new@example.test', { exact: true })).toBeHidden();
+    await dialog.getByText(word('showContactDetails'), { exact: true }).click();
+    await expect(dialog.getByText('old@example.test', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('new@example.test', { exact: true })).toBeVisible();
     await expect(dialog).toHaveCSS('opacity', '1');
     expect(
       (await new AxeBuilder({ page }).include('[data-slot="dialog-content"]').analyze()).violations
@@ -373,6 +384,8 @@ for (const locale of ['en', 'fa'] as const) {
     await complete.click();
     await expect(dialog).toContainText('old-notice-ref');
     await expect(dialog).toContainText('new-notice-ref');
+    await expect(dialog.getByText('old@example.test', { exact: true })).toBeHidden();
+    await expect(dialog.getByText('new@example.test', { exact: true })).toBeHidden();
     expect(receipts).toEqual([]);
     await confirm.click();
     await expect(page).toHaveURL(casePath);
@@ -534,6 +547,11 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(dialog).toContainText(word('staffReviewNext'));
     await expect(dialog.locator('dl').getByText(word('reason'), { exact: true })).toBeVisible();
     await expect(dialog.locator('dl').getByText('Identity checked', { exact: true })).toBeVisible();
+    await expect(
+      dialog
+        .getByText(staffRecoveryActionText('attachedEvidenceCount', locale), { exact: true })
+        .locator('..')
+    ).toContainText(new Intl.NumberFormat(locale).format(1));
     await page.clock.install();
     await confirm.click();
     await expect.poll(() => submissions.length).toBe(1);
@@ -569,6 +587,12 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('button', { name: word('refresh'), exact: true }).click();
     const send = page.getByRole('button', { name: word('sendCode'), exact: true });
     await send.click();
+    await expect(
+      dialog.getByText(locale === 'fa' ? '••••4567' : 'n•••@example.test', { exact: true })
+    ).toBeVisible();
+    await expect(dialog.getByText('old@example.test', { exact: true })).toHaveCount(0);
+    await dialog.getByText(word('showContactDetails'), { exact: true }).click();
+    await expect(dialog.getByText(replacement, { exact: true })).toBeVisible();
     await confirm.click();
     await expect(dialog).toHaveCount(0);
     await expect(send).toBeDisabled();
