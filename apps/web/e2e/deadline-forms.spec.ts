@@ -625,7 +625,16 @@ for (const locale of ['fa', 'en'] as const) {
     const schedule = page.getByRole('region', {
       name: staffText('admin.invoices.reminders.schedule', locale),
     });
-    await expect(schedule.getByRole('switch')).toHaveCount(6);
+    const before = schedule.getByRole('region', {
+      name: staffText('admin.invoices.reminders.group.before', locale),
+    });
+    const dueAndOverdue = schedule.getByRole('region', {
+      name: staffText('admin.invoices.reminders.group.dueAndOverdue', locale),
+    });
+    await expect(before.getByRole('switch')).toHaveCount(3);
+    await expect(before.getByTestId(`reminder-toggle-${serviceType}--7`)).toBeChecked();
+    await expect(dueAndOverdue.getByRole('switch')).toHaveCount(3);
+    await expect(dueAndOverdue.getByTestId(`reminder-toggle-${serviceType}-0`)).toBeChecked();
     expect(await schedule.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await toggle.focus();
     await toggle.press('Space');
@@ -640,7 +649,11 @@ for (const locale of ['fa', 'en'] as const) {
     await expect(dialog.getByRole('list')).toContainText(
       staffText('admin.invoices.reminders.offset.m7', locale)
     );
-    await expect(dialog.getByRole('list')).toContainText(
+    const comparison = dialog.locator('dl > div');
+    await expect(
+      comparison.filter({ hasText: staffText('admin.settings.current', locale) }).locator('dd')
+    ).toHaveText(staffText('admin.invoices.reminders.enabled', locale));
+    await expect(comparison.filter({ hasText: word('requested') }).locator('dd')).toHaveText(
       staffText('admin.invoices.reminders.disabled', locale)
     );
     for (const control of [password, cancel, submit]) {

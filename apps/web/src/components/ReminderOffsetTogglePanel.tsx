@@ -50,6 +50,17 @@ const OFFSET_KEY: Record<InvoiceReminderOffset, string> = {
   [7]: 'admin.invoices.reminders.offset.p7',
 };
 
+const offsetGroups = [
+  {
+    name: 'before',
+    offsets: INVOICE_REMINDER_OFFSETS.filter((offset) => offset < 0),
+  },
+  {
+    name: 'dueAndOverdue',
+    offsets: INVOICE_REMINDER_OFFSETS.filter((offset) => offset >= 0),
+  },
+] as const;
+
 function serviceKey(serviceType: ServiceDuePeriodType): string {
   return `admin.invoices.reminders.service.${serviceType}`;
 }
@@ -629,46 +640,74 @@ function OwnedReminderOffsetTogglePanel({ onLocked, search, service }: InvoiceTi
 
       {toggles && service && (
         <>
-          <ul className="divide-y">
-            {INVOICE_REMINDER_OFFSETS.map((offset) => {
-              const enabled = isEnabled(toggles, service, offset);
-              const busy = pendingKeys.has(toggleKey(service, offset));
-              return (
-                <li key={offset}>
-                  <label className="touch-label relative flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm transition-colors hover:bg-muted/40 sm:px-6">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      data-testid={`reminder-toggle-${service}-${offset}`}
-                      aria-label={ariaLabel(locale, service, offset)}
-                      aria-checked={enabled}
-                      aria-busy={busy}
-                      checked={enabled}
-                      disabled={busy || loading || loadFailed || unconfirmed}
-                      onChange={(event) =>
-                        handleToggle(service, offset, event.target.checked, event.currentTarget)
-                      }
-                      className="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                    />
-                    <span className="font-medium" aria-hidden="true">
-                      {t(OFFSET_KEY[offset], locale)}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'pointer-events-none inline-flex h-5 w-9 shrink-0 items-center rounded-full border px-0.5 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-foreground peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background peer-disabled:opacity-50',
-                        enabled
-                          ? 'justify-end border-primary bg-primary text-primary-foreground'
-                          : 'justify-start border-input bg-muted text-muted-foreground'
-                      )}
-                    >
-                      <span className="size-3.5 rounded-full bg-current" />
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="grid gap-px bg-border sm:grid-cols-2">
+            {offsetGroups.map(({ name, offsets }) => (
+              <section
+                key={name}
+                aria-labelledby={`reminder-offset-${name}`}
+                className="min-w-0 bg-card"
+              >
+                <h3
+                  id={`reminder-offset-${name}`}
+                  className="bg-muted/25 px-4 py-2 text-sm font-semibold sm:px-6"
+                >
+                  {t(`admin.invoices.reminders.group.${name}`, locale)}
+                </h3>
+                <ul className="divide-y border-t">
+                  {offsets.map((offset) => {
+                    const enabled = isEnabled(toggles, service, offset);
+                    const busy = pendingKeys.has(toggleKey(service, offset));
+                    return (
+                      <li key={offset}>
+                        <label className="touch-label relative flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm transition-colors hover:bg-muted/40 sm:px-6">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            data-testid={`reminder-toggle-${service}-${offset}`}
+                            aria-label={ariaLabel(locale, service, offset)}
+                            aria-checked={enabled}
+                            aria-busy={busy}
+                            checked={enabled}
+                            disabled={busy || loading || loadFailed || unconfirmed}
+                            onChange={(event) =>
+                              handleToggle(
+                                service,
+                                offset,
+                                event.target.checked,
+                                event.currentTarget
+                              )
+                            }
+                            className="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                          />
+                          <span className="font-medium" aria-hidden="true">
+                            {t(OFFSET_KEY[offset], locale)}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'pointer-events-none inline-flex h-5 w-9 shrink-0 items-center rounded-full border px-0.5 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-foreground peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background peer-disabled:opacity-50',
+                              enabled
+                                ? 'justify-end border-primary bg-primary text-primary-foreground'
+                                : 'justify-start border-input bg-muted text-muted-foreground'
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'size-3.5 rounded-full',
+                                busy
+                                  ? 'animate-spin border-2 border-current border-t-transparent motion-reduce:animate-none'
+                                  : 'bg-current'
+                              )}
+                            />
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
           <p
             role="status"
             className={recorded && !error ? 'border-t px-4 py-2.5 text-sm sm:px-6' : 'sr-only'}
@@ -737,22 +776,39 @@ function OwnedReminderOffsetTogglePanel({ onLocked, search, service }: InvoiceTi
             <div className="space-y-3 px-4 py-3.5 sm:px-6">
               <ul className="divide-y rounded-lg border bg-muted/25 px-3 text-sm">
                 {awaitingStepUp.map((item) => (
-                  <li
-                    key={toggleKey(item.serviceType, item.offset)}
-                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2"
-                  >
-                    <span>
+                  <li key={toggleKey(item.serviceType, item.offset)} className="space-y-2 py-2.5">
+                    <p className="font-medium">
                       {t(serviceKey(item.serviceType), locale)} ·{' '}
                       {t(OFFSET_KEY[item.offset], locale)}
-                    </span>
-                    <span className="font-medium">
-                      {t(
-                        item.enabled
-                          ? 'admin.invoices.reminders.enabled'
-                          : 'admin.invoices.reminders.disabled',
-                        locale
-                      )}
-                    </span>
+                    </p>
+                    <dl className="grid grid-cols-2 gap-3">
+                      <div>
+                        <dt className="text-muted-foreground">
+                          {t('admin.settings.current', locale)}
+                        </dt>
+                        <dd>
+                          {t(
+                            item.previousEnabled
+                              ? 'admin.invoices.reminders.enabled'
+                              : 'admin.invoices.reminders.disabled',
+                            locale
+                          )}
+                        </dd>
+                      </div>
+                      <div className="border-s ps-3">
+                        <dt className="text-muted-foreground">
+                          {t('admin.invoices.reminders.stepUp.requested', locale)}
+                        </dt>
+                        <dd className="font-medium">
+                          {t(
+                            item.enabled
+                              ? 'admin.invoices.reminders.enabled'
+                              : 'admin.invoices.reminders.disabled',
+                            locale
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
                   </li>
                 ))}
               </ul>

@@ -389,6 +389,8 @@ export const fa: Record<string, string> = {
     'هر فاصلهٔ زمانی نسبت به سررسید را برای هر نوع خدمت فعال یا غیرفعال کنید. تغییرها فقط روی فاکتورهایی اعمال می‌شود که هنوز زمان‌بندی نشده‌اند.',
   'admin.invoices.reminders.disabled': 'غیرفعال',
   'admin.invoices.reminders.enabled': 'فعال',
+  'admin.invoices.reminders.group.before': 'پیش از سررسید',
+  'admin.invoices.reminders.group.dueAndOverdue': 'سررسید و پس از آن',
   'admin.invoices.reminders.loadFailed': 'بارگذاری تنظیمات یادآوری ناموفق بود',
   'admin.invoices.reminders.loading': 'در حال بارگذاری تنظیمات یادآوری…',
   'admin.invoices.reminders.offset.0': 'روز سررسید',
@@ -405,6 +407,7 @@ export const fa: Record<string, string> = {
   'admin.invoices.reminders.service.saving_plan': 'طرح پس‌انداز',
   'admin.invoices.reminders.serviceCol': 'نوع خدمت',
   'admin.invoices.reminders.stepUp.cancel': 'انصراف',
+  'admin.invoices.reminders.stepUp.requested': 'تغییر درخواستی',
   'admin.invoices.reminders.stepUp.description':
     'تغییر زمان‌بندی یادآوری پرداخت نیاز به تأیید مجدد هویت دارد. رمز عبور خود را وارد کنید.',
   'admin.invoices.reminders.stepUp.failed': 'تأیید هویت ناموفق بود. رمز عبور را بررسی کنید.',
@@ -1291,6 +1294,8 @@ export const en: Record<string, string> = {
     'Enable or disable each reminder offset relative to the due date, per service type. Changes apply to invoices that have not been scheduled yet.',
   'admin.invoices.reminders.disabled': 'Disabled',
   'admin.invoices.reminders.enabled': 'Enabled',
+  'admin.invoices.reminders.group.before': 'Before the due date',
+  'admin.invoices.reminders.group.dueAndOverdue': 'Due and overdue',
   'admin.invoices.reminders.loadFailed': 'Failed to load reminder settings',
   'admin.invoices.reminders.loading': 'Loading reminder settings…',
   'admin.invoices.reminders.offset.0': 'On due date',
@@ -1307,6 +1312,7 @@ export const en: Record<string, string> = {
   'admin.invoices.reminders.service.saving_plan': 'Saving plan',
   'admin.invoices.reminders.serviceCol': 'Service type',
   'admin.invoices.reminders.stepUp.cancel': 'Cancel',
+  'admin.invoices.reminders.stepUp.requested': 'Requested',
   'admin.invoices.reminders.stepUp.description':
     'Changing payment reminder scheduling requires a fresh identity check. Enter your password to continue.',
   'admin.invoices.reminders.stepUp.failed':
