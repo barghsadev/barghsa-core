@@ -12,7 +12,7 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { sendToast } from '../lib/toast-api.js';
 import { tTicketForms } from '@barghsa/i18n/ticket-forms';
 import { lifecycleFormText } from '@barghsa/i18n/profile-lifecycle-forms';
-import { Archive, ArrowLeft, ArrowRight, Plus } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, MessageSquare, Plus } from 'lucide-react';
 import {
   ticketRecord,
   ticketViewer,
@@ -182,6 +182,7 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
   const generation = useRef(0),
     detailGeneration = useRef(0),
     heading = useRef<HTMLHeadingElement>(null),
+    replyArea = useRef<HTMLDivElement>(null),
     queueDenied = useRef(false);
   const [queue, setQueue] = useState<Queue | null>(null),
     [loading, setLoading] = useState(true),
@@ -230,6 +231,7 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
     [detailIdentity, setDetailIdentity] = useState('');
 
   const [replyDrafts, setReplyDrafts] = useState({ public: '', internal: '' }),
+    [reopenedReplyScope, setReopenedReplyScope] = useState<string | null>(null),
     [internal, setInternal] = useState(false),
     [teams, setTeams] = useState<{ id: string; name: string; members: string[] }[]>([]),
     [assignees, setAssignees] = useState<{ id: string; name: string }[]>([]),
@@ -257,6 +259,10 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
     detailIdentity === identity && (!(entry || queries) || loadedDetail?.id === selectedLink)
       ? loadedDetail
       : null;
+  const replyClosed =
+    detail?.status === 'closed' ||
+    detail?.status === 'resolved' ||
+    !!detail?.privacyClosureCompletedAt;
   const viewer = showQueue ? queue?.viewer : detail?.viewer;
   const canReviewClosure =
     staff && detail?.privacyRequestType === 'closure' && viewer?.canApproveClosure;
@@ -617,6 +623,17 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
     },
     []
   );
+  const focusReply = useCallback(() => {
+    const field = replyArea.current?.querySelector('textarea');
+    if (!field || field.disabled || !field.getClientRects().length) return;
+    field.scrollIntoView({ block: 'center' });
+    field.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (reopenedReplyScope === null || busy || detailLoading) return;
+    setReopenedReplyScope(null);
+    if (reopenedReplyScope === scope && !detailError && detail?.status === 'open') focusReply();
+  }, [reopenedReplyScope, scope, busy, detailLoading, detailError, detail?.status, focusReply]);
   async function send(next: TicketCommand) {
     if (!actor) return false;
     setSaved(false);
@@ -665,7 +682,14 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
   }
   async function reopen() {
     const source = detail;
-    if (!source || !actor || !commandRef.current.coordination.claim('reopen')) return;
+    if (
+      !source ||
+      source.privacyClosureCompletedAt ||
+      !actor ||
+      !commandRef.current.coordination.claim('reopen')
+    )
+      return;
+    const token = scope;
     try {
       await send({
         owner: 'reopen',
@@ -674,7 +698,10 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
         status: 200,
         body: { status: 'open', idempotencyKey: crypto.randomUUID() },
         confirmed: (v) => ticketStatusReceipt(v, source, 'open'),
-        accepted: () => refreshSelected(source.id),
+        accepted: async () => {
+          await refreshSelected(source.id);
+          if (scopeRef.current === token) setReopenedReplyScope(token);
+        },
       });
     } finally {
       commandRef.current.coordination.release('reopen');
@@ -1100,23 +1127,52 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
               />
             )}
             <header className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground sm:p-6 lg:col-span-full">
-              {entry?.kind === 'record' ? (
-                <h1
-                  ref={heading}
-                  tabIndex={-1}
-                  dir="auto"
-                  className="w-fit max-w-full text-2xl leading-tight font-semibold sm:text-3xl"
-                >
-                  {detail.subject}
-                </h1>
-              ) : (
-                <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">
-                  {detail.subject}
-                </h2>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <TicketStatusBadge status={detail.status} locale={locale} />
-                <TicketPriorityBadge priority={detail.priority} locale={locale} />
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                <div className="min-w-0 grow basis-56 space-y-2">
+                  {entry?.kind === 'record' ? (
+                    <h1
+                      ref={heading}
+                      tabIndex={-1}
+                      dir="auto"
+                      className="w-fit max-w-full text-2xl leading-tight font-semibold sm:text-3xl"
+                    >
+                      {detail.subject}
+                    </h1>
+                  ) : (
+                    <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">
+                      {detail.subject}
+                    </h2>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <TicketStatusBadge status={detail.status} locale={locale} />
+                    <TicketPriorityBadge priority={detail.priority} locale={locale} />
+                  </div>
+                </div>
+                {!staff && !detail.privacyClosureCompletedAt && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      className="min-h-11"
+                      aria-controls={replyClosed ? undefined : 'ticket-reply-area'}
+                      disabled={busy || detailLoading}
+                      onClick={replyClosed ? () => void reopen() : focusReply}
+                    >
+                      <MessageSquare aria-hidden="true" data-icon="inline-start" />
+                      {tTicketForms(replyClosed ? 'reopenToReply' : 'writeReply', locale)}
+                    </Button>
+                    {!replyClosed && detail.status !== 'open' && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-11"
+                        disabled={busy || detailLoading}
+                        onClick={() => void reopen()}
+                      >
+                        {text('reopen')}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
               {entry?.kind === 'record' &&
                 canReviewClosure &&
@@ -1262,11 +1318,6 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
                   )}
                 </section>
               )}
-              {!staff && detail.status !== 'open' && !detail.privacyClosureCompletedAt && (
-                <Button className="hover:bg-primary" disabled={busy} onClick={() => void reopen()}>
-                  {text('reopen')}
-                </Button>
-              )}
               <div className="border-t pt-4">
                 <TicketCommentThread
                   ticketId={detail.id}
@@ -1282,8 +1333,13 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
                   formatDate={formatDate}
                 />
               </div>
+              {!staff && replyClosed && !detail.privacyClosureCompletedAt && (
+                <p className="border-t pt-3 text-sm text-muted-foreground">
+                  {tTicketForms('replyAfterReopen', locale)}
+                </p>
+              )}
               {canWrite && (
-                <div hidden={['closed', 'resolved'].includes(detail.status)}>
+                <div id="ticket-reply-area" ref={replyArea} hidden={replyClosed}>
                   <TicketReplyInput
                     key={identity + editorRevision + detail.id}
                     scope={scope}

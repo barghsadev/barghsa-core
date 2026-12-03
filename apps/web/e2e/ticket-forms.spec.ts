@@ -10,6 +10,7 @@ import { test, expect } from './coverage-fixture';
 import { pdfPreviewFixture } from './upload-fixture';
 import {
   setupTicketForms,
+  initialTicket,
   profileId,
   relatedId,
   ticketId,
@@ -30,6 +31,71 @@ const form = (page: Page, slot: string) => page.locator(`[data-slot=${slot}]`);
 const retry = (page: Page, locale: 'en' | 'fa') =>
   page.getByRole('button', { name: tTicketForms('retryOriginal', locale), exact: true });
 const submit = (owner: Locator) => owner.locator('button[type=submit]');
+
+for (const locale of ['en', 'fa'] as const) {
+  test(`customer reaches the reply directly and only resumes a closed thread after verified reopening (${locale})`, async ({
+    page,
+  }) => {
+    const { state, tickets, finishHeld } = await setupTicketForms(page, locale, false);
+    const ticket = { ...initialTicket(ticketId, false), status: 'waiting_customer' as const };
+    tickets.set(ticketId, ticket);
+    const path = `/tickets/${ticketId}`;
+    await page.goto(path);
+    const write = page.getByRole('button', {
+      name: tTicketForms('writeReply', locale),
+      exact: true,
+    });
+    const reopen = page.getByRole('button', {
+      name: tTicketForms('reopenToReply', locale),
+      exact: true,
+    });
+    const field = form(page, 'ticket-reply-input').locator('#ticket-reply');
+    await expect(write).toHaveAttribute('aria-controls', 'ticket-reply-area');
+    await expect(
+      page.getByRole('button', { name: t('tickets.reopen', locale), exact: true })
+    ).toBeVisible();
+    await write.press('Enter');
+    await expect(field).toBeFocused();
+    await expect(field).toBeInViewport({ ratio: 0.95 });
+    await field.fill('Here is the payment reference.');
+    await write.click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('Here is the payment reference.');
+    expect(tickets.get(ticketId)?.status).toBe('waiting_customer');
+    expect(state.writes).toEqual([]);
+    await expect(page).toHaveURL(path);
+
+    tickets.set(ticketId, { ...ticket, status: 'resolved' });
+    await page.reload();
+    await expect(reopen).toBeEnabled();
+    await expect(write).toHaveCount(0);
+    await expect(field).toBeHidden();
+    state.modes.status = 'hold';
+    await reopen.click();
+    await expect.poll(() => state.held?.command.family).toBe('status');
+    const captured = state.held!.command;
+    expect(captured.body).toEqual({
+      status: 'open',
+      idempotencyKey: expect.stringMatching(uuidPattern),
+    });
+    await expect(reopen).toBeDisabled();
+    await expect(field).toBeHidden();
+    await finishHeld('foreign');
+    await expect(retry(page, locale)).toBeEnabled();
+    await expect(field).toBeHidden();
+
+    state.modes.status = 'success';
+    await retry(page, locale).click();
+    await expect(field).toBeFocused();
+    await expect(field).toBeInViewport({ ratio: 0.95 });
+    await expect(write).toBeEnabled();
+    await expect(reopen).toHaveCount(0);
+    await expect(page).toHaveURL(path);
+    expect(state.effects.status).toBe(1);
+    expect(state.writes).toEqual([captured, captured]);
+  });
+}
+
 async function chooseRecord(page: Page, name: string | RegExp) {
   await page.locator('#ticket-record').click();
   await page.getByRole('option', { name, exact: true }).click();
