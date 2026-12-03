@@ -6,7 +6,7 @@ import {
 } from './contracts.js';
 import { sameContractEvidence } from './contract-review-signature-form.js';
 import { datetimeLocalToIso, isoToDatetimeLocal } from './due-at-override.js';
-import { normalizeProfileDigits } from './profile-digits.js';
+import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 export const authoringUuid = (value: unknown): value is string =>
   typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -51,7 +51,7 @@ export function contractDraftContent(
   if (values.commercialValueKind === 'fixed')
     content.commercialValue = {
       kind: 'fixed',
-      amountIrr: normalizeProfileDigits(values.commercialValueAmountIrr.trim()),
+      amountIrr: normalizeIrrAmountDigits(values.commercialValueAmountIrr),
     };
   else if (values.commercialValueKind === 'variable')
     content.commercialValue = {

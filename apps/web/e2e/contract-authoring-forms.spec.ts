@@ -418,9 +418,7 @@ for (const [locale, theme] of [
     );
     await draftField(page, 'statedContractValue').selectOption('fixed');
     await expect(draftField(page, 'fixedContractAmount')).toHaveAttribute('aria-required', 'true');
-    await draftField(page, 'fixedContractAmount').fill(
-      locale === 'fa' ? '۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳' : '9007199254740993'
-    );
+    await draftField(page, 'fixedContractAmount').fill(exactAmount);
     await expect(draftField(page, 'fixedContractAmount')).toHaveAccessibleDescription(
       new RegExp(exactAmount)
     );
@@ -435,6 +433,7 @@ for (const [locale, theme] of [
       `${authoring('descriptionHelp')} ${authoring('variableExample')}`
     );
     await draftField(page, 'statedContractValue').selectOption('fixed');
+    await expect(draftField(page, 'fixedContractAmount')).toHaveValue(exactAmount);
     const reason = draftField(page, 'creationReasonLabel');
     await expect(reason).toHaveAccessibleDescription(authoring('creationReasonHelp'));
     await reason.fill('x'.repeat(1001));
@@ -568,6 +567,7 @@ for (const [locale, theme] of [
       await expect(draftField(page, key)).not.toHaveAttribute('aria-required', 'true');
     await expect(draftField(page, 'contextReason')).toHaveAttribute('aria-required', 'true');
     await draftField(page, 'draftTerms').fill('  Revised imported delivery terms  ');
+    await draftField(page, 'fixedContractAmount').fill(exactAmount);
     await draftField(page, 'contextReason').fill('  Correct the imported delivery  ');
     await expect(draftField(page, 'contextReason')).toHaveAccessibleDescription(
       `${authoring('reasonHelp')} ${authoring('reasonExample')}`
@@ -782,6 +782,16 @@ for (const [locale, theme] of [
     await terms(page)
       .getByRole('link', { name: word('amendmentCreate'), exact: true })
       .click();
+    const revisedAmount = new Intl.NumberFormat(locale).format(9007199254740994n);
+    const writesBeforeReview = state.writes.length;
+    await draftField(page, 'fixedContractAmount').fill(revisedAmount);
+    await draftField(page, 'contextReason').fill('Review a corrected fixed value');
+    await draftSubmit(page).click();
+    await expect(reviewValue(page).getByRole('definition').first()).toContainText(exactAmount);
+    await expect(reviewValue(page).getByRole('definition').last()).toContainText(revisedAmount);
+    await cancel(page);
+    await expect(draftField(page, 'fixedContractAmount')).toHaveValue(revisedAmount);
+    expect(state.writes).toHaveLength(writesBeforeReview);
     await draftField(page, 'statedContractValue').selectOption('variable');
     await draftField(page, 'variableContractDescription').fill('  Indexed delivery value  ');
     await draftField(page, 'contextReason').fill('  Propose indexed delivery  ');

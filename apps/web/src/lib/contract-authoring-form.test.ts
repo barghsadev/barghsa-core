@@ -35,7 +35,7 @@ it('preserves imported opaque content and exact unchanged whitespace while switc
       ...values,
       text: ' Keep ',
       commercialValueKind: 'fixed',
-      commercialValueAmountIrr: '9007199254740993',
+      commercialValueAmountIrr: ' 9,007,199,254,740,993 ',
     })
   ).toEqual({ ...original, commercialValue: { kind: 'fixed', amountIrr: '9007199254740993' } });
   expect(
@@ -104,19 +104,22 @@ it('enforces original int8/commercial/UTF8 rules while accepting structured impo
     schema.safeParse({
       ...values,
       commercialValueKind: 'fixed',
-      commercialValueAmountIrr: '9223372036854775808',
+      commercialValueAmountIrr: '9,223,372,036,854,775,808',
     }).success
   ).toBe(false);
   const localizedAmount: ContractDraftValues = {
     ...values,
     commercialValueKind: 'fixed',
-    commercialValueAmountIrr: '٩۲۲۳۳۷۲۰۳۶۸۵۴۷۷۵۸۰۷',
+    commercialValueAmountIrr: '٩٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۷',
   };
   expect(schema.safeParse(localizedAmount).success).toBe(true);
   expect(contractDraftContent({}, localizedAmount).commercialValue).toEqual({
     kind: 'fixed',
     amountIrr: '9223372036854775807',
   });
+  expect(schema.safeParse({ ...localizedAmount, commercialValueAmountIrr: '1,20' }).success).toBe(
+    false
+  );
   expect(schema.safeParse({ ...values, text: 'ب'.repeat(33000) }).success).toBe(false);
   expect(
     contractDraftSchema(
