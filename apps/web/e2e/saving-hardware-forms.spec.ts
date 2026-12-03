@@ -179,8 +179,25 @@ for (const [locale, theme] of [
     await preview().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(copy('staffHardwareOutcome.additional_charge'));
-    await expect(dialog).toContainText(copy('staffHardwareTargetTotal'));
-    await expect(dialog).toContainText(copy('staffReviewContractVersion'));
+    const orderTotal = dialog
+      .getByText(formCopy('reviewOrderTotal'), { exact: true })
+      .locator('..');
+    await expect(orderTotal).toContainText(digits.format(294300));
+    await expect(orderTotal).toContainText(digits.format(348800));
+    const context = dialog.getByText(formCopy('reviewOrderContext'), { exact: true });
+    await expect(
+      dialog.getByText(copy('staffReviewContractVersion'), { exact: true })
+    ).toBeHidden();
+    await context.click();
+    await expect(
+      dialog.getByText(copy('staffReviewContractVersion'), { exact: true })
+    ).toBeVisible();
+    await context.click();
+    const agreement = dialog.getByText(formCopy('reviewAgreement'), { exact: true });
+    await expect(dialog.getByText('Saving agreement body.', { exact: true })).toBeHidden();
+    await agreement.click();
+    await expect(dialog.getByText('Saving agreement body.', { exact: true })).toBeVisible();
+    await agreement.click();
     await acknowledge(page, 'financial');
     await inspect(page, dialog, '[role="dialog"]', confirm(page));
     state.hardwareWriteMode = 'held';
@@ -333,6 +350,10 @@ for (const [locale, theme] of [
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(copy('staffUpgradeCancellationRelease'));
     await expect(dialog).toContainText(copy('staffUpgradeCancellationOutcome'));
+    await expect(
+      dialog.getByText(formCopy('invoiceToCancel'), { exact: true }).locator('..')
+    ).toContainText(digits.format(54500));
+    await expect(dialog.getByText(formCopy('pendingDevice'), { exact: true })).toBeVisible();
     await acknowledge(page, 'both');
     await inspect(page, dialog, '[role="dialog"]', confirm(page));
     state.cancelWriteMode = 'held';

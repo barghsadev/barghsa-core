@@ -32,6 +32,7 @@ import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { withCsrf } from '../lib/csrf.js';
 import { SAVING_REASON_MAX_LENGTH } from '../lib/saving-order-input.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import { RecordChangeReview } from './RecordChangeReview.js';
 import type { SavingHardwareUpgrade } from './SavingHardwareUpgradeHistory.js';
 import {
   cancellableSavingUpgrade,
@@ -626,26 +627,63 @@ function OwnedSavingHardwareCommandForm({
   );
 }
 
-function hardwareReviewContextRows(
-  data: SavingHardwareAmendmentReview['data'] | SavingHardwareUpgradeCancellationReview['data'],
-  copy: (key: string) => string,
-  money: ReturnType<typeof useFinancialFormatting>
-) {
-  return [
-    { id: 'customer', label: copy('customer'), value: data.customerName },
-    { id: 'profile', label: copy('staffReviewProfile'), value: data.profileName },
-    { id: 'bill', label: copy('staffBill'), value: data.billIdentifier },
-    {
-      id: 'address',
-      label: copy('staffAddress'),
-      value: String(data.addressSnapshot.full_address ?? ''),
-    },
-    {
-      id: 'contract',
-      label: copy('staffReviewContractVersion'),
-      value: money.number(data.versionNumber),
-    },
-  ];
+function HardwareReviewDetails({
+  data,
+  invoiceState,
+  paid,
+  reasonLabel,
+}: {
+  data: SavingHardwareAmendmentReview['data'] | SavingHardwareUpgradeCancellationReview['data'];
+  invoiceState: string;
+  paid: string;
+  reasonLabel: string;
+}) {
+  const locale = useLocale();
+  const money = useFinancialFormatting(locale);
+  const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
+  return (
+    <div className="min-w-0 space-y-2 text-sm">
+      <div className="rounded-lg bg-muted/35 px-3 py-2">
+        <p className="font-medium">{reasonLabel}</p>
+        <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+          {data.reason}
+        </p>
+      </div>
+      <details className="rounded-lg border">
+        <summary className="touch-action cursor-pointer px-3 py-2.5 font-medium">
+          {tSavingHardware('reviewOrderContext', locale)}
+        </summary>
+        <dl className="grid min-w-0 gap-3 px-3 pb-3 sm:grid-cols-2">
+          {(
+            [
+              ['staffReviewProfile', data.profileName],
+              ['staffAddress', String(data.addressSnapshot.full_address ?? '')],
+              ['staffReviewContractVersion', money.number(data.versionNumber)],
+              ['staffInvoice', t(`invoices.state.${invoiceState}`, locale)],
+              ['staffPaid', money.reviewMoney(paid)],
+            ] as const
+          ).map(([key, value]) => (
+            <div key={key} className="min-w-0">
+              <dt className="text-xs text-muted-foreground">{copy(key)}</dt>
+              <dd className="wrap-anywhere">
+                <bdi>{value}</bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      {data.agreementSnapshot && (
+        <details className="rounded-lg border">
+          <summary className="touch-action cursor-pointer px-3 py-2.5 font-medium">
+            {tSavingHardware('reviewAgreement', locale)}
+          </summary>
+          <p className="whitespace-pre-wrap wrap-anywhere px-3 pb-3" dir="auto">
+            {data.agreementSnapshot}
+          </p>
+        </details>
+      )}
+    </div>
+  );
 }
 
 function HardwareReviewSummary({
@@ -656,91 +694,75 @@ function HardwareReviewSummary({
   const locale = useLocale();
   const money = useFinancialFormatting(locale);
   const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
+  const formCopy = (key: string) => tSavingHardware(key, locale);
+  const data = hardwareReview.data;
+  const delta = BigInt(data.priceDeltaIrR);
+  const currentTitle = data.currentHardwareTitle[locale];
+  const proposedTitle = data.targetHardwareTitle[locale];
+  const sameTitle = currentTitle === proposedTitle;
   return (
     <FinancialReviewSummary
       title={copy('staffHardwareReviewTitle')}
+      compact
+      totalFirst
       rows={[
-        ...hardwareReviewContextRows(hardwareReview.data, copy, money),
-        {
-          id: 'invoice',
-          label: copy('staffInvoice'),
-          value: t(`invoices.state.${hardwareReview.data.invoiceState}`, locale),
-        },
-        {
-          id: 'paid',
-          label: copy('staffPaid'),
-          value: money.reviewMoney(hardwareReview.data.paidAmount),
-        },
-        {
-          id: 'current-hardware',
-          label: copy('staffHardwareCurrent'),
-          value: hardwareReview.data.currentHardwareTitle[locale],
-        },
-        {
-          id: 'current-price',
-          label: copy('staffHardwareCurrentPrice'),
-          value: money.reviewMoney(hardwareReview.data.currentHardwarePriceIrR),
-        },
-        {
-          id: 'current-vat',
-          label: copy('staffHardwareCurrentVat'),
-          value: `${money.number(hardwareReview.data.currentHardwareVatRateBps / 100)}%`,
-        },
-        {
-          id: 'current-total',
-          label: copy('staffHardwareCurrentTotal'),
-          value: money.reviewMoney(hardwareReview.data.currentOrderTotalIrR),
-        },
-        {
-          id: 'target-hardware',
-          label: copy('staffHardwareTarget'),
-          value: hardwareReview.data.targetHardwareTitle[locale],
-        },
-        {
-          id: 'target-price',
-          label: copy('staffHardwareTargetPrice'),
-          value: money.reviewMoney(hardwareReview.data.targetHardwarePriceIrR),
-        },
-        {
-          id: 'target-vat',
-          label: copy('staffHardwareTargetVat'),
-          value: `${money.number(hardwareReview.data.targetHardwareVatRateBps / 100)}%`,
-        },
         {
           id: 'outcome',
           label: copy('staffReviewOutcome'),
-          value: copy(`staffHardwareOutcome.${hardwareReview.data.outcome}`),
+          value: copy(`staffHardwareOutcome.${data.outcome}`),
         },
-        {
-          id: 'delta',
-          label: copy('staffHardwareDelta'),
-          value: money.reviewMoney(
-            (hardwareReview.data.priceDeltaIrR.startsWith('-')
-              ? -BigInt(hardwareReview.data.priceDeltaIrR)
-              : BigInt(hardwareReview.data.priceDeltaIrR)
-            ).toString()
-          ),
-        },
-        ...(hardwareReview.data.targetStockTracking
+        { id: 'customer', label: copy('customer'), value: data.customerName },
+        { id: 'bill', label: copy('staffBill'), value: data.billIdentifier },
+        ...(data.targetStockTracking
           ? [
               {
                 id: 'availability',
                 label: copy('staffHardwareAvailable'),
-                value: money.number(hardwareReview.data.targetAvailableCount),
+                value: money.number(data.targetAvailableCount),
               },
             ]
           : []),
       ]}
       total={{
-        label: copy('staffHardwareTargetTotal'),
-        value: money.reviewMoney(hardwareReview.data.targetOrderTotalIrR),
+        label:
+          delta > 0n
+            ? copy('hardwareAdditionalCharge')
+            : formCopy(delta < 0n ? 'expectedCredit' : 'samePrice'),
+        value: money.reviewMoney(delta < 0n ? -delta : delta),
       }}
       notice={
-        <div className="space-y-2">
-          <p>{hardwareReview.data.reason}</p>
-          <p className="whitespace-pre-wrap break-words" dir="auto">
-            {hardwareReview.data.agreementSnapshot}
-          </p>
+        <div className="min-w-0 space-y-3">
+          <RecordChangeReview
+            copy={{ saved: formCopy('reviewCurrent'), proposed: formCopy('reviewProposed') }}
+            rows={[
+              {
+                label: formCopy('reviewEquipment'),
+                saved: sameTitle ? `${currentTitle} · ${data.currentHardwareId}` : currentTitle,
+                proposed: sameTitle ? `${proposedTitle} · ${data.targetHardwareId}` : proposedTitle,
+              },
+              {
+                label: formCopy('reviewUnitPrice'),
+                saved: money.reviewMoney(data.currentHardwarePriceIrR),
+                proposed: money.reviewMoney(data.targetHardwarePriceIrR),
+              },
+              {
+                label: formCopy('reviewVatRate'),
+                saved: `${money.number(data.currentHardwareVatRateBps / 100)}%`,
+                proposed: `${money.number(data.targetHardwareVatRateBps / 100)}%`,
+              },
+              {
+                label: formCopy('reviewOrderTotal'),
+                saved: money.reviewMoney(data.currentOrderTotalIrR),
+                proposed: money.reviewMoney(data.targetOrderTotalIrR),
+              },
+            ]}
+          />
+          <HardwareReviewDetails
+            data={data}
+            invoiceState={data.invoiceState}
+            paid={data.paidAmount}
+            reasonLabel={copy('staffAmendReason')}
+          />
         </div>
       }
     />
@@ -754,61 +776,61 @@ function UpgradeCancellationReviewSummary({
   const locale = useLocale();
   const money = useFinancialFormatting(locale);
   const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
+  const formCopy = (key: string) => tSavingHardware(key, locale);
+  const data = upgradeCancellationReview.data;
   return (
     <FinancialReviewSummary
       title={copy('staffUpgradeCancellationTitle')}
+      compact
+      totalFirst
       rows={[
-        ...hardwareReviewContextRows(upgradeCancellationReview.data, copy, money),
+        {
+          id: 'outcome',
+          label: copy('staffReviewOutcome'),
+          value: copy('staffUpgradeCancellationOutcome'),
+        },
+        { id: 'customer', label: copy('customer'), value: data.customerName },
+        { id: 'bill', label: copy('staffBill'), value: data.billIdentifier },
         {
           id: 'previous-hardware',
           label: copy('staffHardwareCurrent'),
-          value: upgradeCancellationReview.data.previousHardware.title[locale],
+          value: data.previousHardware.title[locale],
         },
         {
           id: 'replacement-hardware',
-          label: copy('staffHardwareTarget'),
-          value: upgradeCancellationReview.data.replacementHardware.title[locale],
+          label: formCopy('pendingDevice'),
+          value: data.replacementHardware.title[locale],
         },
-        {
-          id: 'invoice',
-          label: copy('staffInvoice'),
-          value: t(
-            `invoices.state.${upgradeCancellationReview.data.adjustmentInvoiceState}`,
-            locale
-          ),
-        },
-        {
-          id: 'paid',
-          label: copy('staffPaid'),
-          value: money.reviewMoney(upgradeCancellationReview.data.invoicePaidIrR),
-        },
-        {
-          id: 'charge',
-          label: copy('hardwareAdditionalCharge'),
-          value: money.reviewMoney(upgradeCancellationReview.data.additionalChargeIrR),
-        },
+        ...(data.additionalChargeIrR === data.invoiceTotalIrR
+          ? []
+          : [
+              {
+                id: 'charge',
+                label: copy('hardwareAdditionalCharge'),
+                value: money.reviewMoney(data.additionalChargeIrR),
+              },
+            ]),
         {
           id: 'reservation',
           label: copy('staffUpgradeCancellationReservation'),
           value: copy(
-            upgradeCancellationReview.data.stockReserved
+            data.stockReserved
               ? 'staffUpgradeCancellationRelease'
               : 'staffUpgradeCancellationNoReservation'
           ),
         },
       ]}
       total={{
-        label: copy('staffTotal'),
-        value: money.reviewMoney(upgradeCancellationReview.data.invoiceTotalIrR),
+        label: formCopy('invoiceToCancel'),
+        value: money.reviewMoney(data.invoiceTotalIrR),
       }}
       notice={
-        <div className="space-y-2">
-          <p>{copy('staffUpgradeCancellationOutcome')}</p>
-          <p>{upgradeCancellationReview.data.reason}</p>
-          <p className="whitespace-pre-wrap break-words" dir="auto">
-            {upgradeCancellationReview.data.agreementSnapshot}
-          </p>
-        </div>
+        <HardwareReviewDetails
+          data={data}
+          invoiceState={data.adjustmentInvoiceState}
+          paid={data.invoicePaidIrR}
+          reasonLabel={formCopy('cancellationReason')}
+        />
       }
     />
   );
