@@ -77,6 +77,9 @@ const messages = {
     recordMilestone: 'Record milestone',
     backToConstructionRecord: 'Back to project progress',
     previousMilestone: 'Last recorded milestone',
+    previousMilestoneUpdate: 'Read the previous update',
+    noPreviousMilestone: 'No milestone recorded yet',
+    milestoneToRecord: 'Milestone to record',
     milestoneRecorded: 'Milestone recorded',
     milestoneUnavailable:
       'This milestone is unavailable. Open project progress to see the current stage.',
@@ -164,6 +167,9 @@ const messages = {
     recordMilestone: 'ثبت مرحله اجرا',
     backToConstructionRecord: 'بازگشت به پیشرفت پروژه',
     previousMilestone: 'آخرین مرحله ثبت‌شده',
+    previousMilestoneUpdate: 'مشاهده گزارش قبلی',
+    noPreviousMilestone: 'هنوز مرحله‌ای ثبت نشده است',
+    milestoneToRecord: 'مرحله در حال ثبت',
     milestoneRecorded: 'مرحله ثبت شد',
     milestoneUnavailable:
       'این مرحله در دسترس نیست. برای دیدن مرحله فعلی، پیشرفت پروژه را باز کنید.',

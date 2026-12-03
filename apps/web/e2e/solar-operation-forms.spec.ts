@@ -301,7 +301,12 @@ for (const [locale, theme] of [
     expect(state.progressPreviews).toHaveLength(beforeDuplicate);
     await state.progressPreview!.fulfill({ json: constructionReview(state.progress, captured) });
     let dialog = page.getByRole('dialog', { name: copy('constructionReviewTitle'), exact: true });
-    await expect(dialog).toContainText(captured.note as string);
+    await expect(dialog.getByRole('heading')).toBeFocused();
+    await expect(dialog.locator('dd')).toHaveText([
+      tSolarStaffRecord('noPreviousMilestone', locale),
+      copy('construction_in_progress'),
+      String(captured.note),
+    ]);
     await expect(note).toBeDisabled();
     await dialog.locator('button[type=submit]').click();
     await expect.poll(() => !!state.progressWrite).toBe(true);
@@ -367,8 +372,17 @@ for (const [locale, theme] of [
     await backToRecord.click();
     await openEditor.click();
     await expect(page).toHaveURL(`${record}/equipment-delivery`);
-    state.progressPreview = undefined;
+    const previousUpdate = form.locator('details');
+    const disclosure = previousUpdate.locator('summary');
+    await expect(disclosure).toHaveText(tSolarStaffRecord('previousMilestoneUpdate', locale));
     await note.fill('PRIVATE_OLD_CONSTRUCTION_DRAFT');
+    await disclosure.focus();
+    await disclosure.press('Enter');
+    await expect(previousUpdate.locator('p')).toBeVisible();
+    await expect(previousUpdate.locator('p')).toHaveText(String(captured.note));
+    await expect(previousUpdate.locator('img')).toHaveCount(0);
+    await expect(note).toHaveValue('PRIVATE_OLD_CONSTRUCTION_DRAFT');
+    state.progressPreview = undefined;
     await review.click();
     await expect.poll(() => !!state.progressPreview).toBe(true);
     const late = state.progressPreviews.at(-1)!;

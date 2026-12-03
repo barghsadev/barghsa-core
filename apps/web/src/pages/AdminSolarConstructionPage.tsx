@@ -56,6 +56,7 @@ import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import {
   RecordEditorActions,
+  RecordEditorDisclosure,
   RecordEditorSection,
   recordEditorField,
   recordEditorSurface,
@@ -492,7 +493,9 @@ function OwnedAdminSolarConstructionPage({
   const rows =
     queue?.actor === actor && queue.search === q && queueState !== 'denied' ? queue.items : [];
   const fresh = queue?.actor === actor && queue.key === queueKey && queueState === 'ready';
-  const command = reviewed.current?.captured.command;
+  const capturedReview = reviewed.current?.captured;
+  const command = capturedReview?.command;
+  const reviewedMilestone = capturedReview?.events.at(-1);
   const nextMilestone = visible?.nextMilestone;
   const canRecord = !!visible?.canRecord && !!nextMilestone;
   const editingStage = uncertain
@@ -781,19 +784,6 @@ function OwnedAdminSolarConstructionPage({
             onSubmit={review}
           >
             <RecordEditorSection title={copy(`construction_${editingStage}`)}>
-              {milestoneEditor && lastMilestone && (
-                <dl className="space-y-1 rounded-lg bg-muted/45 p-3 text-sm">
-                  <dt className="text-muted-foreground">
-                    {tSolarStaffRecord('previousMilestone', locale)}
-                  </dt>
-                  <dd className="flex flex-wrap items-baseline gap-x-2">
-                    <span>{copy(`construction_${lastMilestone.stage}`)}</span>
-                    <time className="text-muted-foreground" dateTime={lastMilestone.recordedAt}>
-                      {time.format(lastMilestone.recordedAt, { dateStyle: 'medium' })}
-                    </time>
-                  </dd>
-                </dl>
-              )}
               {form.formState.errors.root && (
                 <Alert variant="destructive">
                   <AlertDescription>{copy('progressValidationUnavailable')}</AlertDescription>
@@ -819,7 +809,7 @@ function OwnedAdminSolarConstructionPage({
                         className="min-h-14 max-h-36 resize-y"
                       />
                     </FormControl>
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                       <FormDescription>{copy('progressNoteHelp')}</FormDescription>
                       <SolarUpdateTextCount
                         id="construction-note-count"
@@ -837,6 +827,23 @@ function OwnedAdminSolarConstructionPage({
                 </Alert>
               )}
             </RecordEditorSection>
+            {lastMilestone && (
+              <RecordEditorDisclosure label={tSolarStaffRecord('previousMilestoneUpdate', locale)}>
+                <div className="space-y-1.5 rounded-lg bg-muted/45 p-3 text-sm">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="font-medium">
+                      {copy(`construction_${lastMilestone.stage}`)}
+                    </span>
+                    <time className="text-muted-foreground" dateTime={lastMilestone.recordedAt}>
+                      {time.format(lastMilestone.recordedAt, { dateStyle: 'medium' })}
+                    </time>
+                  </div>
+                  <p className="wrap-anywhere whitespace-pre-wrap text-start" dir="auto">
+                    {lastMilestone.note}
+                  </p>
+                </div>
+              </RecordEditorDisclosure>
+            )}
             <RecordEditorActions>
               <Button
                 type="submit"
@@ -856,9 +863,10 @@ function OwnedAdminSolarConstructionPage({
             : copy(visible.revision === 3 ? 'constructionDone' : 'constructionBlocked')}
         </p>
       )}
-      {action && reviewed.current && (
+      {action && command && (
         <TeamActionDialog
           action={action}
+          focusSummary
           toastErrors={!milestoneEditor}
           confirmationDisabled={uncertain}
           onClose={closeAction}
@@ -908,10 +916,30 @@ function OwnedAdminSolarConstructionPage({
             return confirmationText('recorded', locale);
           }}
           summary={
-            <div className="space-y-2 rounded-md border p-4">
-              <p className="font-medium">{copy(`construction_${command!.stage}`)}</p>
-              <p className="whitespace-pre-wrap break-words">{command!.note}</p>
-            </div>
+            <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/25 p-3 text-sm">
+              <div className="min-w-0 space-y-1">
+                <dt className="text-muted-foreground">
+                  {tSolarStaffRecord('previousMilestone', locale)}
+                </dt>
+                <dd className="font-medium">
+                  {reviewedMilestone
+                    ? copy(`construction_${reviewedMilestone.stage}`)
+                    : tSolarStaffRecord('noPreviousMilestone', locale)}
+                </dd>
+              </div>
+              <div className="min-w-0 space-y-1">
+                <dt className="text-muted-foreground">
+                  {tSolarStaffRecord('milestoneToRecord', locale)}
+                </dt>
+                <dd className="font-semibold">{copy(`construction_${command.stage}`)}</dd>
+              </div>
+              <div className="col-span-2 min-w-0 space-y-1 border-t pt-3">
+                <dt className="text-muted-foreground">{copy('constructionNote')}</dt>
+                <dd className="wrap-anywhere whitespace-pre-wrap text-start" dir="auto">
+                  {command.note}
+                </dd>
+              </div>
+            </dl>
           }
         />
       )}
