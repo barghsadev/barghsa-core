@@ -126,14 +126,11 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
   const [hardware, setHardware] = useState<SavingChangeHardware[]>([]);
   const [addresses, setAddresses] = useState<SavingChangeAddress[]>([]);
   const [quote, setQuote] = useState<SavingChangeQuote | null>(null);
+  const [editingReviewedChoices, setEditingReviewedChoices] = useState(false);
+  const reviewQuote = editingReviewedChoices ? null : quote;
   const reviewId = useId();
   const quoteReview = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (quote && quoteReview.current) {
-      quoteReview.current.focus({ preventScroll: true });
-      quoteReview.current.scrollIntoView?.({ block: 'start' });
-    }
-  }, [quote]);
+  const returnFocus = useRef<keyof SavingChangeDraft | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'forbidden' | 'missing'>(
     'loading'
   );
@@ -160,6 +157,16 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
     },
     { defaultValues: current, validationUnavailableMessage: formCopy('validationUnavailable') }
   );
+  const { setFocus } = form;
+  useEffect(() => {
+    if (reviewQuote && quoteReview.current) {
+      quoteReview.current.focus({ preventScroll: true });
+      quoteReview.current.scrollIntoView?.({ block: 'start' });
+    } else if (returnFocus.current) {
+      setFocus(returnFocus.current);
+      returnFocus.current = null;
+    }
+  }, [reviewQuote, setFocus]);
   const applyFields = useActionFieldErrors(
     form,
     {
@@ -278,6 +285,7 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
     if (!active() || command.current || writing.current) return;
     form.setValue(name, value, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
     setQuote(null);
+    setEditingReviewedChoices(false);
     setError('');
   }
   function fields(value: unknown) {
@@ -291,12 +299,21 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
   async function preview() {
     if (!active() || status !== 'ready' || preparing.current || writing.current || command.current)
       return;
+    const selections = form.getValues();
+    if (
+      quote?.hardware.id === selections.hardwareProductId &&
+      quote.address.id === selections.installationAddressId
+    ) {
+      setEditingReviewedChoices(false);
+      return;
+    }
     preparing.current = true;
     setBusy(true);
     setError('');
     setQuote(null);
+    setEditingReviewedChoices(false);
     const version = generation.current;
-    const raw = JSON.stringify(form.getValues());
+    const raw = JSON.stringify(selections);
     try {
       await form.handleSubmit(async (draft) => {
         if (!active() || version !== generation.current || raw !== JSON.stringify(form.getValues()))
@@ -342,7 +359,7 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
       }
     }
   }
-  const financialGate = useRiskConfirmation(quote, locale, 'financial');
+  const financialGate = useRiskConfirmation(reviewQuote, locale, 'financial');
   async function send(captured: Command) {
     if (!financialGate.allowed || !active() || writing.current || command.current !== captured)
       return;
@@ -400,20 +417,21 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
   }
   function confirm() {
     if (!financialGate.allowed) return;
-    if (!active() || preparing.current || writing.current || command.current || !quote) return;
+    if (!active() || preparing.current || writing.current || command.current || !reviewQuote)
+      return;
     const draft = form.getValues();
     if (
-      draft.hardwareProductId !== quote.hardware.id ||
-      draft.installationAddressId !== quote.address.id
+      draft.hardwareProductId !== reviewQuote.hardware.id ||
+      draft.installationAddressId !== reviewQuote.address.id
     )
       return;
     const captured: Command = {
       body: JSON.stringify({
         ...draft,
-        expectedQuoteDigest: quote.reviewDigest,
+        expectedQuoteDigest: reviewQuote.reviewDigest,
         idempotencyKey: crypto.randomUUID(),
       }),
-      quote,
+      quote: reviewQuote,
       uncertain: false,
     };
     command.current = captured;
@@ -477,6 +495,7 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
               void preview();
             }}
             className={recordEditorSurface}
+            hidden={!!reviewQuote}
             noValidate
           >
             <div className="grid gap-3 px-4 py-3 sm:grid-cols-2">
@@ -549,17 +568,19 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
                   </Link>
                 }
               >
-                {!quote && (
-                  <Button type="submit" loading={busy} disabled={busy}>
-                    {busy ? formCopy('customerChecking') : copy('previewChange')}
-                  </Button>
-                )}
+                <Button type="submit" loading={busy} disabled={busy}>
+                  {busy
+                    ? formCopy('customerChecking')
+                    : quote
+                      ? formCopy('customerReturnToReview')
+                      : copy('previewChange')}
+                </Button>
               </RecordEditorActions>
             )}
           </form>
         </Form>
       )}
-      {quote && (
+      {reviewQuote && (
         <section
           ref={quoteReview}
           tabIndex={-1}
@@ -576,17 +597,20 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
                 type="button"
                 variant="ghost"
                 disabled={busy || frozen}
-                onClick={() =>
-                  form.setFocus(hardwareChanged ? 'hardwareProductId' : 'installationAddressId')
-                }
+                onClick={() => {
+                  returnFocus.current = hardwareChanged
+                    ? 'hardwareProductId'
+                    : 'installationAddressId';
+                  setEditingReviewedChoices(true);
+                }}
               >
                 {formCopy('customerBackToEditing')}
               </Button>
             </header>
             <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">
               <div className="space-y-2">
-                <SavingReviewPrice quote={quote} currentTotal={props.currentOrder.totalIrR} />
-                {quote.discountIrR !== '0' && (
+                <SavingReviewPrice quote={reviewQuote} currentTotal={props.currentOrder.totalIrR} />
+                {reviewQuote.discountIrR !== '0' && (
                   <p className="px-2 text-sm text-muted-foreground">{copy('retainedDiscount')}</p>
                 )}
               </div>
@@ -596,14 +620,14 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
                   current={
                     hardwareChanged ? <bdi>{props.currentOrder.hardwareTitle[locale]}</bdi> : null
                   }
-                  revised={<bdi>{quote.hardware.title[locale]}</bdi>}
+                  revised={<bdi>{reviewQuote.hardware.title[locale]}</bdi>}
                 />
                 <ReviewedSelection
                   label={copy('stepAddress')}
                   current={
                     addressChanged ? <ReviewedAddress address={props.currentOrder.address} /> : null
                   }
-                  revised={<ReviewedAddress address={quote.address} />}
+                  revised={<ReviewedAddress address={reviewQuote.address} />}
                 />
               </dl>
             </div>
@@ -611,62 +635,72 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
               <div className="min-w-0">
                 <dt className="text-muted-foreground">{copy('stepPlan')}</dt>
                 <dd className="mt-1 font-medium">
-                  <bdi>{quote.plan.title[locale]}</bdi>
+                  <bdi>{reviewQuote.plan.title[locale]}</bdi>
                 </dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-muted-foreground">{copy('billIdentifier')}</dt>
                 <dd className="mt-1 font-medium tabular-nums">
-                  <bdi dir="ltr">{quote.billIdentifier}</bdi>
+                  <bdi dir="ltr">{reviewQuote.billIdentifier}</bdi>
                 </dd>
               </div>
             </dl>
           </div>
-          <details className="group rounded-lg border bg-card">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-              <bdi>{quote.agreement.title}</bdi>
-              <ChevronDownIcon
-                aria-hidden="true"
-                className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+          <div className={recordEditorSurface}>
+            <details className="group border-b">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                <bdi>{reviewQuote.agreement.title}</bdi>
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                />
+              </summary>
+              <p dir="auto" className="px-4 pb-3 whitespace-pre-wrap wrap-anywhere">
+                {reviewQuote.agreement.body}
+              </p>
+            </details>
+            <div className="space-y-3 p-4 [&_button]:self-start">
+              <OrderWalletBalance
+                profileId={props.profileId}
+                total={reviewQuote.totalIrR}
+                scopeKey={reviewQuote.reviewDigest}
               />
-            </summary>
-            <p dir="auto" className="px-3 pb-3 whitespace-pre-wrap wrap-anywhere">
-              {quote.agreement.body}
-            </p>
-          </details>
-          <div className="rounded-lg border bg-card p-3 [&_button]:self-start">
-            <OrderWalletBalance
-              profileId={props.profileId}
-              total={quote.totalIrR}
-              scopeKey={quote.reviewDigest}
-            />
+              <ConfirmationFields gate={financialGate} disabled={busy || frozen} />
+              {busy && frozen && <p role="status">{copy('changingOrder')}</p>}
+              {error && (
+                <p role="alert" className="text-destructive">
+                  {error}
+                </p>
+              )}
+            </div>
+            {(!frozen || uncertain) && (
+              <RecordEditorActions>
+                {uncertain ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-testid="saving-change-retry"
+                    disabled={busy}
+                    onClick={retry}
+                  >
+                    {formCopy('customerRetryCaptured')}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="warning"
+                    disabled={busy || !financialGate.allowed}
+                    onClick={confirm}
+                  >
+                    {copy('confirmChange')}
+                  </Button>
+                )}
+              </RecordEditorActions>
+            )}
           </div>
-          <ConfirmationFields gate={financialGate} disabled={busy || frozen} />
-          {!frozen && (
-            <Button
-              type="button"
-              variant="warning"
-              disabled={busy || !financialGate.allowed}
-              onClick={confirm}
-            >
-              {copy('confirmChange')}
-            </Button>
-          )}
         </section>
       )}
-      {uncertain && (
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="saving-change-retry"
-          disabled={busy}
-          onClick={retry}
-        >
-          {formCopy('customerRetryCaptured')}
-        </Button>
-      )}
-      {busy && frozen && <p role="status">{copy('changingOrder')}</p>}
-      {error && (
+      {!reviewQuote && error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>

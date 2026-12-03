@@ -227,6 +227,7 @@ for (const [locale, theme] of [
     await expect(quote).toContainText(hardwareTitle[locale]);
     await expect(quote).toContainText(replacementTitle[locale]);
     await expect(quote).toBeFocused();
+    await expect(form).toBeHidden();
     await expect(quote).toContainText(copy('retainedDiscount'));
     await expect(
       quote.getByText(formCopy('customerRevisedTotal'), { exact: true })
@@ -252,15 +253,44 @@ for (const [locale, theme] of [
     await expect(acknowledge).toHaveCount(1);
     await expect(acknowledge).not.toBeChecked();
     await expect(confirm).toBeDisabled();
+    await acknowledge.check();
     const quotes = state.customerQuotes.length;
-    await quote
-      .getByRole('button', { name: formCopy('customerBackToEditing'), exact: true })
-      .click();
+    const editChoices = quote.getByRole('button', {
+      name: formCopy('customerBackToEditing'),
+      exact: true,
+    });
+    const returnToReview = form.getByRole('button', {
+      name: formCopy('customerReturnToReview'),
+      exact: true,
+    });
+    await editChoices.click();
     await expect(hardware).toBeFocused();
+    await expect(form).toBeVisible();
+    await expect(quote).toHaveCount(0);
+    await expect(acknowledge).toHaveCount(0);
     await expect(hardware).toHaveValue(replacementTitle[locale]);
     await expect(address).toHaveValue(replacementAddressLabel);
+    await returnToReview.click();
+    await expect(quote).toBeFocused();
+    await expect(acknowledge).not.toBeChecked();
     expect(state.customerQuotes).toHaveLength(quotes);
     expect(state.customerWrites).toEqual([]);
+
+    await editChoices.click();
+    await chooseAddress(page, address, currentAddressLabel);
+    await expect(returnToReview).toHaveCount(0);
+    await preview().click();
+    await expect(quote).toBeFocused();
+    await expect(quote).not.toContainText(replacementAddressLabel);
+    expect(state.customerQuotes.at(-1)).toEqual({
+      hardwareProductId: replacementHardware,
+      installationAddressId: currentAddress,
+    });
+    await editChoices.click();
+    await chooseAddress(page, address, replacementAddressLabel);
+    await preview().click();
+    await expect(quote).toContainText(replacementAddressLabel);
+    expect(state.customerQuotes).toHaveLength(quotes + 2);
     await acknowledge.check();
     await expect(confirm).toBeEnabled();
     await inspect(page, panel, '[data-testid="saving-change-panel"]', confirm);
