@@ -209,7 +209,9 @@ for (const locale of ['fa', 'en'] as const)
       await expect(price.first()).toBeFocused();
       await expect(price.first()).toHaveValue('۵۰');
       await expect(price.nth(1)).toHaveValue('۴۰');
-      await price.first().fill('۶۰');
+      const pastedPrice = locale === 'fa' ? '۶۰٬۰۰۰' : '60,000';
+      await price.first().fill(pastedPrice);
+      await expect(price.first()).toHaveValue(pastedPrice);
       // Check contrast with the sticky summary at the end of the scroll area.
       await page.locator('main').evaluate((main) => {
         main.scrollTop = main.scrollHeight;
@@ -235,7 +237,13 @@ for (const locale of ['fa', 'en'] as const)
       await expect(panel.getByRole('status').filter({ hasText: nextId })).toBeVisible();
       expect(commands).toHaveLength(2);
       expect(commands[1]?.lines).toEqual([
-        { description: 'Second line', quantity: 2, unitPrice: '60', vatRate: 0, isTaxable: false },
+        {
+          description: 'Second line',
+          quantity: 2,
+          unitPrice: '60000',
+          vatRate: 0,
+          isTaxable: false,
+        },
         { description: 'First line', quantity: 1, unitPrice: '40', vatRate: 0, isTaxable: false },
       ]);
     });
@@ -257,13 +265,13 @@ for (const locale of ['fa', 'en'] as const)
             invoiceId: id,
             profileId,
             state: id === originalId ? 'Unpaid' : 'Paid',
-            totalAmount: '1000',
-            paidAmount: id === originalId ? '0' : '1000',
+            totalAmount: '10000',
+            paidAmount: id === originalId ? '0' : '10000',
             lines: [
               {
                 description: 'Original line',
                 quantity: 1,
-                unitPrice: '1000',
+                unitPrice: '10000',
                 vatRate: 0,
                 isTaxable: false,
               },
@@ -307,18 +315,18 @@ for (const locale of ['fa', 'en'] as const)
       const description = panel.getByLabel(m('lineDescription'), { exact: true }),
         price = panel.getByLabel(m('unitPrice'), { exact: true });
       await description.fill('  Retained line  ');
-      await price.fill('۵۰');
+      await price.fill('۵۰٬۰۰۰');
       await panel.getByLabel(m('vat'), { exact: true }).fill('۹٫۲۵');
       const breakdown = panel.getByTestId('invoice-draft-breakdown');
       await expect(breakdown.getByRole('definition')).toHaveText([
-        new RegExp((50).toLocaleString(locale)),
-        new RegExp((5).toLocaleString(locale)),
+        new RegExp((50000).toLocaleString(locale)),
+        new RegExp((4625).toLocaleString(locale)),
       ]);
       readStatus = 503;
       await load.click();
       await expect(panel.getByRole('alert')).toContainText(c('loadError'));
       await expect(reason).toHaveValue('  Retained explanation  ');
-      await expect(price).toHaveValue('۵۰');
+      await expect(price).toHaveValue('۵۰٬۰۰۰');
       await expect(issue).toBeDisabled();
       readStatus = 200;
       await load.click();
@@ -327,8 +335,17 @@ for (const locale of ['fa', 'en'] as const)
       await issue.click();
       await expect(reason).toHaveAttribute('aria-invalid', 'true');
       await expect(price).toHaveAttribute('aria-invalid', 'true');
-      await expect(price).toHaveValue('۵۰');
+      await expect(price).toHaveValue('۵۰٬۰۰۰');
       await expect(description).toHaveValue('  Retained line  ');
+      expect(previews.at(-1)?.lines).toEqual([
+        {
+          description: 'Retained line',
+          quantity: 1,
+          unitPrice: '50000',
+          vatRate: 925,
+          isTaxable: true,
+        },
+      ]);
       await page.goto(`/admin/invoices/${nextId}/correction`);
       await expect(reason).toHaveValue('');
       await expect(description).toHaveCount(0);
@@ -342,16 +359,16 @@ for (const locale of ['fa', 'en'] as const)
       await expect(amount).toBeFocused();
       expect(previews).toHaveLength(previewsBeforeAmount);
       await panel.getByRole('radio', { name: c('creditAdjustment'), exact: true }).check();
-      await amount.fill('۲۵');
+      await amount.fill('۲٬۵۰۰');
       await adjust.click();
       await expect(amount).toHaveAttribute('aria-invalid', 'true');
       await expect(amount).toBeFocused();
-      await expect(amount).toHaveValue('۲۵');
+      await expect(amount).toHaveValue('۲٬۵۰۰');
       await expect(reason).toHaveValue('  Credit explanation  ');
       expect(previews.at(-1)).toEqual({
         kind: 'adjustment',
         reason: 'Credit explanation',
-        amount: '-25',
+        amount: '-2500',
       });
       const totalFooter = panel.locator('.record-editor-sticky-actions');
       const stickyTotal = totalFooter.locator('strong');

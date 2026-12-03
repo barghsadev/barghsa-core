@@ -144,6 +144,24 @@ it('validates blank fields on submit and preserves localized input through corre
   expect(input('price').value).toBe('۴۰');
   expect(input('description').value).toBe('  Service  ');
 });
+it('keeps grouped prices exact and focuses prices outside the supported format or range', async () => {
+  await mount();
+  await fill();
+  const price = input('price');
+  for (const amount of ['12,50', '12.50', '9,223,372,036,854,775,808']) {
+    await set(price, amount);
+    await click(reviewInvoice);
+    await vi.waitFor(() => expect(document.activeElement).toBe(price));
+    expect(price.getAttribute('aria-invalid')).toBe('true');
+    expect(reviews).toHaveLength(0);
+  }
+  const grouped = '۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۷';
+  await set(price, grouped);
+  await issue();
+  expect(price.value).toBe(grouped);
+  expect(reviews[0]?.lines[0]?.unitPrice).toBe('9223372036854775807');
+  expect(commits).toHaveLength(0);
+});
 it.each(['lineDescription0', 'lineQuantity0', 'lineUnitPrice0', 'lineVatRate0'])(
   'maps owned review %s without clearing companions',
   async (field) => {

@@ -1,4 +1,5 @@
 import { normalizeProfileDigits } from './profile-digits.js';
+import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 export interface InvoiceDraftLine {
   id: string;
   description: string;
@@ -22,7 +23,7 @@ export function invoiceAdjustmentAmount(
   value: string,
   direction: InvoiceDraftValues['direction']
 ): bigint | null {
-  const amount = invoiceDigits(value);
+  const amount = normalizeIrrAmountDigits(value);
   if (!/^\d{1,19}$/.test(amount) || (direction !== 'charge' && direction !== 'credit')) return null;
   const magnitude = BigInt(amount);
   if (magnitude === 0n || magnitude > maxInvoiceIrr) return null;
@@ -33,7 +34,7 @@ export function blankInvoiceLine(): InvoiceDraftLine {
 }
 export function invoiceLineValues(line: InvoiceDraftLine) {
   const quantity = invoiceDigits(line.quantity),
-    price = invoiceDigits(line.unitPrice);
+    price = normalizeIrrAmountDigits(line.unitPrice);
   const rate = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(invoiceDigits(line.vat));
   if (
     !line.description.trim() ||

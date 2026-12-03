@@ -1,6 +1,7 @@
 import { custom } from 'zod/mini';
 import type { $ZodType } from 'zod/v4/core';
 import { isInvoiceUuid } from './invoice-uuid.js';
+import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 import {
   calculateInvoiceDraft,
   invoiceAdjustmentAmount,
@@ -42,7 +43,7 @@ export function invoiceDraftSchema(
         continue;
       }
       const quantity = invoiceDigits(line.quantity),
-        price = invoiceDigits(line.unitPrice);
+        price = normalizeIrrAmountDigits(line.unitPrice);
       const rate = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(invoiceDigits(line.vat));
       if (!line.description.trim() || line.description.trim().length > 1000)
         issue(['lines', id, 'description'], messages.description);

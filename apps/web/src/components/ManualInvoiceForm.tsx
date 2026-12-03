@@ -1138,7 +1138,6 @@ function OwnedManualInvoiceForm({
                     aria-required="true"
                     dir="ltr"
                     inputMode="numeric"
-                    maxLength={20}
                     disabled={locked || unavailable}
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
@@ -1235,7 +1234,6 @@ function OwnedManualInvoiceForm({
                           aria-required="true"
                           inputMode="numeric"
                           dir="ltr"
-                          maxLength={19}
                           value={line.unitPrice}
                           onChange={(event) => updateLine(line.id, 'unitPrice', event.target.value)}
                         />
