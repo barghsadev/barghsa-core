@@ -240,6 +240,24 @@ export default function AdminEmailProvidersPage({
   }, [catalogue.ownerKey, clearPrivate]);
   const uncertain = command.pending === 'save';
   const providers = catalogue.data ?? [];
+  const editedProvider = providers.find((provider) => provider.id === editId);
+  const savedConfig = editedProvider?.maskedConfig;
+  const maskedCredential =
+    savedConfig && typeof savedConfig === 'object' && !Array.isArray(savedConfig)
+      ? (savedConfig as Record<string, unknown>)[transport === 'smtp' ? 'password' : 'api_key']
+      : undefined;
+  const credentialSaved = typeof maskedCredential === 'string' && maskedCredential.length > 0;
+  const credentialEntered = transport === 'smtp' ? form.password : form.apiKey;
+  const credentialHelp = providerFormText(
+    credentialEntered
+      ? 'credentialToSave'
+      : credentialSaved
+        ? 'keepCredential'
+        : transport === 'smtp'
+          ? 'smtpPasswordOptional'
+          : 'resendKeyPrompt',
+    uiLocale
+  );
   useEffect(() => {
     const allowed = new Map(
       (catalogue.data ?? [])
@@ -273,7 +291,7 @@ export default function AdminEmailProvidersPage({
     editId !== null &&
     editBasis !==
       rowBasis(
-        providers.find((p) => p.id === editId) ?? {
+        editedProvider ?? {
           id: '',
           label: '',
           transport: 'smtp',
@@ -463,11 +481,7 @@ export default function AdminEmailProvidersPage({
       const draft = captured.value,
         id = editId,
         kind = transport;
-      const config = emailConfigFor(
-        draft,
-        kind,
-        providers.find((p) => p.id === id)
-      );
+      const config = emailConfigFor(draft, kind, editedProvider);
       const accept = async (result: unknown) => {
         if (!current()) throw new ProviderRequestError(false, [], true);
         let savedId: string;
@@ -535,7 +549,7 @@ export default function AdminEmailProvidersPage({
           value:
             config.password || config.api_key
               ? copy.credentialEntered
-              : id
+              : credentialSaved
                 ? copy.credentialUnchanged
                 : copy.credentialAbsent,
         });
@@ -1073,7 +1087,7 @@ export default function AdminEmailProvidersPage({
               <SmtpFields
                 form={form}
                 setField={setField}
-                editing={editId !== null}
+                credentialHelp={credentialHelp}
                 feedback={editor}
               />
             ) : (
@@ -1081,6 +1095,7 @@ export default function AdminEmailProvidersPage({
                 value={form.apiKey}
                 setField={setField}
                 editing={editId !== null}
+                credentialHelp={credentialHelp}
                 feedback={editor}
               />
             )}
@@ -1259,12 +1274,12 @@ export default function AdminEmailProvidersPage({
 function SmtpFields({
   form,
   setField,
-  editing,
+  credentialHelp,
   feedback,
 }: {
   form: SmtpForm;
   setField: (k: keyof EmailDraft, v: string) => void;
-  editing: boolean;
+  credentialHelp: string;
   feedback: ReturnType<typeof useWizardForm<EmailDraft>>;
 }) {
   const uiLocale = useLocale();
@@ -1356,7 +1371,7 @@ function SmtpFields({
             error={feedback.errors.password?.message}
             errorId={feedback.errorId('password')}
             label={sec('password')}
-            description={editing ? providerFormText('keepCredential', uiLocale) : undefined}
+            description={credentialHelp}
           >
             <Input
               type="password"
@@ -1418,11 +1433,13 @@ function ResendFields({
   value,
   setField,
   editing,
+  credentialHelp,
   feedback,
 }: {
   value: string;
   setField: (k: keyof EmailDraft, v: string) => void;
   editing: boolean;
+  credentialHelp: string;
   feedback: ReturnType<typeof useWizardForm<EmailDraft>>;
 }) {
   const uiLocale = useLocale();
@@ -1436,7 +1453,7 @@ function ResendFields({
           errorId={feedback.errorId('apiKey')}
           label={sec('apiKey')}
           required={!editing}
-          description={editing ? providerFormText('keepCredential', uiLocale) : undefined}
+          description={credentialHelp}
         >
           <Input
             type="password"

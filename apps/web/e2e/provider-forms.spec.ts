@@ -104,6 +104,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(key).toBeFocused();
     const apiKey = 'test-key-for-new-version';
     await key.fill(apiKey);
+    await expect(key).toHaveAccessibleDescription(providerFormText('credentialToSave', locale));
     await disclosure.click();
     await expect(template).toHaveValue('43');
     await template.fill('0');
@@ -276,7 +277,15 @@ for (const locale of ['en', 'fa'] as const)
       const password = page.locator('#email-provider-password');
       await expect(password).toHaveValue('');
       await expect(password).toHaveAccessibleDescription(
-        providerFormText('keepCredential', locale)
+        providerFormText('smtpPasswordOptional', locale)
+      );
+      await password.fill('sample-draft-password');
+      await expect(password).toHaveAccessibleDescription(
+        providerFormText('credentialToSave', locale)
+      );
+      await password.clear();
+      await expect(password).toHaveAccessibleDescription(
+        providerFormText('smtpPasswordOptional', locale)
       );
       const port = page.locator('#email-provider-port');
       await expect(port).toHaveAttribute('aria-required', 'true');

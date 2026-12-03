@@ -1106,9 +1106,11 @@ export default function AdminSmsProvidersPage({
                   </p>
                 )}
                 <p id="sms-key-hint" className="text-xs text-muted-foreground">
-                  {copySource
-                    ? providerFormText('smsCopyKey', locale)
-                    : text(editor.keyConfigured ? 'keyHint' : 'keyMissing')}
+                  {editor.key.trim()
+                    ? providerFormText('credentialToSave', locale)
+                    : copySource
+                      ? providerFormText('smsCopyKey', locale)
+                      : text(editor.keyConfigured ? 'keyHint' : 'keyMissing')}
                 </p>
               </div>
             </RecordEditorSection>
