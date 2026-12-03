@@ -43,7 +43,6 @@ import {
   parseContractCommercialValue,
   type ContractSummary,
 } from '../lib/contracts.js';
-import { ContractActivationRules } from './ContractActivationRules.js';
 import { ContractDetailLoader } from './ContractDetailLoader.js';
 import { ContractDraftEditor } from './ContractDraftEditor.js';
 import { ContractCommercialValueText } from './ContractCommercialValueText.js';
@@ -387,6 +386,16 @@ function Workspace({
           >
             {word('contractRefunds')}
           </Link>
+          <Link
+            to="/admin/contracts/$contractId/{-$action}/{-$item}"
+            params={{ contractId: 'activation-rules' }}
+            search={staffRecordSearch}
+            className={buttonVariants({ variant: 'outline', className: 'min-h-11' })}
+            aria-disabled={locked || undefined}
+            onClick={blockCompanion}
+          >
+            {word('activationRules')}
+          </Link>
         </div>
       ) : staff ? (
         <ContractDraftEditor
@@ -426,7 +435,6 @@ function Workspace({
           onSubmitCapture={blockCompanion}
         >
           <ContractCancellationRequestQueue recordSearch={staffRecordSearch} />
-          <ContractActivationRules />
         </fieldset>
       ) : null}
     </div>

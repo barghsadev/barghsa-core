@@ -1,6 +1,14 @@
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AlertDescription, Button, ListRefreshButton, PageLoading } from '@barghsa/ui';
+import { Link } from '@tanstack/react-router';
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  ListRefreshButton,
+  PageLoading,
+  buttonVariants,
+} from '@barghsa/ui';
 import { contractText } from '@barghsa/i18n/contracts';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -10,9 +18,20 @@ import { useLocale } from '../hooks/useLocale.js';
 
 import type { ContractActivationRule } from '../lib/contracts.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordCommandGuard } from './RecordCommandGuard.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 const fields = ['signatureRequired', 'paymentRequired', 'serviceStartRequired'] as const;
-const services = ['electricity', 'savings', 'solar'] as const;
+const activationRuleServices = ['electricity', 'savings', 'solar'] as const;
+const recordRoute = '/admin/contracts/$contractId/{-$action}/{-$item}';
+const overviewParams = { contractId: 'activation-rules', action: undefined, item: undefined };
+type View = {
+  service?: ContractActivationRule['serviceType'] | undefined;
+  search?: Record<string, unknown> | undefined;
+};
 const rulesPath = '/api/admin/contract-activation-rules';
 type RuleSet = { rules: ContractActivationRule[]; canEdit: boolean };
 type RuleAction = TeamAction & {
@@ -26,7 +45,7 @@ function validRule(value: unknown): value is ContractActivationRule {
   if (!value || typeof value !== 'object') return false;
   const rule = value as Partial<ContractActivationRule>;
   return (
-    services.some((service) => service === rule.serviceType) &&
+    activationRuleServices.some((service) => service === rule.serviceType) &&
     fields.every((field) => typeof rule[field] === 'boolean') &&
     Number.isSafeInteger(rule.revision) &&
     Number(rule.revision) >= 1 &&
@@ -42,44 +61,27 @@ function validRules(value: unknown): value is RuleSet {
   return (
     typeof data.canEdit === 'boolean' &&
     Array.isArray(data.rules) &&
-    data.rules.length === services.length &&
+    data.rules.length === activationRuleServices.length &&
     data.rules.every(validRule) &&
-    new Set(data.rules.map((rule) => rule.serviceType)).size === services.length
+    new Set(data.rules.map((rule) => rule.serviceType)).size === activationRuleServices.length
   );
 }
 function sameRule(a: ContractActivationRule, b: ContractActivationRule | undefined) {
   return b && a.revision === b.revision && fields.every((field) => a[field] === b[field]);
 }
-export function ContractActivationRules() {
-  const locale = useLocale(),
-    [open, setOpen] = useState(false);
-  const word = (key: string) => contractText(key, locale);
-  return (
-    <section className="rounded-xl border bg-card p-5" aria-label={word('activationRules')}>
-      <Button
-        variant="outline"
-        aria-expanded={open}
-        aria-controls={open ? 'contract-activation-rules' : undefined}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {word('activationRules')}
-      </Button>
-      {open ? (
-        <div id="contract-activation-rules" className="pt-4">
-          <RulesEditor />
-        </div>
-      ) : null}
-    </section>
-  );
-}
-function RulesEditor() {
+export function ContractActivationRules(props: View) {
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
-  return <OwnedRulesEditor key={JSON.stringify([actor, revision])} />;
+  return <OwnedRulesEditor key={JSON.stringify([actor, revision, props.service])} {...props} />;
 }
-function OwnedRulesEditor() {
+function OwnedRulesEditor({ service, search = {} }: View) {
   const locale = useLocale(),
     word = (key: string) => contractText(key, locale);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const editTitle = (type: ContractActivationRule['serviceType']) =>
+    tContractAuthoring('editActivationRules', locale).replace('{service}', word(type));
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const [drafts, setDrafts] = useState<ContractActivationRule[]>([]),
     [busy, setBusy] = useState(false),
     [requiredRead, setRequiredRead] = useState<number | null>(null),
@@ -158,17 +160,48 @@ function OwnedRulesEditor() {
       forbiddenMessage: word('denied'),
     });
   }
-  const savedActionRule = data?.rules.find((row) => row.serviceType === action?.serviceType);
+  const saved = data?.rules.find((row) => row.serviceType === service);
+  const row = drafts.find((draft) => draft.serviceType === service);
+  const changed =
+    saved &&
+    row?.revision === saved.revision &&
+    fields.some((field) => row[field] !== saved[field]);
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{word('activationRulesNotice')}</p>
-        <ListRefreshButton
-          label={word('refresh')}
-          disabled={busy || loading || action !== null}
-          onClick={refresh}
-        />
-      </div>
+    <section className={`mx-auto w-full min-w-0 space-y-4 ${service ? 'max-w-2xl' : 'max-w-5xl'}`}>
+      {service ? (
+        <>
+          <RecordCommandGuard blocked={() => action !== null} />
+          <Link
+            to={recordRoute}
+            params={overviewParams}
+            search={search}
+            className="touch-action inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+          >
+            {tContractAuthoring('backToActivationRules', locale)}
+          </Link>
+        </>
+      ) : (
+        <Link
+          to="/admin/contracts"
+          search={search}
+          className="touch-action inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+        >
+          {word('backToContracts')}
+        </Link>
+      )}
+      <header className="space-y-1">
+        <div className="flex items-center justify-between gap-3">
+          <h1 ref={heading} tabIndex={-1} className="min-w-0 rounded-sm text-2xl font-semibold">
+            {service ? editTitle(service) : word('activationRules')}
+          </h1>
+          <ListRefreshButton
+            label={word('refresh')}
+            disabled={busy || loading || action !== null}
+            onClick={refresh}
+          />
+        </div>
+        <p className="max-w-prose text-sm text-muted-foreground">{word('activationRulesNotice')}</p>
+      </header>
       {requiredRead !== null && !action && (
         <p role="alert">{confirmationText('unconfirmed', locale)}</p>
       )}
@@ -181,83 +214,133 @@ function OwnedRulesEditor() {
       {data && (
         <>
           {!data.canEdit ? <p>{word('activationRulesReadOnly')}</p> : null}
-          <div className="grid gap-3 xl:grid-cols-3">
-            {drafts.map((row) => {
-              const saved = data.rules.find((item) => item.serviceType === row.serviceType);
-              const changed =
-                saved?.revision === row.revision &&
-                fields.some((field) => row[field] !== saved[field]);
-              return (
-                <form
+          {!service && (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {data.rules.map((row) => (
+                <article
                   key={row.serviceType}
-                  className={recordEditorSurface}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (changed) save(row);
-                  }}
+                  className="flex min-w-0 flex-col rounded-xl border bg-card"
                 >
-                  <fieldset
-                    aria-label={word(row.serviceType)}
-                    disabled={!ready || action !== null}
-                    className="flex h-full min-w-0 flex-col"
-                  >
-                    <h3 className="border-b bg-muted/25 px-4 py-3 text-base font-semibold">
-                      {word(row.serviceType)}
-                    </h3>
-                    <div className="flex flex-1 flex-col divide-y px-4 py-1">
-                      {fields.map((field) => {
-                        const mandatory =
-                          (row.serviceType === 'solar' && field === 'signatureRequired') ||
-                          (row.serviceType === 'electricity' && field === 'paymentRequired');
-                        return (
-                          <label
-                            key={field}
-                            className="touch-label flex min-h-11 items-center gap-2.5 py-2 text-sm has-[:enabled]:cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              className="size-4 shrink-0 accent-primary"
-                              checked={row[field]}
-                              disabled={!data.canEdit || mandatory}
-                              onChange={(event) =>
-                                setDrafts((previous) =>
-                                  previous.map((item) =>
-                                    item.serviceType === row.serviceType
-                                      ? { ...item, [field]: event.target.checked }
-                                      : item
-                                  )
-                                )
-                              }
-                            />
-                            <span className="min-w-0 font-medium">
-                              {word('rule.' + field)}
-                              {mandatory ? (
-                                <span className="block text-xs font-normal text-muted-foreground">
-                                  {word('mandatoryRequirement')}
-                                </span>
-                              ) : null}
-                            </span>
-                          </label>
-                        );
-                      })}
+                  <h2 className="border-b px-4 py-3 text-base font-semibold">
+                    {word(row.serviceType)}
+                  </h2>
+                  {fields.some((field) => row[field]) ? (
+                    <ul className="flex flex-1 flex-wrap content-start gap-1.5 px-4 py-3">
+                      {fields
+                        .filter((field) => row[field])
+                        .map((field) => (
+                          <li key={field} className="rounded-md bg-muted/65 px-2 py-1 text-xs">
+                            {word('rule.' + field)}
+                          </li>
+                        ))}
+                    </ul>
+                  ) : (
+                    <p className="flex-1 px-4 py-3 text-sm text-muted-foreground">
+                      {tContractAuthoring('noAdditionalActivationRules', locale)}
+                    </p>
+                  )}
+                  {data.canEdit && ready && (
+                    <div className="border-t px-4 py-2">
+                      <Link
+                        to={recordRoute}
+                        params={{
+                          contractId: overviewParams.contractId,
+                          action: row.serviceType,
+                          item: 'edit',
+                        }}
+                        search={search}
+                        className={buttonVariants({
+                          variant: 'ghost',
+                          className: 'min-h-11 text-primary',
+                        })}
+                      >
+                        {editTitle(row.serviceType)}
+                      </Link>
                     </div>
-                    {data.canEdit ? (
-                      <RecordEditorActions className="sm:px-4">
-                        <Button type="submit" disabled={!changed}>
-                          {word('saveActivationRules')}
-                        </Button>
-                      </RecordEditorActions>
-                    ) : null}
-                  </fieldset>
-                </form>
-              );
-            })}
-          </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+          {row && (
+            <form
+              key={row.serviceType}
+              className={recordEditorFormSurface}
+              onFocus={keepRecordFieldVisible}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (changed) save(row);
+              }}
+            >
+              <fieldset
+                aria-label={word(row.serviceType)}
+                disabled={!ready || action !== null}
+                className="flex h-full min-w-0 flex-col"
+              >
+                <div className="divide-y px-4 py-1 sm:px-6">
+                  {fields.map((field) => {
+                    const mandatory =
+                      (row.serviceType === 'solar' && field === 'signatureRequired') ||
+                      (row.serviceType === 'electricity' && field === 'paymentRequired');
+                    return (
+                      <label
+                        key={field}
+                        className="touch-label flex min-h-11 items-center gap-2.5 py-2 text-sm has-[:enabled]:cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 shrink-0 accent-primary"
+                          checked={row[field]}
+                          disabled={!data.canEdit || mandatory}
+                          onChange={(event) =>
+                            setDrafts((previous) =>
+                              previous.map((item) =>
+                                item.serviceType === row.serviceType
+                                  ? { ...item, [field]: event.target.checked }
+                                  : item
+                              )
+                            )
+                          }
+                        />
+                        <span className="min-w-0 font-medium">
+                          {word('rule.' + field)}
+                          {mandatory ? (
+                            <span className="block text-xs font-normal text-muted-foreground">
+                              {word('mandatoryRequirement')}
+                            </span>
+                          ) : null}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {data.canEdit ? (
+                  <StickyRecordEditorActions>
+                    <Link
+                      to={recordRoute}
+                      params={overviewParams}
+                      search={search}
+                      className={buttonVariants({ variant: 'outline' })}
+                    >
+                      {confirmationText('cancel', locale)}
+                    </Link>
+                    <Button ref={reviewButton} type="submit" disabled={!changed}>
+                      {tContractAuthoring('reviewActivationRules', locale)}
+                    </Button>
+                  </StickyRecordEditorActions>
+                ) : null}
+              </fieldset>
+            </form>
+          )}
         </>
       )}
       {action ? (
         <TeamActionDialog
           action={action}
+          focusSummary
+          finalFocus={() =>
+            reviewButton.current?.matches(':enabled') ? reviewButton.current : heading.current
+          }
           onClose={() => {
             setBusy(false);
             setAction(null);
@@ -271,14 +354,14 @@ function OwnedRulesEditor() {
           confirmationDisabled={!ready || !data?.canEdit}
           summary={
             <>
-              {savedActionRule && (
+              {saved && (
                 <section className="space-y-2 rounded-lg border bg-muted/25 p-3">
                   <h3 className="text-sm font-medium">
                     {tContractAuthoring('rulesChanged', locale)}
                   </h3>
                   <dl className="space-y-1.5 text-sm">
                     {fields
-                      .filter((field) => savedActionRule[field] !== action.body[field])
+                      .filter((field) => saved[field] !== action.body[field])
                       .map((field) => (
                         <div
                           key={field}
@@ -287,7 +370,7 @@ function OwnedRulesEditor() {
                           <dt>{word('rule.' + field)}</dt>
                           <dd>
                             {tContractAuthoring('ruleChange', locale)
-                              .replace('{before}', word(savedActionRule[field] ? 'yes' : 'no'))
+                              .replace('{before}', word(saved[field] ? 'yes' : 'no'))
                               .replace('{after}', word(action.body[field] ? 'yes' : 'no'))}
                           </dd>
                         </div>
@@ -331,6 +414,6 @@ function OwnedRulesEditor() {
           }}
         />
       ) : null}
-    </div>
+    </section>
   );
 }

@@ -113,9 +113,6 @@ function LegacyWorkspaceCompanion({ name }: { name: string }) {
 vi.mock('./ContractCancellationRequestQueue.js', () => ({
   ContractCancellationRequestQueue: () => <LegacyWorkspaceCompanion name="cancellation-request" />,
 }));
-vi.mock('./ContractActivationRules.js', () => ({
-  ContractActivationRules: () => <LegacyWorkspaceCompanion name="activation-rules" />,
-}));
 vi.mock('./ContractDetailLoader.js', () => ({
   ContractDetailLoader: (props: ComponentProps<typeof ContractDetail>) => {
     const [claim] = useState({});
@@ -603,7 +600,7 @@ it('claims the actual outer workspace synchronously before another row or filter
   );
   await render(<ContractsWorkspace staff />);
   await click(`${en.electricity} · ${en.version} 2`);
-  const companions = ['cancellation-request', 'activation-rules'];
+  const companions = ['cancellation-request'];
   await act(async () => {
     for (const name of companions) button(`Legacy ${name} refresh`).click();
   });

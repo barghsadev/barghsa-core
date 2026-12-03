@@ -17,6 +17,7 @@ export function contractRecordBeforeLoad({
   params: { contractId: string; action?: string; item?: string };
   search: Record<string, unknown>;
 }): void {
+  if (params.contractId === 'activation-rules') return;
   const contractId = staffOrderId(params.contractId).toLowerCase();
   if (!contractId) throw notFound();
   if (contractId !== params.contractId)

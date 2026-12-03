@@ -3,10 +3,12 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { en, fa } from '@barghsa/i18n/contracts';
+import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { ContractActivationPanel } from './ContractActivationPanel.js';
 import { ContractActivationRules } from './ContractActivationRules.js';
 import type { TeamAction } from './TeamActionDialog.js';
 vi.mock('@tanstack/react-router', () => ({
+  useBlocker: () => undefined,
   Link: ({
     children,
     to,
@@ -15,9 +17,9 @@ vi.mock('@tanstack/react-router', () => ({
   }: {
     children: ReactNode;
     to: string;
-    params: Record<string, string>;
+    params?: Record<string, string>;
   }) => (
-    <a href={to.replace('$invoiceId', params.invoiceId ?? '')} {...props}>
+    <a href={to.replace('$invoiceId', params?.invoiceId ?? '')} {...props}>
       {children}
     </a>
   ),
@@ -227,15 +229,11 @@ for (const locale of ['en', 'fa'] as const)
       const saved = rules();
       const fetcher = vi.fn(async (_url: string, _options: RequestInit) => response(saved));
       vi.stubGlobal('fetch', fetcher);
-      await render(<ContractActivationRules />);
-      expect(fetcher).not.toHaveBeenCalled();
-      await click(words.activationRules);
-      const electricity = container.querySelectorAll('fieldset')[0]!,
-        solar = container.querySelectorAll('fieldset')[2]!;
+      await render(<ContractActivationRules service="electricity" />);
+      const electricity = container.querySelector('fieldset')!;
       const fields = electricity.querySelectorAll('input');
       expect(fields[0]!.checked).toBe(false);
       expect(fields[1]!.disabled).toBe(true);
-      expect(solar.querySelector('input')!.disabled).toBe(true);
       expect(electricity.querySelector('button')!.disabled).toBe(true);
       await act(async () => fields[0]!.click());
       expect(electricity.querySelector('button')!.disabled).toBe(false);
@@ -276,7 +274,7 @@ for (const locale of ['en', 'fa'] as const)
       expect(fetcher).toHaveBeenCalledTimes(3);
       const pendingSignal = fetcher.mock.calls[2]![1].signal;
       expect(pendingSignal?.aborted).toBe(false);
-      await click(words.activationRules);
+      await render(null);
       expect(container.querySelector('fieldset')).toBeNull();
       expect(pendingSignal?.aborted).toBe(true);
     }
@@ -287,8 +285,7 @@ it('keeps view-only rules disabled and recovers failed loads', async () => {
     'fetch',
     vi.fn(async () => (failed ? response({}, 403) : response(rules(false))))
   );
-  await render(<ContractActivationRules />);
-  await click(en.activationRules);
+  await render(<ContractActivationRules service="electricity" />);
   expect(container.querySelector('[role=alert]')).not.toBeNull();
   failed = false;
   await click(en.refresh);
@@ -296,7 +293,7 @@ it('keeps view-only rules disabled and recovers failed loads', async () => {
   expect([...container.querySelectorAll('input')].every((input) => input.disabled)).toBe(true);
   expect(
     [...container.querySelectorAll('button')].some(
-      (button) => button.textContent === en.saveActivationRules
+      (button) => button.textContent === tContractAuthoring('reviewActivationRules', 'en')
     )
   ).toBe(false);
 });
@@ -312,9 +309,8 @@ it('abandons rules loads when closed', async () => {
       });
     })
   );
-  await render(<ContractActivationRules />);
-  await click(en.activationRules);
-  await click(en.activationRules);
+  await render(<ContractActivationRules service="electricity" />);
+  await render(null);
   expect(signal?.aborted).toBe(true);
   await act(async () => finish(response(rules())));
   expect(container.querySelector('fieldset')).toBeNull();

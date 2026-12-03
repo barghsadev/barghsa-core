@@ -8,10 +8,21 @@ import ContractAttachmentPage from '../../pages/ContractAttachmentPage.js';
 
 const Record = lazyRouteComponent(() => import('../../pages/AdminContractRecordPage.js'));
 const Cancellation = lazyRouteComponent(() => import('../../pages/ContractCancellationPage.js'));
+const ActivationRules = lazyRouteComponent(
+  () => import('../../components/ContractActivationRules.js'),
+  'ContractActivationRules'
+);
 
 function ContractRoute() {
   const { contractId, action, item } = Route.useParams();
   const search = Route.useSearch();
+  if (contractId === 'activation-rules') {
+    const filters = staffContractFilters(search);
+    if (!action && !item) return <ActivationRules search={filters} />;
+    if (item === 'edit' && (action === 'electricity' || action === 'savings' || action === 'solar'))
+      return <ActivationRules service={action} search={filters} />;
+    throw notFound();
+  }
   const role = contractAttachmentRole(action);
   const versionId = staffOrderId(item).toLowerCase();
   if ((action === 'signature-request' || action === 'record-signature') && versionId)

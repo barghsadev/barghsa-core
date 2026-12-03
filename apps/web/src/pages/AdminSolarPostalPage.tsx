@@ -542,26 +542,21 @@ function AdminSolarPostalWorkspace({
       }[decision],
       previewPath: `${path}/review`,
       path: `${path}/${decision}`,
-      title: copy(`postal_${decision}`),
+      title: copy(solarPostalDecisions[decision].title),
       conflict: copy('postalReviewChanged'),
       kind: 'postal',
     });
   }
   function prepareFinalDecision(decision: FinalDecision, requestId: string) {
     const path = `/api/admin/solar/requests/${encodeURIComponent(requestId)}`;
+    const operation = decision === 'close-no-contract' ? decision : (`final-${decision}` as const);
     prepareDecision({
       requestId,
       required: decision !== 'approve',
       decision,
       previewPath: `${path}/final-decision/review`,
-      path: `${path}/${decision === 'approve' ? 'final-approve' : decision === 'reject' ? 'final-reject' : 'close-no-contract'}`,
-      title: copy(
-        decision === 'approve'
-          ? 'solarFinalApprove'
-          : decision === 'reject'
-            ? 'solarFinalReject'
-            : 'solarCloseNoContract'
-      ),
+      path: `${path}/${operation}`,
+      title: copy(solarPostalDecisions[operation].title),
       conflict: copy('solarFinalReviewChanged'),
       kind: 'final',
     });
@@ -652,10 +647,9 @@ function AdminSolarPostalWorkspace({
     });
   }
 
-  function submitPostalDecision(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!row || !canDecide || decisionRecorded || queueLoading || queueError) return;
-    switch (decisionEditor) {
+  function runPostalDecision(operation: SolarPostalOperation) {
+    if (!row) return;
+    switch (operation) {
       case 'start-final-review':
         startFinalReview();
         break;
@@ -671,10 +665,32 @@ function AdminSolarPostalWorkspace({
       case 'confirm-received':
       case 'mark-incomplete':
       case 'mark-not-received':
-        decide(decisionEditor);
+        decide(operation);
         break;
     }
   }
+
+  function submitPostalDecision(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!decisionEditor || !canDecide || decisionRecorded || queueLoading || queueError) return;
+    runPostalDecision(decisionEditor);
+  }
+
+  const availableDecisions = row
+    ? (Object.keys(solarPostalDecisions) as SolarPostalOperation[]).filter((operation) =>
+        availablePostalDecision(operation, row)
+      )
+    : [];
+  const primaryDecision = (operation: SolarPostalOperation) =>
+    operation === 'confirm-received' ||
+    operation === 'start-final-review' ||
+    operation === 'final-approve';
+  const decisionLoading = preparingDecision || reasonForm.formState.isSubmitting;
+  const reasonValidationError = reasonForm.formState.errors.root && (
+    <Alert variant="destructive">
+      <AlertDescription>{copy('documentValidationUnavailable')}</AlertDescription>
+    </Alert>
+  );
 
   const queueRow = 'block w-full rounded-xl border bg-card p-4 text-start hover:border-primary';
   function rowLabel(item: Row) {
@@ -1084,11 +1100,7 @@ function AdminSolarPostalWorkspace({
                   <p className="text-sm text-muted-foreground">
                     {tSolarStaffRecord(decision.help, locale)}
                   </p>
-                  {reasonForm.formState.errors.root && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{copy('documentValidationUnavailable')}</AlertDescription>
-                    </Alert>
-                  )}
+                  {reasonValidationError}
                   {reason &&
                     reasonField(
                       tSolarStaffRecord(reason.reason, locale),
@@ -1108,7 +1120,7 @@ function AdminSolarPostalWorkspace({
                 <Button
                   type="submit"
                   disabled={editorLocked || decisionUnconfirmed || queueLoading || queueError}
-                  loading={preparingDecision || reasonForm.formState.isSubmitting}
+                  loading={decisionLoading}
                 >
                   {tSolarStaffRecord('reviewDecision', locale)}
                 </Button>
@@ -1255,32 +1267,25 @@ function AdminSolarPostalWorkspace({
                     )}
                   >
                     <div className="flex flex-wrap gap-2">
-                      {(Object.keys(solarPostalDecisions) as SolarPostalOperation[])
-                        .filter((operation) => availablePostalDecision(operation, row))
-                        .map((operation) => (
-                          <Link
-                            key={operation}
-                            to="/admin/solar-requests/$requestId/postal/{-$operation}"
-                            params={{ requestId: recordId, operation }}
-                            search={queueSearch ?? {}}
-                            className={buttonVariants({
-                              variant:
-                                operation === 'confirm-received' ||
-                                operation === 'start-final-review' ||
-                                operation === 'final-approve'
-                                  ? 'default'
-                                  : 'outline',
-                              size: 'sm',
-                              className: 'h-auto min-h-9 max-w-full whitespace-normal',
-                            })}
-                            aria-disabled={navigationBlocked() || undefined}
-                            onClick={(event) => {
-                              if (navigationBlocked()) event.preventDefault();
-                            }}
-                          >
-                            {copy(solarPostalDecisions[operation].title)}
-                          </Link>
-                        ))}
+                      {availableDecisions.map((operation) => (
+                        <Link
+                          key={operation}
+                          to="/admin/solar-requests/$requestId/postal/{-$operation}"
+                          params={{ requestId: recordId, operation }}
+                          search={queueSearch ?? {}}
+                          className={buttonVariants({
+                            variant: primaryDecision(operation) ? 'default' : 'outline',
+                            size: 'sm',
+                            className: 'h-auto min-h-9 max-w-full whitespace-normal',
+                          })}
+                          aria-disabled={navigationBlocked() || undefined}
+                          onClick={(event) => {
+                            if (navigationBlocked()) event.preventDefault();
+                          }}
+                        >
+                          {copy(solarPostalDecisions[operation].title)}
+                        </Link>
+                      ))}
                     </div>
                   </RecordEditorSection>
                 </div>
@@ -1299,13 +1304,7 @@ function AdminSolarPostalWorkspace({
                     {(row.postal_status === 'shipped' ||
                       row.request_status !== 'postal_documents_received') && (
                       <Form {...reasonForm}>
-                        {reasonForm.formState.errors.root && (
-                          <Alert variant="destructive">
-                            <AlertDescription>
-                              {copy('documentValidationUnavailable')}
-                            </AlertDescription>
-                          </Alert>
-                        )}
+                        {reasonValidationError}
                         {reasonField(
                           copy('reason'),
                           tSolarStaffRecord(
@@ -1321,74 +1320,24 @@ function AdminSolarPostalWorkspace({
                     )}
                   </RecordEditorSection>
                   <RecordEditorActions>
-                    {row.postal_status === 'shipped' && (
-                      <>
-                        <Button
-                          loading={preparingDecision || reasonForm.formState.isSubmitting}
-                          disabled={editorLocked || decisionUnconfirmed}
-                          onClick={() => void decide('confirm-received')}
-                        >
-                          {copy('postal_confirm-received')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          loading={preparingDecision || reasonForm.formState.isSubmitting}
-                          disabled={editorLocked || decisionUnconfirmed}
-                          onClick={() => void decide('mark-incomplete')}
-                        >
-                          {copy('postal_mark-incomplete')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          loading={preparingDecision || reasonForm.formState.isSubmitting}
-                          disabled={editorLocked || decisionUnconfirmed}
-                          onClick={() => void decide('mark-not-received')}
-                        >
-                          {copy('postal_mark-not-received')}
-                        </Button>
-                      </>
-                    )}
-                    {row.request_status === 'postal_documents_received' && (
+                    {availableDecisions.map((operation) => (
                       <Button
+                        key={operation}
                         type="button"
+                        variant={
+                          primaryDecision(operation)
+                            ? 'default'
+                            : operation === 'final-reject'
+                              ? 'destructive'
+                              : 'outline'
+                        }
+                        loading={operation !== 'start-final-review' && decisionLoading}
                         disabled={editorLocked || decisionUnconfirmed}
-                        onClick={startFinalReview}
+                        onClick={() => runPostalDecision(operation)}
                       >
-                        {copy('solarStartFinalReview')}
+                        {copy(solarPostalDecisions[operation].title)}
                       </Button>
-                    )}
-                    {row.request_status === 'final_review' && (
-                      <>
-                        <Button
-                          type="button"
-                          loading={preparingDecision || reasonForm.formState.isSubmitting}
-                          disabled={editorLocked || decisionUnconfirmed}
-                          onClick={() => void prepareFinalDecision('approve', row.id)}
-                        >
-                          {copy('solarFinalApprove')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          loading={preparingDecision || reasonForm.formState.isSubmitting}
-                          disabled={editorLocked || decisionUnconfirmed}
-                          onClick={() => void prepareFinalDecision('reject', row.id)}
-                        >
-                          {copy('solarFinalReject')}
-                        </Button>
-                      </>
-                    )}
-                    {['final_review', 'approved'].includes(row.request_status) && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        loading={preparingDecision || reasonForm.formState.isSubmitting}
-                        disabled={editorLocked || decisionUnconfirmed}
-                        onClick={() => void prepareFinalDecision('close-no-contract', row.id)}
-                      >
-                        {copy('solarCloseNoContract')}
-                      </Button>
-                    )}
+                    ))}
                   </RecordEditorActions>
                 </div>
               )}

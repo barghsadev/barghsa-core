@@ -9,6 +9,7 @@ import { ContractsWorkspace } from './ContractsWorkspace.js';
 import { ContractRefundQueue } from './ContractRefundQueue.js';
 import { ContractActivationRules } from './ContractActivationRules.js';
 vi.mock('@tanstack/react-router', () => ({
+  useBlocker: () => undefined,
   Link: ({ children }: { children: ReactNode }) => <a href="/contracts">{children}</a>,
 }));
 vi.mock('../hooks/useLocale.js', () => ({ useLocale: () => 'en' }));
@@ -90,7 +91,7 @@ async function render(present = true, actor = 'account-one') {
             ) : kind === 'refund' ? (
               <ContractRefundQueue />
             ) : (
-              <ContractActivationRules />
+              <ContractActivationRules service="electricity" />
             ))}
         </AccountUserProvider>
       </QueryComponentProvider>
@@ -103,12 +104,6 @@ for (const name of ['list', 'refund', 'rules'])
     async (change) => {
       kind = name;
       await render();
-      if (name === 'rules')
-        await act(async () =>
-          Array.from(host.querySelectorAll('button'))
-            .find((b) => b.textContent === contractText('activationRules', 'en'))!
-            .click()
-        );
       await vi.waitFor(() => expect(finish).toBeDefined());
       const oldSignal = signal!,
         oldFinish = finish!;
@@ -167,7 +162,7 @@ for (const name of ['list', 'refund', 'rules'])
       expect(host.textContent).not.toContain('99,900');
       const ruleFields = [...host.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
       if (name === 'rules' && change !== 'unmount') {
-        expect(ruleFields).toHaveLength(9);
+        expect(ruleFields).toHaveLength(3);
         expect(ruleFields[0]!.checked).toBe(false);
         expect(ruleFields.every((input) => input.disabled)).toBe(true);
       } else expect(ruleFields).toHaveLength(0);

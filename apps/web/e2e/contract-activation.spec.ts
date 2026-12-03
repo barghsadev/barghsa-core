@@ -3,11 +3,13 @@ import { checkChoiceTarget } from './route-presentation';
 import { en, fa } from '../../../packages/i18n/src/contracts';
 import { t } from '../../../packages/i18n/src/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 for (const locale of ['en', 'fa'] as const) {
   test(
     locale + ': staff configures optional prerequisites through password verification',
     async ({ page }) => {
       const words = locale === 'fa' ? fa : en;
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
       await page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} }));
       await page.route('**/api/auth/user', (route) =>
@@ -53,10 +55,14 @@ for (const locale of ['en', 'fa'] as const) {
           updatedAt: '2026-09-21T00:00:00Z',
         },
       ];
-      let readFailure = false;
-      await page.route('**/api/admin/contract-activation-rules', (route) =>
-        route.fulfill(readFailure ? { status: 503, json: {} } : { json: { rules, canEdit: true } })
-      );
+      let readFailure = false,
+        reads = 0;
+      await page.route('**/api/admin/contract-activation-rules', (route) => {
+        reads++;
+        return route.fulfill(
+          readFailure ? { status: 503, json: {} } : { json: { rules, canEdit: true } }
+        );
+      });
       let verified = false;
       let uncertain: 'unchanged' | 'applied' | null = null;
       const attempts: unknown[] = [];
@@ -80,23 +86,53 @@ for (const locale of ['en', 'fa'] as const) {
         verified = true;
         return route.fulfill({ json: { verified: true } });
       });
-      await page.goto('/admin/contracts');
-      await page.getByRole('button', { name: words.activationRules, exact: true }).click();
-      const group = page.getByRole('group', { name: words.electricity, exact: true });
+      const base = '/admin/contracts/activation-rules';
+      const back = tContractAuthoring('backToActivationRules', locale);
+      const review = tContractAuthoring('reviewActivationRules', locale);
+      const edit = (name: string) =>
+        tContractAuthoring('editActivationRules', locale).replace('{service}', name);
+      await page.goto('/admin/contracts?state=Active');
+      const overview = page.getByRole('link', { name: words.activationRules, exact: true });
+      await expect(overview).toBeVisible();
+      expect(reads).toBe(0);
+      await overview.click();
+      await expect(page).toHaveURL(base + '?state=Active');
+      const main = page.getByRole('main');
+      await expect(main.getByRole('checkbox')).toHaveCount(0);
+      await expect(main.getByRole('article')).toHaveCount(3);
       await expect(
-        group.getByRole('checkbox', { name: words['rule.paymentRequired'], exact: false })
-      ).toBeDisabled();
+        main
+          .getByRole('article')
+          .filter({ has: page.getByRole('heading', { name: words.savings, exact: true }) })
+      ).toContainText(tContractAuthoring('noAdditionalActivationRules', locale));
+      await main.getByRole('link', { name: edit(words.savings), exact: true }).click();
+      await expect(page).toHaveURL(base + '/savings/edit?state=Active');
+      await expect(main.getByRole('group', { name: words.savings, exact: true })).toBeVisible();
+      await main.getByRole('link', { name: back, exact: true }).click();
+      await main.getByRole('link', { name: edit(words.solar), exact: true }).click();
+      await expect(page).toHaveURL(base + '/solar/edit?state=Active');
       await expect(
         page
           .getByRole('group', { name: words.solar, exact: true })
           .getByRole('checkbox', { name: words['rule.signatureRequired'], exact: false })
       ).toBeDisabled();
-      await expect(group.getByRole('button', { name: words.saveActivationRules })).toBeDisabled();
+      await main.getByRole('link', { name: back, exact: true }).click();
+      await main.getByRole('link', { name: edit(words.electricity), exact: true }).click();
+      await expect(page).toHaveURL(base + '/electricity/edit?state=Active');
+      await page.reload();
+      await expect(main.getByRole('heading', { name: edit(words.electricity) })).toBeFocused();
+      const group = main.getByRole('group', { name: words.electricity, exact: true });
+      await expect(main.getByRole('checkbox')).toHaveCount(3);
+      await expect(
+        group.getByRole('checkbox', { name: words['rule.paymentRequired'], exact: false })
+      ).toBeDisabled();
+      await expect(group.getByRole('button', { name: review })).toBeDisabled();
       await checkChoiceTarget(
         group.getByRole('checkbox', { name: words['rule.signatureRequired'], exact: true })
       );
-      await group.getByRole('button', { name: words.saveActivationRules }).click();
+      await group.getByRole('button', { name: review }).click();
       const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('heading', { name: words.saveActivationRules })).toBeFocused();
       await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
       await dialog.locator('input[type=password]').fill('Test-password');
       await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
@@ -113,12 +149,12 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(
         group.getByRole('checkbox', { name: words['rule.signatureRequired'], exact: true })
       ).toBeChecked();
-      await expect(group.getByRole('button', { name: words.saveActivationRules })).toBeDisabled();
+      await expect(group.getByRole('button', { name: review })).toBeDisabled();
       const serviceStart = group.getByRole('checkbox', {
         name: words['rule.serviceStartRequired'],
         exact: true,
       });
-      const save = group.getByRole('button', { name: words.saveActivationRules });
+      const save = group.getByRole('button', { name: review });
       const confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
       const refresh = dialog.getByRole('button', { name: words.refresh, exact: true });
       await serviceStart.check();
@@ -148,6 +184,9 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(serviceStart).toBeChecked();
       await expect(save).toBeDisabled();
       expect(attempts).toHaveLength(4);
+      await main.getByRole('link', { name: back, exact: true }).click();
+      await main.getByRole('link', { name: words.backToContracts, exact: true }).click();
+      await expect(page).toHaveURL('/admin/contracts?state=Active');
     }
   );
   test(
