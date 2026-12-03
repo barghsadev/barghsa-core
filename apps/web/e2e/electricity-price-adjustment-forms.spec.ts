@@ -4,7 +4,7 @@ import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
-import { formatNumber } from '@barghsa/i18n/numbers';
+import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import { adminText, editorText, t as priceFormText } from '@barghsa/i18n/electricity-price-forms';
 import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
@@ -17,6 +17,7 @@ import {
   linkedCreditId,
   defaultPriceInput,
   priceRow,
+  priceCalculation,
   priceReview,
   finalizedPrice,
   cancelledPrice,
@@ -306,13 +307,31 @@ for (const [locale, theme] of [
     expect(state.previews).toHaveLength(previewCount);
     await state.previewRoute!.fulfill({ json: priceReview(reviewed) });
     let dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading').first()).toBeFocused();
     const summary = dialog.getByRole('region', { name: copy('reviewTitle'), exact: true });
-    await expect(summary.locator('dt').first()).toHaveText(copy('amount'));
+    const chargeHeadline = summary.locator('dl').first();
+    await expect(chargeHeadline.getByRole('term')).toHaveText(editorText('proposedCharge', locale));
+    await expect(chargeHeadline.getByRole('definition')).toContainText(
+      formatCurrencyIrr(priceCalculation(reviewed).quote.amountIrR, locale)
+    );
+    await expect(summary.getByText(copy('termEnds'), { exact: true })).toBeVisible();
     const reviewedReason = dialog.locator('dd').filter({ hasText: 'Updated tariff' });
     await expect(reviewedReason).toHaveCount(1);
     expect(await reviewedReason.textContent()).toBe(updatedReason);
     await expect(reviewedReason).toHaveCSS('white-space', 'pre-wrap');
     await expect(dialog).toContainText('Contract clause 7');
+    const calculationDetails = dialog.getByTestId('price-calculation-details');
+    await expect(calculationDetails).not.toBeVisible();
+    const calculationToggle = dialog.locator('summary').filter({
+      hasText: editorText('calculationDetails', locale),
+    });
+    await calculationToggle.press('Enter');
+    await expect(
+      calculationDetails.getByRole('term').filter({ hasText: copy('originalInvoice') })
+    ).toBeVisible();
+    await expect(calculationDetails).toContainText(priceCalculation(reviewed).originalInvoiceId);
+    await calculationToggle.press('Enter');
+    await expect(calculationDetails).not.toBeVisible();
     await approveRiskConfirmation(page, locale, 'financial');
     await dialog.locator('button[type=submit]').click();
     await expect.poll(() => !!state.writeRoute).toBe(true);
@@ -393,6 +412,14 @@ for (const [locale, theme] of [
     await review.click();
     dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Credit tariff');
+    const creditHeadline = dialog
+      .getByRole('region', { name: copy('reviewTitle'), exact: true })
+      .locator('dl')
+      .first();
+    await expect(creditHeadline.getByRole('term')).toHaveText(editorText('proposedCredit', locale));
+    await expect(creditHeadline.getByRole('definition')).toContainText(
+      formatCurrencyIrr(priceCalculation(state.previews.at(-1)).quote.amountIrR, locale)
+    );
     await approveRiskConfirmation(page, locale, 'financial');
     await dialog.locator('button[type=submit]').click();
     await expect(dialog).toHaveCount(0);

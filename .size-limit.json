@@ -42,6 +42,15 @@
     "limitKB": 20
   },
   {
+    "name": "Staff savings order validation on interaction",
+    "phase": "interaction",
+    "entries": [
+      "src/lib/saving-address-amendment-form-schemas.ts",
+      "src/lib/saving-staff-operation-form-schemas.ts"
+    ],
+    "limitKB": 25
+  },
+  {
     "name": "Login",
     "entries": ["src/routes/login.tsx?tsr-split=component"],
     "limitKB": 150,

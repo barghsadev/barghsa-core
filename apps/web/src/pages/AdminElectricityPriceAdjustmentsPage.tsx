@@ -1750,6 +1750,7 @@ function PriceWorkspace({
         <div className={decision ? 'rounded-xl border bg-card p-4 sm:px-6' : undefined}>
           <TeamActionDialog
             action={action}
+            focusSummary={Boolean(review)}
             {...(decision
               ? {
                   inlineConfirmLabel: copy(decision),
@@ -1759,6 +1760,7 @@ function PriceWorkspace({
             summary={
               decision ? null : review ? (
                 <PriceAdjustmentFinancialReview
+                  proposal
                   formatTime={(value) => time.format(value)}
                   calculation={review.data.calculation}
                   profileId={review.data.profileId}
@@ -1835,6 +1837,7 @@ function PriceAdjustmentFinancialReview({
   locale,
   formatTime,
   heading,
+  proposal = false,
 }: {
   formatTime: (value: string) => string;
   calculation: ElectricityPriceAdjustmentCalculation;
@@ -1843,16 +1846,71 @@ function PriceAdjustmentFinancialReview({
   periodEnd: string;
   locale: 'en' | 'fa';
   heading?: 'h2';
+  proposal?: boolean;
 }) {
   const copy = (key: string) => t(`admin.electricityPrice.${key}`, locale);
   const numbers = useFinancialFormatting(locale);
   const money = numbers.reviewMoney;
   const { quote } = calculation;
+  const deliveryEnd = { id: 'end', label: copy('termEnds'), value: formatTime(periodEnd) };
+  const calculationRows = [
+    { id: 'contract', label: copy('contractId'), value: calculation.contractId },
+    { id: 'profile', label: copy('profileId'), value: profileId },
+    { id: 'invoice', label: copy('originalInvoice'), value: calculation.originalInvoiceId },
+    { id: 'version', label: copy('versionId'), value: calculation.versionId },
+    ...(periodStart
+      ? [{ id: 'start', label: copy('termStarts'), value: formatTime(periodStart) }]
+      : []),
+    ...(proposal ? [] : [deliveryEnd]),
+    ...quote.components.map((component, index) => ({
+      id: `component-${index}`,
+      label: `${copy('basisComponent')} ${index + 1}`,
+      value: (
+        <div className="space-y-2">
+          <p className="break-all font-mono text-xs">
+            <bdi dir="ltr">{component.invoiceId}</bdi>
+          </p>
+          <p>{copy(`source.${component.source}`)}</p>
+          <p>
+            {copy('basisPrice')}: <CurrencyCell amount={component.basisIrR} format={money} />
+          </p>
+          <p>
+            {copy('oldFuture')}: <CurrencyCell amount={component.oldFutureIrR} format={money} />
+          </p>
+          <p>
+            {copy('newFuture')}: <CurrencyCell amount={component.newFutureIrR} format={money} />
+          </p>
+          <p>
+            {copy('amount')}: <CurrencyCell amount={component.changeIrR} format={money} />
+          </p>
+          <p>
+            {copy('termStarts')}:{' '}
+            <DateCell value={component.periodStart} format={(value) => formatTime(String(value))} />
+          </p>
+          <p>
+            {copy('termEnds')}:{' '}
+            <DateCell value={component.periodEnd} format={(value) => formatTime(String(value))} />
+          </p>
+          <p>
+            {copy('effective')}:{' '}
+            <DateCell
+              value={component.eligibleFrom}
+              format={(value) => formatTime(String(value))}
+            />
+          </p>
+        </div>
+      ),
+    })),
+  ];
+  const amountLabel = proposal
+    ? editorText(quote.kind === 'charge' ? 'proposedCharge' : 'proposedCredit', locale)
+    : copy('amount');
   return (
     <>
       <FinancialReviewSummary
         title={copy('reviewTitle')}
         {...(heading ? { heading } : {})}
+        compact={proposal}
         totalFirst
         rows={[
           {
@@ -1867,69 +1925,9 @@ function PriceAdjustmentFinancialReview({
           },
           { id: 'old', label: copy('oldFuture'), value: money(quote.oldFutureIrR) },
           { id: 'new', label: copy('newFuture'), value: money(quote.newFutureIrR) },
-          { id: 'contract', label: copy('contractId'), value: calculation.contractId },
-          { id: 'profile', label: copy('profileId'), value: profileId },
-          { id: 'invoice', label: copy('originalInvoice'), value: calculation.originalInvoiceId },
-          { id: 'version', label: copy('versionId'), value: calculation.versionId },
-          ...(periodStart
-            ? [
-                {
-                  id: 'start',
-                  label: copy('termStarts'),
-                  value: formatTime(periodStart),
-                },
-              ]
-            : []),
-          { id: 'end', label: copy('termEnds'), value: formatTime(periodEnd) },
-          ...quote.components.map((component, index) => ({
-            id: `component-${index}`,
-            label: `${copy('basisComponent')} ${index + 1}`,
-            value: (
-              <div className="space-y-2">
-                <p className="break-all font-mono text-xs">
-                  <bdi dir="ltr">{component.invoiceId}</bdi>
-                </p>
-                <p>{copy(`source.${component.source}`)}</p>
-                <p>
-                  {copy('basisPrice')}: <CurrencyCell amount={component.basisIrR} format={money} />
-                </p>
-                <p>
-                  {copy('oldFuture')}:{' '}
-                  <CurrencyCell amount={component.oldFutureIrR} format={money} />
-                </p>
-                <p>
-                  {copy('newFuture')}:{' '}
-                  <CurrencyCell amount={component.newFutureIrR} format={money} />
-                </p>
-                <p>
-                  {copy('amount')}: <CurrencyCell amount={component.changeIrR} format={money} />
-                </p>
-                <p>
-                  {copy('termStarts')}:{' '}
-                  <DateCell
-                    value={component.periodStart}
-                    format={(value) => formatTime(String(value))}
-                  />
-                </p>
-                <p>
-                  {copy('termEnds')}:{' '}
-                  <DateCell
-                    value={component.periodEnd}
-                    format={(value) => formatTime(String(value))}
-                  />
-                </p>
-                <p>
-                  {copy('effective')}:{' '}
-                  <DateCell
-                    value={component.eligibleFrom}
-                    format={(value) => formatTime(String(value))}
-                  />
-                </p>
-              </div>
-            ),
-          })),
+          ...(proposal ? [deliveryEnd] : calculationRows),
         ]}
-        total={{ label: copy('amount'), value: money(quote.amountIrR) }}
+        total={{ label: amountLabel, value: money(quote.amountIrR) }}
         notice={
           !heading && (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -1951,6 +1949,23 @@ function PriceAdjustmentFinancialReview({
           )
         }
       />
+      {proposal && (
+        <RecordEditorDisclosure label={editorText('calculationDetails', locale)}>
+          <dl
+            data-testid="price-calculation-details"
+            className="divide-y rounded-lg border bg-muted/25 px-3 text-xs"
+          >
+            {calculationRows.map(({ id, label, value }) => (
+              <div className="space-y-1 py-2.5" key={id}>
+                <dt className="font-medium text-muted-foreground">{label}</dt>
+                <dd className="wrap-anywhere tabular-nums">
+                  {typeof value === 'string' ? <bdi>{value}</bdi> : value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </RecordEditorDisclosure>
+      )}
       <OrderWalletBalance
         profileId={profileId}
         total={quote.kind === 'charge' ? quote.amountIrR : '0'}

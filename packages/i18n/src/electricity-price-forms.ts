@@ -246,6 +246,9 @@ const editorMessages = {
   fa: {
     changeDetails: 'مقدار و زمان تغییر قیمت',
     customerDisclosure: 'پس از انتشار، مشتری هر دو مورد را می‌بیند.',
+    proposedCharge: 'مبلغ افزایش پیشنهادی',
+    proposedCredit: 'بستانکاری پیشنهادی',
+    calculationDetails: 'جزئیات محاسبه و صورتحساب‌های مبنا',
     reasonLabel: 'دلیل تغییر قیمت',
     reasonExample: 'مثلاً «تعرفه جدید تأمین برق از دوره تحویل بعد اعمال می‌شود.»',
     basisExample: 'مثلاً «ماده ۴ قرارداد اجازه تعدیل قیمت را برای تحویل‌های آینده می‌دهد.»',
@@ -253,6 +256,9 @@ const editorMessages = {
   en: {
     changeDetails: 'Price change and timing',
     customerDisclosure: 'The customer can see both fields after you publish.',
+    proposedCharge: 'Proposed additional charge',
+    proposedCredit: 'Proposed credit',
+    calculationDetails: 'Calculation and source invoices',
     reasonLabel: 'Reason for the price change',
     reasonExample:
       'For example, “A new electricity supply tariff applies from the next delivery period.”',
