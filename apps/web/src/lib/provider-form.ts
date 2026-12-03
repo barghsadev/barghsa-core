@@ -221,7 +221,7 @@ export function integerIn(raw: string, min: number, max: number) {
   const n = Number(raw);
   return /^\d+$/.test(raw) && Number.isSafeInteger(n) && n >= min && n <= max;
 }
-const emailAddress = (raw: string) =>
+export const isProviderEmailAddress = (raw: string) =>
   raw.length <= 320 &&
   /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(
     raw
@@ -254,8 +254,8 @@ export function emailInvalidFields(
     );
   }
   invalid('fromName', d.fromName.length > 255);
-  invalid('fromEmail', !emailAddress(d.fromEmail));
-  invalid('replyTo', !!d.replyTo && !emailAddress(d.replyTo));
+  invalid('fromEmail', !isProviderEmailAddress(d.fromEmail));
+  invalid('replyTo', !!d.replyTo && !isProviderEmailAddress(d.replyTo));
   return errors;
 }
 export function smsInvalidFields(d: SmsEditor, events: string[]): (keyof SmsEditor)[] {

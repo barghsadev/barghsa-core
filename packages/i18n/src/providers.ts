@@ -65,6 +65,7 @@ const fa = {
   'admin.providers.test.recipient': 'ایمیل تأییدشده شما',
   'admin.providers.test.recipientHint':
     'نشانی ایمیل تأییدشده حساب خود را با قالبی مانند name@example.com وارد کنید.',
+  'admin.providers.test.recipientInvalid': 'نشانی کامل ایمیل را همراه با دامنه وارد کنید.',
   'admin.providers.test.passed': 'تست با موفقیت انجام شد',
   'admin.providers.test.failed': 'تست ناموفق بود',
   'admin.providers.test.pending': 'هنوز تست نشده',
@@ -170,6 +171,7 @@ const en: Record<keyof typeof fa, string> = {
   'admin.providers.test.run': 'Send test email',
   'admin.providers.test.running': 'Sending…',
   'admin.providers.test.recipient': 'Your verified email',
+  'admin.providers.test.recipientInvalid': 'Enter a complete email address with a domain.',
   'admin.providers.test.recipientHint':
     'Enter your verified email address in the same format as name@example.com.',
   'admin.providers.test.passed': 'Test passed',
@@ -277,8 +279,9 @@ const smsEn = {
   testRecipient: 'Your verified mobile number with country code',
   testRecipientHint: 'Start with + and the country code, as in +989XXXXXXXXX.',
   test: 'Send test messages',
+  testMappingSamples: 'Preview sample messages',
   testNotice:
-    'This sends {count} test messages to your verified mobile number, one for every saved mapping. The selected event is sent first. Testing stops if a mapping fails.',
+    'Send {count} test messages, one per saved mapping. The selected event goes first. The test stops at the first failure.',
   saved: 'Draft saved.',
   passed: 'All mappings passed the self-test.',
   failed: 'Test failed. Check the saved mappings and your verified mobile number.',
@@ -370,8 +373,9 @@ const smsFa: Record<keyof typeof smsEn, string> = {
   testRecipient: 'شماره موبایل تأییدشده شما با کد کشور',
   testRecipientHint: 'شماره را با علامت + و کد کشور بنویسید، مانند ‎+989XXXXXXXXX',
   test: 'ارسال پیامک‌های آزمایشی',
+  testMappingSamples: 'مشاهده نمونه پیامک‌ها',
   testNotice:
-    'تعداد {count} پیامک آزمایشی به شماره موبایل تأییدشده شما ارسال می‌شود؛ یک پیامک برای هر نگاشت ذخیره‌شده. رویداد انتخاب‌شده ابتدا ارسال می‌شود. در صورت شکست یک نگاشت، آزمایش متوقف می‌شود.',
+    '{count} پیامک آزمایشی ارسال می‌شود، برای هر نگاشت یک پیامک. پیامک رویداد انتخاب‌شده اول ارسال می‌شود. آزمایش با اولین خطا متوقف می‌شود.',
   saved: 'پیش‌نویس ذخیره شد.',
   passed: 'آزمایش همه نگاشت‌ها موفق بود.',
   failed: 'آزمایش ناموفق بود. نگاشت‌های ذخیره‌شده و شماره موبایل تأییدشده خود را بررسی کنید.',

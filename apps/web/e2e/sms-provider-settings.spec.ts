@@ -236,6 +236,10 @@ for (const locale of ['en', 'fa'] as const) {
     await testEvent.click();
     await expect(page.getByRole('option')).toHaveCount(1);
     await testEvent.press('Escape');
+    await panel
+      .locator('summary')
+      .filter({ hasText: text('testMappingSamples') })
+      .click();
     await expect(panel.getByRole('heading', { level: 3, name: otpLabel, exact: true })).toHaveCount(
       2
     );
@@ -243,6 +247,12 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('link', { name: providerText('admin.providers.backToDetail', locale) })
       .click();
     await panel.getByRole('link', { name: text('edit'), exact: true }).click();
+    const mappingCards = panel
+      .getByRole('region', { name: text('mappings'), exact: true })
+      .locator('details > summary');
+    await expect(mappingCards).toHaveCount(2);
+    await mappingCards.nth(0).click();
+    await mappingCards.nth(1).click();
     await expect(
       page.getByRole('combobox', { name: `${text('language')} 1`, exact: true })
     ).toHaveValue('fa');
@@ -496,15 +506,27 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL(/\/admin\/providers\/sms\/sms-draft\/test$/);
     await pickSmsEvent(page, page.locator('#sms-test-event'), 'invoice.created', locale);
     const preview = page.locator('section[aria-labelledby="sms-preview-title"]');
+    await expect(
+      panel.getByRole('button', { name: text('retryVariables'), exact: true })
+    ).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: text('retryEvents'), exact: true })).toHaveCount(
+      0
+    );
     await expect(page.locator('#sms-test-event')).toHaveAccessibleDescription(/invoice\.created/);
     await expect(preview).toContainText(
       text('testNotice').replace('{count}', new Intl.NumberFormat(locale).format(2))
     );
+    const samples = preview.locator('details').filter({ hasText: text('testMappingSamples') });
+    const sampleToggle = samples.locator('summary');
+    await expect(samples).not.toHaveAttribute('open');
+    await expect(preview.getByLabel(text('testRecipient'), { exact: true })).toBeVisible();
+    await press(sampleToggle);
     await expect(preview.getByRole('heading', { level: 3 }).first()).toContainText(
       locale === 'fa' ? 'ایجاد صورتحساب' : 'Invoice created'
     );
     await expect(preview).toContainText('INVOICE_CODE');
     await expect(preview).toContainText('test-code');
+    await press(sampleToggle);
     const sendTest = preview.getByRole('button', { name: text('test'), exact: true });
     const recipient = preview.getByLabel(text('testRecipient'), { exact: true });
     await expect(sendTest).toBeDisabled();

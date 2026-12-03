@@ -128,11 +128,21 @@ for (const locale of ['en', 'fa'] as const) {
       const send = detail.getByRole('button', { name: text('test.run'), exact: false });
       await expect(send).toBeDisabled();
       const recipient = detail.getByLabel(text('test.recipient'), { exact: true });
+      await recipient.fill('staff@example');
+      await recipient.press('Tab');
+      await expect(recipient).toHaveAttribute('aria-invalid', 'true');
+      await expect(recipient).toHaveAccessibleDescription(
+        `${text('test.recipientHint')} ${text('test.recipientInvalid')}`
+      );
+      await expect(send).toBeDisabled();
       await recipient.fill('staff@example.test');
       await expect(recipient).toHaveAccessibleDescription(text('test.recipientHint'));
       await expect(send).toBeEnabled();
       await recipient.press('Enter');
-      await expect(detail.getByText(text('test.passed'), { exact: true }).first()).toBeVisible();
+      const testForm = detail.getByRole('form', { name: text('test.title'), exact: true });
+      await expect(testForm.getByRole('status')).toHaveText(text('test.passed'));
+      await recipient.fill('other@example.test');
+      await expect(testForm.getByRole('status')).toHaveCount(0);
       const edit = () =>
         detail.getByRole('link', { name: text('update.title'), exact: true }).click();
       await edit();

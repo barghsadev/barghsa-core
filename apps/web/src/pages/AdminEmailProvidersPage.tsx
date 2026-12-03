@@ -72,6 +72,7 @@ import {
   smtpSubmissionPorts,
   resendConfig,
   emailInvalidFields,
+  isProviderEmailAddress,
   emailConfigFor,
   type EmailDraft,
   type ResendForm,
@@ -194,7 +195,9 @@ export default function AdminEmailProvidersPage({
   );
 
   // Per-row test outcome cache
-  const [testOutcome, setTestOutcome] = useState<Record<string, TestConnectionOutcome>>({});
+  const [testOutcome, setTestOutcome] = useState<
+    Record<string, { basis: string; recipient: string; outcome: TestConnectionOutcome }>
+  >({});
   const [testRecipients, setTestRecipients] = useState<
     Record<string, { basis: string; value: string }>
   >({});
@@ -260,7 +263,6 @@ export default function AdminEmailProvidersPage({
     });
   const basis = providerBasis(providers.map((p) => rowBasis(p)).sort());
   const capture = useProviderCommandGuard(basis, catalogue.ownerKey, scope.live);
-  useEffect(() => setTestOutcome({}), [basis]);
   const staleEditor =
     editId !== null &&
     editBasis !==
@@ -543,6 +545,20 @@ export default function AdminEmailProvidersPage({
     const owned = () => ticket === generation.current && guard.owned();
     const current = () => owned() && guard.current();
     const kind = operation === 'test' ? 'test' : 'change';
+    if (operation === 'test') {
+      setTestOutcome((previous) => {
+        const next = { ...previous };
+        delete next[p.id];
+        return next;
+      });
+    }
+    const setResult = (outcome: TestConnectionOutcome) => {
+      if (operation !== 'test') return;
+      setTestOutcome((prev) => ({
+        ...prev,
+        [p.id]: { basis: recipientBasis(p), recipient, outcome },
+      }));
+    };
     const title = providerText(
       operation === 'test' ? 'admin.providers.test.run' : `admin.providers.${operation}`,
       uiLocale
@@ -555,7 +571,7 @@ export default function AdminEmailProvidersPage({
       let restoredId: string | undefined;
       if (operation === 'test') {
         const outcome = validatedTest ?? validateConnectionResult(result, p.id);
-        setTestOutcome((prev) => ({ ...prev, [p.id]: outcome }));
+        setResult(outcome);
       } else {
         if (operation === 'rollback') restoredId = validateRestoredDraft(result, p.id).id;
         else validateProviderResult(result, operation === 'disable' ? 'disabled' : 'active', p.id);
@@ -605,10 +621,7 @@ export default function AdminEmailProvidersPage({
       }
       if (offerStepUp(err, title, p.label, accept, kind)) return;
       if (operation === 'test') {
-        setTestOutcome((prev) => ({
-          ...prev,
-          [p.id]: { ok: false, error: providerText('admin.providers.error.test', uiLocale) },
-        }));
+        setResult({ ok: false, error: providerText('admin.providers.error.test', uiLocale) });
       } else setError(providerText(`admin.providers.error.${operation}`, uiLocale));
     } finally {
       if (ticket === generation.current) {
@@ -707,19 +720,6 @@ export default function AdminEmailProvidersPage({
               <TextCell value={p.lastTestError} />
             </p>
           )}
-          {(() => {
-            const outcome = testOutcome[p.id];
-            if (outcome) {
-              return (
-                <p className={`text-xs mt-1 ${outcome.ok ? 'text-success' : 'text-destructive'}`}>
-                  {outcome.ok
-                    ? providerText('admin.providers.test.passed', uiLocale)
-                    : outcome.error || providerText('admin.providers.test.failed', uiLocale)}
-                </p>
-              );
-            }
-            return null;
-          })()}
         </>
       ),
     },
@@ -742,17 +742,26 @@ export default function AdminEmailProvidersPage({
   const providerActions = (p: EmailProvider) => {
     const risky = activeProviderIsRisky(p);
     const recipient = testRecipients[p.id];
+    const basis = recipientBasis(p);
+    const address = recipient?.basis === basis ? recipient.value : '';
+    const result = testOutcome[p.id];
     return (
       <div className={workspace ? 'space-y-3' : 'space-y-1'}>
         {/* Draft row actions */}
         {p.status === 'draft' && (
           <>
             <EmailProviderTestForm
-              recipient={recipient?.basis === recipientBasis(p) ? recipient.value : ''}
+              key={basis}
+              recipient={address}
+              outcome={
+                result?.basis === basis && result.recipient === address.trim()
+                  ? result.outcome
+                  : undefined
+              }
               setRecipient={(value) =>
                 setTestRecipients((current) => ({
                   ...current,
-                  [p.id]: { basis: recipientBasis(p), value },
+                  [p.id]: { basis, value },
                 }))
               }
               onTest={(value) => runProviderAction(p, 'test', value)}
@@ -1521,16 +1530,21 @@ function EmailProviderTestForm({
   disabled,
   recipient,
   setRecipient,
+  outcome,
 }: {
   onTest: (recipient: string) => void;
   busy: boolean;
   disabled: boolean;
   recipient: string;
   setRecipient: (value: string) => void;
+  outcome: TestConnectionOutcome | undefined;
 }) {
   const uiLocale = useLocale();
   const id = useId();
   const address = recipient.trim();
+  const valid = isProviderEmailAddress(address);
+  const [touched, setTouched] = useState(false);
+  const invalid = touched && !!address && !valid;
   const text = (key: string) => providerText(`admin.providers.test.${key}`, uiLocale);
 
   return (
@@ -1540,7 +1554,7 @@ function EmailProviderTestForm({
       className="w-full max-w-2xl space-y-2.5 rounded-lg border bg-muted/25 p-3 sm:p-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!disabled && address) onTest(address);
+        if (!disabled && valid) onTest(address);
       }}
     >
       <h3 id={`${id}-title`} className="text-sm font-semibold">
@@ -1559,23 +1573,40 @@ function EmailProviderTestForm({
             maxLength={320}
             disabled={disabled}
             required
-            aria-describedby={`${id}-hint`}
+            aria-invalid={invalid || undefined}
+            aria-describedby={`${id}-hint${invalid ? ` ${id}-error` : ''}`}
+            onBlur={() => setTouched(true)}
             onChange={(event) => setRecipient(event.target.value)}
           />
         </div>
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground sm:col-span-2 sm:row-start-2">
-          {text('recipientHint')}
-        </p>
+        <div className="space-y-1 sm:col-span-2 sm:row-start-2">
+          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+            {text('recipientHint')}
+          </p>
+          {invalid && (
+            <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+              {text('recipientInvalid')}
+            </p>
+          )}
+        </div>
         <Button
           type="submit"
           variant="outline"
-          disabled={disabled || !address}
+          disabled={disabled || !valid}
           className="w-fit sm:col-start-2 sm:row-start-1"
         >
           <FlaskConical aria-hidden="true" />
           {text(busy ? 'running' : 'run')}
         </Button>
       </div>
+      {!busy && outcome && (
+        <p
+          role={outcome.ok ? 'status' : 'alert'}
+          className={`text-sm ${outcome.ok ? 'text-success' : 'text-destructive'}`}
+        >
+          {outcome.ok ? text('passed') : outcome.error || text('failed')}
+        </p>
+      )}
     </form>
   );
 }
