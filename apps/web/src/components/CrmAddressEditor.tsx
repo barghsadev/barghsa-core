@@ -395,15 +395,26 @@ export function CrmAddressEditor({
                 },
               ].map(({ key, value }) => {
                 const heading = t(`crm.address.${key}`, locale);
+                const isUpdated = key === 'updatedAddress';
+                const highlight = (field: keyof AddressFields, text: string) =>
+                  isUpdated &&
+                  value[field] !==
+                    (field === 'postalCode'
+                      ? normalizeProfileDigits(pending.current.postalCode.trim())
+                      : pending.current[field]) ? (
+                    <mark className="rounded-sm bg-primary/15 px-0.5 text-foreground">{text}</mark>
+                  ) : (
+                    text
+                  );
                 return (
                   <section
                     key={key}
                     aria-label={heading}
-                    className={`min-w-0 space-y-2 rounded-lg border p-3 [overflow-wrap:anywhere] ${key === 'updatedAddress' ? 'border-primary/25 bg-primary/5' : 'bg-muted/25'}`}
+                    className={`min-w-0 space-y-2 rounded-lg border p-3 [overflow-wrap:anywhere] ${isUpdated ? 'border-primary/25 bg-primary/5' : 'bg-muted/25'}`}
                   >
                     <h3 className="text-sm font-semibold">{heading}</h3>
                     <p dir="auto" className="whitespace-pre-wrap text-sm">
-                      {value.fullAddress}
+                      {highlight('fullAddress', value.fullAddress)}
                     </p>
                     <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] gap-3 border-t pt-2 text-xs">
                       <div>
@@ -411,9 +422,9 @@ export function CrmAddressEditor({
                           {t('crm.address.locationDetails', locale)}
                         </dt>
                         <dd>
-                          <bdi>{label(value.provinceName)}</bdi>
+                          <bdi>{highlight('provinceId', label(value.provinceName))}</bdi>
                           {' · '}
-                          <bdi>{label(value.cityName)}</bdi>
+                          <bdi>{highlight('cityId', label(value.cityName))}</bdi>
                         </dd>
                       </div>
                       <div>
@@ -421,7 +432,7 @@ export function CrmAddressEditor({
                           {t('crm.profile.field.postalCode', locale)}
                         </dt>
                         <dd>
-                          <bdi dir="ltr">{value.postalCode}</bdi>
+                          <bdi dir="ltr">{highlight('postalCode', value.postalCode)}</bdi>
                         </dd>
                       </div>
                     </dl>

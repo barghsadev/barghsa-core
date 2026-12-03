@@ -10,6 +10,7 @@ import { useSettingsFormFeedback } from './useSettingsFormFeedback.js';
 import { useCommandFeedback } from './useCommandFeedback.js';
 import { useProfileContextReset, useProfileContextRevision } from '../lib/profile-context.js';
 import { toast } from '../lib/toast-api.js';
+import type { SettingsProfileSummary } from '../lib/settings-profile-directory.js';
 import {
   addressFormFields,
   emptyAddress,
@@ -47,7 +48,8 @@ export function useSavedAddressSettingsEditor(
     [loading, setLoading] = useState(true),
     [loadError, setLoadError] = useState(false),
     [denied, setDenied] = useState(false),
-    [profileId, setProfileId] = useState<string | null>(null);
+    [profileId, setProfileId] = useState<string | null>(null),
+    [addressProfile, setAddressProfile] = useState<SettingsProfileSummary | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [editingAddress, setEditingAddress] = useState<SavedAddress | null>(null);
   const showForm =
@@ -62,6 +64,7 @@ export function useSavedAddressSettingsEditor(
       setAddresses([]);
       setAcceptedIdentity('');
       setProfileId(null);
+      setAddressProfile(null);
       base.current = null;
       setEditingAddress(null);
       setDeleteConfirmId(null);
@@ -190,6 +193,7 @@ export function useSavedAddressSettingsEditor(
     setEditingAddress(null);
     setAddresses([]);
     setProfileId(null);
+    setAddressProfile(null);
     setAcceptedIdentity('');
     setDeleteConfirmId(null);
     form.reset(emptyAddress);
@@ -213,6 +217,9 @@ export function useSavedAddressSettingsEditor(
         retireAddresses();
       const rows = await readAddresses(context.activeProfileId, token);
       if (!permitted(token) || generation.current !== read) return;
+      setAddressProfile(
+        context.profiles.find((profile) => profile.id === context.activeProfileId) ?? null
+      );
       const row = view.kind === 'edit' ? rows[0] : undefined;
       if (row && !base.current) {
         base.current = row;
@@ -256,6 +263,7 @@ export function useSavedAddressSettingsEditor(
     setAddresses([]);
     setAcceptedIdentity('');
     setProfileId(null);
+    setAddressProfile(null);
     base.current = null;
     setEditingAddress(null);
     setDeleteConfirmId(null);
@@ -390,6 +398,7 @@ export function useSavedAddressSettingsEditor(
   return {
     addresses: acceptedIdentity === identity ? addresses : [],
     profileId: acceptedIdentity === identity ? profileId : null,
+    addressProfile: showForm && addressProfile?.id === profileId ? addressProfile : null,
     loading,
     loadError,
     denied,

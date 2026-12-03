@@ -45,6 +45,7 @@ import {
 
 import { useLocale } from '../hooks/useLocale.js';
 import { GeographyPicker, StreetAddressCount } from '../components/GeographyPicker.js';
+import { profileName } from '../components/ProfileIdentity.js';
 import { addressWorkspaceText } from './address-workspace-text.js';
 import { type AddressReturn } from '../lib/address-return.js';
 import { RecordEditorSection, recordEditorGrid } from '../components/RecordEditorLayout.js';
@@ -65,6 +66,7 @@ export function AddressWorkspace({
   const navigate = useNavigate();
   const addressId = 'addressId' in view ? view.addressId : undefined;
   const formMode = view.kind === 'new' || view.kind === 'edit';
+  const returnAfterSave = view.kind === 'new' ? returnTo : undefined;
   const openList = () => void navigate({ to: '/settings/addresses', search: { returnTo } });
   const openRecord = (id: string) =>
     void navigate({
@@ -106,6 +108,7 @@ export function AddressWorkspace({
     loadError,
     denied,
     profileId,
+    addressProfile,
     showForm,
     editingAddress,
     deleteConfirmId,
@@ -251,6 +254,31 @@ export function AddressWorkspace({
           </Link>
         )}
       </div>
+      {showForm && !loading && !loadError && addressProfile && (
+        <div className="max-w-2xl space-y-1.5 text-sm">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p className="min-w-0 text-muted-foreground wrap-anywhere">
+              {addressWorkspaceText('profile', locale)}{' '}
+              <bdi className="font-medium text-foreground">
+                {profileName(addressProfile, locale)}
+              </bdi>
+            </p>
+            {editingAddress?.mainAddress && (
+              <StatusBadge label={t('settings.addresses.main', locale)} tone="info" />
+            )}
+          </div>
+          {returnAfterSave && (
+            <p className="text-muted-foreground">
+              {addressWorkspaceText(
+                returnAfterSave === '/solar/requests/new'
+                  ? 'returnToSolarHint'
+                  : 'returnToOrderHint',
+                locale
+              )}
+            </p>
+          )}
+        </div>
+      )}
       {returnTo && !formMode && (
         <Link
           to={returnTo}
@@ -486,7 +514,7 @@ export function AddressWorkspace({
             className={`max-w-2xl ${recordEditorFormSurface}`}
             onFocus={keepRecordFieldVisible}
           >
-            <RecordEditorSection title={addressWorkspaceText('details', locale)}>
+            <RecordEditorSection title={addressWorkspaceText('location', locale)}>
               {form.formState.errors.root?.server?.message && (
                 <Alert variant="destructive">
                   <AlertDescription>{form.formState.errors.root.server.message}</AlertDescription>
@@ -592,6 +620,13 @@ export function AddressWorkspace({
                     </Button>
                   </div>
                 )}
+              </fieldset>
+            </RecordEditorSection>
+            <RecordEditorSection title={addressWorkspaceText('postalDetails', locale)}>
+              <fieldset
+                disabled={locked}
+                className="min-w-0 [&_[data-slot=form-message]]:min-h-4 [&_[data-slot=form-message]]:text-xs [&_[data-slot=form-message]]:leading-4"
+              >
                 <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
                   <FormTextarea
                     control={form.control}
@@ -657,7 +692,9 @@ export function AddressWorkspace({
               >
                 {saving
                   ? t('settings.addresses.form.saving', locale)
-                  : t('settings.addresses.form.save', locale)}
+                  : returnAfterSave
+                    ? addressWorkspaceText('saveAndReturn', locale)
+                    : t('settings.addresses.form.save', locale)}
               </FormSubmit>
             </StickyRecordEditorActions>
           </form>

@@ -247,11 +247,19 @@ for (const locale of ['fa', 'en'] as const) {
     await expect(currentAddress).toContainText('Original street');
     await expect(currentAddress).toContainText('1234567890');
     await expect(currentAddress).toContainText(locale === 'fa' ? 'محل قبلی' : 'Original place');
+    await expect(currentAddress.locator('mark')).toHaveCount(0);
     await expect(updatedAddress).toContainText('New street');
     await expect(updatedAddress).toContainText('2345678901');
     await expect(updatedAddress).toContainText(
       locale === 'fa' ? fixture.next.nameFa : fixture.next.nameEn
     );
+    const nextName = locale === 'fa' ? fixture.next.nameFa : fixture.next.nameEn;
+    await expect(updatedAddress.locator('mark')).toHaveText([
+      'New street',
+      nextName,
+      nextName,
+      '2345678901',
+    ]);
     await expect(dialog).not.toContainText(profileId);
     const confirm = dialog.getByRole('button', {
       name: locale === 'fa' ? 'تأیید' : 'Confirm',

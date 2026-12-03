@@ -430,6 +430,43 @@ for (const locale of ['en', 'fa'] as const) {
     expect(state.companionWrites).toEqual([]);
   });
 
+  test(`new address names its return destination and resumes the draft (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupSettingsForms(page, locale, 'addresses');
+    const solar = locale === 'fa';
+    const destination = solar ? '/solar/requests/new' : '/electricity/orders/new/advanced';
+    await page.goto(`/settings/addresses/new?returnTo=${encodeURIComponent(destination)}`);
+    const owner = form(page, 'address');
+    await expect(
+      page.getByRole('main').getByText('Original profile', { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        addressWorkspaceText(solar ? 'returnToSolarHint' : 'returnToOrderHint', locale),
+        { exact: true }
+      )
+    ).toBeVisible();
+    await selectAddressLocation(
+      page,
+      owner.locator('#addresses-field-1'),
+      solar ? 'تهران' : 'Tehran'
+    );
+    await selectAddressLocation(
+      page,
+      owner.locator('#addresses-field-2'),
+      solar ? 'تهران' : 'Tehran'
+    );
+    await owner.locator('#addresses-field-3').fill('Address for a draft order');
+    await owner.locator('#addresses-field-4').fill('2345678901');
+    await owner
+      .getByRole('button', { name: addressWorkspaceText('saveAndReturn', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL((url) => url.pathname === destination);
+    expect(state.writes.map((write) => write.family)).toEqual(['create']);
+    expect(state.writes[0]?.path).toBe(`/api/profiles/${profileId}/addresses`);
+  });
+
   test(`settings saved address editor confirms original receipts and current privacy (${locale})`, async ({
     page,
   }) => {
@@ -479,6 +516,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(empty).toBeVisible();
     await add.click();
     const owner = form(page, 'address');
+    const recipient = page.getByRole('main').getByText('Original profile', { exact: true });
+    await expect(recipient).toBeVisible();
     const province = page.locator('#addresses-field-1'),
       city = page.locator('#addresses-field-2');
     const full = page.locator('#addresses-field-3'),
@@ -567,11 +606,16 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(active).toBeChecked();
     await page.keyboard.press('Escape');
     await expect(active).toHaveCount(0);
-    if (compact) await menu.click();
+    if (compact) {
+      const closeMenu = page.getByRole('dialog').locator('[data-slot=sheet-close]');
+      await closeMenu.click();
+      await expect(closeMenu).toHaveCount(0);
+    }
     await card
       .getByRole('link', { name: t('settings.addresses.edit', locale), exact: true })
       .click();
     await expect(full).toHaveValue('First saved address');
+    await expect(recipient).toBeVisible();
     await full.fill('  Edited saved address  ');
     await postal.fill(locale === 'fa' ? '٣٤٥٦٧٨٩٠١٢' : '3456789012');
     state.modes.edit = 'hold';
@@ -606,6 +650,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(owner).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(privateText);
     await expect(page.locator('body')).not.toContainText('Edited saved address');
+    await expect(recipient).toHaveCount(0);
     await expect(action(page, locale, 'retryOriginal')).toHaveCount(0);
     await expect(
       page.getByRole('alert').filter({ hasText: tSettingsForms('forbidden', locale) })
