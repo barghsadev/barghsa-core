@@ -25,6 +25,11 @@ import { parseRecordNumber } from '../lib/record-number.js';
 import { RecordNumberInput } from './RecordNumberInput.js';
 import { RecordNoteHelp, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import {
+  effectiveRequestCap,
+  SecurityRateLimitReview,
+  type RateLimitCaps,
+} from './SecurityRateLimitReview.js';
 
 const path = '/api/admin/config/security-rate-limits';
 const minReasonLength = 10;
@@ -58,7 +63,9 @@ type Change = {
 };
 type RateLimitAction = TeamAction & {
   body: Change;
-  storedLimit: number;
+  stored: RateLimitCaps;
+  proposed: RateLimitCaps;
+  previousEmergency: number | null;
   windowMinutes: number;
 };
 
@@ -177,6 +184,16 @@ export default function SecurityRateLimitPanel({
   const blocked = !state.ready || state.changed || state.uncertain || !policy;
   const editorDisabled = blocked || !!action || showRecovery;
   const nextLimit = parseRecordNumber(limit ?? String(policy?.limit ?? ''));
+  const temporaryLimit = parseRecordNumber(emergencyLimit);
+  const duration = parseRecordNumber(minutes);
+  const storedTemporary = emergency?.active ? emergency.limit : null;
+  const proposedTemporary =
+    operation === 'keep' ? storedTemporary : operation === 'set' ? temporaryLimit : null;
+  const validLimits =
+    !!policy &&
+    inRange(nextLimit, 1, policy.ceiling) &&
+    (operation !== 'set' ||
+      (inRange(temporaryLimit, 1, nextLimit - 1) && inRange(duration, 5, 1440)));
   const expiryFormatter = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -187,13 +204,9 @@ export default function SecurityRateLimitPanel({
     event.preventDefault();
     if (blocked || showRecovery || !policy || captured.current) return;
     const message = reason.trim();
-    const temporaryLimit = parseRecordNumber(emergencyLimit);
-    const duration = parseRecordNumber(minutes);
     if (
-      !inRange(nextLimit, 1, policy.ceiling) ||
-      (operation !== 'keep' && !inRange(message.length, minReasonLength, maxReasonLength)) ||
-      (operation === 'set' &&
-        (!inRange(temporaryLimit, 1, nextLimit - 1) || !inRange(duration, 5, 1440)))
+      !validLimits ||
+      (operation !== 'keep' && !inRange(message.length, minReasonLength, maxReasonLength))
     ) {
       setInvalid(true);
       return;
@@ -213,7 +226,9 @@ export default function SecurityRateLimitPanel({
       successStatus: 200,
       conflictMessage: text('conflict'),
       forbiddenMessage: text('forbidden'),
-      storedLimit: policy.limit,
+      stored: { regular: policy.limit, temporary: storedTemporary },
+      proposed: { regular: nextLimit, temporary: proposedTemporary },
+      previousEmergency: emergency?.limit ?? null,
       windowMinutes: policy.windowMs / 60_000,
       body: {
         policy: selected,
@@ -466,6 +481,25 @@ export default function SecurityRateLimitPanel({
                 </div>
               </div>
             )}
+            {validLimits &&
+              (operation !== 'keep' ||
+                (storedTemporary !== null && nextLimit !== policy.limit)) && (
+                <div className="space-y-1 rounded-lg border bg-card px-3 py-2 text-sm">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span>{text('rateLimitEffectiveAfterSave')}</span>
+                    <bdi className="font-semibold tabular-nums">
+                      {numbers.number(
+                        effectiveRequestCap({ regular: nextLimit, temporary: proposedTemporary })
+                      )}
+                    </bdi>
+                  </p>
+                  {proposedTemporary !== null && (
+                    <p className="text-xs text-muted-foreground">
+                      {text('rateLimitAfterExpiry').replace('{count}', numbers.number(nextLimit))}
+                    </p>
+                  )}
+                </div>
+              )}
             {operation !== 'keep' && (
               <div className={recordEditorField}>
                 <Label htmlFor="security-rate-reason">{text('rateLimitReason')}</Label>
@@ -522,6 +556,8 @@ export default function SecurityRateLimitPanel({
               policy={selected}
               version={policy.version}
               ceiling={policy.ceiling}
+              savedCaps={{ regular: policy.limit, temporary: storedTemporary }}
+              windowMinutes={policy.windowMs / 60_000}
               scope={state.scope}
               toggle={recoveryToggle}
               onDenied={state.denyCommand}
@@ -562,6 +598,7 @@ export default function SecurityRateLimitPanel({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary
           finalFocus={save}
           onClose={withdraw}
           onDenied={state.denyCommand}
@@ -569,60 +606,45 @@ export default function SecurityRateLimitPanel({
           onUnconfirmed={state.unconfirmed}
           confirmationDisabled={blocked}
           summary={
-            <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/35 p-3 text-sm wrap-anywhere [&_dt]:text-xs [&_dt]:text-muted-foreground">
-              <div className="col-span-full">
-                <dt>{text('rateLimitAction')}</dt>
-                <dd className="font-medium">{text(action.body.policy)}</dd>
-                <dd className="text-xs text-muted-foreground">
-                  {text('rateLimitWindowShort').replace(
-                    '{count}',
-                    numbers.number(action.windowMinutes)
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>{text('rateLimitSavedValue')}</dt>
-                <dd className="tabular-nums">{numbers.number(action.storedLimit)}</dd>
-              </div>
-              {action.body.limit !== action.storedLimit && (
-                <div>
-                  <dt>{text('rateLimitProposedValue')}</dt>
-                  <dd className="font-medium tabular-nums">{numbers.number(action.body.limit)}</dd>
-                </div>
-              )}
-              {action.body.emergency.operation !== 'keep' && (
-                <div className="col-span-full border-t pt-2">
-                  <dt>{text('rateLimitEmergency')}</dt>
-                  <dd className="font-medium">
-                    {text(
-                      action.body.emergency.operation === 'set' ? 'rateLimitSet' : 'rateLimitClear'
-                    )}
-                  </dd>
-                </div>
-              )}
-              {action.body.emergency.operation === 'set' && (
-                <>
-                  <div>
-                    <dt>{text('rateLimitEmergencyValue')}</dt>
-                    <dd className="tabular-nums">{numbers.number(action.body.emergency.limit)}</dd>
-                  </div>
-                  <div>
-                    <dt>{text('rateLimitMinutes')}</dt>
-                    <dd className="tabular-nums">
-                      {numbers.number(action.body.emergency.minutes)}
-                    </dd>
-                  </div>
-                </>
-              )}
-              {action.body.emergency.operation !== 'keep' && (
-                <div className="col-span-full">
-                  <dt>{text('rateLimitReason')}</dt>
-                  <dd className="whitespace-pre-wrap" dir="auto">
-                    {action.body.emergency.reason}
-                  </dd>
-                </div>
-              )}
-            </dl>
+            <SecurityRateLimitReview
+              policy={action.body.policy}
+              saved={action.stored}
+              proposed={action.proposed}
+              windowMinutes={action.windowMinutes}
+              details={
+                action.body.emergency.operation === 'keep'
+                  ? []
+                  : [
+                      {
+                        label: text('rateLimitEmergency'),
+                        proposed: text(
+                          action.body.emergency.operation === 'set'
+                            ? 'rateLimitSet'
+                            : 'rateLimitClear'
+                        ),
+                      },
+                      {
+                        label: text('rateLimitEmergencyValue'),
+                        ...(action.previousEmergency !== null && {
+                          saved: numbers.number(action.previousEmergency),
+                        }),
+                        proposed:
+                          action.body.emergency.operation === 'set'
+                            ? numbers.number(action.body.emergency.limit)
+                            : text('rateLimitNoTemporary'),
+                      },
+                      ...(action.body.emergency.operation === 'set'
+                        ? [
+                            {
+                              label: text('rateLimitMinutes'),
+                              proposed: numbers.number(action.body.emergency.minutes),
+                            },
+                          ]
+                        : []),
+                      { label: text('rateLimitReason'), proposed: action.body.emergency.reason },
+                    ]
+              }
+            />
           }
           onSuccess={async (raw) => {
             if (captured.current !== action || state.scope.denied || !state.current || !policy)

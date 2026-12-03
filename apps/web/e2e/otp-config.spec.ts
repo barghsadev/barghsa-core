@@ -29,6 +29,7 @@ for (const locale of ['en', 'fa'] as const) {
     );
     const text = (key: Parameters<typeof verificationConfigText>[0]) =>
       verificationConfigText(key, locale);
+    const number = new Intl.NumberFormat(locale).format;
     const reason =
       locale === 'fa'
         ? 'تمرین کنترل‌شده برای محدودیت ورود'
@@ -100,13 +101,25 @@ for (const locale of ['en', 'fa'] as const) {
       `${text('rateLimitSetReasonHelp')} ${reasonMinimum.replace('{count}', minimum)}`
     );
     await expect(reasonField.locator('..').locator('bdi')).toContainText(/300|۳۰۰/);
+    await expect(
+      panel.getByText(text('rateLimitEffectiveAfterSave'), { exact: true }).locator('..')
+    ).toContainText(number(2));
     const review = panel.getByRole('button', { name: text('rateLimitSave'), exact: true });
     await review.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(reason);
     await expect(dialog).toContainText(text('login'));
-    await expect(dialog.getByText(text('rateLimitSavedValue'), { exact: true })).toBeVisible();
-    await expect(dialog.getByText(text('rateLimitProposedValue'), { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByRole('heading', { name: text('rateLimitSave'), exact: true })
+    ).toBeFocused();
+    const regularCap = dialog.getByText(text('rateLimitValue'), { exact: true }).locator('..');
+    await expect(regularCap.getByText(number(50), { exact: true })).toBeVisible();
+    await expect(regularCap.getByText(number(12), { exact: true })).toBeVisible();
+    const effectiveCap = dialog
+      .getByText(text('rateLimitEffective'), { exact: true })
+      .locator('..');
+    await expect(effectiveCap.getByText(number(50), { exact: true })).toBeVisible();
+    await expect(effectiveCap.getByText(number(2), { exact: true })).toBeVisible();
     await expect(dialog.getByText(text('rateLimitSet'), { exact: true })).toBeVisible();
     expect(writes).toEqual([]);
     await dialog
@@ -128,10 +141,27 @@ for (const locale of ['en', 'fa'] as const) {
       },
     ]);
     await expect(panel.getByText(text('rateLimitSavedRule'), { exact: true })).toBeVisible();
+    const cancel = dialog.getByRole('button', {
+      name: locale === 'fa' ? 'انصراف' : 'Cancel',
+      exact: true,
+    });
+    await limit.fill('1');
+    await review.click();
+    await expect(effectiveCap.getByText(number(2), { exact: true })).toBeVisible();
+    await expect(effectiveCap.getByText(number(1), { exact: true })).toBeVisible();
+    await cancel.click();
+    await limit.fill('12');
     await panel.getByLabel(text('rateLimitEmergency'), { exact: true }).selectOption('clear');
     await expect(reasonField).toHaveAccessibleDescription(
       `${text('rateLimitClearReasonHelp')} ${reasonMinimum.replace('{count}', minimum)}`
     );
+    await reasonField.fill(reason);
+    await review.click();
+    await expect(dialog.getByText(text('rateLimitNoTemporary'), { exact: true })).toBeVisible();
+    await expect(effectiveCap.getByText(number(2), { exact: true })).toBeVisible();
+    await expect(effectiveCap.getByText(number(12), { exact: true })).toBeVisible();
+    await cancel.click();
+    expect(writes).toHaveLength(1);
   });
 }
 
@@ -228,6 +258,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(limit).toHaveValue('8');
     await history.getByRole('button', { name: text('rateRecoveryStage'), exact: true }).click();
     await expect(dialog).toContainText(text('rateRecoveryStageReview'));
+    await expect(dialog.getByText(text('rateLimitEffective'), { exact: true })).toHaveCount(0);
     expect(staged).toEqual([]);
     await confirm();
     const activate = history.getByRole('button', {
@@ -246,6 +277,12 @@ for (const locale of ['en', 'fa'] as const) {
     ).toEqual([]);
     await activate.click();
     await expect(dialog).toContainText(text('rateRecoveryActivateReview'));
+    const effectiveCap = dialog
+      .getByText(text('rateLimitEffective'), { exact: true })
+      .locator('..');
+    await expect(
+      effectiveCap.getByText(new Intl.NumberFormat(locale).format(2), { exact: true })
+    ).toHaveCount(1);
     await confirm();
     await expect(limit).toHaveValue('12');
     await expect(panel.getByText(emergency.reason, { exact: true })).toBeVisible();

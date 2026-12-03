@@ -63599,7 +63599,7 @@
             164169841499656,
             4167484927797458,
             3896993300233281,
-            4096731117007170,
+            153556303875452,
             3477948771225756,
             891310317841358,
             335271907751690,
@@ -390013,12 +390013,12 @@
             787589669244542,
             4222381979134313,
             4177014092591485,
-            3891560063184235,
+            2618433787636386,
             3133478122293787,
             2024120987448453,
             1760203836055720,
             1568412890382034,
-            4096731117007170
+            153556303875452
           ],
           "checks": [
             1255041188162451,
@@ -399899,16 +399899,18 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            3891560063184235,
-            339282322079054,
+            2618433787636386,
+            2500475076351795,
             164169841499656,
             3607351188282943,
-            4096731117007170,
+            153556303875452,
             3095461352719783,
             2461172359212927,
             4282105767382591,
             876734561838477,
-            376948829298022
+            376948829298022,
+            4033920333519931,
+            3889559454277483
           ],
           "checks": [
             3904980251222817,
@@ -399918,7 +399920,8 @@
             1736667323590543,
             2777115060869069,
             2683887950144788,
-            168070279055910
+            168070279055910,
+            4256557008449037
           ],
           "source_renewals": [
             1272448174103045,
@@ -399992,16 +399995,18 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            3891560063184235,
-            339282322079054,
+            2618433787636386,
+            2500475076351795,
             164169841499656,
             3607351188282943,
-            4096731117007170,
+            153556303875452,
             3095461352719783,
             2461172359212927,
             4282105767382591,
             876734561838477,
-            376948829298022
+            376948829298022,
+            4033920333519931,
+            3889559454277483
           ],
           "checks": [
             3904980251222817,
@@ -400010,7 +400015,8 @@
             4502098585246204,
             1736667323590543,
             2777115060869069,
-            3216808457820112
+            3216808457820112,
+            4256557008449037
           ],
           "source_renewals": [
             1272448174103045,
@@ -400087,11 +400093,11 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            3891560063184235,
-            339282322079054,
+            2618433787636386,
+            2500475076351795,
             164169841499656,
             3607351188282943,
-            4096731117007170,
+            153556303875452,
             3095461352719783,
             2461172359212927,
             4282105767382591,
@@ -455611,7 +455617,7 @@
             1879932139912384,
             83899348729019,
             4458989934138728,
-            3891560063184235,
+            2618433787636386,
             647216935400593,
             814781291760616,
             1510160416404184,
@@ -576558,7 +576564,7 @@
             4271551513027074,
             1532479249894326,
             3734471497311880,
-            4096731117007170,
+            153556303875452,
             2599380362385718,
             775503495014300,
             2563114370547786,
@@ -595699,7 +595705,7 @@
             1666080884351342,
             2627711480067580,
             3909871297211323,
-            339282322079054,
+            2500475076351795,
             2976248032904663,
             3913884898499756,
             1757918330739919,
@@ -807408,6 +807414,7 @@
       "1736667323590543": "All 83 shared counter tests, 33 shared distribution checks, strict API/web typechecks, ESLint, Prettier and production API/worker/web builds passed. Chromium passed 14 admin configuration cases. Desktop WebKit and Mobile Safari passed four new English/Persian cases. The initial WebKit run caught a disabled editor after its first read, corrected by resetting the draft at the accepted revision. All 102 route and interaction budgets passed.",
       "2683887950144788": "The saved emergency rule is shown before the editable controls. Staff see the corresponding reason guidance for setting or clearing a temporary limit. StageShow compares six form states at Farsi 320 and 390 pixels and English 1280 pixels. Passed 18 viewport checks, four direct preview fixtures, 28 Chromium cases covering privacy, exact saves, bounded policy review and recovery, 14 web tests, five locale tests and all 212 bundle budgets.",
       "168070279055910": "The dedicated form searches operation names and shows their recorded request windows. Review labels the saved and proposed limit from the captured policy. Passed 24 production Chromium and mobile Safari cases, 22 focused web unit tests, 141 translation checks and 214 route and interaction gzip budgets. Captured 24 before-and-after views and three search views, exercising six live preview scenarios across English and Farsi.",
+      "4256557008449037": "The admin editor previews the effective action cap under the proposed regular and temporary limits. Saving, removing the temporary rule and activating a previous regular limit show the exact request window and saved and proposed effects. Draft preparation is separate from activation. Browser cases cover an existing temporary rule with a tighter regular cap, audit reasons and owned step-up receipts. Verified 68 Chromium and mobile Safari cases, including 4 cases rerun for the tighter regular-limit check, 60 web unit tests, 13 PostgreSQL-backed HTTP cases and 217 gzip budgets. Reviewed 12 before-and-after captures and checked both languages at 320 pixels.",
       "3216808457820112": "Emergency set and removal explain the reason requirement and show the captured action, reason, and applicable duration and limit in review. Passed 24 production Chromium and mobile Safari cases, 22 focused web unit tests, 141 translation checks and 214 route and interaction gzip budgets. Captured 24 before-and-after views and three search views, exercising six live preview scenarios across English and Farsi.",
       "1737342611860980": "The exact isolated Linux Telegram follow-up passed its published knowledge scope, private reply, version display and persisted delivery receipt checks. The invocation allowed a 30-second outer fixture deadline; the original 15-second receipt assertion and repository thresholds are unchanged.",
       "1514259020409711": "The existing versioned document, image and video upload policies bind extension and MIME allowlists and byte limits to the current effective category. Protected admin writes retain step-up, audit, history and fail-closed policy reads.",
@@ -814480,9 +814487,9 @@
         "path": "apps/web/e2e/verification-mode.spec.ts",
         "sha256": "713bebf9c3909bdf6f832270288aeaa1f1a744c6c758862cdbe5c9e7534099aa"
       },
-      "4096731117007170": {
+      "153556303875452": {
         "path": "packages/i18n/src/verification-config.ts",
-        "sha256": "aa598846799cc60e70085586de82623fe6cc7e59625e92cedec6d71657884134"
+        "sha256": "41e1abe971002fac2f89bc3258123da53729016e84989d78376f17dd07bf28b6"
       },
       "891310317841358": {
         "path": "apps/web/src/hooks/useSettingsSnapshot.ts",
@@ -821164,9 +821171,9 @@
         "path": "docs/security/otp.md",
         "sha256": "6d16d748335dc543697dafea64b02fc478ab8b7dfe52c5152b70258f51d8c291"
       },
-      "3891560063184235": {
+      "2618433787636386": {
         "path": "apps/web/e2e/otp-config.spec.ts",
-        "sha256": "d61b992c69a248623e308ce7c01a989f0f89d8c3da529a3bdb8cbf625bd8e52a"
+        "sha256": "93890c2c929bda6687b7ff0f1e2fdb8de50a6a852c3179f8f26b47e0e7f4c143"
       },
       "3133478122293787": {
         "path": "apps/web/e2e/verification-settings-forms.spec.ts",
@@ -821724,9 +821731,9 @@
         "path": "apps/api/src/rate-limit/security-rate-limit-config.ts",
         "sha256": "b97e616d4307268be5a900b2beb5fc265de12254e61db037395980dca7efcc87"
       },
-      "339282322079054": {
+      "2500475076351795": {
         "path": "apps/web/src/components/SecurityRateLimitPanel.tsx",
-        "sha256": "1d1f93ad820f1801ed7af4b02aab5787681bf8b84f3f5f4a87cfae68f685ca19"
+        "sha256": "7452d52b94f4b6c7c9fc827d1c6aec0387ce080daf5712d2c2b8c779874c6897"
       },
       "3607351188282943": {
         "path": "docs/operations/security-rate-limits.md",
@@ -821739,6 +821746,14 @@
       "4282105767382591": {
         "path": "packages/shared/src/rate-limit/security-rate-limit-policy.ts",
         "sha256": "d02b0bb275edf4b7c4eae571352e019c6a0ba369eedfa9900e06fa143dbdeaaa"
+      },
+      "4033920333519931": {
+        "path": "apps/web/src/components/SecurityRateLimitRecovery.tsx",
+        "sha256": "6407e28614022603e2395ae8ab7cf2b6e712cc65d05dba54e375549c9ea5272b"
+      },
+      "3889559454277483": {
+        "path": "apps/web/src/components/SecurityRateLimitReview.tsx",
+        "sha256": "0253dddc785391e3de8e2f11015a899020ab28d47432e94fbd38346511a25281"
       },
       "1150806528190423": {
         "path": "packages/shared/src/admin/upload-policies.ts",

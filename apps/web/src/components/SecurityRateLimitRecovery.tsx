@@ -8,6 +8,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { record } from '../lib/catalogue-form.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import { SecurityRateLimitReview, type RateLimitCaps } from './SecurityRateLimitReview.js';
 
 const path = '/api/admin/config/security-rate-limits';
 const integer = (value: unknown, min: number, max: number): value is number =>
@@ -31,6 +32,7 @@ type History = {
 };
 type Selection = ({ kind: 'stage'; source: Revision } | { kind: 'activate'; draft: Draft }) & {
   action: TeamAction;
+  savedCaps: RateLimitCaps;
 };
 
 function validDraft(value: unknown, baseVersion: number, ceiling: number): value is Draft {
@@ -48,6 +50,8 @@ export default function SecurityRateLimitRecovery({
   policy,
   version,
   ceiling,
+  savedCaps,
+  windowMinutes,
   scope,
   toggle,
   onDenied,
@@ -57,6 +61,8 @@ export default function SecurityRateLimitRecovery({
   policy: SecurityRateLimitPolicy;
   version: number;
   ceiling: number;
+  savedCaps: RateLimitCaps;
+  windowMinutes: number;
   scope: ReturnType<typeof useCatalogueScope>;
   toggle: RefObject<HTMLButtonElement | null>;
   onDenied: (status?: 401 | 403) => void;
@@ -107,6 +113,7 @@ export default function SecurityRateLimitRecovery({
     const stage = next.kind === 'stage';
     select({
       ...next,
+      savedCaps,
       action: {
         title: text(stage ? 'rateRecoveryStage' : 'rateRecoveryActivate'),
         description: text(stage ? 'rateRecoveryStageReview' : 'rateRecoveryActivateReview'),
@@ -207,6 +214,7 @@ export default function SecurityRateLimitRecovery({
       {selection && (
         <TeamActionDialog
           action={selection.action}
+          focusSummary
           confirmationDisabled={blocked}
           finalFocus={toggle}
           onClose={() => select(null)}
@@ -216,14 +224,17 @@ export default function SecurityRateLimitRecovery({
             onUnconfirmed();
           }}
           summary={
-            <p>
-              {text(policy)} ·{' '}
-              <bdi>
-                {numbers.number(
-                  selection.kind === 'stage' ? selection.source.limit : selection.draft.limit
-                )}
-              </bdi>
-            </p>
+            <SecurityRateLimitReview
+              policy={policy}
+              windowMinutes={windowMinutes}
+              saved={selection.savedCaps}
+              proposed={{
+                regular:
+                  selection.kind === 'stage' ? selection.source.limit : selection.draft.limit,
+                temporary: selection.savedCaps.temporary,
+              }}
+              draftOnly={selection.kind === 'stage'}
+            />
           }
           onSuccess={async (value) => {
             if (selection.kind === 'stage') {
