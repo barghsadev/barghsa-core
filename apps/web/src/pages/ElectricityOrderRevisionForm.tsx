@@ -34,7 +34,10 @@ import { GeographyPicker } from '../components/GeographyPicker.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { ElectricityCorrectionTextCount } from '../components/ElectricityCorrectionTextCount.js';
-import { electricityCorrectionResponseExample } from '@barghsa/i18n/electricity-correction-fields';
+import {
+  electricityCorrectionResponseExample,
+  electricityReturnToReview,
+} from '@barghsa/i18n/electricity-correction-fields';
 import { electricityCorrectionTextLimit } from '../lib/electricity-correction-limits.js';
 import { withCsrf } from '../lib/csrf.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
@@ -149,6 +152,8 @@ export function ElectricityOrderRevisionForm({
   const reviewHeadingId = useId();
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const focusEditor = useRef(false);
   const client = useQueryClient();
   const scopeKey = JSON.stringify([
     actor,
@@ -258,6 +263,7 @@ export function ElectricityOrderRevisionForm({
     fingerprint: string;
     quote: ElectricityRevisionQuote;
   } | null>(null);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const attempt = useRef<CapturedRevision | null>(null);
@@ -289,6 +295,7 @@ export function ElectricityOrderRevisionForm({
     setBusy(false);
     setUnconfirmed(false);
     setReview(null);
+    setEditing(false);
     setDenied(true);
     form.reset({ ...initial(), fullAddress: '', postalCode: '', responseNote: '', giftCode: '' });
     callbacks.current.onDenied?.();
@@ -299,6 +306,8 @@ export function ElectricityOrderRevisionForm({
     setBusy(false);
     setUnconfirmed(false);
     setReview(null);
+    setEditing(false);
+    focusEditor.current = false;
     setError(false);
     setDenied(false);
     setAcceptedScope(scopeKey);
@@ -459,12 +468,21 @@ export function ElectricityOrderRevisionForm({
     responseNote: fields.responseNote.trim(),
   };
   const fingerprint = JSON.stringify([terms, revisionEdits]);
-  const currentReview = review?.fingerprint === fingerprint ? review.quote : null;
+  const matchingReview = review?.fingerprint === fingerprint ? review.quote : null;
+  const currentReview = editing ? null : matchingReview;
   const live = acceptedScope === scopeKey && !denied;
   useEffect(() => {
-    if (!currentReview || !live || !reviewHeading.current) return;
-    reviewHeading.current.scrollIntoView?.({ block: 'start' });
-    reviewHeading.current.focus({ preventScroll: true });
+    if (unconfirmed && !busy) retryButton.current?.focus();
+  }, [unconfirmed, busy]);
+  useEffect(() => {
+    if (!live) return;
+    const heading = currentReview
+      ? reviewHeading.current
+      : focusEditor.current && editorHeading.current;
+    if (!heading) return;
+    focusEditor.current = false;
+    heading.scrollIntoView?.({ block: 'start' });
+    heading.focus({ preventScroll: true });
   }, [currentReview, live]);
   // Read-only validation/preview keeps its own controls focusable. Captured writes freeze both forms.
   const locked =
@@ -511,6 +529,7 @@ export function ElectricityOrderRevisionForm({
     if (
       !live ||
       !optionsReady ||
+      currentReview ||
       pending.current ||
       attempt.current ||
       !locationValid ||
@@ -520,13 +539,18 @@ export function ElectricityOrderRevisionForm({
     const token = generation.current;
     const raw = JSON.stringify(form.getValues());
     const captured = terms;
+    const returning = matchingReview && bindQuote(matchingReview, captured);
     pending.current = true;
     setBusy(true);
     setError(false);
-    setReview(null);
+    if (!returning) setReview(null);
     try {
       await form.handleSubmit(async () => {
         if (token !== generation.current || raw !== JSON.stringify(form.getValues())) return;
+        if (returning) {
+          setEditing(false);
+          return;
+        }
         const { status, ok, value } = await readReview(
           queryKeys.orders.detail(
             {
@@ -570,6 +594,7 @@ export function ElectricityOrderRevisionForm({
           throw new Error('Quote mismatch');
         if (raw !== JSON.stringify(form.getValues())) return;
         setReview({ fingerprint, quote: value });
+        setEditing(false);
       })();
     } catch {
       if (token === generation.current) setError(true);
@@ -619,6 +644,7 @@ export function ElectricityOrderRevisionForm({
           setReview(null);
           lock.release('revision');
           if (showFields(response.status, value)) return;
+          focusEditor.current = true;
           setError(true);
           return;
         }
@@ -793,6 +819,7 @@ export function ElectricityOrderRevisionForm({
           onSubmit={(event) => void preview(event)}
           onFocus={keepRecordFieldVisible}
           className={recordEditorFormSurface}
+          hidden={!!currentReview}
         >
           <div className="space-y-1 border-b bg-muted/25 px-4 py-3 sm:px-5">
             <h2 ref={editorHeading} tabIndex={-1} className="scroll-mt-20 text-base font-semibold">
@@ -1015,10 +1042,8 @@ export function ElectricityOrderRevisionForm({
             </div>
             {error || form.formState.errors.root ? (
               <p role="alert" className="text-sm text-destructive">
-                {unconfirmed
-                  ? copy('uncertain')
-                  : (form.formState.errors.root?.validation?.message ??
-                    t('electricity.order.revision.error', locale))}
+                {form.formState.errors.root?.validation?.message ??
+                  t('electricity.order.revision.error', locale)}
               </p>
             ) : null}
             {lock.owner === 'address' ? <p role="status">{copy('busy')}</p> : null}
@@ -1045,19 +1070,10 @@ export function ElectricityOrderRevisionForm({
                 busy || locked || !optionsReady || !locationValid || (!advanced && !periods.length)
               }
             >
-              {t('electricity.order.revision.preview', locale)}
+              {matchingReview
+                ? electricityReturnToReview[locale]
+                : t('electricity.order.revision.preview', locale)}
             </Button>
-            {unconfirmed ? (
-              <Button
-                type="button"
-                data-testid="electricity-revision-retry"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void retry()}
-              >
-                {copy('retry')}
-              </Button>
-            ) : null}
           </StickyRecordEditorActions>
         </form>
       </Form>
@@ -1081,21 +1097,14 @@ export function ElectricityOrderRevisionForm({
               variant="ghost"
               disabled={busy || locked}
               onClick={() => {
-                editorHeading.current?.scrollIntoView?.({ block: 'start' });
-                editorHeading.current?.focus({ preventScroll: true });
+                focusEditor.current = true;
+                setEditing(true);
               }}
             >
               {t('electricity.order.revision.backToEditing', locale)}
             </Button>
           </header>
           <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">
-            <ElectricityRevisionOrderReview
-              order={order}
-              quote={currentReview}
-              {...revisionEdits}
-              provinces={provinces}
-              cities={cities}
-            />
             <FinancialReviewSummary
               compact
               totalFirst
@@ -1133,22 +1142,53 @@ export function ElectricityOrderRevisionForm({
               }}
               notice={t('electricity.order.revision.replacesInvoice', locale)}
             />
+            <ElectricityRevisionOrderReview
+              order={order}
+              quote={currentReview}
+              {...revisionEdits}
+              provinces={provinces}
+              cities={cities}
+            />
           </div>
           <OrderWalletBalance
             profileId={order.profileId}
             total={currentReview.totalIrR}
             scopeKey={JSON.stringify([scopeKey, currentReview.reviewDigest])}
           />
-          <div className="space-y-3 rounded-xl border bg-card p-3 sm:p-4">
-            <ConfirmationFields gate={financialGate} disabled={busy || locked} />
-            <Button
-              type="button"
-              variant="warning"
-              disabled={busy || locked || !financialGate.allowed}
-              onClick={() => void resubmit()}
-            >
-              {t('electricity.order.correction.submit', locale)}
-            </Button>
+          <div className="rounded-xl border bg-card">
+            <div className="space-y-3 p-3 sm:p-4">
+              <ConfirmationFields gate={financialGate} disabled={busy || locked} />
+              {unconfirmed && (
+                <p role="alert" className="text-sm text-destructive">
+                  {copy('uncertain')}
+                </p>
+              )}
+            </div>
+            <StickyRecordEditorActions>
+              {unconfirmed ? (
+                <Button
+                  ref={retryButton}
+                  type="button"
+                  data-testid="electricity-revision-retry"
+                  variant="outline"
+                  loading={busy}
+                  disabled={busy}
+                  onClick={() => void retry()}
+                >
+                  {copy('retry')}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="warning"
+                  loading={busy}
+                  disabled={busy || locked || !financialGate.allowed}
+                  onClick={() => void resubmit()}
+                >
+                  {t('electricity.order.correction.submit', locale)}
+                </Button>
+              )}
+            </StickyRecordEditorActions>
           </div>
         </section>
       ) : null}

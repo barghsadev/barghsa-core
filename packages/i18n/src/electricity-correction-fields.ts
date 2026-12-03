@@ -9,6 +9,11 @@ const responseExamples = {
   },
 } as const;
 
+export const electricityReturnToReview = {
+  en: 'Return to review',
+  fa: 'بازگشت به بازبینی',
+} as const;
+
 export function electricityCorrectionResponseExample(
   kind: keyof typeof responseExamples.en,
   locale: 'en' | 'fa'

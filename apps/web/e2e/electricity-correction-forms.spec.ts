@@ -681,9 +681,42 @@ for (const [locale, theme] of [
         name: copy('electricity.order.correction.submit'),
         exact: true,
       });
+      const review = region.getByTestId('electricity-revision-review');
+      const reviewHeading = review.getByRole('heading', {
+        name: copy('electricity.order.revision.review'),
+        exact: true,
+      });
+      await expect(reviewHeading).toBeFocused();
+      await expect(form).toBeHidden();
+      const backToEditing = review.getByRole('button', {
+        name: copy('electricity.order.revision.backToEditing'),
+        exact: true,
+      });
+      const returnToReview = form.getByRole('button', {
+        name: locale === 'fa' ? 'بازگشت به بازبینی' : 'Return to review',
+        exact: true,
+      });
       await expect(confirm).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'financial');
       await expect(confirm).toBeEnabled();
+      await backToEditing.click();
+      await expect(review).toHaveCount(0);
+      await expect(form).toBeVisible();
+      await expect(
+        form.getByRole('heading', { name: copy('electricity.order.revision.title'), exact: true })
+      ).toBeFocused();
+      await expect(quantity).toHaveValue('10');
+      await expect(address).toHaveValue('  Captured revision delivery  ');
+      await note.fill('Updated response');
+      await expect(preview).toBeEnabled();
+      await expect(returnToReview).toHaveCount(0);
+      await note.fill('  Revised terms after staff feedback  ');
+      await returnToReview.click();
+      await expect(reviewHeading).toBeFocused();
+      await expect(form).toBeHidden();
+      await expect(confirm).toBeDisabled();
+      expect(state.quotePreviews).toHaveLength(previewCount);
+      await approveRiskConfirmation(page, locale, 'financial');
       await expect(region).toContainText(copy('electricity.order.revision.replacesInvoice'));
       await confirm.click();
       await expect.poll(() => !!state.revisionWrite).toBe(true);
@@ -720,7 +753,13 @@ for (const [locale, theme] of [
       });
       const retry = page.getByTestId('electricity-revision-retry');
       await expect(retry).toBeEnabled();
-      await expect(preview).toBeDisabled();
+      await expect(retry).toBeFocused();
+      await expect(review.getByRole('alert')).toHaveText(
+        copy('electricity.correctionForm.uncertain')
+      );
+      await expect(backToEditing).toBeDisabled();
+      await expect(form).toBeHidden();
+      await expect(form.locator('button[type=submit]')).toBeDisabled();
       await expect(addressForm.locator('button[type=submit]')).toBeDisabled();
       await expect(address).toHaveValue('  Captured revision delivery  ');
       await expect(postal).toHaveValue('1234567894');
