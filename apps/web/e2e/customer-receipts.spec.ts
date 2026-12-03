@@ -310,6 +310,18 @@ for (const kind of ['wallet', 'invoice'] as const) {
         .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
         .toBeGreaterThan(0);
       expect(pdfPreviews).toBe(1);
+      const amountField = page.getByTestId(`${prefix}-amount`);
+      const attachmentBox = (await file.boundingBox())!;
+      const amountBox = (await amountField.boundingBox())!;
+      if (page.viewportSize()!.width > 1000) {
+        expect(Math.abs(attachmentBox.y - amountBox.y)).toBeLessThan(25);
+        expect(
+          attachmentBox.x >= amountBox.x + amountBox.width ||
+            amountBox.x >= attachmentBox.x + attachmentBox.width
+        ).toBe(true);
+      } else {
+        expect(attachmentBox.y).toBeLessThan(amountBox.y);
+      }
       await close.press('Enter');
       await expect(image).toHaveCount(0);
 

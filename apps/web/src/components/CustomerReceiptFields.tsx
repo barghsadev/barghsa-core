@@ -65,6 +65,7 @@ export function CustomerReceiptFields({
       : null;
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
+  const showPreview = previewOpen && !!contentType;
   const handlePreviewError = useCallback(() => setPreviewFailed(true), []);
   const AttachmentIcon = file ? FileCheck : Paperclip;
   const PreviewIcon = previewOpen ? EyeOff : Eye;
@@ -217,202 +218,214 @@ export function CustomerReceiptFields({
     );
   }
 
-  return (
-    <div className="grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2">
-      {textInput('amount', 'amount', label('receiptAmountLabel'))}
-      {textInput('paymentDate', 'date', label('receiptDateLabel'))}
-      {textInput('payerReference', 'payer-ref', copy.bankReference)}
-      {textInput('bankName', 'bank-name', t('invoices.details.receiptBankNameLabel', locale))}
-      <div className="min-w-0 space-y-1 sm:col-span-2">
-        <Label htmlFor={`${id}-file`}>{label('receiptFileLabel')}</Label>
-        <FormField
-          control={draft.form.control}
-          name="file"
-          render={({ field }) => (
-            <div
-              className={cn(
-                'relative flex min-h-11 items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2',
-                disabled ? 'bg-muted/45 opacity-70' : 'bg-muted/25 hover:bg-muted/55',
-                draft.errors.file && 'border-destructive'
-              )}
-            >
-              <AttachmentIcon
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-              <span aria-hidden="true" className="min-w-0 flex-1 truncate" title={file?.name}>
-                {file ? <bdi>{file.name}</bdi> : t('invoices.details.receiptChooseFile', locale)}
+  const attachment = (
+    <div className="min-w-0 space-y-1">
+      <Label htmlFor={`${id}-file`}>{label('receiptFileLabel')}</Label>
+      <FormField
+        control={draft.form.control}
+        name="file"
+        render={({ field }) => (
+          <div
+            className={cn(
+              'relative flex min-h-11 items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2',
+              disabled ? 'bg-muted/45 opacity-70' : 'bg-muted/25 hover:bg-muted/55',
+              draft.errors.file && 'border-destructive'
+            )}
+          >
+            <AttachmentIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span aria-hidden="true" className="min-w-0 flex-1 truncate" title={file?.name}>
+              {file ? <bdi>{file.name}</bdi> : t('invoices.details.receiptChooseFile', locale)}
+            </span>
+            {file && (
+              <span aria-hidden="true" className="shrink-0 text-xs font-medium text-primary">
+                {t('invoices.details.receiptChangeFile', locale)}
               </span>
-              {file && (
-                <span aria-hidden="true" className="shrink-0 text-xs font-medium text-primary">
-                  {t('invoices.details.receiptChangeFile', locale)}
-                </span>
-              )}
-              <input
-                ref={(element) => {
-                  field.ref(element);
-                  fileInput.current = element;
-                }}
-                onBlur={field.onBlur}
-                aria-required="true"
-                aria-invalid={!!draft.errors.file || undefined}
-                aria-describedby={[
-                  `${id}-file-hint`,
-                  draft.errors.file ? draft.errorId('file') : null,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                id={`${id}-file`}
-                data-testid={`${testId}-file`}
-                name="receiptFile"
-                type="file"
-                accept={INVOICE_BANK_RECEIPT_FILE_ACCEPT}
-                disabled={disabled}
-                onChange={(event) => changeFile(event.currentTarget.files?.[0] ?? null)}
-                className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-              />
-            </div>
-          )}
-        />
-        <p id={`${id}-file-hint`} className="text-xs text-muted-foreground">
-          {label('receiptFileHint')}
-        </p>
-        {feedback('file')}
-        {file && (
-          <>
-            <div className="flex flex-wrap items-center gap-x-2">
-              {contentType && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-11 px-2 text-primary"
-                  aria-expanded={previewOpen}
-                  aria-controls={`${id}-file-preview`}
-                  disabled={disabled}
-                  onClick={() => {
-                    setPreviewFailed(false);
-                    setPreviewOpen(!previewOpen);
-                  }}
-                >
-                  <PreviewIcon aria-hidden="true" />
-                  {previewOpen ? copy.hideReceiptPreview : copy.previewReceipt}
-                </Button>
-              )}
+            )}
+            <input
+              ref={(element) => {
+                field.ref(element);
+                fileInput.current = element;
+              }}
+              onBlur={field.onBlur}
+              aria-required="true"
+              aria-invalid={!!draft.errors.file || undefined}
+              aria-describedby={[
+                `${id}-file-hint`,
+                draft.errors.file ? draft.errorId('file') : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              id={`${id}-file`}
+              data-testid={`${testId}-file`}
+              name="receiptFile"
+              type="file"
+              accept={INVOICE_BANK_RECEIPT_FILE_ACCEPT}
+              disabled={disabled}
+              onChange={(event) => changeFile(event.currentTarget.files?.[0] ?? null)}
+              className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            />
+          </div>
+        )}
+      />
+      <p id={`${id}-file-hint`} className="text-xs text-muted-foreground">
+        {label('receiptFileHint')}
+      </p>
+      {feedback('file')}
+      {file && (
+        <>
+          <div className="flex flex-wrap items-center gap-x-2">
+            {contentType && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="min-h-11 px-2 text-muted-foreground"
+                className="min-h-11 px-2 text-primary"
+                aria-expanded={previewOpen}
+                aria-controls={`${id}-file-preview`}
                 disabled={disabled}
                 onClick={() => {
-                  const input = fileInput.current;
-                  if (input) input.value = '';
-                  changeFile(null);
-                  input?.focus();
+                  setPreviewFailed(false);
+                  setPreviewOpen(!previewOpen);
                 }}
               >
-                <X aria-hidden="true" />
-                {copy.removeReceipt}
+                <PreviewIcon aria-hidden="true" />
+                {previewOpen ? copy.hideReceiptPreview : copy.previewReceipt}
               </Button>
-            </div>
-            {contentType && (
-              <div
-                id={`${id}-file-preview`}
-                hidden={!previewOpen}
-                className="space-y-2 rounded-lg border bg-muted/25 p-3 [&_img]:max-h-96"
-              >
-                {previewOpen && (
-                  <>
-                    {contentType === 'application/pdf' && (
-                      <p className="text-xs text-muted-foreground">{copy.previewFirstPage}</p>
-                    )}
-                    <Suspense
-                      fallback={
-                        <p role="status" className="text-sm text-muted-foreground">
-                          {documentText('previewLoading', locale)}
-                        </p>
-                      }
-                    >
-                      <FilePreview
-                        file={file}
-                        name={file.name}
-                        locale={locale}
-                        contentType={contentType}
-                        onError={handlePreviewError}
-                      />
-                    </Suspense>
-                    {previewFailed && (
-                      <p role="status" className="text-sm text-muted-foreground">
-                        {documentText('previewUnavailable', locale)}
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
             )}
-          </>
-        )}
-      </div>
-      <div className="min-w-0 space-y-1 sm:col-span-2">
-        <details className="group min-w-0 rounded-lg border bg-muted/20">
-          <summary
-            aria-labelledby={`${id}-note-label`}
-            aria-describedby={draft.errors.customerNote ? draft.errorId('customerNote') : undefined}
-            className="flex min-h-11 min-w-0 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
-          >
-            <span className="min-w-0">
-              <span id={`${id}-note-label`} className="block font-medium text-primary">
-                {label('receiptNoteLabel')}
-              </span>
-              {draft.values.customerNote.trim() && (
-                <bdi className="mt-0.5 line-clamp-1 text-xs text-muted-foreground [overflow-wrap:anywhere] group-open:hidden">
-                  {draft.values.customerNote}
-                </bdi>
-              )}
-            </span>
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 shrink-0 text-primary transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            />
-          </summary>
-          <div className="min-w-0 space-y-1 px-3 pb-2">
-            <Label htmlFor={`${id}-note`} className="sr-only">
-              {label('receiptNoteLabel')}
-            </Label>
-            <Textarea
-              {...draft.bind('customerNote')}
-              ref={noteRef}
-              id={`${id}-note`}
-              data-testid={`${testId}-note`}
-              rows={2}
-              dir="auto"
-              maxLength={RECEIPT_NOTE_MAX_LENGTH}
-              value={draft.values.customerNote}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-11 px-2 text-muted-foreground"
               disabled={disabled}
-              className="min-h-14 max-h-36"
-              aria-describedby={[
-                `${id}-note-hint`,
-                draft.errors.customerNote ? draft.errorId('customerNote') : null,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              onChange={(event) => {
-                draft.field('customerNote')[1](event.target.value);
-                onEdit('customerNote');
+              onClick={() => {
+                const input = fileInput.current;
+                if (input) input.value = '';
+                changeFile(null);
+                input?.focus();
               }}
-            />
-            <RecordNoteHelp
-              id={`${id}-note-hint`}
-              locale={locale}
-              length={draft.values.customerNote.length}
-              maxLength={RECEIPT_NOTE_MAX_LENGTH}
             >
-              {t('invoices.details.receiptNoteHint', locale)} {copy.noteExample}
-            </RecordNoteHelp>
+              <X aria-hidden="true" />
+              {copy.removeReceipt}
+            </Button>
           </div>
-        </details>
-        {feedback('customerNote')}
+          {contentType && (
+            <div
+              id={`${id}-file-preview`}
+              hidden={!previewOpen}
+              className="space-y-2 rounded-lg border bg-muted/25 p-3 [&_img]:max-h-96"
+            >
+              {previewOpen && (
+                <>
+                  {contentType === 'application/pdf' && (
+                    <p className="text-xs text-muted-foreground">{copy.previewFirstPage}</p>
+                  )}
+                  <Suspense
+                    fallback={
+                      <p role="status" className="text-sm text-muted-foreground">
+                        {documentText('previewLoading', locale)}
+                      </p>
+                    }
+                  >
+                    <FilePreview
+                      file={file}
+                      name={file.name}
+                      locale={locale}
+                      contentType={contentType}
+                      onError={handlePreviewError}
+                    />
+                  </Suspense>
+                  {previewFailed && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {documentText('previewUnavailable', locale)}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="@container min-w-0">
+      <div className={cn('grid items-start gap-4', showPreview && '@min-[36rem]:grid-cols-2')}>
+        {attachment}
+        <div
+          className={cn(
+            'grid min-w-0 gap-x-4 gap-y-3 @min-[28rem]:grid-cols-2',
+            showPreview && '@min-[36rem]:grid-cols-1'
+          )}
+        >
+          {textInput('amount', 'amount', label('receiptAmountLabel'))}
+          {textInput('paymentDate', 'date', label('receiptDateLabel'))}
+          {textInput('payerReference', 'payer-ref', copy.bankReference)}
+          {textInput('bankName', 'bank-name', t('invoices.details.receiptBankNameLabel', locale))}
+          <div className="col-span-full min-w-0 space-y-1">
+            <details className="group min-w-0 rounded-lg border bg-muted/20">
+              <summary
+                aria-labelledby={`${id}-note-label`}
+                aria-describedby={
+                  draft.errors.customerNote ? draft.errorId('customerNote') : undefined
+                }
+                className="flex min-h-11 min-w-0 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+              >
+                <span className="min-w-0">
+                  <span id={`${id}-note-label`} className="block font-medium text-primary">
+                    {label('receiptNoteLabel')}
+                  </span>
+                  {draft.values.customerNote.trim() && (
+                    <bdi className="mt-0.5 line-clamp-1 text-xs text-muted-foreground [overflow-wrap:anywhere] group-open:hidden">
+                      {draft.values.customerNote}
+                    </bdi>
+                  )}
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-primary transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                />
+              </summary>
+              <div className="min-w-0 space-y-1 px-3 pb-2">
+                <Label htmlFor={`${id}-note`} className="sr-only">
+                  {label('receiptNoteLabel')}
+                </Label>
+                <Textarea
+                  {...draft.bind('customerNote')}
+                  ref={noteRef}
+                  id={`${id}-note`}
+                  data-testid={`${testId}-note`}
+                  rows={2}
+                  dir="auto"
+                  maxLength={RECEIPT_NOTE_MAX_LENGTH}
+                  value={draft.values.customerNote}
+                  disabled={disabled}
+                  className="min-h-14 max-h-36"
+                  aria-describedby={[
+                    `${id}-note-hint`,
+                    draft.errors.customerNote ? draft.errorId('customerNote') : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onChange={(event) => {
+                    draft.field('customerNote')[1](event.target.value);
+                    onEdit('customerNote');
+                  }}
+                />
+                <RecordNoteHelp
+                  id={`${id}-note-hint`}
+                  locale={locale}
+                  length={draft.values.customerNote.length}
+                  maxLength={RECEIPT_NOTE_MAX_LENGTH}
+                >
+                  {t('invoices.details.receiptNoteHint', locale)} {copy.noteExample}
+                </RecordNoteHelp>
+              </div>
+            </details>
+            {feedback('customerNote')}
+          </div>
+        </div>
       </div>
     </div>
   );
