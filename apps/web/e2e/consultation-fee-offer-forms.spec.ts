@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { ConsultationPaidFeeReview } from '@barghsa/shared/finance';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/app';
+import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { tConsultationFee } from '@barghsa/i18n/consultation-fee';
 import { test, expect } from './coverage-fixture';
@@ -120,6 +121,8 @@ for (const [locale, theme] of [
   const submit = (page: Page) => form(page).locator('button[type=submit]');
   const retry = (page: Page) => page.getByTestId('consultation-fee-retry');
   const dialog = (page: Page) => page.getByRole('dialog');
+  const headline = (page: Page) =>
+    dialog(page).getByTestId('consultation-fee-review-summary').locator('dl').first();
   const confirm = (page: Page) => dialog(page).locator('button[type=submit]');
   const cancel = (page: Page) =>
     dialog(page).getByRole('button', { name: t('team.cancel', locale), exact: true });
@@ -223,6 +226,10 @@ for (const [locale, theme] of [
     state.previewMode = 'success';
     await submit(page).click();
     await expect(dialog(page)).toContainText(copy('feeReviewIssueOutcome'));
+    await expect(headline(page).getByRole('term')).toHaveText(copy('fee'));
+    await expect(headline(page).getByRole('definition')).toHaveText(
+      formatCurrencyIrr(600000n, locale)
+    );
     await expect(dialog(page)).toContainText('Supply assessment');
     await expect(dialog(page)).toContainText('Written energy report');
     await approveRiskConfirmation(page, locale, 'financial');
@@ -309,11 +316,21 @@ for (const [locale, theme] of [
     );
     state.previewMode = 'success';
     const oldInvoice = state.rows[unpaidRequest]!.invoice_id;
+    await scope.fill('Expanded onsite assessment');
+    await deliverables.fill('Site report and a review call');
     await submit(page).click();
     const replacement = state.previews.at(-1)!;
     expect(replacement.body.validUntil).toBe(originalDeadline);
     await expect(dialog(page)).toContainText(copy('feeReviewReplaceOutcome'));
     await expect(dialog(page)).toContainText(oldInvoice!);
+    await expect(dialog(page).getByText('Supply assessment', { exact: true })).toBeVisible();
+    await expect(
+      dialog(page).getByText('Expanded onsite assessment', { exact: true })
+    ).toBeVisible();
+    await expect(dialog(page).getByText('Written report', { exact: true })).toBeVisible();
+    await expect(
+      dialog(page).getByText('Site report and a review call', { exact: true })
+    ).toBeVisible();
     await approveRiskConfirmation(page, locale, 'financial');
     await inspect(page, dialog(page), '[role="dialog"]', confirm(page));
     await outcomeCapture(
@@ -423,8 +440,17 @@ for (const [locale, theme] of [
     );
     expect(chargeReview.data.refundPlan).toEqual([]);
     await expect(dialog(page)).toContainText(copy('paidFeeReviewChargeOutcome'));
-    await expect(dialog(page)).toContainText('Supply assessment');
-    await expect(dialog(page)).toContainText('Written report');
+    await expect(headline(page).getByRole('term')).toHaveText(copy('chargeAdjustment'));
+    await expect(headline(page).getByRole('definition')).toHaveText(
+      formatCurrencyIrr(200000n, locale)
+    );
+    const agreedTerms = dialog(page)
+      .locator('summary')
+      .filter({ hasText: copy('feeEditorSavedTerms') });
+    await agreedTerms.click();
+    await expect(dialog(page).getByText('Supply assessment', { exact: true })).toBeVisible();
+    await expect(dialog(page).getByText('Written report', { exact: true })).toBeVisible();
+    await agreedTerms.click();
     await expect(dialog(page)).toContainText(originalInvoice);
     await approveRiskConfirmation(page, locale, 'financial');
     await inspect(page, dialog(page), '[role="dialog"]', confirm(page));
@@ -497,6 +523,10 @@ for (const [locale, theme] of [
     await submit(page).click();
     await expect.poll(() => state.previews.at(-1)?.body.fee).toBe('300000');
     await expect(dialog(page)).toContainText(copy('paidFeeReviewCreditOutcome'));
+    await expect(headline(page).getByRole('term')).toHaveText(copy('creditAdjustment'));
+    await expect(headline(page).getByRole('definition')).toHaveText(
+      formatCurrencyIrr(400000n, locale)
+    );
     const creditReview = paidReview(
       paidRequest,
       state.previews.at(-1)!.body as unknown as PaidTerms
@@ -514,9 +544,6 @@ for (const [locale, theme] of [
     await expect(dialog(page)).toContainText(copy('paidFeeReviewCreditOutcome'));
     await expect(dialog(page)).toContainText(String(charged.invoiceId));
     await expect(dialog(page)).toContainText(originalInvoice);
-    await expect(dialog(page)).toContainText(
-      `${new Intl.NumberFormat(locale).format(400000n)} IRR`
-    );
     await approveRiskConfirmation(page, locale, 'financial');
     await inspect(page, dialog(page), '[role="dialog"]', confirm(page));
     await outcomeCapture(

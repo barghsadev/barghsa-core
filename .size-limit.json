@@ -209,6 +209,12 @@
     "limitKB": 35
   },
   {
+    "name": "Consultation fee review on demand",
+    "phase": "interaction",
+    "entries": ["src/components/ConsultationFeeReviewSummary.tsx"],
+    "limitKB": 250
+  },
+  {
     "name": "Protected verification code on demand",
     "phase": "interaction",
     "entries": ["src/components/StepUpAuthGate.tsx"],

@@ -11,7 +11,6 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedFinancialRead } from '../hooks/useOwnedFinancialRead.js';
 import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
-import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { historyContextText } from '../lib/history-context.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
@@ -64,11 +63,7 @@ import {
   type ConsultationFeeReviewValue,
 } from '../lib/consultation-fee-form.js';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
-import {
-  type ConsultationFeeReview,
-  type ConsultationPaidFeeReview,
-  type ConsultationPaidResolutionReview,
-} from '@barghsa/shared/finance';
+import type { ConsultationPaidResolutionReview } from '@barghsa/shared/finance';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { offerInputFromInstant } from '../lib/consultation-offer-time.js';
@@ -86,6 +81,9 @@ import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { toast } from '../lib/toast-api.js';
 
 const ConsultationTeamPicker = lazy(() => import('../components/ConsultationTeamPicker.js'));
+const ConsultationFeeReviewSummary = lazy(
+  () => import('../components/ConsultationFeeReviewSummary.js')
+);
 
 interface RequestRow {
   id: string;
@@ -655,8 +653,7 @@ function OwnedAdminConsultationsPage({
   const preparingRef = useRef(false);
   const commandPendingRef = useRef(false);
   const [commandPending, setCommandPending] = useState(false);
-  const [feeReview, setFeeReview] = useState<ConsultationFeeReview | null>(null);
-  const [paidFeeReview, setPaidFeeReview] = useState<ConsultationPaidFeeReview | null>(null);
+  const [feeReview, setFeeReview] = useState<ConsultationFeeReviewValue | null>(null);
   const [resolutionReview, setResolutionReview] = useState<ConsultationPaidResolutionReview | null>(
     null
   );
@@ -689,7 +686,6 @@ function OwnedAdminConsultationsPage({
     setAction(null);
     staffCommand.current = null;
     setFeeReview(null);
-    setPaidFeeReview(null);
     setResolutionReview(null);
     commandPendingRef.current = false;
     setCommandPending(false);
@@ -907,7 +903,6 @@ function OwnedAdminConsultationsPage({
     if (feeCommand.current || resolutionCommand.current) return;
     reviewRequest.current += 1;
     setFeeReview(null);
-    setPaidFeeReview(null);
     setResolutionReview(null);
     clearAction();
     preparingRef.current = false;
@@ -1208,8 +1203,7 @@ function OwnedAdminConsultationsPage({
           decorateFeeAction(command, next);
           invalidateFeeReads();
           feeCommand.current = command;
-          if ('revisedFee' in review.data) setPaidFeeReview(review as ConsultationPaidFeeReview);
-          else setFeeReview(review as ConsultationFeeReview);
+          setFeeReview(review);
           actionScope.current = workScope;
           actionGeneration.current = generation;
           actionRef.current = next;
@@ -2677,371 +2671,247 @@ function OwnedAdminConsultationsPage({
         </div>
       </Content>
       {action && actionScope.current === workScope && (
-        <TeamActionDialog
-          action={action}
-          focusSummary={Boolean(resolutionReview || paidFeeReview || feeReview)}
-          confirmationDisabled={unconfirmed}
-          onPendingChange={(pending) => {
-            if (!currentAction()) return;
-            if (pending && (resolutionCommand.current || feeCommand.current)) invalidateFeeReads();
-            commandPendingRef.current = pending;
-            setCommandPending(pending);
-          }}
-          onCommandDispatch={(dispatched) => {
-            const command = feeCommand.current ?? resolutionCommand.current;
-            if (command && currentAction()) command.attempted = dispatched || command.uncertain;
-          }}
-          onValidationError={(fields) =>
-            currentAction() &&
-            !resolutionCommand.current &&
-            staffCommand.current?.kind === 'reason' &&
-            fields.length > 0 &&
-            fields.every((field) => field === 'reason') &&
-            reasonFields(fields)
-          }
-          onUnconfirmed={() => {
-            if (!currentAction()) return;
-            if (feeCommand.current) {
-              feeUnknown(feeCommand.current);
-              return;
+        <Suspense fallback={<LoadingStatus>{feeCopy('checking')}</LoadingStatus>}>
+          <TeamActionDialog
+            action={action}
+            focusSummary={Boolean(resolutionReview || feeReview)}
+            confirmationDisabled={unconfirmed}
+            onPendingChange={(pending) => {
+              if (!currentAction()) return;
+              if (pending && (resolutionCommand.current || feeCommand.current))
+                invalidateFeeReads();
+              commandPendingRef.current = pending;
+              setCommandPending(pending);
+            }}
+            onCommandDispatch={(dispatched) => {
+              const command = feeCommand.current ?? resolutionCommand.current;
+              if (command && currentAction()) command.attempted = dispatched || command.uncertain;
+            }}
+            onValidationError={(fields) =>
+              currentAction() &&
+              !resolutionCommand.current &&
+              staffCommand.current?.kind === 'reason' &&
+              fields.length > 0 &&
+              fields.every((field) => field === 'reason') &&
+              reasonFields(fields)
             }
-            if (resolutionCommand.current) {
-              resolutionUnknown(resolutionCommand.current);
-              return;
-            }
-            const command = staffCommand.current;
-            if (!command || (command.kind === 'reason' && command.paid)) return;
-            recoveringCommand.current = command;
-            unconfirmedRef.current = true;
-            setUnconfirmed(true);
-          }}
-          onDenied={() => {
-            if (currentAction()) denyAction();
-          }}
-          summary={
-            resolutionReview ? (
-              <FinancialReviewSummary
-                compact
-                title={copy('paidResolutionReviewTitle')}
-                rows={[
-                  {
-                    id: 'profile',
-                    label: copy('customer'),
-                    value: resolutionReview.data.profileName,
-                  },
-                  {
-                    id: 'service',
-                    label: copy('details'),
-                    value: resolutionReview.data.serviceTitle[locale],
-                  },
-                  {
-                    id: 'status',
-                    label: copy('status'),
-                    value: copy(`status_${resolutionReview.data.currentStatus}`),
-                  },
-                  {
-                    id: 'outcome',
-                    label: copy('nextStep'),
-                    value: copy(`status_${resolutionReview.data.resultingStatus}`),
-                  },
-                  ...(resolutionReview.data.currentInvoice
-                    ? [
-                        {
-                          id: 'invoice',
-                          label: copy('paidFeeReviewInvoice'),
-                          value: resolutionReview.data.currentInvoice.id,
-                        },
-                        {
-                          id: 'invoiceState',
-                          label: copy('invoiceStatus'),
-                          value: copy(
-                            `invoice_state_${resolutionReview.data.currentInvoice.state}`
-                          ),
-                        },
-                        {
-                          id: 'invoicePaid',
-                          label: copy('decisionReviewAlreadyPaid'),
-                          value: `${new Intl.NumberFormat(locale).format(BigInt(resolutionReview.data.currentInvoice.paidAmount))} IRR`,
-                        },
-                      ]
-                    : []),
-                  ...(resolutionReview.data.cancelInvoiceId
-                    ? [
-                        {
-                          id: 'cancelInvoice',
-                          label: copy('paidResolutionCancelInvoice'),
-                          value: resolutionReview.data.cancelInvoiceId,
-                        },
-                      ]
-                    : []),
-                  { id: 'reason', label: copy('reason'), value: resolutionReview.data.reason },
-                  ...(resolutionReview.data.totalCredit !== '0'
-                    ? [
-                        {
-                          id: 'credit',
-                          label: copy('creditAdjustment'),
-                          value: `${new Intl.NumberFormat(locale).format(BigInt(resolutionReview.data.totalCredit))} IRR`,
-                        },
-                      ]
-                    : []),
-                  ...resolutionReview.data.refundAllocations.map((allocation) => ({
-                    id: `refund-${allocation.invoiceId}`,
-                    label: copy('paidFeeReviewRefundInvoice'),
-                    value: `${allocation.invoiceId} · ${new Intl.NumberFormat(locale).format(BigInt(allocation.amount))} IRR`,
-                  })),
-                ]}
-                total={{
-                  label: copy('paidResolutionRefundTotal'),
-                  value: `${new Intl.NumberFormat(locale).format(BigInt(resolutionReview.data.totalRefund))} IRR`,
-                }}
-                notice={copy(
-                  resolutionReview.data.action === 'recover_refund'
-                    ? 'paidResolutionRecoveryOutcome'
-                    : 'paidResolutionCloseOutcome'
-                )}
-              />
-            ) : paidFeeReview ? (
-              <>
+            onUnconfirmed={() => {
+              if (!currentAction()) return;
+              if (feeCommand.current) {
+                feeUnknown(feeCommand.current);
+                return;
+              }
+              if (resolutionCommand.current) {
+                resolutionUnknown(resolutionCommand.current);
+                return;
+              }
+              const command = staffCommand.current;
+              if (!command || (command.kind === 'reason' && command.paid)) return;
+              recoveringCommand.current = command;
+              unconfirmedRef.current = true;
+              setUnconfirmed(true);
+            }}
+            onDenied={() => {
+              if (currentAction()) denyAction();
+            }}
+            summary={
+              resolutionReview ? (
                 <FinancialReviewSummary
                   compact
-                  title={copy('paidFeeReviewTitle')}
+                  title={copy('paidResolutionReviewTitle')}
                   rows={[
                     {
                       id: 'profile',
                       label: copy('customer'),
-                      value: paidFeeReview.data.profileName,
+                      value: resolutionReview.data.profileName,
                     },
                     {
                       id: 'service',
                       label: copy('details'),
-                      value: paidFeeReview.data.serviceTitle[locale],
-                    },
-                    { id: 'scope', label: copy('scope'), value: paidFeeReview.data.scope },
-                    {
-                      id: 'deliverables',
-                      label: copy('deliverables'),
-                      value: paidFeeReview.data.deliverables,
+                      value: resolutionReview.data.serviceTitle[locale],
                     },
                     {
-                      id: 'invoice',
-                      label: copy('paidFeeReviewInvoice'),
-                      value: paidFeeReview.data.paidInvoice.id,
+                      id: 'status',
+                      label: copy('status'),
+                      value: copy(`status_${resolutionReview.data.currentStatus}`),
                     },
                     {
-                      id: 'previousFee',
-                      label: copy('paidFeeReviewPrevious'),
-                      value: `${new Intl.NumberFormat(locale).format(BigInt(paidFeeReview.data.previousFee))} IRR`,
+                      id: 'outcome',
+                      label: copy('nextStep'),
+                      value: copy(`status_${resolutionReview.data.resultingStatus}`),
                     },
-                    {
-                      id: 'change',
-                      label: copy(
-                        paidFeeReview.data.outcome === 'charge_invoice'
-                          ? 'chargeAdjustment'
-                          : 'creditAdjustment'
-                      ),
-                      value: `${new Intl.NumberFormat(locale).format(BigInt(paidFeeReview.data.adjustmentAmount))} IRR`,
-                    },
-                    {
-                      id: 'deadline',
-                      label: copy('offerValidUntil'),
-                      value: time.format(paidFeeReview.data.validUntil),
-                    },
-                    { id: 'reason', label: copy('reason'), value: paidFeeReview.data.reason },
-                    ...paidFeeReview.data.refundPlan.map((refund) => ({
-                      id: `refund-${refund.invoiceId}`,
-                      label: copy('paidFeeReviewRefundInvoice'),
-                      value: `${refund.invoiceId} · ${new Intl.NumberFormat(locale).format(BigInt(refund.amount))} IRR`,
-                    })),
-                  ]}
-                  total={{
-                    label: copy('paidFeeReviewRevised'),
-                    value: `${new Intl.NumberFormat(locale).format(BigInt(paidFeeReview.data.revisedFee))} IRR`,
-                  }}
-                  notice={copy(
-                    paidFeeReview.data.outcome === 'charge_invoice'
-                      ? 'paidFeeReviewChargeOutcome'
-                      : 'paidFeeReviewCreditOutcome'
-                  )}
-                />
-                <OrderWalletBalance
-                  profileId={paidFeeReview.scope.profileId}
-                  total={
-                    paidFeeReview.data.outcome === 'charge_invoice'
-                      ? paidFeeReview.data.adjustmentAmount
-                      : '0'
-                  }
-                  scopeKey={paidFeeReview.hash}
-                  staff
-                />
-              </>
-            ) : feeReview ? (
-              <>
-                <FinancialReviewSummary
-                  compact
-                  title={copy('feeReviewTitle')}
-                  rows={[
-                    { id: 'profile', label: copy('customer'), value: feeReview.data.profileName },
-                    {
-                      id: 'service',
-                      label: copy('details'),
-                      value: feeReview.data.serviceTitle[locale],
-                    },
-                    { id: 'scope', label: copy('scope'), value: feeReview.data.scope },
-                    {
-                      id: 'deliverables',
-                      label: copy('deliverables'),
-                      value: feeReview.data.deliverables,
-                    },
-                    {
-                      id: 'deadline',
-                      label: copy('offerValidUntil'),
-                      value: time.format(feeReview.data.validUntil),
-                    },
-                    ...(feeReview.data.previousInvoice
+                    ...(resolutionReview.data.currentInvoice
                       ? [
                           {
-                            id: 'previous',
-                            label: copy('feeReviewPreviousInvoice'),
-                            value: feeReview.data.previousInvoice.id,
+                            id: 'invoice',
+                            label: copy('paidFeeReviewInvoice'),
+                            value: resolutionReview.data.currentInvoice.id,
                           },
                           {
-                            id: 'previousAmount',
-                            label: copy('feeReviewPreviousAmount'),
-                            value: `${new Intl.NumberFormat(locale).format(BigInt(feeReview.data.previousInvoice.totalAmount))} IRR`,
+                            id: 'invoiceState',
+                            label: copy('invoiceStatus'),
+                            value: copy(
+                              `invoice_state_${resolutionReview.data.currentInvoice.state}`
+                            ),
+                          },
+                          {
+                            id: 'invoicePaid',
+                            label: copy('decisionReviewAlreadyPaid'),
+                            value: `${new Intl.NumberFormat(locale).format(BigInt(resolutionReview.data.currentInvoice.paidAmount))} IRR`,
                           },
                         ]
                       : []),
-                    ...(feeReview.data.reason
-                      ? [{ id: 'reason', label: copy('reason'), value: feeReview.data.reason }]
+                    ...(resolutionReview.data.cancelInvoiceId
+                      ? [
+                          {
+                            id: 'cancelInvoice',
+                            label: copy('paidResolutionCancelInvoice'),
+                            value: resolutionReview.data.cancelInvoiceId,
+                          },
+                        ]
                       : []),
+                    { id: 'reason', label: copy('reason'), value: resolutionReview.data.reason },
+                    ...(resolutionReview.data.totalCredit !== '0'
+                      ? [
+                          {
+                            id: 'credit',
+                            label: copy('creditAdjustment'),
+                            value: `${new Intl.NumberFormat(locale).format(BigInt(resolutionReview.data.totalCredit))} IRR`,
+                          },
+                        ]
+                      : []),
+                    ...resolutionReview.data.refundAllocations.map((allocation) => ({
+                      id: `refund-${allocation.invoiceId}`,
+                      label: copy('paidFeeReviewRefundInvoice'),
+                      value: `${allocation.invoiceId} · ${new Intl.NumberFormat(locale).format(BigInt(allocation.amount))} IRR`,
+                    })),
                   ]}
                   total={{
-                    label: copy('feeIrr'),
-                    value: `${new Intl.NumberFormat(locale).format(BigInt(feeReview.data.fee))} IRR`,
+                    label: copy('paidResolutionRefundTotal'),
+                    value: `${new Intl.NumberFormat(locale).format(BigInt(resolutionReview.data.totalRefund))} IRR`,
                   }}
                   notice={copy(
-                    feeReview.data.outcome === 'issue_invoice'
-                      ? 'feeReviewIssueOutcome'
-                      : 'feeReviewReplaceOutcome'
+                    resolutionReview.data.action === 'recover_refund'
+                      ? 'paidResolutionRecoveryOutcome'
+                      : 'paidResolutionCloseOutcome'
                   )}
                 />
-                <OrderWalletBalance
-                  profileId={feeReview.scope.profileId}
-                  total={feeReview.data.fee}
-                  scopeKey={feeReview.hash}
-                  staff
+              ) : feeReview && feeCommand.current ? (
+                <ConsultationFeeReviewSummary
+                  review={feeReview}
+                  source={feeCommand.current.source}
+                  formatDate={time.format}
                 />
-              </>
-            ) : decisionReview && !decisionReview.paid ? (
-              <div className="space-y-3 rounded-lg border bg-muted/25 p-4">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-sm text-muted-foreground">{copy('decisionOutcome')}</span>
-                  <StatusBadge
-                    state={decisionReview.expectedStatus}
-                    {...consultationStatus(decisionReview.expectedStatus, copy)}
-                  />
+              ) : decisionReview && !decisionReview.paid ? (
+                <div className="space-y-3 rounded-lg border bg-muted/25 p-4">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-sm text-muted-foreground">{copy('decisionOutcome')}</span>
+                    <StatusBadge
+                      state={decisionReview.expectedStatus}
+                      {...consultationStatus(decisionReview.expectedStatus, copy)}
+                    />
+                  </div>
+                  <div className="space-y-1.5 border-t pt-3">
+                    <h3 className="text-sm font-semibold">
+                      {copy(decisionLabel ? decisionLabel + 'Field' : 'reason')}
+                    </h3>
+                    <p className="text-sm whitespace-pre-line wrap-anywhere" dir="auto">
+                      {decisionReview.reason}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {copy('decisionCustomerHistory')}
+                    </p>
+                  </div>
                 </div>
-                <div className="space-y-1.5 border-t pt-3">
-                  <h3 className="text-sm font-semibold">
-                    {copy(decisionLabel ? decisionLabel + 'Field' : 'reason')}
-                  </h3>
-                  <p className="text-sm whitespace-pre-line wrap-anywhere" dir="auto">
-                    {decisionReview.reason}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{copy('decisionCustomerHistory')}</p>
-                </div>
-              </div>
-            ) : undefined
-          }
-          onClose={() => {
-            if (!currentAction()) return;
-            const command = feeCommand.current;
-            if (command) {
-              if (command.uncertain || (command.attempted && !command.rejected))
-                feeUnknown(command);
-              else feeRelease(command);
-            } else if (resolutionCommand.current) {
-              const resolution = resolutionCommand.current;
-              if (resolution.uncertain || (resolution.attempted && !resolution.rejected))
-                resolutionUnknown(resolution);
-              else resolutionRelease(resolution);
-            } else clearAction();
-          }}
-          onSuccess={async (result) => {
-            if (!currentAction()) return;
-            const feeCaptured = feeCommand.current;
-            if (feeCaptured) {
-              if (
-                !feeActive(feeCaptured) ||
-                !matchedConsultationFeeReceipt(result, feeCaptured.review)
-              )
-                throw new Error('Consultation fee receipt did not match');
-              feeCommand.current = null;
-              setFeeUncertain(false);
-              offerDirty.current = false;
-              setOfferKey(crypto.randomUUID());
-              if (feeCaptured.source.status === 'offer_accepted' || feeCaptured.source.invoice_id)
-                setOfferReason('');
-              setFeeReview(null);
-              setPaidFeeReview(null);
-              clearAction();
-              refresh();
-              return confirmationText('recorded', locale);
+              ) : undefined
             }
-            const resolutionCaptured = resolutionCommand.current;
-            if (resolutionCaptured) {
-              if (
-                !resolutionActive(resolutionCaptured) ||
-                !matchedConsultationResolutionReceipt(result, resolutionCaptured.review)
-              )
-                throw new Error('Consultation resolution receipt did not match');
-              resolutionCommand.current = null;
-              setResolutionUncertain(false);
-              setRecordedDecision(displayedReason.current);
-              reasonForm.reset({ reason: '' });
-              offerDirty.current = true;
-              clearAction();
-              refresh();
-              return confirmationText('recorded', locale);
-            }
-            if (
-              (feeReview || paidFeeReview || resolutionReview) &&
-              (result as { financialReview?: { hash?: string } } | null)?.financialReview?.hash !==
-                (feeReview ?? paidFeeReview ?? resolutionReview)?.hash
-            )
-              throw new Error('Consultation fee confirmation did not match the review');
-            const command = staffCommand.current;
-            if (
-              command &&
-              !(command.kind === 'reason' && command.paid) &&
-              !matchedStaffCommand(result, command)
-            )
-              throw new Error('Consultation staff receipt did not match');
-            if (command) {
-              if (command.kind === 'reason') {
+            onClose={() => {
+              if (!currentAction()) return;
+              const command = feeCommand.current;
+              if (command) {
+                if (command.uncertain || (command.attempted && !command.rejected))
+                  feeUnknown(command);
+                else feeRelease(command);
+              } else if (resolutionCommand.current) {
+                const resolution = resolutionCommand.current;
+                if (resolution.uncertain || (resolution.attempted && !resolution.rejected))
+                  resolutionUnknown(resolution);
+                else resolutionRelease(resolution);
+              } else clearAction();
+            }}
+            onSuccess={async (result) => {
+              if (!currentAction()) return;
+              const feeCaptured = feeCommand.current;
+              if (feeCaptured) {
+                if (
+                  !feeActive(feeCaptured) ||
+                  !matchedConsultationFeeReceipt(result, feeCaptured.review)
+                )
+                  throw new Error('Consultation fee receipt did not match');
+                feeCommand.current = null;
+                setFeeUncertain(false);
+                offerDirty.current = false;
+                setOfferKey(crypto.randomUUID());
+                if (feeCaptured.source.status === 'offer_accepted' || feeCaptured.source.invoice_id)
+                  setOfferReason('');
+                setFeeReview(null);
+                clearAction();
+                refresh();
+                return confirmationText('recorded', locale);
+              }
+              const resolutionCaptured = resolutionCommand.current;
+              if (resolutionCaptured) {
+                if (
+                  !resolutionActive(resolutionCaptured) ||
+                  !matchedConsultationResolutionReceipt(result, resolutionCaptured.review)
+                )
+                  throw new Error('Consultation resolution receipt did not match');
+                resolutionCommand.current = null;
+                setResolutionUncertain(false);
                 setRecordedDecision(displayedReason.current);
                 reasonForm.reset({ reason: '' });
+                offerDirty.current = true;
+                clearAction();
+                refresh();
+                return confirmationText('recorded', locale);
               }
-              recoveringCommand.current = null;
-              unconfirmedRef.current = false;
-              setUnconfirmed(false);
-            } else if (feeReview || paidFeeReview) {
-              offerDirty.current = false;
-            }
-            if (feeReview || paidFeeReview || resolutionReview) setOfferKey(crypto.randomUUID());
-            setFeeReview(null);
-            setPaidFeeReview(null);
-            setResolutionReview(null);
-            clearAction();
-            refresh();
-            return (command && !(command.kind === 'reason' && command.paid)) ||
-              feeReview ||
-              paidFeeReview ||
-              resolutionReview
-              ? confirmationText('recorded', locale)
-              : undefined;
-          }}
-        />
+              if (
+                (feeReview || resolutionReview) &&
+                (result as { financialReview?: { hash?: string } } | null)?.financialReview
+                  ?.hash !== (feeReview ?? resolutionReview)?.hash
+              )
+                throw new Error('Consultation fee confirmation did not match the review');
+              const command = staffCommand.current;
+              if (
+                command &&
+                !(command.kind === 'reason' && command.paid) &&
+                !matchedStaffCommand(result, command)
+              )
+                throw new Error('Consultation staff receipt did not match');
+              if (command) {
+                if (command.kind === 'reason') {
+                  setRecordedDecision(displayedReason.current);
+                  reasonForm.reset({ reason: '' });
+                }
+                recoveringCommand.current = null;
+                unconfirmedRef.current = false;
+                setUnconfirmed(false);
+              } else if (feeReview) {
+                offerDirty.current = false;
+              }
+              if (feeReview || resolutionReview) setOfferKey(crypto.randomUUID());
+              setFeeReview(null);
+              setResolutionReview(null);
+              clearAction();
+              refresh();
+              return (command && !(command.kind === 'reason' && command.paid)) ||
+                feeReview ||
+                resolutionReview
+                ? confirmationText('recorded', locale)
+                : undefined;
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );
