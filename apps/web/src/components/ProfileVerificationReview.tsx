@@ -3,6 +3,7 @@ import { Eye, EyeOff, FileUp, X } from 'lucide-react';
 import { Alert, Button, Label, Textarea } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/crm';
 import { verificationConfigText as copy } from '@barghsa/i18n/verification-config';
+import { profileVerificationMethods } from '@barghsa/i18n/profile-verification-methods';
 import { invoiceBankReceiptContentTypeFromName } from '@barghsa/shared/finance/browser';
 import type {
   VerificationDocumentType,
@@ -106,6 +107,8 @@ export function ProfileVerificationReview({
       : t(`crm.profile.verification.${value}`, locale);
   const overrideAllowed = canOverride && policy.allowManualOverride;
   const useOverride = verifying && override && overrideAllowed;
+  const methodText = profileVerificationMethods[locale];
+  const standardMethod = policy.documents.length ? methodText.documents : methodText.standard;
 
   function selectFile(type: VerificationDocumentType, file?: File) {
     setFiles((current) => ({ ...current, [type]: file }));
@@ -175,6 +178,14 @@ export function ProfileVerificationReview({
               <bdi>{title}</bdi>
             </dd>
           </div>
+          {verifying && overrideAllowed && (
+            <div>
+              <dt className="text-muted-foreground">{methodText.method}</dt>
+              <dd className="font-medium">
+                {useOverride ? text('useEvidenceOverride') : standardMethod}
+              </dd>
+            </div>
+          )}
           {evidence.map(({ type }) => (
             <div key={type}>
               <dt className="text-muted-foreground">{text(type)}</dt>
@@ -286,6 +297,38 @@ export function ProfileVerificationReview({
             <p className="text-sm text-muted-foreground">{text('verifyEffect')}</p>
           )}
           <div hidden={!verifying} className="space-y-3">
+            {overrideAllowed && (
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-medium">{methodText.method}</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      ['documents', standardMethod],
+                      ['override', text('useEvidenceOverride')],
+                    ] as const
+                  ).map(([method, label]) => (
+                    <label
+                      key={method}
+                      className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium has-checked:border-primary has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                    >
+                      <input
+                        type="radio"
+                        name="crm-verification-method"
+                        value={method}
+                        checked={override === (method === 'override')}
+                        className="size-4 shrink-0 accent-primary"
+                        onChange={() => {
+                          setOverride(method === 'override');
+                          setPreview(null);
+                          setIssue(null);
+                        }}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             {policy.documents.length > 0 && (
               <div hidden={useOverride} className="space-y-2">
                 <h2 className="text-sm font-medium">{text('policyDocuments')}</h2>
@@ -439,63 +482,46 @@ export function ProfileVerificationReview({
                 </div>
               </div>
             )}
-            {overrideAllowed && (
-              <div className="rounded-lg border bg-muted/25 px-3 py-2">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={override}
-                    className="size-4 shrink-0 accent-primary"
-                    onChange={(event) => {
-                      setOverride(event.target.checked);
-                      setPreview(null);
-                      setIssue(null);
-                    }}
-                  />
-                  {text('useEvidenceOverride')}
-                </label>
-                {useOverride && (
-                  <div className="space-y-1.5 pb-1">
-                    <Label htmlFor="verification-override-reason">{text('overrideReason')}</Label>
-                    <Textarea
-                      ref={overrideInput}
-                      id="verification-override-reason"
-                      aria-required="true"
-                      aria-invalid={issue?.field === 'override' || undefined}
-                      aria-describedby={
-                        issue?.field === 'override'
-                          ? 'verification-override-error verification-override-help'
-                          : 'verification-override-help'
-                      }
-                      rows={2}
-                      maxLength={noteLimit}
-                      className="min-h-14 resize-y bg-background"
-                      dir="auto"
-                      value={overrideReason}
-                      onChange={(event) => {
-                        setOverrideReason(event.target.value);
-                        if (issue?.field === 'override') setIssue(null);
-                      }}
-                    />
-                    {issue?.field === 'override' && (
-                      <p
-                        id="verification-override-error"
-                        role="alert"
-                        className="text-xs text-destructive"
-                      >
-                        {text('overrideRequired')}
-                      </p>
-                    )}
-                    <RecordNoteHelp
-                      id="verification-override-help"
-                      locale={locale}
-                      length={overrideReason.length}
-                      maxLength={noteLimit}
-                    >
-                      {text('overrideExample')}
-                    </RecordNoteHelp>
-                  </div>
+            {useOverride && (
+              <div className="space-y-1.5">
+                <Label htmlFor="verification-override-reason">{text('overrideReason')}</Label>
+                <Textarea
+                  ref={overrideInput}
+                  id="verification-override-reason"
+                  aria-required="true"
+                  aria-invalid={issue?.field === 'override' || undefined}
+                  aria-describedby={
+                    issue?.field === 'override'
+                      ? 'verification-override-error verification-override-help'
+                      : 'verification-override-help'
+                  }
+                  rows={2}
+                  maxLength={noteLimit}
+                  className="min-h-14 resize-y bg-background"
+                  dir="auto"
+                  value={overrideReason}
+                  onChange={(event) => {
+                    setOverrideReason(event.target.value);
+                    if (issue?.field === 'override') setIssue(null);
+                  }}
+                />
+                {issue?.field === 'override' && (
+                  <p
+                    id="verification-override-error"
+                    role="alert"
+                    className="text-xs text-destructive"
+                  >
+                    {text('overrideRequired')}
+                  </p>
                 )}
+                <RecordNoteHelp
+                  id="verification-override-help"
+                  locale={locale}
+                  length={overrideReason.length}
+                  maxLength={noteLimit}
+                >
+                  {text('overrideExample')}
+                </RecordNoteHelp>
               </div>
             )}
           </div>

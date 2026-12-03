@@ -107,11 +107,17 @@ it('exposes renewal and requires an explicit reason for a permitted document ove
   try {
     expect(view.host.querySelector<HTMLInputElement>('input[value="verify"]')!.checked).toBe(true);
     await selectFile(view.host);
-    const override = view.host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    const override = view.host.querySelector<HTMLInputElement>(
+      'input[name=crm-verification-method][value=override]'
+    )!;
+    const documents = view.host.querySelector<HTMLInputElement>(
+      'input[name=crm-verification-method][value=documents]'
+    )!;
     const evidence = view.host.querySelector<HTMLInputElement>('input[type=file]')!;
+    expect(documents.checked).toBe(true);
     await act(async () => override.click());
     expect(evidence.closest('[hidden]')).not.toBeNull();
-    await act(async () => override.click());
+    await act(async () => documents.click());
     expect(evidence.closest('[hidden]')).toBeNull();
     expect(evidence.files?.[0]?.name).toBe('identity.pdf');
     await act(async () => override.click());

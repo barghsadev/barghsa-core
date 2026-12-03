@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { verificationConfigText as copy } from '@barghsa/i18n/verification-config';
+import { profileVerificationMethods } from '@barghsa/i18n/profile-verification-methods';
 import { t } from '@barghsa/i18n/admin-ui';
 import { t as crmText } from '@barghsa/i18n/crm';
 import {
@@ -361,20 +362,28 @@ for (const locale of ['en', 'fa'] as const)
         locale
       )
     );
-    const override = page.getByRole('checkbox', { name: copy('useEvidenceOverride', locale) });
+    const methodText = profileVerificationMethods[locale];
+    const method = page.getByRole('group', { name: methodText.method });
+    const documents = method.getByRole('radio', { name: methodText.documents });
+    const override = method.getByRole('radio', { name: copy('useEvidenceOverride', locale) });
     const overrideReason = page.getByLabel(copy('overrideReason', locale), { exact: true });
     const dialog = page.getByRole('dialog');
-    await override.check();
+    await expect(documents).toBeChecked();
+    await documents.press('ArrowDown');
+    await expect(override).toBeChecked();
     await overrideReason.fill('I checked the original papers in person.');
     await expect(overrideReason.locator('..').locator('bdi')).toContainText(
       /1,000|۱٬۰۰۰|1000|۱۰۰۰/
     );
     await review.click();
+    await expect(
+      dialog.getByText(copy('useEvidenceOverride', locale), { exact: true })
+    ).toBeVisible();
     await expect(dialog).toContainText('I checked the original papers in person.');
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(overrideReason).toHaveValue('I checked the original papers in person.');
-    await override.uncheck();
+    await documents.check();
 
     const evidence = page.locator(`#verification-file-${documentType}`);
     await review.click();
@@ -394,6 +403,7 @@ for (const locale of ['en', 'fa'] as const)
     );
     await review.click();
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(methodText.documents, { exact: true })).toBeVisible();
     await expect(dialog).toContainText('identity.pdf');
     await expect(dialog).toContainText(copy(documentType, locale));
     expect(writes).toEqual([]);

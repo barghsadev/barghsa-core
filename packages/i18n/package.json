@@ -137,6 +137,11 @@
       "import": "./dist/verification-config.js",
       "default": "./dist/verification-config.js"
     },
+    "./profile-verification-methods": {
+      "types": "./dist/profile-verification-methods.d.ts",
+      "import": "./dist/profile-verification-methods.js",
+      "default": "./dist/profile-verification-methods.js"
+    },
     "./wallet-limit": {
       "types": "./dist/wallet-limit.d.ts",
       "import": "./dist/wallet-limit.js",
