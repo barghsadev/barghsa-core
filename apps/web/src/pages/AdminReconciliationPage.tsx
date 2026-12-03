@@ -544,22 +544,6 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
     </div>
   );
   const date = (value: string) => <DateCell value={value} format={(stamp) => time.format(stamp)} />;
-  const balanceEvidence = selected?.details?.walletId
-    ? (['posted', 'reserved'] as const).flatMap((kind) => {
-        const fields =
-          kind === 'posted'
-            ? ['postedBalance', 'ledgerPostedSum', 'postedDelta']
-            : ['reservedBalance', 'ledgerReservedSum', 'reservedDelta'];
-        const values = fields.map((key) => selected?.details?.[key]);
-        if (
-          !values.every(
-            (value): value is string => typeof value === 'string' && /^-?\d{1,19}$/.test(value)
-          )
-        )
-          return [];
-        return [{ kind, wallet: values[0]!, ledger: values[1]!, difference: values[2]! }];
-      })
-    : [];
   const decisionAvailable =
     selected && recordVerb && reconciliationAllowed(selected.status, recordVerb);
   const closing = recordVerb === 'close' || selected?.status === 'resolved';
@@ -585,61 +569,86 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
   const readPending = loading || error || accessLoading || accessError;
   const noteLabel = (verb: ReconciliationVerb) =>
     label(verb === 'close' ? 'closureReason' : 'resolutionNote');
-  const balanceCards = balanceEvidence.length > 0 && (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {balanceEvidence.map(({ kind, wallet, ledger, difference }) => (
-        <section key={kind} className="min-w-0 space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
-          <h3 className="font-semibold">{label(kind)}</h3>
-          <dl className="space-y-2 tabular-nums">
-            <div className="flex flex-wrap justify-between gap-2">
-              <dt>{label('walletAmount')}</dt>
-              <dd>
-                <bdi>{numbers.money(wallet)}</bdi>
-              </dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              <dt>{label('ledgerAmount')}</dt>
-              <dd>
-                <bdi>{numbers.money(ledger)}</bdi>
-              </dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2 border-t pt-2 font-medium">
-              <dt>{label('difference')}</dt>
-              <dd>
-                <bdi>{numbers.money(difference)}</bdi>
-              </dd>
-            </div>
-          </dl>
-        </section>
-      ))}
-    </div>
-  );
-  const balanceDisclosure = balanceCards && (
-    <details className="group min-w-0 rounded-lg border bg-muted/25 text-sm">
-      <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-lg px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 space-y-1">
-          <span className="block font-medium">{label('balanceEvidence')}</span>
-          <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs group-open:hidden">
-            {balanceEvidence.map(({ kind, difference }) => (
-              <span key={kind} className="flex min-w-0 flex-wrap gap-x-1">
-                <span className="text-muted-foreground">
-                  {label(kind === 'posted' ? 'postedDifference' : 'reservedDifference')}
+  function balanceReview(item: Item | null, collapsed = false) {
+    const balanceEvidence = item?.details?.walletId
+      ? (['posted', 'reserved'] as const).flatMap((kind) => {
+          const fields =
+            kind === 'posted'
+              ? ['postedBalance', 'ledgerPostedSum', 'postedDelta']
+              : ['reservedBalance', 'ledgerReservedSum', 'reservedDelta'];
+          const values = fields.map((key) => item?.details?.[key]);
+          if (
+            !values.every(
+              (value): value is string => typeof value === 'string' && /^-?\d{1,19}$/.test(value)
+            )
+          )
+            return [];
+          return [{ kind, wallet: values[0]!, ledger: values[1]!, difference: values[2]! }];
+        })
+      : [];
+    if (!balanceEvidence.length) return null;
+    const balanceCards = (
+      <div className="@container">
+        <div className="grid gap-3 @min-[32rem]:grid-cols-2">
+          {balanceEvidence.map(({ kind, wallet, ledger, difference }) => (
+            <section
+              key={kind}
+              className="min-w-0 space-y-2 rounded-lg border bg-muted/30 p-3 text-sm"
+            >
+              <h3 className="font-semibold">{label(kind)}</h3>
+              <dl className="space-y-2 tabular-nums">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt>{label('walletAmount')}</dt>
+                  <dd className="min-w-0 wrap-anywhere">
+                    <bdi>{numbers.money(wallet)}</bdi>
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt>{label('ledgerAmount')}</dt>
+                  <dd className="min-w-0 wrap-anywhere">
+                    <bdi>{numbers.money(ledger)}</bdi>
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 border-t pt-2 font-medium">
+                  <dt>{label('difference')}</dt>
+                  <dd className="min-w-0 wrap-anywhere">
+                    <bdi>{numbers.money(difference)}</bdi>
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          ))}
+        </div>
+      </div>
+    );
+    if (!collapsed) return balanceCards;
+    return (
+      <details className="group min-w-0 rounded-lg border bg-muted/25 text-sm">
+        <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 rounded-lg px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 space-y-1">
+            <span className="block font-medium">{label('balanceEvidence')}</span>
+            <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs group-open:hidden">
+              {balanceEvidence.map(({ kind, difference }) => (
+                <span key={kind} className="flex min-w-0 flex-wrap gap-x-1">
+                  <span className="text-muted-foreground">
+                    {label(kind === 'posted' ? 'postedDifference' : 'reservedDifference')}
+                  </span>
+                  <bdi className="font-medium tabular-nums [overflow-wrap:anywhere]">
+                    {numbers.money(difference)}
+                  </bdi>
                 </span>
-                <bdi className="font-medium tabular-nums [overflow-wrap:anywhere]">
-                  {numbers.money(difference)}
-                </bdi>
-              </span>
-            ))}
+              ))}
+            </span>
           </span>
-        </span>
-        <ChevronDownIcon
-          aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
-        />
-      </summary>
-      <div className="px-3 pb-3">{balanceCards}</div>
-    </details>
-  );
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="px-3 pb-3">{balanceCards}</div>
+      </details>
+    );
+  }
   const recordedResolution = selected?.resolutionNote && (
     <div className="space-y-1 rounded-lg border bg-muted/25 p-3 text-sm">
       <h3 className="font-medium">{label('resolution')}</h3>
@@ -682,7 +691,7 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
               <dd>{date(selected.createdAt)}</dd>
             </div>
           </dl>
-          {!showDecisionEvidence && (recordVerb ? balanceDisclosure : balanceCards)}
+          {!showDecisionEvidence && balanceReview(selected, !!recordVerb)}
         </>
       ) : (
         <>
@@ -848,7 +857,7 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                     )}
                   </div>
                 </div>
-                {showDecisionEvidence && balanceDisclosure}
+                {showDecisionEvidence && balanceReview(selected, true)}
                 {showResolutionInForm && recordedResolution}
                 <FormTextarea
                   control={notes.control}
@@ -911,6 +920,13 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
     </>
   ) : null;
   const actionGeneration = commandGeneration.current;
+  const command = captured.current;
+  const resultStatus =
+    command?.verb === 'investigate'
+      ? 'investigating'
+      : command?.verb === 'resolve'
+        ? 'resolved'
+        : 'closed';
   return (
     <section
       className={
@@ -1309,43 +1325,52 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
               }
             : {})}
           summary={
-            <div className="space-y-3">
-              {captured.current && (
-                <dl className="space-y-2 break-words text-sm">
-                  <div>
-                    <dt className="font-semibold">{label('details')}</dt>
-                    <dd>{captured.current.before.description}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-semibold">{label('status')}</dt>
-                    <dd>
-                      {label(captured.current.before.status)} →{' '}
-                      {label(
-                        captured.current.verb === 'investigate'
-                          ? 'investigating'
-                          : captured.current.verb === 'resolve'
-                            ? 'resolved'
-                            : 'closed'
-                      )}
-                    </dd>
-                  </div>
-                  {captured.current.verb !== 'investigate' && (
-                    <div>
-                      <dt className="font-semibold">
-                        {recordVerb ? noteLabel(recordVerb) : label('note')}
-                      </dt>
-                      <dd className="whitespace-pre-wrap">{captured.current.note}</dd>
-                    </div>
-                  )}
-                  {captured.current.verb === 'close' && captured.current.before.resolutionNote && (
-                    <div>
-                      <dt className="font-semibold">{label('retainedResolution')}</dt>
-                      <dd className="whitespace-pre-wrap">
-                        {captured.current.before.resolutionNote}
+            <div className="min-w-0 space-y-3">
+              {command && (
+                <>
+                  <dl className="space-y-2 rounded-lg border bg-muted/25 p-3 text-sm">
+                    <div className="space-y-1">
+                      <dt className="text-muted-foreground">{label('details')}</dt>
+                      <dd dir="auto" className="font-medium wrap-anywhere">
+                        {command.before.description}
                       </dd>
                     </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <dt className="text-muted-foreground">{label('status')}</dt>
+                      <dd className="flex flex-wrap items-center gap-2">
+                        <StatusBadge
+                          state={command.before.status}
+                          label={label(command.before.status)}
+                        />
+                        <span className="text-muted-foreground rtl:rotate-180">→</span>
+                        <StatusBadge state={resultStatus} label={label(resultStatus)} />
+                      </dd>
+                    </div>
+                  </dl>
+                  {command.verb !== 'investigate' && (
+                    <>
+                      {balanceReview(command.before, true)}
+                      <dl className="space-y-2 rounded-lg border p-3 text-sm">
+                        <div className="space-y-1">
+                          <dt className="font-medium">
+                            {recordVerb ? noteLabel(recordVerb) : label('note')}
+                          </dt>
+                          <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                            {command.note}
+                          </dd>
+                        </div>
+                        {command.verb === 'close' && command.before.resolutionNote && (
+                          <div className="space-y-1 border-t pt-2">
+                            <dt className="font-medium">{label('retainedResolution')}</dt>
+                            <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                              {command.before.resolutionNote}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </>
                   )}
-                </dl>
+                </>
               )}
               {recoveryView}
             </div>

@@ -246,6 +246,23 @@ for (const locale of ['en', 'fa'] as const) {
     await note.fill('  Ledger checked  ');
     await s.button('reviewResolution').click();
     await expect(s.dialog().getByText('Ledger checked', { exact: true })).toBeVisible();
+    const confirmationEvidence = s
+      .dialog()
+      .locator('details')
+      .filter({ hasText: s.word('balanceEvidence') });
+    await expect(confirmationEvidence.locator('summary')).toContainText(
+      formatCurrencyIrr('993', locale)
+    );
+    await confirmationEvidence.locator('summary').press('Enter');
+    await expect(
+      confirmationEvidence.getByText(formatCurrencyIrr('9007199254740993', locale), { exact: true })
+    ).toBeVisible();
+    await expect(
+      confirmationEvidence.getByText(formatCurrencyIrr('9007199254740000', locale), { exact: true })
+    ).toBeVisible();
+    await expect(s.dialog().getByText(s.word('investigating'), { exact: true })).toBeVisible();
+    await expect(s.dialog().getByText(s.word('resolved'), { exact: true })).toBeVisible();
+    expect(writes).toEqual([{ verb: 'investigate', body: {} }]);
     await s.cancel().click();
     await expect(note).toHaveValue('  Ledger checked  ');
     await s
@@ -283,6 +300,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(closureForm.getByText('Ledger checked', { exact: true })).toBeVisible();
     await closure.fill('  Close after checking  ');
     await s.button('reviewClosure').click();
+    await expect(confirmationEvidence.locator('summary')).toContainText(
+      formatCurrencyIrr('993', locale)
+    );
     await expect(s.dialog()).toContainText(s.word('retainedResolution'));
     await expect(s.dialog()).toContainText('Ledger checked');
     await s.confirm().click();
