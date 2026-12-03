@@ -316,7 +316,9 @@ function ApprovalWorkspace({
     setSaved(false);
     setUnconfirmed(false);
     setAdjustmentDecision(
-      request.actionType === 'manual_adjustment' && Boolean(request.details?.invoiceAdjustment)
+      decision === 'approve' &&
+        request.actionType === 'manual_adjustment' &&
+        Boolean(request.details?.invoiceAdjustment)
     );
     ++workGeneration.current;
     commandGeneration.current = workGeneration.current;
@@ -324,8 +326,14 @@ function ApprovalWorkspace({
     setReview(request);
     setAction({
       risk: decision === 'reject' ? 'both' : 'financial',
-      title: t(`admin.approvals.${decision}`, locale),
-      description: t('admin.approvals.confirm', locale),
+      title: t(
+        decision === 'reject' ? 'admin.approvals.rejectRequest' : 'admin.approvals.approve',
+        locale
+      ),
+      description: t(
+        decision === 'reject' ? 'admin.approvals.confirmRejection' : 'admin.approvals.confirm',
+        locale
+      ),
       path: `/api/admin/approval-requests/${encodeURIComponent(request.id)}/${decision}`,
       method: 'POST',
       ...(decision === 'reject' ? { body: { reason } } : {}),
@@ -617,17 +625,11 @@ function ApprovalWorkspace({
                   <div
                     className={
                       renderDecision
-                        ? 'grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'
+                        ? 'grid gap-2.5 rounded-lg border bg-muted/25 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'
                         : undefined
                     }
                   >
-                    <dl
-                      className={
-                        renderDecision
-                          ? 'min-w-0 space-y-0.5 rounded-lg border bg-muted/30 px-3 py-2.5'
-                          : 'min-w-0 space-y-0.5'
-                      }
-                    >
+                    <dl className="min-w-0 space-y-0.5">
                       <dt className="text-xs text-muted-foreground">
                         {t('admin.approvals.amount', locale)}
                       </dt>
@@ -636,7 +638,7 @@ function ApprovalWorkspace({
                       </dd>
                     </dl>
                     {renderDecision && (
-                      <dl className="min-w-0 space-y-0.5 rounded-lg border px-3 py-2.5 text-sm">
+                      <dl className="min-w-0 space-y-0.5 border-t pt-2 text-sm sm:border-s sm:border-t-0 sm:ps-3 sm:pt-0">
                         <dt className="text-xs text-muted-foreground">
                           {t('admin.approvals.reason', locale)}
                         </dt>
@@ -792,6 +794,7 @@ function ApprovalWorkspace({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary
           toastErrors={!requestId}
           finalFocus={() => returnFocus.current}
           onValidationError={(fields) =>
@@ -813,6 +816,8 @@ function ApprovalWorkspace({
           summary={
             review ? (
               <FinancialReviewSummary
+                compact
+                totalFirst
                 title={
                   review.details?.entityType === 'electricity_order_termination'
                     ? t('electricity.rawDraft.walletReturn', locale)
@@ -835,14 +840,28 @@ function ApprovalWorkspace({
                   {
                     id: 'reason',
                     label: t('admin.approvals.reason', locale),
-                    value: review.reason,
+                    value: (
+                      <span
+                        dir="auto"
+                        className="inline-block whitespace-pre-wrap text-start wrap-anywhere"
+                      >
+                        {review.reason}
+                      </span>
+                    ),
                   },
                   ...(rejectionReason
                     ? [
                         {
                           id: 'rejection-reason',
                           label: t('admin.approvals.rejectReason', locale),
-                          value: rejectionReason,
+                          value: (
+                            <span
+                              dir="auto"
+                              className="inline-block whitespace-pre-wrap text-start wrap-anywhere"
+                            >
+                              {rejectionReason}
+                            </span>
+                          ),
                         },
                       ]
                     : []),
@@ -954,9 +973,7 @@ function ApprovalWorkspace({
                   value: numbers.money(approvalAmount(review)),
                 }}
                 notice={
-                  review.details?.invoiceAdjustment
-                    ? tInvoiceCorrections('approvalEffect', locale)
-                    : t('admin.approvals.confirm', locale)
+                  adjustmentDecision ? tInvoiceCorrections('approvalEffect', locale) : undefined
                 }
               />
             ) : undefined

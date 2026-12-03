@@ -4,6 +4,8 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { tInvoiceCorrections } from '@barghsa/i18n/invoice-corrections';
+import { APPROVAL_REVIEW_REASON_MAX_LENGTH } from '@barghsa/shared/finance';
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 
@@ -62,6 +64,17 @@ for (const linked of [false, true]) {
         page,
       }) => {
         await shell(page, locale, darkMode);
+        const approval = linked
+          ? {
+              ...request(),
+              actionType: 'manual_adjustment',
+              details: {
+                invoiceId: second,
+                adjustmentAmount: '-250000',
+                invoiceAdjustment: { originalInvoiceId: second },
+              },
+            }
+          : request();
         let resolved = false;
         let recoveryAvailable = true;
         await page.route(/\/api\/admin\/approval-requests\?/, (route) =>
@@ -69,7 +82,7 @@ for (const linked of [false, true]) {
             recoveryAvailable
               ? {
                   json: [
-                    resolved ? { ...request(), status: 'rejected' } : request(),
+                    resolved ? { ...approval, status: 'rejected' } : approval,
                     request(second),
                   ],
                 }
@@ -79,7 +92,7 @@ for (const linked of [false, true]) {
         await page.route(`**${base}/${first}`, (route) =>
           route.fulfill(
             recoveryAvailable
-              ? { json: resolved ? { ...request(), status: 'rejected' } : request() }
+              ? { json: resolved ? { ...approval, status: 'rejected' } : approval }
               : { status: 503, json: {} }
           )
         );
@@ -119,7 +132,7 @@ for (const linked of [false, true]) {
             return route.fulfill({ json: { ...request(second), status: 'rejected' } });
           resolved = true;
           return route.fulfill({
-            json: { ...request(), status: 'rejected', reviewReason: 'Evidence mismatch' },
+            json: { ...approval, status: 'rejected', reviewReason: 'Evidence mismatch' },
           });
         });
         await page.goto(`/admin/approval-requests${linked ? `?requestId=${first}` : ''}`);
@@ -142,7 +155,7 @@ for (const linked of [false, true]) {
         const companion = page.locator(`#reason-${second}`);
         const form = page.locator(`#decision-${first}`);
         const reject = form.getByRole('button', {
-          name: t('admin.approvals.reject', locale),
+          name: t('admin.approvals.reviewRejection', locale),
           exact: true,
           includeHidden: true,
         });
@@ -168,6 +181,12 @@ for (const linked of [false, true]) {
         await expect(page.getByRole('dialog')).toHaveCount(0);
         const raw = '  Evidence mismatch  ';
         await field.fill(raw);
+        const digits = new Intl.NumberFormat(locale);
+        await expect(
+          form.getByText(
+            `${digits.format(raw.length)} / ${digits.format(APPROVAL_REVIEW_REASON_MAX_LENGTH)}`
+          )
+        ).toBeVisible();
         await expect(field).toHaveAccessibleDescription(
           `${t('admin.approvals.rejectionHelp', locale)} ${t('admin.approvals.rejectExample', locale)}`
         );
@@ -187,6 +206,12 @@ for (const linked of [false, true]) {
           node.click();
         });
         const dialog = page.getByRole('dialog');
+        await expect(dialog.getByText(t('admin.approvals.confirmRejection', locale))).toBeVisible();
+        await expect(dialog.getByText(t('admin.approvals.confirm', locale))).toHaveCount(0);
+        await expect(dialog.getByText(tInvoiceCorrections('approvalEffect', locale)!)).toHaveCount(
+          0
+        );
+        await expect(dialog.locator('dt').first()).toHaveText(t('admin.approvals.amount', locale));
         await expect(dialog).toContainText(first);
         await expect(dialog).toContainText(raw.trim());
         await expect(field).toBeDisabled();
@@ -331,7 +356,7 @@ for (const linked of [false, true]) {
         name: t('admin.approvals.rejectRequest', 'en'),
         exact: true,
       });
-      const reject = region.getByRole('button', { name: 'Reject', exact: true }).first();
+      const reject = region.getByRole('button', { name: 'Review rejection', exact: true });
       await field.fill('Private reason');
       await expect(page.locator(`#reason-${second}`)).toHaveCount(0);
       await reject.click();

@@ -47,8 +47,9 @@ export const fa: Record<string, string> = {
   'admin.approvals.rejectRequest': 'رد درخواست',
   'admin.approvals.backToRequest': 'بازگشت به درخواست',
   'admin.approvals.requestDetails': 'جزئیات درخواست',
-  'admin.approvals.rejectionNote': 'توضیح کارشناس',
-  'admin.approvals.rejectionHelp': 'مغایرت یا مدرک ناقص را مشخص کنید.',
+  'admin.approvals.rejectionHelp': 'مغایرت یا مدرک ناقص را برای درخواست‌کننده توضیح دهید.',
+  'admin.approvals.reviewRejection': 'بازبینی رد درخواست',
+  'admin.approvals.confirmRejection': 'رد درخواست و دلیل شما ثبت می‌شود.',
   'admin.approvals.rejectionUnavailable': 'این درخواست قبلاً بررسی شده است.',
   'admin.approvals.cancelRejection': 'بازگشت به تصمیم',
   'admin.approvals.decisionHelp':
@@ -948,8 +949,9 @@ export const en: Record<string, string> = {
   'admin.approvals.rejectRequest': 'Reject request',
   'admin.approvals.backToRequest': 'Back to request',
   'admin.approvals.requestDetails': 'Request details',
-  'admin.approvals.rejectionNote': 'Reviewer’s explanation',
-  'admin.approvals.rejectionHelp': 'Name the discrepancy or missing evidence.',
+  'admin.approvals.rejectionHelp': 'Explain the discrepancy or missing evidence to the requester.',
+  'admin.approvals.reviewRejection': 'Review rejection',
+  'admin.approvals.confirmRejection': 'This records the rejection and your reason.',
   'admin.approvals.rejectionUnavailable': 'This request has already been reviewed.',
   'admin.approvals.cancelRejection': 'Back to decision',
   'admin.approvals.decisionHelp':

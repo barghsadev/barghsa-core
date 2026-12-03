@@ -143,7 +143,7 @@ for (const locale of ['en', 'fa'] as const) {
       await edit('Keep companion draft', second);
       await edit(raw);
       expect(field().getAttribute('aria-invalid')).toBeNull();
-      expect(button(t('admin.approvals.reject', locale)).disabled).toBe(false);
+      expect(button(t('admin.approvals.reviewRejection', locale)).disabled).toBe(false);
       await reject();
       await vi.waitFor(() => expect(document.activeElement).toBe(field()));
       expect(feedback()?.textContent).toBe(t('admin.approvals.invalidReason', locale));
@@ -174,7 +174,9 @@ for (const locale of ['en', 'fa'] as const) {
     expect(field().value).toBe('  Evidence mismatch  ');
     expect(field().disabled).toBe(true);
     expect(field(second).disabled).toBe(true);
-    expect(button(t('admin.approvals.reject', locale)).getAttribute('aria-busy')).toBe('true');
+    expect(button(t('admin.approvals.reviewRejection', locale)).getAttribute('aria-busy')).toBe(
+      'true'
+    );
   });
 }
 it('approval remains available without a rejection reason and captures no reason body', async () => {
@@ -402,7 +404,7 @@ for (const locale of ['en', 'fa'] as const)
         expect(container.textContent).toContain(t('admin.approvals.error', locale))
       );
       expect(field().disabled).toBe(false);
-      expect(button(t('admin.approvals.reject', locale)).disabled).toBe(true);
+      expect(button(t('admin.approvals.reviewRejection', locale)).disabled).toBe(true);
       await edit('Edited during recovery');
       const calls = vi.mocked(fetch).mock.calls.length;
       await reject();

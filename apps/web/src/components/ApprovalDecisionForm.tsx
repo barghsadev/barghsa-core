@@ -3,7 +3,7 @@ import { z } from 'zod/mini';
 import { APPROVAL_REVIEW_REASON_MAX_LENGTH } from '@barghsa/shared/finance';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import { Button, Label, Textarea } from '@barghsa/ui';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -104,11 +104,11 @@ export function ApprovalDecisionForm({
       aria-busy={Boolean(pending || draft.form.formState.isSubmitting) || undefined}
     >
       <div className="space-y-1 px-4 py-3">
-        <h3 className="text-base font-semibold">
-          {label(
-            rejecting ? (rejectionRoute ? 'rejectionNote' : 'rejectRequest') : 'staffDecision'
-          )}
-        </h3>
+        {!rejectionRoute?.active && (
+          <h3 className="text-base font-semibold">
+            {label(rejecting ? 'rejectRequest' : 'staffDecision')}
+          </h3>
+        )}
         {rejecting ? (
           <div className="max-w-prose space-y-1.5 pt-1">
             <Label htmlFor={`reason-${requestId}`}>{label('rejectReason')}</Label>
@@ -125,7 +125,7 @@ export function ApprovalDecisionForm({
               rows={2}
               dir="auto"
               maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
-              className="min-h-14 resize-y"
+              className="max-h-56 min-h-14 resize-y"
               disabled={draftDisabled || draft.form.formState.isSubmitting}
               value={reason}
               onChange={(event) => {
@@ -133,19 +133,17 @@ export function ApprovalDecisionForm({
                 onChange(event.target.value);
               }}
             />
-            <div className="min-h-5">
-              <p
-                id={draft.errorId('reason')}
-                role={draft.errors.reason ? 'alert' : undefined}
-                className={
-                  draft.errors.reason ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'
-                }
-              >
-                {draft.errors.reason
-                  ? (draft.errors.reason.message ?? message)
-                  : `${label('rejectionHelp')} ${label('rejectExample')}`}
-              </p>
-            </div>
+            <RecordNoteHelp
+              id={draft.errorId('reason')}
+              length={reason.length}
+              maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
+              locale={locale}
+              invalid={!!draft.errors.reason}
+            >
+              {draft.errors.reason
+                ? (draft.errors.reason.message ?? message)
+                : `${label('rejectionHelp')} ${label('rejectExample')}`}
+            </RecordNoteHelp>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">{label('decisionHelp')}</p>
@@ -166,11 +164,12 @@ export function ApprovalDecisionForm({
             )}
             <Button
               type="submit"
+              variant="destructive"
               disabled={busy}
               aria-busy={pending === 'reject' || draft.form.formState.isSubmitting || undefined}
             >
               {(pending === 'reject' || draft.form.formState.isSubmitting) && spinner}
-              {label('reject')}
+              {label('reviewRejection')}
             </Button>
           </>
         ) : (

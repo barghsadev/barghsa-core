@@ -208,12 +208,12 @@ test('rejection requires a reason and conflict never reports success', async ({ 
   await openRequest(page, 'en');
   await page.getByRole('link', { name: 'Reject', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/approval-requests/${id}/reject$`));
-  await page.getByRole('button', { name: 'Reject', exact: true }).click();
+  await page.getByRole('button', { name: 'Review rejection', exact: true }).click();
   await expect(page.getByLabel('Reason for rejection')).toBeFocused();
   await expect(page.getByLabel('Reason for rejection')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByLabel('Reason for rejection').fill('  Evidence does not match  ');
-  await page.getByRole('button', { name: 'Reject', exact: true }).click();
+  await page.getByRole('button', { name: 'Review rejection', exact: true }).click();
   await approveRiskConfirmation(page, 'en', 'both');
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('already reviewed');
