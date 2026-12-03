@@ -57,6 +57,7 @@ import {
   type CleanupSettings,
   type CleanupPolicyView,
 } from '../lib/storage-policy-form.js';
+import { storageSaveReviewText } from './storage-save-review-text.js';
 
 const StorageRecovery = lazy(async () => {
   const { default: Recovery } = await import('../components/ConfigRecovery.js');
@@ -67,6 +68,9 @@ const CleanupRecovery = lazy(async () => {
   return { default: Recovery<CleanupSettings> };
 });
 type Owner = 'config' | 'cleanup';
+type StorageChange = { label: string; saved: string; proposed: string };
+type StorageReview = { version: number; changes: StorageChange[] };
+type StorageAction = TeamAction & { review?: StorageReview };
 const storageExamples: Partial<Record<(typeof storageTextFields)[number], string>> = {
   endpoint: 'https://objects.example.com',
   region: 'eu-central-1',
@@ -91,6 +95,16 @@ const basis = (value: StorageConfigView | CleanupPolicyView) =>
         ]
       : [value.hours, value.version]
   );
+
+function endpointOrigin(value: string) {
+  try {
+    const endpoint = new URL(value);
+    return ['https:', 'http:'].includes(endpoint.protocol) ? endpoint.origin : '—';
+  } catch {
+    return '—';
+  }
+}
+
 export default function AdminStorageConfig({ section }: { section?: StorageSection } = {}) {
   const locale = useLocale(),
     numbers = useNumberFormatting(locale);
@@ -105,6 +119,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
   const label = (key: string) => t(`admin.storage.${key}`, locale);
   const text = (key: Parameters<typeof storagePolicyFormText>[0]) =>
     storagePolicyFormText(key, locale);
+  const reviewText = storageSaveReviewText[locale];
   const recoveryLabel = (key: string, owner: Owner = 'config') =>
     storageRecoveryText(key, locale, owner) ??
     (key === 'retry' ? label('reload') : key === 'unverified' ? text('unverified') : label(key));
@@ -151,7 +166,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
   const [uncertain, setUncertain] = useState({ config: false, cleanup: false });
   const [recovered, setRecovered] = useState({ config: false, cleanup: false });
   const recoveryLoading = useRef({ config: false, cleanup: false });
-  const [action, setAction] = useState<TeamAction | null>(null),
+  const [action, setAction] = useState<StorageAction | null>(null),
     [notice, setNotice] = useState<'saved' | 'tested' | null>(null);
   const actionRef = useRef<TeamAction | null>(null),
     actionOwner = useRef<Owner>('config');
@@ -295,6 +310,38 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
     if (section)
       setConnectionCheck({ at: new Date().toISOString(), state, saved: section === 'overview' });
   }
+  function describeStorageChanges(
+    saved: StorageConfigView,
+    proposed: ReturnType<typeof storageCommand>
+  ): StorageChange[] {
+    const present = (field: (typeof storageConnectionFields)[number], value: string) =>
+      field === 'region' || field === 'bucket' ? value || '—' : endpointOrigin(value);
+    const updates = storageConnectionFields
+      .filter((field) => saved[field] !== proposed[field])
+      .map((field) => ({
+        label: label(field),
+        saved: present(field, saved[field]),
+        proposed: present(field, proposed[field]),
+      }));
+    if (saved.forcePathStyle !== proposed.forcePathStyle) {
+      updates.push({
+        label: label('forcePathStyle'),
+        saved: recoveryLabel(saved.forcePathStyle ? 'recoveryOn' : 'recoveryOff'),
+        proposed: recoveryLabel(proposed.forcePathStyle ? 'recoveryOn' : 'recoveryOff'),
+      });
+    }
+    if (saved.accessKeyId !== proposed.accessKeyId || proposed.secretAccessKey !== undefined) {
+      updates.push({
+        label: text('credentials'),
+        saved: text(saved.hasSecretKey ? 'credentialConfigured' : 'credentialMissing'),
+        proposed:
+          proposed.secretAccessKey === ''
+            ? text('credentialMissing')
+            : reviewText.credentialsUpdated,
+      });
+    }
+    return updates;
+  }
   async function prepare(kind: 'save' | 'test' | 'cleanup', event?: FormEvent) {
     event?.preventDefault();
     const owner: Owner = kind === 'cleanup' ? 'cleanup' : 'config';
@@ -315,19 +362,38 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
     form.setValidationPending(true);
     try {
       let body: unknown;
+      let review: StorageReview | undefined;
       if (owner === 'config')
         await configForm.form.handleSubmit((value) => {
-          body = storageCommand(value, config.data!.version);
+          const saved = config.data!;
+          const proposed = storageCommand(value, saved.version);
+          body = proposed;
+          if (kind === 'save')
+            review = { version: saved.version, changes: describeStorageChanges(saved, proposed) };
         })();
       else
         await cleanupForm.form.handleSubmit((value) => {
-          body = { hours: Number(value.hours), version: cleanup.data!.version };
+          const saved = cleanup.data!;
+          const hours = Number(value.hours);
+          body = { hours, version: saved.version };
+          const changes =
+            hours === saved.hours
+              ? []
+              : [
+                  {
+                    label: label('cleanupHours'),
+                    saved:
+                      saved.hours === null ? reviewText.pausedCleanup : numbers.number(saved.hours),
+                    proposed: numbers.number(hours),
+                  },
+                ];
+          review = { version: saved.version, changes };
         })();
       if (epoch !== generation.current || scope.denied || body === undefined) return;
       closeAction();
       const actionGeneration = generation.current;
       actionOwner.current = owner;
-      const next: TeamAction = {
+      const next: StorageAction = {
         title: label(kind === 'cleanup' ? 'cleanupSave' : kind),
         description: label(
           kind === 'cleanup'
@@ -339,6 +405,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
         path: `/api/admin/storage/${kind === 'cleanup' ? 'multipart-cleanup-policy' : kind === 'save' ? 'config' : 'test-connection'}`,
         method: kind === 'test' ? 'POST' : 'PUT',
         body,
+        ...(review && { review }),
         successStatus: 200,
         conflictMessage: label('changed'),
         forbiddenMessage: label('forbidden'),
@@ -921,6 +988,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary={action.review !== undefined}
           onClose={closeAction}
           onDenied={scope.deny}
           onPendingChange={setPending}
@@ -934,7 +1002,51 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
             uncertain[owner] ||
             (owner === 'config' ? !configReady : !cleanupReady)
           }
-          summary={recovery(owner)}
+          summary={
+            action.review ? (
+              <div className="min-w-0 space-y-2" data-testid="storage-settings-review">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">
+                    {action.review.version
+                      ? label('savedVersion').replace(
+                          '{version}',
+                          numbers.number(action.review.version)
+                        )
+                      : label('deploymentVersion')}
+                  </p>
+                  {recovery(owner)}
+                </div>
+                {action.review.changes.length ? (
+                  <dl className="divide-y rounded-lg border">
+                    {action.review.changes.map(({ label, saved, proposed }) => (
+                      <div
+                        key={label}
+                        className="grid grid-cols-2 gap-x-3 gap-y-1 px-3 py-2.5 text-sm"
+                      >
+                        <dt className="col-span-2 font-medium">{label}</dt>
+                        <dd className="min-w-0 wrap-anywhere">
+                          <span className="block text-xs text-muted-foreground">
+                            {reviewText.savedValue}
+                          </span>
+                          <bdi>{saved}</bdi>
+                        </dd>
+                        <dd className="min-w-0 border-s ps-3 font-medium wrap-anywhere">
+                          <span className="block text-xs text-muted-foreground">
+                            {reviewText.proposedValue}
+                          </span>
+                          <bdi>{proposed}</bdi>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{reviewText.unchangedReview}</p>
+                )}
+              </div>
+            ) : (
+              recovery(owner)
+            )
+          }
           onSuccess={async (result) => {
             if (
               completionGeneration !== generation.current ||

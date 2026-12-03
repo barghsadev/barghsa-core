@@ -13142,9 +13142,9 @@
             4238539401660696,
             2127978434758322,
             4094723231664904,
-            644572871688008,
+            1028437531736140,
             2433369058809904,
-            3973680249563467,
+            406885345354988,
             2061851461993880,
             2395685314513022,
             1992079692138688,
@@ -13157,7 +13157,8 @@
             2387602588424319,
             1453887020404920,
             2192543520119603,
-            876734561838477
+            876734561838477,
+            1283554191097727
           ],
           "checks": [
             1029068237105629,
@@ -13165,7 +13166,8 @@
             3062641131844408,
             1675071305457009,
             236994289988159,
-            2777115060869069
+            2777115060869069,
+            2088096329022486
           ],
           "source_renewals": [
             2124012302264901,
@@ -21440,7 +21442,7 @@
             2238645071536023,
             4238539401660696,
             2127978434758322,
-            3973680249563467,
+            406885345354988,
             876734561838477,
             1945297477966745
           ],
@@ -368362,17 +368364,18 @@
             2503464806377817,
             348206933757557,
             2300838331056287,
-            3973680249563467,
+            406885345354988,
             2433369058809904,
             2061851461993880,
             4094723231664904,
-            644572871688008,
+            1028437531736140,
             2192543520119603,
             1230063180731605,
             2953013127405089,
             876734561838477,
             3866097580712810,
-            2651417068721406
+            2651417068721406,
+            1283554191097727
           ],
           "checks": [
             2692934888669956,
@@ -368410,7 +368413,8 @@
             2473549546466470,
             236994289988159,
             2777115060869069,
-            2372854080095356
+            2372854080095356,
+            2647679634017516
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/storage-foundations-current-acceptance",
@@ -368630,11 +368634,11 @@
             2503464806377817,
             348206933757557,
             2300838331056287,
-            3973680249563467,
+            406885345354988,
             2433369058809904,
             2061851461993880,
             4094723231664904,
-            644572871688008,
+            1028437531736140,
             2192543520119603,
             2953013127405089,
             876734561838477
@@ -373087,7 +373091,7 @@
             3541680251067794,
             3779872346565232,
             814781291760616,
-            644572871688008,
+            1028437531736140,
             563095988781709,
             2373176259838369,
             1983322409936813
@@ -376670,8 +376674,8 @@
             4231286687294450,
             876734561838477,
             376948829298022,
-            644572871688008,
-            3973680249563467,
+            1028437531736140,
+            406885345354988,
             2651417068721406
           ],
           "checks": [
@@ -406605,7 +406609,7 @@
             2163756815529880,
             2047394455123611,
             3901475396334201,
-            644572871688008,
+            1028437531736140,
             1986721667952898,
             872968091147190,
             3133478122293787,
@@ -434368,7 +434372,7 @@
             4351820046779745,
             223443422191306,
             493131260652423,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             2373176259838369,
             4355765491014422,
@@ -438826,7 +438830,7 @@
             413026896459443,
             4351820046779745,
             223443422191306,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             3100136385136240,
             1693444109226352,
@@ -451851,7 +451855,7 @@
             4351820046779745,
             223443422191306,
             493131260652423,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             2373176259838369,
             4355765491014422,
@@ -453717,7 +453721,7 @@
             2479051554377210,
             1816441676989390,
             3686522554446218,
-            644572871688008,
+            1028437531736140,
             393848774655843,
             433160911139741,
             85369601800892,
@@ -453728,7 +453732,7 @@
             365372439380422,
             4353667903982030,
             3905279575319458,
-            3973680249563467,
+            406885345354988,
             471268381680783,
             3100136385136240,
             3257800810148862,
@@ -455552,7 +455556,7 @@
             123490084254617,
             3901475396334201,
             491104638867312,
-            644572871688008,
+            1028437531736140,
             4108592054139368,
             1530317525986192,
             3251697888354177,
@@ -455727,7 +455731,7 @@
             4351820046779745,
             223443422191306,
             493131260652423,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             2373176259838369,
             4355765491014422,
@@ -490969,7 +490973,7 @@
             223443422191306,
             493131260652423,
             2433369058809904,
-            3973680249563467,
+            406885345354988,
             1261727566493504,
             4287578468351887,
             2373176259838369,
@@ -503593,7 +503597,7 @@
             413026896459443,
             4351820046779745,
             223443422191306,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             3100136385136240,
             1693444109226352,
@@ -506591,7 +506595,7 @@
             4351820046779745,
             223443422191306,
             493131260652423,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             2373176259838369,
             4355765491014422,
@@ -575944,7 +575948,7 @@
           "kind": "verified-admin-safety-and-team-ui-journeys",
           "base_commit": "6c5f15f635c512e4261186331061d2c99a70569d",
           "source_evidence": [
-            644572871688008,
+            1028437531736140,
             563095988781709,
             335271907751690,
             1390248513371371,
@@ -586013,7 +586017,7 @@
             1336717299738919,
             1431628260773368,
             4094723231664904,
-            644572871688008,
+            1028437531736140,
             4369484607712820,
             852627010966933,
             1608042852127832,
@@ -586128,7 +586132,7 @@
             3933426558061073,
             3349893651184919,
             2433369058809904,
-            3973680249563467,
+            406885345354988,
             1693444109226352,
             999537264760293,
             1406614466202517,
@@ -588130,7 +588134,7 @@
             4204662526305323,
             1336717299738919,
             4094723231664904,
-            644572871688008,
+            1028437531736140,
             4369484607712820,
             852627010966933,
             1608042852127832,
@@ -588243,7 +588247,7 @@
             3933426558061073,
             3349893651184919,
             2433369058809904,
-            3973680249563467,
+            406885345354988,
             1693444109226352,
             999537264760293,
             1406614466202517,
@@ -590253,7 +590257,7 @@
             4351820046779745,
             223443422191306,
             493131260652423,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             2373176259838369,
             4355765491014422,
@@ -591131,7 +591135,7 @@
             4351820046779745,
             223443422191306,
             493131260652423,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             2373176259838369,
             4355765491014422,
@@ -595641,7 +595645,7 @@
             4351820046779745,
             223443422191306,
             493131260652423,
-            3973680249563467,
+            406885345354988,
             4287578468351887,
             2373176259838369,
             4355765491014422,
@@ -804969,6 +804973,7 @@
       "1675071305457009": "The failed-download branch now cancels the response body before disposing of the disposable probe. All 35 migrated HTTP cases passed after rebuilding the API. The download was rejected with the existing 503, credentials were masked, the active configuration stayed unchanged and the scoped probe object was removed.",
       "236994289988159": "Renewed the control outline against the full accepted light and dark canvas luminance ranges. Existing component tests retain the original 3:1 essential control contrast floor, including custom brand fills. The Persian storage recovery button wraps inside the form at 320px. The final build passed 16 contrast and populated storage cases, the 84 critical accessibility cases, 174 shared UI units and 105 unchanged route budgets. Brand preferences, storage authorization and storage recovery commands retain their reviewed behaviors.",
       "2777115060869069": "AI model and budget, agent, SMTP, SMS, storage cleanup, one-time code expiry, request rate limits and document retention share Persian numeric entry. Persian and Arabic-Indic digits normalize to ASCII, with a decimal keyboard for fractional fields. Exact microdollar values, integer limits, error focus, confirmation, and draft recovery were verified. The browser run passed 124 cases. Two SMTP selector failures passed on the corrected 16-case email rerun. All 165 unit cases passed, with 24 successful compiled captures including 320 px and all 212 route and interaction gzip budgets passing. Logs are in /tmp/barghsa-form-review/staff-number-*.",
+      "2088096329022486": "The storage connection and cleanup confirmation dialogs carry the saved version and compare saved and proposed values. The cleanup dialog presents the exact age in hours. Verified 32 browser cases, 24 unit tests, 216 gzip checks and matched Persian and English captures with 320 px layout checks.",
       "866076910112196": "GitHub run 43315948494 passed 152 cases across eleven relevant suites, including native PostgreSQL migration, contract signature, document HTTP with real object storage, generic signed-record soft removal, storage cleanup and guarded version destruction. One configured real ClamD case was skipped and belongs to the separate scanner requirement. The overall run failed a separate web test. All listed source bindings match the tested commit.",
       "2998021813792595": "The signed-copy flow binds the approved original and signed bytes to the exact version, records their append-only locks and protects both after a replacement race or a new amendment. Mounted and migrated fixtures verify approval authority, the sealed-byte boundary, current scope, exact replay, unchanged history and denial of removal and replacement of locked evidence.",
       "2337089965117663": "The generic storage remove route keeps signed bytes and records soft removal. Ordinary worker cleanup excludes signed records and serializes claims with promotion. The durable destruction worker and migrated database independently refuse contractual and financial bytes after removal and reject outdated approvals before any provider delete. Eligible nonfinancial destruction follows its separate approval workflow.",
@@ -806955,6 +806960,7 @@
       "578238866950386": "Live native storage: two distinct versions; one held/one disposable classification; provider hold refuses deletion and preserves both bytes; release only synthetic hold then exact physical deletion leaves no versions/markers. Fresh private write/public signed exact-content read succeeds; anonymous403; synthetic version physically cleaned.",
       "4278250910901813": "All native storage sources/dependency lock match current deployed2ac708c11225a1239156787cddfdd3ab094fb8f8. Stale dependency pointer reconciled to existing current-hash catalogue/storage-form acceptance plus fresh deployed native checks. No new UI suite claimed. Existing local config/admin authority checks retained. Elapsed-day lifecycle expiry and full business destruction manifest not inferred.",
       "2372854080095356": "Storage address, region and bucket examples remain visible during entry. Secret guidance distinguishes retaining the saved value, re-entry after a location change and removing the credential pair. StageShow compares five form states at Farsi 320 and 390 pixels and English 1280 pixels. Passed 15 viewport checks, five direct preview fixtures, 16 Chromium cases, 24 web tests, the admin locale suite and all 212 bundle budgets.",
+      "2647679634017516": "The connection confirmation summarizes the captured, normalized proposal and the version used to prepare it. Endpoint origins are shown without credentials. Credential changes show only status, and browser checks verify the key and secret are absent from the confirmation and the command body matches the reviewed settings through validation and re-confirmation.",
       "2032179694895608": "19 distinct current cases pass:6 real PDF/DOCX extraction andMinIO/migrated-HTTP template cases,9 native page/form/receipt tests and4 productionChromium FA/EN authoring journeys. Exact selectedfiles/cases allran, zero failures/skips/stopped/unavailable cases. No implementation/output changes; matching verified API/web/shared outputs reused withPREBUILT, no duplicatebuild orunrelatedbrowser/coverage/budget/security/contract runs.",
       "3515393338780844": "Existing document_templates/document_template_versions/document_template_files schema andactual migration0204 contain title/description/category/author/timestamps, immutable version/files links, JSONB extractednames/contexts/checksum/MIME/size andunique template/version/file constraints. Existing version_number andsize_bytes implementspecified version/size concepts. Database timestamptriggers retained. Per-template FOR UPDATE serializes nextversion read/write, monotonically numberedversions andaudits commitwithcurrentmutationpermission/step-up; nofinancialorprofileengine changed.",
       "3851529903908730": "Uploads real PDF/DOCX files underunique serverdocument-templates prefix afterdurable provisionalcleanupreservation; eachfile becomesimmutabletrackedbyte/checksum evidence. Historicalfileversion downloads stayavailable throughauthorizedstaff300sec URLs. Extension/MIME/signature/structure/size/filecount/name checks retained. ParserboundedDOCX500entries/2MiB text, PDF20pages/10sec/2MiB text and500placeholder occurrences. XMLrun-split names decodewithout executingentities; actualPDFparser passes.",
@@ -809916,17 +809922,17 @@
         "path": "apps/web/e2e/storage-config.spec.ts",
         "sha256": "9320b576ce59c35c0c3fdfc72688e76a8ffce0c74d0f612400540ad0516c73c6"
       },
-      "644572871688008": {
+      "1028437531736140": {
         "path": "apps/web/e2e/storage-policy-forms.spec.ts",
-        "sha256": "a94b8386a4449d6a274a2b58b7fc2dc9fb97e7c624cb81a12633cdbc399c9644"
+        "sha256": "bf18f167a7a4f3c2313d98f2d1203ce577659b5567bad3a90857c5c2049cd9b9"
       },
       "2433369058809904": {
         "path": "apps/web/src/pages/AdminStorageConfig.test.tsx",
         "sha256": "c671e552352688d56004f9787c0b6ebbe858e14cb8033f017001ee7d202fcf24"
       },
-      "3973680249563467": {
+      "406885345354988": {
         "path": "apps/web/src/pages/AdminStorageConfig.tsx",
-        "sha256": "693bca7e924954cf47eaf52be608ad80777af50ba87a62afecc7595e4a7adee0"
+        "sha256": "7e9b5f86f7e878bcd1c1fd7b55771caf393a5b8889fd3661b5f220546e69bb33"
       },
       "2061851461993880": {
         "path": "apps/web/src/pages/storage-policy-forms.test.tsx",
@@ -809943,6 +809949,10 @@
       "876734561838477": {
         "path": "apps/web/src/components/RecordNumberInput.tsx",
         "sha256": "3bf6b4289e55e960a00ced975352f3609cd2e05144be60e7e307a2a4053c12df"
+      },
+      "1283554191097727": {
+        "path": "apps/web/src/pages/storage-save-review-text.ts",
+        "sha256": "46bdfbb2c6ef8a8cf0f43c29b8bdaa12cc0011b8b9e8e6a94413b831ded1d699"
       },
       "4087192148227125": {
         "path": "apps/api/src/admin/staff-read-authority.ts",

@@ -4,6 +4,7 @@ import { checkRoutePresentation } from './route-presentation';
 import { t } from '@barghsa/i18n/admin-ui';
 import { storagePolicyFormText, storageRecoveryText } from '@barghsa/i18n/storage-policy-forms';
 import { policyLimit, uploadPolicy } from '../src/test/policy-catalogue-fixtures';
+import { storageSaveReviewText } from '../src/pages/storage-save-review-text';
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
 const initial = {
@@ -237,10 +238,29 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('button', { name: storage('save'), exact: true }).click();
       await expect(bucket).toBeFocused();
       expect(storageWrites).toHaveLength(0);
-      await bucket.fill('new-documents');
+      await bucket.fill('  new-documents  ');
       await expect(secret).toHaveAccessibleDescription(storage('secretReentry'));
       await expect(bucket).toHaveAccessibleDescription(/customer-documents/);
       await page.getByRole('button', { name: storage('save'), exact: true }).click();
+      const summary = page.getByTestId('storage-settings-review');
+      const number = new Intl.NumberFormat(locale);
+      const changeValues = (label: string) =>
+        summary.getByText(label, { exact: true }).locator('..').locator('dd bdi');
+      await expect(summary).toContainText(
+        storage('savedVersion').replace('{version}', number.format(initial.version))
+      );
+      await expect(changeValues(storage('bucket'))).toHaveText(['documents', 'new-documents']);
+      await expect(changeValues(storagePolicyFormText('credentials', locale))).toHaveText([
+        storagePolicyFormText('credentialConfigured', locale),
+        storageSaveReviewText[locale].credentialsUpdated,
+      ]);
+      await expect(summary).not.toContainText(storage('region'));
+      for (const value of [config.accessKeyId, 'retained-secret'])
+        await expect(page.getByRole('dialog')).not.toContainText(value);
+      expect(storageWrites).toHaveLength(0);
+      expect(
+        (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations
+      ).toEqual([]);
       await confirm();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(bucket).toBeFocused();
@@ -274,6 +294,14 @@ for (const locale of ['en', 'fa'] as const)
       expect(cleanupWrites).toHaveLength(0);
       await hours.fill(locale === 'fa' ? '۴۸' : '48');
       await page.getByRole('button', { name: storage('cleanupSave'), exact: true }).click();
+      await expect(summary).toContainText(
+        storage('savedVersion').replace('{version}', number.format(3))
+      );
+      await expect(changeValues(storage('cleanupHours'))).toHaveText([
+        number.format(24),
+        number.format(48),
+      ]);
+      expect(cleanupWrites).toHaveLength(0);
       await confirm();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(hours).toBeFocused();
