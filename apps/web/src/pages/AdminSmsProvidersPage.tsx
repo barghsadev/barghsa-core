@@ -111,8 +111,38 @@ import {
   readSmsProvider,
   sameSmsConfig,
   smsRequest,
+  type SmsMapping,
   type SmsProvider,
 } from '../lib/sms-providers-api.js';
+
+function smsMappingReviewRows(
+  proposed: readonly SmsMapping[],
+  saved: readonly SmsMapping[] | undefined,
+  locale: 'en' | 'fa'
+): ProviderSaveReviewRow[] {
+  const mappingKey = (row: SmsMapping) => `${row.event_key}:${row.locale ?? 'all'}`;
+  const savedMappings = new Map(saved?.map((row) => [mappingKey(row), row]));
+  const proposedMappings = new Map(proposed.map((row) => [mappingKey(row), row]));
+  const mappingValue = (row: SmsMapping | undefined) =>
+    row
+      ? [
+          row.template_id,
+          ...Object.entries(row.variables)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([variableName, parameter]) => `${variableName} → ${parameter}`),
+        ].join('\n')
+      : '';
+  return [...new Map([...savedMappings, ...proposedMappings])].map(([id, row]) => ({
+    id,
+    label: `${smsProviderEventLabel(row.event_key, locale)} · ${smsProviderText(
+      row.locale === 'fa' ? 'persian' : row.locale === 'en' ? 'english' : 'allLanguages',
+      locale
+    )}`,
+    before: saved && mappingValue(savedMappings.get(id)),
+    value: mappingValue(proposedMappings.get(id)),
+    group: 'mappings',
+  }));
+}
 
 function mappingControl(mappingId: string, field: string) {
   const input = document.getElementById(`sms-mapping-${mappingId}-${field}`);
@@ -413,7 +443,7 @@ export default function AdminSmsProvidersPage({
     action: Pick<TeamAction, 'path' | 'method' | 'body'>,
     accept: (result: unknown) => Promise<void>,
     kind: 'save' | 'test',
-    review?: readonly ProviderSaveReviewRow[]
+    describeReview?: () => readonly ProviderSaveReviewRow[]
   ) {
     if (inFlight.current || disabled || !eventsReady) return;
     const guard = capture();
@@ -446,12 +476,14 @@ export default function AdminSmsProvidersPage({
           kind,
           action: {
             ...e.action,
-            title: text(review ? 'save' : 'title'),
-            description: review ? providerSaveReviewText[locale].description : text('confirm'),
+            title: text(describeReview ? 'save' : 'title'),
+            description: describeReview
+              ? providerSaveReviewText[locale].description
+              : text('confirm'),
             requiresOtp: true,
             responseDeadline: true,
           },
-          ...(review && { review }),
+          ...(describeReview && { review: describeReview() }),
           onSuccess: async (result) => {
             if (!current()) throw new ProviderRequestError(false, [], true);
             await accept(result);
@@ -490,6 +522,7 @@ export default function AdminSmsProvidersPage({
       const draft = captured.value,
         config = configFor(draft),
         label = draft.label.trim();
+      const before = sourceRow?.config;
       await mutate(
         {
           path: draft.id ? `/${encodeURIComponent(draft.id)}` : '',
@@ -520,19 +553,36 @@ export default function AdminSmsProvidersPage({
           await refresh();
         },
         'save',
-        [
-          { label: text('label'), value: label },
+        () => [
+          { label: text('label'), value: label, before: draft.id ? sourceRow?.label : undefined },
           ...(copySource
             ? [{ label: providerFormText('smsCopiedFrom', locale), value: copySource.label }]
             : []),
-          { label: text('sender'), value: config.sender },
-          { label: text('mappings'), value: number(config.template_mappings.length) },
+          { label: text('sender'), value: config.sender, before: before?.sender },
+          {
+            label: text('mappings'),
+            value: number(config.template_mappings.length),
+            before: before && number(before.template_mappings.length),
+          },
           {
             label: text('key'),
             value: draft.key
               ? providerSaveReviewText[locale].credentialEntered
               : providerSaveReviewText[locale].credentialUnchanged,
           },
+          ...(
+            [
+              ['timeout', 'timeout'],
+              ['throughput', 'throughput_limit'],
+              ['credit', 'low_credit_threshold'],
+            ] as const
+          ).map(([key, field]) => ({
+            label: text(key),
+            value: number(config[field]),
+            before: before && number(before[field]),
+            group: 'settings' as const,
+          })),
+          ...smsMappingReviewRows(config.template_mappings, before?.template_mappings, locale),
         ]
       );
     } finally {

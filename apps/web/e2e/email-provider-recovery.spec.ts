@@ -7,6 +7,7 @@ import {
 import { t } from '@barghsa/i18n/admin-ui';
 import { providerFormText } from '@barghsa/i18n/provider-forms';
 import { providerText } from '@barghsa/i18n/providers';
+import { emailProviderEntryText } from '@barghsa/i18n/email-provider-entry';
 import { crmShell } from './crm-shell-fixture';
 import { cookieResponse } from './cookie-response';
 import { test, expect, type Locator, type Page } from './coverage-fixture';
@@ -415,7 +416,11 @@ test('provider draft edit preserves its stored secret through step-up', async ({
     label: 'Existing provider',
     status: 'draft',
     lastTestStatus: 'pending',
-    maskedConfig: { api_key: '********test', from_email: 'existing@example.test' },
+    maskedConfig: {
+      api_key: '********test',
+      from_email: 'existing@example.test',
+      reply_to: 'previous-support@example.test',
+    },
   };
   let verified = false;
   const attempts: unknown[] = [];
@@ -425,13 +430,16 @@ test('provider draft edit preserves its stored secret through step-up', async ({
     if (route.request().method() === 'GET') return route.fulfill({ json: [provider] });
     expect(route.request().method()).toBe('PUT');
     expect(new URL(route.request().url()).pathname).toBe('/api/admin/email-providers/draft-row');
-    attempts.push(route.request().postDataJSON());
+    const body = route.request().postDataJSON();
+    attempts.push(body);
+    const maskedConfig = { ...provider.maskedConfig, ...body.config };
+    if (maskedConfig.reply_to === null) delete maskedConfig.reply_to;
     return route.fulfill(
       verified
         ? {
             json: {
               ...provider,
-              maskedConfig: { ...provider.maskedConfig, ...route.request().postDataJSON().config },
+              maskedConfig,
             },
           }
         : { status: 403, json: { requiresStepUp: true } }
@@ -444,13 +452,33 @@ test('provider draft edit preserves its stored secret through step-up', async ({
   await page.goto('/admin/providers/email/draft-row/edit');
   await expect(page.getByLabel('API key', { exact: false })).toHaveValue('');
   await page.getByLabel('From email', { exact: false }).fill('changed@example.test');
+  await page.getByText(emailProviderEntryText('emailSenderOptions', 'en'), { exact: true }).click();
+  await page.locator('#email-provider-replyTo').clear();
   await page.locator('button[type="submit"]').click();
   const dialog = page.getByRole('dialog');
+  const review = dialog.getByTestId('provider-save-review');
+  const sender = review.locator('dl > div').filter({
+    has: page.getByText(providerText('admin.providers.field.fromEmail', 'en'), { exact: true }),
+  });
+  await expect(sender.locator('bdi')).toHaveText(['existing@example.test', 'changed@example.test']);
+  const reply = review.locator('dl > div').filter({
+    has: page.getByText(providerText('admin.providers.field.replyTo', 'en'), { exact: true }),
+  });
+  await expect(reply.locator('bdi')).toHaveText([
+    'previous-support@example.test',
+    providerSaveReviewText.en.empty,
+  ]);
+  await expect(dialog).not.toContainText(provider.maskedConfig.api_key);
+  await expect(review).toContainText(providerSaveReviewText.en.credentialUnchanged);
+  expect(attempts).toHaveLength(1);
   await startProviderOtp(page, 'en');
   await dialog.locator('input[autocomplete=one-time-code]').fill('123456');
   await dialog.getByRole('button', { name: t('admin.stepUp.verify', 'en'), exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(attempts).toEqual(
-    Array(2).fill({ label: 'Existing provider', config: { from_email: 'changed@example.test' } })
+    Array(2).fill({
+      label: 'Existing provider',
+      config: { from_email: 'changed@example.test', reply_to: null },
+    })
   );
 });

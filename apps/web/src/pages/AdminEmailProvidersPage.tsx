@@ -86,6 +86,7 @@ import {
 } from '../lib/provider-form.js';
 import { t } from '@barghsa/i18n/admin-ui';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import {
   activateProvider,
   createProvider,
@@ -142,6 +143,7 @@ export default function AdminEmailProvidersPage({
   const Heading = embedded ? 'h2' : 'h1';
   const time = useAccountTime();
   const uiLocale = useLocale();
+  const { number } = useNumberFormatting(uiLocale);
   const [invalidConfigRead, setInvalidConfigRead] = useState<number | null>(null);
   const [editBasis, setEditBasis] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -531,18 +533,28 @@ export default function AdminEmailProvidersPage({
         if (err instanceof ProviderRequestError && fieldErrors(err.fields)) return;
         const copy = providerSaveReviewText[uiLocale];
         const word = (key: string) => providerText(`admin.providers.${key}`, uiLocale);
-        const review = [
-          { label: word('label'), value: draft.label.trim() },
+        const saved = editedProvider ? savedForm(editedProvider) : null;
+        const before = saved
+          ? kind === 'smtp'
+            ? smtpConfig(saved as SmtpForm)
+            : resendConfig(saved as ResendForm)
+          : undefined;
+        const display = (value: unknown) =>
+          typeof value === 'number' ? number(value) : String(value ?? '');
+        const field = (key: string, name: string): ProviderSaveReviewRow => ({
+          label: word(`field.${name}`),
+          value: display(config[key]),
+          before: before && display(before[key]),
+        });
+        const review: ProviderSaveReviewRow[] = [
+          { label: word('label'), value: draft.label.trim(), before: editedProvider?.label },
           { label: word('transport'), value: word(`transport.${kind}`) },
-          { label: word('field.fromEmail'), value: draft.fromEmail },
+          field('from_email', 'fromEmail'),
         ];
         if (kind === 'smtp') {
-          review.push({
-            label: word('field.host'),
-            value: `${draft.host}:${Number(draft.port)} · ${draft.security}`,
-          });
-        } else if (draft.sendingDomain) {
-          review.push({ label: word('field.sendingDomain'), value: draft.sendingDomain });
+          review.push(field('host', 'host'));
+        } else if (config.sending_domain || before?.sending_domain) {
+          review.push(field('sending_domain', 'sendingDomain'));
         }
         review.push({
           label: providerFormText('credentials', uiLocale),
@@ -553,6 +565,20 @@ export default function AdminEmailProvidersPage({
                 ? copy.credentialUnchanged
                 : copy.credentialAbsent,
         });
+        const settings = [
+          field('from_name', 'fromName'),
+          field('reply_to', 'replyTo'),
+          ...(kind === 'smtp'
+            ? [
+                field('port', 'port'),
+                field('security', 'security'),
+                field('username', 'username'),
+                field('connection_timeout', 'connectionTimeout'),
+                field('command_timeout', 'commandTimeout'),
+              ]
+            : []),
+        ].filter((row) => row.value || row.before);
+        for (const row of settings) review.push({ ...row, group: 'settings' });
         if (
           offerStepUp(
             err,

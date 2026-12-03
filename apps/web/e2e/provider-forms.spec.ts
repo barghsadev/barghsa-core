@@ -132,13 +132,22 @@ for (const locale of ['en', 'fa'] as const) {
     };
     const dialog = page.getByRole('dialog');
     const review = dialog.getByTestId('provider-save-review');
-    await expect(review.locator('dd')).toHaveText([
+    await expect(review.locator('dl').first().locator('dd')).toHaveText([
       label,
       original.label,
       proposed.config.sender,
       new Intl.NumberFormat(locale).format(2),
       providerSaveReviewText[locale].credentialEntered,
     ]);
+    const comparison = review.locator('details').filter({
+      has: page.getByText(providerSaveReviewText[locale].mappingChanges, { exact: true }),
+    });
+    await comparison.locator('summary').press('Enter');
+    const editedMapping = comparison
+      .locator('dl > div')
+      .filter({ has: page.getByText(providerSaveReviewText[locale].savedValue, { exact: true }) });
+    await expect(editedMapping.locator('bdi')).toHaveText(['43 code → CODE', '51 code → CODE']);
+    await comparison.locator('summary').press('Enter');
     await expect(dialog).not.toContainText(apiKey);
     await expect(dialog).not.toContainText(original.maskedConfig.api_key);
     expect(writes).toEqual([proposed]);
