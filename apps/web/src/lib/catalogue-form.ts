@@ -1,4 +1,5 @@
 import { normalizeProfileDigits } from './profile-digits.js';
+import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 export const types = ['consultation', 'electricity', 'hardware', 'saving_plan'] as const;
 export type ProductType = (typeof types)[number];
 export type Product = {
@@ -92,6 +93,9 @@ export const priceDefaults: PriceDraft = {
 export function catalogueInteger(raw: string): string | null {
   const normalized = normalizeProfileDigits(raw).trim();
   return /^\d{1,18}$/.test(normalized) ? BigInt(normalized).toString() : null;
+}
+export function cataloguePrice(raw: string): string | null {
+  return catalogueInteger(normalizeIrrAmountDigits(raw));
 }
 export function catalogueConsumptionBound(raw: string): string | null {
   return raw.trim() ? catalogueInteger(raw) : '0';

@@ -40,7 +40,7 @@ const messages = Object.fromEntries(
 const schema = solarContractSchema(messages, contractOptions);
 it('preserves fixed int8 commercial value independent of invoice, zero prices/leading zeros, variable inactive draft and half-up/non-taxable VAT', () => {
   const draft = contractDraft();
-  draft.fixedAmount = '۹۲۲۳۳۷۲۰۳۶۸۵۴۷۷۵۸۰۷';
+  draft.fixedAmount = '۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۷';
   draft.invoiceLines = [
     {
       description: 'Taxed',
@@ -86,14 +86,14 @@ it.each([
   [
     'fixed overflow',
     (d: ReturnType<typeof contractDraft>) => {
-      d.fixedAmount = '9223372036854775808';
+      d.fixedAmount = '9,223,372,036,854,775,808';
     },
     'fixedAmount',
   ],
   [
     'malformed row price without throwing',
     (d: ReturnType<typeof contractDraft>) => {
-      d.invoiceLines[0]!.unitPrice = 'x';
+      d.invoiceLines[0]!.unitPrice = '12٬50';
     },
     'invoiceLines.0.unitPrice',
   ],

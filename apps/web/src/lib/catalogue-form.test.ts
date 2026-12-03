@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   catalogueInteger,
+  cataloguePrice,
   productDefaults,
   priceDefaults,
   categoryOptions,
@@ -35,8 +36,15 @@ it('keeps large localized integer amounts exact and accepts zero without decimal
   for (const invalid of ['', '-1', '1.2', '1e3', '1,000', '1000000000000000000'])
     expect(catalogueInteger(invalid)).toBeNull();
 });
+it('accepts grouped catalogue prices without changing whole-number limits', () => {
+  expect(cataloguePrice('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')).toBe('9007199254740993');
+  expect(cataloguePrice('1,250,000')).toBe('1250000');
+  for (const invalid of ['1,25', '1.25', '1,000,000,000,000,000,000'])
+    expect(cataloguePrice(invalid)).toBeNull();
+});
 it('validates bilingual title limits and descriptions without changing the raw draft', () => {
-  const schema = productFormSchema(context, messages, catalogueInteger);
+  const schema = productFormSchema(context, messages, cataloguePrice);
+  expect(schema.safeParse({ ...draft, price: '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳' }).success).toBe(true);
   expect(schema.safeParse(draft).success).toBe(true);
   const result = schema.safeParse({
     ...draft,
@@ -98,10 +106,11 @@ it('compares exact electricity bounds and supports an unbounded maximum', () => 
 it('scheduled price validation rejects missing dates, invalid time and nonexistent wall time', () => {
   const schema = priceFormSchema(
     { price: 'price', scheduled: 'scheduled', date: 'date', time: 'time' },
-    catalogueInteger,
+    cataloguePrice,
     () => null
   );
   expect(schema.safeParse({ ...priceDefaults, price: '۱۲۳' }).success).toBe(true);
+  expect(schema.safeParse({ ...priceDefaults, price: '۱٬۲۳۴' }).success).toBe(true);
   for (const value of [
     { ...priceDefaults, price: '1', scheduled: true },
     { ...priceDefaults, price: '1', scheduled: true, date: new Date(), time: '25:00' },

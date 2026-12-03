@@ -72,7 +72,7 @@ import {
   productDefaults,
   priceDefaults,
   catalogueConsumptionBound,
-  catalogueInteger,
+  cataloguePrice,
   validCatalogueConsumptionRange,
   validProducts,
   validDetail,
@@ -173,7 +173,7 @@ export default function AdminCataloguePage({
     );
   }
   function priceHint(raw: string, optional = false) {
-    const amount = catalogueInteger(raw);
+    const amount = cataloguePrice(raw);
     if (amount !== null)
       return <bdi className="wrap-anywhere tabular-nums">{priceDisplay(amount)}</bdi>;
     return optional && !raw.trim() ? label('unset') : label('invalidPrice');
@@ -239,7 +239,7 @@ export default function AdminCataloguePage({
     async () => {
       const context = productContext.current;
       const { productFormSchema } = await import('../lib/catalogue-form-schemas.js');
-      return productFormSchema(context, productMessages, catalogueInteger);
+      return productFormSchema(context, productMessages, cataloguePrice);
     },
     productDefaults,
     label('validationUnavailable')
@@ -248,7 +248,7 @@ export default function AdminCataloguePage({
     async () => {
       const zone = preference.timezone;
       const { priceFormSchema } = await import('../lib/catalogue-form-schemas.js');
-      return priceFormSchema(priceMessages, catalogueInteger, (value) => priceInstant(value, zone));
+      return priceFormSchema(priceMessages, cataloguePrice, (value) => priceInstant(value, zone));
     },
     priceDefaults,
     label('validationUnavailable')
@@ -487,7 +487,7 @@ export default function AdminCataloguePage({
 
   const priceDraftComparison = (() => {
     if (!detail || !(view === 'price' || priceOpen) || preference.status !== 'ready') return null;
-    const amount = catalogueInteger(price);
+    const amount = cataloguePrice(price);
     if (amount === null) return null;
     const now = Date.now();
     const effectiveFrom = scheduled ? priceInstant({ price, scheduled, date, time }, zone) : null;
@@ -877,7 +877,7 @@ export default function AdminCataloguePage({
               proposed: { minKwh, maxKwh },
             };
           }
-          const initialPrice = values.price.trim() ? catalogueInteger(values.price) : null;
+          const initialPrice = cataloguePrice(values.price);
           const body = {
             title: { fa: values.titleFa.trim(), en: values.titleEn.trim() },
             description: { fa: values.descriptionFa, en: values.descriptionEn },
@@ -1017,7 +1017,7 @@ export default function AdminCataloguePage({
             return;
           const effectiveFrom = values.scheduled ? priceInstant(values, zone) : undefined;
           if (values.scheduled && !effectiveFrom) return;
-          const amount = catalogueInteger(values.price);
+          const amount = cataloguePrice(values.price);
           const now = Date.now();
           const effectiveAt = effectiveFrom ? Date.parse(effectiveFrom) : now;
           if (priceStartsTooEarly(amount, effectiveAt)) {

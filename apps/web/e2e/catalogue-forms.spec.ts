@@ -59,7 +59,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(audience).toContainText(label('consultationGeneralAudience'));
     await certificateChoice.check();
     await expect(audience).toContainText(label('consultationLegalAudience'));
-    await page.locator('#catalogue-initial-price').fill(locale === 'fa' ? '۱۲۵۰۰۰۰' : '1250000');
+    await page
+      .locator('#catalogue-initial-price')
+      .fill(locale === 'fa' ? '۱٬۲۵۰٬۰۰۰' : '1,250,000');
 
     const save = page.getByRole('button', { name: label('save'), exact: true });
     await save.click();
@@ -451,7 +453,7 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('button', { name: label('savePrice'), exact: true }).click();
       await expect(price).toBeFocused();
       await expect(price).toHaveAccessibleDescription(label('invalidPrice'));
-      const amount = locale === 'fa' ? ' ۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳ ' : ' 9007199254740993 ';
+      const amount = locale === 'fa' ? ' ۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳ ' : ' 9,007,199,254,740,993 ';
       const toman = locale === 'fa' ? '۹۰۰٬۷۱۹٬۹۲۵٬۴۷۴٬۰۹۹٫۳' : '900,719,925,474,099.3';
       await price.fill(amount);
       await expect(price).toHaveAccessibleDescription(new RegExp(toman.replace('.', '\\.')));

@@ -88,6 +88,8 @@ for (const [locale, theme] of [
     locale === 'fa'
       ? value.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]!).replace('.', '٫')
       : value;
+  const groupedFixedAmount = new Intl.NumberFormat(locale).format(BigInt(maxAmount));
+  const templateUnitPrice = new Intl.NumberFormat(locale).format(125000);
   for (const kind of ['template', 'document'] as const) {
     test(`solar ${kind === 'template' ? 'template and fixed value' : 'uploaded terms and variable VAT rows'} retains its exact contract issue command (${locale}, ${theme})`, async ({
       page,
@@ -184,14 +186,15 @@ for (const [locale, theme] of [
       await field('value-kind').selectOption('fixed');
       await expect(field('fixed-amount')).toHaveAttribute('aria-required', 'true');
       await expect(field('variable-description')).toHaveCount(0);
-      await field('fixed-amount').fill(typedNumber(maxAmount));
+      await field('fixed-amount').fill(groupedFixedAmount);
       await expect(field('fixed-amount')).toHaveAccessibleDescription(
         formatCurrencyIrr(maxAmount, locale)
       );
       if (kind === 'document') await field('value-kind').selectOption('variable');
       await line(0, 'description').fill('  Panel installation  ');
       await line(0, 'quantity').fill(typedNumber(kind === 'template' ? '2' : '3'));
-      await line(0, 'unit-price').fill(typedNumber(kind === 'template' ? '125000' : '00005'));
+      const unitPrice = kind === 'template' ? templateUnitPrice : typedNumber('00005');
+      await line(0, 'unit-price').fill(unitPrice);
       await line(0, 'vat-rate').fill(typedNumber(kind === 'template' ? '9.25' : '10'));
       for (const name of ['description', 'quantity', 'unit-price', 'vat-rate'])
         await expect(line(0, name)).toHaveAttribute('aria-required', 'true');
@@ -221,7 +224,7 @@ for (const [locale, theme] of [
       );
       await line(0, 'unit-price').fill('invalid');
       await expect(draftTotal).toHaveCount(0);
-      await line(0, 'unit-price').fill(typedNumber(kind === 'template' ? '125000' : '00005'));
+      await line(0, 'unit-price').fill(unitPrice);
       await expect(page.locator('#solar-postal-reason')).toHaveCount(0);
       await form.dispatchEvent('submit');
       await expect(submit).toBeDisabled();
@@ -230,9 +233,7 @@ for (const [locale, theme] of [
       release();
       await focusedError(field('title'));
       await expect(field('text')).toHaveValue('  ' + terms + '  ');
-      await expect(line(0, 'unit-price')).toHaveValue(
-        typedNumber(kind === 'template' ? '125000' : '00005')
-      );
+      await expect(line(0, 'unit-price')).toHaveValue(unitPrice);
       await field('title').fill('  Solar installation agreement  ');
       state.previewMode = 'owned';
       await submit.click();
@@ -250,7 +251,7 @@ for (const [locale, theme] of [
         '  Final value depends on measured installation work  '
       );
       await field('value-kind').selectOption('fixed');
-      await expect(field('fixed-amount')).toHaveValue(typedNumber(maxAmount));
+      await expect(field('fixed-amount')).toHaveValue(groupedFixedAmount);
       if (kind === 'document') await field('value-kind').selectOption('variable');
       state.previewMode = 'mixed';
       await submit.click();

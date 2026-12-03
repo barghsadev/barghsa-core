@@ -29,7 +29,8 @@ export const en: Record<string, string> = {
     'Enter 0 or a whole IRR amount up to 9,223,372,036,854,775,807, without leading zeros.',
   variableInvalid: 'Describe how the amount is determined in 1–500 characters.',
   variableHelp: 'Explain what determines the total.',
-  lineHelp: 'Add the charges to include on the first invoice.',
+  lineHelp:
+    'Add the charges for the first invoice. You can paste prices with thousands separators.',
   lineInvalid: 'Enter 1–100 complete invoice rows with a positive supported total.',
   descriptionHelp: 'Use the name the customer should see on the invoice.',
   descriptionInvalid: 'Enter an invoice description of 1–1,000 characters.',
@@ -76,7 +77,8 @@ export const fa: Record<string, string> = {
     'صفر یا مبلغ صحیح ریالی تا ۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۷ را بدون صفر ابتدایی وارد کنید.',
   variableInvalid: 'روش تعیین مبلغ را با ۱ تا ۵۰۰ نویسه شرح دهید.',
   variableHelp: 'توضیح دهید مبلغ کل چگونه تعیین می‌شود.',
-  lineHelp: 'هزینه‌هایی را وارد کنید که باید در صورتحساب اولیه بیایند.',
+  lineHelp:
+    'هزینه‌های صورتحساب اولیه را وارد کنید. قیمت‌ها را می‌توانید با جداکننده هزارگان وارد کنید.',
   lineInvalid: '۱ تا ۱۰۰ ردیف کامل فاکتور با مجموع مثبت در محدوده مجاز وارد کنید.',
   descriptionHelp: 'نام هزینه را همان‌طور بنویسید که باید به مشتری نمایش داده شود.',
   descriptionInvalid: 'شرح ردیف فاکتور را با ۱ تا ۱٬۰۰۰ نویسه وارد کنید.',

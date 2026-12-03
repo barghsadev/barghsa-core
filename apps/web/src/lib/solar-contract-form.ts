@@ -1,5 +1,6 @@
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { parseContractCommercialValue } from './contracts.js';
+import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 import { normalizeProfileDigits } from './profile-digits.js';
 import { receiptUuid } from './solar-postal-form.js';
 import { vatBasisPoints } from './vat-form.js';
@@ -108,13 +109,13 @@ export function solarFixedAmount(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const parsed = parseContractCommercialValue({
     kind: 'fixed',
-    amountIrr: normalizeProfileDigits(value),
+    amountIrr: normalizeIrrAmountDigits(value),
   });
   return parsed?.kind === 'fixed' ? parsed.amountIrr : null;
 }
 export function solarRowPrice(value: unknown): value is string {
   if (typeof value !== 'string') return false;
-  const digits = normalizeProfileDigits(value);
+  const digits = normalizeIrrAmountDigits(value);
   return /^[0-9]{1,19}$/.test(digits) && BigInt(digits) <= solarInt8;
 }
 export const solarInvoiceInteger = (value: unknown, min: number, max: number) =>
@@ -178,7 +179,7 @@ function solarInvoiceLines(lines: SolarInvoiceDraft[]): SolarContractBody['invoi
     return {
       description: line.description.trim(),
       quantity: Number(normalizeProfileDigits(line.quantity)),
-      unitPrice: normalizeProfileDigits(line.unitPrice),
+      unitPrice: normalizeIrrAmountDigits(line.unitPrice),
       vatRate,
       isTaxable: line.isTaxable,
     };
@@ -200,7 +201,7 @@ export function solarContractBody(
     changeDescription: draft.changeDescription.trim(),
     commercialValue:
       draft.valueKind === 'fixed'
-        ? { kind: 'fixed', amountIrr: normalizeProfileDigits(draft.fixedAmount) }
+        ? { kind: 'fixed', amountIrr: normalizeIrrAmountDigits(draft.fixedAmount) }
         : { kind: 'variable', description: draft.variableDescription.trim() },
     source:
       kind === 'template'
