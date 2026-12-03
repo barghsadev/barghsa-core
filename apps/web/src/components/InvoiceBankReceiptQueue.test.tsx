@@ -4,6 +4,7 @@ import { fireEvent, screen, within } from '@testing-library/dom';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { InvoiceBankReceiptQueue } from './InvoiceBankReceiptQueue.js';
 import type { TeamAction } from './TeamActionDialog.js';
 import { bankReceiptReview } from '../test/bank-receipt-review-fixture.js';
@@ -266,7 +267,7 @@ it('blocks confirmation when allocation fails, but permits a reasoned rejection'
     );
     reason.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await click('Reject receipt');
+  await click(receiptEditorMessages.en.reviewRejection);
   expect(harness.action).toMatchObject({
     path: `/api/admin/invoices/bank-receipts/${RECEIPT}/reject`,
     body: { reason: 'Unreadable transfer evidence' },
@@ -555,7 +556,7 @@ it.each(['', 'bad\u0000reason', 'x'.repeat(2001)])(
     await render();
     await click('Review receipt');
     const input = await editRejection(value);
-    await click('Reject receipt');
+    await click(receiptEditorMessages.en.reviewRejection);
     await vi.waitFor(() => expect(document.activeElement).toBe(input));
     expect(input.value).toBe(value);
     expect(input.getAttribute('aria-invalid')).toBe('true');
@@ -572,7 +573,7 @@ it.each(['en', 'fa'] as const)(
     await render();
     await click(locale === 'en' ? 'Review receipt' : 'بررسی رسید');
     const input = await editRejection('  Preserve this investigation  ');
-    await click(locale === 'en' ? 'Reject receipt' : 'رد رسید');
+    await click(receiptEditorMessages[locale].reviewRejection);
     expect(input.disabled).toBe(true);
     expect(harness.action?.body).toEqual({ reason: 'Preserve this investigation' });
     await act(async () => {
@@ -593,7 +594,7 @@ it('keeps mixed protected metadata generic and clears retained work on decision 
   await render();
   await click('Review receipt');
   const input = await editRejection('Retain until access changes');
-  await click('Reject receipt');
+  await click(receiptEditorMessages.en.reviewRejection);
   await act(async () => expect(harness.validation?.(['reason', 'receiptId'])).toBe(false));
   expect(input.getAttribute('aria-invalid')).not.toBe('true');
   expect(input.value).toBe('Retain until access changes');

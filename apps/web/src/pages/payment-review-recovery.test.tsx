@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import Receipts from './AdminWalletReceiptsPage.js';
 import Reconciliation from './AdminReconciliationPage.js';
 import { TeamActionDialog } from '../components/TeamActionDialog.js';
@@ -428,7 +429,7 @@ it('malformed rejection success cannot discard a review draft or claim a saved d
   vi.stubGlobal('fetch', fetcher);
   await act(async () => root.render(<QueryProvider>{<Receipts />}</QueryProvider>));
   await fill('#reject-reason', 'Receipt reference does not match');
-  await click('Reject receipt');
+  await click(receiptEditorMessages.en.reviewRejection);
   await confirmWalletDecision();
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(
     confirmationText('unconfirmed', 'en')
@@ -456,7 +457,7 @@ it('a financial refresh cannot invalidate an in-flight rejection because decisio
   hold = true;
   await click('Review latest details');
   const reject = [...container.querySelectorAll<HTMLButtonElement>('button')].find(
-    (button) => button.textContent?.trim() === 'Reject receipt'
+    (button) => button.textContent?.trim() === receiptEditorMessages.en.reviewRejection
   )!;
   expect(reject.disabled).toBe(true);
   await approveVisibleConfirmation();

@@ -1,5 +1,43 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDownIcon } from 'lucide-react';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { documentUrl } from '../lib/documents.js';
+
+export function StaffReceiptSubmission({
+  attachment,
+  customerNote,
+  locale,
+}: {
+  attachment: ReactNode;
+  customerNote: string | null;
+  locale: keyof typeof receiptEditorMessages;
+}) {
+  const note = customerNote?.trim();
+  if (!attachment && !note) return null;
+  const copy = receiptEditorMessages[locale];
+  return (
+    <details className="group min-w-0 rounded-lg border bg-card">
+      <summary className="touch-action flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        {copy.receiptSubmission}
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="space-y-3 border-t px-4 py-3">
+        {note && (
+          <div className="space-y-1 text-sm">
+            <p className="font-medium">{copy.customerReceiptNote}</p>
+            <p dir="auto" className="whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+              {note}
+            </p>
+          </div>
+        )}
+        {attachment}
+      </div>
+    </details>
+  );
+}
 
 /** Signed attachment URLs remain usable when an inline preview cannot load. */
 export function StaffReceiptAttachmentPreview({

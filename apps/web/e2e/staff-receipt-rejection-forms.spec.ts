@@ -99,7 +99,13 @@ for (const locale of ['en', 'fa'] as const)
           kind === 'wallet'
             ? '/api/admin/wallet/bank-receipt-top-ups'
             : '/api/admin/invoices/bank-receipts';
-        const receipt = kind === 'wallet' ? walletReceipt : invoiceReceipt;
+        const customerNote =
+          locale === 'fa' ? 'نسخهٔ اصلی رسید را دارم.' : 'I have the original receipt.';
+        const receipt = {
+          ...(kind === 'wallet' ? walletReceipt : invoiceReceipt),
+          customerNote,
+          attachmentUrl: 'https://receipts.example.test/transfer.png?signed=1',
+        };
         const bodies: unknown[] = [];
         const verifications: unknown[] = [];
         let saved = false;
@@ -132,6 +138,13 @@ for (const locale of ['en', 'fa'] as const)
           review.data.receipt.bankName = 'Bank Mellat';
           return route.fulfill({ json: review });
         });
+        const previewUrl = `${base}/${receiptId}/attachment-preview`;
+        await page.route(`**${previewUrl}`, (route) =>
+          route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24"><rect width="40" height="24" fill="#e8ece7"/></svg>',
+          })
+        );
         await page.route(`**${base}/${receiptId}/allocation`, (route) =>
           route.fulfill({
             json: {
@@ -221,7 +234,10 @@ for (const locale of ['en', 'fa'] as const)
         const field = page.locator(
           kind === 'wallet' ? '#reject-reason' : '#invoice-receipt-reason'
         );
-        const reject = region.getByRole('button', { name: word('reject'), exact: true });
+        const reject = region.getByRole('button', {
+          name: receiptEditorMessages[locale].reviewRejection,
+          exact: true,
+        });
         await expect(reject).toBeEnabled();
         await reject.click();
         await expect(field).toBeFocused();
@@ -236,6 +252,21 @@ for (const locale of ['en', 'fa'] as const)
           `${word('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`
         );
         await expect(field.locator('..').locator('bdi')).toContainText(/2,000|۲٬۰۰۰|2000|۲۰۰۰/);
+        const submission = region.locator('details').filter({
+          has: page
+            .locator('summary')
+            .filter({ hasText: receiptEditorMessages[locale].receiptSubmission }),
+        });
+        const note = submission.getByText(customerNote, { exact: true });
+        await expect(note).toBeHidden();
+        await submission.locator('summary').press('Enter');
+        await expect(note).toBeVisible();
+        await expect(submission.getByRole('img')).toHaveAttribute('src', previewUrl);
+        await expect(submission.getByRole('link')).toHaveAttribute('href', receipt.attachmentUrl);
+        await submission.locator('summary').press('Enter');
+        await expect(note).toBeHidden();
+        await expect(field).toHaveValue('  Preserve this investigation  ');
+        expect(bodies).toHaveLength(0);
         const submit = async () => {
           await reject.click();
           const dialog = page.locator('[role=dialog], [role=alertdialog]');

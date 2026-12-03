@@ -58,7 +58,10 @@ import {
 import { t as appText } from '@barghsa/i18n/app';
 import { useListView } from '../hooks/useListView.js';
 import { StaffWalletReceiptList } from '../components/StaffWalletReceiptList.js';
-import { StaffReceiptAttachmentPreview } from '../components/StaffReceiptAttachmentPreview.js';
+import {
+  StaffReceiptAttachmentPreview,
+  StaffReceiptSubmission,
+} from '../components/StaffReceiptAttachmentPreview.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { withCsrf } from '../lib/csrf.js';
 import { isTransactionUuid } from '../lib/bank-receipt-confirmation.js';
@@ -1098,6 +1101,15 @@ function WalletReceiptsWorkspace({
       paymentReview
     );
 
+  const receiptAttachment = selected?.attachmentUrl && (
+    <StaffReceiptAttachmentPreview
+      key={selected.transactionId}
+      url={selected.attachmentUrl}
+      previewUrl={`/api/admin/wallet/bank-receipt-top-ups/${encodeURIComponent(selected.transactionId)}/attachment-preview`}
+      label={copy('attachmentAlt')}
+      openLabel={copy('openAttachment')}
+    />
+  );
   const ReviewHeading = recordId ? 'h2' : 'h3';
   const reviewPanel = selected && (
     <section
@@ -1213,15 +1225,7 @@ function WalletReceiptsWorkspace({
             <ReviewHeading className="text-sm font-medium text-foreground mb-2">
               {copy('attachment')}
             </ReviewHeading>
-            {selected.attachmentUrl ? (
-              <StaffReceiptAttachmentPreview
-                key={selected.transactionId}
-                url={selected.attachmentUrl}
-                previewUrl={`/api/admin/wallet/bank-receipt-top-ups/${encodeURIComponent(selected.transactionId)}/attachment-preview`}
-                label={copy('attachmentAlt')}
-                openLabel={copy('openAttachment')}
-              />
-            ) : (
+            {receiptAttachment || (
               <p className="break-all text-sm text-muted-foreground" dir="ltr">
                 {selected.attachmentKey ?? copy('none')}
               </p>
@@ -1236,6 +1240,13 @@ function WalletReceiptsWorkspace({
             />
           )}
         </>
+      )}
+      {recordAction === 'reject' && (
+        <StaffReceiptSubmission
+          attachment={receiptAttachment}
+          customerNote={selected.customerNote}
+          locale={locale}
+        />
       )}
       {actionAvailable && (!recordId || recordAction) ? (
         <div className={recordEditorSurface}>
@@ -1490,7 +1501,7 @@ function WalletReceiptsWorkspace({
                   className="border-destructive/25 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
                   {rejectionWorking && receiptCommandSpinner}
-                  {rejectionWorking ? copy('saving') : copy('reject')}
+                  {rejectionWorking ? copy('saving') : editorText.reviewRejection}
                 </Button>
               </RecordEditorActions>
             </form>

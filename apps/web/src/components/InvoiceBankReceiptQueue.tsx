@@ -48,7 +48,10 @@ import { withCsrf } from '../lib/csrf.js';
 import { useListView } from '../hooks/useListView.js';
 import { StaffInvoiceReceiptList } from './StaffInvoiceReceiptList.js';
 import { ReceiptDepositDate } from './ReceiptDepositDate.js';
-import { StaffReceiptAttachmentPreview } from './StaffReceiptAttachmentPreview.js';
+import {
+  StaffReceiptAttachmentPreview,
+  StaffReceiptSubmission,
+} from './StaffReceiptAttachmentPreview.js';
 import {
   RecordEditorActions,
   RecordNoteHelp,
@@ -860,7 +863,14 @@ function OwnedInvoiceBankReceiptQueue({
               recordDecision !== 'reject' ? (
                 <p className="text-sm text-muted-foreground">{word('approvalRequired')}</p>
               ) : null}
-              {recordDecision && attachment && (
+              {recordDecision === 'reject' && (
+                <StaffReceiptSubmission
+                  attachment={attachment}
+                  customerNote={detail.customerNote}
+                  locale={locale}
+                />
+              )}
+              {recordDecision === 'confirm' && attachment && (
                 <details className="rounded-lg border bg-card">
                   <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium">
                     {word('attachment')}
@@ -943,7 +953,7 @@ function OwnedInvoiceBankReceiptQueue({
                           className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
                         />
                       )}
-                      {word('reject')}
+                      {editorText.reviewRejection}
                     </Button>
                   </RecordEditorActions>
                 </form>
