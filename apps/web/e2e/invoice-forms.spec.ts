@@ -129,6 +129,7 @@ for (const locale of ['fa', 'en'] as const)
       await expect(customer).toHaveAttribute('aria-invalid', 'true');
       expect(previews).toHaveLength(0);
       await customer.click();
+      await customer.fill(locale === 'fa' ? '۱۱۱۱ cus' : '1111 cus');
       await page.getByRole('option', { name: 'Customer', exact: true }).click();
       const description = panel.getByLabel(m('lineDescription'), { exact: true });
       const price = panel.getByLabel(m('unitPrice'), { exact: true });

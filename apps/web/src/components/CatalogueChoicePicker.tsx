@@ -48,18 +48,18 @@ export function CatalogueChoicePicker({
     options.find((option) => option.id === selected) ??
     (selected ? { id: selected, title: labels.unavailable } : null);
   const search = usePickerSearch(selectedOption?.title ?? '', field?.onBlur);
-  const query = catalogueSearchText(search.query);
+  const terms = catalogueSearchText(search.query).split(' ').filter(Boolean);
+  const matches = terms.length
+    ? options.filter((option) => {
+        const text = catalogueSearchText(`${option.title} ${option.searchText ?? ''}`);
+        return terms.every((term) => text.includes(term));
+      })
+    : options;
 
   return (
     <ComboBox
       items={options}
-      filteredItems={
-        query
-          ? options.filter((option) =>
-              catalogueSearchText(`${option.title} ${option.searchText ?? ''}`).includes(query)
-            )
-          : options
-      }
+      filteredItems={matches}
       value={selectedOption}
       {...search.rootProps}
       defaultOpen={defaultOpen}

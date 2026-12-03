@@ -199,7 +199,7 @@ for (const [locale, theme] of [
       page,
       address,
       replacementAddressLabel,
-      locale === 'fa' ? '۹۸۷۶۵۴۳۲۱۰' : '9876543210'
+      locale === 'fa' ? '۹۸۷۶۵۴۳۲۱۰ replacement' : '9876543210 replacement'
     );
     await expect(address).toHaveAccessibleDescription(/9876543210/);
     await preview().click();
