@@ -16,8 +16,9 @@ const en = {
   createDraft: 'Create Draft',
   cancel: 'Cancel',
   publishTitle: 'Publish TOS Version',
-  materialHelp:
-    'Users need to re-accept material changes. Minor corrections preserve existing consent.',
+  changeType: 'Change type',
+  minorHelp: 'Users keep their existing acceptance.',
+  majorHelp: 'Users must accept the new terms.',
   publishing: 'Publishing...',
   publish: 'Publish',
   versionTitle: 'Terms version',
@@ -62,7 +63,6 @@ const en = {
   changeLegend: 'Underlined text is added. Struck-through text is removed.',
   largeComparison: 'Too many changes to highlight. Review both documents above.',
   previewLoading: 'Loading preview...',
-  materialChange: 'Mark as material change',
   previewChanged:
     'This draft changed after preview. Close this preview and reload before publishing.',
   previewRequired: 'Reload the draft to obtain a current publication preview.',
@@ -105,7 +105,9 @@ const fa: Record<keyof typeof en, string> = {
   createDraft: 'ایجاد پیش‌نویس',
   cancel: 'انصراف',
   publishTitle: 'انتشار نسخه شرایط',
-  materialHelp: 'تغییرات اساسی نیاز به پذیرش دوباره دارند. اصلاحات جزئی پذیرش قبلی را حفظ می‌کنند.',
+  changeType: 'نوع تغییر',
+  minorHelp: 'پذیرش قبلی کاربران معتبر می‌ماند.',
+  majorHelp: 'کاربران باید شرایط جدید را بپذیرند.',
   publishing: 'در حال انتشار...',
   publish: 'انتشار',
   versionTitle: 'نسخه شرایط',
@@ -150,7 +152,6 @@ const fa: Record<keyof typeof en, string> = {
   changeLegend: 'متن زیرخط‌دار افزوده شده و متن خط‌خورده حذف شده است.',
   largeComparison: 'تغییرات برای نمایش جزئیات زیاد است. هر دو سند بالا را بررسی کنید.',
   previewLoading: 'در حال بارگذاری پیش‌نمایش...',
-  materialChange: 'تغییر اساسی است',
   previewChanged:
     'پیش‌نویس پس از پیش‌نمایش تغییر کرده است. این پیش‌نمایش را ببندید و پیش از انتشار دوباره بارگذاری کنید.',
   previewRequired: 'برای پیش‌نمایش معتبر انتشار، پیش‌نویس را دوباره بارگذاری کنید.',

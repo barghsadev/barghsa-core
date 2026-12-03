@@ -3838,7 +3838,8 @@ test('TOS editor preserves unsupported existing formatting when editing another 
   const rich = page.getByRole('textbox', { name: 'Persian content', exact: true });
   const englishTab = page.getByRole('tab', { name: 'English content', exact: true });
   const persianTab = page.getByRole('tab', { name: 'Persian content', exact: true });
-  await expect(page.locator('#admintospage-field-1')).toHaveAttribute('aria-required', 'true');
+  await expect(page.getByRole('textbox', { name: 'Version ID', exact: true })).toHaveCount(0);
+  await expect(page.locator('form dl')).toHaveText('Version ID' + version.versionId);
   await expect(source).toHaveAttribute('aria-required', 'true');
   await persianTab.click();
   await expect(rich).toHaveAttribute('aria-required', 'true');
@@ -3856,6 +3857,7 @@ test('TOS editor preserves unsupported existing formatting when editing another 
   await englishTab.click();
   await page.getByRole('button', { name: 'Update Draft', exact: true }).click();
   await expect.poll(() => saved?.contentEn).toBe(original);
+  expect(saved?.versionId).toBe(version.versionId);
   await expect(page.getByRole('textbox', { name: 'English content', exact: true })).toHaveValue(
     original
   );
@@ -3922,7 +3924,7 @@ test('TOS preview renders safely, shows changes and blocks stale publication', a
   await page.getByText('Show text changes', { exact: true }).click();
   await expect(page.locator('del')).toContainText('Old wording');
   await expect(page.locator('ins')).toContainText('New wording');
-  await page.getByRole('checkbox', { name: 'Mark as material change' }).check();
+  await page.getByRole('radio', { name: 'Material change', exact: true }).check();
   const publish = page
     .getByRole('region', { name: 'Publish TOS Version', exact: true })
     .getByRole('button', { name: 'Publish', exact: true });
@@ -3935,7 +3937,7 @@ test('TOS preview renders safely, shows changes and blocks stale publication', a
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('link', { name: 'Publish', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Draft preview' })).toContainText('Latest wording');
-  await expect(page.getByRole('checkbox', { name: 'Mark as material change' })).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Minor correction', exact: true })).toBeChecked();
   await publish.click();
   await expect.poll(() => writes.length).toBe(2);
   expect(writes[1]).toEqual({ changeType: 'minor', expectedRevision: 'b'.repeat(64) });

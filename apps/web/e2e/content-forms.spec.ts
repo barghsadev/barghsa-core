@@ -66,7 +66,19 @@ for (const locale of ['en', 'fa'] as const)
         await page.getByRole('button', { name: text.updateDraft, exact: true }).click();
       } else if (operation === 'publish') {
         await publish.click();
-        await preview.getByRole('checkbox', { name: text.materialChange }).check();
+        const changeType = preview.getByRole('radiogroup', { name: text.changeType, exact: true });
+        const minor = changeType.getByRole('radio', { name: text.minor, exact: true });
+        const major = changeType.getByRole('radio', { name: text.major, exact: true });
+        await expect(minor).toBeChecked();
+        await expect(minor).toHaveAccessibleDescription(text.minorHelp);
+        await expect(major).toHaveAccessibleDescription(text.majorHelp);
+        expect(
+          (await new AxeBuilder({ page }).include('[aria-labelledby=terms-change-type]').analyze())
+            .violations
+        ).toEqual([]);
+        await minor.focus();
+        await minor.press('ArrowDown');
+        await expect(major).toBeChecked();
         await page.clock.install();
         await preview.getByRole('button', { name: text.publish, exact: true }).click();
       } else {
@@ -162,9 +174,35 @@ for (const locale of ['en', 'fa'] as const)
       const editor = page.getByRole('textbox', { name: text.english, exact: true });
       const link = editor.getByRole('link', { name: 'Barghsa help' });
       await expect(link).toHaveAttribute('href', 'https://example.test/help');
-      const bold = page
-        .getByRole('group', { name: `${text.english}: ${text.formatting}`, exact: true })
-        .getByRole('button', { name: text.bold, exact: true });
+      const toolbar = page.getByRole('group', {
+        name: `${text.english}: ${text.formatting}`,
+        exact: true,
+      });
+      const bold = toolbar.getByRole('button', { name: text.bold, exact: true });
+      await page.setViewportSize({ width: 320, height: 844 });
+      await expect(bold).toBeVisible();
+      expect(
+        await toolbar.evaluate((group) => {
+          const { left, right } = group.getBoundingClientRect();
+          const boxes = Array.from(group.querySelectorAll('button'), (button) =>
+            button.getBoundingClientRect()
+          );
+          return boxes.every(
+            (box, index) =>
+              box.left >= left &&
+              box.right <= right &&
+              boxes
+                .slice(index + 1)
+                .every(
+                  (other) =>
+                    box.left >= other.right ||
+                    box.right <= other.left ||
+                    box.top >= other.bottom ||
+                    box.bottom <= other.top
+                )
+          );
+        })
+      ).toBe(true);
       await bold.click();
       await expect(bold).toHaveAttribute('aria-pressed', 'true');
       const measurements = [];
@@ -230,6 +268,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(fa).toHaveCount(0);
       await en.fill('Retained English terms');
       await expect(en).toHaveAccessibleDescription(text.contentHelp);
+      await page.setViewportSize({ width: 390, height: 620 });
+      await page.getByRole('main').evaluate((main) => main.scrollTo(0, 0));
+      await expect(
+        form.getByRole('button', { name: text.createDraft, exact: true })
+      ).toBeInViewport({ ratio: 1 });
       await form.getByRole('button', { name: text.createDraft, exact: true }).click();
       await expect(id).toBeFocused();
       await expect(id).toHaveAttribute('aria-invalid', 'true');
@@ -240,6 +283,18 @@ for (const locale of ['en', 'fa'] as const)
       await expect(fa).toBeFocused();
       await expect(persianTab).toHaveAttribute('aria-selected', 'true');
       await expect(fa).toHaveAttribute('aria-invalid', 'true');
+      await expect
+        .poll(() =>
+          fa.evaluate((field) => {
+            const actions = field.closest('form')?.querySelector('.record-editor-sticky-actions');
+            return (
+              !!actions &&
+              field.getBoundingClientRect().bottom <= actions.getBoundingClientRect().top
+            );
+          })
+        )
+        .toBe(true);
+      await page.setViewportSize({ width: 390, height: 844 });
       await fa.fill('شرایط محلی');
       await persianTab.press('End');
       await expect(englishTab).toBeFocused();

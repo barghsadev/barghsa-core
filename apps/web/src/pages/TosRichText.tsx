@@ -9,7 +9,7 @@ import type { adminTosText } from './admin-tos-text.js';
 
 const extensions = [StarterKit.configure({ underline: false }), Markdown];
 const toolbarButton =
-  'inline-flex h-8 w-full items-center justify-center rounded-md border border-transparent text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:border-ring aria-pressed:bg-accent aria-pressed:text-accent-foreground disabled:opacity-50 sm:w-8';
+  'inline-flex h-9 w-full items-center justify-center rounded-md border border-transparent text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:border-ring aria-pressed:bg-accent aria-pressed:text-accent-foreground disabled:opacity-50 sm:h-8 sm:w-8';
 
 export default function TosRichText({
   text,
@@ -143,7 +143,7 @@ export default function TosRichText({
       <div
         role="group"
         aria-label={`${label}: ${text.formatting}`}
-        className="grid grid-cols-4 gap-1 border-b bg-muted/35 p-1.5 sm:flex sm:flex-wrap"
+        className="grid grid-cols-4 gap-0.5 rounded-t-lg border-b bg-muted/35 p-1 min-[480px]:grid-cols-8 sm:flex sm:flex-wrap sm:gap-1 sm:p-1.5"
       >
         {actions.map((action) => (
           <button

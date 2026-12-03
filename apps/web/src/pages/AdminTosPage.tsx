@@ -23,6 +23,11 @@ import {
   recordEditorField,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { adminControlsText } from '@barghsa/i18n/admin-controls';
 import { useLocale } from '../hooks/useLocale.js';
@@ -1078,7 +1083,12 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
             <>
               {/* Draft editor */}
               {showEditor && (
-                <form noValidate onSubmit={handleSave} className={recordEditorSurface}>
+                <form
+                  noValidate
+                  onSubmit={handleSave}
+                  onFocus={keepRecordFieldVisible}
+                  className={recordEditorFormSurface}
+                >
                   <div className="space-y-2 px-4 py-4 sm:px-6">
                     {!recordRoute && (
                       <h2 className="text-lg font-semibold">
@@ -1097,38 +1107,45 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                     )}
                     <fieldset className="m-0 min-w-0 space-y-3 border-0 p-0">
                       <div className={recordEditorField}>
-                        <Label htmlFor="admintospage-field-1">
-                          {text.versionId}{' '}
-                          <span aria-hidden="true" className="text-destructive">
-                            *
-                          </span>
-                        </Label>
-                        <Input
-                          {...editor.bind('versionId')}
-                          dir="ltr"
-                          autoComplete="off"
-                          id="admintospage-field-1"
-                          aria-describedby={
-                            [
-                              !editId && 'terms-version-id-help',
-                              editor.errors.versionId && editor.errorId('versionId'),
-                            ]
-                              .filter(Boolean)
-                              .join(' ') || undefined
-                          }
-                          type="text"
-                          value={versionId}
-                          onChange={(e) => editor.field('versionId')[1](e.target.value)}
-                          className="max-w-40"
-                          maxLength={50}
-                          required
-                          aria-required="true"
-                          disabled={!!editId || draftLocked}
-                        />
-                        {!editId && (
-                          <p id="terms-version-id-help" className="text-xs text-muted-foreground">
-                            {text.versionExample}
-                          </p>
+                        {editId ? (
+                          <dl className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+                            <dt className="text-muted-foreground">{text.versionId}</dt>
+                            <dd className="font-medium [overflow-wrap:anywhere]">
+                              <bdi dir="ltr">{versionId}</bdi>
+                            </dd>
+                          </dl>
+                        ) : (
+                          <>
+                            <Label htmlFor="admintospage-field-1">
+                              {text.versionId}{' '}
+                              <span aria-hidden="true" className="text-destructive">
+                                *
+                              </span>
+                            </Label>
+                            <Input
+                              {...editor.bind('versionId')}
+                              dir="ltr"
+                              autoComplete="off"
+                              id="admintospage-field-1"
+                              aria-describedby={[
+                                'terms-version-id-help',
+                                editor.errors.versionId && editor.errorId('versionId'),
+                              ]
+                                .filter(Boolean)
+                                .join(' ')}
+                              type="text"
+                              value={versionId}
+                              onChange={(e) => editor.field('versionId')[1](e.target.value)}
+                              className="max-w-40"
+                              maxLength={50}
+                              required
+                              aria-required="true"
+                              disabled={draftLocked}
+                            />
+                            <p id="terms-version-id-help" className="text-xs text-muted-foreground">
+                              {text.versionExample}
+                            </p>
+                          </>
                         )}
                         {editor.errors.versionId && (
                           <p
@@ -1241,7 +1258,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                       </Button>
                     )}
                   </div>
-                  <RecordEditorActions>
+                  <StickyRecordEditorActions>
                     <Button
                       type="button"
                       onClick={() => {
@@ -1266,7 +1283,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                         (!editId && hasDraft)
                       }
                     />
-                  </RecordEditorActions>
+                  </StickyRecordEditorActions>
                 </form>
               )}
 
@@ -1290,7 +1307,49 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                       </div>
                     </dl>
                     <p className="text-sm text-muted-foreground">{text.effectiveOnPublish}</p>
-                    <p className="text-sm text-muted-foreground">{text.materialHelp}</p>
+                    <fieldset
+                      role="radiogroup"
+                      aria-labelledby="terms-change-type"
+                      disabled={publishing}
+                      className="min-w-0 border-0 p-0"
+                    >
+                      <legend id="terms-change-type" className="mb-2 text-sm font-semibold">
+                        {text.changeType}
+                      </legend>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {(['minor', 'major'] as const).map((type) => {
+                          const id = `terms-change-${type}`;
+                          return (
+                            <label
+                              key={type}
+                              className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 has-checked:border-primary/35 has-checked:bg-primary/5 has-disabled:cursor-default"
+                            >
+                              <input
+                                type="radio"
+                                name="terms-change-type"
+                                value={type}
+                                className="mt-0.5 size-4 shrink-0 accent-primary"
+                                checked={changeType === type}
+                                aria-labelledby={`${id}-label`}
+                                aria-describedby={`${id}-help`}
+                                onChange={() => setChangeType(type)}
+                              />
+                              <span className="min-w-0">
+                                <span id={`${id}-label`} className="block text-sm font-medium">
+                                  {text[type]}
+                                </span>
+                                <span
+                                  id={`${id}-help`}
+                                  className="mt-0.5 block text-xs text-muted-foreground"
+                                >
+                                  {type === 'minor' ? text.minorHelp : text.majorHelp}
+                                </span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
                     <div className="flex gap-2">
                       {(['fa', 'en'] as const).map((language) => (
                         <Button
@@ -1323,17 +1382,6 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                         onReady={markPreviewReady}
                       />
                     </Suspense>
-                    <label className="touch-label flex cursor-pointer items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm font-medium">
-                      <input
-                        type="checkbox"
-                        checked={changeType === 'major'}
-                        disabled={publishing}
-                        onChange={(event) =>
-                          setChangeType(event.target.checked ? 'major' : 'minor')
-                        }
-                      />
-                      {text.materialChange}
-                    </label>
                   </div>
                   <RecordEditorActions>
                     <Button

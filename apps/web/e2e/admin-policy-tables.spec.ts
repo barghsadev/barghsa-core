@@ -127,7 +127,8 @@ for (const locale of ['en', 'fa'] as const) {
     await page.setViewportSize({ width: 900, height: 900 });
     await expect(raw).toContainText('  Local unpublished terms  ');
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('#admintospage-field-1')).toHaveCount(1);
+    await expect(form.getByRole('textbox', { name: text.versionId, exact: true })).toHaveCount(0);
+    await expect(form.locator('dl')).toHaveText(text.versionId + termsVersion().versionId);
     expect([reads, exactReads, writes]).toEqual([2, 2, 0]);
     status = 503;
     await page.getByRole('button', { name: text.refresh, exact: true }).click();
