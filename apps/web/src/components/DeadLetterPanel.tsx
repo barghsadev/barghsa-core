@@ -15,6 +15,7 @@ import {
   OperationalCommandChecks,
   OperationalCommandRecords,
   OperationalCommandReview,
+  OperationalFailureDetails,
 } from './OperationalCommandReview.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
@@ -384,6 +385,13 @@ export default function DeadLetterPanel({
           </span>
         )}
       </p>
+      {available && (
+        <OperationalFailureDetails
+          locale={uiLocale}
+          category={row.errorCategory}
+          message={row.cause}
+        />
+      )}
     </>
   );
   function act(row: DeadLetterRow, kind: 'retry' | 'resolve' | 'dismiss') {

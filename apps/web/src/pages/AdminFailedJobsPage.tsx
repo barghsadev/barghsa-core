@@ -11,6 +11,7 @@ import {
   OperationalCommandChecks,
   OperationalCommandRecords,
   OperationalCommandReview,
+  OperationalFailureDetails,
 } from '../components/OperationalCommandReview.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
@@ -307,7 +308,9 @@ export default function AdminFailedJobsPage({
             </bdi>
           </span>
         )}
-        {date(row.lastRunAt)}
+        <span>
+          {label('lastRun')} {date(row.lastRunAt)}
+        </span>
         {available && (
           <span title={row.id} className="font-mono tabular-nums">
             <bdi dir="ltr" aria-hidden="true">
@@ -319,6 +322,13 @@ export default function AdminFailedJobsPage({
           </span>
         )}
       </p>
+      {available && (
+        <OperationalFailureDetails
+          locale={locale}
+          category={row.errorCategory}
+          message={row.error}
+        />
+      )}
     </>
   );
   function act(kind: 'retry' | 'resolve', ids: string[]) {
@@ -340,7 +350,7 @@ export default function AdminFailedJobsPage({
     const bulk = ids.length > 1;
     setAction({
       kind,
-      rows,
+      rows: structuredClone(rows),
       trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       count: ids.length,
       title: label(kind === 'resolve' ? 'resolve' : bulk ? 'bulk' : 'retry'),

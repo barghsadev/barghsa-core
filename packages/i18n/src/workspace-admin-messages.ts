@@ -753,6 +753,10 @@ export const fa: Record<string, string> = {
   'admin.notifications.window.timezone': 'منطقه زمانی جایگزین',
   'admin.notifications.window.title': 'پنجره ارسال روزانه',
   'admin.operationalReview.checks': 'بررسی دوباره دسترسی یا صف',
+  'admin.operationalReview.failureDetails': 'جزئیات خطا',
+  'admin.operationalReview.category.transient': 'خطای موقت',
+  'admin.operationalReview.category.permanent': 'خطای دائمی',
+  'admin.operationalReview.category.unknown': 'نوع خطا مشخص نیست',
   'admin.operationalReview.description':
     'نتیجه اقدام تأیید نشد. پیش از اقدام دوباره، وضعیت فعلی رکوردهای انتخاب‌شده را بررسی کنید.',
   'admin.operationalReview.error': 'بازخوانی وضعیت انجام نشد. هیچ اقدام دوباره‌ای ارسال نشده است.',
@@ -1655,6 +1659,10 @@ export const en: Record<string, string> = {
   'admin.notifications.window.timezone': 'Fallback timezone',
   'admin.notifications.window.title': 'Daily Delivery Window',
   'admin.operationalReview.checks': 'Recheck access or queue',
+  'admin.operationalReview.failureDetails': 'Failure details',
+  'admin.operationalReview.category.transient': 'Temporary failure',
+  'admin.operationalReview.category.permanent': 'Permanent failure',
+  'admin.operationalReview.category.unknown': 'Unclassified failure',
   'admin.operationalReview.description':
     'The action could not be confirmed. Review the current state of the selected records before another action.',
   'admin.operationalReview.error':

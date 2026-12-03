@@ -1,4 +1,5 @@
 import { t } from '@barghsa/i18n/admin-ui';
+import { tWorkspace } from '@barghsa/i18n/workspace-admin';
 import { crmShell } from './crm-shell-fixture';
 import { formatBrowserDate } from './browser-date';
 import { mockOppositeNumerals } from './number-preference-fixture';
@@ -24,8 +25,11 @@ for (const locale of ['en', 'fa'])
                 ? 'retired_job'
                 : 'auth_delivery',
       status: 'failed',
-      error: 'Test transport failed',
-      errorCategory: 'transient',
+      error:
+        index === 1
+          ? 'Contract activation failed.\nThe signed agreement was unavailable.'
+          : 'Test transport failed',
+      errorCategory: index === 1 ? 'permanent' : 'transient',
       attempts: 5,
       maxAttempts: 5,
       lastRunAt: '2026-09-01T12:00:00Z',
@@ -238,6 +242,27 @@ for (const locale of ['en', 'fa'])
     await expect(selection.getByRole('listitem')).toHaveCount(2);
     await expect(selection.getByText(jobs[0]!.id, { exact: true })).toHaveCount(1);
     await expect(selection.getByText(jobs[1]!.id, { exact: true })).toHaveCount(1);
+    const first = selection.getByRole('listitem').first();
+    const second = selection.getByRole('listitem').nth(1);
+    await expect(
+      first.getByText(tWorkspace('admin.operationalReview.category.transient', locale), {
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(
+      second.getByText(tWorkspace('admin.operationalReview.category.permanent', locale), {
+        exact: true,
+      })
+    ).toBeVisible();
+    const failure = second.locator('details');
+    await expect(failure.locator('summary')).toContainText(
+      'Contract activation failed. The signed agreement was unavailable.'
+    );
+    await failure.locator('summary').press('Enter');
+    await expect(failure.locator('p')).toBeVisible();
+    expect(await failure.locator('p').textContent()).toBe(jobs[1]!.error);
+    expect(attempts).toHaveLength(0);
+    await failure.locator('summary').press('Enter');
     await expect(confirm).toBeInViewport({ ratio: 0.99 });
     const recheck = dialog.getByText(t('admin.operationalReview.checks', locale), { exact: true });
     const retryAccess = dialog.getByRole('button', { name: t('admin.jobs.accessRetry', locale) });

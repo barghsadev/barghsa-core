@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@barghsa/ui';
-import { CircleHelpIcon, RefreshCwIcon } from 'lucide-react';
+import { ChevronDownIcon, CircleHelpIcon, RefreshCwIcon } from 'lucide-react';
 import { tWorkspace as t, type Locale } from '@barghsa/i18n/workspace-admin';
 
 import { useAccountUser } from '../hooks/useAccountUser.js';
@@ -63,6 +63,53 @@ export function OperationalCommandRecords<T extends { id: string }>({
         </li>
       ))}
     </ul>
+  );
+}
+
+export function OperationalFailureDetails({
+  locale,
+  category,
+  message,
+}: {
+  locale: Locale;
+  category: string | null;
+  message: string | null;
+}) {
+  const word = (key: string) => t(`admin.operationalReview.${key}`, locale);
+  const classification =
+    category === 'permanent' || category === 'transient' || category === 'unknown'
+      ? word(`category.${category}`)
+      : null;
+  const heading = classification ?? word('failureDetails');
+  if (!message?.trim()) {
+    return (
+      classification && (
+        <p className="text-xs font-medium text-muted-foreground">{classification}</p>
+      )
+    );
+  }
+
+  return (
+    <details className="group min-w-0 rounded-md border-t border-border/75 pt-1">
+      <summary
+        aria-label={word('failureDetails')}
+        className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-2 rounded-md px-1 py-1.5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+      >
+        <span className="min-w-0">
+          <span className="block text-xs font-medium text-muted-foreground">{heading}</span>
+          <span dir="auto" className="line-clamp-2 whitespace-pre-wrap group-open:hidden">
+            {message}
+          </span>
+        </span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="mt-0.5 size-4 shrink-0 text-muted-foreground group-open:rotate-180"
+        />
+      </summary>
+      <p dir="auto" className="px-1 pb-1 whitespace-pre-wrap wrap-anywhere">
+        {message}
+      </p>
+    </details>
   );
 }
 

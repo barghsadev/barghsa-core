@@ -1,4 +1,5 @@
 import { t } from '@barghsa/i18n/admin-ui';
+import { tWorkspace } from '@barghsa/i18n/workspace-admin';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { crmShell } from './crm-shell-fixture';
 import { test, expect } from './coverage-fixture';
@@ -271,6 +272,20 @@ for (const locale of ['en', 'fa'] as const) {
       await page.getByRole('button', { name: `${label} ${row.eventKey}`, exact: true }).click();
       const dialog = page.getByRole('dialog');
       const confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+      const selection = dialog.getByRole('list', {
+        name: tWorkspace('admin.operationalReview.selected', locale),
+      });
+      const failure = selection.locator('details');
+      await expect(
+        failure.getByText(tWorkspace('admin.operationalReview.category.transient', locale), {
+          exact: true,
+        })
+      ).toBeVisible();
+      await expect(failure.locator('summary')).toContainText(row.cause);
+      await failure.locator('summary').press('Enter');
+      await expect(failure.locator('p')).toHaveText(row.cause);
+      expect(calls).toBe(0);
+      await failure.locator('summary').press('Enter');
       async function submitDecision() {
         if (kind === 'dismiss') {
           await expect(confirm).toBeDisabled();
