@@ -815,16 +815,17 @@ for (const locale of ['en', 'fa'] as const)
       await expect(field(page, mode)).toHaveValue('100');
       await field(page, mode).fill('120');
       try {
-        await page
-          .getByRole('button', {
-            name: t(
-              mode === 'simple' ? 'electricity.order.review' : 'electricity.order.next',
-              locale
-            ),
-            exact: true,
-          })
-          .click();
+        const advance = next(page, mode, locale);
+        await advance.click();
         await expect.poll(() => state.saves.length).toBe(1);
+        await expect(advance).toBeDisabled();
+        await expect(button(page, 'electricity.order.saveDraft', locale)).toBeDisabled();
+        await expect(
+          page
+            .locator('[data-wizard-actions]')
+            .getByRole('status')
+            .filter({ hasText: t('electricity.order.savingDraft', locale) })
+        ).toHaveCount(1);
         await page.clock.fastForward(15_001);
         await expect(checkDraft(page, locale)).toBeVisible();
         await expect(

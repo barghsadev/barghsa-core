@@ -272,7 +272,6 @@ export function OnboardingWizard({
             saveLabel={t('onboarding.wizard.save', locale)}
             nextLabel={t('onboarding.wizard.next', locale)}
             submitLabel={t('onboarding.wizard.submit', locale)}
-            savingLabel={t('onboarding.draft.saving', locale)}
             submittingLabel={t('onboarding.wizard.submitting', locale)}
             saving={pending || saving || draft.status === 'saving'}
             submitting={submitting}
