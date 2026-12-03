@@ -1,6 +1,7 @@
 import { crmShell } from './crm-shell-fixture';
 import { mockOppositeNumerals } from './number-preference-fixture';
 import { test, expect } from './coverage-fixture';
+import { tServiceSettings } from '@barghsa/i18n/service-settings';
 test('target validation and confirmation preserve settings through a failed save', async ({
   page,
 }) => {
@@ -31,14 +32,24 @@ test('target validation and confirmation preserve settings through a failed save
   );
   await page.goto('/admin/service-targets/response-times');
   const input = page.getByLabel('Hours — Tickets', { exact: true });
+  const reviewChanges = page.getByRole('button', {
+    name: tServiceSettings('workflow.reviewChanges', 'en'),
+    exact: true,
+  });
   for (const invalid of ['0', '1.5', '8761']) {
     await input.fill(invalid);
-    await page.getByRole('button', { name: 'Save response targets', exact: true }).click();
+    await reviewChanges.click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await input.fill('72');
-  await page.getByLabel('Hours — Consultation requests', { exact: true }).fill('96');
-  await page.getByRole('button', { name: 'Save response targets', exact: true }).click();
+  const consultation = page.getByLabel('Hours — Consultation requests', { exact: true });
+  const summary = page.locator('details').filter({ has: consultation }).locator('summary');
+  await summary.click();
+  await consultation.fill('96');
+  await summary.click();
+  await expect(consultation).not.toBeVisible();
+  await expect(summary).toContainText('۹۶');
+  await reviewChanges.click();
   const dialog = page.getByRole('dialog');
   const ticketReview = dialog.getByRole('heading', { name: 'Tickets', exact: true }).locator('..');
   await expect(ticketReview.getByRole('term')).toHaveText(['Saved value', 'Proposed value']);
@@ -61,15 +72,13 @@ test('target validation and confirmation preserve settings through a failed save
   const readsBeforeRecovery = reads;
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Refresh response targets', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Save response targets', exact: true })
-  ).toBeEnabled();
+  await expect(reviewChanges).toBeEnabled();
   await expect(input).toHaveValue('72');
-  await expect(page.getByLabel('Hours — Consultation requests', { exact: true })).toHaveValue('96');
+  await expect(consultation).toHaveValue('96');
   expect(reads).toBe(readsBeforeRecovery + 1);
   expect(attempts).toHaveLength(2);
   fail = false;
-  await page.getByRole('button', { name: 'Save response targets', exact: true }).click();
+  await reviewChanges.click();
   await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(attempts).toEqual(

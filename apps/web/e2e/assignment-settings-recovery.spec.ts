@@ -103,7 +103,10 @@ for (const locale of ['en', 'fa'] as const)
         if (domain === 'slots') {
           await input.fill(agent.title);
           await page.getByRole('option', { name: agent.title, exact: true }).click();
-        } else await input.fill('72');
+        } else {
+          await page.locator('details').filter({ has: input }).locator('summary').click();
+          await input.fill('72');
+        }
         const form = page.locator('form').filter({ has: input });
         await form.locator('button[type=submit]').click();
         const dialog = page.getByRole('dialog'),

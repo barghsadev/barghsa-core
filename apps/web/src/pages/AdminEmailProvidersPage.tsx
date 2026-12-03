@@ -56,10 +56,8 @@ import {
   recordEditorGrid,
 } from '../components/RecordEditorLayout.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
-import {
-  ProviderLimitsDetails,
-  ProviderOptionsDetails,
-} from '../components/ProviderLimitsDetails.js';
+import { ProviderLimitsDetails } from '../components/ProviderLimitsDetails.js';
+import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -1444,7 +1442,7 @@ function EmailSenderFields({
           />
         </Field>
       </div>
-      <ProviderOptionsDetails
+      <RecordSummaryDisclosure
         title={emailProviderEntryText('emailSenderOptions', uiLocale)}
         summary={
           options ? <bdi>{options}</bdi> : emailProviderEntryText('emailSenderDefaults', uiLocale)
@@ -1498,7 +1496,7 @@ function EmailSenderFields({
             </Field>
           )}
         </div>
-      </ProviderOptionsDetails>
+      </RecordSummaryDisclosure>
     </RecordEditorSection>
   );
 }

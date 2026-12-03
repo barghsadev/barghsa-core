@@ -2,6 +2,8 @@ import type { Locale } from './index.js';
 // Service configuration copy stays with its route instead of shared customer downloads.
 export const fa: Record<string, string> = {
   'admin.timing.hourUnit': 'ساعت',
+  'admin.timing.draft': 'پیش‌نویس',
+  'admin.timing.checkHours': 'ساعت را بررسی کنید',
   'admin.timing.proposedValue': 'مقدار پیشنهادی',
   'admin.timing.unchanged': 'مقدار تنظیمات تغییر نکرده است.',
   'recovery.recoveryTitle': 'بازیابی تنظیمات پیشین',
@@ -175,6 +177,8 @@ export const fa: Record<string, string> = {
 };
 export const en: Record<string, string> = {
   'admin.timing.hourUnit': 'h',
+  'admin.timing.draft': 'Draft',
+  'admin.timing.checkHours': 'Check hours',
   'admin.timing.proposedValue': 'Proposed value',
   'admin.timing.unchanged': 'The settings values are unchanged.',
   'recovery.recoveryTitle': 'Restore previous settings',

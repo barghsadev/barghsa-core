@@ -64,12 +64,19 @@ for (const locale of ['en', 'fa'] as const)
         .locator('form')
         .filter({ has: page.locator('#escalation-consultationLevel2') });
       const input = page.locator('#escalation-consultationLevel2');
-      const save = form.getByRole('button', { name: text('save'), exact: true });
+      const summary = form.locator('details').filter({ has: input }).locator('summary');
+      const save = form.getByRole('button', {
+        name: t('workflow.reviewChanges', locale),
+        exact: true,
+      });
       const refresh = page.getByRole('button', { name: text('refresh'), exact: true });
       const email = form.getByRole('checkbox', {
         name: `${text('email')} — ${t('admin.teams.consultation', locale)} — ${text('level2')}`,
         exact: true,
       });
+      await expect(input).not.toBeVisible();
+      await expect(summary).toContainText(new Intl.NumberFormat(locale).format(24));
+      await summary.press('Enter');
       await expect(input).toHaveValue('24');
       await expect(input).toHaveAttribute('aria-describedby', /escalation-consultation-help/);
       await expect(form.locator('#escalation-consultation-help')).toHaveText(
@@ -90,6 +97,10 @@ for (const locale of ['en', 'fa'] as const)
       const raw = locale === 'fa' ? ' ۷۲ ' : ' ٧٢ ';
       await input.fill(raw);
       await email.check();
+      await summary.click();
+      await expect(input).not.toBeVisible();
+      await expect(summary).toContainText(t('admin.timing.draft', locale));
+      await expect(summary).toContainText(text('email'));
       await save.click();
       let dialog = page.getByRole('dialog'),
         confirm = dialog.locator('button[type=submit]');
@@ -140,7 +151,7 @@ for (const locale of ['en', 'fa'] as const)
       await dialog.locator('button[type=submit]').click();
       await expect(dialog).toHaveCount(0);
       await expect(input).toHaveValue('72');
-      await expect(form.getByRole('button', { name: text('save'), exact: true })).toBeDisabled();
+      await expect(save).toBeDisabled();
       expect(writes.at(-1)).toEqual({
         ticket: null,
         verification_case: null,
@@ -213,7 +224,7 @@ test('service settings routes isolate reads and own one confirmation', async ({ 
     escalation = page.locator('#escalation-ticketLevel2');
   await target.fill('72');
   const form = page.locator('form').filter({ has: target });
-  await form.getByRole('button', { name: 'Save response targets', exact: true }).click();
+  await form.getByRole('button', { name: t('workflow.reviewChanges', 'en'), exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(escalation).toHaveCount(0);
   expect(escalationReads).toBe(0);

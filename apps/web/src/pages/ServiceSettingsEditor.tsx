@@ -4,7 +4,8 @@ import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import { Alert, Button, Input, Label, ListRefreshButton, LoadingStatus } from '@barghsa/ui';
 import { TeamActionDialog } from '../components/TeamActionDialog.js';
 import { SettingsFormSection } from '../components/SettingsFormSection.js';
-import { recordEditorField, recordEditorGrid } from '../components/RecordEditorLayout.js';
+import { recordEditorField } from '../components/RecordEditorLayout.js';
+import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { AuditLogViewer } from '../components/AuditLogViewer.js';
 import {
   CatalogueEditorStatus,
@@ -27,6 +28,7 @@ import {
   type ServiceSettingsKind,
   type ServiceSettings,
   type ServiceDraft,
+  type ServiceField,
 } from '../lib/service-settings-form.js';
 import {
   SERVICE_RESPONSE_TARGET_TYPES,
@@ -94,13 +96,12 @@ export function ServiceSettingsEditor({
   const refreshButton = useRef<HTMLButtonElement>(null);
   const refresh = editor.refresh;
   const currentValues = editor.resource.data ? definition.values(editor.resource.data) : null;
-  const dirty =
+  const differs = (field: ServiceField, values: ServiceDraft) =>
     !!currentValues &&
-    fields.some((field) =>
-      [field.hours, field.enabled, ...(kind === 'escalation' ? [field.email] : [])].some(
-        (key) => currentValues[key] !== editor.values[key]
-      )
-    );
+    (currentValues[field.enabled] !== values[field.enabled] ||
+      currentValues[field.hours] !== values[field.hours] ||
+      (kind === 'escalation' && currentValues[field.email] !== values[field.email]));
+  const dirty = fields.some((field) => differs(field, editor.values));
   const serviceName = (type: (typeof SERVICE_RESPONSE_TARGET_TYPES)[number]) =>
     tServiceSettings(`admin.teams.${type}`, locale);
   const title = (field: (typeof fields)[number]) => {
@@ -111,11 +112,7 @@ export function ServiceSettingsEditor({
   const proposedValues = proposal ? definition.values(proposal) : null;
   const changedFields =
     currentValues && proposedValues
-      ? fields.filter((field) =>
-          [field.enabled, field.hours, field.email].some(
-            (key) => currentValues[key] !== proposedValues[key]
-          )
-        )
+      ? fields.filter((field) => differs(field, proposedValues))
       : fields;
   const root = catalogueRootMessage(editor.errors);
   const renderValue = (values: ServiceDraft, field: (typeof fields)[number]) => (
@@ -143,6 +140,12 @@ export function ServiceSettingsEditor({
         {title(field)}: {renderValue(values, field)}
       </p>
     ));
+  };
+  const timingSummary = (field: ServiceField) => {
+    if (!editor.values[field.enabled]) return label('disabled');
+    const hours = boundedCatalogueInteger(editor.values[field.hours], 1, 8760);
+    if (hours === null) return tServiceSettings('admin.timing.checkHours', locale);
+    return `${numbers.number(hours)} ${tServiceSettings('admin.timing.hourUnit', locale)}`;
   };
   const recoveryId = `${kind}-settings-recovery`;
   const rangeId = `${kind}-settings-range`;
@@ -201,7 +204,11 @@ export function ServiceSettingsEditor({
                 {label('reset')}
               </Button>
               <CatalogueSaveButton
-                label={label(editor.pending ? 'working' : 'save')}
+                label={
+                  showComparison && !editor.pending
+                    ? tServiceSettings('workflow.reviewChanges', locale)
+                    : label(editor.pending ? 'working' : 'save')
+                }
                 pending={editor.pending}
                 disabled={editor.disabled || !dirty}
               />
@@ -214,22 +221,32 @@ export function ServiceSettingsEditor({
           </p>
           <fieldset
             disabled={editor.disabled}
-            className={`${
-              kind === 'targets' ? recordEditorGrid : 'grid min-w-0'
-            } m-0 gap-y-3 border-0 p-0`}
+            className={`m-0 grid min-w-0 gap-y-3 border-0 p-0 ${
+              !showComparison && kind === 'targets' ? 'gap-x-5 sm:grid-cols-2' : ''
+            }`}
           >
-            {SERVICE_RESPONSE_TARGET_TYPES.map((type) => (
-              <fieldset key={type} className="m-0 min-w-0 rounded-lg border px-3 pb-3">
-                <legend className="px-1 text-sm font-semibold">{serviceName(type)}</legend>
-                {type === 'consultation' && (
-                  <p id={consultationHelpId} className="my-2 text-sm text-muted-foreground">
-                    {tServiceSettings('admin.consultation.responseHelp', locale)}
-                  </p>
-                )}
-                <div className={kind === 'escalation' ? 'grid gap-3 sm:grid-cols-2' : undefined}>
-                  {fields
-                    .filter((field) => field.type === type)
-                    .map((field) => {
+            {SERVICE_RESPONSE_TARGET_TYPES.map((type) => {
+              const group = fields.filter((field) => field.type === type);
+              const controls = (
+                <fieldset
+                  key={type}
+                  aria-label={serviceName(type)}
+                  className={
+                    showComparison
+                      ? 'm-0 min-w-0 border-0 p-0'
+                      : 'm-0 min-w-0 rounded-lg border px-3 pb-3'
+                  }
+                >
+                  {!showComparison && (
+                    <legend className="px-1 text-sm font-semibold">{serviceName(type)}</legend>
+                  )}
+                  {type === 'consultation' && (
+                    <p id={consultationHelpId} className="my-2 text-sm text-muted-foreground">
+                      {tServiceSettings('admin.consultation.responseHelp', locale)}
+                    </p>
+                  )}
+                  <div className={kind === 'escalation' ? 'grid gap-3 sm:grid-cols-2' : undefined}>
+                    {group.map((field) => {
                       const [enabled, setEnabled] = editor.field(field.enabled),
                         [hours, setHours] = editor.field(field.hours),
                         [email, setEmail] = editor.field(field.email);
@@ -328,9 +345,40 @@ export function ServiceSettingsEditor({
                         </div>
                       );
                     })}
-                </div>
-              </fieldset>
-            ))}
+                  </div>
+                </fieldset>
+              );
+              return showComparison ? (
+                <RecordSummaryDisclosure
+                  key={type}
+                  title={serviceName(type)}
+                  initiallyOpen={type === 'ticket'}
+                  invalid={group.some((field) => !!editor.errors[field.hours])}
+                  summary={
+                    <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+                      {group.map((field) => (
+                        <span key={field.prefix}>
+                          {field.tier && <>{label(field.tier)} </>}
+                          <bdi>{timingSummary(field)}</bdi>
+                          {field.tier &&
+                            editor.values[field.enabled] &&
+                            editor.values[field.email] && <> · {label('email')}</>}
+                        </span>
+                      ))}
+                      {group.some((field) => differs(field, editor.values)) && (
+                        <span className="font-medium text-primary">
+                          {tServiceSettings('admin.timing.draft', locale)}
+                        </span>
+                      )}
+                    </span>
+                  }
+                >
+                  {controls}
+                </RecordSummaryDisclosure>
+              ) : (
+                controls
+              );
+            })}
           </fieldset>
         </SettingsFormSection>
       )}

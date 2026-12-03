@@ -1,4 +1,5 @@
 import { brandingText } from '@barghsa/i18n/branding';
+import { tServiceSettings } from '@barghsa/i18n/service-settings';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
 import { aiModelFormText } from '@barghsa/i18n/ai-model-forms';
 import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
@@ -281,7 +282,7 @@ for (const locale of ['en', 'fa'])
     ).toEqual([]);
   });
 
-for (const locale of ['en', 'fa'])
+for (const locale of ['en', 'fa'] as const)
   test(`response targets persist and disable through the real API (${locale})`, async ({
     page,
   }) => {
@@ -303,7 +304,7 @@ for (const locale of ['en', 'fa'])
     const fa = locale === 'fa',
       enabled = fa ? 'فعال کردن هشدار — تیکت‌ها' : 'Enable alerts — Tickets',
       hours = fa ? 'ساعت — تیکت‌ها' : 'Hours — Tickets';
-    const save = fa ? 'ذخیره زمان‌های هدف' : 'Save response targets',
+    const save = tServiceSettings('workflow.reviewChanges', locale),
       confirm = fa ? 'تأیید' : 'Confirm';
     await page.goto('/admin/service-targets/response-times');
     await page.getByLabel(enabled, { exact: true }).check();
