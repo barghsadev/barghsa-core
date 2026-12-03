@@ -30,7 +30,7 @@ export function AdvancedElectricityReview({
   profile: string | null;
   quoteStatus: ReactNode;
   editDisabled: boolean;
-  onEdit: (step: number) => void;
+  onEdit: (step: number, sectionId: string) => void;
 }) {
   const locale = useLocale();
   const numbers = useNumberFormatting(locale);

@@ -50,7 +50,7 @@ for (const locale of ['en', 'fa'] as const) {
     expect(button.type).toBe('button');
     expect(button.getAttribute('aria-label')).toBe(`${labels[1]} ${labels[2]}`);
     await act(async () => button.click());
-    expect(edit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(edit).toHaveBeenCalledExactlyOnceWith(1, 'identity');
   });
 }
 it('keeps edit actions disabled while the form is saving or submitting', async () => {

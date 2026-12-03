@@ -1466,7 +1466,9 @@ for (const locale of ['en', 'fa'] as const)
           await expect(page).toHaveURL(/step=2$/);
           await input(page, mode, locale).fill('1234567890999');
           await clickOrTap(savingReviewButton(page, locale));
-          const disclosure = page.getByText(tSaving('giftOptional', locale), { exact: true });
+          const disclosure = page
+            .locator('summary')
+            .filter({ hasText: tSaving('giftOptional', locale) });
           await clickOrTap(disclosure);
           const gift = page.getByRole('textbox', {
             name: tSaving('giftCode', locale),
@@ -1480,6 +1482,7 @@ for (const locale of ['en', 'fa'] as const)
             page.getByRole('button', { name: tSaving('apply', locale), exact: true })
           );
           await clickOrTap(disclosure);
+          await expect(disclosure).toHaveAccessibleDescription('SAVED');
           await expect(page.locator('[data-review-section=bill]')).toContainText('1234567890999');
           await expect(page.locator('[data-review-section=gift]')).toContainText('SAVED');
           await expect(

@@ -1,4 +1,4 @@
-import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { CheckoutGiftCode, focusCheckoutGiftCode } from '../components/CheckoutGiftCode.js';
 import {
   SavedServiceAddressPicker,
   savedAddressSearchThreshold,
@@ -256,9 +256,15 @@ export function AdvancedElectricityOrderPage() {
   const drafts = useElectricityDraftPersistence('advanced');
   const { reset: resetDraft, retire: retireDraft, readRevision } = drafts;
   const saving = drafts.working;
+  const [focusGift, setFocusGift] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const wizard = useWizardStep('/electricity/orders/new/advanced', 5, advancePastPrice);
   const { step } = wizard;
+  useEffect(() => {
+    if (!focusGift || saving || step !== 4) return;
+    focusCheckoutGiftCode('advanced-gift');
+    setFocusGift(false);
+  }, [focusGift, saving, step]);
   const command = useRef<symbol | null>(null);
   const orderSubmission = useReviewedSubmission(
     '/api/electricity/orders/advanced',
@@ -1229,7 +1235,11 @@ export function AdvancedElectricityOrderPage() {
                       profile={profileName || profileId}
                       quoteStatus={quoteStatus}
                       editDisabled={saving || submitting || completed.current}
-                      onEdit={(target) => void saveDraft(false, target)}
+                      onEdit={(target, section) => {
+                        void saveDraft(false, target).then((saved) => {
+                          if (saved && section === 'gift') setFocusGift(true);
+                        });
+                      }}
                     />
                   ) : quote ? (
                     <>

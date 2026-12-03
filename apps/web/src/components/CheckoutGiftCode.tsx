@@ -1,7 +1,7 @@
 import { Button, Input } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/workspace';
 import { ChevronDownIcon } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useLocale } from '../hooks/useLocale.js';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 
@@ -10,6 +10,13 @@ const automaticQuote = {
   en: 'The price updates automatically when you change the code.',
   fa: 'با تغییر کد، قیمت به‌طور خودکار به‌روز می‌شود.',
 } as const;
+
+export function focusCheckoutGiftCode(id: string) {
+  const input = document.getElementById(id);
+  const details = input?.closest('details');
+  if (details) details.open = true;
+  input?.focus();
+}
 
 export function CheckoutGiftCode({
   disclosureId,
@@ -40,11 +47,12 @@ export function CheckoutGiftCode({
   const generatedId = useId();
   const id = inputId ?? generatedId;
   const hintId = `${id}-pending`;
-  const disclosure = useRef<HTMLDetailsElement>(null);
+  const previewId = `${id}-preview`;
   const code = value.trim();
   const changed = !!application && code !== application.applied;
   const canApply = !disabled && changed && Boolean(code);
   const hasCode = Boolean(value || application?.applied);
+  const preview = code || application?.applied;
   const clearButton = (
     <Button
       type="button"
@@ -55,28 +63,39 @@ export function CheckoutGiftCode({
       onClick={() => {
         onChange('');
         if (application?.applied) application.apply('');
-        disclosure.current?.querySelector('input')?.focus();
+        focusCheckoutGiftCode(id);
       }}
     >
       {clearCode[locale]}
     </Button>
   );
-  useEffect(() => {
-    if (hasCode && disclosure.current) disclosure.current.open = true;
-  }, [hasCode]);
-
   return (
     <div className="space-y-1">
       <details
-        ref={disclosure}
-        open={!application || undefined}
-        className="group rounded-lg border"
+        ref={(node) => {
+          if (node && field['aria-invalid']) node.open = true;
+        }}
+        className="group min-w-0 rounded-lg border"
       >
         <summary
           id={disclosureId}
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+          aria-label={summary}
+          aria-describedby={
+            [preview && previewId, changed && hintId].filter(Boolean).join(' ') || undefined
+          }
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
         >
-          {summary}
+          <span className="min-w-0">
+            <span className="block">{summary}</span>
+            {preview && (
+              <bdi
+                id={previewId}
+                className="block truncate text-xs text-muted-foreground group-open:hidden"
+              >
+                {preview}
+              </bdi>
+            )}
+          </span>
           <ChevronDownIcon
             aria-hidden="true"
             className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"

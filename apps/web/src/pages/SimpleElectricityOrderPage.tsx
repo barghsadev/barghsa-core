@@ -1,4 +1,4 @@
-import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { CheckoutGiftCode, focusCheckoutGiftCode } from '../components/CheckoutGiftCode.js';
 import { electricityDraftPath } from '../lib/electricity-draft.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { serviceFeedback } from '@barghsa/i18n/service-feedback';
@@ -383,18 +383,23 @@ function OwnedSimpleElectricityOrderPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   const [editTarget, setEditTarget] = useState<string>();
-  useEffect(() => {
-    if (previousStep.current === step) return;
-    previousStep.current = step;
-    const target = step === 1 && editTarget ? document.getElementById(editTarget) : heading.current;
-    target?.focus();
-    if (editTarget) setEditTarget(undefined);
-  }, [editTarget, step]);
   const [draftLoading, setDraftLoading] = useState(true);
   const [draftError, setDraftError] = useState(false);
   const drafts = useElectricityDraftPersistence('simple');
   const { reset: resetDraft, retire: retireDraft, readRevision } = drafts;
   const savingDraft = drafts.working;
+  useEffect(() => {
+    if (savingDraft || (previousStep.current === step && !editTarget)) return;
+    previousStep.current = step;
+    if (step === 1 && editTarget === 'electricity-gift') {
+      focusCheckoutGiftCode(editTarget);
+    } else {
+      const target =
+        step === 1 && editTarget ? document.getElementById(editTarget) : heading.current;
+      target?.focus();
+    }
+    if (editTarget) setEditTarget(undefined);
+  }, [editTarget, savingDraft, step]);
   const held = orderUnconfirmed || !!drafts.recovery;
   const draftGeneration = useRef(0);
   const completed = useRef(false);
@@ -2310,11 +2315,12 @@ function OwnedSimpleElectricityOrderPage() {
                       1: 'electricity-period',
                       2: 'electricity-kwh',
                       3: 'electricity-kwh',
-                      4: 'electricity-gift-details',
+                      4: 'electricity-gift',
                       5: 'electricity-address-title',
                     };
-                    setEditTarget(targets[section]);
-                    void saveDraft(false, 1);
+                    void saveDraft(false, 1).then((saved) => {
+                      if (saved) setEditTarget(targets[section]);
+                    });
                   }}
                 />
               )}

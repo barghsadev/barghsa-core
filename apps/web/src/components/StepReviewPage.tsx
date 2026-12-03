@@ -22,7 +22,7 @@ export function FormReview({
   description?: string;
   sections: ReviewSection[];
   editLabel: string;
-  onEdit: (step: number) => void;
+  onEdit: (step: number, sectionId: string) => void;
   disabled?: boolean;
   compact?: boolean;
 }) {
@@ -54,7 +54,7 @@ export function FormReview({
                 disabled={disabled}
                 aria-label={`${editLabel} ${section.title}`}
                 onClick={() => {
-                  if (!disabled && section.step !== undefined) onEdit(section.step);
+                  if (!disabled && section.step !== undefined) onEdit(section.step, section.id);
                 }}
                 className="min-h-11 rounded-md px-2 text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >

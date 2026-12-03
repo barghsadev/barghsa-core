@@ -861,7 +861,7 @@ const next = (page: Page, mode: Mode, locale: Locale) =>
 const back = (page: Page, mode: Mode, locale: Locale) =>
   button(page, mode === 'simple' ? 'electricity.order.edit' : 'electricity.order.back', locale);
 
-test('simple electricity applies and clears the gift code without advancing checkout', async ({
+test('simple electricity keeps gift code changes in place and opens the field from review', async ({
   page,
 }) => {
   const locale = 'en';
@@ -872,23 +872,33 @@ test('simple electricity applies and clears the gift code without advancing chec
   const disclosure = page.locator('#electricity-gift-details');
   const gift = page.locator('#electricity-gift');
   const hint = page.getByText(t('electricity.order.applyGiftFirst', locale), { exact: true });
+  await expect(gift).toBeHidden();
   await disclosure.click();
   await gift.fill('POWER-START');
   await expect(gift).toHaveAccessibleDescription(t('electricity.order.applyGiftFirst', locale));
   await expect(review).toBeDisabled();
   await disclosure.click();
   await expect(hint).toBeVisible();
+  await expect(disclosure).toHaveAccessibleDescription(
+    `POWER-START ${t('electricity.order.applyGiftFirst', locale)}`
+  );
   await disclosure.click();
   const applying = page.waitForRequest('**/api/electricity/preview/simple');
   await gift.press('Enter');
   expect((await applying).postDataJSON()).toMatchObject({ giftCode: 'POWER-START' });
   await expect(review).toBeEnabled();
+  expect(state.saves).toEqual([]);
+  expect(state.orders).toEqual([]);
+  await review.click();
+  await expect(page).toHaveURL(/step=2$/);
+  await page.locator('[data-review-section=gift]').getByRole('button').click();
+  await expect(gift).toBeFocused();
+  await expect(gift).toHaveValue('POWER-START');
   const clearing = page.waitForRequest('**/api/electricity/preview/simple');
   await page.getByRole('button', { name: 'Clear code', exact: true }).click();
   expect((await clearing).postDataJSON()).not.toHaveProperty('giftCode');
   await expect(gift).toHaveValue('');
   await expect(review).toBeEnabled();
-  expect(state.saves).toEqual([]);
   expect(state.orders).toEqual([]);
 });
 
@@ -910,12 +920,15 @@ test('advanced electricity refreshes the gift quote without an extra apply step'
     await page.goto('/electricity/orders/new/advanced?step=3');
     await expect(page).toHaveURL(/\/electricity\/orders\/new\/advanced\?step=4$/);
     const continueOrder = next(page, 'advanced', locale);
-    const gift = page.getByRole('textbox', { name: t('electricity.order.giftCode', locale) });
+    const gift = page.locator('#advanced-gift');
+    const summary = page.locator('details').filter({ has: gift }).locator('summary');
     const mobileTotal = page
       .getByRole('status')
       .filter({ hasText: t('electricity.order.total', locale) });
     await expect(continueOrder).toBeEnabled();
     if (isMobile) await expect(mobileTotal).toBeInViewport();
+    await expect(gift).toBeHidden();
+    await summary.click();
     await expect(gift).toHaveAccessibleDescription(
       'The price updates automatically when you change the code.'
     );
@@ -937,6 +950,17 @@ test('advanced electricity refreshes the gift quote without an extra apply step'
     await expect(continueOrder).toBeEnabled();
     if (isMobile) await expect(mobileTotal).toBeInViewport();
     expect(state.saves).toEqual([]);
+    expect(state.orders).toEqual([]);
+    await gift.fill('POWER-START');
+    await expect(continueOrder).toBeEnabled();
+    await summary.click();
+    await expect(gift).toBeHidden();
+    await expect(summary).toHaveAccessibleDescription('POWER-START');
+    await continueOrder.click();
+    await expect(page).toHaveURL(/step=5$/);
+    await page.locator('[data-review-section=gift]').getByRole('button').click();
+    await expect(gift).toBeFocused();
+    await expect(gift).toHaveValue('POWER-START');
     expect(state.orders).toEqual([]);
   } finally {
     release?.();
