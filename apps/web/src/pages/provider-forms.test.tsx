@@ -269,7 +269,7 @@ for (const scenario of scenarios) {
     expect(field(scenario.label).value).toBe('Remote update');
   });
 }
-it('SMS mapping errors keep variable rows and focus the mapping control', async () => {
+it('SMS mapping errors keep variable rows and focus the invalid template ID', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) =>
@@ -288,7 +288,7 @@ it('SMS mapping errors keep variable rows and focus the mapping control', async 
   await submit();
   await vi.waitFor(async () => {
     await act(async () => {});
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Internal event 1');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('SMS.ir template ID 1');
   });
   expect(host.querySelector('input[aria-label="Template variable 1.1"]')).not.toBeNull();
   expect(host.textContent).toContain('positive template IDs');

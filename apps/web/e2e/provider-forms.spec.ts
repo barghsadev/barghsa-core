@@ -5,6 +5,120 @@ import { providerFormText, smsProviderEventLabel } from '@barghsa/i18n/provider-
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
 
+for (const locale of ['en', 'fa'] as const) {
+  test(`SMS version copies keep mappings compact and reveal the invalid template (${locale})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await setupCatalogueForms(page, locale, locale === 'fa');
+    await page
+      .context()
+      .addCookies([{ url: baseURL!, name: 'barghsa_csrf', value: 'sms-copy-form-fixture' }]);
+    const text = (key: Parameters<typeof smsProviderText>[0]) => smsProviderText(key, locale);
+    const original = {
+      id: 'source-sms',
+      label: 'Customer SMS',
+      transport: 'smsir',
+      status: 'active',
+      lastTestStatus: 'passed',
+      createdAt: '2026-10-04T00:00:00Z',
+      maskedConfig: {
+        api_key: '********source',
+        sender: '3000',
+        timeout: 15,
+        throughput_limit: 100,
+        low_credit_threshold: 0,
+        template_mappings: [
+          { event_key: 'auth.otp', locale: 'en', template_id: '42', variables: { code: 'CODE' } },
+          { event_key: 'auth.otp', locale: 'fa', template_id: '43', variables: { code: 'CODE' } },
+        ],
+      },
+    };
+    const providers = [original];
+    const writes: Array<{ label: string; config: typeof original.maskedConfig }> = [];
+    await page.route('**/api/admin/sms-providers', async (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: providers });
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      const draft = {
+        ...original,
+        id: 'copied-sms',
+        status: 'draft',
+        lastTestStatus: 'pending',
+        label: body.label,
+        maskedConfig: { ...body.config, api_key: '********copy' },
+      };
+      providers.push(draft);
+      return route.fulfill({ json: draft });
+    });
+    await page.route('**/api/admin/sms-providers/template-event-keys', (route) =>
+      route.fulfill({ json: ['auth.otp'] })
+    );
+    await page.route('**/api/admin/sms-providers/template-variable-choices', (route) =>
+      route.fulfill({ json: [] })
+    );
+    await page.goto('/admin/providers/sms/source-sms/duplicate');
+    const form = page.getByRole('form', { name: text('clone'), exact: true });
+    const originalTemplate = form.getByRole('textbox', {
+      name: `${text('template')} 1`,
+      exact: true,
+      includeHidden: true,
+    });
+    const template = form.getByRole('textbox', {
+      name: `${text('template')} 2`,
+      exact: true,
+      includeHidden: true,
+    });
+    const disclosure = template.locator('xpath=ancestor::details[1]').locator('summary');
+    const key = form.locator('#sms-key');
+    const save = form.locator('button[type=submit]');
+    await expect(form.getByText(original.label, { exact: true })).toBeVisible();
+    await expect(key).toHaveValue('');
+    await expect(key).toHaveAccessibleDescription(providerFormText('smsCopyKey', locale));
+    await expect(originalTemplate).toBeHidden();
+    await expect(template).toBeHidden();
+    await form.getByRole('button', { name: text('addMapping'), exact: true }).click();
+    await expect(
+      form.getByRole('combobox', { name: `${text('event')} 3`, exact: true })
+    ).toBeFocused();
+    await form
+      .getByRole('button', { name: `${text('remove')} ${text('event')} 3`, exact: true })
+      .click();
+    await save.click();
+    await expect(key).toBeFocused();
+    const apiKey = 'test-key-for-new-version';
+    await key.fill(apiKey);
+    await disclosure.click();
+    await expect(template).toHaveValue('43');
+    await template.fill('0');
+    await disclosure.click();
+    await save.click();
+    await expect(template).toBeFocused();
+    await expect(template).toHaveAttribute('aria-invalid', 'true');
+    await expect(originalTemplate).toBeHidden();
+    expect(writes).toEqual([]);
+    await template.fill('51');
+    await disclosure.click();
+    const label = 'Customer SMS v2';
+    await form.locator('#sms-label').fill(label);
+    await save.click();
+    await expect(page).toHaveURL(/\/providers\/sms\/copied-sms$/);
+    expect(writes).toEqual([
+      {
+        label,
+        config: {
+          ...original.maskedConfig,
+          api_key: apiKey,
+          template_mappings: [
+            original.maskedConfig.template_mappings[0],
+            { ...original.maskedConfig.template_mappings[1], template_id: '51' },
+          ],
+        },
+      },
+    ]);
+  });
+}
+
 test('new SMTP drafts follow the chosen security default until a custom port is entered', async ({
   page,
 }) => {
@@ -196,8 +310,8 @@ for (const locale of ['en', 'fa'] as const)
       await page.locator('form button[type=submit]').click();
       const event = page.getByRole('combobox', { name: `${text('event')} 1`, exact: true });
       await expect(event).toHaveAttribute('aria-required', 'true');
-      await expect(event).toBeFocused();
-      await expect(event).toHaveAttribute('aria-invalid', 'true');
+      await expect(mapping).toBeFocused();
+      await expect(mapping).toHaveAttribute('aria-invalid', 'true');
       expect(smsWrites).toHaveLength(0);
       await event.click();
       const options = page.getByRole('listbox').getByRole('option');

@@ -1,6 +1,7 @@
 import {
   Ban as TableBanIcon,
   CheckCircle as TableCheckCircleIcon,
+  ChevronDown,
   Copy as TableCopyIcon,
   Eye as TableEyeIcon,
   Pencil as TablePencilIcon,
@@ -25,7 +26,15 @@ import {
   useProviderCommandGuard,
   useProviderCommandRecovery,
 } from '../hooks/useProviderCatalogue.js';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import {
   LoadingStatus,
   Button,
@@ -74,6 +83,7 @@ import {
   configFor,
   mapping,
   variable,
+  firstSmsMappingIssue,
   smsInvalidFields,
   type SmsEditor,
   type Mapping,
@@ -96,6 +106,39 @@ import {
   smsRequest,
   type SmsProvider,
 } from '../lib/sms-providers-api.js';
+
+function mappingControl(mappingId: string, field: string) {
+  const input = document.getElementById(`sms-mapping-${mappingId}-${field}`);
+  const details = input?.closest('details');
+  if (details) details.open = true;
+  return input;
+}
+
+function SmsMappingCard({
+  initiallyOpen,
+  heading,
+  metadata,
+  children,
+}: {
+  initiallyOpen: boolean;
+  heading: string;
+  metadata: ReactNode;
+  children: ReactNode;
+}) {
+  const [openOnMount] = useState(initiallyOpen);
+  return (
+    <details open={openOnMount} className="group min-w-0 rounded-lg border">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block wrap-anywhere font-medium">{heading}</span>
+          {metadata}
+        </span>
+        <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+      </summary>
+      <div className="min-w-0 space-y-3 border-t p-3 sm:p-4">{children}</div>
+    </details>
+  );
+}
 
 export default function AdminSmsProvidersPage({
   embedded = false,
@@ -166,11 +209,24 @@ export default function AdminSmsProvidersPage({
     setShowEditor(value !== null);
   };
   const registerMapping = form.form.register;
+  const getEditor = form.form.getValues;
   const mappingRef = useCallback(
-    (node: HTMLElement | null) => {
-      registerMapping('mappings').ref(node ? { focus: () => node.focus() } : null);
+    (node: HTMLButtonElement | null) => {
+      registerMapping('mappings').ref(
+        node
+          ? {
+              focus: () => {
+                const { mappings } = getEditor();
+                const issue = firstSmsMappingIssue(mappings, eventNames.current);
+                const key = issue?.mappingId ?? mappings[0]?.id;
+                const input = key ? mappingControl(key, issue?.field ?? 'event') : null;
+                (input ?? node).focus();
+              },
+            }
+          : null
+      );
     },
-    [registerMapping]
+    [getEditor, registerMapping]
   );
   const fieldErrors = useActionFieldErrors(
     form.form,
@@ -219,6 +275,9 @@ export default function AdminSmsProvidersPage({
   const templateVariables = useProviderCatalogue(scope, listSmsTemplateVariableChoices);
   const providers = catalogue.data ?? [],
     events = eventKeys.data ?? [];
+  const sourceRow = editSource ? providers.find((row) => row.id === editSource.id) : undefined;
+  const copySource = editor?.id === null ? sourceRow : undefined;
+  const editorTitle = text(copySource ? 'clone' : editor?.id ? 'edit' : 'new');
   eventNames.current = events;
   const loading = catalogue.loading,
     loadFailed = catalogue.error;
@@ -236,9 +295,7 @@ export default function AdminSmsProvidersPage({
   const basis = providerBasis([providers.map((p) => rowBasis(p)).sort(), events]);
   const capture = useProviderCommandGuard(basis, catalogue.ownerKey, scope.live);
   const staleEditor =
-    !!editor &&
-    !!editSource &&
-    !providers.some((p) => p.id === editSource.id && rowBasis(p, false) === editSource.basis);
+    !!editor && !!editSource && (!sourceRow || rowBasis(sourceRow, false) !== editSource.basis);
   const disabled =
     loading || loadFailed || scope.denied || busy || !!protectedAction || !!command.pending;
   const eventsReady =
@@ -267,6 +324,12 @@ export default function AdminSmsProvidersPage({
   }, [basis, protectedAction]);
   const invalidEvents =
     !!editor && editor.mappings.some((m) => m.event && !events.includes(m.event));
+  const mappingErrorId = form.errors.mappings ? form.errorId('mappings') : undefined;
+  const mappingIssue =
+    editor && mappingErrorId ? firstSmsMappingIssue(editor.mappings, events) : undefined;
+  const invalidMappingId = mappingErrorId
+    ? (mappingIssue?.mappingId ?? editor?.mappings[0]?.id)
+    : undefined;
   useEffect(() => {
     if (
       catalogue.data &&
@@ -914,7 +977,7 @@ export default function AdminSmsProvidersPage({
           noValidate
           onSubmit={save}
           onFocus={keepRecordFieldVisible}
-          aria-label={text(editor.id ? 'edit' : 'new')}
+          aria-label={editorTitle}
           className={recordEditorFormSurface}
         >
           {(staleEditor ||
@@ -937,12 +1000,11 @@ export default function AdminSmsProvidersPage({
                     (uncertain && !command.canReview)
                   }
                   onClick={() => {
-                    const row = providers.find((p) => p.id === editSource?.id);
-                    if (editor.id && row?.status !== 'draft') {
+                    if (editor.id && sourceRow?.status !== 'draft') {
                       command.reset();
                       setEditor(null);
                       navigateEditor(undefined, true);
-                    } else open(row, editor.id === null && !!row);
+                    } else open(sourceRow, editor.id === null && !!sourceRow);
                   }}
                 >
                   {providerFormText('reset', locale)}
@@ -954,8 +1016,17 @@ export default function AdminSmsProvidersPage({
             </div>
           )}
           <fieldset disabled={editorLocked} className="min-w-0">
-            <legend className="sr-only">{text(editor.id ? 'edit' : 'new')}</legend>
-            <RecordEditorSection title={providerFormText('providerDetails', locale)}>
+            <legend className="sr-only">{editorTitle}</legend>
+            <RecordEditorSection
+              title={providerFormText('providerDetails', locale)}
+              description={
+                copySource && (
+                  <>
+                    {providerFormText('smsCopiedFrom', locale)} <bdi>{copySource.label}</bdi>
+                  </>
+                )
+              }
+            >
               <div className={recordEditorGrid}>
                 {(['label', 'sender'] as const).map((key) => (
                   <div key={key} className={recordEditorField}>
@@ -1004,7 +1075,9 @@ export default function AdminSmsProvidersPage({
                   </p>
                 )}
                 <p id="sms-key-hint" className="text-xs text-muted-foreground">
-                  {text(editor.keyConfigured ? 'keyHint' : 'keyMissing')}
+                  {copySource
+                    ? providerFormText('smsCopyKey', locale)
+                    : text(editor.keyConfigured ? 'keyHint' : 'keyMissing')}
                 </p>
               </div>
             </RecordEditorSection>
@@ -1054,8 +1127,21 @@ export default function AdminSmsProvidersPage({
               )}
               {editor.mappings.map((m, index) => {
                 const id = `sms-mapping-${m.id}`;
-                const title = `${providerFormText('mappingTitle', locale)} ${new Intl.NumberFormat(locale).format(index + 1)}`;
+                const title = `${providerFormText('mappingTitle', locale)} ${number(index + 1)}`;
                 const eventLabel = smsProviderEventLabel(m.event, locale);
+                const feedback = (field: string, help?: string) => {
+                  const invalid =
+                    invalidMappingId === m.id && (mappingIssue?.field ?? 'event') === field;
+                  return {
+                    'aria-invalid': invalid || undefined,
+                    'aria-describedby':
+                      invalid && help
+                        ? `${help} ${mappingErrorId}`
+                        : invalid
+                          ? mappingErrorId
+                          : help,
+                  };
+                };
                 const eventKeyId = eventLabel !== m.event ? `${id}-event-key` : undefined;
                 const variableChoices = smsVariableChoices(
                   templateVariables.data ?? [],
@@ -1066,16 +1152,31 @@ export default function AdminSmsProvidersPage({
                   (name) => !m.variables.some((entry) => entry.internal.trim() === name)
                 );
                 return (
-                  <div
+                  <SmsMappingCard
                     key={m.id}
-                    role="group"
-                    aria-labelledby={`${id}-title`}
-                    className="min-w-0 space-y-3 rounded-lg border p-3 sm:p-4"
+                    initiallyOpen={editor.mappings.length === 1 || !m.event || !m.template}
+                    heading={m.event ? eventLabel : title}
+                    metadata={
+                      m.event && (
+                        <span className="block text-xs text-muted-foreground">
+                          {text(
+                            m.locale === 'all'
+                              ? 'allLanguages'
+                              : m.locale === 'fa'
+                                ? 'persian'
+                                : 'english'
+                          )}
+                          {m.template && (
+                            <>
+                              {' '}
+                              · {text('template')} <bdi dir="ltr">{m.template}</bdi>
+                            </>
+                          )}
+                        </span>
+                      )
+                    }
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 id={`${id}-title`} className="text-sm font-semibold">
-                        {title}
-                      </h3>
+                    <div className="flex justify-end">
                       <Button
                         type="button"
                         size="icon"
@@ -1098,16 +1199,8 @@ export default function AdminSmsProvidersPage({
                         <CatalogueChoicePicker
                           id={`${id}-event`}
                           locale={locale}
-                          field={index === 0 ? { ...form.bind('mappings'), ref: mappingRef } : {}}
-                          aria-invalid={form.errors.mappings ? true : undefined}
-                          aria-describedby={
-                            [
-                              eventKeyId,
-                              form.errors.mappings ? form.errorId('mappings') : undefined,
-                            ]
-                              .filter(Boolean)
-                              .join(' ') || undefined
-                          }
+                          field={{ onBlur: form.bind('mappings').onBlur }}
+                          {...feedback('event', eventKeyId)}
                           aria-label={`${text('event')} ${index + 1}`}
                           disabled={editorLocked || !eventsReady}
                           selected={m.event}
@@ -1141,6 +1234,7 @@ export default function AdminSmsProvidersPage({
                           className="w-full"
                           aria-label={`${text('language')} ${index + 1}`}
                           aria-required="true"
+                          {...feedback('language')}
                           value={m.locale}
                           onChange={(e) =>
                             changeMapping(m.id, { locale: e.target.value as Mapping['locale'] })
@@ -1162,8 +1256,12 @@ export default function AdminSmsProvidersPage({
                           inputMode="numeric"
                           required
                           aria-required="true"
+                          {...feedback('template', `${id}-template-help`)}
                           onChange={(e) => changeMapping(m.id, { template: e.target.value })}
                         />
+                        <p id={`${id}-template-help`} className="text-xs text-muted-foreground">
+                          {providerFormText('smsTemplateHint', locale)}
+                        </p>
                       </div>
                     </div>
                     <datalist id={`sms-variables-${m.id}`}>
@@ -1234,7 +1332,7 @@ export default function AdminSmsProvidersPage({
                               dir="ltr"
                               aria-label={`${text('variable')} ${index + 1}.${vi + 1}`}
                               list={`sms-variables-${m.id}`}
-                              aria-describedby={`sms-variables-hint-${m.id}`}
+                              {...feedback(`variable-${v.id}`, `sms-variables-hint-${m.id}`)}
                               value={v.internal}
                               maxLength={255}
                               required
@@ -1256,6 +1354,7 @@ export default function AdminSmsProvidersPage({
                               id={`${id}-parameter-${v.id}`}
                               dir="ltr"
                               aria-label={`${text('parameter')} ${index + 1}.${vi + 1}`}
+                              {...feedback(`parameter-${v.id}`)}
                               value={v.parameter}
                               maxLength={255}
                               required
@@ -1288,6 +1387,8 @@ export default function AdminSmsProvidersPage({
                         </div>
                       ))}
                       <Button
+                        id={`${id}-add-variable`}
+                        aria-describedby={feedback('add-variable')['aria-describedby']}
                         type="button"
                         variant="ghost"
                         onClick={() =>
@@ -1298,14 +1399,19 @@ export default function AdminSmsProvidersPage({
                         {text('addVariable')}
                       </Button>
                     </div>
-                  </div>
+                  </SmsMappingCard>
                 );
               })}
               <Button
                 type="button"
                 variant="outline"
-                {...(!editor.mappings.length ? { ...form.bind('mappings'), ref: mappingRef } : {})}
-                onClick={() => field('mappings', [...editor.mappings, mapping()])}
+                ref={mappingRef}
+                aria-describedby={editor.mappings.length ? undefined : mappingErrorId}
+                onClick={() => {
+                  const next = mapping();
+                  field('mappings', [...editor.mappings, next]);
+                  requestAnimationFrame(() => mappingControl(next.id, 'event')?.focus());
+                }}
               >
                 {text('addMapping')}
               </Button>

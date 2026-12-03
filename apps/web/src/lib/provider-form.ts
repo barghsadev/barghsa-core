@@ -269,44 +269,41 @@ export function smsInvalidFields(d: SmsEditor, events: string[]): (keyof SmsEdit
   invalid('throughput', !integerIn(d.throughput, 1, 10000));
   invalid('credit', !integerIn(d.credit, 0, 1_000_000_000));
   invalid('key', (!d.keyConfigured && !d.key.trim()) || d.key.length > 1024);
-  const seen = new Set<string>();
-  invalid(
-    'mappings',
-    !d.mappings.length ||
-      d.mappings.some((m) => {
-        const identity = `${m.event.trim()}:${m.locale}`;
-        const names = new Set<string>(),
-          parameters = new Set<string>();
-        const bad =
-          !events.includes(m.event.trim()) ||
-          m.event.trim().length > 128 ||
-          !['all', 'fa', 'en'].includes(m.locale) ||
-          !/^[1-9]\d*$/.test(m.template.trim()) ||
-          m.template.trim().length > 128 ||
-          seen.has(identity) ||
-          !m.variables.length ||
-          m.variables.some((v) => {
-            const name = v.internal.trim(),
-              parameter = v.parameter.trim();
-            const invalid =
-              !name ||
-              !parameter ||
-              name.length > 255 ||
-              parameter.length > 255 ||
-              names.has(name) ||
-              parameters.has(parameter) ||
-              ['__proto__', 'constructor', 'prototype'].some((part) =>
-                name.split('.').includes(part)
-              );
-            names.add(name);
-            parameters.add(parameter);
-            return invalid;
-          });
-        seen.add(identity);
-        return bad;
-      })
-  );
+  invalid('mappings', !d.mappings.length || !!firstSmsMappingIssue(d.mappings, events));
   return errors;
+}
+
+export function firstSmsMappingIssue(mappings: Mapping[], events: string[]) {
+  const seen = new Set<string>();
+  for (const m of mappings) {
+    const event = m.event.trim();
+    const identity = `${event}:${m.locale}`;
+    const issue = (field: string) => ({ mappingId: m.id, field });
+    if (!events.includes(event) || event.length > 128 || seen.has(identity)) return issue('event');
+    if (!['all', 'fa', 'en'].includes(m.locale)) return issue('language');
+    const template = m.template.trim();
+    if (!/^[1-9]\d*$/.test(template) || template.length > 128) return issue('template');
+    if (!m.variables.length) return issue('add-variable');
+    seen.add(identity);
+    const names = new Set<string>();
+    const parameters = new Set<string>();
+    for (const v of m.variables) {
+      const name = v.internal.trim();
+      const parameter = v.parameter.trim();
+      if (
+        !name ||
+        name.length > 255 ||
+        names.has(name) ||
+        ['__proto__', 'constructor', 'prototype'].some((part) => name.split('.').includes(part))
+      )
+        return issue(`variable-${v.id}`);
+      if (!parameter || parameter.length > 255 || parameters.has(parameter))
+        return issue(`parameter-${v.id}`);
+      names.add(name);
+      parameters.add(parameter);
+    }
+  }
+  return undefined;
 }
 
 /** Empty public optional fields explicitly remove a previously saved value; secrets remain omitted. */

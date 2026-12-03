@@ -65,12 +65,21 @@ export function AdminContextLayout() {
 export default function AdminLayout() {
   const locale = useLocale();
   const navigation = useNavigation();
+  type NavigationItem = NavigationGroup['items'][number];
+  function item(
+    to: NavigationItem['to'],
+    key: Parameters<typeof t>[0],
+    icon: NavigationItem['icon']
+  ): NavigationItem {
+    return { to, label: t(key, locale), icon };
+  }
+
   const candidates: NavigationGroup[] = [
     {
       label: shellText('overview', locale),
       disclosure: { id: 'overview', icon: LayoutDashboard },
       items: [
-        { to: '/app', label: t('admin.nav.dashboard', locale), icon: LayoutDashboard },
+        item('/app', 'admin.nav.dashboard', LayoutDashboard),
         { to: '/admin/inbox', label: appText('notifications.nav', locale), icon: Bell },
       ],
     },
@@ -78,158 +87,82 @@ export default function AdminLayout() {
       label: shellText('operations', locale),
       disclosure: { id: 'operations', icon: BriefcaseBusiness },
       items: [
-        { to: '/admin/tickets', label: t('tickets.staffTitle', locale), icon: LifeBuoy },
-        { to: '/admin/contracts', label: t('admin.nav.contracts', locale), icon: FileText },
+        item('/admin/tickets', 'tickets.staffTitle', LifeBuoy),
+        item('/admin/contracts', 'admin.nav.contracts', FileText),
+        item('/admin/electricity-orders', 'admin.electricityOrders.title', Zap),
+        item('/admin/saving-orders', 'admin.nav.saving', Package),
+        item('/admin/solar-requests', 'admin.nav.solarDocuments', Sun),
+        item('/admin/consultations', 'admin.nav.consultations', MessagesSquare),
         {
-          to: '/admin/electricity-orders',
-          label: t('admin.electricityOrders.title', locale),
-          icon: Zap,
-        },
-        {
-          to: '/admin/saving-orders',
-          label: t('admin.nav.saving', locale),
-          icon: Package,
-        },
-        { to: '/admin/solar-requests', label: t('admin.nav.solarDocuments', locale), icon: Sun },
-        {
-          to: '/admin/consultations',
-          label: t('admin.nav.consultations', locale),
-          icon: MessagesSquare,
-        },
-        {
-          to: '/admin/solar-postal',
-          label: t('admin.nav.solarPostal', locale),
-          icon: Package,
+          ...item('/admin/solar-postal', 'admin.nav.solarPostal', Package),
           activePath: /^\/admin\/solar-requests\/[^/]+\/postal(?:\/|$)/,
         },
         {
-          to: '/admin/solar-construction',
-          label: t('admin.nav.solarConstruction', locale),
-          icon: Sun,
+          ...item('/admin/solar-construction', 'admin.nav.solarConstruction', Sun),
           activePath: /^\/admin\/solar-requests\/[^/]+\/construction(?:\/|$)/,
         },
-        {
-          to: '/admin/electricity-increases',
-          label: t('admin.electricityIncreases.title', locale),
-          icon: Zap,
-        },
-        {
-          to: '/admin/electricity-price-adjustments',
-          label: t('admin.electricityPrice.title', locale),
-          icon: Zap,
-        },
-        { to: '/admin/documents', label: t('admin.nav.documents', locale), icon: FileText },
-        {
-          to: '/admin/reconciliation',
-          label: t('admin.reconciliation.title', locale),
-          icon: GitCompareArrows,
-        },
-        { to: '/admin/service-targets', label: t('admin.targets.title', locale), icon: Timer },
-        { to: '/admin/staff-teams', label: t('admin.teams.title', locale), icon: Users },
-        {
-          to: '/admin/failed-notifications',
-          label: t('admin.notifications.deadLetter.title', locale),
-          icon: BellOff,
-        },
-        { to: '/admin/failed-jobs', label: t('admin.jobs.title', locale), icon: Activity },
-        {
-          to: '/admin/maintenance',
-          label: t('admin.nav.maintenance', locale),
-          icon: SlidersHorizontal,
-        },
-        {
-          to: '/admin/operational-retention',
-          label: t('admin.retention.title', locale),
-          icon: HardDrive,
-        },
+        item('/admin/electricity-increases', 'admin.electricityIncreases.title', Zap),
+        item('/admin/electricity-price-adjustments', 'admin.electricityPrice.title', Zap),
+        item('/admin/documents', 'admin.nav.documents', FileText),
+        item('/admin/reconciliation', 'admin.reconciliation.title', GitCompareArrows),
+        item('/admin/service-targets', 'admin.targets.title', Timer),
+        item('/admin/staff-teams', 'admin.teams.title', Users),
+        item('/admin/failed-notifications', 'admin.notifications.deadLetter.title', BellOff),
+        item('/admin/failed-jobs', 'admin.jobs.title', Activity),
+        item('/admin/maintenance', 'admin.nav.maintenance', SlidersHorizontal),
+        item('/admin/operational-retention', 'admin.retention.title', HardDrive),
       ],
     },
     {
       label: shellText('finance', locale),
       disclosure: { id: 'finance', icon: Wallet },
       items: [
-        { to: '/admin/catalogue', label: t('admin.catalogue.title', locale), icon: Package },
-        { to: '/admin/invoices', label: t('admin.nav.invoices', locale), icon: ReceiptText },
-        {
-          to: '/admin/wallet-receipts',
-          label: t('admin.walletReceipts.nav', locale),
-          icon: Wallet,
-        },
-        {
-          to: '/admin/approval-requests',
-          label: t('admin.approvals.title', locale),
-          icon: BadgeCheck,
-        },
-        { to: '/admin/gift-codes', label: t('admin.gifts.title', locale), icon: TicketPercent },
-        { to: '/admin/vat', label: t('admin.vat.title', locale), icon: Percent },
-        {
-          to: '/admin/contract-templates',
-          label: t('admin.templates.title', locale),
-          icon: FileText,
-        },
-        {
-          to: '/admin/document-templates',
-          label: t('admin.nav.documentTemplates', locale),
-          icon: FileText,
-        },
-        {
-          to: '/admin/contract-limits',
-          label: t('admin.contractLimits.title', locale),
-          icon: SlidersHorizontal,
-        },
-        { to: '/admin/electricity-rules', label: t('admin.green.title', locale), icon: Zap },
+        item('/admin/catalogue', 'admin.catalogue.title', Package),
+        item('/admin/invoices', 'admin.nav.invoices', ReceiptText),
+        item('/admin/wallet-receipts', 'admin.walletReceipts.nav', Wallet),
+        item('/admin/approval-requests', 'admin.approvals.title', BadgeCheck),
+        item('/admin/gift-codes', 'admin.gifts.title', TicketPercent),
+        item('/admin/vat', 'admin.vat.title', Percent),
+        item('/admin/contract-templates', 'admin.templates.title', FileText),
+        item('/admin/document-templates', 'admin.nav.documentTemplates', FileText),
+        item('/admin/contract-limits', 'admin.contractLimits.title', SlidersHorizontal),
+        item('/admin/electricity-rules', 'admin.green.title', Zap),
       ],
     },
     {
       label: shellText('intelligence', locale),
       disclosure: { id: 'intelligence', icon: Bot },
       items: [
-        { to: '/admin/agents', label: t('admin.agents.title', locale), icon: Bot },
-        { to: '/admin/ai-models', label: t('admin.aiModels.title', locale), icon: Cpu },
-        { to: '/admin/knowledge-bases', label: t('admin.kb.title', locale), icon: Library },
-        { to: '/admin/policies', label: t('admin.policies.title', locale), icon: ShieldCheck },
-        { to: '/admin/agent-slots', label: t('admin.slots.title', locale), icon: Layers },
+        item('/admin/agents', 'admin.agents.title', Bot),
+        item('/admin/ai-models', 'admin.aiModels.title', Cpu),
+        item('/admin/knowledge-bases', 'admin.kb.title', Library),
+        item('/admin/policies', 'admin.policies.title', ShieldCheck),
+        item('/admin/agent-slots', 'admin.slots.title', Layers),
       ],
     },
     {
       label: shellText('customers', locale),
       disclosure: { id: 'customers', icon: ContactRound },
       items: [
-        { to: '/admin/crm', label: t('admin.nav.crmProfiles', locale), icon: ContactRound },
-        {
-          to: '/admin/crm/corrections',
-          label: t('crm.corrections.title', locale),
-          icon: FilePenLine,
-        },
-        { to: '/admin/users', label: t('admin.staff.title', locale), icon: UsersRound },
-        { to: '/admin/roles', label: t('admin.nav.roles', locale), icon: KeyRound },
+        item('/admin/crm', 'admin.nav.crmProfiles', ContactRound),
+        item('/admin/crm/corrections', 'crm.corrections.title', FilePenLine),
+        item('/admin/users', 'admin.staff.title', UsersRound),
+        item('/admin/roles', 'admin.nav.roles', KeyRound),
       ],
     },
     {
       label: shellText('configuration', locale),
       disclosure: { id: 'configuration', icon: SlidersHorizontal },
       items: [
-        { to: '/admin/branding', label: t('admin.nav.branding', locale), icon: Palette },
-        { to: '/admin/geography', label: t('admin.nav.geography', locale), icon: MapPin },
-        { to: '/admin/tos', label: t('admin.nav.tos', locale), icon: FileCheck },
-        {
-          to: '/admin/verification',
-          label: t('admin.nav.verification', locale),
-          icon: ShieldCheck,
-        },
-        {
-          to: '/admin/authorization-audit',
-          label: t('admin.audit.authorization.title', locale),
-          icon: ShieldCheck,
-        },
-        { to: '/admin/notifications', label: t('admin.nav.notifications', locale), icon: Bell },
-        { to: '/admin/providers', label: t('admin.nav.providers', locale), icon: Plug },
-        {
-          to: '/admin/upload-policies',
-          label: t('admin.uploadPolicies.title', locale),
-          icon: Upload,
-        },
-        { to: '/admin/storage', label: t('admin.nav.storage', locale), icon: HardDrive },
+        item('/admin/branding', 'admin.nav.branding', Palette),
+        item('/admin/geography', 'admin.nav.geography', MapPin),
+        item('/admin/tos', 'admin.nav.tos', FileCheck),
+        item('/admin/verification', 'admin.nav.verification', ShieldCheck),
+        item('/admin/authorization-audit', 'admin.audit.authorization.title', ShieldCheck),
+        item('/admin/notifications', 'admin.nav.notifications', Bell),
+        item('/admin/providers', 'admin.nav.providers', Plug),
+        item('/admin/upload-policies', 'admin.uploadPolicies.title', Upload),
+        item('/admin/storage', 'admin.nav.storage', HardDrive),
       ],
     },
   ];
