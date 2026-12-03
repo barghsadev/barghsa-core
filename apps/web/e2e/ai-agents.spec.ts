@@ -206,9 +206,34 @@ for (const locale of ['en', 'fa'] as const)
     await filter.fill('');
     await expect(support).toBeChecked();
     await page.getByLabel('Support policies', { exact: true }).check();
-    await page.getByRole('button', { name: fa ? 'ذخیره عامل' : 'Save agent', exact: true }).click();
+    const save = page.getByRole('button', {
+      name: adminText('admin.agents.save', locale),
+      exact: true,
+    });
+    await save.click();
     const dialog = page.getByRole('dialog'),
       confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+    const review = dialog.getByRole('region', { name: aiAgentFormText('reviewFields', locale) });
+    for (const value of [
+      'Local model',
+      'Support knowledge',
+      'Support policies',
+      fa ? '۵۱۲' : '512',
+    ]) {
+      await expect(review.getByText(value, { exact: true })).toBeVisible();
+    }
+    await expect(
+      dialog.getByRole('heading', { name: adminText('admin.agents.save', locale) })
+    ).toBeFocused();
+    await expect(review.getByText('Help with energy', { exact: true })).toBeHidden();
+    await review.getByText(adminText('admin.agents.systemPrompt', locale), { exact: true }).click();
+    await expect(review.getByText('Help with energy', { exact: true })).toBeVisible();
+    expect(attempts).toEqual([]);
+    await dialog.getByRole('button', { name: fa ? 'انصراف' : 'Cancel', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(prompt).toHaveValue('Help with energy');
+    await expect(support).toBeChecked();
+    await save.click();
     await confirm.click();
     await dialog.locator('input[type="password"]').fill('wrong');
     await confirm.click();

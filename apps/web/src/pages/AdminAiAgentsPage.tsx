@@ -37,6 +37,7 @@ import { AgentServingSurfaces } from '../components/AgentServingSurfaces.js';
 import { t } from '@barghsa/i18n/admin-ui';
 import { useLocale } from '../hooks/useLocale.js';
 import type { TeamAction } from '../components/TeamActionDialog.js';
+import type { AgentSaveSnapshot } from '../components/AgentSaveReview.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
@@ -60,6 +61,7 @@ const TeamActionDialog = lazy(() =>
     default: module.TeamActionDialog,
   }))
 );
+const AgentSaveReview = lazy(() => import('../components/AgentSaveReview.js'));
 import { AgentPromptTextarea } from '../components/AgentPromptTextarea.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { AgentLinkChoiceList } from '../components/AgentLinkChoiceList.js';
@@ -214,7 +216,7 @@ function OwnedAiAgentsPage({
     networkPending = useRef(false),
     validating = useRef(false),
     actionRef = useRef<TeamAction | null>(null),
-    capture = useRef<{ draft: Draft; id?: string } | null>(null);
+    capture = useRef<({ draft: Draft; id?: string } & AgentSaveSnapshot) | null>(null);
   const savedDetail = useRef<Detail | null>(null);
   const freshReads = useRef({ list: 0, options: 0, detail: 0 }),
     requiredReads = useRef({ list: 0, options: 0, detail: 0 });
@@ -636,8 +638,13 @@ function OwnedAiAgentsPage({
       await form.form.handleSubmit((value) => {
         if (epoch !== generation.current) return;
         validating.current = false;
+        const submitted = structuredClone(value);
+        const body = agentBody(submitted);
         capture.current = {
-          draft: structuredClone(value),
+          draft: submitted,
+          body,
+          options: currentOptions.current,
+          previous: editor === 'new' ? null : savedDetail.current,
           ...(editor === 'new' ? {} : { id: editor }),
         };
         commandRow.current = null;
@@ -646,7 +653,7 @@ function OwnedAiAgentsPage({
           editor === 'new' ? 'POST' : 'PUT',
           label('save'),
           label('confirmSave'),
-          agentBody(value)
+          body
         );
       })();
     } finally {
@@ -1301,7 +1308,13 @@ function OwnedAiAgentsPage({
                 ? deleteDisabled
                 : disabled || saveDisabled || !draft || !eligible(draft, choices)
             }
-            summary={recovery}
+            focusSummary={action.method !== 'DELETE'}
+            summary={
+              <>
+                {capture.current && <AgentSaveReview snapshot={capture.current} />}
+                {(!capture.current || unavailable || changed || uncertain) && recovery}
+              </>
+            }
             onPendingChange={onPendingChange}
             onDenied={deny}
             onUnconfirmed={() => {

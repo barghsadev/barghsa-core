@@ -61,6 +61,14 @@ const en = {
   lastChanged: 'Last changed',
   assignment: 'Assignment',
   proposedAssignment: 'Proposed assignment',
+  reviewFields: 'Agent settings for review',
+  reviewStatus: 'Availability',
+  reviewEmpty: 'None',
+  reviewSaved: 'Saved',
+  reviewProposed: 'Proposed',
+  reviewAdded: 'Added',
+  reviewRemoved: 'Removed',
+  reviewNoChanges: 'These settings match the saved agent.',
 };
 const fa: Record<keyof typeof en, string> = {
   tableDetails: 'جزئیات',
@@ -123,6 +131,14 @@ const fa: Record<keyof typeof en, string> = {
   lastChanged: 'آخرین تغییر',
   assignment: 'تخصیص',
   proposedAssignment: 'تخصیص پیشنهادی',
+  reviewFields: 'تنظیمات عامل برای بازبینی',
+  reviewStatus: 'وضعیت دسترسی',
+  reviewEmpty: 'خالی',
+  reviewSaved: 'ذخیره‌شده',
+  reviewProposed: 'پیشنهادی',
+  reviewAdded: 'افزوده می‌شود',
+  reviewRemoved: 'حذف می‌شود',
+  reviewNoChanges: 'این تنظیمات با عامل ذخیره‌شده یکسان است.',
 };
 export function aiAgentFormText(key: keyof typeof en, locale: Locale): string {
   return (locale === 'fa' ? fa : en)[key];

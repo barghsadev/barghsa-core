@@ -158,6 +158,12 @@ for (const locale of ['en', 'fa'] as const)
       await max.fill('512');
       await prompt.fill('Preserve my instructions');
       await button(agentText('save')).click();
+      const review = page.getByRole('dialog').getByRole('region', { name: copy('reviewFields') });
+      await expect(review.getByText('Tariffs', { exact: true })).toHaveCount(0);
+      await expect(review.getByText(agentText('anyKb'), { exact: true })).toBeVisible();
+      await expect(review.getByText(agentText('allKbs'), { exact: true })).toBeVisible();
+      await expect(review.getByText(agentText('model'), { exact: true })).toHaveCount(0);
+      await expect(review.getByText('Preserve my instructions', { exact: true })).toBeHidden();
       await confirm();
       await expect(group).toBeFocused();
       await expect(group).toHaveAttribute('aria-invalid', 'true');
