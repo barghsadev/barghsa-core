@@ -5,6 +5,7 @@ import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms as setup } from './catalogue-form-fixture';
 import { tCatalogue } from '../../../packages/i18n/src/catalogue';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { catalogueConsumptionText } from '../src/pages/catalogue-consumption-text';
 import {
   catalogueBase as base,
   catalogueId as id,
@@ -22,6 +23,90 @@ async function reads(page: Page) {
     if (url.pathname.endsWith('/rule-references'))
       return route.fulfill({ json: catalogueReferences });
     return route.fulfill({ json: catalogueDetail() });
+  });
+}
+
+for (const locale of ['en', 'fa'] as const) {
+  test(`electricity catalogue reviews and persists open quantity bounds (${locale})`, async ({
+    page,
+  }) => {
+    await setup(page, locale, locale === 'fa');
+    const label = (key: string) => tCatalogue(key, locale);
+    const copy = catalogueConsumptionText[locale];
+    let product = {
+      ...catalogueDetail('electricity'),
+      electricityLimits: { minKwh: '100', maxKwh: '0' },
+    };
+    const writes: (typeof product.electricityLimits)[] = [];
+    await page.route('**/api/admin/catalogue/**', (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === base) return route.fulfill({ json: [product] });
+      if (path.endsWith('/rule-references')) return route.fulfill({ json: catalogueReferences });
+      if (route.request().method() !== 'GET') {
+        const body = route.request().postDataJSON();
+        const electricityLimits = { minKwh: body.minKwh, maxKwh: body.maxKwh };
+        writes.push(electricityLimits);
+        product = { ...product, electricityLimits };
+      }
+      return route.fulfill({ json: product });
+    });
+    const edit = `/admin/catalogue/electricity/${id}/edit`;
+    await page.goto(edit);
+    const form = page.getByRole('form', { name: label('editor'), exact: true });
+    const min = form.getByLabel(label('minKwh'), { exact: true });
+    const max = form.getByLabel(label('maxKwh'), { exact: true });
+    const save = form.getByRole('button', { name: label('save'), exact: true });
+    const preview = form.getByTestId('consumption-range-preview');
+    const dialog = page.getByRole('dialog');
+    const review = dialog.getByTestId('consumption-range-review');
+    const confirm = dialog.getByRole('button', {
+      name: locale === 'fa' ? 'تأیید' : 'Confirm',
+      exact: true,
+    });
+    const number = new Intl.NumberFormat(locale);
+    const atLeast = (value: bigint) => copy.atLeast.replace('{min}', number.format(value));
+    const huge = 9007199254740993n;
+
+    await expect(max).toHaveValue('');
+    await expect(max).toHaveAccessibleDescription(copy.noMaximum);
+    await expect(preview).toContainText(atLeast(100n));
+    await min.fill(locale === 'fa' ? '۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳' : String(huge));
+    await max.fill('300');
+    await save.click();
+    await expect(min).toBeFocused();
+    await expect(min).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toEqual([]);
+
+    await max.clear();
+    await expect(preview).toContainText(atLeast(huge));
+    await save.click();
+    await expect(review.locator('dd')).toHaveText([atLeast(100n), atLeast(huge)]);
+    expect(writes).toEqual([]);
+    expect(
+      (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations
+    ).toEqual([]);
+    await confirm.click();
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toEqual([{ minKwh: String(huge), maxKwh: '0' }]);
+
+    await expect(page).toHaveURL(new RegExp(`/admin/catalogue/electricity/${id}$`));
+    await page.getByRole('link', { name: label('editProduct'), exact: true }).click();
+    await expect(min).toHaveValue(String(huge));
+    await expect(max).toHaveValue('');
+    await min.clear();
+    await max.fill('750');
+    const upTo = copy.upTo.replace('{max}', number.format(750));
+    await expect(preview).toContainText(upTo);
+    await save.click();
+    await expect(review.locator('dd')).toHaveText([atLeast(huge), upTo]);
+    await confirm.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/admin/catalogue/electricity/${id}$`));
+    expect(writes).toEqual([
+      { minKwh: String(huge), maxKwh: '0' },
+      { minKwh: '0', maxKwh: '750' },
+    ]);
   });
 }
 

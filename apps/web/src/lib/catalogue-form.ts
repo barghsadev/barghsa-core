@@ -65,8 +65,8 @@ export const productDefaults: Draft = {
   categories: [],
   hardwareIds: [],
   configureLimits: false,
-  minKwh: '0',
-  maxKwh: '0',
+  minKwh: '',
+  maxKwh: '',
 };
 export interface PriceDraft {
   price: string;
@@ -83,6 +83,12 @@ export const priceDefaults: PriceDraft = {
 export function catalogueInteger(raw: string): string | null {
   const normalized = normalizeProfileDigits(raw).trim();
   return /^\d{1,18}$/.test(normalized) ? BigInt(normalized).toString() : null;
+}
+export function catalogueConsumptionBound(raw: string): string | null {
+  return raw.trim() ? catalogueInteger(raw) : '0';
+}
+export function validCatalogueConsumptionRange(min: string, max: string): boolean {
+  return (min !== '0' || max !== '0') && (max === '0' || BigInt(min) <= BigInt(max));
 }
 export function boundedCatalogueInteger(raw: string, min: number, max: number): number | null {
   const value = catalogueInteger(raw);

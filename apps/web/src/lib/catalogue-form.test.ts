@@ -90,6 +90,9 @@ it('compares exact electricity bounds and supports an unbounded maximum', () => 
   if (!parsed.success)
     expect(parsed.error.issues.map((issue) => issue.path[0])).toEqual(['minKwh', 'maxKwh']);
   expect(schema.safeParse({ ...limits, maxKwh: '۰' }).success).toBe(true);
+  expect(schema.safeParse({ ...limits, maxKwh: '' }).success).toBe(true);
+  expect(schema.safeParse({ ...limits, minKwh: '' }).success).toBe(true);
+  expect(schema.safeParse({ ...limits, minKwh: '', maxKwh: '' }).success).toBe(false);
   expect(schema.safeParse({ ...limits, minKwh: '0', maxKwh: '0' }).success).toBe(false);
 });
 it('scheduled price validation rejects missing dates, invalid time and nonexistent wall time', () => {

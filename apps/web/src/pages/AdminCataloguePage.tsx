@@ -65,7 +65,9 @@ import {
   categoryOptions,
   productDefaults,
   priceDefaults,
+  catalogueConsumptionBound,
   catalogueInteger,
+  validCatalogueConsumptionRange,
   validProducts,
   validDetail,
   validReferences,
@@ -84,6 +86,7 @@ import {
 } from '../lib/catalogue-form.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
+import { catalogueConsumptionText } from './catalogue-consumption-text.js';
 const base = '/api/admin/catalogue/products';
 const SavingPlanHardwarePicker = lazy(() => import('../components/SavingPlanHardwarePicker.js'));
 export type CatalogueView = 'list' | 'new' | 'detail' | 'edit' | 'price' | 'configuration';
@@ -94,6 +97,10 @@ type CatalogueAction = TeamAction & {
     change: { price: string | null; effectiveFrom?: string };
     previousPrice: string | null;
     timezone: string;
+  };
+  limitsReview?: {
+    saved: Product['electricityLimits'];
+    proposed: NonNullable<Product['electricityLimits']>;
   };
 };
 
@@ -123,6 +130,20 @@ export default function AdminCataloguePage({
   const read = useStaffQueryRead('catalogue');
   const numbers = useFinancialFormatting(locale);
   const label = (key: string) => tCatalogue(key, locale);
+  const consumption = catalogueConsumptionText[locale];
+  function consumptionRange(limits: Product['electricityLimits']) {
+    if (!limits || (limits.minKwh === '0' && limits.maxKwh === '0'))
+      return consumption.unrestricted;
+    const min = numbers.number(BigInt(limits.minKwh));
+    const max = numbers.number(BigInt(limits.maxKwh));
+    const message =
+      limits.maxKwh === '0'
+        ? consumption.atLeast
+        : limits.minKwh === '0'
+          ? consumption.upTo
+          : consumption.between;
+    return message.replace('{min}', min).replace('{max}', max);
+  }
   const priceDisplay = (amount: string | null) =>
     amount === null ? label('unset') : numbers.reviewMoney(amount);
   function priceHint(raw: string, optional = false) {
@@ -204,6 +225,12 @@ export default function AdminCataloguePage({
     label('validationUnavailable')
   );
   const draft = hasDraft ? productForm.values : null;
+  const draftMin = catalogueConsumptionBound(draft?.minKwh ?? '');
+  const draftMax = catalogueConsumptionBound(draft?.maxKwh ?? '');
+  const allowedQuantity =
+    draftMin !== null && draftMax !== null && validCatalogueConsumptionRange(draftMin, draftMax)
+      ? consumptionRange({ minKwh: draftMin, maxKwh: draftMax })
+      : '';
   function setDraft(value: Draft | null) {
     if (!value) {
       productForm.form.reset(productDefaults);
@@ -520,8 +547,14 @@ export default function AdminCataloguePage({
           categories: product?.categories ?? [],
           hardwareIds: config?.hardwareIds ?? [],
           configureLimits: !!product?.electricityLimits,
-          minKwh: product?.electricityLimits?.minKwh ?? '0',
-          maxKwh: product?.electricityLimits?.maxKwh ?? '0',
+          minKwh:
+            product?.electricityLimits?.minKwh === '0'
+              ? ''
+              : (product?.electricityLimits?.minKwh ?? ''),
+          maxKwh:
+            product?.electricityLimits?.maxKwh === '0'
+              ? ''
+              : (product?.electricityLimits?.maxKwh ?? ''),
         });
         setHasDraft(true);
       }
@@ -687,7 +720,7 @@ export default function AdminCataloguePage({
     heading: string,
     description: string,
     body?: unknown,
-    priceReview?: CatalogueAction['priceReview']
+    review?: Pick<CatalogueAction, 'priceReview' | 'limitsReview'>
   ) {
     if (accessDenied.current || action || requiredRead || uncertainCreate || savingBusy) return;
     commandVersion.current = generation.current;
@@ -707,7 +740,7 @@ export default function AdminCataloguePage({
       title: heading,
       description,
       ...(body === undefined ? {} : { body }),
-      ...(priceReview && { priceReview }),
+      ...review,
       forbiddenMessage: label('denied'),
       conflictMessage: label('conflict'),
       errorMessages: {
@@ -755,6 +788,16 @@ export default function AdminCataloguePage({
             ) !== options
           )
             return;
+          let limitsReview: CatalogueAction['limitsReview'];
+          if (editor !== 'new' && type === 'electricity' && values.configureLimits) {
+            const minKwh = catalogueConsumptionBound(values.minKwh);
+            const maxKwh = catalogueConsumptionBound(values.maxKwh);
+            if (minKwh === null || maxKwh === null) return;
+            limitsReview = {
+              saved: detail?.electricityLimits ?? null,
+              proposed: { minKwh, maxKwh },
+            };
+          }
           const body = {
             title: { fa: values.titleFa.trim(), en: values.titleEn.trim() },
             description: { fa: values.descriptionFa, en: values.descriptionEn },
@@ -766,12 +809,7 @@ export default function AdminCataloguePage({
                   price: values.price.trim() ? catalogueInteger(values.price) : null,
                   status: 'inactive',
                 }
-              : type === 'electricity' && values.configureLimits
-                ? {
-                    minKwh: catalogueInteger(values.minKwh),
-                    maxKwh: catalogueInteger(values.maxKwh),
-                  }
-                : {}),
+              : limitsReview?.proposed),
           };
           commandKind.current = 'product';
           propose(
@@ -779,7 +817,8 @@ export default function AdminCataloguePage({
             editor === 'new' ? 'POST' : 'PUT',
             label('save'),
             label('confirmSave'),
-            body
+            body,
+            limitsReview && { limitsReview }
           );
         },
         (errors) => {
@@ -837,7 +876,7 @@ export default function AdminCataloguePage({
             label('savePrice'),
             label('confirmPrice'),
             change,
-            { change, previousPrice: detail.price, timezone: zone }
+            { priceReview: { change, previousPrice: detail.price, timezone: zone } }
           );
         },
         (errors) => {
@@ -1303,7 +1342,9 @@ export default function AdminCataloguePage({
                               )}
                               {draft.configureLimits && (
                                 <>
-                                  <p className="mb-3 text-sm">{label('limitsHelp')}</p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {consumption.guidance}
+                                  </p>
                                   <div className={recordEditorGrid}>
                                     {(['minKwh', 'maxKwh'] as const).map((field) => (
                                       <div key={field} className={recordEditorField}>
@@ -1313,14 +1354,35 @@ export default function AdminCataloguePage({
                                           inputMode="numeric"
                                           dir="ltr"
                                           {...productForm.bind(field)}
+                                          aria-describedby={productForm.errorId(field)}
                                           value={draft[field]}
                                           onChange={(event) =>
                                             setDraft({ ...draft, [field]: event.target.value })
                                           }
                                         />
-                                        {feedback(field)}
+                                        {feedback(
+                                          field,
+                                          field === 'minKwh'
+                                            ? consumption.noMinimum
+                                            : consumption.noMaximum
+                                        )}
                                       </div>
                                     ))}
+                                  </div>
+                                  <div aria-live="polite" aria-atomic="true">
+                                    {allowedQuantity && (
+                                      <div
+                                        data-testid="consumption-range-preview"
+                                        className="grid gap-x-3 gap-y-0.5 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm sm:grid-cols-[1fr_auto]"
+                                      >
+                                        <span className="text-muted-foreground">
+                                          {consumption.range}
+                                        </span>
+                                        <bdi className="font-medium wrap-anywhere tabular-nums">
+                                          {allowedQuantity}
+                                        </bdi>
+                                      </div>
+                                    )}
                                   </div>
                                 </>
                               )}
@@ -2010,8 +2072,28 @@ export default function AdminCataloguePage({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary={!!action.limitsReview}
           summary={
             <fieldset className="space-y-2 border-0 p-0" disabled={commandPending}>
+              {action.limitsReview && (
+                <dl
+                  data-testid="consumption-range-review"
+                  className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/35 p-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <dt className="text-muted-foreground">{consumption.saved}</dt>
+                    <dd className="mt-0.5 wrap-anywhere tabular-nums">
+                      <bdi>{consumptionRange(action.limitsReview.saved)}</bdi>
+                    </dd>
+                  </div>
+                  <div className="min-w-0 border-s ps-3">
+                    <dt className="text-muted-foreground">{consumption.proposed}</dt>
+                    <dd className="mt-0.5 font-semibold wrap-anywhere tabular-nums">
+                      <bdi>{consumptionRange(action.limitsReview.proposed)}</bdi>
+                    </dd>
+                  </div>
+                </dl>
+              )}
               {priceReview && (
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border bg-muted/35 p-3 text-sm">
                   <div className="min-w-0">

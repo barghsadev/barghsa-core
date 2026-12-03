@@ -8,7 +8,13 @@ import type {
 import { custom } from 'zod/mini';
 import type { ServiceDraft, ServiceField } from './service-settings-form.js';
 import type { TeamDraft, RoutingDraft } from './staff-team-form.js';
-import type { Draft, PriceDraft, ProductType } from './catalogue-form.js';
+import {
+  catalogueConsumptionBound,
+  validCatalogueConsumptionRange,
+  type Draft,
+  type PriceDraft,
+  type ProductType,
+} from './catalogue-form.js';
 import type { AgreementDraft, InventoryDraft } from './saving-catalogue-form.js';
 
 export function contentFormSchema<Draft extends object>(
@@ -156,16 +162,11 @@ export function productFormSchema(
     )
       issue('hardwareIds');
     if (context.type === 'electricity' && ctx.value.configureLimits) {
-      const min = integer(ctx.value.minKwh),
-        max = integer(ctx.value.maxKwh);
+      const min = catalogueConsumptionBound(ctx.value.minKwh),
+        max = catalogueConsumptionBound(ctx.value.maxKwh);
       if (min === null) issue('minKwh');
       if (max === null) issue('maxKwh');
-      if (
-        min !== null &&
-        max !== null &&
-        ((BigInt(min) === 0n && BigInt(max) === 0n) ||
-          (BigInt(max) > 0n && BigInt(min) > BigInt(max)))
-      ) {
+      if (min !== null && max !== null && !validCatalogueConsumptionRange(min, max)) {
         issue('minKwh');
         issue('maxKwh');
       }

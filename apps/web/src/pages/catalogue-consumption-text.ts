@@ -1,0 +1,26 @@
+export const catalogueConsumptionText = {
+  en: {
+    guidance: 'Enter at least one limit in whole kilowatt-hours.',
+    noMinimum: 'Leave blank for no minimum.',
+    noMaximum: 'Leave blank for no maximum.',
+    range: 'Allowed order quantity',
+    saved: 'Saved quantity range',
+    proposed: 'Proposed quantity range',
+    atLeast: 'At least {min} kWh',
+    upTo: 'Up to {max} kWh',
+    between: '{min} to {max} kWh',
+    unrestricted: 'No quantity limits',
+  },
+  fa: {
+    guidance: 'دست‌کم یکی از حدود را به کیلووات‌ساعت و به‌صورت عدد صحیح وارد کنید.',
+    noMinimum: 'برای حذف حداقل خالی بگذارید.',
+    noMaximum: 'برای حذف سقف خالی بگذارید.',
+    range: 'مقدار مجاز سفارش',
+    saved: 'محدوده ذخیره‌شده',
+    proposed: 'محدوده پیشنهادی',
+    atLeast: 'دست‌کم {min} کیلووات‌ساعت',
+    upTo: 'تا {max} کیلووات‌ساعت',
+    between: '{min} تا {max} کیلووات‌ساعت',
+    unrestricted: 'بدون محدودیت مقدار',
+  },
+} as const;
