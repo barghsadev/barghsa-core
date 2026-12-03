@@ -753,7 +753,14 @@ for (const [locale, theme] of [
     const status = form(page, 'ticket-status-form'),
       assignment = form(page, 'ticket-assignment-form'),
       reply = form(page, 'ticket-reply-input');
-    await expect(status.locator('#ticket-next-status')).toHaveAttribute('aria-required', 'true');
+    const nextStatus = status.locator('#ticket-next-status');
+    const reason = status.locator('#ticket-status-reason');
+    const reasonDescription = (destination: string) =>
+      `${tTicketForms('statusReasonAudit', locale)} ${tTicketForms(`statusReason.${destination}`, locale)}`;
+    await expect(nextStatus).toHaveAttribute('aria-required', 'true');
+    await expect(
+      status.getByText(tTicketForms('currentStatus', locale), { exact: true }).locator('..')
+    ).toContainText(text('open'));
     await expect(assignment.locator('#ticket-assignee')).toHaveAttribute('aria-required', 'true');
     await checkRoutePresentation(page, testInfo, locale);
     await status.locator('#ticket-status-reason').fill('   ');
@@ -773,9 +780,7 @@ for (const [locale, theme] of [
     await status
       .locator('#ticket-status-reason')
       .fill('  Keep this independent resolution reason  ');
-    await expect(status.locator('#ticket-status-reason')).toHaveAccessibleDescription(
-      tTicketForms('statusReasonExample', locale)
-    );
+    await expect(reason).toHaveAccessibleDescription(reasonDescription('in_progress'));
     const modes = reply.getByRole('radiogroup', { name: tTicketForms('messageType', locale) });
     const customerReply = modes.getByRole('radio', {
       name: tTicketForms('replyToCustomer', locale),
@@ -889,7 +894,14 @@ for (const [locale, theme] of [
     expect(publicComment.attachments[0]!.fileIndex).toBe(1);
     expect(publicComment).not.toHaveProperty('submissionId');
     expect(publicComment).not.toHaveProperty('hash');
-    await status.locator('#ticket-next-status').selectOption('waiting_staff');
+    await nextStatus.selectOption('waiting_customer');
+    await expect(nextStatus).toHaveAccessibleDescription(
+      tTicketForms('statusWaitingCustomerEffect', locale)
+    );
+    await expect(reason).toHaveAccessibleDescription(reasonDescription('waiting_customer'));
+    await nextStatus.selectOption('waiting_staff');
+    await expect(reason).toHaveAccessibleDescription(reasonDescription('waiting_staff'));
+    await expect(reason).toHaveValue('  Keep this independent resolution reason  ');
     // Change the server after the UI captures a permitted next status.
     fixture.tickets.get(ticketId)!.status = 'waiting_staff';
     const unchangedStatusInstant = fixture.tickets.get(ticketId)!.updatedAt;

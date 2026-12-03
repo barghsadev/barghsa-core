@@ -12,7 +12,7 @@ import {
 } from '@barghsa/ui/form';
 import { t, type Locale } from '@barghsa/i18n/app';
 import { tTicketForms } from '@barghsa/i18n/ticket-forms';
-import type { Ticket } from './TicketQueueRecords.js';
+import { TicketStatusBadge, type Ticket } from './TicketQueueRecords.js';
 import {
   ticketTransitions,
   ticketStatusReceipt,
@@ -28,6 +28,13 @@ import {
 import { useTicketFormFeedback } from '../hooks/useTicketFormFeedback.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+
+const statusEffects: Partial<Record<string, string>> = {
+  waiting_customer: 'statusWaitingCustomerEffect',
+  resolved: 'statusPauseRepliesEffect',
+  closed: 'statusPauseRepliesEffect',
+};
+
 export default function TicketStaffForms({
   ticket,
   scope,
@@ -126,6 +133,20 @@ export default function TicketStaffForms({
   );
   const teamId = assignment.watch('teamId'),
     statusTarget = status.watch('status');
+  const targetAvailable = transitions.includes(statusTarget);
+  const needsAssignment = ticket.status === 'open' && !ticket.assignedTo;
+  const reopening =
+    statusTarget === 'open' && (ticket.status === 'resolved' || ticket.status === 'closed');
+  const statusReason = copy(
+    targetAvailable ? `statusReason.${statusTarget}` : 'statusReasonExample'
+  );
+  const statusEffect = targetAvailable
+    ? needsAssignment
+      ? 'statusAssignmentEffect'
+      : reopening
+        ? 'statusResumeRepliesEffect'
+        : statusEffects[statusTarget]
+    : undefined;
   const team = groups.find((group) => group.id === teamId);
   const teamChoices = [
     { id: '', title: text('directAssignment') },
@@ -338,7 +359,13 @@ export default function TicketStaffForms({
           >
             <fieldset disabled={locked} className="min-w-0 border-0 p-0">
               <div className="space-y-2.5 p-3">
-                <h3 className="text-sm font-semibold">{copy('statusTitle')}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                  <h3 className="text-sm font-semibold">{copy('statusTitle')}</h3>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground">{copy('currentStatus')}</span>
+                    <TicketStatusBadge status={ticket.status} locale={locale} />
+                  </div>
+                </div>
                 <FormField
                   control={status.control}
                   name="status"
@@ -352,7 +379,7 @@ export default function TicketStaffForms({
                           aria-required="true"
                           disabled={locked}
                         >
-                          {!transitions.includes(statusTarget) && (
+                          {!targetAvailable && (
                             <option value={statusTarget} disabled>
                               {text(statusTarget)}
                             </option>
@@ -364,6 +391,9 @@ export default function TicketStaffForms({
                           ))}
                         </NativeSelect>
                       </FormControl>
+                      {statusEffect && (
+                        <FormDescription className="text-xs">{copy(statusEffect)}</FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -384,17 +414,17 @@ export default function TicketStaffForms({
                           className="min-h-14 max-h-48"
                         />
                       </FormControl>
-                      <FormDescription>{copy('statusReasonExample')}</FormDescription>
+                      <FormDescription className="space-y-1 text-xs">
+                        <span className="block">{copy('statusReasonAudit')}</span>
+                        <span className="block">{statusReason}</span>
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
               <RecordEditorActions>
-                <Button
-                  type="submit"
-                  disabled={locked || (ticket.status === 'open' && !ticket.assignedTo)}
-                >
+                <Button type="submit" disabled={locked || needsAssignment}>
                   {status.formState.isSubmitting && (
                     <span
                       aria-hidden="true"

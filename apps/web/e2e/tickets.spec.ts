@@ -993,6 +993,12 @@ test('staff assigns, writes a distinct internal note, resolves and reopens witho
   });
   await page.goto('/admin/tickets');
   await page.getByRole('link', { name: item.subject, exact: true }).click();
+  const statusForm = page.locator('[data-slot=ticket-status-form]');
+  const nextStatus = statusForm.locator('#ticket-next-status');
+  await expect(nextStatus).toHaveAccessibleDescription(
+    tTicketForms('statusAssignmentEffect', 'en')
+  );
+  await expect(statusForm.getByRole('button', { name: 'Save status', exact: true })).toBeDisabled();
   await page.locator('#ticket-team').click();
   await page.locator('#ticket-team').fill('Support');
   await page.getByRole('option', { name: 'Support team', exact: true }).click();
@@ -1042,7 +1048,10 @@ test('staff assigns, writes a distinct internal note, resolves and reopens witho
       .locator('xpath=ancestor::li[@data-slot="ticket-comment"]')
   ).toHaveClass(/bg-warning-soft/);
   await page.screenshot({ path: '/tmp/barghsa-ticket-staff-review.png', fullPage: true });
-  await page.locator('#ticket-next-status').selectOption('resolved');
+  await nextStatus.selectOption('resolved');
+  await expect(nextStatus).toHaveAccessibleDescription(
+    tTicketForms('statusPauseRepliesEffect', 'en')
+  );
   await page.getByRole('button', { name: 'Save status', exact: true }).click();
   await expect(page.locator('#ticket-status-reason')).toHaveAttribute('aria-invalid', 'true');
   expect(failedStatus).toBe(false);
@@ -1058,7 +1067,10 @@ test('staff assigns, writes a distinct internal note, resolves and reopens witho
     .click();
   await expect(page.locator('#ticket-reply')).toBeHidden();
   await expect(page.locator('#ticket-reply')).toHaveValue('');
-  await page.locator('#ticket-next-status').selectOption('open');
+  await nextStatus.selectOption('open');
+  await expect(nextStatus).toHaveAccessibleDescription(
+    tTicketForms('statusResumeRepliesEffect', 'en')
+  );
   await page.locator('#ticket-status-reason').fill('Customer needs another review');
   await page.getByRole('button', { name: 'Save status', exact: true }).click();
   await page.locator('#ticket-next-status').selectOption('in_progress');
