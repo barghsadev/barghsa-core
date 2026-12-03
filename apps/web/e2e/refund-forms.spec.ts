@@ -216,6 +216,7 @@ for (const locale of ['en', 'fa'] as const)
       await shell(page, locale, dark);
       const shared = (key: string) => adminText('admin.invoices.walletRefunds.' + key, locale),
         bank = (key: string) => adminText('admin.invoices.externalRefunds.' + key, locale);
+      const editor = refundEditorMessages[locale];
       let state = 'Approved',
         previews = 0,
         transferAttempts = 0,
@@ -316,10 +317,10 @@ for (const locale of ['en', 'fa'] as const)
       await backToHistory.click();
       await transferLink.click();
       await expect(decisionReason).toHaveCount(0);
-      await panel.getByRole('button', { name: bank('record-transfer'), exact: true }).click();
+      await panel.getByRole('button', { name: editor.reviewTransfer, exact: true }).click();
       await expect(reference).toBeFocused();
       await reference.fill('  BANK-123  ');
-      await panel.getByRole('button', { name: bank('record-transfer'), exact: true }).click();
+      await panel.getByRole('button', { name: editor.reviewTransfer, exact: true }).click();
       await expect(reference).toHaveAttribute('aria-invalid', 'true');
       await expect(reference).toBeFocused();
       await backToHistory.click();
@@ -328,7 +329,7 @@ for (const locale of ['en', 'fa'] as const)
       await backToHistory.click();
       await transferLink.click();
       await expect(reference).toHaveValue('  BANK-123  ');
-      await panel.getByRole('button', { name: bank('record-transfer'), exact: true }).click();
+      await panel.getByRole('button', { name: editor.reviewTransfer, exact: true }).click();
       const confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
       await expect(confirm).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'financial');
@@ -341,7 +342,7 @@ for (const locale of ['en', 'fa'] as const)
         await expect(amount).toHaveCount(0);
         await expect(reference).toHaveValue('  BANK-123  ');
         expect(transferAttempts).toBe(index + 1);
-        const record = panel.getByRole('button', { name: bank('record-transfer'), exact: true });
+        const record = panel.getByRole('button', { name: editor.reviewTransfer, exact: true });
         if (index === 0) {
           await expect(record).toBeDisabled();
           recoveryUnavailable = false;
@@ -356,13 +357,13 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByTestId(`invoice-refund-reconcile-${refundId}`).click();
       await expect(panel.getByText(bank('secondReviewer'), { exact: true })).toBeVisible();
       await reference.fill('BANK-WRONG');
-      await panel.getByRole('button', { name: bank('reconcile'), exact: true }).click();
+      await panel.getByRole('button', { name: editor.reviewReconciliation, exact: true }).click();
       await expect(reference).toBeFocused();
       await expect(
         panel.getByText(contractText('refundBankReferenceMismatch', locale), { exact: true })
       ).toBeVisible();
       await reference.fill('BANK-123');
-      await panel.getByRole('button', { name: bank('reconcile'), exact: true }).click();
+      await panel.getByRole('button', { name: editor.reviewReconciliation, exact: true }).click();
       await expect(confirm).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'financial');
       await confirm.click();
@@ -497,7 +498,7 @@ for (const locale of ['en', 'fa'] as const)
       const queue = page.locator('#external-refunds-panel'),
         reference = queue.locator('#refund-bank-reference-' + refundId),
         button = queue.getByRole('button', {
-          name: word('cancellation.queue.record-transfer'),
+          name: refundEditorMessages[locale].reviewTransfer,
           exact: true,
         });
       await button.click();

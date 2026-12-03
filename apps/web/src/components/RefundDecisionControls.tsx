@@ -91,7 +91,11 @@ export function RefundDecisionControls({
           className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
         />
       )}
-      {word(choice)}
+      {operation === 'record-transfer'
+        ? editorText.reviewTransfer
+        : operation === 'reconcile'
+          ? editorText.reviewReconciliation
+          : word(choice)}
     </Button>
   ));
   if (!operations.length) return null;
@@ -153,7 +157,25 @@ export function RefundDecisionControls({
             </Field>
           )}
           {referenceVisible && (
-            <div className={recordedReference ? recordEditorGrid : undefined}>
+            <div
+              className={
+                recordedReference
+                  ? 'grid min-w-0 items-start gap-x-5 gap-y-3 sm:grid-cols-2'
+                  : operation
+                    ? 'sm:max-w-sm'
+                    : undefined
+              }
+            >
+              {recordedReference && (
+                <dl className="min-w-0 space-y-1">
+                  <dt className="text-sm font-medium text-muted-foreground">
+                    {word('recordedReference')}
+                  </dt>
+                  <dd className="flex min-h-11 items-center rounded-lg border border-border bg-muted/40 px-3 py-2 font-mono text-sm [overflow-wrap:anywhere]">
+                    <bdi className="min-w-0">{recordedReference}</bdi>
+                  </dd>
+                </dl>
+              )}
               <Field className="min-w-0 gap-1">
                 <FieldLabel htmlFor={bankId}>
                   {operation === 'reconcile'
@@ -192,19 +214,6 @@ export function RefundDecisionControls({
                   <p className="text-sm text-muted-foreground">{word('secondReviewer')}</p>
                 )}
               </Field>
-              {recordedReference && (
-                <dl className="min-w-0 space-y-1">
-                  <dt className="text-sm font-medium text-muted-foreground">
-                    {word('recordedReference')}
-                  </dt>
-                  <dd
-                    dir="auto"
-                    className="flex min-h-11 items-center rounded-lg bg-muted/50 px-3 py-2 font-mono text-sm [overflow-wrap:anywhere]"
-                  >
-                    {recordedReference}
-                  </dd>
-                </dl>
-              )}
             </div>
           )}
           {operation && !reasonVisible && !referenceVisible && (

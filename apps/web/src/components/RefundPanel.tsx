@@ -699,26 +699,41 @@ function RefundWorkspace({
           <RefundFormAlert message={contractText('refundLoadInvoice', locale)} />
         )}
         {!decision && targetCurrent && invoice && (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2">
-              <dt className="text-muted-foreground">{word('available')}</dt>
-              <dd className="min-w-0 break-words text-lg font-semibold tabular-nums">
-                {numbers.money(invoice.availableAmount)}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-muted-foreground">{word('state')}</dt>
-              <dd>{appText(`invoices.state.${invoice.state}`, locale)}</dd>
-            </div>
-            {(['paid', 'refunded', 'reserved'] as const).map((key) => (
-              <div key={key} className="min-w-0">
-                <dt className="text-muted-foreground">{word(key)}</dt>
-                <dd className="break-words tabular-nums">
-                  {numbers.money(invoice[`${key}Amount`])}
+          <div className="space-y-2 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-lg bg-muted/40 px-3 py-2">
+              <dl className="min-w-0">
+                <dt className="text-muted-foreground">{word('available')}</dt>
+                <dd className="break-words text-lg font-semibold tabular-nums">
+                  {numbers.money(invoice.availableAmount)}
                 </dd>
+              </dl>
+              {requestView && invoice.requestable && invoice.availableAmount !== '0' && (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="w-auto px-0"
+                  disabled={unavailable}
+                  onClick={() => setAmount(invoice.availableAmount)}
+                >
+                  {editorText.useAvailable}
+                </Button>
+              )}
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+              <div className="min-w-0">
+                <dt className="text-muted-foreground">{word('state')}</dt>
+                <dd>{appText(`invoices.state.${invoice.state}`, locale)}</dd>
               </div>
-            ))}
-          </dl>
+              {(['paid', 'refunded', 'reserved'] as const).map((key) => (
+                <div key={key} className="min-w-0">
+                  <dt className="text-muted-foreground">{word(key)}</dt>
+                  <dd className="break-words tabular-nums">
+                    {numbers.money(invoice[`${key}Amount`])}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         )}
         {decision && focusedRefund && (
           <div className="space-y-2">
@@ -819,27 +834,20 @@ function RefundWorkspace({
                 aria-busy={reviewBusy || draft.form.formState.isSubmitting || undefined}
               >
                 <RecordEditorSection title={refundEditorMessages[locale].requestDetails}>
-                  <div className={requestView ? 'min-w-0 space-y-3' : recordEditorGrid}>
-                    <Field className={requestView ? 'min-w-0 gap-1 sm:max-w-sm' : 'min-w-0 gap-1'}>
-                      <div className="flex flex-wrap items-center justify-between gap-x-2">
-                        <FieldLabel htmlFor={amountId}>
-                          {word('requestAmount')}{' '}
-                          <span className="font-normal text-muted-foreground">
-                            ({editorText.amountUnit})
-                          </span>
-                        </FieldLabel>
-                        {requestView && invoice.availableAmount !== '0' && (
-                          <Button
-                            type="button"
-                            variant="link"
-                            className="px-0"
-                            disabled={unavailable}
-                            onClick={() => setAmount(invoice.availableAmount)}
-                          >
-                            {editorText.useAvailable}
-                          </Button>
-                        )}
-                      </div>
+                  <div
+                    className={
+                      requestView
+                        ? 'grid min-w-0 items-start gap-x-5 gap-y-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
+                        : recordEditorGrid
+                    }
+                  >
+                    <Field className="min-w-0 gap-1">
+                      <FieldLabel htmlFor={amountId}>
+                        {word('requestAmount')}{' '}
+                        <span className="font-normal text-muted-foreground">
+                          ({editorText.amountUnit})
+                        </span>
+                      </FieldLabel>
                       <Input
                         id={amountId}
                         dir="ltr"

@@ -170,6 +170,8 @@ for (const locale of ['en', 'fa'] as const)
       (await new AxeBuilder({ page }).include('#external-refunds-panel').analyze()).violations
     ).toEqual([]);
     const amountField = panel.getByLabel(shared('requestAmount'));
+    await panel.getByRole('button', { name: editor.useAvailable, exact: true }).click();
+    await expect(amountField).toHaveValue('100');
     await amountField.fill(locale === 'fa' ? '۴۱' : '41');
     await expect(amountField).toHaveAccessibleDescription(
       editor.tomanEquivalent.replace('{amount}', locale === 'fa' ? '۴٫۱' : '4.1')
@@ -195,7 +197,7 @@ for (const locale of ['en', 'fa'] as const)
       editor.recordTransferHelp
     );
     await panel.getByLabel(word('bankReference')).fill(bankReference);
-    await panel.getByRole('button', { name: word('record-transfer') }).click();
+    await panel.getByRole('button', { name: editor.reviewTransfer }).click();
     await confirm();
     const exactRead = page.waitForRequest((request) => {
       const url = new URL(request.url());
@@ -214,17 +216,27 @@ for (const locale of ['en', 'fa'] as const)
     await expect(panel.getByText(word('secondReviewer'))).toBeVisible();
     const reconcileReference = panel.getByLabel(editor.reconcileReference);
     await expect(reconcileReference).toHaveValue('');
-    await expect(panel.locator('form').getByText(bankReference, { exact: true })).toBeVisible();
+    const recordedReference = panel.locator('form dd').filter({ hasText: bankReference });
+    await expect(recordedReference).toHaveText(bankReference);
+    const referenceId = await reconcileReference.getAttribute('id');
+    expect(
+      await recordedReference.evaluate((reference, id) => {
+        const input = id && document.getElementById(id);
+        return (
+          !!input && !!(reference.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING)
+        );
+      }, referenceId)
+    ).toBe(true);
     await expect(reconcileReference).toHaveAccessibleDescription(word('secondReviewer'));
     await reconcileReference.fill(bankReference);
-    await panel.getByRole('button', { name: word('reconcile') }).click();
+    await panel.getByRole('button', { name: editor.reviewReconciliation }).click();
     await confirm();
     await expect(panel.getByText(shared('state.Completed'))).toBeVisible();
     expect(actions).toEqual(['request', 'approve', 'record-transfer', 'reconcile']);
     await page.reload();
-    await expect(panel.getByRole('button', { name: word('reconcile'), exact: true })).toHaveCount(
-      0
-    );
+    await expect(
+      panel.getByRole('button', { name: editor.reviewReconciliation, exact: true })
+    ).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await expect(
       page.getByRole('region', { name: word('title') }).getByText(bankReference)
@@ -234,7 +246,7 @@ for (const locale of ['en', 'fa'] as const)
     await page.goto(`/admin/invoices/${invoiceId}/refunds/bank/${otherRefundId}/reconcile`);
     await expect(panel.getByText(shared('error'), { exact: true })).toBeVisible();
     await expect(panel.getByText(bankReference)).toHaveCount(0);
-    await expect(panel.getByRole('button', { name: word('reconcile'), exact: true })).toHaveCount(
-      0
-    );
+    await expect(
+      panel.getByRole('button', { name: editor.reviewReconciliation, exact: true })
+    ).toHaveCount(0);
   });

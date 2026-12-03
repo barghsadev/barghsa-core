@@ -3,6 +3,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import { en, fa } from '../../../packages/i18n/src/contracts';
 import { t } from '../../../packages/i18n/src/app';
 import { tWorkspace } from '@barghsa/i18n/workspace-admin';
+import { refundEditorMessages } from '@barghsa/i18n/refund-editor';
 import { refundDecisionReviewFixture } from './refund-review-fixture';
 const walletId = '55555555-5555-4555-8555-555555555555';
 const bankId = '66666666-6666-4666-8666-666666666666';
@@ -12,6 +13,7 @@ for (const locale of ['en', 'fa'] as const)
     locale + ': finance retries failed returns and records then reconciles bank transfers',
     async ({ page }) => {
       const w = locale === 'fa' ? fa : en;
+      const editor = refundEditorMessages[locale];
       await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
       await page.route('**/api/**', (route) => route.fulfill({ status: 403, json: {} }));
       await page.route('**/api/auth/user', (route) =>
@@ -213,9 +215,14 @@ for (const locale of ['en', 'fa'] as const)
         await expect(dialog).toHaveCount(0);
       };
       const back = page.getByTestId('contract-refund-back-to-queue');
+      const actionLabels = {
+        process: w['cancellation.queue.process'],
+        'record-transfer': editor.reviewTransfer,
+        reconcile: editor.reviewReconciliation,
+      };
       const button = (action: 'process' | 'record-transfer' | 'reconcile') =>
         page.getByRole('button', {
-          name: w[('cancellation.queue.' + action) as keyof typeof w],
+          name: actionLabels[action],
           exact: true,
         });
       await queue.getByRole('link', { name: w['cancellation.queue.process'], exact: true }).click();
