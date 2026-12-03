@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/app';
-import { timezoneCityName, timezoneText } from '@barghsa/i18n/timezone';
+import { timezoneText } from '@barghsa/i18n/timezone';
 import { ClockIcon } from 'lucide-react';
 import { Button } from '@barghsa/ui';
 import {
@@ -18,7 +17,7 @@ import {
   usePreferenceSettingsForm,
 } from '../../../hooks/usePreferenceSettingsForm.js';
 import { PreferenceSettingsStatus } from '../../../components/PreferenceSettingsStatus.js';
-import { CatalogueChoicePicker } from '../../../components/CatalogueChoicePicker.js';
+import { TimezonePicker } from '../../../components/TimezonePicker.js';
 import {
   RecordEditorActions,
   recordEditorSurface,
@@ -26,7 +25,7 @@ import {
 import { timezoneSettings, type TimezoneValues } from '../../../lib/preference-settings-form.js';
 import { tPreferenceSettingsForms } from '@barghsa/i18n/preference-settings-forms';
 import { useLocale } from '../../../hooks/useLocale.js';
-import { ALL_TIMEZONES, timezoneSearchTerms } from '../../../lib/timezone-options.js';
+import { ALL_TIMEZONES } from '../../../lib/timezone-options.js';
 
 export const Route = createFileRoute('/_app/settings/timezone')({
   component: SettingsTimezonePage,
@@ -100,19 +99,6 @@ function SettingsTimezonePage() {
   });
   const timezone = editor.form.watch('timezone');
   const savedTimezone = editor.source?.timezone;
-  const timezoneOptions = useMemo(() => {
-    if (!savedTimezone) return [];
-    return [...new Set([savedTimezone, ...ALL_TIMEZONES])].map((id) => {
-      const title =
-        timezoneCityName(id, locale) || id.slice(id.lastIndexOf('/') + 1).replaceAll('_', ' ');
-      return {
-        id,
-        title,
-        ...(title !== id && { description: id }),
-        searchText: `${id} ${timezoneSearchTerms(id)}`,
-      };
-    });
-  }, [savedTimezone, locale]);
   const currentTime = timezone ? getCurrentTimeInTimezone(timezone, locale) : '';
   const currentDate = timezone ? getCurrentDateInTimezone(timezone, locale) : '';
   const offset = timezone ? formatOffset(timezone) : '';
@@ -146,20 +132,14 @@ function SettingsTimezonePage() {
                         <FormLabel>{copy('timezoneZoneLabel')}</FormLabel>
                         <div className="relative">
                           <FormControl>
-                            <CatalogueChoicePicker
+                            <TimezonePicker
                               key={scope.key}
                               id="settings-timezone"
                               locale={locale}
-                              options={timezoneOptions}
+                              savedTimezone={savedTimezone}
                               selected={field.value}
                               disabled={editor.locked || !editor.ready}
                               field={{ ref: field.ref, onBlur: field.onBlur }}
-                              labels={{
-                                search: timezoneText('searchPlaceholder', locale),
-                                noMatches: copy('timezoneNoMatches'),
-                                empty: copy('timezoneNoMatches'),
-                                unavailable: timezoneText('error.invalid', locale),
-                              }}
                               onChange={(value) => {
                                 if (!scope.isLocked() && editor.ready) field.onChange(value);
                               }}

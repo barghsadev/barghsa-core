@@ -1,9 +1,7 @@
 import { CommandFeedback } from './CommandFeedback.js';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
-import { timezoneCityName, timezoneText } from '@barghsa/i18n/timezone';
-import { tPreferenceSettingsForms } from '@barghsa/i18n/preference-settings-forms';
-import { SearchIcon } from 'lucide-react';
 import { RecordTimeInput } from './RecordTimeInput.js';
+import { TimezonePicker } from './TimezonePicker.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import {
   DEFAULT_DELIVERY_WINDOW,
@@ -14,17 +12,7 @@ import { withCsrf } from '../lib/csrf.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
 import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
-import {
-  LoadingStatus,
-  Alert,
-  Button,
-  ComboBox,
-  ComboBoxInput,
-  ComboBoxItem,
-  ComboBoxPopup,
-  Label,
-  ListRefreshButton,
-} from '@barghsa/ui';
+import { LoadingStatus, Alert, Button, Label, ListRefreshButton } from '@barghsa/ui';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import type { Locale } from '@barghsa/i18n/app';
 import { useWizardForm } from '../hooks/useWizardForm.js';
@@ -51,7 +39,6 @@ import {
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 import { responseRecord } from '../lib/content-catalogues.js';
-import { ALL_TIMEZONES, timezoneSearchTerms } from '../lib/timezone-options.js';
 import { deliveryWindowPreviewText } from './delivery-window-preview-text.js';
 
 function DeliveryWindowPreview({
@@ -187,10 +174,6 @@ export default function DeliveryWindowConfigPanel({
   const scope = useCatalogueScope(clearPrivate);
   const resource = useCatalogueResource(scope, '/api/admin/config/delivery-window', validWindow);
   const config = resource.data;
-  const zones =
-    config && !ALL_TIMEZONES.includes(config.timezone)
-      ? [config.timezone, ...ALL_TIMEZONES]
-      : ALL_TIMEZONES;
   const recovered =
     recoveryAttempt !== null &&
     resource.readAttempt !== null &&
@@ -359,6 +342,8 @@ export default function DeliveryWindowConfigPanel({
     );
   const busy = saving || editor.pending || !!command;
   const timezoneField = editor.bind('timezone');
+  const zoneHelpId = 'delivery-window-zone-help';
+  const windowCopy = deliveryWindowPreviewText[uiLocale];
   const edited = ready && basis.current === windowBasis(config) && editor.form.formState.isDirty;
   const draft = edited ? windowBody(editor.values) : null;
   const validDraft = validWindow(draft);
@@ -373,9 +358,7 @@ export default function DeliveryWindowConfigPanel({
           >
             {label('title')}
           </Heading>
-          <p className="text-sm text-muted-foreground">
-            {deliveryWindowPreviewText[uiLocale].description}
-          </p>
+          <p className="text-sm text-muted-foreground">{windowCopy.description}</p>
         </div>
         <ListRefreshButton
           label={notificationFormText('refresh', uiLocale)}
@@ -443,60 +426,25 @@ export default function DeliveryWindowConfigPanel({
                 <div className="min-w-0 space-y-2.5">
                   <div className={recordEditorField}>
                     <Label htmlFor="delivery-window-timezone">{label('timezone')}</Label>
-                    <ComboBox
-                      items={zones}
-                      value={editor.values.timezone}
-                      openOnInputClick
-                      autoHighlight
+                    <TimezonePicker
+                      key={profileRevision}
+                      id="delivery-window-timezone"
+                      locale={uiLocale}
+                      savedTimezone={config?.timezone}
+                      selected={editor.values.timezone}
+                      field={timezoneField}
                       disabled={!ready || busy}
-                      filter={(zone, query) => {
-                        const search = timezoneSearchTerms(query);
-                        const city = timezoneCityName(zone, 'fa');
-                        return (
-                          timezoneSearchTerms(zone).includes(search) ||
-                          timezoneSearchTerms(city).includes(search)
-                        );
-                      }}
-                      onValueChange={(zone) => {
-                        if (!zone) return;
+                      aria-describedby={[zoneHelpId, timezoneField['aria-describedby']]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onChange={(zone) => {
                         setSaved(false);
                         editor.field('timezone')[1](zone);
                       }}
-                    >
-                      <div className="relative">
-                        <SearchIcon
-                          aria-hidden="true"
-                          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <ComboBoxInput
-                          id="delivery-window-timezone"
-                          ref={timezoneField.ref}
-                          onBlur={timezoneField.onBlur}
-                          placeholder={timezoneText('searchPlaceholder', uiLocale)}
-                          className="h-11 ps-9"
-                          aria-required="true"
-                          aria-invalid={timezoneField['aria-invalid']}
-                          aria-describedby={timezoneField['aria-describedby']}
-                        />
-                      </div>
-                      <ComboBoxPopup
-                        className="w-(--anchor-width) min-w-0 p-1"
-                        dir={uiLocale === 'fa' ? 'rtl' : 'ltr'}
-                        emptyMessage={tPreferenceSettingsForms('timezoneNoMatches', uiLocale)}
-                      >
-                        {(zone: string) => {
-                          const city = timezoneCityName(zone, uiLocale);
-                          return (
-                            <ComboBoxItem key={zone} value={zone} className="min-h-10">
-                              <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
-                                <bdi className="break-all">{zone}</bdi>
-                                {city && <bdi className="text-xs">{city}</bdi>}
-                              </span>
-                            </ComboBoxItem>
-                          );
-                        }}
-                      </ComboBoxPopup>
-                    </ComboBox>
+                    />
+                    <p id={zoneHelpId} className="text-xs text-muted-foreground">
+                      {windowCopy.fallbackHelp}
+                    </p>
                     {feedback('timezone')}
                   </div>
                   {uiLocale === 'fa' && (

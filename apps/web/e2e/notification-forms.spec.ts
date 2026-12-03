@@ -199,20 +199,24 @@ for (const locale of ['en', 'fa'] as const)
       const windowForm = page
         .locator('form')
         .filter({ has: page.locator('#delivery-window-start') });
-      const zone = page.locator('#delivery-window-timezone');
+      const schedule = deliveryWindowPreviewText[locale];
+      const zone = windowForm.getByRole('combobox', { name: text('window.timezone'), exact: true });
+      await expect(zone).toHaveAccessibleDescription(schedule.fallbackHelp);
       await zone.fill('unknown timezone');
       await expect(page.getByRole('option')).toHaveCount(0);
+      await zone.press('Enter');
+      expect(windowWrites).toHaveLength(0);
       await zone.press('Escape');
-      await expect(zone).toHaveValue('UTC');
+      await expect(zone).toHaveValue(locale === 'fa' ? 'زمان هماهنگ جهانی' : 'UTC');
       await zone.fill(locale === 'fa' ? 'Istan' : 'استانب');
-      await expect(page.getByRole('option', { name: /Europe\/Istanbul/ })).toBeVisible();
+      await expect(page.getByRole('option').filter({ hasText: 'Europe/Istanbul' })).toBeVisible();
       await expect(page.getByRole('option')).toHaveCount(1);
       await zone.press('Enter');
-      await expect(zone).toHaveValue('Europe/Istanbul');
+      await expect(zone).toHaveValue(locale === 'fa' ? 'استانبول' : 'Istanbul');
+      expect(windowWrites).toHaveLength(0);
 
       const start = page.locator('#delivery-window-start');
       const end = page.locator('#delivery-window-end');
-      const schedule = deliveryWindowPreviewText[locale];
       const timeline = windowForm.getByRole('heading', { name: schedule.title }).locator('..');
       await expect(start).toHaveAttribute('dir', 'ltr');
       if (locale === 'fa') {
