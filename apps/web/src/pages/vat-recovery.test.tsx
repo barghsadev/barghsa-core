@@ -110,6 +110,13 @@ async function click(text: string) {
 async function choose(selector: string, title: string) {
   await chooseComboboxOption(host.querySelector<HTMLInputElement>(selector)!, title);
 }
+async function scheduleTiming() {
+  const scheduled = host.querySelector<HTMLInputElement>(
+    'input[name="vat-timing-mode"][value="scheduled"]'
+  );
+  expect(scheduled).not.toBeNull();
+  await act(async () => scheduled!.click());
+}
 async function fill(selector: string, value: string) {
   const node = host.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
   expect(node, selector).not.toBeNull();
@@ -179,7 +186,7 @@ it('override recovery preserves product/rate and a scheduled date/time without r
   await click('Add product override');
   await choose('#vat-product', vatProduct.title.en);
   await choose('#vat-rate', '9% · Hardware');
-  await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+  await scheduleTiming();
   await click('Pick date');
   await fill('#vat-time', '10:15');
   fail = true;
@@ -331,7 +338,7 @@ it('timezone retry retains drafts and only retries the timezone; changing the ac
   await render();
   await click('Add rate');
   await fill('#vat-percent', '7.25');
-  await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+  await scheduleTiming();
   await click('Pick date');
   await fill('#vat-time', '10:15');
   clock.status = 'error';
@@ -483,7 +490,7 @@ it.each(['rate', 'override'] as const)(
     mock((path) => response(data(path)));
     await render();
     await click(kind === 'rate' ? 'End rate' : 'End override');
-    await act(async () => host.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+    await scheduleTiming();
     await click('Pick date');
     await fill('#vat-time', '10:15');
     await click('End rate');
@@ -504,7 +511,7 @@ it('accepts the documented same-open-rate no-op while rejecting a rewritten exis
   await render();
   await click('Add rate');
   await fill('#vat-percent', '9');
-  await act(async () => host.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+  await scheduleTiming();
   await click('Pick date');
   await click('Save rate');
   await expect(

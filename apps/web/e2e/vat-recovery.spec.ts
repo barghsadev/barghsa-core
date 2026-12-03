@@ -240,7 +240,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto('/admin/vat');
     await page.getByRole('link', { name: label('addRate'), exact: true }).click();
     await page.locator('#vat-percent').fill('7.25');
-    await page.getByRole('checkbox').check();
+    await page.getByRole('radio', { name: label('schedule'), exact: true }).check();
     await page.locator('#vat-time').fill(locale === 'fa' ? '۱۰۱۵' : '10:15');
     await expect(page.locator('#vat-time')).toHaveAttribute('dir', 'ltr');
     failZone = true;

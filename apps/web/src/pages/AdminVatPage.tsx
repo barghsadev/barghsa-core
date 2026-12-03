@@ -24,11 +24,12 @@ import {
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
+import { recordEditorField } from '../components/RecordEditorLayout.js';
 import {
-  RecordEditorActions,
-  recordEditorField,
-  recordEditorSurface,
-} from '../components/RecordEditorLayout.js';
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { tWorkspace as settingsText } from '@barghsa/i18n/workspace-admin';
 import { tVat } from '@barghsa/i18n/vat';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -829,7 +830,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
               )}
             </Badge>
           )}
-          {preference.status === 'ready' && (
+          {!formPage && preference.status === 'ready' && (
             <p className="text-sm text-muted-foreground">
               {label('timezone')}: <bdi>{zone}</bdi>
             </p>
@@ -1011,8 +1012,9 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
               aria-label={label('editor')}
               noValidate
               onSubmit={submit}
+              onFocus={keepRecordFieldVisible}
               aria-busy={locked || undefined}
-              className={recordEditorSurface}
+              className={recordEditorFormSurface}
             >
               <fieldset disabled={editorLocked} className="m-0 min-w-0 border-0 p-0">
                 <div className="space-y-4 px-4 py-4 sm:px-6">
@@ -1109,22 +1111,49 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                       <dd className="min-w-0 break-words font-medium">{editor.title}</dd>
                     </dl>
                   )}
-                  <div className="space-y-2 border-t pt-2">
-                    <label className="touch-label flex cursor-pointer items-center gap-2 text-sm font-medium">
-                      <input
-                        type="checkbox"
-                        checked={scheduled}
-                        onChange={(event) => {
-                          setScheduled(event.target.checked);
-                          setInvalidDate(false);
-                          draft.form.clearErrors('rateId');
-                        }}
-                      />
-                      {label(endingEditor ? 'scheduleEnd' : 'schedule')}
-                    </label>
-                    {!scheduled && (
-                      <p className="text-sm text-muted-foreground">{label('immediate')}</p>
-                    )}
+                  <fieldset
+                    aria-labelledby="vat-timing-label"
+                    aria-describedby={preference.status === 'ready' ? 'vat-timing-zone' : undefined}
+                    className="min-w-0 space-y-2 border-t pt-3"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <p id="vat-timing-label" className="text-sm font-semibold">
+                        {label('recordWindow')}
+                      </p>
+                      {preference.status === 'ready' && (
+                        <p id="vat-timing-zone" className="text-xs text-muted-foreground">
+                          {label('timezone')} <bdi>{zone}</bdi>
+                        </p>
+                      )}
+                    </div>
+                    <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                      {(['immediate', 'scheduled'] as const).map((option) => (
+                        <label
+                          key={option}
+                          className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm has-checked:border-primary/35 has-checked:bg-primary/5"
+                        >
+                          <input
+                            type="radio"
+                            name="vat-timing-mode"
+                            value={option}
+                            className="size-4 shrink-0 accent-primary"
+                            checked={scheduled === (option === 'scheduled')}
+                            onChange={() => {
+                              setScheduled(option === 'scheduled');
+                              setInvalidDate(false);
+                              draft.form.clearErrors('rateId');
+                            }}
+                          />
+                          {label(
+                            option === 'immediate'
+                              ? 'afterConfirmation'
+                              : endingEditor
+                                ? 'scheduleEnd'
+                                : 'schedule'
+                          )}
+                        </label>
+                      ))}
+                    </div>
                     {scheduled && (
                       <div className="flex min-w-0 flex-col gap-3 rounded-lg bg-muted/45 p-3 sm:flex-row sm:gap-5">
                         <div className={`${recordEditorField} flex-1`}>
@@ -1185,7 +1214,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                         {label('invalidDate')}
                       </p>
                     )}
-                  </div>
+                  </fieldset>
                   {editor.kind === 'override' && (
                     <div className={recordEditorField}>
                       <Label htmlFor="vat-rate">{label('rate')}</Label>
@@ -1288,7 +1317,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                     </p>
                   )}
                 </div>
-                <RecordEditorActions>
+                <StickyRecordEditorActions>
                   <Button
                     type="button"
                     variant="outline"
@@ -1315,7 +1344,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                           : 'save'
                     )}
                   </Button>
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </fieldset>
             </form>
           )}

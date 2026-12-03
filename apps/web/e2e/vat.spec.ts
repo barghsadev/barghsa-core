@@ -109,7 +109,7 @@ for (const skippedTime of [false, true]) {
       new Date(skippedTime ? '2026-03-08T12:00:00Z' : '2026-03-21T12:00:00Z')
     );
     await page.getByLabel('Rate (%)', { exact: true }).fill('8.5');
-    await page.getByRole('checkbox').check();
+    await page.getByRole('radio', { name: 'Use a specific effective date', exact: true }).check();
     await page.locator('#vat-date').click();
     await page
       .getByRole('dialog')

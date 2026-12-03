@@ -115,7 +115,7 @@ test('VAT override checks linked rates at the requested start and explains a lat
   await availableRate.click();
   await expect(page.getByTestId('config-preview')).toContainText('Selected rate ends');
 
-  await page.getByRole('checkbox', { name: 'Use a specific effective date' }).check();
+  await page.getByRole('radio', { name: 'Use a specific effective date' }).check();
   await page.getByRole('combobox', { name: 'Effective date', exact: true }).click();
   await page
     .getByRole('grid')
@@ -250,17 +250,29 @@ for (const locale of ['en', 'fa'] as const)
       expect(writes).toEqual([]);
       const raw = locale === 'fa' ? '۰۷٫۲۵' : ' 7.25 ';
       await percent.fill(raw);
-      const schedule = page.getByRole('checkbox', { name: label('schedule'), exact: true });
+      const timing = page.getByRole('group', { name: label('recordWindow'), exact: true });
+      await expect(timing).toHaveAccessibleDescription(`${label('timezone')} Asia/Tehran`);
+      const immediate = timing.getByRole('radio', {
+        name: label('afterConfirmation'),
+        exact: true,
+      });
+      const schedule = timing.getByRole('radio', { name: label('schedule'), exact: true });
+      await expect(immediate).toBeChecked();
       await schedule.check();
       const scheduledDate = page.getByRole('combobox', { name: label('date'), exact: true });
       const scheduledTime = page.locator('#vat-time');
       await expect(scheduledDate).toHaveAttribute('aria-required', 'true');
       await expect(scheduledTime).toHaveAttribute('aria-required', 'true');
+      await scheduledTime.fill(locale === 'fa' ? '۱۴۳۵' : '14:35');
+      await immediate.check();
+      await expect(scheduledDate).toHaveCount(0);
+      await schedule.check();
+      await expect(scheduledTime).toHaveValue('14:35');
       await page.getByRole('button', { name: label('save'), exact: true }).click();
       await expect(scheduledDate).toBeFocused();
       await expect(scheduledDate).toHaveAccessibleDescription(label('invalidDate'));
       expect(writes).toEqual([]);
-      await schedule.uncheck();
+      await immediate.check();
       await page.getByRole('button', { name: label('save'), exact: true }).click();
       const dialog = page.getByRole('dialog');
       const confirm = () =>
