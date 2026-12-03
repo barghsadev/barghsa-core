@@ -32,7 +32,6 @@ import {
   Field,
   FieldGroup,
   FieldLabel,
-  FieldLegend,
   FieldSet,
   Input,
 } from '@barghsa/ui';
@@ -1209,13 +1208,17 @@ function OwnedManualInvoiceForm({
               disabled={locked || unavailable}
               renderItem={(line, index, actions) => (
                 <FieldSet
+                  aria-labelledby={`manual-line-${line.id}`}
                   disabled={locked || unavailable}
-                  className="@container min-w-0 rounded-lg border px-3 pb-3"
+                  className="@container relative min-w-0 gap-0 rounded-lg border"
                 >
-                  <FieldLegend variant="label" className="px-1">
+                  <p
+                    id={`manual-line-${line.id}`}
+                    className="flex min-h-11 items-center gap-1 rounded-t-lg border-b bg-muted/30 px-3 text-sm font-medium"
+                  >
                     {text('line')} {numbers.number(index + 1)}
-                  </FieldLegend>
-                  <div className="min-w-0 space-y-2.5">
+                  </p>
+                  <div className="grid min-w-0 gap-2 px-3 py-2.5 @min-[40rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] sm:gap-3">
                     <Field className="min-w-0 gap-1">
                       <FieldLabel htmlFor={`manual-description-${line.id}`}>
                         {text('lineDescription')}
@@ -1307,8 +1310,12 @@ function OwnedManualInvoiceForm({
                         />
                       </Field>
                     </div>
-                    {lines.length > 1 && <div className="flex justify-end">{actions}</div>}
                   </div>
+                  {lines.length > 1 && (
+                    <div className="absolute end-3 top-0 [&_button]:border-transparent! [&_button]:bg-transparent! [&_button:hover]:bg-muted!">
+                      {actions}
+                    </div>
+                  )}
                 </FieldSet>
               )}
             />
