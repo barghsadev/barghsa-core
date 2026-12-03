@@ -1,5 +1,6 @@
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
+import { RecordChangeReview, type ChangeReviewRow } from '../components/RecordChangeReview.js';
 
 import { LegalProfileDocuments } from '../components/LegalProfileDocuments.js';
 import { useRef } from 'react';
@@ -47,7 +48,7 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
-import { profileCanEditIdentity } from '../lib/settings-form.js';
+import { addressFormFields, profileCanEditIdentity } from '../lib/settings-form.js';
 
 // ─── Types ────────────────────────────────────────────────────────────
 
@@ -158,6 +159,7 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
     error,
     denied,
     confirmOpen,
+    saveReview,
     defaultProfileId,
     availableProfiles,
     defaultError,
@@ -197,6 +199,29 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
   });
   const saving = command.busy || form.formState.isSubmitting;
   const saveButton = useRef<HTMLButtonElement>(null);
+  const reviewTitle = useRef<HTMLHeadingElement>(null);
+  const profileChanges: ChangeReviewRow[] = [],
+    addressChanges: ChangeReviewRow[] = [];
+  for (const { field, saved, proposed } of saveReview ?? []) {
+    const addressField = addressFormFields.some((key) => key === field);
+    const labelKey =
+      field === 'title'
+        ? 'title.label'
+        : field === 'provinceId'
+          ? 'province'
+          : field === 'cityId'
+            ? 'city'
+            : field;
+    (addressField ? addressChanges : profileChanges).push({
+      label: t(`settings.profile.${labelKey}`, locale),
+      saved,
+      proposed,
+    });
+  }
+  const reviewCopy = {
+    saved: t('crm.profile.edit.current', locale),
+    proposed: t('crm.profile.edit.proposed', locale),
+  };
   const provinces = provinceOptions.options,
     cities = cityOptions.options,
     provinceError = provinceOptions.error,
@@ -901,6 +926,9 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
               }}
             >
               <DialogContent
+                size="lg"
+                initialFocus={reviewTitle}
+                className="flex max-h-[90dvh] flex-col overflow-hidden"
                 finalFocus={() => {
                   const name = Object.keys(form.formState.errors).find((key) => key !== 'root');
                   const field = name ? feedback.element.current?.elements.namedItem(name) : null;
@@ -909,9 +937,11 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                 showCloseButton={false}
                 dir={locale === 'fa' ? 'rtl' : 'ltr'}
               >
-                <DialogHeader>
-                  <DialogTitle>{t('crm.profile.edit.confirm.title', locale)}</DialogTitle>
-                  <DialogDescription>
+                <DialogHeader className="shrink-0">
+                  <DialogTitle ref={reviewTitle} tabIndex={-1} className="w-fit rounded-sm">
+                    {t('crm.profile.edit.confirm.title', locale)}
+                  </DialogTitle>
+                  <DialogDescription className="sr-only">
                     {t('crm.profile.edit.confirm.message', locale)}
                   </DialogDescription>
                 </DialogHeader>
@@ -922,7 +952,34 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                         <AlertDescription>{copy('error')}</AlertDescription>
                       </Alert>
                     )}
-                <DialogFooter>
+                <div className="-mx-1 min-h-0 min-w-0 space-y-3 overflow-y-auto px-1">
+                  <div data-testid="profile-save-review" className="min-w-0 space-y-3">
+                    {profileChanges.length > 0 && (
+                      <div className="space-y-1.5">
+                        <h3 className="text-sm font-medium">{copy('profileDetails')}</h3>
+                        <RecordChangeReview rows={profileChanges} copy={reviewCopy} />
+                      </div>
+                    )}
+                    {addressChanges.length > 0 && (
+                      <div className="space-y-1.5">
+                        <h3 className="text-sm font-medium">
+                          {t('settings.profile.addressSection', locale)}
+                        </h3>
+                        <RecordChangeReview
+                          rows={addressChanges}
+                          copy={reviewCopy}
+                          note={copy('mainAddressDescription')}
+                        />
+                      </div>
+                    )}
+                    {!profileChanges.length && !addressChanges.length && (
+                      <p className="text-sm text-muted-foreground">
+                        {t('crm.profile.edit.noChanges', locale)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <DialogFooter className="shrink-0">
                   <Button
                     type="button"
                     data-settings-confirm

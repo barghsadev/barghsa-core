@@ -40425,12 +40425,12 @@
             2258714948440049,
             613456134082390,
             2043150874624626,
-            1914502619888589,
+            3414095620408839,
             425798110645366,
             3395448619068122,
             202118064320611,
             2533339298391314,
-            3442393520696637,
+            2981432109614253,
             4460609602073650,
             3137958322736607,
             2031310961452253,
@@ -40444,7 +40444,9 @@
             4221161135034333,
             2758775768646815,
             731601357606946,
-            249116718948216
+            249116718948216,
+            3384168415429042,
+            1627074856209474
           ],
           "checks": [
             3704394635101528,
@@ -40472,7 +40474,8 @@
             3420789710607471,
             3558769291920643,
             604969798865403,
-            2440473332368631
+            2440473332368631,
+            854434974597614
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/account-preferences-acceptance",
           "limitations": [
@@ -43396,13 +43399,13 @@
             2258714948440049,
             613456134082390,
             2043150874624626,
-            1914502619888589,
+            3414095620408839,
             425798110645366,
             3395448619068122,
             202118064320611,
             2642732775705303,
             2533339298391314,
-            3442393520696637,
+            2981432109614253,
             4460609602073650,
             3137958322736607,
             2031310961452253,
@@ -44200,7 +44203,7 @@
             1895437524399791,
             3496636984345395,
             4181190387907354,
-            1914502619888589,
+            3414095620408839,
             2533339298391314,
             378319775828710
           ],
@@ -50637,12 +50640,12 @@
             2258714948440049,
             4082349404158765,
             4420231772269939,
-            1914502619888589,
+            3414095620408839,
             202118064320611,
             2642732775705303,
             848341217898986,
             2533339298391314,
-            3442393520696637,
+            2981432109614253,
             4460609602073650,
             3137958322736607,
             448875248842546,
@@ -61336,7 +61339,7 @@
             2321282781821518,
             4420231772269939,
             3884846992631592,
-            3442393520696637,
+            2981432109614253,
             4221161135034333,
             2758775768646815,
             249116718948216,
@@ -104404,7 +104407,8 @@
             282451154301524,
             3709838405259729,
             3986597865914342,
-            3579818126364116
+            386106253015608,
+            3384168415429042
           ],
           "checks": [
             4070830556937213,
@@ -369380,7 +369384,8 @@
             282451154301524,
             157590670390360,
             3986597865914342,
-            3579818126364116
+            386106253015608,
+            3384168415429042
           ],
           "checks": [
             2032179694895608,
@@ -406663,7 +406668,7 @@
             315801395080800,
             647216935400593,
             4477110030125380,
-            1914502619888589,
+            3414095620408839,
             1285980365963527,
             2900342400431557,
             3194699545504121,
@@ -432879,7 +432884,7 @@
           "source_evidence": [
             830037159685954,
             1380518585768469,
-            1914502619888589,
+            3414095620408839,
             4369484607712820,
             1986721667952898,
             2882563295917813,
@@ -433191,7 +433196,7 @@
           "source_evidence": [
             830037159685954,
             1380518585768469,
-            1914502619888589,
+            3414095620408839,
             4369484607712820,
             1986721667952898,
             2882563295917813,
@@ -455593,7 +455598,7 @@
             647216935400593,
             814781291760616,
             1510160416404184,
-            1914502619888589,
+            3414095620408839,
             1285980365963527,
             2900342400431557,
             271984339233944,
@@ -455738,7 +455743,7 @@
             2077657104876325,
             1624634655048497,
             1920318667794394,
-            111712185832486,
+            1627074856209474,
             3677038416208878,
             1252496912234448,
             3255365464090736,
@@ -490620,7 +490625,7 @@
             4458989934138728,
             3504138522991114,
             1510160416404184,
-            1914502619888589,
+            3414095620408839,
             1285980365963527,
             4327706815214712,
             2227389479956841,
@@ -490897,7 +490902,7 @@
             2495647198887652,
             4199211670659285,
             1920318667794394,
-            111712185832486,
+            1627074856209474,
             3150965100692993,
             3947038599858685,
             1462739961896945,
@@ -506611,7 +506616,7 @@
             4199211670659285,
             1690857843479584,
             1920318667794394,
-            111712185832486,
+            1627074856209474,
             3537563484345395,
             3740512885759787,
             786562642795598,
@@ -590268,7 +590273,7 @@
             4199211670659285,
             1690857843479584,
             1920318667794394,
-            111712185832486,
+            1627074856209474,
             842560806287605,
             3537563484345395,
             3740512885759787,
@@ -591124,7 +591129,7 @@
             4199211670659285,
             1690857843479584,
             1920318667794394,
-            111712185832486,
+            1627074856209474,
             3947038599858685,
             3537563484345395,
             1462739961896945,
@@ -595760,7 +595765,7 @@
             225002018604437,
             183470448146762,
             340842026070510,
-            3442393520696637,
+            2981432109614253,
             4092998734738212,
             3898780318521059,
             3718512630844086,
@@ -805559,6 +805564,7 @@
       "3420789710607471": "Editable personal and company identifiers accept domestic digit separators while preserving exact canonical writes and verified-profile boundaries. Five form states were captured before and after at English desktop 1280 and Farsi 390 and 320 pixels. Passed 111 Chromium cases, 29 unit tests and five local preview checks. The existing staff saving hardware editor bundle limit remains over budget.",
       "3558769291920643": "Profile address editing shows the trimmed address length and rejects over-limit input before confirmation. Verified across 11 editor states with 66 before-and-after captures, 22 live preview checks, 40 production Chromium cases, 53 web unit and component tests, and 212 route and interaction budgets.",
       "604969798865403": "Verified personal and company profile detail and edit pages show an actionable support request when the customer has ticket access. The action opens the dedicated new-ticket page and asks before discarding any unsaved profile edits. Identity write rules remain enforced. Reviewed 30 before-and-after captures and 15 live preview checks across English desktop and Farsi phone widths. Passed 22 production browser cases, 37 web unit and component tests, and 212 route and interaction budgets.",
+      "854434974597614": "Personal and company profile save reviews compare captured changes, distinguish cleared values, and show province and city names for a new main address. The heading receives focus and the review scrolls within the dialog while its actions remain visible. Checks cover normalized fields, geography, cancelling without writes, uncertainty, exact retry, focus restoration and profile isolation. Verified 72 Chromium and mobile Safari cases, 77 focused unit tests, 217 gzip budgets and before-and-after screenshots in English and Persian, with checks of both forms at 320 pixels.",
       "2379886278478597": "Inspected normalized paired old/new username OTPs with actor/session/purpose/destination/current account-version binding, availability/dedup/quotas and transactional uniqueness/audit/replay. Primary username changes retain the initiating session and revoke peers, matching recorded policy; adding verified secondary contact retains sessions. Verified email/mobile aliases support alternate login/recovery. Preserve these distinct policies; no new session-policy decision inferred.",
       "2051365634722156": "Sign-in and contact verification show compact rows with the destination beside each code input. Editing a destination retains that draft and clears only its challenge and entered codes. The companion draft and codes stay available, and a replacement challenge is requested only after explicit submit. Verified 28 browser cases, 26 unit tests, all 216 gzip budgets, 16 matched captures and checks at 320 pixels.",
       "3744718836688442": "Inspected per-account default/all-available channels, currently verified primary/secondary destinations, always-IN_APP normalization, account/current-session row locks, before/after audit and final authority recheck. Native UI blocks unavailable channels, explains security recommendations, preserves companion choices and requires real saved receipts; dispatch and per-profile marketing consent remain independently enforced.",
@@ -813173,9 +813179,9 @@
         "path": "apps/web/e2e/crm-legal-edit.spec.ts",
         "sha256": "b447321d4579d4c8b7c6312a54255464361b4c22470b90d3934f1f1035c417a0"
       },
-      "1914502619888589": {
+      "3414095620408839": {
         "path": "apps/web/e2e/profile-address-forms.spec.ts",
-        "sha256": "de69ddbb1df57cbea8cd7e61cd606339a82054b374c35e9164920cd978f3b1ff"
+        "sha256": "52891b2cc2bfaa08873bd0060c34b2d81cc366ff4dcf4255b2ce849db867ca6b"
       },
       "425798110645366": {
         "path": "apps/web/src/components/CrmAddressEditor.tsx",
@@ -813193,9 +813199,9 @@
         "path": "apps/web/src/pages/AddressWorkspace.tsx",
         "sha256": "f6c8e1b42987d3116fb526b509027293fc4e57860cfb435fd9dcbdd4a0167b11"
       },
-      "3442393520696637": {
+      "2981432109614253": {
         "path": "apps/web/src/pages/SettingsProfilePage.tsx",
-        "sha256": "f370861bf006945172e2961637b0bc3f4d99e0bebeab1bb80ad703daa28c3f9c"
+        "sha256": "db1e062c13fa4d54e678bd5263793dc6fa111c684bf8cef6fc70de637cfa0326"
       },
       "2031310961452253": {
         "path": "apps/web/e2e/customer-address-selection.spec.ts",
@@ -813228,6 +813234,14 @@
       "249116718948216": {
         "path": "packages/i18n/src/profile-correction.ts",
         "sha256": "3e5164e28c4fc286bb5c8e44e59102b28954a8c1bfa904269839320719764411"
+      },
+      "3384168415429042": {
+        "path": "apps/web/src/components/RecordChangeReview.tsx",
+        "sha256": "f0bade0fb5ee8ad7bc04bba804ba5c9eace16eed2c46921270e5b8b60477e581"
+      },
+      "1627074856209474": {
+        "path": "apps/web/src/hooks/useProfileSettingsEditor.ts",
+        "sha256": "01c34ce88844a05e7e4c2fad632e8e3fcbf8bc2dd583ee28b93ac61b63d2ce3d"
       },
       "2119539564260048": {
         "path": "apps/web/src/hooks/useAccountSettingsEditor.ts",
@@ -817341,9 +817355,9 @@
         "path": "apps/web/src/components/TemplateVersionReview.tsx",
         "sha256": "4d9df8979cc62f537fadeef5192975102921e3800658d9f2caff1c56845e7deb"
       },
-      "3579818126364116": {
+      "386106253015608": {
         "path": "apps/web/src/components/TemplateMetadataReview.tsx",
-        "sha256": "9bc40bb7a158674ffc1f27933020ed710e3e5976ec09e6e3d84b13331a8d5773"
+        "sha256": "d2ab4822b279bad660818c5b7e330849726239388e74c8bb6e9ec608fd1b62ac"
       },
       "4219243194372078": {
         "path": "apps/api/src/admin/contract-electricity-limits-http.integration.test.ts",
@@ -823604,10 +823618,6 @@
       "1624634655048497": {
         "path": "apps/web/src/hooks/useCommandFeedback.ts",
         "sha256": "31fe8600d7ad7a0b826be248c0abcefd736a5f6f3b7543506f24b709db53acc9"
-      },
-      "111712185832486": {
-        "path": "apps/web/src/hooks/useProfileSettingsEditor.ts",
-        "sha256": "614cb9b2ec3d9ab2fd2cadb3dbfd349091931a063e9c360a79b9151189a78928"
       },
       "2034111771107569": {
         "path": "apps/web/src/lib/account-settings-form-schemas.ts",

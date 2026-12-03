@@ -4,7 +4,7 @@ import { t, type Locale } from '@barghsa/i18n/crm';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { useAccountUser } from './useAccountUser.js';
 import { useOwnedProfileRead } from './useOwnedProfileRead.js';
-import { useGeographyOptions } from './useGeographyOptions.js';
+import { useGeographyOptions, type GeographyOption } from './useGeographyOptions.js';
 import { useSettingsCommand } from './useSettingsCommand.js';
 import { useSettingsFormFeedback } from './useSettingsFormFeedback.js';
 import { useCommandFeedback } from './useCommandFeedback.js';
@@ -14,6 +14,7 @@ import {
   useProfileContextRevision,
 } from '../lib/profile-context.js';
 import { toast } from '../lib/toast-api.js';
+import { normalizeProfileDigits } from '../lib/profile-digits.js';
 import {
   emptyProfile,
   profileFormFields,
@@ -28,7 +29,51 @@ import {
   type SettingsProfile,
   type SettingsProfileSummary,
   type ProfileFormValues,
+  type SettingsPatch,
 } from '../lib/settings-form.js';
+
+function captureProfileChanges(
+  source: SettingsProfile,
+  patch: SettingsPatch,
+  locale: Locale,
+  geography: { provinces: readonly GeographyOption[]; cities: readonly GeographyOption[] }
+) {
+  const previous = profileValues(source);
+  const mainAddress = source.addresses.find((row) => row.mainAddress);
+  const nameKey = locale === 'fa' ? 'nameFa' : 'nameEn';
+  const display = (field: keyof ProfileFormValues, value: string, saved: boolean) => {
+    if (!value) return t('settings.profile.notProvided', locale);
+    if (field === 'provinceId') {
+      const label = locale === 'fa' ? mainAddress?.provinceNameFa : mainAddress?.provinceNameEn;
+      return (
+        (saved && label) ||
+        geography.provinces.find((option) => option.id === value)?.[nameKey] ||
+        t('settings.addresses.unknownProvince', locale)
+      );
+    }
+    if (field === 'cityId') {
+      const label = locale === 'fa' ? mainAddress?.cityNameFa : mainAddress?.cityNameEn;
+      return (
+        (saved && label) ||
+        geography.cities.find((option) => option.id === value)?.[nameKey] ||
+        t('settings.addresses.unknownCity', locale)
+      );
+    }
+    return value;
+  };
+  return profileFormFields.flatMap((field) => {
+    const proposed = patch[field];
+    const saved = previous[field];
+    const normalizedSaved =
+      field === 'nationalId' || field === 'nationalIdentifier' || field === 'postalCode'
+        ? normalizeProfileDigits(saved.trim())
+        : saved;
+    return proposed === undefined || proposed === normalizedSaved
+      ? []
+      : [{ field, saved: display(field, saved, true), proposed: display(field, proposed, false) }];
+  });
+}
+
 export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
   const actor = useAccountUser(),
     revision = useProfileContextRevision(),
@@ -44,7 +89,8 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
     [loading, setLoading] = useState(true),
     [acceptedIdentity, setAcceptedIdentity] = useState(''),
     [error, setError] = useState<string | null>(null),
-    [confirmOpen, setConfirmOpen] = useState(false);
+    [saveReview, setSaveReview] = useState<ReturnType<typeof captureProfileChanges> | null>(null);
+  const confirmOpen = saveReview !== null;
   const [defaultProfileId, setDefaultProfileId] = useState<string | null>(null),
     [availableProfiles, setAvailableProfiles] = useState<SettingsProfileSummary[]>([]),
     [defaultError, setDefaultError] = useState<string | null>(null);
@@ -60,7 +106,7 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
       setAcceptedIdentity('');
       setAvailableProfiles([]);
       setDefaultProfileId(null);
-      setConfirmOpen(false);
+      setSaveReview(null);
       form.reset(emptyProfile);
       setLoading(false);
       setError(copy('forbidden'));
@@ -81,8 +127,8 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
   const coordinator = useRef(command.coordination);
   coordinator.current = command.coordination;
   const geography = useRef<{
-    provinces: readonly { id: string }[];
-    cities: readonly { id: string; provinceId?: string }[];
+    provinces: readonly GeographyOption[];
+    cities: readonly GeographyOption[];
     provinceReady: boolean;
     cityReady: boolean;
   }>({ provinces: [], cities: [], provinceReady: false, cityReady: false });
@@ -181,7 +227,7 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
     setAvailableProfiles([]);
     setDefaultProfileId(null);
     setDefaultError(null);
-    setConfirmOpen(false);
+    setSaveReview(null);
     form.reset(emptyProfile);
   }
   async function fetchProfile(refresh = false) {
@@ -208,7 +254,7 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
       setDefaultProfileId(context.activeProfileId);
       if (loadedIdentity.current !== identity || !previous || previous.id !== parsed.id) {
         command.reset();
-        setConfirmOpen(false);
+        setSaveReview(null);
         form.reset(profileValues(parsed));
         loadedIdentity.current = identity;
       }
@@ -231,7 +277,7 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
     setAcceptedIdentity('');
     setAvailableProfiles([]);
     setDefaultProfileId(null);
-    setConfirmOpen(false);
+    setSaveReview(null);
     form.reset(emptyProfile);
     void fetchProfile();
     return () => {
@@ -245,7 +291,7 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
     command.reset();
     setProfile(null);
     form.reset(emptyProfile);
-    setConfirmOpen(false);
+    setSaveReview(null);
   });
   async function changeDefault(id: string) {
     if (
@@ -312,7 +358,7 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
             fields: (names) => {
               if (!feedback.fields(names)) return false;
               toast.error(copy('error'));
-              setConfirmOpen(false);
+              setSaveReview(null);
               return true;
             },
             accepted: (value) => {
@@ -321,11 +367,12 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
               setProfile(updated);
               accepted.current = updated;
               form.reset(profileValues(updated));
-              setConfirmOpen(false);
+              setSaveReview(null);
               toast.success(t('settings.profile.success', locale));
             },
           });
-          if (staged) setConfirmOpen(true);
+          if (staged)
+            setSaveReview(captureProfileChanges(source, patch, locale, geography.current));
         },
         (errors) => {
           feedback.invalid(errors);
@@ -346,12 +393,12 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
   function cancelConfirmation() {
     if (command.busy || command.phase !== 'ready') return;
     command.cancel();
-    setConfirmOpen(false);
+    setSaveReview(null);
   }
   function resetCapture() {
     if (command.busy) return;
     command.resetCapture();
-    setConfirmOpen(false);
+    setSaveReview(null);
     setDefaultError(null);
   }
   return {
@@ -360,6 +407,7 @@ export function useProfileSettingsEditor(locale: Locale, loadGeography = true) {
     loading,
     error,
     confirmOpen,
+    saveReview: acceptedIdentity === identity ? saveReview : null,
     defaultProfileId,
     availableProfiles: acceptedIdentity === identity ? availableProfiles : [],
     defaultError,

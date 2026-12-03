@@ -11,6 +11,7 @@ import {
   setupSettingsForms,
   profileId,
   otherProfileId,
+  otherCityId,
   privateText,
   type Command,
 } from './profile-address-forms-fixture';
@@ -329,8 +330,29 @@ for (const locale of ['en', 'fa'] as const) {
     );
 
     await legal.fill('  Captured Company  ');
+    await selectAddressLocation(page, addressFields[0]!, locale === 'fa' ? 'فارس' : 'Fars');
+    await selectAddressLocation(page, addressFields[1]!, locale === 'fa' ? 'شیراز' : 'Shiraz');
     state.modes.profile = 'owned';
     await title.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
+    const review = dialog.getByTestId('profile-save-review');
+    for (const value of [
+      'Original Company',
+      'Captured Company',
+      '12345678901',
+      '10123456789',
+      'Original main address',
+      'Retained main address',
+      '2345678901',
+      locale === 'fa' ? 'تهران' : 'Tehran',
+      locale === 'fa' ? 'فارس' : 'Fars',
+      locale === 'fa' ? 'شیراز' : 'Shiraz',
+    ]) {
+      await expect(review.getByText(value, { exact: true }).first()).toBeVisible();
+    }
+    await expect(review).not.toContainText(otherCityId);
+    expect(state.writes).toHaveLength(0);
     await confirm(page, locale);
     await expect.poll(() => state.writes.length).toBe(1);
     expect(state.writes[0]!.body).toMatchObject({
@@ -347,6 +369,7 @@ for (const locale of ['en', 'fa'] as const) {
     await confirm(page, locale);
     await expect.poll(() => state.writes.length).toBe(2);
     await expect(action(page, locale, 'retryOriginal')).toBeVisible();
+    await expect(review.getByText('Retained main address', { exact: true })).toBeVisible();
     await expect(page.locator('body')).not.toContainText(privateText);
     await expect(full).toHaveValue('  Retained main address  ');
     const uncertain = commandToast(page, 'error', tSettingsForms('uncertain', locale));
