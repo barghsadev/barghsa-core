@@ -5,6 +5,11 @@ import {
   recordEditorSurface,
   recordEditorGrid,
 } from './RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 import { CommandFeedback } from './CommandFeedback.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
 import { useCallback, type ReactNode } from 'react';
@@ -73,8 +78,17 @@ export function SavingInventoryPanel({
   const [tracking, setTracking] = editor.field('stockTracking'),
     [count, setCount] = editor.field('stockCount'),
     [minutes, setMinutes] = editor.field('reservationMinutes');
+  const trackingBinding = editor.bind('stockTracking');
+  const minutesBinding = editor.bind('reservationMinutes');
+  const reserved = inventory?.reservedCount ?? 0;
+  const proposedCount = inventoryInteger(count, reserved, 1_000_000);
+  const trackingHelp =
+    reserved > 0 ? 'invalidStockTracking' : tracking ? 'trackedStockHelp' : 'untrackedStockHelp';
+  const Actions = standalone ? StickyRecordEditorActions : RecordEditorActions;
   const command = editor.action?.body as
     { stockTracking: boolean; stockCount: number; reservationMinutes: number } | undefined;
+  const reviewedAvailability =
+    command?.stockTracking && command.stockCount >= reserved ? command.stockCount - reserved : null;
   return (
     <section className="space-y-3" aria-label={label('inventory')}>
       {standalone && (
@@ -109,7 +123,8 @@ export function SavingInventoryPanel({
           aria-label={label('inventory')}
           noValidate
           aria-busy={editor.pending || undefined}
-          className={recordEditorSurface}
+          className={standalone ? recordEditorFormSurface : recordEditorSurface}
+          onFocus={standalone ? keepRecordFieldVisible : undefined}
           onSubmit={(event) =>
             void editor.submit(event, (values) => ({
               path,
@@ -160,20 +175,30 @@ export function SavingInventoryPanel({
             <RecordEditorSection title={label('stockSettings')}>
               <div className={recordEditorField}>
                 <label
-                  className="flex min-h-8 w-fit cursor-pointer items-center gap-2"
+                  className="flex min-h-11 w-fit cursor-pointer items-center gap-2 has-disabled:cursor-default"
                   htmlFor="saving-stock-tracking"
                 >
                   <input
                     id="saving-stock-tracking"
                     type="checkbox"
                     className="size-4 accent-primary"
-                    {...editor.bind('stockTracking')}
+                    {...trackingBinding}
+                    aria-describedby={
+                      trackingBinding['aria-describedby'] ??
+                      (standalone ? 'saving-stock-tracking-help' : undefined)
+                    }
+                    disabled={standalone && tracking && reserved > 0}
                     checked={tracking}
                     onChange={(event) => setTracking(event.target.checked)}
                   />
                   {label('trackStock')}
                 </label>
                 {(!standalone || editor.errors.stockTracking) && editor.feedback('stockTracking')}
+                {standalone && !editor.errors.stockTracking && (
+                  <p id="saving-stock-tracking-help" className="text-sm text-muted-foreground">
+                    {label(trackingHelp)}
+                  </p>
+                )}
               </div>
               <div className={recordEditorGrid}>
                 <div className={recordEditorField}>
@@ -187,12 +212,30 @@ export function SavingInventoryPanel({
                     onChange={(event) => setCount(event.target.value)}
                   />
                   {(!standalone || editor.errors.stockCount) && editor.feedback('stockCount')}
+                  {standalone && tracking && proposedCount !== null && (
+                    <output
+                      htmlFor="saving-stock-count saving-stock-tracking"
+                      className="flex flex-wrap items-baseline justify-between gap-x-2 rounded-md bg-muted/45 px-3 py-2 text-sm"
+                    >
+                      <span>{label('estimatedAvailableStock')}</span>
+                      <bdi className="font-semibold tabular-nums">
+                        {numbers.number(proposedCount - reserved)}
+                      </bdi>
+                    </output>
+                  )}
                 </div>
                 <div className={recordEditorField}>
                   <Label htmlFor="saving-reservation-minutes">{label('reservationMinutes')}</Label>
                   <Input
                     id="saving-reservation-minutes"
-                    {...editor.bind('reservationMinutes')}
+                    {...minutesBinding}
+                    aria-describedby={
+                      standalone
+                        ? ['saving-reservation-help', minutesBinding['aria-describedby']]
+                            .filter(Boolean)
+                            .join(' ')
+                        : minutesBinding['aria-describedby']
+                    }
                     dir="ltr"
                     inputMode="numeric"
                     value={minutes}
@@ -200,17 +243,20 @@ export function SavingInventoryPanel({
                   />
                   {(!standalone || editor.errors.reservationMinutes) &&
                     editor.feedback('reservationMinutes')}
+                  {standalone && (
+                    <p id="saving-reservation-help" className="text-sm text-muted-foreground">
+                      {label('reservationPeriodHelp')}
+                    </p>
+                  )}
                 </div>
               </div>
-              {standalone ? (
-                <p className="text-sm text-muted-foreground">{label('reservationPeriodHelp')}</p>
-              ) : (
+              {!standalone && (
                 <p className="text-xs text-muted-foreground">
                   {label('reservedCount')}: <bdi>{numbers.number(inventory.reservedCount)}</bdi>
                 </p>
               )}
             </RecordEditorSection>
-            <RecordEditorActions>
+            <Actions>
               <Button type="submit" aria-busy={editor.pending || undefined}>
                 {editor.pending && (
                   <span
@@ -218,9 +264,11 @@ export function SavingInventoryPanel({
                     className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
                   />
                 )}
-                {label(editor.pending ? 'working' : 'saveInventory')}
+                {label(
+                  editor.pending ? 'working' : standalone ? 'reviewInventory' : 'saveInventory'
+                )}
               </Button>
-            </RecordEditorActions>
+            </Actions>
           </fieldset>
         </form>
       )}
@@ -235,17 +283,37 @@ export function SavingInventoryPanel({
           onUnconfirmed={editor.onUnconfirmed}
           onValidationError={editor.onValidationError}
           summary={
-            <div className="space-y-2 rounded-md border p-3">
-              <p>
-                {label('trackStock')}: {label(command.stockTracking ? 'enabled' : 'disabled')}
-              </p>
-              <p>
-                {label('stockCount')}: <bdi>{numbers.number(command.stockCount)}</bdi>
-              </p>
-              <p>
-                {label('reservationMinutes')}:{' '}
-                <bdi>{numbers.number(command.reservationMinutes)}</bdi>
-              </p>
+            <div className="space-y-2 rounded-lg border bg-muted/25 p-3 text-sm">
+              <dl className="space-y-1.5">
+                {(
+                  [
+                    ['trackStock', label(command.stockTracking ? 'enabled' : 'disabled')],
+                    ['stockCount', numbers.number(command.stockCount)],
+                    ['reservationMinutes', numbers.number(command.reservationMinutes)],
+                  ] as const
+                ).map(([key, value]) => (
+                  <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <dt className="text-muted-foreground">{label(key)}</dt>
+                    <dd>
+                      <bdi>{value}</bdi>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {standalone && (!command.stockTracking || reviewedAvailability !== null) && (
+                <p className="border-t pt-2 text-muted-foreground">
+                  {reviewedAvailability !== null ? (
+                    <>
+                      {label('estimatedAvailableStock')}{' '}
+                      <bdi className="font-semibold text-foreground">
+                        {numbers.number(reviewedAvailability)}
+                      </bdi>
+                    </>
+                  ) : (
+                    label('untrackedStockHelp')
+                  )}
+                </p>
+              )}
               {editor.uncertain && <Alert variant="destructive">{label('unverifiedSaving')}</Alert>}
             </div>
           }

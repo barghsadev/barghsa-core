@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
+import { crmShell } from './crm-shell-fixture';
 import { tCatalogue } from '../../../packages/i18n/src/catalogue';
 import {
   catalogueBase as base,
@@ -137,6 +138,12 @@ for (const kind of ['agreement', 'inventory'] as const)
         const form = await open(page, kind, label);
         await expect(page.locator('html')).toHaveClass(dark ? /dark/ : /^(?!.*dark)/);
         if (kind === 'inventory') {
+          const tracking = form.getByRole('checkbox', { name: label('trackStock'), exact: true });
+          await expect(tracking).toBeDisabled();
+          await expect(tracking).toHaveAccessibleDescription(label('invalidStockTracking'));
+          await expect(form.locator('#saving-reservation-minutes')).toHaveAccessibleDescription(
+            label('reservationPeriodHelp')
+          );
           const stock = form.getByRole('region', { name: label('currentInventory'), exact: true });
           for (const [key, value] of [
             ['savedStockCount', 10],
@@ -152,9 +159,10 @@ for (const kind of ['agreement', 'inventory'] as const)
           kind === 'agreement' ? '#saving-agreement-title' : '#saving-stock-count'
         );
         await field.fill(kind === 'agreement' ? ' ' : '1');
+        if (kind === 'inventory') await expect(form.locator('output')).toHaveCount(0);
         await form
           .getByRole('button', {
-            name: label(kind === 'agreement' ? 'saveAgreement' : 'saveInventory'),
+            name: label(kind === 'agreement' ? 'saveAgreement' : 'reviewInventory'),
             exact: true,
           })
           .click();
@@ -176,13 +184,22 @@ for (const kind of ['agreement', 'inventory'] as const)
         ).toEqual([]);
         const raw = kind === 'agreement' ? '  New saved terms  ' : ' ۰۱۲ ';
         await field.fill(raw);
-        if (kind === 'inventory') await page.locator('#saving-reservation-minutes').fill(' ٣٠ ');
+        if (kind === 'inventory') {
+          await page.locator('#saving-reservation-minutes').fill(' ٣٠ ');
+          await expect(form.locator('output')).toHaveText(
+            label('estimatedAvailableStock') + new Intl.NumberFormat(locale).format(10)
+          );
+        }
         await form.evaluate((el) => {
           (el as HTMLFormElement).requestSubmit();
           (el as HTMLFormElement).requestSubmit();
         });
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible();
+        if (kind === 'inventory')
+          await expect(dialog).toContainText(
+            label('estimatedAvailableStock') + ' ' + new Intl.NumberFormat(locale).format(10)
+          );
         await expect(field).toBeDisabled();
         await expect(page.locator('#catalogue-titleEn')).toHaveCount(0);
         await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
@@ -194,7 +211,7 @@ for (const kind of ['agreement', 'inventory'] as const)
         phase = 'unknown';
         await form
           .getByRole('button', {
-            name: label(kind === 'agreement' ? 'saveAgreement' : 'saveInventory'),
+            name: label(kind === 'agreement' ? 'saveAgreement' : 'reviewInventory'),
             exact: true,
           })
           .click();
@@ -206,7 +223,7 @@ for (const kind of ['agreement', 'inventory'] as const)
         phase = 'mismatch';
         await form
           .getByRole('button', {
-            name: label(kind === 'agreement' ? 'saveAgreement' : 'saveInventory'),
+            name: label(kind === 'agreement' ? 'saveAgreement' : 'reviewInventory'),
             exact: true,
           })
           .click();
@@ -227,7 +244,7 @@ for (const kind of ['agreement', 'inventory'] as const)
         phase = 'success';
         await form
           .getByRole('button', {
-            name: label(kind === 'agreement' ? 'saveAgreement' : 'saveInventory'),
+            name: label(kind === 'agreement' ? 'saveAgreement' : 'reviewInventory'),
             exact: true,
           })
           .click();
@@ -258,7 +275,7 @@ for (const kind of ['agreement', 'inventory'] as const)
         phase = 'denied';
         await form
           .getByRole('button', {
-            name: label(kind === 'agreement' ? 'saveAgreement' : 'saveInventory'),
+            name: label(kind === 'agreement' ? 'saveAgreement' : 'reviewInventory'),
             exact: true,
           })
           .click();
@@ -299,7 +316,7 @@ for (const kind of ['agreement', 'inventory'] as const) {
     await field.fill(kind === 'agreement' ? ' ' : '1');
     await form
       .getByRole('button', {
-        name: kind === 'agreement' ? 'Save agreement draft' : 'Save inventory settings',
+        name: kind === 'agreement' ? 'Save agreement draft' : 'Review inventory changes',
         exact: true,
       })
       .click();
@@ -338,7 +355,7 @@ for (const kind of ['agreement', 'inventory'] as const) {
     await field.fill(raw);
     await form
       .getByRole('button', {
-        name: label(kind === 'agreement' ? 'saveAgreement' : 'saveInventory'),
+        name: label(kind === 'agreement' ? 'saveAgreement' : 'reviewInventory'),
         exact: true,
       })
       .click();
@@ -349,6 +366,38 @@ for (const kind of ['agreement', 'inventory'] as const) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 }
+test('untracked equipment keeps saved stock settings without an availability estimate', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  await crmShell(page, 'fa');
+  const label = (key: string) => tCatalogue(key, 'fa');
+  await reads(page, 'inventory', () => ({
+    ...savingInventory,
+    hardwareId: id,
+    stockTracking: false,
+    reservedCount: 0,
+  }));
+  const form = await open(page, 'inventory', label);
+  const checkbox = form.getByRole('checkbox', { name: label('trackStock'), exact: true });
+  const proposed = form.locator('output');
+  const reviewChanges = form.getByRole('button', { name: label('reviewInventory'), exact: true });
+  await expect(reviewChanges).toBeInViewport({ ratio: 0.99 });
+  await expect(checkbox).toHaveAccessibleDescription(label('untrackedStockHelp'));
+  await expect(proposed).toHaveCount(0);
+  await checkbox.check();
+  await expect(proposed.locator('bdi')).toHaveText(new Intl.NumberFormat('fa').format(10));
+  await form.locator('#saving-stock-count').fill('۰');
+  await expect(proposed.locator('bdi')).toHaveText(new Intl.NumberFormat('fa').format(0));
+  await checkbox.uncheck();
+  await expect(proposed).toHaveCount(0);
+  await expect(form.locator('#saving-stock-count')).toHaveValue('۰');
+  await reviewChanges.click();
+  const review = page.getByRole('dialog');
+  await expect(review).toContainText(label('untrackedStockHelp'));
+  await expect(review).not.toContainText(label('estimatedAvailableStock'));
+});
+
 test('saving activation reviews the persisted draft, rejects an incorrect version and publishes matching immutable terms', async ({
   page,
 }) => {
