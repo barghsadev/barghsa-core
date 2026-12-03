@@ -1000,7 +1000,7 @@ test('staff assigns, writes a distinct internal note, resolves and reopens witho
   await page.locator('#ticket-assignee').fill('Support');
   await page.getByRole('option', { name: 'Support colleague', exact: true }).click();
   await page.getByRole('button', { name: 'Assign ticket', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Internal note, staff only' }).check();
+  await page.getByRole('radio', { name: tTicketForms('internalNote', 'en'), exact: true }).check();
   await page.locator('#ticket-reply').fill('Private reasoning');
   await expect(
     page.getByText(tTicketForms('internalVisibility', 'en'), { exact: true })
@@ -1409,7 +1409,10 @@ for (const staff of [false, true])
       await page.getByRole('link', { name: item.subject, exact: true }).click();
       const composer = page.locator('[data-slot=ticket-reply-input]'),
         reply = page.locator('#ticket-reply');
-      if (staff) await composer.getByRole('checkbox').check();
+      if (staff)
+        await composer
+          .getByRole('radio', { name: tTicketForms('internalNote', locale), exact: true })
+          .check();
       await reply.fill('Reply evidence');
       await reply.evaluate((node) => node.setSelectionRange(0, node.value.length));
       await composer.getByRole('button', { name: copy('bold'), exact: true }).click();

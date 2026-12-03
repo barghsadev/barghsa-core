@@ -169,7 +169,9 @@ for (const staff of [false, true])
         await page.locator('#ticket-assignee').fill('Other');
         await page.getByRole('option', { name: 'Other agent', exact: true }).click();
         await page.locator('#ticket-status-reason').fill('Awaiting another document');
-        await main.getByRole('checkbox', { name: copy('internal'), exact: true }).check();
+        await main
+          .getByRole('radio', { name: tTicketForms('internalNote', locale), exact: true })
+          .check();
       }
       await page.locator('#ticket-reply').fill('Unsaved reply');
       await main
@@ -192,7 +194,7 @@ for (const staff of [false, true])
           'Awaiting another document'
         );
         await expect(
-          main.getByRole('checkbox', { name: copy('internal'), exact: true })
+          main.getByRole('radio', { name: tTicketForms('internalNote', locale), exact: true })
         ).toBeChecked();
       }
       expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);

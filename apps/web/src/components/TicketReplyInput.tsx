@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bold, ChevronDown, Italic, List, Link as LinkIcon } from 'lucide-react';
+import {
+  Bold,
+  ChevronDown,
+  Italic,
+  List,
+  Link as LinkIcon,
+  LockKeyhole,
+  MessageSquare,
+} from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { t, type Locale } from '@barghsa/i18n/app';
 import { documentText } from '@barghsa/i18n/documents';
@@ -269,29 +277,48 @@ export function TicketReplyInput({
         }}
       >
         {staff && (
-          <div
-            className={`border-b px-4 py-2.5 sm:px-6 ${internal ? 'bg-warning-soft' : 'bg-muted/40'}`}
-          >
-            <Label className="touch-label flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                className="size-4 shrink-0 accent-primary"
-                disabled={locked}
-                checked={internal}
-                onChange={(e) => {
-                  if (!coordination?.isLocked()) onInternalChange(e.target.checked);
-                }}
-              />
-              {copy('internal')}
-            </Label>
+          <fieldset disabled={locked} className="min-w-0 space-y-1.5 border-b px-4 py-3 sm:px-6">
+            <legend className="sr-only">{feedback('messageType')}</legend>
+            <div className="grid w-fit max-w-full grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
+              {(
+                [
+                  ['public', 'replyToCustomer', MessageSquare],
+                  ['internal', 'internalNote', LockKeyhole],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <label key={value} className="relative min-w-0">
+                  <input
+                    type="radio"
+                    name="ticket-reply-mode"
+                    value={value}
+                    className="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                    checked={branch === value}
+                    onChange={() => {
+                      if (!locked && !coordination?.isLocked())
+                        onInternalChange(value === 'internal');
+                    }}
+                  />
+                  <span
+                    className={`flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-center text-sm text-muted-foreground peer-hover:bg-muted peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring peer-disabled:opacity-60 sm:px-3 ${
+                      value === 'internal'
+                        ? 'peer-checked:border-warning/40 peer-checked:bg-warning-soft'
+                        : 'peer-checked:border-border peer-checked:bg-card'
+                    }`}
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    {feedback(label)}
+                  </span>
+                </label>
+              ))}
+            </div>
             <p
               id="ticket-reply-visibility"
               aria-live="polite"
               className="mt-1 text-sm text-muted-foreground"
             >
-              {feedback(internal ? 'internalVisibility' : 'publicVisibility')}
+              {feedback(branch === 'internal' ? 'internalVisibility' : 'publicVisibility')}
             </p>
-          </div>
+          </fieldset>
         )}
         <div className="space-y-3 px-4 py-3 sm:px-6">
           <FormField
@@ -299,7 +326,9 @@ export function TicketReplyInput({
             name="body"
             render={({ field }) => (
               <FormItem id="ticket-reply">
-                <FormLabel>{copy('reply')}</FormLabel>
+                <FormLabel>
+                  {branch === 'internal' ? feedback('internalNoteBody') : copy('reply')}
+                </FormLabel>
                 <FormControl>
                   <Textarea
                     {...field}
@@ -457,7 +486,11 @@ export function TicketReplyInput({
           {form.formState.errors.root && <p role="alert">{feedback('validationUnavailable')}</p>}
         </div>
         <RecordEditorActions>
-          <Button disabled={locked} type="submit" variant={internal ? 'warning' : 'default'}>
+          <Button
+            disabled={locked}
+            type="submit"
+            variant={branch === 'internal' ? 'warning' : 'default'}
+          >
             {locked && (
               <span
                 aria-hidden="true"

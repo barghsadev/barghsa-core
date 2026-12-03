@@ -633,6 +633,9 @@ for (const [locale, theme] of [
     // Defense in depth: even a complete but wrongly projected internal row stays private.
     fixture.injectCustomerPrivateNote();
     const reply = form(page, 'ticket-reply-input');
+    await expect(
+      reply.getByRole('group', { name: tTicketForms('messageType', locale), exact: true })
+    ).toHaveCount(0);
     await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
       `${tTicketForms('replyExample', locale)} ${tTicketForms('replyAttachmentHelp', locale)}`
     );
@@ -773,6 +776,16 @@ for (const [locale, theme] of [
     await expect(status.locator('#ticket-status-reason')).toHaveAccessibleDescription(
       tTicketForms('statusReasonExample', locale)
     );
+    const modes = reply.getByRole('group', { name: tTicketForms('messageType', locale) });
+    const customerReply = modes.getByRole('radio', {
+      name: tTicketForms('replyToCustomer', locale),
+      exact: true,
+    });
+    const internalNote = modes.getByRole('radio', {
+      name: tTicketForms('internalNote', locale),
+      exact: true,
+    });
+    await expect(customerReply).toBeChecked();
     await reply.locator('#ticket-reply').fill('  Public branch draft  ');
     await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
       ['publicVisibility', 'replyExample', 'replyAttachmentHelp']
@@ -782,7 +795,13 @@ for (const [locale, theme] of [
     await reply
       .locator('#ticket-reply-files')
       .setInputFiles([pdf('public-first.pdf'), pdf('public-second.pdf')]);
-    await reply.getByLabel(text('internal'), { exact: true }).check();
+    await customerReply.focus();
+    await customerReply.press('ArrowDown');
+    await expect(internalNote).toBeFocused();
+    await expect(internalNote).toBeChecked();
+    await expect(reply.locator('#ticket-reply')).toHaveAccessibleName(
+      tTicketForms('internalNoteBody', locale)
+    );
     await expect(reply.locator('#ticket-reply')).toHaveValue('');
     await reply.locator('#ticket-reply').fill('  **Private branch** draft  ');
     await expect(reply.locator('#ticket-reply')).toHaveAccessibleDescription(
@@ -791,7 +810,7 @@ for (const [locale, theme] of [
         .join(' ')
     );
     await reply.locator('#ticket-reply-files').setInputFiles(pdf('internal-proof.pdf'));
-    await reply.getByLabel(text('internal'), { exact: true }).uncheck();
+    await customerReply.check();
     await expect(reply.locator('#ticket-reply')).toHaveValue('  Public branch draft  ');
     await expect(reply).toContainText('public-first.pdf');
     await expect(reply).not.toContainText('internal-proof.pdf');
@@ -892,7 +911,7 @@ for (const [locale, theme] of [
     expect(state.effects.status).toBe(0);
     expect(fixture.tickets.get(ticketId)!.updatedAt).toBe(unchangedStatusInstant);
     expect(fixture.tickets.get(ticketId)!.createdAt).toBe(instant);
-    await reply.getByLabel(text('internal'), { exact: true }).check();
+    await internalNote.check();
     await expect(reply.locator('#ticket-reply')).toHaveValue('  **Private branch** draft  ');
     await expect(reply).toContainText('internal-proof.pdf');
     await expect(reply).not.toContainText('public-first.pdf');
@@ -900,6 +919,8 @@ for (const [locale, theme] of [
     await page.clock.install();
     await submit(reply).click();
     await expect.poll(() => state.held?.command.family).toBe('reply');
+    await expect(customerReply).toBeDisabled();
+    await expect(internalNote).toBeDisabled();
     const capturedInternal = state.held!.command;
     expect(capturedInternal.body.visibility).toBe('internal');
     expect(capturedInternal.body.attachments).toHaveLength(1);

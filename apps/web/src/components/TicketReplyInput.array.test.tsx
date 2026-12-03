@@ -160,10 +160,11 @@ it('a later accepted original reply clears its owning public branch while preser
   }
   await act(async () => root.render(<QueryProvider>{<Harness />}</QueryProvider>));
   await choose([first]);
-  const toggle = host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
-  await act(async () => toggle.click());
+  const reply = host.querySelector<HTMLInputElement>('input[type=radio][value=public]')!;
+  const note = host.querySelector<HTMLInputElement>('input[type=radio][value=internal]')!;
+  await act(async () => note.click());
   await choose([second]);
-  await act(async () => toggle.click());
+  await act(async () => reply.click());
   await submit();
   expect(payloads[0]).toMatchObject({
     body: 'Public draft',
@@ -171,14 +172,14 @@ it('a later accepted original reply clears its owning public branch while preser
     attachments: ['first.pdf-key'],
   });
   expect(host.querySelector('textarea')!.value).toBe(' Public draft ');
-  await act(async () => toggle.click());
+  await act(async () => note.click());
   await act(async () => accepted());
   expect(host.querySelector('textarea')!.value).toBe(' Internal draft ');
   expect(host.textContent).toContain('second.pdf');
-  await act(async () => toggle.click());
+  await act(async () => reply.click());
   expect(host.querySelector('textarea')!.value).toBe('');
   expect(host.textContent).not.toContain('first.pdf');
-  await act(async () => toggle.click());
+  await act(async () => note.click());
   await submit();
   expect(payloads[1]).toMatchObject({
     body: 'Internal draft',
