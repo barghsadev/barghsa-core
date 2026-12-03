@@ -103,13 +103,18 @@ type CatalogueAction = TeamAction & {
   priceReview?: {
     product: string;
     change: { price: string | null; effectiveFrom?: string };
-    previousPrice: string | null;
+    previousPrice: PriceComparisonBasis;
     timezone: string;
   };
   limitsReview?: {
     saved: Product['electricityLimits'];
     proposed: NonNullable<Product['electricityLimits']>;
   };
+};
+
+type PriceComparisonBasis = {
+  amount: string | null;
+  label: 'currentPrice' | 'priceBeforeChange' | 'latestPriceVersion';
 };
 
 export default function AdminCataloguePage({
@@ -154,6 +159,19 @@ export default function AdminCataloguePage({
   }
   const priceDisplay = (amount: string | null) =>
     amount === null ? label('unset') : numbers.reviewMoney(amount);
+  function priceDifference(previous: string | null, proposed: string | null) {
+    if (previous === null || proposed === null) return null;
+    const difference = BigInt(proposed) - BigInt(previous);
+    if (difference === 0n) return label('priceUnchanged');
+    return (
+      <>
+        <span>{label(difference > 0n ? 'priceIncrease' : 'priceDecrease')}</span>{' '}
+        <bdi className="wrap-anywhere tabular-nums">
+          {numbers.reviewMoney(difference > 0n ? difference : -difference)}
+        </bdi>
+      </>
+    );
+  }
   function priceHint(raw: string, optional = false) {
     const amount = catalogueInteger(raw);
     if (amount !== null)
@@ -358,6 +376,9 @@ export default function AdminCataloguePage({
     [saved, setSaved] = useState(false),
     [references, setReferences] = useState<References | null>(null);
   const priceReview = action?.priceReview;
+  const reviewDifference = priceReview
+    ? priceDifference(priceReview.previousPrice.amount, priceReview.change.price)
+    : null;
   const [pendingAction, setPendingAction] = useState<TeamAction | null>(null);
   const [priceOpen, setPriceOpen] = useState(false),
     [invalidDate, setInvalidDate] = useState(false);
@@ -442,6 +463,41 @@ export default function AdminCataloguePage({
     setType(value);
   }
   const zone = preference.timezone;
+  function priceStartsTooEarly(amount: string | null, effectiveAt: number) {
+    return (
+      openPriceVersion &&
+      amount !== openPriceVersion.price &&
+      effectiveAt <= Date.parse(openPriceVersion.effectiveFrom)
+    );
+  }
+
+  function priceComparisonBasis(
+    currentPrice: string | null,
+    effectiveAt: number,
+    now: number
+  ): PriceComparisonBasis {
+    if (!openPriceVersion) return { amount: currentPrice, label: 'currentPrice' };
+    const startsAt = Date.parse(openPriceVersion.effectiveFrom);
+    if (startsAt <= now) return { amount: openPriceVersion.price, label: 'currentPrice' };
+    return {
+      amount: openPriceVersion.price,
+      label: effectiveAt > startsAt ? 'priceBeforeChange' : 'latestPriceVersion',
+    };
+  }
+
+  const priceDraftComparison = (() => {
+    if (!detail || !(view === 'price' || priceOpen) || preference.status !== 'ready') return null;
+    const amount = catalogueInteger(price);
+    if (amount === null) return null;
+    const now = Date.now();
+    const effectiveFrom = scheduled ? priceInstant({ price, scheduled, date, time }, zone) : null;
+    if (scheduled && !effectiveFrom) return null;
+    const effectiveAt = effectiveFrom ? Date.parse(effectiveFrom) : now;
+    if (priceStartsTooEarly(amount, effectiveAt)) return null;
+    const basis = priceComparisonBasis(detail.price, effectiveAt, now);
+    const difference = priceDifference(basis.amount, amount);
+    return difference ? { basis, difference } : null;
+  })();
   const title = (row: Product) => row.title[locale] || row.title.en || row.title.fa;
   const money = (value: string | null) => (value === null ? label('unset') : numbers.money(value));
   const dateText = (value: string) => new Date(value).toLocaleString(locale, { timeZone: zone });
@@ -962,12 +1018,9 @@ export default function AdminCataloguePage({
           const effectiveFrom = values.scheduled ? priceInstant(values, zone) : undefined;
           if (values.scheduled && !effectiveFrom) return;
           const amount = catalogueInteger(values.price);
-          if (
-            openPriceVersion &&
-            amount !== openPriceVersion.price &&
-            (effectiveFrom ? Date.parse(effectiveFrom) : Date.now()) <=
-              Date.parse(openPriceVersion.effectiveFrom)
-          ) {
+          const now = Date.now();
+          const effectiveAt = effectiveFrom ? Date.parse(effectiveFrom) : now;
+          if (priceStartsTooEarly(amount, effectiveAt)) {
             const field = effectiveFrom ? 'date' : 'scheduled';
             priceForm.form.setError(field, {
               type: 'versionOrder',
@@ -992,7 +1045,7 @@ export default function AdminCataloguePage({
               priceReview: {
                 change,
                 product: title(detail),
-                previousPrice: detail.price,
+                previousPrice: priceComparisonBasis(detail.price, effectiveAt, now),
                 timezone: zone,
               },
             }
@@ -1968,6 +2021,20 @@ export default function AdminCataloguePage({
                                   </div>
                                 )}
                                 {invalidDate && <p role="alert">{label('invalidDate')}</p>}
+                                {priceDraftComparison && (
+                                  <dl className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-primary/5 px-3 py-2.5 text-sm">
+                                    <dt className="text-muted-foreground">
+                                      {label(
+                                        priceDraftComparison.basis.label === 'priceBeforeChange'
+                                          ? 'scheduledPriceChange'
+                                          : 'priceChange'
+                                      )}
+                                    </dt>
+                                    <dd className="min-w-0 font-medium">
+                                      {priceDraftComparison.difference}
+                                    </dd>
+                                  </dl>
+                                )}
                               </RecordEditorSection>
                               {priceForm.errors.root && (
                                 <p
@@ -2307,9 +2374,11 @@ export default function AdminCataloguePage({
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-muted-foreground">{label('currentPrice')}</dt>
+                    <dt className="text-muted-foreground">
+                      {label(priceReview.previousPrice.label)}
+                    </dt>
                     <dd className="mt-0.5 wrap-anywhere tabular-nums">
-                      <bdi>{priceDisplay(priceReview.previousPrice)}</bdi>
+                      <bdi>{priceDisplay(priceReview.previousPrice.amount)}</bdi>
                     </dd>
                   </div>
                   <div className="min-w-0">
@@ -2318,6 +2387,12 @@ export default function AdminCataloguePage({
                       <bdi>{priceDisplay(priceReview.change.price)}</bdi>
                     </dd>
                   </div>
+                  {reviewDifference && (
+                    <div className="col-span-2 flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t pt-2.5">
+                      <dt className="text-muted-foreground">{label('priceChange')}</dt>
+                      <dd className="min-w-0 font-medium">{reviewDifference}</dd>
+                    </div>
+                  )}
                   <div className="col-span-2 min-w-0 border-t pt-2.5">
                     <dt className="text-muted-foreground">{label('effectiveFrom')}</dt>
                     <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-medium">

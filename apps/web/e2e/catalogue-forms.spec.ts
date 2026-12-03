@@ -622,11 +622,16 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
   const schedule = page.getByRole('radio', { name: 'Use a specific effective date' });
   const editor = page.getByRole('form', { name: 'Price editor' });
   const save = editor.getByRole('button', { name: 'Save price', exact: true });
+  const proposedPrice = editor.locator('#catalogue-price');
+  const priceChange = editor.locator('dl').filter({
+    hasText: tCatalogue('scheduledPriceChange', 'en'),
+  });
   await expect(editor.locator('time')).toHaveAttribute('datetime', latest);
   await expect(now).toBeChecked();
   await expect(now).toHaveAccessibleDescription(tCatalogue('immediate', 'en'));
   await expect(schedule).toHaveAccessibleDescription(tCatalogue('scheduledHelp', 'en'));
-  await page.locator('#catalogue-price').fill('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳');
+  await proposedPrice.fill('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳');
+  await expect(priceChange).toHaveCount(0);
   await save.click();
   await expect(now).toBeFocused();
   await expect(now).toHaveAttribute('aria-invalid', 'true');
@@ -651,14 +656,30 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
   await expect(page.locator('#catalogue-date')).toHaveAttribute('aria-invalid', 'true');
   expect(writes).toEqual([]);
   await page.locator('#catalogue-time').fill('03:30');
+  await proposedPrice.fill('1200000');
+  await expect(priceChange).toContainText(tCatalogue('priceDecrease', 'en'));
+  await expect(priceChange).toContainText('50,000');
+  await proposedPrice.fill('1250000');
+  await expect(priceChange).toContainText(tCatalogue('priceUnchanged', 'en'));
+  await proposedPrice.fill('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳');
+  await expect(priceChange).toContainText('9,007,199,253,490,993');
+  await expect(priceChange).toContainText('900,719,925,349,099.3');
   await page.getByRole('button', { name: 'Save price', exact: true }).click();
   const review = page.getByRole('dialog');
+  await expect(
+    review.getByText(tCatalogue('priceBeforeChange', 'en'), { exact: true }).locator('..')
+  ).toContainText('1,250,000');
+  await expect(
+    review.getByText(tCatalogue('priceIncrease', 'en'), { exact: true }).locator('..')
+  ).toContainText('9,007,199,253,490,993');
+  expect(writes).toEqual([]);
   await expect(review.locator('time')).toHaveAttribute('datetime', '2026-03-08T07:30:00.000Z');
   await expect(review.getByText('America/New_York', { exact: true })).toBeVisible();
   zone = 'Asia/Tokyo';
   await page.evaluate(() => window.dispatchEvent(new Event('barghsa:timezone-changed')));
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.locator('#catalogue-price')).toHaveValue('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳');
+  await expect(priceChange).toHaveCount(0);
   await expect(page.locator('#catalogue-date')).toContainText('Choose');
   await page.locator('#catalogue-date').click();
   await page
