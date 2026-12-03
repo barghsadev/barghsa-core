@@ -1,6 +1,7 @@
 import type { Locale } from './app.js';
 const en = {
-  correctionNotePrompt: 'Record what you corrected or how you reached the customer.',
+  correctionNotePrompt:
+    'Staff only. Example: Verified the new email by phone and updated the record.',
   correctionsBack: 'Back to contact corrections',
   correctionsNotifications: 'Back to failed notifications',
   correctionDetails: 'Contact correction',
@@ -11,7 +12,7 @@ const en = {
   correctionMissing: 'This contact correction is unavailable.',
   correctionReview: 'Review follow-up',
   correctionConflict: 'This task was completed with another outcome. Refresh the correction.',
-  correctionSuppressed: 'Email to this address remains suppressed after you complete the task.',
+  correctionSuppressed: 'Email to this address stays blocked after you close the task.',
   routing: 'Delivery settings',
   messageContent: 'Message content',
   emailPublishSubjectHint: 'A subject is required to publish an email template.',
@@ -82,7 +83,7 @@ const en = {
   denied: 'You no longer have access to these delivery settings.',
 };
 const fa: Record<keyof typeof en, string> = {
-  correctionNotePrompt: 'بنویسید چه اطلاعاتی اصلاح شد یا چگونه با مشتری تماس گرفتید.',
+  correctionNotePrompt: 'ویژه کارکنان. نمونه: ایمیل جدید را تلفنی تأیید و در پرونده ثبت کردم.',
   correctionsBack: 'بازگشت به پیگیری‌های اطلاعات تماس',
   correctionsNotifications: 'بازگشت به پیام‌های ناموفق',
   correctionDetails: 'پیگیری اصلاح اطلاعات تماس',
@@ -93,7 +94,7 @@ const fa: Record<keyof typeof en, string> = {
   correctionMissing: 'این پیگیری اطلاعات تماس در دسترس نیست.',
   correctionReview: 'بررسی نتیجه پیگیری',
   correctionConflict: 'این کار قبلاً با نتیجه دیگری بسته شده است. پیگیری را تازه‌سازی کنید.',
-  correctionSuppressed: 'پس از بستن این کار، ارسال ایمیل به این نشانی همچنان مسدود می‌ماند.',
+  correctionSuppressed: 'ارسال ایمیل به این نشانی پس از بستن کار همچنان مسدود است.',
   routing: 'تنظیمات ارسال',
   messageContent: 'محتوای پیام',
   emailPublishSubjectHint: 'برای انتشار قالب ایمیل، موضوع لازم است.',

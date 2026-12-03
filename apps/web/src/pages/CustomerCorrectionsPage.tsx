@@ -15,6 +15,11 @@ import {
   recordEditorField,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
@@ -54,7 +59,10 @@ export default function CustomerCorrectionsPage({
   const revision = useProfileContextRevision();
   const scope = JSON.stringify([actor, revision, correctionId, editing]);
   return (
-    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4" data-slot="correction-record">
+    <div
+      className={`mx-auto w-full max-w-3xl min-w-0 ${correctionId ? 'space-y-2' : 'space-y-4'}`}
+      data-slot="correction-record"
+    >
       <div>
         {correctionId ? (
           <Link
@@ -121,7 +129,6 @@ function CorrectionRecord({
   const time = useAccountTime(locale);
   const fieldId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const noteInput = useRef<HTMLTextAreaElement>(null);
   const refreshButton = useRef<HTMLButtonElement>(null);
   const submitButton = useRef<HTMLButtonElement>(null);
   const firstFocus = useRef(true);
@@ -176,9 +183,9 @@ function CorrectionRecord({
   useEffect(() => {
     if (firstFocus.current && phase === 'ready') {
       firstFocus.current = false;
-      (showEditor ? noteInput.current : heading.current)?.focus();
+      heading.current?.focus({ preventScroll: true });
     }
-  }, [phase, showEditor]);
+  }, [phase]);
   function refresh() {
     setPhase('loading');
     setHeld((current) => (current ? { ...current, checked: false } : null));
@@ -202,10 +209,10 @@ function CorrectionRecord({
   );
 
   return (
-    <section className="min-w-0 space-y-4" aria-label={label('title')}>
+    <section className="min-w-0 space-y-3" aria-label={label('title')}>
       <RecordCommandGuard blocked={() => review !== null} />
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 ref={heading} tabIndex={-1} className="min-w-0 text-2xl font-semibold">
+        <h1 ref={heading} tabIndex={-1} className="min-w-0 text-2xl font-semibold outline-none">
           {editing && !row?.resolvedAt
             ? label('resolve')
             : notificationFormText('correctionDetails', locale)}
@@ -228,32 +235,34 @@ function CorrectionRecord({
       <CommandFeedback message={confirmed ? label('saved') : null} />
       {recovering && <Alert variant="destructive">{confirmationText('unconfirmed', locale)}</Alert>}
       {row && (
-        <div className={recordEditorSurface}>
-          <div className="space-y-3 px-4 py-4 sm:px-6">
-            <dl className="grid gap-3 rounded-lg bg-muted/45 p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">
-                  {notificationFormText('correctionAddress', locale)}
-                </dt>
-                <dd className="wrap-anywhere font-semibold">
-                  <bdi dir="ltr">{row.address}</bdi>
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  {notificationFormText('correctionReported', locale)}
-                </dt>
-                <dd className="text-sm">
-                  <time dateTime={row.createdAt}>{time.format(row.createdAt)}</time>
-                </dd>
-              </div>
-            </dl>
-            {showEditor && (
-              <p className="flex items-start gap-2 rounded-md bg-muted/45 px-3 py-2 text-xs text-muted-foreground">
-                <MailX className="size-4 shrink-0" aria-hidden="true" />
-                {notificationFormText('correctionSuppressed', locale)}
-              </p>
-            )}
+        <div className={showEditor ? recordEditorFormSurface : recordEditorSurface}>
+          <div className="space-y-2 px-4 py-3 sm:px-6">
+            <div className="space-y-2 rounded-lg bg-muted/45 p-3">
+              <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">
+                    {notificationFormText('correctionAddress', locale)}
+                  </dt>
+                  <dd className="wrap-anywhere font-semibold">
+                    <bdi dir="ltr">{row.address}</bdi>
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-baseline gap-x-2 sm:block">
+                  <dt className="text-xs text-muted-foreground">
+                    {notificationFormText('correctionReported', locale)}
+                  </dt>
+                  <dd className="text-sm">
+                    <time dateTime={row.createdAt}>{time.format(row.createdAt)}</time>
+                  </dd>
+                </div>
+              </dl>
+              {showEditor && (
+                <p className="flex items-start gap-2 border-t border-border/70 pt-2 text-xs text-muted-foreground">
+                  <MailX className="size-4 shrink-0" aria-hidden="true" />
+                  {notificationFormText('correctionSuppressed', locale)}
+                </p>
+              )}
+            </div>
             {time.notice}
           </div>
           {row.resolvedAt ? (
@@ -269,6 +278,7 @@ function CorrectionRecord({
             <form
               aria-label={label('resolve')}
               className="border-t"
+              onFocus={keepRecordFieldVisible}
               onSubmit={(event) => {
                 event.preventDefault();
                 const outcome = note.trim();
@@ -291,13 +301,12 @@ function CorrectionRecord({
                 });
               }}
             >
-              <div className={`${recordEditorField} px-4 py-4 sm:px-6`}>
+              <div className={`${recordEditorField} px-4 py-3 sm:px-6`}>
                 <Label htmlFor={fieldId} className="text-sm font-semibold">
                   {label('note')}
                 </Label>
                 <Textarea
                   id={fieldId}
-                  ref={noteInput}
                   rows={2}
                   required
                   aria-required="true"
@@ -308,7 +317,7 @@ function CorrectionRecord({
                   value={note}
                   readOnly={Boolean(held) || phase !== 'ready'}
                   disabled={review !== null}
-                  className="min-h-16"
+                  className="min-h-16 max-h-48"
                   onChange={(event) => setNote(event.target.value)}
                 />
                 <RecordNoteHelp
@@ -320,22 +329,19 @@ function CorrectionRecord({
                   {notificationFormText('correctionNotePrompt', locale)}
                 </RecordNoteHelp>
               </div>
-              <RecordEditorActions
-                secondary={
-                  <Link
-                    to={customerCorrectionsRoute}
-                    params={{ correctionId, action: undefined }}
-                    search={search}
-                    className={buttonVariants({ variant: 'ghost' })}
-                  >
-                    {confirmationText('cancel', locale)}
-                  </Link>
-                }
-              >
+              <StickyRecordEditorActions>
+                <Link
+                  to={customerCorrectionsRoute}
+                  params={{ correctionId, action: undefined }}
+                  search={search}
+                  className={buttonVariants({ variant: 'outline' })}
+                >
+                  {confirmationText('cancel', locale)}
+                </Link>
                 <Button ref={submitButton} type="submit" disabled={!canReview || !note.trim()}>
                   {notificationFormText('correctionReview', locale)}
                 </Button>
-              </RecordEditorActions>
+              </StickyRecordEditorActions>
             </form>
           ) : canRetry && phase === 'ready' ? (
             <RecordEditorActions>
@@ -354,6 +360,7 @@ function CorrectionRecord({
       {review && (
         <TeamActionDialog
           action={review.action}
+          focusSummary
           summary={
             <dl className="space-y-3 rounded-lg border bg-muted/25 p-3 text-sm wrap-anywhere">
               <div>

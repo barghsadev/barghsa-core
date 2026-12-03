@@ -2,6 +2,7 @@ import { crmShell } from './crm-shell-fixture';
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { notificationFormText } from '@barghsa/i18n/notification-forms';
 
 const correctionsPage = '/admin/failed-notifications/corrections';
 const recordUrl = '**/api/admin/notifications/customer-corrections/*';
@@ -95,6 +96,7 @@ for (const locale of ['en', 'fa'] as const) {
   test(`correction completion retains notes through step-up and rejects a wrong acknowledgment (${locale})`, async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 320, height: 620 });
     await crmShell(page, locale);
     await page.clock.install();
     await page.route('**/api/user/settings/timezone', (route) =>
@@ -159,8 +161,27 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL(correctionsPage + '/' + row.id + '/resolve');
     await page.reload();
     const outcome = panel.getByLabel(copy.note, { exact: true });
+    await expect(panel.getByRole('heading', { name: copy.resolve, exact: true })).toBeFocused();
+    await expect(save).toBeInViewport({ ratio: 0.99 });
+    await expect(save).toBeDisabled();
     await expect(outcome).toHaveAttribute('aria-required', 'true');
+    await expect(outcome).toHaveAccessibleDescription(
+      notificationFormText('correctionNotePrompt', locale)
+    );
+    await page.keyboard.press('Tab');
+    await expect(refresh).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(outcome).toBeFocused();
+    await expect
+      .poll(() =>
+        outcome.evaluate((field) => {
+          const actions = field.closest('form')?.querySelector('.record-editor-sticky-actions');
+          return (
+            !!actions && field.getBoundingClientRect().bottom <= actions.getBoundingClientRect().top
+          );
+        })
+      )
+      .toBe(true);
     await outcome.fill(`  ${note}  `);
     const numbers = new Intl.NumberFormat(locale);
     await expect(outcome.locator('..').locator('bdi')).toHaveText(
@@ -172,6 +193,7 @@ for (const locale of ['en', 'fa'] as const) {
     ).toEqual([]);
     await save.click();
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: copy.resolve, exact: true })).toBeFocused();
     await expect(dialog.getByText(row.address, { exact: true })).toBeVisible();
     await expect(dialog.getByText(note, { exact: true })).toBeVisible();
     const confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
@@ -269,7 +291,7 @@ test('a committed correction with a lost receipt reconciles its dedicated record
   const refresh = panel.getByRole('button', { name: 'Refresh corrections' });
   const save = panel.getByRole('button', { name: 'Review follow-up' });
   const outcome = panel.getByLabel('Follow-up outcome');
-  await expect(outcome).toBeFocused();
+  await expect(panel.getByRole('heading', { name: 'Record follow-up', exact: true })).toBeFocused();
   await outcome.fill(note);
   await save.click();
   const dialog = page.getByRole('dialog');
