@@ -74,6 +74,8 @@ import {
   giftDraftPayload,
   giftFieldNames,
   giftIrrAmount,
+  giftRestorationPolicies,
+  giftRestorationPolicy,
   giftUsageLimit,
   type GiftDraft as Draft,
 } from '../lib/gift-code-form.js';
@@ -199,7 +201,7 @@ export default function AdminGiftCodesPage({
         });
     }
   }
-  function group(name: keyof Draft, children: ReactNode) {
+  function group(name: keyof Draft, children: ReactNode, groupLabel?: string) {
     return (
       <FormField
         key={name}
@@ -210,7 +212,7 @@ export default function AdminGiftCodesPage({
             <FormControl>
               <div
                 role="group"
-                aria-label={label(name === 'profileIds' ? 'profiles' : name)}
+                aria-label={groupLabel ?? label(name === 'profileIds' ? 'profiles' : name)}
                 tabIndex={-1}
                 ref={field.ref}
                 onBlur={field.onBlur}
@@ -498,14 +500,7 @@ export default function AdminGiftCodesPage({
     }
   }
   const now = Date.now();
-  const restoration = (row: GiftCodeDto) =>
-    label(
-      !row.restoreOnCancel
-        ? 'noRestoration'
-        : row.restoreAfterPayment
-          ? 'restorePaid'
-          : 'restoreUnpaid'
-    );
+  const restoration = (row: GiftCodeDto) => label(giftRestorationPolicy(row));
   const discount = (row: GiftCodeDto) =>
     row.discountType === 'percentage'
       ? numbers.percent(Number(row.discountValue) / 10000)
@@ -1246,40 +1241,34 @@ export default function AdminGiftCodesPage({
                         )}
                       </RecordEditorSection>
                       <RecordEditorSection title={label('restorationPolicy')}>
+                        <p id="gift-restoration-help" className="text-sm text-muted-foreground">
+                          {label('restorationHelp')}
+                        </p>
                         {group(
                           'restoreAfterPayment',
-                          <fieldset className="space-y-2">
+                          <fieldset
+                            aria-describedby="gift-restoration-help"
+                            className="grid min-w-0 gap-2 lg:grid-cols-3"
+                          >
                             <legend className="sr-only">{label('restorationPolicy')}</legend>
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={draft.restoreOnCancel}
-                                onChange={(event) =>
-                                  updateDraft({
-                                    ...draft,
-                                    restoreOnCancel: event.target.checked,
-                                    restoreAfterPayment:
-                                      event.target.checked && draft.restoreAfterPayment,
-                                  })
-                                }
-                              />
-                              {label('restoreOnCancel')}
-                            </label>
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={draft.restoreAfterPayment}
-                                disabled={!draft.restoreOnCancel}
-                                onChange={(event) =>
-                                  updateDraft({
-                                    ...draft,
-                                    restoreAfterPayment: event.target.checked,
-                                  })
-                                }
-                              />
-                              {label('restoreAfterPayment')}
-                            </label>
-                          </fieldset>
+                            {Object.entries(giftRestorationPolicies).map(([choice, policy]) => (
+                              <label
+                                key={choice}
+                                className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted/35 has-checked:border-primary/35 has-checked:bg-primary/5"
+                              >
+                                <input
+                                  type="radio"
+                                  name="gift-restoration"
+                                  value={choice}
+                                  checked={giftRestorationPolicy(draft) === choice}
+                                  onChange={() => updateDraft({ ...draft, ...policy })}
+                                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                                />
+                                <span className="font-medium">{label(choice)}</span>
+                              </label>
+                            ))}
+                          </fieldset>,
+                          label('restorationPolicy')
                         )}
                       </RecordEditorSection>
                       {form.formState.errors.root?.validation?.message && (

@@ -3,7 +3,7 @@ import { tGift } from '@barghsa/i18n/gifts';
 import type { GiftCodeDto } from '@barghsa/shared/promotions';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { useLocale } from '../hooks/useLocale.js';
-import type { giftDraftPayload } from '../lib/gift-code-form.js';
+import { giftRestorationPolicy, type giftDraftPayload } from '../lib/gift-code-form.js';
 import type { GiftProfileOption } from './GiftProfilePicker.js';
 
 export type GiftSaveSnapshot = {
@@ -41,8 +41,6 @@ export default function GiftCodeSaveReview({ snapshot }: { snapshot: GiftSaveSna
     values.length
       ? values.map((category) => label(`category.${category}`)).join(locale === 'fa' ? '، ' : ', ')
       : label('all');
-  const restoration = (onCancel: boolean, afterPayment: boolean) =>
-    label(!onCancel ? 'noRestoration' : afterPayment ? 'restorePaid' : 'restoreUnpaid');
   const date = (value: string | null | undefined, empty: string) =>
     value ? (
       <time dateTime={value}>{formatDate.format(new Date(value))}</time>
@@ -194,8 +192,8 @@ export default function GiftCodeSaveReview({ snapshot }: { snapshot: GiftSaveSna
           changed:
             proposed.restoreOnCancel !== saved?.restoreOnCancel ||
             proposed.restoreAfterPayment !== saved?.restoreAfterPayment,
-          proposed: restoration(proposed.restoreOnCancel, proposed.restoreAfterPayment),
-          saved: saved && restoration(saved.restoreOnCancel, saved.restoreAfterPayment),
+          proposed: label(giftRestorationPolicy(proposed)),
+          saved: saved && label(giftRestorationPolicy(saved)),
         },
       ],
     },

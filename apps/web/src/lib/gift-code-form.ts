@@ -32,6 +32,21 @@ export type GiftDraft = {
   start: GiftDateField;
   end: GiftDateField;
 };
+
+export const giftRestorationPolicies = {
+  noRestoration: { restoreOnCancel: false, restoreAfterPayment: false },
+  restoreUnpaid: { restoreOnCancel: true, restoreAfterPayment: false },
+  restorePaid: { restoreOnCancel: true, restoreAfterPayment: true },
+} as const;
+
+export function giftRestorationPolicy({
+  restoreOnCancel,
+  restoreAfterPayment,
+}: Pick<GiftDraft, 'restoreOnCancel' | 'restoreAfterPayment'>) {
+  if (!restoreOnCancel) return 'noRestoration';
+  return restoreAfterPayment ? 'restorePaid' : 'restoreUnpaid';
+}
+
 export function giftDateField(value: string | null, zone: string): GiftDateField {
   const date = value ? new Date(value) : undefined;
   return {

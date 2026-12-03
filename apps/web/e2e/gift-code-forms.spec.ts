@@ -298,6 +298,15 @@ for (const locale of ['en', 'fa'] as const) {
     await setEnd.check();
     await expect(endTime).toHaveValue('15:30');
     await noExpiry.check();
+    const restoration = form.getByRole('region', { name: word('restorationPolicy'), exact: true });
+    const unpaid = restoration.getByRole('radio', { name: word('restoreUnpaid'), exact: true });
+    const keepUsage = restoration.getByRole('radio', { name: word('noRestoration'), exact: true });
+    await expect(restoration).toContainText(word('restorationHelp'));
+    await expect(unpaid).toBeChecked();
+    await unpaid.focus();
+    await unpaid.press('ArrowUp');
+    await expect(keepUsage).toBeChecked();
+    await expect(unpaid).not.toBeChecked();
     await form.evaluate((node) => {
       node.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       node.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -308,6 +317,9 @@ for (const locale of ['en', 'fa'] as const) {
       locale === 'fa' ? '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳' : '9,007,199,254,740,993'
     );
     await expect(review.getByText(word('immediate'), { exact: true })).toBeVisible();
+    await expect(
+      review.getByRole('region', { name: word('reviewSchedule'), exact: true })
+    ).toContainText(word('noRestoration'));
     await confirm().click();
     await expect.poll(() => writes.length).toBe(1);
     await expect(code).toBeDisabled();
@@ -330,6 +342,8 @@ for (const locale of ['en', 'fa'] as const) {
       discountValue: '9007199254740993',
       totalLimit: 2,
       minOrderAmount: '0',
+      restoreOnCancel: false,
+      restoreAfterPayment: false,
     });
     release();
     await expect(page.getByText(word('saved'), { exact: true })).toBeVisible();
@@ -382,6 +396,12 @@ for (const locale of ['en', 'fa'] as const) {
     await form.getByRole('checkbox', { name: /Customer One/ }).check();
     await expect(profiles).not.toHaveAttribute('aria-invalid', 'true');
     await form.getByRole('radio', { name: word('noExpiry'), exact: true }).check();
+    const restoration = form.getByRole('region', { name: word('restorationPolicy'), exact: true });
+    const paid = restoration.getByRole('radio', { name: word('restorePaid'), exact: true });
+    await expect(
+      restoration.getByRole('radio', { name: word('restoreUnpaid'), exact: true })
+    ).toBeChecked();
+    await paid.check();
     const writes: Record<string, unknown>[] = [];
     await page.route(`**/api/admin/promotions/gift-codes/${giftCode().id}`, async (route) => {
       const body = route.request().postDataJSON();
@@ -410,6 +430,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(review).not.toContainText('11111111-1111-4111-8111-111111111111');
     await expect(review.locator(`time[datetime="${expiry}"]`)).toBeVisible();
     await expect(review.getByText(word('noExpiry'), { exact: true })).toBeVisible();
+    const schedule = review.getByRole('region', { name: word('reviewSchedule'), exact: true });
+    await expect(schedule).toContainText(word('restoreUnpaid'));
+    await expect(schedule).toContainText(word('restorePaid'));
     await expect(
       page.getByRole('dialog').getByText(word('reviewExpiryRemoved'), { exact: true })
     ).toBeVisible();
@@ -419,6 +442,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(value).toHaveValue('۱۲٫۳۴');
     await expect(cap).toHaveValue('9,007,199,254,740,993');
+    await expect(paid).toBeChecked();
     await expect(value).toHaveAttribute('aria-invalid', 'true');
     await expect(perProfileLimit).toBeFocused();
     await expect(perProfileLimit).toHaveValue('3');
@@ -451,6 +475,8 @@ for (const locale of ['en', 'fa'] as const) {
       maxCapIrr: '9007199254740993',
       perProfileLimit: 2,
       validUntil: null,
+      restoreOnCancel: true,
+      restoreAfterPayment: true,
     });
     await inspect(page, locale, info, 'editing');
   });
