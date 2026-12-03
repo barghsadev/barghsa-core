@@ -117,12 +117,19 @@ for (const [locale, theme] of settings) {
     await page.goto('/consultations/new');
     const search = page.getByRole('searchbox', { name: serviceCopy('search'), exact: true });
     const products = page.getByRole('radiogroup', { name: copy('available'), exact: true });
+    const results = page.locator('#consultation-service-results');
+    const confirmationService = page.locator('[data-slot="consultation-selected-service"]');
     const initial = page.locator(`#consultation-product-${consultationProduct}`);
     const solarChoice = page.locator(`#consultation-product-${solar.id}`);
     const brief = page.locator('#consultation-brief');
     const briefToggle = page.locator('details').filter({ has: brief }).locator('summary');
     const noResults = page.getByText(serviceCopy('noMatches'), { exact: true });
     await expect(products.getByRole('radio')).toHaveCount(6);
+    await expect(results).toHaveCSS('overflow-y', 'auto');
+    const lastService = products.getByRole('radio').last();
+    await lastService.focus();
+    await expect(lastService).toBeFocused();
+    await expect(lastService).toBeInViewport();
     await search.fill('zzzz');
     await expect(noResults).toBeVisible();
     await expect(products).toHaveCount(0);
@@ -137,12 +144,16 @@ for (const [locale, theme] of settings) {
     await expect(products.getByRole('radio')).toHaveCount(2);
     await expect(initial).toBeChecked();
     await expect(products.getByText(serviceCopy('selected'), { exact: true })).toBeVisible();
+    await expect(confirmationService.getByRole('definition')).toHaveText(
+      state.products[0]!.title[locale]
+    );
     await search.press('Enter');
     expect(state.intakeWrites).toEqual([]);
     await expect(solarChoice).toBeVisible();
     await solarChoice.check();
     await expect(products.getByRole('radio')).toHaveCount(1);
     await expect(solarChoice).toBeChecked();
+    await expect(confirmationService.getByRole('definition')).toHaveText(solar.title[locale]);
     await expect(brief).toHaveValue('Same description');
     await expect(briefToggle).toHaveAccessibleDescription('Same description');
     await search.clear();

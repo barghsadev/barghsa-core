@@ -852,9 +852,10 @@ function ConsultationWorkspace({
         ).includes(serviceTerm)
       )
     : products;
+  const selectedService = products.find(({ id }) => id === selectedProductId);
   const pinnedService = matches.some(({ id }) => id === selectedProductId)
     ? undefined
-    : products.find(({ id }) => id === selectedProductId);
+    : selectedService;
   const shownServices = pinnedService ? [pinnedService, ...matches] : matches;
   const servicesDisabled =
     submitting ||
@@ -1004,7 +1005,7 @@ function ConsultationWorkspace({
                                   >
                                     <div
                                       id="consultation-service-results"
-                                      className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1"
+                                      className={`grid content-start gap-2 sm:grid-cols-2 lg:grid-cols-1 ${showServiceSearch ? 'max-h-56 overflow-y-auto scroll-py-1 p-0.5 sm:max-h-72' : ''}`}
                                     >
                                       {shownServices.map((product, index) => (
                                         <label
@@ -1123,13 +1124,28 @@ function ConsultationWorkspace({
                               id="consultation-confirmation"
                               className="rounded-lg bg-muted/45 px-3 py-2"
                             >
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                                <UserRound aria-hidden="true" className="size-4 shrink-0" />
-                                <span>{copy('profile')}</span>
-                                <bdi className="text-sm font-medium text-foreground wrap-anywhere">
-                                  {profileName}
-                                </bdi>
-                              </div>
+                              <dl className="space-y-1.5 text-xs text-muted-foreground">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <dt className="flex items-center gap-2">
+                                    <UserRound aria-hidden="true" className="size-4 shrink-0" />
+                                    {copy('profile')}
+                                  </dt>
+                                  <dd className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
+                                    <bdi>{profileName}</bdi>
+                                  </dd>
+                                </div>
+                                {showServiceSearch && selectedService && (
+                                  <div
+                                    data-slot="consultation-selected-service"
+                                    className="flex flex-wrap items-center gap-x-2 gap-y-1 ps-6"
+                                  >
+                                    <dt>{tConsultationServiceSearch('selected', locale)}</dt>
+                                    <dd className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
+                                      <bdi>{selectedService.title[locale]}</bdi>
+                                    </dd>
+                                  </div>
+                                )}
+                              </dl>
                               <FormLabel className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                                 <FormControl>
                                   <input
