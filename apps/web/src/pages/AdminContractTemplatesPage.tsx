@@ -50,6 +50,7 @@ import {
   recordFilePickerAction,
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
+import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
 import { extractContractTemplatePlaceholders } from '@barghsa/shared/admin';
 import type {
@@ -680,38 +681,57 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                           />
                         )}
                       </div>
-                      <div className={recordEditorField}>
-                        <Label htmlFor="template-description">{label('description')}</Label>
-                        <Textarea
-                          {...editor.bind('description')}
-                          id="template-description"
-                          dir="auto"
-                          className="max-h-40 min-h-14 resize-y"
-                          rows={2}
-                          aria-describedby={[
-                            'template-description-help',
-                            editor.errors.description && editor.errorId('description'),
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                          maxLength={2000}
-                          value={draft.description}
-                          onChange={(event) =>
-                            setDraft({ ...draft, description: event.target.value })
-                          }
-                        />
-                        <p id="template-description-help" className="text-xs text-muted-foreground">
-                          {label('descriptionHelp')} {label('descriptionExample')}
-                        </p>
-                        {editor.errors.description && (
-                          <CatalogueFieldFeedback
-                            compact
-                            id={editor.errorId('description')}
-                            error={editor.errors.description}
-                            message={messages.description}
+                      <RecordSummaryDisclosure
+                        title={label('description')}
+                        summary={
+                          <span className="block group-open:hidden">
+                            {draft.description.trim() ? (
+                              <bdi className="block truncate">{draft.description.trim()}</bdi>
+                            ) : (
+                              label('descriptionHelp')
+                            )}
+                          </span>
+                        }
+                        invalid={!!editor.errors.description}
+                      >
+                        <div className={recordEditorField}>
+                          <Label htmlFor="template-description" className="sr-only">
+                            {label('description')}
+                          </Label>
+                          <Textarea
+                            {...editor.bind('description')}
+                            id="template-description"
+                            dir="auto"
+                            className="max-h-40 min-h-14 resize-y"
+                            rows={2}
+                            aria-describedby={[
+                              'template-description-help',
+                              editor.errors.description && editor.errorId('description'),
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                            maxLength={2000}
+                            value={draft.description}
+                            onChange={(event) =>
+                              setDraft({ ...draft, description: event.target.value })
+                            }
                           />
-                        )}
-                      </div>
+                          <p
+                            id="template-description-help"
+                            className="text-xs text-muted-foreground"
+                          >
+                            {label('descriptionHelp')} {label('descriptionExample')}
+                          </p>
+                          {editor.errors.description && (
+                            <CatalogueFieldFeedback
+                              compact
+                              id={editor.errorId('description')}
+                              error={editor.errors.description}
+                              message={messages.description}
+                            />
+                          )}
+                        </div>
+                      </RecordSummaryDisclosure>
                     </RecordEditorSection>
                     {selected !== 'new' && (
                       <RecordEditorSection title={label('availability')}>

@@ -72,6 +72,7 @@ for (const [locale, darkMode] of [
     await page.goto(details + '/edit');
     const save = page.getByRole('button', { name: word('save'), exact: true });
     await page.locator('#template-name').fill('Keep metadata');
+    await page.locator('form summary').click();
     await page.locator('#template-description').fill('Keep explanation');
     failDetail = true;
     await page.getByRole('button', { name: word('refresh'), exact: true }).click();

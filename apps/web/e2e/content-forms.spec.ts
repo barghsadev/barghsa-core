@@ -261,6 +261,11 @@ for (const locale of ['en', 'fa'] as const)
       await form.getByRole('button', { name: text.createDraft, exact: true }).click();
       await expect(page).toHaveURL(`/admin/tos/versions/${termsVersion().id}`);
       await expect(form).toHaveCount(0);
+      await expect(
+        page.getByText(locale === 'fa' ? 'شرایط اصلاح‌شده' : 'Retained English terms', {
+          exact: true,
+        })
+      ).toBeVisible();
       expect(termsWrites).toHaveLength(2);
       await page.route('**/api/admin/contract-templates', (route) =>
         route.fulfill({ json: [template] })
@@ -290,7 +295,17 @@ for (const locale of ['en', 'fa'] as const)
         .click();
       const name = page.locator('#template-name'),
         description = page.locator('#template-description');
+      const descriptionToggle = page
+        .locator('details')
+        .filter({ has: description })
+        .locator('summary');
+      await expect(description).toBeHidden();
+      await expect(descriptionToggle).toHaveAccessibleDescription(template.description);
+      await descriptionToggle.press('Enter');
       await description.fill('Retained description');
+      await descriptionToggle.click();
+      await expect(description).toBeHidden();
+      await expect(descriptionToggle).toHaveAccessibleDescription('Retained description');
       await name.fill(' ');
       await page.locator('form button[type=submit]').click();
       await expect(name).toBeFocused();

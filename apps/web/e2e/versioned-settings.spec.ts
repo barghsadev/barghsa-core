@@ -240,8 +240,10 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('link', { name: templateRow.title, exact: true }).click();
       await page.getByRole('link', { name: doc('edit'), exact: true }).click();
       await page.locator('#document-template-title').fill('Pending title');
-      await page.locator('#document-template-description').fill('<script>pending content</script>');
       const form = page.getByRole('form', { name: doc('edit'), exact: true });
+      const description = page.locator('#document-template-description');
+      await form.locator('details').filter({ has: description }).locator('summary').click();
+      await description.fill('<script>pending content</script>');
       const metadata = form.getByTestId('config-preview');
       await expect(metadata).toBeHidden();
       await expect(form.getByRole('button', { name: doc('save'), exact: true })).toBeInViewport();

@@ -193,7 +193,7 @@ for (const locale of ['en', 'fa'] as const) {
           json: {
             error: {
               code: 'VALIDATION:INPUT:INVALID',
-              fields: ['title', 'category', 'privateUnknown'],
+              fields: ['description', 'title', 'category', 'privateUnknown'],
             },
           },
         });
@@ -206,12 +206,17 @@ for (const locale of ['en', 'fa'] as const) {
     const title = page.locator('#document-template-title');
     const details = page.locator('#document-template-description');
     const form = page.getByRole('form', { name: word('edit'), exact: true });
+    const descriptionToggle = form.locator('details').filter({ has: details }).locator('summary');
     const category = form.getByRole('combobox', { name: word('category'), exact: true });
     await expect(form.getByRole('textbox', { name: word('name'), exact: true })).toHaveAttribute(
       'aria-required',
       'true'
     );
     await expect(category).toHaveAttribute('aria-required', 'true');
+    await expect(details).toBeHidden();
+    await expect(descriptionToggle).toHaveAccessibleDescription(templateDetail.description);
+    await descriptionToggle.press('Enter');
+    await expect(details).toHaveAccessibleName(word('details'));
     await expect(details).not.toHaveAttribute('aria-required', 'true');
     await expect(details).toHaveAccessibleDescription(
       `${word('descriptionHelp')} ${word('contractDescriptionExample')}`
@@ -222,7 +227,18 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(title).toBeFocused();
     expect(requests).toHaveLength(0);
     await title.fill('  قرارداد مشتری  ');
+    await details.evaluate((field) => field.removeAttribute('maxlength'));
+    await details.fill('x'.repeat(2001));
+    await descriptionToggle.click();
+    await expect(details).toBeHidden();
+    await form.getByRole('button', { name: word('save'), exact: true }).click();
+    await expect(details).toBeFocused();
+    await expect(details).toHaveAttribute('aria-invalid', 'true');
+    expect(requests).toHaveLength(0);
     await details.fill('  توضیحات قرارداد  ');
+    await descriptionToggle.click();
+    await expect(details).toBeHidden();
+    await expect(descriptionToggle).toHaveAccessibleDescription('توضیحات قرارداد');
     await expect(page.locator('#document-template-summary')).toHaveCount(0);
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     await expect(page.getByRole('dialog')).toContainText('قرارداد مشتری');
@@ -231,7 +247,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(title).toHaveValue('  قرارداد مشتری  ');
     await expect(details).toHaveValue('  توضیحات قرارداد  ');
     await expect(title).toHaveAttribute('aria-invalid', 'true');
-    await expect(title).toBeFocused();
+    await expect(details).toBeFocused();
     await expect(category).toHaveAttribute('aria-invalid', 'true');
     await expect(category).toHaveAttribute('aria-describedby', 'document-template-kind-message');
     await expect(page.locator('#document-template-kind-message')).toHaveText(
@@ -301,6 +317,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(newCategory).toHaveAttribute('aria-required', 'true');
     await expect(newCategory).toHaveValue('invoice');
     await expect(newForm.getByText(word('filesAfterSave'), { exact: true })).toBeVisible();
+    await expect(newForm.locator('#document-template-description')).toBeHidden();
+    await expect(newForm.locator('summary')).toHaveAccessibleDescription(word('descriptionHelp'));
     await newForm.getByRole('textbox', { name: word('name'), exact: true }).fill(newTemplate.title);
     await newForm.getByRole('button', { name: word('save'), exact: true }).click();
     await confirm().click();

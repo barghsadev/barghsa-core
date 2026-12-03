@@ -7,6 +7,7 @@ import {
   recordFilePickerAction,
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
+import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -941,21 +942,35 @@ function OwnedAdminDocumentTemplatesPage({
                           }}
                         />
                       </div>
-                      <FormTextarea
-                        control={metadata.control}
-                        name="description"
-                        label={word('details')}
-                        description={`${word('descriptionHelp')} ${word(`${draft.category}DescriptionExample`)}`}
-                        id="document-template-description"
-                        disabled={locked}
-                        reserveMessageSpace={false}
-                        inputProps={{
-                          className: 'max-h-40 min-h-14 resize-y',
-                          maxLength: 2000,
-                          dir: 'auto',
-                          rows: 2,
-                        }}
-                      />
+                      <RecordSummaryDisclosure
+                        title={word('details')}
+                        summary={
+                          <span className="block group-open:hidden">
+                            {draft.description.trim() ? (
+                              <bdi className="block truncate">{draft.description.trim()}</bdi>
+                            ) : (
+                              word('descriptionHelp')
+                            )}
+                          </span>
+                        }
+                        invalid={!!metadata.formState.errors.description}
+                      >
+                        <FormTextarea
+                          control={metadata.control}
+                          name="description"
+                          label={<span className="sr-only">{word('details')}</span>}
+                          description={`${word('descriptionHelp')} ${word(`${draft.category}DescriptionExample`)}`}
+                          id="document-template-description"
+                          disabled={locked}
+                          reserveMessageSpace={false}
+                          inputProps={{
+                            className: 'max-h-40 min-h-14 resize-y',
+                            maxLength: 2000,
+                            dir: 'auto',
+                            rows: 2,
+                          }}
+                        />
+                      </RecordSummaryDisclosure>
                     </RecordEditorSection>
                     {detail && changedMetadata.length > 0 && (
                       <RecordEditorDisclosure label={word('compareChanges')}>

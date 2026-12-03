@@ -247,6 +247,7 @@ for (const locale of ['en', 'fa'] as const) {
       .focus();
     await page.keyboard.press('Enter');
     await page.locator('#template-name').fill('Raw private contract metadata');
+    await page.locator('form summary').click();
     await page.locator('#template-description').fill('Raw contract explanation');
     await page.setViewportSize({ width: 900, height: 900 });
     await expect(page.locator('#template-name')).toHaveValue('Raw private contract metadata');

@@ -138,6 +138,10 @@ for (const locale of ['en', 'fa'] as const)
     await expect(name).toHaveAccessibleDescription(label('nameExample'));
     await expect(name).toHaveCSS('direction', fa ? 'rtl' : 'ltr');
     await expect(page.getByText(label('firstVersionAfterSave'), { exact: true })).toBeVisible();
+    await expect(page.locator('#template-description')).toBeHidden();
+    await expect(page.locator('form summary')).toHaveAccessibleDescription(
+      label('descriptionHelp')
+    );
     await name.fill('  Local contract  ');
     await expect(name).toHaveAccessibleDescription(label('nameExample'));
     await page
