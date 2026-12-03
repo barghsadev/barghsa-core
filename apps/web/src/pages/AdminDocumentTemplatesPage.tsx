@@ -214,7 +214,13 @@ function OwnedAdminDocumentTemplatesPage({
   const [saved, setSaved] = useState(false);
   const [action, setAction] = useState<TeamAction | null>(null);
   const captured = useRef<
-    | { kind: 'metadata'; draft: Draft; selected: string | null; generation: number }
+    | {
+        kind: 'metadata';
+        draft: Draft;
+        base: Draft | null;
+        selected: string | null;
+        generation: number;
+      }
     | { kind: 'version'; draft: TemplateVersionDraft; base: Template; generation: number }
     | null
   >(null);
@@ -407,9 +413,9 @@ function OwnedAdminDocumentTemplatesPage({
           description: values.description.trim(),
           category: values.category,
         };
-        captured.current = { kind: 'metadata', draft: body, selected, generation };
+        captured.current = { kind: 'metadata', draft: body, base: detail, selected, generation };
         setAction({
-          title: word('save'),
+          title: word(selected ? 'reviewEdit' : 'reviewCreate'),
           description: word('confirmSave'),
           path: `/api/admin/document-templates${selected ? `/${selected}` : ''}`,
           method: selected ? 'PUT' : 'POST',
@@ -510,6 +516,7 @@ function OwnedAdminDocumentTemplatesPage({
   const changedMetadata =
     detail && draft ? templateMetadataFields.filter((key) => draft[key] !== detail[key]) : [];
   const latest = detail?.versions?.[0];
+  const metadataReview = captured.current?.kind === 'metadata' ? captured.current : null;
   const versionReview = captured.current?.kind === 'version' ? captured.current : null;
   const currentVersion = versionReview?.base.versions?.[0];
   const currentFiles = currentVersion?.files ?? [];
@@ -1405,10 +1412,14 @@ function OwnedAdminDocumentTemplatesPage({
       {action ? (
         <TeamActionDialog
           action={action}
-          focusSummary={!!versionReview}
+          focusSummary={!!(metadataReview || versionReview)}
           summary={
-            captured.current?.kind === 'metadata' ? (
-              <TemplateSummary value={captured.current.draft} locale={locale} />
+            metadataReview ? (
+              <TemplateMetadataReview
+                base={metadataReview.base}
+                draft={metadataReview.draft}
+                locale={locale}
+              />
             ) : versionReview ? (
               <TemplateVersionReview
                 template={versionReview.base.title}
@@ -1513,7 +1524,69 @@ function OwnedAdminDocumentTemplatesPage({
   );
 }
 
-const templateMetadataFields = ['title', 'description', 'category'] as const;
+const templateMetadataLabels = {
+  title: 'name',
+  category: 'category',
+  description: 'details',
+} as const;
+const templateMetadataFields = ['title', 'category', 'description'] as const;
+
+function TemplateMetadataReview({
+  base,
+  draft,
+  locale,
+}: {
+  base: Draft | null;
+  draft: Draft;
+  locale: 'fa' | 'en';
+}) {
+  const word = (key: Parameters<typeof documentTemplateText>[0]) =>
+    documentTemplateText(key, locale);
+  return (
+    <div data-testid="document-metadata-review" className="min-w-0 space-y-3 text-sm">
+      <dl className="divide-y rounded-lg border bg-muted/25 px-3">
+        {templateMetadataFields.map((key) => {
+          const display = (value: Draft) =>
+            key === 'category' ? word(value.category) : value[key] || word('noDescription');
+          return (
+            <div key={key} className="min-w-0 space-y-1 py-2.5">
+              <dt className="text-xs font-medium text-muted-foreground">
+                {word(templateMetadataLabels[key])}
+              </dt>
+              <dd className="min-w-0">
+                {base && base[key] !== draft[key] ? (
+                  <dl className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        ['previousValue', base],
+                        ['proposedValue', draft],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <div
+                        key={label}
+                        className={`min-w-0 rounded-md px-2 py-1.5 ${label === 'proposedValue' ? 'bg-primary/5' : 'bg-background/60'}`}
+                      >
+                        <dt className="text-xs text-muted-foreground">{word(label)}</dt>
+                        <dd className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+                          {display(value)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <span className="block whitespace-pre-wrap wrap-anywhere" dir="auto">
+                    {display(draft)}
+                  </span>
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      {!base && <p className="text-muted-foreground">{word('filesAfterSave')}</p>}
+    </div>
+  );
+}
 
 function TemplateSummary({
   value,
@@ -1529,10 +1602,7 @@ function TemplateSummary({
       {fields.map((key) => (
         <div key={key}>
           <dt className="text-muted-foreground">
-            {documentTemplateText(
-              key === 'title' ? 'name' : key === 'description' ? 'details' : 'category',
-              locale
-            )}
+            {documentTemplateText(templateMetadataLabels[key], locale)}
           </dt>
           <dd className="whitespace-pre-wrap break-words" dir="auto">
             {key === 'category' ? documentTemplateText(value.category, locale) : value[key] || '—'}

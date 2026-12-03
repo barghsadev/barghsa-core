@@ -235,6 +235,26 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(details).toBeFocused();
     await expect(details).toHaveAttribute('aria-invalid', 'true');
     expect(requests).toHaveLength(0);
+    await category.selectOption('invoice');
+    await details.fill('');
+    await form.getByRole('button', { name: word('save'), exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: word('reviewEdit') })).toBeFocused();
+    const review = dialog.getByTestId('document-metadata-review');
+    for (const value of [
+      templateDetail.title,
+      templateDetail.description,
+      word('contract'),
+      word('invoice'),
+      word('noDescription'),
+    ]) {
+      await expect(review.getByText(value, { exact: true })).toBeVisible();
+    }
+    await dialog.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
+    expect(requests).toHaveLength(0);
+    await expect(category).toHaveValue('invoice');
+    await expect(details).toHaveValue('');
+    await category.selectOption('contract');
     await details.fill('  توضیحات قرارداد  ');
     await descriptionToggle.click();
     await expect(details).toBeHidden();
@@ -321,6 +341,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(newForm.locator('summary')).toHaveAccessibleDescription(word('descriptionHelp'));
     await newForm.getByRole('textbox', { name: word('name'), exact: true }).fill(newTemplate.title);
     await newForm.getByRole('button', { name: word('save'), exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: word('reviewCreate') })).toBeFocused();
+    await expect(review.getByText(word('filesAfterSave'), { exact: true })).toBeVisible();
+    await expect(review.getByText(word('invoice'), { exact: true })).toBeVisible();
+    await expect(review.getByText(word('noDescription'), { exact: true })).toBeVisible();
     await confirm().click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: newTemplate.title, exact: true })).toBeVisible();
