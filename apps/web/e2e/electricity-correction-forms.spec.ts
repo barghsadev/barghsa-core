@@ -6,6 +6,7 @@ import { t } from '@barghsa/i18n/app';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
+import { electricityCorrectionModeText } from '../src/pages/electricity-correction-mode-text';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
 import {
   correctionOrder,
@@ -24,6 +25,13 @@ import {
   correctionStaffOrder,
   setupElectricityCorrectionForms,
 } from './electricity-correction-form-fixture';
+
+function correctionTab(page: Page, locale: 'en' | 'fa', mode: 'address' | 'revision') {
+  const text = electricityCorrectionModeText[locale];
+  return page
+    .getByRole('tablist', { name: text.label })
+    .getByRole('tab', { name: text[mode], exact: true });
+}
 
 async function focusedError(field: Locator) {
   await expect(field).toBeFocused();
@@ -80,6 +88,9 @@ for (const [locale, theme] of [
       await expect(page).toHaveURL(`/electricity/orders/${correctionOrder}/edit`);
       const address = page.getByTestId('electricity-address-correction-form');
       const revision = page.getByTestId('electricity-revision-form');
+      await expect(address).toBeVisible();
+      await expect(revision).toBeHidden();
+      if (kind === 'revision') await correctionTab(page, locale, 'revision').click();
       const addressSubmit = address.locator('button[type=submit]');
       const preview = revision.locator('button[type=submit]');
       const note = page.locator(kind === 'address' ? '#correction-note' : '#revision-note');
@@ -118,6 +129,9 @@ for (const [locale, theme] of [
       await expect(retry).toHaveCount(0);
       await page.clock.fastForward(15_001);
       await expect(retry).toBeEnabled({ timeout: 2_000 });
+      await expect(
+        correctionTab(page, locale, kind === 'address' ? 'revision' : 'address')
+      ).toBeDisabled();
       await expect(addressSubmit).toBeDisabled();
       await expect(preview).toBeDisabled();
       await expect(
@@ -442,6 +456,9 @@ for (const [locale, theme] of [
         .filter({ hasText: copy('electricity.correctionForm.loadingRevision') });
       await expect.poll(() => !!moduleRequest).toBe(true);
       await expect(page.getByTestId('electricity-address-correction-form')).toBeVisible();
+      await expect(loading).toBeHidden();
+      await correctionTab(page, locale, 'revision').click();
+      await expect(page.getByTestId('electricity-address-correction-form')).toBeHidden();
       await expect(loading).toBeVisible();
       await expect(form).toHaveCount(0);
       expect(state.revisionWrites).toEqual([]);
@@ -498,6 +515,7 @@ for (const [locale, theme] of [
       const form = page.getByTestId('electricity-revision-form');
       const region = form.locator('..');
       const addressForm = page.getByTestId('electricity-address-correction-form');
+      await correctionTab(page, locale, 'revision').click();
       const quantity = page.locator(advanced ? '#revision-thermal' : '#revision-quantity');
       const address = page.locator('#revision-address');
       const postal = page.locator('#revision-postal');
@@ -725,8 +743,22 @@ for (const [locale, theme] of [
         state.revisionWriteMode = 'denied';
         await page.reload();
         await page.locator(`a[href="/electricity/orders/${correctionOrder}/edit"]`).click();
-        await note.fill('PRIVATE_WITHDRAWN_REVISION_DRAFT');
         await page.locator('#correction-note').fill('PRIVATE_WITHDRAWN_ADDRESS_DRAFT');
+        const addressTab = correctionTab(page, locale, 'address');
+        const revisionTab = correctionTab(page, locale, 'revision');
+        await addressTab.focus();
+        await page.keyboard.press(locale === 'fa' ? 'ArrowLeft' : 'ArrowRight');
+        await expect(revisionTab).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(revisionTab).toHaveAttribute('aria-selected', 'true');
+        await expect(addressForm).toBeHidden();
+        await note.fill('PRIVATE_WITHDRAWN_REVISION_DRAFT');
+        await addressTab.click();
+        await expect(page.locator('#correction-note')).toHaveValue(
+          'PRIVATE_WITHDRAWN_ADDRESS_DRAFT'
+        );
+        await revisionTab.click();
+        await expect(note).toHaveValue('PRIVATE_WITHDRAWN_REVISION_DRAFT');
         await preview.click();
         await expect(confirm).toBeDisabled();
         await approveRiskConfirmation(page, locale, 'financial');
@@ -781,6 +813,7 @@ for (const locale of ['en', 'fa'] as const)
         }
       );
       await page.goto(`/electricity/orders/${correctionOrder}/edit`);
+      await correctionTab(page, locale, 'revision').click();
       const form = page.getByTestId('electricity-revision-form');
       const retry = page.getByTestId('electricity-revision-options-retry');
       const loading = form.getByRole('status').filter({

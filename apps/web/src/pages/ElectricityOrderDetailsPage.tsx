@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
 import { ConfirmationFields } from '@barghsa/ui';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { electricityCorrectionModeText } from './electricity-correction-mode-text.js';
 import { toast } from '../lib/toast-api.js';
 import { isInvoiceUuid } from '../lib/invoice-uuid.js';
 import { stripDigitSeparators } from '../lib/profile-digits.js';
@@ -50,6 +51,10 @@ import {
   DialogTitle,
   DualStatusDisplay,
   StatusTimeline,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   FinancialReviewSummary,
   Input,
   Textarea,
@@ -112,6 +117,9 @@ const ContractActivationPanel = lazy(() =>
 const ElectricityIncreasePanel = lazy(
   () => import('../components/ContractQuantityIncreasePanel.js')
 );
+const correctionTab =
+  'min-h-11 min-w-0 px-2.5 py-1 text-center leading-tight whitespace-normal sm:flex-none sm:whitespace-nowrap';
+const correctionPanel = 'min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-ring';
 
 interface ElectricityOrderDetail {
   orderId: string;
@@ -324,6 +332,7 @@ export function ElectricityOrderDetailsPage({
   increaseSigning?: boolean;
 }) {
   const locale = useLocale();
+  const correctionModeText = electricityCorrectionModeText[locale];
   const time = useAccountTime(locale);
   const numbers = useNumberFormatting(locale);
   const actor = useAccountUser();
@@ -1169,164 +1178,183 @@ export function ElectricityOrderDetailsPage({
                 </p>
               </section>
             )}
-            <p className="text-sm">
-              <a
-                href="#electricity-order-revision"
-                className="touch-action text-primary underline underline-offset-4"
+            <Tabs
+              key={JSON.stringify([scopeKey, detail.versionId])}
+              defaultValue={
+                typeof window !== 'undefined' &&
+                window.location.hash === '#electricity-order-revision'
+                  ? 'revision'
+                  : 'address'
+              }
+              className="min-w-0 gap-3"
+            >
+              <TabsList
+                aria-label={correctionModeText.label}
+                variant="boxed"
+                className="w-full gap-1 group-data-[orientation=horizontal]/tabs:h-auto sm:w-fit"
               >
-                {t('electricity.order.revision.title', locale)}
-              </a>
-            </p>
-            <section id="electricity-order-correction" className="min-w-0 space-y-3">
-              <Form {...correctionForm}>
-                <form
-                  noValidate
-                  data-testid="electricity-address-correction-form"
-                  className={recordEditorFormSurface}
-                  onFocus={keepRecordFieldVisible}
-                  onSubmit={(event) => void resubmitCorrection(event)}
+                <TabsTrigger
+                  value="address"
+                  disabled={correctionLock.owner === 'revision'}
+                  className={correctionTab}
                 >
-                  <div className="space-y-1 border-b bg-muted/25 px-4 py-3 sm:px-5">
-                    <h2 className="text-base font-semibold">
-                      {t('electricity.correctionForm.addressOnly', locale)}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      {t('electricity.order.correction.description', locale)}
-                    </p>
-                  </div>
-                  <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(10rem,1fr)] sm:px-5">
-                    {(['fullAddress', 'postalCode', 'responseNote'] as const).map((name) => {
-                      const id =
-                        name === 'fullAddress'
-                          ? 'correction-address'
-                          : name === 'postalCode'
-                            ? 'correction-postal'
-                            : 'correction-note';
-                      const limit = electricityCorrectionTextLimit(name);
-                      const countId = limit ? `${id}-count` : undefined;
-                      return (
-                        <FormField
-                          key={name}
-                          control={correctionForm.control}
-                          name={name}
-                          render={({ field }) => (
-                            <FormItem
-                              className={name === 'responseNote' ? 'sm:col-span-2' : undefined}
-                              id={id}
-                            >
-                              <div className="flex items-baseline justify-between gap-2">
-                                <FormLabel>
-                                  {t(
-                                    name === 'fullAddress'
-                                      ? 'electricity.order.deliveryAddress'
-                                      : name === 'postalCode'
-                                        ? 'electricity.order.correction.postalCode'
-                                        : 'electricity.order.correction.responseNote',
-                                    locale
-                                  )}
-                                </FormLabel>
-                                {limit && countId && (
-                                  <ElectricityCorrectionTextCount
-                                    id={countId}
-                                    limit={limit}
-                                    value={field.value}
-                                    number={numbers.number}
-                                  />
-                                )}
-                              </div>
-                              {name === 'responseNote' && (
-                                <FormDescription>
-                                  {electricityCorrectionResponseExample('address', locale)}
-                                </FormDescription>
-                              )}
-                              <FormControl>
-                                {name === 'responseNote' ? (
-                                  <Textarea
-                                    {...field}
-                                    aria-required="true"
-                                    rows={2}
-                                    dir="auto"
-                                    className="max-h-36 min-h-14"
-                                    aria-describedby={countId}
-                                    disabled={!!correctionLock.owner}
-                                  />
-                                ) : (
-                                  <Input
-                                    {...field}
-                                    aria-required="true"
-                                    aria-describedby={countId}
-                                    onChange={(event) =>
-                                      field.onChange(
-                                        name === 'postalCode'
-                                          ? stripDigitSeparators(event.target.value)
-                                          : event.target.value
-                                      )
-                                    }
-                                    inputMode={name === 'postalCode' ? 'numeric' : 'text'}
-                                    dir={name === 'postalCode' ? 'ltr' : 'auto'}
-                                    disabled={!!correctionLock.owner}
-                                  />
-                                )}
-                              </FormControl>
-                              {name !== 'responseNote' && (
-                                <FormDescription
-                                  className={name === 'fullAddress' ? 'sr-only' : undefined}
-                                >
-                                  {t(
-                                    name === 'postalCode'
-                                      ? 'electricity.correctionForm.postalInvalid'
-                                      : 'electricity.correctionForm.help',
-                                    locale
-                                  )}
-                                </FormDescription>
-                              )}
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      );
-                    })}
-                    {correctionError || correctionForm.formState.errors.root ? (
-                      <p role="alert" className="text-sm text-destructive sm:col-span-2">
-                        {unconfirmedCorrection
-                          ? t('electricity.correctionForm.uncertain', locale)
-                          : (correctionForm.formState.errors.root?.validation?.message ??
-                            t('electricity.order.correction.error', locale))}
+                  {correctionModeText.address}
+                </TabsTrigger>
+                <TabsTrigger
+                  value="revision"
+                  disabled={correctionLock.owner === 'address'}
+                  className={correctionTab}
+                >
+                  {correctionModeText.revision}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="address" keepMounted className={correctionPanel}>
+                <Form {...correctionForm}>
+                  <form
+                    noValidate
+                    data-testid="electricity-address-correction-form"
+                    className={recordEditorFormSurface}
+                    onFocus={keepRecordFieldVisible}
+                    onSubmit={(event) => void resubmitCorrection(event)}
+                  >
+                    <div className="space-y-1 border-b bg-muted/25 px-4 py-3 sm:px-5">
+                      <h2 className="text-base font-semibold">
+                        {t('electricity.correctionForm.addressOnly', locale)}
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        {t('electricity.order.correction.description', locale)}
                       </p>
-                    ) : null}
-                    {correctionLock.owner === 'revision' ? (
-                      <p role="status" className="sm:col-span-2">
-                        {t('electricity.correctionForm.busy', locale)}
-                      </p>
-                    ) : null}
-                  </div>
-                  <StickyRecordEditorActions>
-                    <Button
-                      type="submit"
-                      loading={savingCorrection}
-                      disabled={!!correctionLock.owner}
-                    >
-                      {t('electricity.order.correction.submit', locale)}
-                    </Button>
-                    {unconfirmedCorrection ? (
+                    </div>
+                    <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(10rem,1fr)] sm:px-5">
+                      {(['fullAddress', 'postalCode', 'responseNote'] as const).map((name) => {
+                        const id =
+                          name === 'fullAddress'
+                            ? 'correction-address'
+                            : name === 'postalCode'
+                              ? 'correction-postal'
+                              : 'correction-note';
+                        const limit = electricityCorrectionTextLimit(name);
+                        const countId = limit ? `${id}-count` : undefined;
+                        return (
+                          <FormField
+                            key={name}
+                            control={correctionForm.control}
+                            name={name}
+                            render={({ field }) => (
+                              <FormItem
+                                className={name === 'responseNote' ? 'sm:col-span-2' : undefined}
+                                id={id}
+                              >
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <FormLabel>
+                                    {t(
+                                      name === 'fullAddress'
+                                        ? 'electricity.order.deliveryAddress'
+                                        : name === 'postalCode'
+                                          ? 'electricity.order.correction.postalCode'
+                                          : 'electricity.order.correction.responseNote',
+                                      locale
+                                    )}
+                                  </FormLabel>
+                                  {limit && countId && (
+                                    <ElectricityCorrectionTextCount
+                                      id={countId}
+                                      limit={limit}
+                                      value={field.value}
+                                      number={numbers.number}
+                                    />
+                                  )}
+                                </div>
+                                {name === 'responseNote' && (
+                                  <FormDescription>
+                                    {electricityCorrectionResponseExample('address', locale)}
+                                  </FormDescription>
+                                )}
+                                <FormControl>
+                                  {name === 'responseNote' ? (
+                                    <Textarea
+                                      {...field}
+                                      aria-required="true"
+                                      rows={2}
+                                      dir="auto"
+                                      className="max-h-36 min-h-14"
+                                      aria-describedby={countId}
+                                      disabled={!!correctionLock.owner}
+                                    />
+                                  ) : (
+                                    <Input
+                                      {...field}
+                                      aria-required="true"
+                                      aria-describedby={countId}
+                                      onChange={(event) =>
+                                        field.onChange(
+                                          name === 'postalCode'
+                                            ? stripDigitSeparators(event.target.value)
+                                            : event.target.value
+                                        )
+                                      }
+                                      inputMode={name === 'postalCode' ? 'numeric' : 'text'}
+                                      dir={name === 'postalCode' ? 'ltr' : 'auto'}
+                                      disabled={!!correctionLock.owner}
+                                    />
+                                  )}
+                                </FormControl>
+                                {name !== 'responseNote' && (
+                                  <FormDescription
+                                    className={name === 'fullAddress' ? 'sr-only' : undefined}
+                                  >
+                                    {t(
+                                      name === 'postalCode'
+                                        ? 'electricity.correctionForm.postalInvalid'
+                                        : 'electricity.correctionForm.help',
+                                      locale
+                                    )}
+                                  </FormDescription>
+                                )}
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        );
+                      })}
+                      {correctionError || correctionForm.formState.errors.root ? (
+                        <p role="alert" className="text-sm text-destructive sm:col-span-2">
+                          {unconfirmedCorrection
+                            ? t('electricity.correctionForm.uncertain', locale)
+                            : (correctionForm.formState.errors.root?.validation?.message ??
+                              t('electricity.order.correction.error', locale))}
+                        </p>
+                      ) : null}
+                      {correctionLock.owner === 'revision' ? (
+                        <p role="status" className="sm:col-span-2">
+                          {t('electricity.correctionForm.busy', locale)}
+                        </p>
+                      ) : null}
+                    </div>
+                    <StickyRecordEditorActions>
                       <Button
-                        type="button"
-                        data-testid="electricity-address-correction-retry"
-                        variant="outline"
-                        disabled={savingCorrection}
-                        onClick={() => void retryCorrection()}
+                        type="submit"
+                        loading={savingCorrection}
+                        disabled={!!correctionLock.owner}
                       >
-                        {t('electricity.correctionForm.retry', locale)}
+                        {t('electricity.order.correction.submit', locale)}
                       </Button>
-                    ) : null}
-                  </StickyRecordEditorActions>
-                </form>
-              </Form>
-              <div
-                id="electricity-order-revision"
-                tabIndex={-1}
-                className="min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
-              >
+                      {unconfirmedCorrection ? (
+                        <Button
+                          type="button"
+                          data-testid="electricity-address-correction-retry"
+                          variant="outline"
+                          disabled={savingCorrection}
+                          onClick={() => void retryCorrection()}
+                        >
+                          {t('electricity.correctionForm.retry', locale)}
+                        </Button>
+                      ) : null}
+                    </StickyRecordEditorActions>
+                  </form>
+                </Form>
+              </TabsContent>
+              <TabsContent value="revision" keepMounted className={correctionPanel}>
                 <Suspense
                   fallback={
                     <LoadingStatus>
@@ -1342,8 +1370,8 @@ export function ElectricityOrderDetailsPage({
                     onDenied={withdraw}
                   />
                 </Suspense>
-              </div>
-            </section>
+              </TabsContent>
+            </Tabs>
           </>
         ) : (
           <p role="status">{t('electricity.correctionForm.noLongerEditable', locale)}</p>
