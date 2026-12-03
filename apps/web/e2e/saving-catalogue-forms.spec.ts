@@ -412,16 +412,17 @@ test('saving activation reviews the persisted draft, rejects an incorrect versio
   };
   let config = {
     ...savingAgreementConfig,
-    agreements: [
-      active,
-      {
-        ...savingAgreement,
-        status: 'draft' as 'draft' | 'active',
-        effective_from: null as string | null,
-      },
-    ],
+    agreements: [active] as Array<typeof savingAgreement | typeof active>,
   };
   await reads(page, 'agreement', () => config);
+  const savedDrafts: unknown[] = [];
+  await page.route(`**/api/admin/catalogue/saving-plans/${id}/agreements/draft`, (route) => {
+    const body = route.request().postDataJSON();
+    savedDrafts.push(body);
+    expect(body).toEqual({ title: savingAgreement.title, body: savingAgreement.body });
+    config = { ...config, agreements: [active, savingAgreement] };
+    return route.fulfill({ status: 201, json: savingAgreement });
+  });
   let valid = false;
   await page.route(
     `**/api/admin/catalogue/saving-plans/${id}/agreements/${savingAgreement.id}/activate`,
@@ -444,14 +445,41 @@ test('saving activation reviews the persisted draft, rejects an incorrect versio
   });
   const title = form.getByLabel('Agreement title', { exact: true });
   const body = form.getByLabel('Agreement text', { exact: true });
-  await form.getByText('Preview at checkout', { exact: true }).click();
+  const compare = form.getByText('Compare with the active agreement', { exact: true });
+  const activePreview = form.getByRole('region', { name: 'Active agreement', exact: true });
+  const draftPreview = form.getByRole('region', { name: 'Draft agreement', exact: true });
+  await expect(form.getByRole('heading', { name: 'Create agreement draft' })).toBeVisible();
+  await expect(form).toContainText('This draft starts with the active agreement.');
+  await expect(title).toHaveValue(active.title);
+  await expect(body).toHaveValue(active.body);
+  await expect(activePreview).toBeHidden();
+  await compare.press('Enter');
+  await expect(form.getByText('The title and terms match the active agreement.')).toBeVisible();
+  await expect(activePreview).toContainText(active.body);
+  await expect(savedDrafts).toHaveLength(0);
+  await title.fill(savingAgreement.title);
+  await body.fill(savingAgreement.body);
+  await form.getByRole('button', { name: 'Save agreement draft', exact: true }).click();
+  const saveReview = page.getByRole('dialog');
+  await expect(saveReview).toContainText(savingAgreement.body);
+  expect(savedDrafts).toHaveLength(0);
+  await saveReview.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(saveReview).toBeHidden();
+  expect(savedDrafts).toHaveLength(1);
+  await expect(form.getByRole('heading', { name: 'Edit saved draft' })).toBeVisible();
+  await expect(activePreview).toContainText(active.body);
+  await expect(draftPreview).toContainText(savingAgreement.body);
   const updated = 'Delivery terms\n\nInstallation: <by appointment>';
   await title.fill('Unsaved edits');
   await body.fill(updated);
-  const preview = form.getByRole('paragraph').filter({ hasText: 'Installation: <by appointment>' });
+  const preview = draftPreview
+    .getByRole('paragraph')
+    .filter({ hasText: 'Installation: <by appointment>' });
   await expect(preview).toBeVisible();
   await expect(preview).toHaveJSProperty('textContent', updated);
   await expect(preview).toHaveAttribute('dir', 'auto');
+  await expect(activePreview).toContainText(active.body);
+  expect(savedDrafts).toHaveLength(1);
   await expect(openActivation).toHaveCount(0);
   await title.fill(savingAgreement.title);
   await body.fill(savingAgreement.body);

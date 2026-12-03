@@ -35,6 +35,53 @@ import {
 } from '../lib/saving-catalogue-form.js';
 import { record } from '../lib/catalogue-form.js';
 
+function AgreementComparison({
+  active,
+  proposed,
+  label,
+}: {
+  active: AgreementDraft | undefined;
+  proposed: AgreementDraft;
+  label: (key: string) => string;
+}) {
+  const titleChanged = active?.title !== proposed.title;
+  const bodyChanged = active?.body !== proposed.body;
+  const difference = titleChanged
+    ? bodyChanged
+      ? 'agreementTitleAndTextChanged'
+      : 'agreementTitleChanged'
+    : bodyChanged
+      ? 'agreementTextChanged'
+      : 'agreementUnchanged';
+  return (
+    <div className="@container min-w-0 space-y-2">
+      {active && <p className="text-sm text-muted-foreground">{label(difference)}</p>}
+      <div className={active ? 'grid min-w-0 gap-2 @min-[32rem]:grid-cols-2' : undefined}>
+        {active && (
+          <section
+            aria-label={label('activeAgreement')}
+            className="min-w-0 space-y-2 rounded-lg border p-3"
+          >
+            <h3 className="text-sm font-semibold">{label('activeAgreement')}</h3>
+            <SavingAgreementTerms title={active.title} body={active.body} />
+          </section>
+        )}
+        <section
+          aria-label={label('draftAgreement')}
+          className="min-w-0 space-y-2 rounded-lg border bg-primary/5 p-3"
+        >
+          <h3 className="text-sm font-semibold">{label('draftAgreement')}</h3>
+          {proposed.title || proposed.body ? (
+            <SavingAgreementTerms title={proposed.title} body={proposed.body} />
+          ) : (
+            <p className="text-sm text-muted-foreground">{label('agreementPreviewEmpty')}</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export function SavingAgreementEditor({
   planId,
   onChanged,
@@ -171,8 +218,18 @@ export function SavingAgreementEditor({
               <fieldset disabled={editor.disabled} className="min-w-0">
                 <legend className="sr-only">{label('agreement')}</legend>
                 <RecordEditorSection
-                  title={label(inline ? 'agreementDraftDetails' : 'agreementContent')}
-                  {...(!inline && { description: label('agreementDraftHelp') })}
+                  title={label(
+                    inline
+                      ? 'agreementDraftDetails'
+                      : draft
+                        ? 'editAgreementDraft'
+                        : 'createAgreementDraft'
+                  )}
+                  description={
+                    inline
+                      ? undefined
+                      : label(active && !draft ? 'agreementDraftFromActive' : 'agreementDraftHelp')
+                  }
                 >
                   <div className={recordEditorField}>
                     <Label htmlFor="saving-agreement-title">{label('agreementTitle')}</Label>
@@ -220,16 +277,14 @@ export function SavingAgreementEditor({
                   </div>
                 </RecordEditorSection>
                 {!inline && (
-                  <RecordEditorDisclosure label={label('agreementCustomerPreview')}>
-                    <div className="rounded-lg border p-3">
-                      {title.trim() || body.trim() ? (
-                        <SavingAgreementTerms title={title.trim()} body={body.trim()} />
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          {label('agreementPreviewEmpty')}
-                        </p>
-                      )}
-                    </div>
+                  <RecordEditorDisclosure
+                    label={label(active ? 'compareActiveAgreement' : 'agreementCustomerPreview')}
+                  >
+                    <AgreementComparison
+                      active={active}
+                      proposed={{ title: title.trim(), body: body.trim() }}
+                      label={label}
+                    />
                   </RecordEditorDisclosure>
                 )}
                 <RecordEditorActions>
@@ -289,37 +344,7 @@ export function SavingAgreementEditor({
                   <p className="text-sm text-muted-foreground">
                     {label('agreementActivationHelp')}
                   </p>
-                  {active && (
-                    <p className="text-sm font-medium">
-                      {label(
-                        active.title === draft.title
-                          ? active.body === draft.body
-                            ? 'agreementUnchanged'
-                            : 'agreementTextChanged'
-                          : active.body === draft.body
-                            ? 'agreementTitleChanged'
-                            : 'agreementTitleAndTextChanged'
-                      )}
-                    </p>
-                  )}
-                  <div className={active ? 'grid min-w-0 gap-3 md:grid-cols-2' : undefined}>
-                    {active && (
-                      <section
-                        aria-label={label('activeAgreement')}
-                        className="min-w-0 space-y-2 rounded-lg border p-3"
-                      >
-                        <h3 className="text-sm font-semibold">{label('activeAgreement')}</h3>
-                        <SavingAgreementTerms title={active.title} body={active.body} />
-                      </section>
-                    )}
-                    <section
-                      aria-label={label('draftAgreement')}
-                      className="min-w-0 space-y-2 rounded-lg border bg-primary/5 p-3"
-                    >
-                      <h3 className="text-sm font-semibold">{label('draftAgreement')}</h3>
-                      <SavingAgreementTerms title={draft.title} body={draft.body} />
-                    </section>
-                  </div>
+                  <AgreementComparison active={active} proposed={draft} label={label} />
                 </div>
               ) : (
                 <p className="font-medium wrap-anywhere">
