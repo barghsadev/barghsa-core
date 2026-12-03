@@ -34,9 +34,14 @@ import { contractText } from '@barghsa/i18n/contracts';
 import { documentText } from '@barghsa/i18n/documents';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { withCsrf } from '../lib/csrf.js';
-import { DocumentResults, type DocumentFilters } from '../components/DocumentsWorkspace.js';
+import {
+  DocumentResults,
+  type DocumentFilters,
+  type DocumentReviewFiles,
+} from '../components/DocumentsWorkspace.js';
 import { DocumentDetail } from '../components/DocumentDetail.js';
 import { SolarSiteDocumentEditor } from '../components/SolarSiteDocumentEditor.js';
 import {
@@ -140,6 +145,7 @@ function SolarRequestDetail({
   const locale = useLocale();
   const time = useAccountTime(locale);
   const copy = (key: string) => tSolar(key, locale);
+  const numbers = useNumberFormatting(locale);
   const documents = view === 'documents';
   const [request, setRequest] = useState<SolarRequest | null>(null);
   const [history, setHistory] = useState<SolarHistory>([]);
@@ -157,10 +163,11 @@ function SolarRequestDetail({
     guidance: { fa: string; en: string; suggestions: Array<{ fa: string; en: string }> };
     requestedDocuments: Array<{ id: string; description: string }>;
   } | null>(null);
-  const [allUploaded, setAllUploaded] = useState(false);
-  const [reviewFiles, setReviewFiles] = useState<{ pending: boolean; rejected: boolean } | null>(
-    null
-  );
+  const [acknowledgedFiles, setAcknowledgedFiles] = useState<string | null>(null);
+  const [reviewFiles, setReviewFiles] = useState<DocumentReviewFiles | null>(null);
+  const reviewSignature = reviewFiles?.ready ? reviewFiles.signature : null;
+  const canAcknowledge = reviewSignature !== null && !reviewFiles?.pending;
+  const allUploaded = canAcknowledge && acknowledgedFiles === reviewSignature;
   const [siteUploadState, setSiteUploadState] = useState<'Available' | 'PendingScan' | null>(null);
   const [documentOutcome, setDocumentOutcome] = useState<
     'reviewSent' | 'documentError' | 'documentUnconfirmed' | null
@@ -172,13 +179,17 @@ function SolarRequestDetail({
   useEffect(() => () => completionPending.current?.abort(), []);
   useEffect(() => {
     if (!reviewDocuments) {
-      setAllUploaded(false);
+      setAcknowledgedFiles(null);
       setDocumentOutcome(null);
       setReviewFiles(null);
     } else {
       reviewHeading.current?.focus();
     }
   }, [reviewDocuments]);
+  useEffect(() => {
+    if (reviewSignature !== null)
+      setAcknowledgedFiles((previous) => (previous === reviewSignature ? previous : null));
+  }, [reviewSignature]);
   const filters = useMemo<DocumentFilters>(
     () => ({
       kind: 'solar_request',
@@ -367,9 +378,8 @@ function SolarRequestDetail({
   async function completeDocuments(retry = false) {
     if (
       !reviewDocuments ||
-      !allUploaded ||
+      (!retry && !allUploaded) ||
       !documentsInfo ||
-      (!retry && reviewFiles?.pending) ||
       detailPending.current ||
       documentsPending.current ||
       completionPending.current ||
@@ -387,7 +397,7 @@ function SolarRequestDetail({
       if (!isCurrent()) return;
       setDocumentOutcome(outcome);
       if (outcome === 'reviewSent') {
-        setAllUploaded(false);
+        setAcknowledgedFiles(null);
         detailPending.current = true;
         setDetailVersion((value) => value + 1);
         toast.success(copy(outcome), { id: reader });
@@ -653,7 +663,7 @@ function SolarRequestDetail({
                   requested={documentsInfo.requestedDocuments}
                   suggested={documentsInfo.guidance.suggestions.map((item) => item[locale])}
                   onUploaded={(document) => {
-                    setAllUploaded(false);
+                    setAcknowledgedFiles(null);
                     setSiteUploadState(
                       document.state === 'Available' ? 'Available' : 'PendingScan'
                     );
@@ -824,18 +834,42 @@ function SolarRequestDetail({
                           {copy('waitForDocumentProcessing')}
                         </p>
                       )}
-                      {reviewFiles?.rejected && (
+                      {reviewFiles?.more && (
                         <p className="text-sm text-muted-foreground">
-                          {copy('replaceRejectedDocument')}
+                          {copy('reviewRemainingDocuments')}
+                        </p>
+                      )}
+                      {reviewFiles?.rejected && (
+                        <div className="space-y-1 text-sm text-muted-foreground">
+                          <p>{copy('replaceRejectedDocument')}</p>
+                          {!documentChangeBlocked && (
+                            <Link
+                              to="/solar/requests/$requestId/documents"
+                              params={{ requestId }}
+                              className="touch-action inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                            >
+                              {copy('manageReviewedDocuments')}
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                      {reviewFiles?.ready && !reviewFiles.pending && (
+                        <p role="status" className="text-sm font-medium">
+                          {copy('filesReadyForReview').replace(
+                            '{count}',
+                            numbers.number(reviewFiles.available)
+                          )}
                         </p>
                       )}
                       <label className="touch-label flex items-start gap-2 rounded-lg bg-muted/45 px-3 py-2.5 text-sm font-medium">
                         <input
                           type="checkbox"
                           className="mt-0.5 size-4 shrink-0 accent-primary"
-                          checked={allUploaded}
-                          disabled={sendingDocuments || documentOutcome === 'documentUnconfirmed'}
-                          onChange={(e) => setAllUploaded(e.target.checked)}
+                          checked={documentOutcome === 'documentUnconfirmed' || allUploaded}
+                          disabled={!canAcknowledge || !documentsInfo || documentChangeBlocked}
+                          onChange={(e) =>
+                            setAcknowledgedFiles(e.target.checked ? reviewSignature : null)
+                          }
                         />
                         <span>{copy('allUploaded')}</span>
                       </label>
@@ -863,7 +897,6 @@ function SolarRequestDetail({
                         disabled={
                           !allUploaded ||
                           !documentsInfo ||
-                          !!reviewFiles?.pending ||
                           sendingDocuments ||
                           documentOutcome === 'documentUnconfirmed'
                         }

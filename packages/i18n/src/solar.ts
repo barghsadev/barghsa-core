@@ -255,6 +255,9 @@ const en: Record<string, string> = {
     'An upload or scan is still in progress. Refresh the file list after it finishes.',
   replaceRejectedDocument:
     'To resubmit a rejected file, replace it from the solar documents page before sending.',
+  reviewRemainingDocuments: 'Load the remaining files before confirming this set.',
+  manageReviewedDocuments: 'Manage uploaded files',
+  filesReadyForReview: 'Files ready to send: {count}',
   reviewDocumentSet: 'Review document set',
   confirmDocumentSet: 'Confirm your document set',
   uploadedDocumentSet: 'Uploaded files',
@@ -664,6 +667,9 @@ const fa: Record<string, string> = {
     'بارگذاری یا اسکن یکی از فایل‌ها ادامه دارد. پس از پایان، فهرست فایل‌ها را تازه‌سازی کنید.',
   replaceRejectedDocument:
     'برای ارسال دوباره فایل ردشده، پیش از ارسال آن را در صفحه مدارک خورشیدی جایگزین کنید.',
+  reviewRemainingDocuments: 'پیش از تأیید این مجموعه، فایل‌های باقی‌مانده را بارگذاری کنید.',
+  manageReviewedDocuments: 'مدیریت فایل‌های بارگذاری‌شده',
+  filesReadyForReview: 'فایل‌های آمادهٔ ارسال: {count}',
   reviewDocumentSet: 'مرور مجموعه مدارک',
   confirmDocumentSet: 'تأیید مجموعه مدارک',
   uploadedDocumentSet: 'فایل‌های بارگذاری‌شده',

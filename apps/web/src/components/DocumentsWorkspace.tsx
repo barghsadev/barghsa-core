@@ -361,6 +361,15 @@ export function DocumentResults(props: ComponentProps<typeof Results>) {
   return <Results key={scope} {...props} />;
 }
 
+export type DocumentReviewFiles = {
+  ready: boolean;
+  more: boolean;
+  pending: boolean;
+  rejected: boolean;
+  available: number;
+  signature: string;
+};
+
 function Results({
   staff,
   showRetention = false,
@@ -386,7 +395,7 @@ function Results({
   embedded?: boolean;
   relatedLinks?: RelatedDocumentLinks;
   summaryLabel?: string;
-  onReviewFilesChange?: (state: { pending: boolean; rejected: boolean }) => void;
+  onReviewFilesChange?: (state: DocumentReviewFiles) => void;
 }) {
   const locale = useLocale();
   const word = (key: string) => documentText(key, locale);
@@ -426,11 +435,24 @@ function Results({
   const items = denied ? null : queries ? urlRows.rows : localItems;
   const next = denied ? null : queries ? urlRows.next : localNext;
   useEffect(() => {
-    onReviewFilesChange?.({
-      pending: !!items?.some(({ state }) => state === 'Uploading' || state === 'PendingScan'),
-      rejected: !!items?.some(({ state }) => state === 'Rejected'),
+    if (!onReviewFilesChange) return;
+    const rows = items ?? [];
+    const ready = items !== null && !loading && !error && !next;
+    onReviewFilesChange({
+      ready,
+      more: !!next && !loading && !error,
+      pending: rows.some(({ state }) => state === 'Uploading' || state === 'PendingScan'),
+      rejected: rows.some(({ state }) => state === 'Rejected'),
+      available: rows.filter(({ state }) => state === 'Available').length,
+      signature: ready
+        ? JSON.stringify(
+            rows
+              .map(({ id, revision, state, originalName }) => [id, revision, state, originalName])
+              .sort()
+          )
+        : '',
     });
-  }, [items, onReviewFilesChange]);
+  }, [items, next, loading, error, onReviewFilesChange]);
   const [localSelected, setLocalSelected] = useState<string | null>(null);
   const queryRef = useRef(queries);
   queryRef.current = queries;
@@ -550,6 +572,7 @@ function Results({
     relatedLinks?.context.kind,
   ]);
   function reload() {
+    if (onReviewFilesChange) setLoading(true);
     if (queryRef.current && cursor) {
       queryRef.current.queue.setQuery({ cursor: '' });
       return;
@@ -822,6 +845,7 @@ function Results({
         }}
         onNext={() => {
           if (!next) return;
+          if (onReviewFilesChange) setLoading(true);
           if (queries) queries.queue.next(next);
           else setCursor(next);
         }}

@@ -1673,7 +1673,7 @@ for (const locale of ['en', 'fa'] as const)
       name: solarCopy('allUploaded', locale),
       exact: true,
     });
-    await checkChoiceTarget(checkbox);
+    await expect(checkbox).toBeDisabled();
     const send = main.getByRole('button', { name: solarCopy('sendReview', locale), exact: true });
     await expect(send).toBeDisabled();
     guidanceReady = true;
@@ -1697,6 +1697,7 @@ for (const locale of ['en', 'fa'] as const)
       })
     ).toBeVisible();
     await connectionNotice.getByRole('button').click();
+    await checkChoiceTarget(checkbox);
     await expect(checkbox).toBeChecked();
     await expect(send).toBeEnabled();
     expect(reads).toBe(2);

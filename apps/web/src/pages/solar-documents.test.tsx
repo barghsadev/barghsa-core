@@ -1,11 +1,12 @@
 import { QueryProvider, QueryComponentProvider } from '../test/query-provider.js';
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
-import { act, type ReactNode } from 'react';
+import { act, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SolarRequestDetailPage } from './SolarRequestDetailPage.js';
 import { toast } from '../lib/toast-api.js';
 import { tSolar } from '@barghsa/i18n/solar';
+import type { DocumentReviewFiles } from '../components/DocumentsWorkspace.js';
 
 vi.mock('@tanstack/react-router', () => ({
   useBlocker: () => {},
@@ -16,7 +17,25 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }));
 vi.mock('../components/DocumentsWorkspace.js', () => ({
-  DocumentResults: () => <div>File list</div>,
+  DocumentResults: ({
+    onReviewFilesChange,
+  }: {
+    onReviewFilesChange?: (files: DocumentReviewFiles) => void;
+  }) => {
+    useEffect(
+      () =>
+        onReviewFilesChange?.({
+          ready: true,
+          more: false,
+          pending: false,
+          rejected: false,
+          available: 0,
+          signature: '[]',
+        }),
+      [onReviewFilesChange]
+    );
+    return <div>File list</div>;
+  },
 }));
 afterEach(() => vi.unstubAllGlobals());
 
@@ -262,7 +281,7 @@ it('recovers solar detail by one explicit fresh read and refuses malformed ident
   }
 });
 
-it('recovers malformed document guidance locally without losing the upload confirmation or posting', async () => {
+it('recovers malformed document guidance before accepting a document confirmation', async () => {
   let valid = false;
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method) throw new Error('Unexpected write');
@@ -277,8 +296,9 @@ it('recovers malformed document guidance locally without losing the upload confi
   const view = await scopedSolar(fetcher, true);
   try {
     const checkbox = view.host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    expect(checkbox.disabled).toBe(true);
     await act(async () => checkbox.click());
-    expect(checkbox.checked).toBe(true);
+    expect(checkbox.checked).toBe(false);
     valid = true;
     await act(async () => {
       solarButton(view.host, 'Try again').click();
@@ -287,6 +307,9 @@ it('recovers malformed document guidance locally without losing the upload confi
     expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/documents'))).toHaveLength(2);
     expect(fetcher.mock.calls.filter(([url]) => !url.endsWith('/documents'))).toHaveLength(1);
     expect(view.host.querySelector('input[type=checkbox]')).toBe(checkbox);
+    expect(checkbox.disabled).toBe(false);
+    expect(checkbox.checked).toBe(false);
+    await act(async () => checkbox.click());
     expect(checkbox.checked).toBe(true);
     expect(view.host.textContent).toContain('Upload evidence');
     expect(fetcher.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0);

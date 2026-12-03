@@ -47,6 +47,15 @@ test('solar site document pages keep replacement and upload bound to the same re
   let confirmed = false;
   let policyReads = 0;
   let scanPending = true;
+  let listPagePending = false;
+  let listUnavailable = false;
+  const cursor = '2026-09-23T10:00:00.000Z';
+  const photo = {
+    ...original,
+    id: 'c0000000-0000-4000-8000-000000000003',
+    originalName: 'roof-photo.pdf',
+    state: 'Available',
+  };
   let documentSubmissions = 0;
   await page.route(`**/api${request}`, (route) =>
     route.fulfill({
@@ -74,16 +83,19 @@ test('solar site document pages keep replacement and upload bound to the same re
       },
     })
   );
-  await page.route('**/api/documents?*', (route) =>
-    route.fulfill({
+  await page.route('**/api/documents?*', (route) => {
+    if (listUnavailable) return route.fulfill({ status: 503, json: {} });
+    if (new URL(route.request().url()).searchParams.has('before'))
+      return route.fulfill({ json: { documents: [photo], nextBefore: null } });
+    return route.fulfill({
       json: {
         documents: confirmed
           ? [{ ...successor, state: 'Available', revision: 2 }]
           : [{ ...original, state: scanPending ? 'PendingScan' : original.state }],
-        nextBefore: null,
+        nextBefore: listPagePending ? cursor : null,
       },
-    })
-  );
+    });
+  });
   await page.route(`**/api${queue}/complete`, (route) => {
     documentSubmissions++;
     return route.fulfill({ status: 409, json: {} });
@@ -155,20 +167,44 @@ test('solar site document pages keep replacement and upload bound to the same re
   await expect(submission).toBeDisabled();
   const processing = page.getByText(copy('waitForDocumentProcessing'), { exact: true });
   await expect(processing).toBeVisible();
-  await all.check();
+  await expect(all).toBeDisabled();
   await expect(submission).toBeDisabled();
   await page
     .getByRole('form', { name: copy('confirmDocumentSet'), exact: true })
     .dispatchEvent('submit');
   expect(documentSubmissions).toBe(0);
   scanPending = false;
-  await page
-    .getByRole('region', { name: copy('reviewDocumentSet'), exact: true })
-    .getByRole('button', { name: docs('refresh'), exact: true })
-    .click();
+  listPagePending = true;
+  const fileReview = page.getByRole('region', { name: copy('reviewDocumentSet'), exact: true });
+  const refresh = fileReview.getByRole('button', { name: docs('refresh'), exact: true });
+  await refresh.click();
   await expect(processing).toHaveCount(0);
+  await expect(
+    fileReview.getByText(copy('reviewRemainingDocuments'), { exact: true })
+  ).toBeVisible();
+  await expect(all).toBeDisabled();
+  await fileReview.getByRole('button', { name: docs('next'), exact: true }).click();
   await expect(page.getByText(copy('replaceRejectedDocument'), { exact: true })).toBeVisible();
+  await expect(
+    fileReview.getByRole('link', { name: copy('manageReviewedDocuments') })
+  ).toHaveAttribute('href', queue);
+  await expect(fileReview.getByText(photo.originalName, { exact: true })).toBeVisible();
+  await expect(
+    fileReview.getByText(copy('filesReadyForReview').replace('{count}', '۱'), { exact: true })
+  ).toBeVisible();
+  await all.check();
   await expect(submission).toBeEnabled();
+  listUnavailable = true;
+  await refresh.click();
+  await expect(refresh).toBeEnabled();
+  await expect(all).toBeDisabled();
+  await expect(submission).toBeDisabled();
+  listUnavailable = false;
+  listPagePending = false;
+  await refresh.click();
+  await expect(all).toBeEnabled();
+  await expect(all).not.toBeChecked();
+  await expect(submission).toBeDisabled();
   await page.getByRole('link', { name: copy('backToSolarDocuments'), exact: true }).click();
   await review.getByRole('link', { name: docs('upload'), exact: true }).click();
   await expect(page).toHaveURL(`${queue}/new`);
