@@ -2,6 +2,7 @@ import { selectAddressLocation } from './address-location-fixture';
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './upload-fixture';
 import { t } from '@barghsa/i18n/app';
+import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 import { electricityPaymentReview } from './electricity-payment-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { fullNavigation } from './navigation-fixture';
@@ -535,6 +536,11 @@ for (const [locale, funding] of [
     await deliveryBreakdown.press('Enter');
     await expect(deliveryLine).toBeVisible();
     await deliveryBreakdown.press('Enter');
+    await wizard
+      .locator('details')
+      .filter({ has: page.locator('#advanced-gift') })
+      .locator('summary')
+      .press('Enter');
     await page
       .getByRole('textbox', {
         name: locale === 'fa' ? 'کد هدیه (اختیاری)' : 'Gift code (optional)',
@@ -567,7 +573,7 @@ for (const [locale, funding] of [
     // The journey freezes Date/timers; expire the prior success toast as production would.
     await page.clock.runFor(5_000);
     await page
-      .getByRole('button', { name: locale === 'fa' ? 'ذخیره' : 'Save', exact: true })
+      .getByRole('button', { name: addressWorkspaceText('saveAndReturn', locale), exact: true })
       .click();
     await expect(page).toHaveURL(/\/electricity\/orders\/new\/advanced\?step=4$/);
     await expect(wizard).toContainText(addedAddress.fullAddress);

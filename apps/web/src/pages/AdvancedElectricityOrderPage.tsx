@@ -257,7 +257,7 @@ export function AdvancedElectricityOrderPage() {
   const { reset: resetDraft, retire: retireDraft, readRevision } = drafts;
   const saving = drafts.working;
   const [focusGift, setFocusGift] = useState(false);
-  const [editingReviewedQuantities, setEditingReviewedQuantities] = useState(false);
+  const [editingReviewedOrder, setEditingReviewedOrder] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const wizard = useWizardStep('/electricity/orders/new/advanced', 5, advancePastPrice);
   const { step } = wizard;
@@ -307,7 +307,6 @@ export function AdvancedElectricityOrderPage() {
   activeBlocker.current = blocker;
   const selectedAddress = addresses.find((address) => address.id === addressId);
   const savedAddressUnavailable = !!addressId && !selectedAddress;
-  const returnToReview = step === 2 && editingReviewedQuantities && !!selectedAddress;
   const startAt = useMemo(() => parseJalaliDateTime(start), [start]);
   const endAt = useMemo(() => parseJalaliDateTime(end), [end]);
   const deliveryTime = useMemo(
@@ -356,6 +355,15 @@ export function AdvancedElectricityOrderPage() {
   );
   const [quoted, setQuoted] = useState<{ input: typeof previewInput; price: Quote } | null>(null);
   const quote = quoted?.input === previewInput ? quoted.price : null;
+  const reviewedAddressAvailable = editingReviewedOrder && !!selectedAddress;
+  const reviewingDates = step === 1 && reviewedAddressAvailable && quantitiesValid;
+  const returnToReview =
+    reviewedAddressAvailable && (step === 2 || (reviewingDates && !quoteError));
+  const nextStep = returnToReview ? 5 : advancePastPrice(step + 1);
+  const canAdvance =
+    validPeriod &&
+    ((step === 1 && nextStep !== 5) || (!!quote && quantitiesValid && !quoteError)) &&
+    (nextStep !== 5 || !!selectedAddress);
   const quoteStatus = quote ? null : quoteError ? (
     <ElectricityQuoteErrorNotice
       message={quoteError}
@@ -418,7 +426,7 @@ export function AdvancedElectricityOrderPage() {
     const epoch = ++generation.current;
     const abort = new AbortController();
     wizard.reset();
-    setEditingReviewedQuantities(false);
+    setEditingReviewedOrder(false);
     command.current = null;
     completed.current = false;
     resetDraft();
@@ -558,12 +566,7 @@ export function AdvancedElectricityOrderPage() {
     quoteVersion,
   ]);
 
-  async function saveDraft(
-    next: boolean,
-    target = next ? (returnToReview ? 5 : advancePastPrice(step + 1)) : step,
-    leave = false
-  ) {
-    if (next && target === 5 && !selectedAddress) return false;
+  async function saveDraft(next: boolean, target = next ? nextStep : step, leave = false) {
     if (
       command.current ||
       held ||
@@ -574,12 +577,8 @@ export function AdvancedElectricityOrderPage() {
       blocked ||
       !profileId ||
       target < 1 ||
-      target > 5
-    )
-      return false;
-    if (
-      next &&
-      (step === 1 ? !validPeriod : !quote || !validPeriod || !quantitiesValid || quoteError)
+      target > 5 ||
+      (next && !canAdvance)
     )
       return false;
     const epoch = generation.current;
@@ -602,7 +601,7 @@ export function AdvancedElectricityOrderPage() {
         savedSignature.current = snapshot;
         if (liveSignature.current !== snapshot) return false;
         if (target !== step) {
-          setEditingReviewedQuantities(step === 5 && target === 2);
+          setEditingReviewedOrder((editing) => target <= 2 && (step === 5 || editing));
           await wizard.go(target, step);
         } else toast.success(t('electricity.order.draftSaved', locale));
         return true;
@@ -873,14 +872,7 @@ export function AdvancedElectricityOrderPage() {
         submitting={submitting}
         backDisabled={held}
         saveDisabled={held || completed.current}
-        nextDisabled={
-          held ||
-          completed.current ||
-          (step === 1
-            ? !validPeriod
-            : !quote || !validPeriod || !quantitiesValid || !!quoteError) ||
-          (step === 4 && !selectedAddress)
-        }
+        nextDisabled={held || completed.current || !canAdvance}
         submitDisabled={
           held ||
           !financialGate.allowed ||
@@ -963,6 +955,7 @@ export function AdvancedElectricityOrderPage() {
                       {t('electricity.advanced.invalidPeriod', locale)}
                     </p>
                   )}
+                  {reviewingDates && validPeriod && quoteStatus}
                 </CardContent>
               </Card>
             )}

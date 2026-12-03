@@ -1560,6 +1560,72 @@ for (const locale of ['en', 'fa'] as const) {
   });
 }
 
+for (const locale of ['en', 'fa'] as const) {
+  for (const outcome of ['ready', 'rejected'] as const) {
+    test(`advanced delivery edits wait for the updated quote (${locale}, ${outcome})`, async ({
+      page,
+    }) => {
+      const state = await fixture(page, 'advanced', locale, 5);
+      const route = path('advanced');
+      const period = page.locator('[data-review-section=period]');
+      await page.goto(`${route}?step=5`);
+      await period.getByRole('button').click();
+      await expect(page).toHaveURL(`${route}?step=1`);
+      const review = button(page, 'electricity.order.review', locale);
+      await expect(review).toBeEnabled();
+
+      let releaseQuote!: () => void;
+      const pendingQuote = new Promise<void>((resolve) => {
+        releaseQuote = resolve;
+      });
+      await page.route('**/api/electricity/preview/advanced', async (request) => {
+        await pendingQuote;
+        return outcome === 'ready'
+          ? request.fallback()
+          : request.fulfill({ status: 422, json: {} });
+      });
+      const quoteRequest = page.waitForRequest('**/api/electricity/preview/advanced');
+      const minute = page
+        .getByRole('group', { name: t('electricity.advanced.end', locale), exact: true })
+        .getByRole('combobox', { name: locale === 'fa' ? 'دقیقه' : 'Minute', exact: true });
+      let changedEnd: string;
+      try {
+        await minute.selectOption((await minute.inputValue()) === '45' ? '15' : '45');
+        changedEnd = (await quoteRequest).postDataJSON().endAt;
+        expect(changedEnd).not.toBe(endAt);
+        await expect(review).toBeDisabled();
+        expect(state.saves.map(({ currentStep }) => currentStep)).toEqual([1]);
+      } finally {
+        releaseQuote();
+      }
+
+      if (outcome === 'ready') {
+        await review.click();
+        await expect(page).toHaveURL(`${route}?step=5`);
+        await expect(period.locator('time').last()).toHaveAttribute('datetime', changedEnd);
+        await expect(page.locator('[data-review-section=address]')).toContainText(
+          address.fullAddress
+        );
+        await expect(button(page, 'electricity.order.submit', locale)).toBeDisabled();
+      } else {
+        await button(page, 'electricity.order.next', locale).click();
+        await expect(page).toHaveURL(`${route}?step=2`);
+        await expect(field(page, 'advanced')).toHaveValue('100');
+      }
+      expect(state.saves.map(({ currentStep }) => currentStep)).toEqual([
+        1,
+        outcome === 'ready' ? 5 : 2,
+      ]);
+      expect(state.draft.data).toMatchObject({
+        endAt: changedEnd,
+        addressId: address.id,
+        quantities: { thermal: '100' },
+      });
+      expect(state.orders).toHaveLength(0);
+    });
+  }
+}
+
 for (const locale of ['en', 'fa'] as const)
   for (const mode of ['simple', 'advanced'] as const) {
     test(
