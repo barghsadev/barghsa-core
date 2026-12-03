@@ -1,6 +1,6 @@
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
 import { ConfirmationFields } from '@barghsa/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   AlertDescription,
@@ -13,7 +13,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  NativeSelect,
 } from '@barghsa/ui';
 import { geographyText, type GeographyTextKey } from '@barghsa/i18n/geography';
 import { useLocale } from '../hooks/useLocale.js';
@@ -25,12 +24,12 @@ import {
   CatalogueSaveButton,
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
+import { recordEditorField, recordEditorGrid } from '../components/RecordEditorLayout.js';
 import {
-  RecordEditorActions,
-  recordEditorField,
-  recordEditorGrid,
-  recordEditorSurface,
-} from '../components/RecordEditorLayout.js';
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import {
   deactivateProvince,
   deactivateCity,
@@ -105,6 +104,20 @@ export function GeographyDialog({
   const [nameFa, setNameFa] = native.field('nameFa');
   const [nameEn, setNameEn] = native.field('nameEn');
   const [status, setStatus] = native.field('status');
+  const { register } = native.form;
+  const statusBinding = native.bind('status');
+  const statusRef = useCallback(
+    (group: HTMLFieldSetElement | null) =>
+      register('status').ref(
+        group
+          ? {
+              name: 'status',
+              focus: () => group.querySelector<HTMLInputElement>('input:checked')?.focus(),
+            }
+          : null
+      ),
+    [register]
+  );
   const busy = native.pending;
   const fieldErrors = useActionFieldErrors(
     native.form,
@@ -293,14 +306,13 @@ export function GeographyDialog({
       noValidate
       aria-label={title}
       aria-busy={busy}
-      className={standalone ? recordEditorSurface : 'space-y-4'}
+      className={standalone ? recordEditorFormSurface : 'space-y-4'}
+      onFocus={standalone ? keepRecordFieldVisible : undefined}
     >
       <div className={standalone ? 'space-y-3 px-4 py-4 sm:px-6' : 'space-y-3'}>
         {standalone && (
           <div className="space-y-1">
-            <h2 className="text-base font-semibold">
-              {t(deactivating ? 'status' : modal.kind === 'edit' ? 'namesAndStatus' : 'names')}
-            </h2>
+            <h2 className="text-base font-semibold">{t(deactivating ? 'status' : 'names')}</h2>
             <p className="text-sm text-muted-foreground">
               {deactivating ? description : t('nameLength')}
             </p>
@@ -363,28 +375,69 @@ export function GeographyDialog({
               )}
             </div>
             {modal.kind === 'edit' && (
-              <div className={`${recordEditorField} border-t pt-3`}>
-                <Label htmlFor="province-status">{t('status')}</Label>
-                <NativeSelect
-                  {...native.bind('status')}
-                  id="province-status"
-                  className="w-full sm:max-w-xs"
-                  aria-describedby={native.errorId('status')}
-                  value={status}
-                  onChange={(event) => {
-                    if (!inFlight.current) setStatus(event.target.value as 'active' | 'inactive');
-                  }}
+              <div className="border-t pt-3">
+                <fieldset
+                  ref={statusRef}
+                  role="radiogroup"
+                  aria-labelledby="province-status-label"
+                  aria-invalid={statusBinding['aria-invalid']}
+                  className="min-w-0 space-y-2 border-0 p-0"
                 >
-                  <option value="active">{t('active')}</option>
-                  <option value="inactive">{t('inactive')}</option>
-                </NativeSelect>
-                <CatalogueFieldFeedback
-                  id={native.errorId('status')}
-                  error={native.errors.status}
-                  message={t('invalidStatus')}
-                  hint={t('addressStatusHelp')}
-                  compact
-                />
+                  <legend id="province-status-label" className="mb-2 text-sm font-semibold">
+                    {t('status')}
+                  </legend>
+                  <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                    {(['active', 'inactive'] as const).map((value) => {
+                      const id = `province-status-${value}`;
+                      return (
+                        <label
+                          key={value}
+                          className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 has-checked:border-primary/35 has-checked:bg-primary/5"
+                        >
+                          <input
+                            id={id}
+                            type="radio"
+                            name={statusBinding.name}
+                            value={value}
+                            className="mt-0.5 size-4 shrink-0 accent-primary"
+                            checked={status === value}
+                            aria-labelledby={`${id}-label`}
+                            aria-describedby={
+                              native.errors.status ? native.errorId('status') : `${id}-help`
+                            }
+                            onBlur={statusBinding.onBlur}
+                            onChange={() => {
+                              if (!inFlight.current) setStatus(value);
+                            }}
+                          />
+                          <span className="min-w-0">
+                            <span id={`${id}-label`} className="block text-sm font-medium">
+                              {t(value)}
+                            </span>
+                            <span
+                              id={`${id}-help`}
+                              className="mt-0.5 block text-xs text-muted-foreground"
+                            >
+                              {t(
+                                value === 'active'
+                                  ? 'addressStatusHelp'
+                                  : 'inactiveAddressStatusHelp'
+                              )}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {native.errors.status && (
+                    <CatalogueFieldFeedback
+                      id={native.errorId('status')}
+                      error={native.errors.status}
+                      message={t('invalidStatus')}
+                      compact
+                    />
+                  )}
+                </fieldset>
               </div>
             )}
           </fieldset>
@@ -393,7 +446,7 @@ export function GeographyDialog({
         {destructive && <ConfirmationFields gate={gate} disabled={busy} />}
       </div>
       {standalone ? (
-        <RecordEditorActions secondary={recovery}>{actions}</RecordEditorActions>
+        <StickyRecordEditorActions secondary={recovery}>{actions}</StickyRecordEditorActions>
       ) : (
         <DialogFooter>{actions}</DialogFooter>
       )}

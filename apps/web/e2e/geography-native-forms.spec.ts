@@ -85,23 +85,27 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('link', { name: t('edit'), exact: true })
       .click();
     dialog = page.getByRole('form', { name: t('editTitle'), exact: true });
-    const status = dialog.getByLabel(t('status'), { exact: true });
-    await expect(status).toHaveAccessibleDescription(t('addressStatusHelp'));
-    await status.selectOption('inactive');
+    const options = dialog.getByRole('radiogroup', { name: t('status'), exact: true });
+    const active = options.getByRole('radio', { name: t('active'), exact: true });
+    const status = options.getByRole('radio', { name: t('inactive'), exact: true });
+    await expect(active).toBeChecked();
+    await expect(active).toHaveAccessibleDescription(t('addressStatusHelp'));
+    await expect(status).toHaveAccessibleDescription(t('inactiveAddressStatusHelp'));
+    await status.check();
     const save = dialog.getByRole('button', { name: t('save'), exact: true });
     await expect(save).toBeDisabled();
     expect(writes).toHaveLength(1);
     await approveRiskConfirmation(page, locale, 'destructive');
     await save.click();
-    await expect(status).toHaveAttribute('aria-invalid', 'true');
+    await expect(options).toHaveAttribute('aria-invalid', 'true');
     await expect(status).toBeFocused();
-    await expect(status).toHaveValue('inactive');
+    await expect(status).toBeChecked();
     expect(writes[1]).toEqual({
       method: 'PATCH',
       body: { nameFa: 'تهران', nameEn: 'Tehran', status: 'inactive' },
     });
     await status.blur();
-    await expect(status).toHaveAttribute('aria-invalid', 'true');
+    await expect(options).toHaveAttribute('aria-invalid', 'true');
     await expect(status).toHaveAccessibleDescription(t('invalidStatus'));
     const box = await dialog.boundingBox();
     const viewport = page.viewportSize()!;
