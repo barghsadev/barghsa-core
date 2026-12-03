@@ -403,7 +403,7 @@ export function TeamActionDialog({
             aria-required="true"
             aria-invalid={invalidPassword || undefined}
             aria-describedby={invalidPassword ? 'team-step-up-password-error' : undefined}
-            autoFocus={!destructive && !financial}
+            autoFocus={!focusSummary && !destructive && !financial}
             value={password}
             disabled={busy}
             onChange={(event) => {

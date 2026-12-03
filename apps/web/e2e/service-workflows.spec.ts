@@ -61,6 +61,10 @@ for (const locale of ['en', 'fa'] as const) {
     await restore.press('Enter');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(copy('ticket_urgent'));
+    await expect(
+      dialog.getByRole('heading', { name: copy('ticket_urgent'), exact: true })
+    ).toBeVisible();
+    await expect(dialog.getByText(copy('ticket_low'), { exact: true })).toHaveCount(0);
     expect(requests).toEqual([]);
     const confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
     const password = dialog.locator('#team-step-up-password');
@@ -277,9 +281,17 @@ for (const width of [390, 1440])
         await section.locator('#workflow-to-reference').selectOption(view.teams[0]!.id);
         await section.locator('#workflow-timeout-ticket_urgent').fill('۳');
         await section.locator('#workflow-timeout-ticket_urgent-unit').selectOption('hours');
+        const preview = section.getByRole('region', { name: text('reviewCurrent'), exact: true });
+        await expect(preview.getByText(text('from'), { exact: true })).toBeVisible();
+        await expect(preview.getByText(text('to'), { exact: true })).toBeVisible();
         await save.click();
         const dialog = page.getByRole('dialog'),
           confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
+        await expect(
+          dialog.getByRole('heading', { name: text('reviewChanges'), exact: true })
+        ).toBeFocused();
+        await expect(dialog).toContainText(`${text('role')} · Reviewer`);
+        await expect(dialog).toContainText(`${text('team')} · Operations`);
         await expect(hours).toBeDisabled();
         await dialog.locator('#team-step-up-password').fill('test-only');
         await confirm.click();
@@ -315,6 +327,8 @@ for (const width of [390, 1440])
         await hours.fill('3');
         mismatch = true;
         await save.click();
+        await expect(dialog.getByText(text('threshold'), { exact: true })).toBeVisible();
+        await expect(dialog.getByText(text('to'), { exact: true })).toHaveCount(0);
         await dialog.locator('#team-step-up-password').fill('test-only');
         await confirm.click();
         await expect(confirm).toBeDisabled();

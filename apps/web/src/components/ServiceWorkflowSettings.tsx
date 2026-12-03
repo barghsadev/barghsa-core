@@ -41,6 +41,7 @@ import { useSettingsSnapshot } from '../hooks/useSettingsSnapshot.js';
 import { useCatalogueResource } from '../hooks/useCatalogueResource.js';
 import { boundedCatalogueInteger } from '../lib/catalogue-form.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import { RecordChangeReview, type ChangeReviewRow } from './RecordChangeReview.js';
 import type { CatalogueEditorProps } from '../hooks/useCatalogueEditor.js';
 
 const path = '/api/admin/config/service-workflows';
@@ -54,7 +55,11 @@ const workflowGroups = [
 ] as const satisfies readonly (readonly [string, readonly ServiceWorkflowKey[]])[];
 type Revision = { id: string; version: number; value: ServiceWorkflowPolicy };
 type RevisionPage = { items: Revision[]; nextBeforeVersion: number | null };
-type WorkflowAction = TeamAction & { reviewedPolicy: ServiceWorkflowPolicy };
+type WorkflowReview = { key: ServiceWorkflowKey; rows: ChangeReviewRow[] };
+type WorkflowAction = TeamAction & {
+  reviewedPolicy: ServiceWorkflowPolicy;
+  review: WorkflowReview[];
+};
 const revisionVersion = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
 function isRevisionPage(value: unknown): value is RevisionPage {
@@ -229,10 +234,11 @@ export function ServiceWorkflowSettings({
       path,
       method: 'PUT',
       requiresPassword: true,
-      title: text('save'),
+      title: text('reviewChanges'),
       description: text('confirm'),
       body: { policy, expectedVersion: state.current.version },
       reviewedPolicy: policy,
+      review: reviewPolicy(state.current.policy, policy),
       forbiddenMessage: text('forbidden'),
       conflictMessage: text('changed'),
     });
@@ -258,6 +264,7 @@ export function ServiceWorkflowSettings({
       description: text('restoreConfirm'),
       body: { sourceId: revision.id, expectedVersion: state.current.version },
       reviewedPolicy: revision.value,
+      review: reviewPolicy(state.current.policy, revision.value),
       forbiddenMessage: text('forbidden'),
       conflictMessage: text('changed'),
     });
@@ -365,40 +372,90 @@ export function ServiceWorkflowSettings({
       </fieldset>
     );
   }
-  const audienceName = (a: WorkflowAudience) =>
-    a.kind === 'role' || a.kind === 'team'
-      ? ((a.kind === 'role' ? state.current?.roles : state.current?.teams)?.find(
-          (o) => o.id === a.id
-        )?.name ?? text('choose'))
-      : text(a.kind);
-  const summary = (
-    p: ServiceWorkflowPolicy,
-    keys: readonly ServiceWorkflowKey[] = SERVICE_WORKFLOW_KEYS
-  ) => (
-    <dl className="space-y-2">
-      {keys.map((key) => (
-        <div key={key}>
-          <dt className="font-medium">{text(key)}</dt>
-          <dd>
-            {p[key]
-              ? `${numbers.number(p[key]!.hours)} ${text('hours')} · ${text(p[key]!.notification)}${p[key]!.email ? ' · ' + text('email') : ''}`
-              : text('disabled')}
-          </dd>
-          {p[key]?.escalation && (
-            <dd className="text-sm">
-              {text(p[key]!.escalation!.condition)} ·{' '}
-              {numbers.number(p[key]!.escalation!.afterHours)} {text('hours')} ·
-              {audienceName(p[key]!.escalation!.from)} → {audienceName(p[key]!.escalation!.to)}
-              {p[key]!.escalation!.email ? ' · ' + text('email') : ''}
-            </dd>
-          )}
-        </div>
-      ))}
-    </dl>
-  );
+  function audienceName(a: WorkflowAudience) {
+    if (a.kind === 'any' || a.kind === 'admins') return text(a.kind);
+    const options = (a.kind === 'role' ? state.current?.roles : state.current?.teams) ?? [];
+    const entry = options.find((o) => o.id === a.id);
+    const name = entry?.name ?? text('unavailableAudience');
+    const qualifier =
+      !entry || options.some((o) => o.id !== a.id && o.name === name) ? ` (${a.id})` : '';
+    return `${text(a.kind)} · ${name}${qualifier}`;
+  }
+  function reviewRows(
+    previous: ServiceWorkflowTarget | null,
+    proposed: ServiceWorkflowTarget | null
+  ) {
+    const rows: ChangeReviewRow[] = [];
+    const add = (key: string, after: string, before?: string, hint?: string) => {
+      if (after !== before)
+        rows.push({
+          label: text(key),
+          proposed: after,
+          ...(before !== undefined && { saved: before }),
+          ...(hint && { hint }),
+        });
+    };
+    const value = (enabled: boolean) => text(enabled ? 'activeValue' : 'disabled');
+    const hours = (amount: number) => `${numbers.number(amount)} ${text('hours')}`;
+    add('targetState', value(!!proposed), value(!!previous), proposed ? undefined : text('legacy'));
+    if (!proposed) return rows;
+
+    add('threshold', hours(proposed.hours), previous ? hours(previous.hours) : undefined);
+    add(
+      'notification',
+      text(proposed.notification),
+      previous ? text(previous.notification) : undefined
+    );
+    add('targetEmail', value(proposed.email), previous ? value(previous.email) : undefined);
+    const escalation = proposed.escalation;
+    const savedEscalation = previous?.escalation;
+    add('escalationSettings', value(!!escalation), value(!!savedEscalation));
+    if (escalation) {
+      add(
+        'condition',
+        text(escalation.condition),
+        savedEscalation ? text(savedEscalation.condition) : undefined
+      );
+      add(
+        'timeout',
+        hours(escalation.afterHours),
+        savedEscalation ? hours(savedEscalation.afterHours) : undefined
+      );
+      add(
+        'from',
+        audienceName(escalation.from),
+        savedEscalation ? audienceName(savedEscalation.from) : undefined
+      );
+      add(
+        'to',
+        audienceName(escalation.to),
+        savedEscalation ? audienceName(savedEscalation.to) : undefined
+      );
+      add(
+        'escalationEmail',
+        value(escalation.email),
+        savedEscalation ? value(savedEscalation.email) : undefined
+      );
+    }
+    return rows;
+  }
+  function reviewPolicy(previous: ServiceWorkflowPolicy, proposed: ServiceWorkflowPolicy) {
+    return SERVICE_WORKFLOW_KEYS.flatMap((key) => {
+      const rows = reviewRows(previous[key], proposed[key]);
+      return rows.length ? [{ key, rows }] : [];
+    });
+  }
   const reviewedDraft = !overview && state.current ? proposal() : null;
   const savedPolicy = state.current?.policy;
   const proposalPolicy = reviewedDraft?.policy;
+  const reviewCopy = {
+    saved: tWorkspace('admin.settings.current', locale),
+    proposed: tWorkspace('admin.settings.draft', locale),
+  };
+  const selectedChanges =
+    savedPolicy && proposalPolicy
+      ? reviewRows(savedPolicy[selected], proposalPolicy[selected])
+      : [];
   const hasChanges = !!(
     proposalPolicy &&
     state.current &&
@@ -715,24 +772,13 @@ export function ServiceWorkflowSettings({
               <SectionHeading id="workflow-preview-heading" className="font-semibold">
                 {text('reviewCurrent')}
               </SectionHeading>
-              <div className="grid min-w-0 overflow-hidden rounded-lg border text-sm sm:grid-cols-2">
-                <div className="min-w-0 space-y-1 px-3 py-2.5">
-                  <p className="text-sm text-muted-foreground">
-                    {tWorkspace('admin.settings.current', locale)}
-                  </p>
-                  {summary(state.current.policy, [selected])}
-                </div>
-                <div className="min-w-0 space-y-1 border-t bg-primary/5 px-3 py-2.5 sm:border-s sm:border-t-0">
-                  <p className="text-sm text-muted-foreground">
-                    {tWorkspace('admin.settings.draft', locale)}
-                  </p>
-                  {proposalPolicy ? (
-                    summary(proposalPolicy, [selected])
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{text('reviewPending')}</p>
-                  )}
-                </div>
-              </div>
+              {selectedChanges.length ? (
+                <RecordChangeReview rows={selectedChanges} copy={reviewCopy} />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {text(proposalPolicy ? 'noChanges' : 'reviewPending')}
+                </p>
+              )}
             </section>
           )}
           <RecordEditorActions>
@@ -821,6 +867,7 @@ export function ServiceWorkflowSettings({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary
           toastErrors={!heading}
           finalFocus={refreshRef}
           confirmationDisabled={blocked || state.uncertain}
@@ -828,7 +875,20 @@ export function ServiceWorkflowSettings({
           onPendingChange={setPending}
           onDenied={state.denyCommand}
           onUnconfirmed={state.unconfirmed}
-          summary={summary(action.reviewedPolicy, workflow ? [workflow] : SERVICE_WORKFLOW_KEYS)}
+          summary={
+            action.review.length ? (
+              <div className="space-y-4">
+                {action.review.map(({ key, rows }) => (
+                  <section key={key} className="min-w-0 space-y-2">
+                    <h3 className="text-sm font-semibold">{text(key)}</h3>
+                    <RecordChangeReview rows={rows} copy={reviewCopy} />
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{text('noChanges')}</p>
+            )
+          }
           onSuccess={async (result) => {
             if (captured.current !== epoch.current || actionRef.current !== action) return;
             if (
