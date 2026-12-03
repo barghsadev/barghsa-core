@@ -23,6 +23,7 @@ export const fa = {
   submissionCheckFailed: 'وضعیت ذخیره‌شده پروفایل در دسترس نیست. دوباره بررسی کنید.',
   legalDuplicate: 'این شناسه ملی قبلاً ثبت شده است',
   legalSaved: 'پروفایل حقوقی با موفقیت ذخیره شد',
+  copyRepresentativeAddress: 'استفاده از نشانی نماینده',
 };
 export const en: Record<keyof typeof fa, string> = {
   title: 'Unfinished profiles',
@@ -47,6 +48,7 @@ export const en: Record<keyof typeof fa, string> = {
   submissionCheckFailed: 'The saved profile status is unavailable. Check again.',
   legalDuplicate: 'This national identifier is already registered',
   legalSaved: 'Legal profile saved successfully',
+  copyRepresentativeAddress: 'Use representative’s address',
 };
 export function t(key: keyof typeof fa, locale: Locale = 'fa') {
   return lookup(locale === 'fa' ? fa : en, key) ?? key;

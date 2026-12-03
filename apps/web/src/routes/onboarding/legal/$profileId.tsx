@@ -23,6 +23,7 @@ import { uploadLegalProfileDocument } from '../../../lib/invoice-bank-receipt-up
 import { useOnboardingDraft } from '../../../hooks/useOnboardingDraft.js';
 import { t } from '@barghsa/i18n/app';
 import { companyUploadText } from '@barghsa/i18n/company-upload';
+import { t as draftText } from '@barghsa/i18n/onboarding-drafts';
 import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 import { normalizeProfileDigits, stripDigitSeparators } from '../../../lib/profile-digits.js';
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
@@ -84,6 +85,13 @@ interface FormErrors {
 }
 
 const maximumDocuments = 5;
+const companyAddressSources = [
+  ['officialProvinceId', 'representativeProvinceId'],
+  ['officialCityId', 'representativeCityId'],
+  ['officialFullAddress', 'representativeFullAddress'],
+  ['officialPostalCode', 'representativePostalCode'],
+] as const;
+const companyAddressFields = companyAddressSources.map(([field]) => field);
 type CompanyUpload = { file: File; attempt: { verifiedKey?: string } };
 type RejectedCompanyFile = {
   name: string;
@@ -450,6 +458,27 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
   const submission = useOnboardingSubmission(profileId, 'LEGAL', draft);
   const { submitting } = submission;
   const locked = submitting || submission.unconfirmed;
+  const canCopyRepresentativeAddress =
+    draft.ready &&
+    provinceOptions.ready &&
+    representativeCityOptions.ready &&
+    companyAddressSources.every(
+      ([field, source]) => !values[field] && !validateField(source, representative[source])
+    );
+
+  function copyRepresentativeAddress() {
+    if (
+      !canCopyRepresentativeAddress ||
+      companyAddressFields.some((field) => form.getValues(field))
+    )
+      return;
+    for (const [field, source] of companyAddressSources) {
+      form.setValue(field, representative[source], { shouldDirty: true });
+    }
+    form.clearErrors(companyAddressFields);
+    form.setFocus('officialFullAddress');
+  }
+
   async function handleSubmit() {
     if (geographyUnavailable || uploadInFlight.current) return;
     await submission.submit({
@@ -1050,12 +1079,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
             },
             {
               label: t('onboarding.wizard.address', locale),
-              fields: [
-                'officialProvinceId',
-                'officialCityId',
-                'officialFullAddress',
-                'officialPostalCode',
-              ],
+              fields: companyAddressFields,
               content: (
                 <>
                   {' '}
@@ -1063,6 +1087,27 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                     <legend className="mb-3 w-full border-b pb-2 text-base font-semibold">
                       {isRtl ? 'آدرس رسمی' : 'Official Address'}
                     </legend>
+                    {canCopyRepresentativeAddress && (
+                      <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-muted/35 px-3 py-2">
+                        <p className="min-w-0 flex-1 basis-44 space-y-0.5">
+                          <span className="block text-xs text-muted-foreground">
+                            {t('onboarding.wizard.representativeAddress', locale)}
+                          </span>
+                          <span dir="auto" className="line-clamp-2 text-sm wrap-anywhere">
+                            {representative.representativeFullAddress}
+                          </span>
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-auto min-h-11 max-w-full whitespace-normal"
+                          onClick={copyRepresentativeAddress}
+                        >
+                          {draftText('copyRepresentativeAddress', locale)}
+                        </Button>
+                      </div>
+                    )}
 
                     <div className="grid min-w-0 gap-x-4 gap-y-3 min-[380px]:grid-cols-2">
                       {/* Province */}

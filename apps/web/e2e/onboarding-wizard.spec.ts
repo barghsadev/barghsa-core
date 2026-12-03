@@ -177,6 +177,73 @@ const submit = (page: Page, locale: 'en' | 'fa') =>
     .getByRole('button', { name: locale === 'fa' ? 'ثبت پروفایل' : 'Submit profile', exact: true })
     .click();
 
+for (const locale of ['en', 'fa'] as const) {
+  test(`company copies a complete representative address into an empty address (${locale})`, async ({
+    page,
+  }) => {
+    const state = await fixture(page, locale, 'LEGAL', {
+      ...legal,
+      representativePostalCode: '123',
+      officialProvinceId: '',
+      officialCityId: '',
+      officialFullAddress: '',
+      officialPostalCode: '',
+    });
+    const path = `/onboarding/legal/${profileId}`;
+    const address = page.locator('#officialFullAddress');
+    const copy = page.getByRole('button', {
+      name: draftText('copyRepresentativeAddress', locale),
+      exact: true,
+    });
+    const place = locale === 'fa' ? 'تهران' : 'Tehran';
+    await page.goto(`${path}?step=3`);
+    await expect(address).toBeEditable();
+    await expect(copy).toHaveCount(0);
+    await page.goto(`${path}?step=1`);
+    await page.locator('#representativePostalCode').fill(legal.representativePostalCode);
+    await next(page, locale);
+    await next(page, locale);
+
+    await expect(copy).toBeEnabled();
+    await expect(address).toHaveValue('');
+    await address.fill('Separate company address');
+    await expect(copy).toHaveCount(0);
+    await page
+      .getByRole('button', { name: t('onboarding.wizard.save', locale), exact: true })
+      .click();
+    await expect.poll(() => state.draft.data.officialFullAddress).toBe('Separate company address');
+    await page.reload();
+    await expect(address).toHaveValue('Separate company address');
+    await expect(copy).toHaveCount(0);
+
+    await address.fill('');
+    await expect(copy).toBeEnabled();
+    await copy.press('Enter');
+    await expect(page.locator('#officialProvinceId')).toHaveValue(place);
+    await expect(page.locator('#officialCityId')).toHaveValue(place);
+    await expect(address).toHaveValue(legal.representativeFullAddress);
+    await expect(address).toBeFocused();
+    await expect(page.locator('#officialPostalCode')).toHaveValue(legal.representativePostalCode);
+    await address.fill('Representative Street, company suite 2');
+    await next(page, locale);
+    await next(page, locale);
+    await expect(page.locator('[data-review-section="1"]')).toContainText(
+      legal.representativeFullAddress
+    );
+    await expect(page.locator('[data-review-section="3"]')).toContainText(
+      'Representative Street, company suite 2'
+    );
+    expect(state.draft.data).toMatchObject({
+      officialProvinceId: provinceId,
+      officialCityId: cityId,
+      officialFullAddress: 'Representative Street, company suite 2',
+      officialPostalCode: legal.representativePostalCode,
+      representativeFullAddress: legal.representativeFullAddress,
+    });
+    expect(state.submissions).toEqual([]);
+  });
+}
+
 for (const locale of ['en', 'fa'] as const)
   for (const address of ['personal', 'official', 'representative'] as const) {
     test(`dependent ${address} city selection retains drafts through failure and ignores late replies (${locale})`, async ({
