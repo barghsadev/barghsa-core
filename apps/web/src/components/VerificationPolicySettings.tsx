@@ -36,7 +36,12 @@ type PolicyCommand = { expectedVersion: number } & (
   | { action: 'draft' | 'activate'; policy: VerificationPolicy }
   | { action: 'restore'; sourceId: string }
 );
-type Review = TeamAction & { body: PolicyCommand; policy: VerificationPolicy };
+type Review = TeamAction & {
+  body: PolicyCommand;
+  policy: VerificationPolicy;
+  baseline: VerificationPolicy;
+  baselineLabel: 'policyActiveReview' | 'policyDraftReview';
+};
 const historyVersion = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647;
 function isHistory(value: unknown): value is History {
@@ -62,6 +67,10 @@ const basis = (value: VerificationPolicyView) =>
     verificationPolicyBasis(value.active),
     value.draft && verificationPolicyBasis(value.draft),
   ]);
+function parseExpiryDays(raw: string) {
+  const value = raw.trim();
+  return value === '' ? null : (boundedCatalogueInteger(value, 1, 3650) ?? undefined);
+}
 export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: () => void }) {
   const locale = useLocale(),
     text = (key: Parameters<typeof copy>[0]) => copy(key, locale);
@@ -70,7 +79,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
     structuredClone(DEFAULT_VERIFICATION_POLICY)
   );
   const [expiry, setExpiry] = useState({ INDIVIDUAL: '', LEGAL: '' });
-  const [invalid, setInvalid] = useState(false),
+  const [showExpiryErrors, setShowExpiryErrors] = useState(false),
     [saved, setSaved] = useState(false);
   const [action, setAction] = useState<Review | null>(null),
     [pending, setPending] = useState(false);
@@ -93,7 +102,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
       INDIVIDUAL: String(policy.INDIVIDUAL.expiryDays ?? ''),
       LEGAL: String(policy.LEGAL.expiryDays ?? ''),
     });
-    setInvalid(false);
+    setShowExpiryErrors(false);
     setSaved(false);
   }, []);
   const state = useSettingsSnapshot(
@@ -123,27 +132,25 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
   );
   const currentVersion = state.current?.version ?? 0;
   const olderPage = history.data?.nextBeforeVersion ?? null;
-  function proposal(): VerificationPolicy | null {
-    const value = structuredClone(draft);
-    for (const type of VERIFICATION_PROFILE_TYPES) {
-      const raw = expiry[type].trim();
-      const days = raw === '' ? null : boundedCatalogueInteger(raw, 1, 3650);
-      if (raw !== '' && days === null) return null;
-      value[type].expiryDays = days;
-    }
-    return value;
-  }
+  const expiryDays = {
+    INDIVIDUAL: parseExpiryDays(expiry.INDIVIDUAL),
+    LEGAL: parseExpiryDays(expiry.LEGAL),
+  };
+  const proposed =
+    expiryDays.INDIVIDUAL === undefined || expiryDays.LEGAL === undefined
+      ? null
+      : {
+          ...draft,
+          INDIVIDUAL: { ...draft.INDIVIDUAL, expiryDays: expiryDays.INDIVIDUAL },
+          LEGAL: { ...draft.LEGAL, expiryDays: expiryDays.LEGAL },
+        };
   function prepare(command: 'draft' | 'activate' | Revision) {
     if (blocked || busy || !state.current) return;
     const kind = typeof command === 'string' ? command : 'restore';
-    const policy = typeof command === 'string' ? proposal() : command.policy;
+    const policy = typeof command === 'string' ? proposed : command.policy;
     if (!policy) {
-      setInvalid(true);
-      const invalidType = VERIFICATION_PROFILE_TYPES.find(
-        (type) =>
-          expiry[type].trim() !== '' &&
-          boundedCatalogueInteger(expiry[type].trim(), 1, 3650) === null
-      );
+      setShowExpiryErrors(true);
+      const invalidType = VERIFICATION_PROFILE_TYPES.find((type) => expiryDays[type] === undefined);
       if (invalidType) expiryInputs.current[invalidType]?.focus();
       return;
     }
@@ -153,21 +160,30 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
         verificationPolicyBasis(policy) !== verificationPolicyBasis(state.current.draft))
     )
       return;
-    setInvalid(false);
+    setShowExpiryErrors(false);
     setSaved(false);
     capturedEpoch.current = epoch.current;
     const expectedVersion = state.current.version;
+    const savedDraft = kind === 'activate' ? null : state.current.draft;
     setAction({
       path,
       method: 'PUT',
       requiresPassword: kind === 'activate',
       title: text(kind === 'restore' ? 'policyRestore' : kind === 'activate' ? 'activate' : 'save'),
-      description: text(kind === 'restore' ? 'policyRestoreReview' : 'policyWarning'),
+      description: text(
+        kind === 'restore'
+          ? 'policyRestoreReview'
+          : kind === 'activate'
+            ? 'policyActivateNotice'
+            : 'policyDraftNotice'
+      ),
       body:
         typeof command === 'string'
           ? { action: command, policy, expectedVersion }
           : { action: 'restore', sourceId: command.id, expectedVersion },
       policy,
+      baseline: savedDraft ?? state.current.active,
+      baselineLabel: savedDraft ? 'policyDraftReview' : 'policyActiveReview',
       forbiddenMessage: text('forbidden'),
       conflictMessage: text('conflict'),
     });
@@ -175,35 +191,75 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
   function edit(value: VerificationPolicy) {
     setDraft(value);
     setSaved(false);
-    setInvalid(false);
   }
-  const proposed = proposal();
+  const enabledLabel = (value: boolean) => text(value ? 'yes' : 'no');
+  const expiryLabel = (days: number | null) =>
+    days === null
+      ? text('noExpiry')
+      : text('days').replace('{days}', numbers.number(days, { useGrouping: false }));
+  const documentsLabel = (documents: VerificationPolicy['INDIVIDUAL']['documents']) =>
+    VERIFICATION_DOCUMENT_TYPES.filter((doc) => documents.includes(doc))
+      .map((doc) => text(doc))
+      .join(' · ') || text('noDocuments');
   const summary = (policy: VerificationPolicy) => (
     <div className="space-y-3">
       {VERIFICATION_PROFILE_TYPES.map((type) => (
         <div key={type}>
           <p className="font-medium">
-            {text(type)}: {text(policy[type].required ? 'yes' : 'no')}
+            {text(type)}: {enabledLabel(policy[type].required)}
           </p>
-          <p>{policy[type].documents.map((doc) => text(doc)).join(' · ') || text('noDocuments')}</p>
-          <p>
-            {policy[type].expiryDays === null
-              ? text('noExpiry')
-              : text('days').replace(
-                  '{days}',
-                  numbers.number(policy[type].expiryDays, { useGrouping: false })
-                )}
-          </p>
+          <p>{documentsLabel(policy[type].documents)}</p>
+          <p>{expiryLabel(policy[type].expiryDays)}</p>
         </div>
       ))}
       <p>
-        {text('policyStaff')}: {text(policy.autoVerifyStaff ? 'yes' : 'no')}
+        {text('policyStaff')}: {enabledLabel(policy.autoVerifyStaff)}
       </p>
       <p>
-        {text('policyOverride')}: {text(policy.allowManualOverride ? 'yes' : 'no')}
+        {text('policyOverride')}: {enabledLabel(policy.allowManualOverride)}
       </p>
     </div>
   );
+  const changes = action
+    ? [
+        ...VERIFICATION_PROFILE_TYPES.map((type) => {
+          const before = action.baseline[type],
+            after = action.policy[type];
+          return {
+            group: text(type),
+            rows: [
+              [text('policyRequired'), enabledLabel(before.required), enabledLabel(after.required)],
+              [
+                text('policyDocuments'),
+                documentsLabel(before.documents),
+                documentsLabel(after.documents),
+              ],
+              [text('policyExpiry'), expiryLabel(before.expiryDays), expiryLabel(after.expiryDays)],
+            ],
+          };
+        }),
+        {
+          group: text('policyStaffSettings'),
+          rows: [
+            [
+              text('policyStaff'),
+              enabledLabel(action.baseline.autoVerifyStaff),
+              enabledLabel(action.policy.autoVerifyStaff),
+            ],
+            [
+              text('policyOverride'),
+              enabledLabel(action.baseline.allowManualOverride),
+              enabledLabel(action.policy.allowManualOverride),
+            ],
+          ],
+        },
+      ]
+        .map(({ group, rows }) => ({
+          group,
+          rows: rows.filter(([, before, after]) => before !== after),
+        }))
+        .filter(({ rows }) => rows.length > 0)
+    : [];
   const matchesDraft =
     !!proposed &&
     !!state.current?.draft &&
@@ -253,73 +309,81 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
             className="m-0 min-w-0 space-y-3 border-0 px-4 py-4 sm:px-6"
           >
             <div className={`${recordEditorGrid} gap-y-3`}>
-              {VERIFICATION_PROFILE_TYPES.map((type) => (
-                <fieldset
-                  key={type}
-                  className="m-0 min-w-0 space-y-2 rounded-lg border bg-muted/30 px-3 pb-3"
-                >
-                  <legend className="px-1 text-sm font-semibold">{text(type)}</legend>
-                  <label className="touch-label flex cursor-pointer items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={draft[type].required}
-                      onChange={(e) =>
-                        edit({ ...draft, [type]: { ...draft[type], required: e.target.checked } })
-                      }
+              {VERIFICATION_PROFILE_TYPES.map((type) => {
+                const invalid = showExpiryErrors && expiryDays[type] === undefined;
+                const expiryHintId = `verification-expiry-${type}-help`;
+                return (
+                  <fieldset
+                    key={type}
+                    className="m-0 min-w-0 space-y-2 rounded-lg border bg-muted/30 px-3 pb-3"
+                  >
+                    <legend className="px-1 text-sm font-semibold">{text(type)}</legend>
+                    <label className="touch-label flex cursor-pointer items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={draft[type].required}
+                        onChange={(e) =>
+                          edit({ ...draft, [type]: { ...draft[type], required: e.target.checked } })
+                        }
+                      />
+                      {text('policyRequired')}
+                    </label>
+                    <fieldset className="m-0 min-w-0 space-y-1 border-0 p-0">
+                      <legend className="text-sm font-medium">{text('policyDocuments')}</legend>
+                      {VERIFICATION_DOCUMENT_TYPES.map((doc) => (
+                        <label
+                          key={doc}
+                          className="touch-label flex cursor-pointer items-center gap-2 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={draft[type].documents.includes(doc)}
+                            onChange={(e) =>
+                              edit({
+                                ...draft,
+                                [type]: {
+                                  ...draft[type],
+                                  documents: e.target.checked
+                                    ? [...draft[type].documents, doc]
+                                    : draft[type].documents.filter((value) => value !== doc),
+                                },
+                              })
+                            }
+                          />
+                          {text(doc)}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <Label htmlFor={`verification-expiry-${type}`}>{text('policyExpiry')}</Label>
+                    <Input
+                      ref={(node) => {
+                        if (node) expiryInputs.current[type] = node;
+                        else delete expiryInputs.current[type];
+                      }}
+                      id={`verification-expiry-${type}`}
+                      className="max-w-32"
+                      inputMode="numeric"
+                      dir="ltr"
+                      value={expiry[type]}
+                      onChange={(e) => {
+                        setExpiry({ ...expiry, [type]: e.target.value });
+                        setSaved(false);
+                      }}
+                      aria-describedby={expiryHintId}
+                      aria-invalid={invalid || undefined}
                     />
-                    {text('policyRequired')}
-                  </label>
-                  <fieldset className="m-0 min-w-0 space-y-1 border-0 p-0">
-                    <legend className="text-sm font-medium">{text('policyDocuments')}</legend>
-                    {VERIFICATION_DOCUMENT_TYPES.map((doc) => (
-                      <label
-                        key={doc}
-                        className="touch-label flex cursor-pointer items-center gap-2 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={draft[type].documents.includes(doc)}
-                          onChange={(e) =>
-                            edit({
-                              ...draft,
-                              [type]: {
-                                ...draft[type],
-                                documents: e.target.checked
-                                  ? [...draft[type].documents, doc]
-                                  : draft[type].documents.filter((value) => value !== doc),
-                              },
-                            })
-                          }
-                        />
-                        {text(doc)}
-                      </label>
-                    ))}
+                    <p
+                      id={expiryHintId}
+                      role={invalid ? 'alert' : undefined}
+                      className={`text-xs ${invalid ? 'text-destructive' : 'text-muted-foreground'}`}
+                    >
+                      {text(invalid ? 'policyInvalidExpiry' : 'policyExpiryHelp')}
+                    </p>
                   </fieldset>
-                  <Label htmlFor={`verification-expiry-${type}`}>{text('policyExpiry')}</Label>
-                  <Input
-                    ref={(node) => {
-                      if (node) expiryInputs.current[type] = node;
-                      else delete expiryInputs.current[type];
-                    }}
-                    id={`verification-expiry-${type}`}
-                    className="max-w-32"
-                    inputMode="numeric"
-                    dir="ltr"
-                    value={expiry[type]}
-                    onChange={(e) => {
-                      setExpiry({ ...expiry, [type]: e.target.value });
-                      setSaved(false);
-                      setInvalid(false);
-                    }}
-                    aria-describedby="verification-policy-expiry-help"
-                    aria-invalid={invalid || undefined}
-                  />
-                </fieldset>
-              ))}
+                );
+              })}
             </div>
-            <p id="verification-policy-expiry-help" className="text-sm text-muted-foreground">
-              {text('policyExpiryHelp')}
-            </p>
+            <p className="text-sm text-muted-foreground">{text('policyExpiryEffect')}</p>
             <label className="touch-label flex cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -337,7 +401,6 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
               {text('policyOverride')}
             </label>
             <p className="text-sm">{text('policyOverrideHelp')}</p>
-            {invalid && <Alert variant="destructive">{text('policyInvalidExpiry')}</Alert>}
           </fieldset>
           {proposed && (
             <RecordEditorDisclosure label={text('policyCompare')}>
@@ -445,7 +508,52 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
       {action && (
         <TeamActionDialog
           action={action}
-          summary={action.body.action === 'restore' ? summary(action.policy) : undefined}
+          focusSummary
+          summary={
+            changes.length ? (
+              <div className="space-y-3">
+                <div className="space-y-3 rounded-lg border bg-muted/25 p-3 text-sm">
+                  <div
+                    aria-hidden="true"
+                    className="grid grid-cols-2 gap-3 border-b pb-2 text-xs text-muted-foreground"
+                  >
+                    <span>{text(action.baselineLabel)}</span>
+                    <span>{text('policyProposedReview')}</span>
+                  </div>
+                  {changes.map(({ group, rows }) => (
+                    <section key={group} className="space-y-1.5">
+                      <h3 className="font-semibold">{group}</h3>
+                      <dl className="divide-y">
+                        {rows.map(([field, before, after]) => (
+                          <div key={field} className="space-y-1 py-1.5">
+                            <dt className="text-xs text-muted-foreground">{field}</dt>
+                            <dd className="grid grid-cols-2 gap-3 wrap-anywhere">
+                              <span>
+                                <span className="sr-only">{text(action.baselineLabel)}: </span>
+                                <span>{before}</span>
+                              </span>
+                              <span className="font-medium">
+                                <span className="sr-only">{text('policyProposedReview')}: </span>
+                                <span>{after}</span>
+                              </span>
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  ))}
+                </div>
+                {action.body.action === 'activate' &&
+                  VERIFICATION_PROFILE_TYPES.some(
+                    (type) => action.policy[type].expiryDays !== action.baseline[type].expiryDays
+                  ) && (
+                    <p className="text-xs text-muted-foreground">{text('policyExpiryEffect')}</p>
+                  )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{text('policyNoChanges')}</p>
+            )
+          }
           onClose={withdraw}
           onDenied={state.denyCommand}
           onPendingChange={setPending}

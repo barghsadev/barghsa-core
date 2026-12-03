@@ -173,6 +173,7 @@ for (const width of [390, 1440])
         });
         const individual = section.getByRole('group', { name: text('INDIVIDUAL'), exact: true });
         const expiry = section.locator('#verification-expiry-INDIVIDUAL');
+        const legalExpiry = section.locator('#verification-expiry-LEGAL');
         const save = section.getByRole('button', { name: text('save'), exact: true });
         const comparison = section.getByTestId('config-preview');
         await expect(expiry).toBeEnabled();
@@ -182,6 +183,9 @@ for (const width of [390, 1440])
         await save.click();
         await expect(expiry).toBeFocused();
         await expect(expiry).toHaveAttribute('aria-invalid', 'true');
+        await expect(expiry).toHaveAccessibleDescription(text('policyInvalidExpiry'));
+        await expect(legalExpiry).not.toHaveAttribute('aria-invalid', 'true');
+        await expect(legalExpiry).toHaveAccessibleDescription(text('policyExpiryHelp'));
         expect(writes).toEqual([]);
         await expiry.fill('۳۰');
         await individual.getByRole('checkbox', { name: text('national_id'), exact: true }).check();
@@ -201,6 +205,13 @@ for (const width of [390, 1440])
         const dialog = page.getByRole('dialog'),
           confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
         await expect(expiry).toBeDisabled();
+        const changes = dialog
+          .locator('dt')
+          .filter({ hasText: text('policyExpiry') })
+          .locator('..');
+        await expect(changes).toContainText(text('noExpiry'));
+        await expect(changes).toContainText(/30|۳۰/);
+        expect(writes).toEqual([]);
         await confirm.click();
         await expect(dialog).toHaveCount(0);
         expect(view.active).toEqual(DEFAULT_VERIFICATION_POLICY);
@@ -209,6 +220,10 @@ for (const width of [390, 1440])
           autoVerifyStaff: false,
         });
         await section.getByRole('button', { name: text('activate'), exact: true }).click();
+        await expect(dialog.getByText(text('policyActivateNotice'), { exact: true })).toBeVisible();
+        await expect(changes).toContainText(text('noExpiry'));
+        await expect(changes).toContainText(/30|۳۰/);
+        expect(writes).toHaveLength(1);
         await dialog.locator('#team-step-up-password').fill('test-only');
         await confirm.click();
         await expect(dialog).toHaveCount(0);
