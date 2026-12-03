@@ -352,6 +352,7 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
           ]
         );
         const amount = page.locator(`#return-${invoiceId}`);
+        const groupedRefund = (4005).toLocaleString(locale);
         if (surface === 'customer') {
           const preference = form.getByRole('group', { name: w('cancellationRequestPreference') });
           await expect(preference).toHaveAccessibleDescription(copy.refundPreferenceHelp);
@@ -379,12 +380,12 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
           }
           await expect(amount).toHaveAttribute('aria-required', 'true');
           await expect(destination).toHaveAttribute('aria-required', 'true');
-          await page.locator(`#return-${firstInvoice}`).fill('0');
-          await amount.fill('9007199254740994');
+          await page.locator(`#return-${firstInvoice}`).fill((0).toLocaleString(locale));
+          await amount.fill(9007199254740994n.toLocaleString(locale));
           await submit();
           await expect(amount).toBeFocused();
           expect(f.writes).toHaveLength(0);
-          await amount.fill('40');
+          await amount.fill(groupedRefund);
           await page.locator(`#destination-${invoiceId}`).selectOption('external_bank');
         }
         const refresh = region.getByRole('button', {
@@ -404,7 +405,7 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
         await expect(refresh).toBeEnabled();
         await expect(reason).toHaveValue('  Raw reason  ');
         if (surface === 'decision') {
-          await expect(amount).toHaveValue('40');
+          await expect(amount).toHaveValue(groupedRefund);
           await expect(page.locator(`#destination-${invoiceId}`)).toHaveValue('external_bank');
         }
         await submit();
@@ -443,10 +444,10 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
             reason: 'Raw reason',
             refundDecision: {
               mode: 'custom',
-              refunds: [{ invoiceId, amount: '40', destination: 'external_bank' }],
+              refunds: [{ invoiceId, amount: '4005', destination: 'external_bank' }],
             },
           });
-          await amount.fill('40');
+          await amount.fill(groupedRefund);
         } else await reason.fill('  Raw reason  ');
         f.setMode('mixed');
         await submit();
@@ -528,7 +529,7 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
         if (surface === 'decision') {
           await form.getByRole('checkbox', { name: w('cancellationCustom'), exact: true }).check();
           await page.locator(`#return-${firstInvoice}`).fill('0');
-          await amount.fill('40');
+          await amount.fill(groupedRefund);
           await page.locator(`#destination-${invoiceId}`).selectOption('external_bank');
         }
         f.setMode('success');

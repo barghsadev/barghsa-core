@@ -365,16 +365,16 @@ it('requires a reason even for an explicit zero discretionary return', async () 
   await submit();
   expect(h.action?.body).toMatchObject({ refundDecision: { mode: 'custom', refunds: [] } });
 });
-it.each(['-1', '1.5', ' 1', '01', '9223372036854775808'])(
+it.each(['-1', '1.5', '1,00', '01', '9,223,372,036,854,775,808'])(
   'rejects invalid IRR amount %s',
   (value) => {
     expect(validCancellationAmount(value, '9223372036854775807')).toBe(false);
   }
 );
 it('keeps bigint precision and permits an explicit zero refund', () => {
-  expect(validCancellationAmount('0', '10')).toBe(true);
-  expect(validCancellationAmount('9007199254740993', '9007199254740993')).toBe(true);
-  expect(validCancellationAmount('9007199254740994', '9007199254740993')).toBe(false);
+  expect(validCancellationAmount('۰', '10')).toBe(true);
+  expect(validCancellationAmount('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳', '9007199254740993')).toBe(true);
+  expect(validCancellationAmount('9,007,199,254,740,994', '9007199254740993')).toBe(false);
 });
 
 async function prepareDraft() {

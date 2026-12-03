@@ -26,7 +26,7 @@ import {
   refundOperations,
   type InvoiceRefundDecision,
 } from '../lib/invoice-refund-route.js';
-import { normalizeProfileDigits } from '../lib/profile-digits.js';
+import { normalizeIrrAmountDigits } from '../lib/irr-amount-input.js';
 import { documentRequest, DocumentRequestError } from '../lib/documents.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { requestRefundReview, RefundReviewError } from '../lib/refund-review.js';
@@ -413,7 +413,7 @@ function RefundWorkspace({
         const selected = selection.current!.invoice;
         const command = {
           invoiceId: selected.invoiceId,
-          amount: BigInt(normalizeProfileDigits(values.amount)).toString(),
+          amount: BigInt(normalizeIrrAmountDigits(values.amount)).toString(),
           reason: values.reason.trim(),
         };
         const controller = new AbortController();
@@ -597,7 +597,7 @@ function RefundWorkspace({
   const amountField = draft.bind('amount');
   const reasonField = draft.bind('reason');
   const amountId = fieldPrefix + '-amount';
-  const normalizedAmount = normalizeProfileDigits(amount);
+  const normalizedAmount = normalizeIrrAmountDigits(amount);
   const equivalent =
     requestView && /^\d{1,19}$/.test(normalizedAmount) && BigInt(normalizedAmount) > 0n
       ? editorText.tomanEquivalent.replace(
@@ -605,6 +605,7 @@ function RefundWorkspace({
           formatToman(normalizedAmount, locale, { numberStyle: numbers.numberStyle })
         )
       : null;
+  const amountHelp = requestView ? (equivalent ?? editorText.amountHelp) : null;
   const ReasonInput = requestView ? Textarea : Input;
   return (
     <section
@@ -879,11 +880,12 @@ function RefundWorkspace({
                         id={amountId}
                         dir="ltr"
                         inputMode="numeric"
+                        aria-required="true"
                         value={amount}
                         {...amountField}
                         aria-describedby={
-                          equivalent
-                            ? [amountId + '-equivalent', amountField['aria-describedby']]
+                          amountHelp
+                            ? [amountId + '-help', amountField['aria-describedby']]
                                 .filter(Boolean)
                                 .join(' ')
                             : amountField['aria-describedby']
@@ -891,12 +893,12 @@ function RefundWorkspace({
                         disabled={unavailable}
                         onChange={(event) => setAmount(event.target.value)}
                       />
-                      {equivalent && (
+                      {amountHelp && (
                         <p
-                          id={amountId + '-equivalent'}
+                          id={amountId + '-help'}
                           className="break-words text-sm tabular-nums text-muted-foreground"
                         >
-                          {equivalent}
+                          {amountHelp}
                         </p>
                       )}
                       <RefundFieldFeedback
@@ -916,6 +918,7 @@ function RefundWorkspace({
                         className={requestView ? 'max-h-56 min-h-12 resize-y' : undefined}
                         value={reason}
                         {...reasonField}
+                        aria-required="true"
                         aria-describedby={[
                           reasonField['aria-describedby'],
                           fieldPrefix + '-reason-help',

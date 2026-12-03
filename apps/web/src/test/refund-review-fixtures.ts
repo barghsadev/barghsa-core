@@ -2,7 +2,8 @@ export function refundReviewFixture(
   invoiceId: string,
   destination: 'wallet' | 'external_bank',
   amount: string,
-  reason: string
+  reason: string,
+  paidAmount = '100'
 ) {
   const profileId = '33333333-3333-4333-8333-333333333333';
   return {
@@ -20,8 +21,8 @@ export function refundReviewFixture(
         issuedAt: null,
         payableFrom: null,
         dueAt: null,
-        totalAmount: '100',
-        paidAmount: '100',
+        totalAmount: paidAmount,
+        paidAmount,
         remainingAmount: '0',
       },
       lines: [],
@@ -34,8 +35,8 @@ export function refundReviewFixture(
         reason,
         refundedBefore: '0',
         reservedBefore: '0',
-        availableBefore: '100',
-        availableAfter: String(100n - BigInt(amount)),
+        availableBefore: paidAmount,
+        availableAfter: String(BigInt(paidAmount) - BigInt(amount)),
         approvalRequired: false,
       },
     },

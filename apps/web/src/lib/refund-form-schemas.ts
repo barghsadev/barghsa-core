@@ -1,7 +1,7 @@
 import { z } from 'zod/mini';
 import type { $ZodType } from 'zod/v4/core';
 import { isInvoiceUuid } from './invoice-uuid.js';
-import { normalizeProfileDigits } from './profile-digits.js';
+import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 import type {
   RefundDecisionValues,
   RefundOperation,
@@ -23,7 +23,7 @@ export function refundRequestFormSchema(
 ): $ZodType<RefundRequestValues, RefundRequestValues> {
   return z.custom<RefundRequestValues>().check((ctx) => {
     const raw = ctx.value?.amount;
-    const value = typeof raw === 'string' ? normalizeProfileDigits(raw) : '';
+    const value = typeof raw === 'string' ? normalizeIrrAmountDigits(raw) : '';
     if (
       !/^\d{1,19}$/.test(value) ||
       !/^\d{1,19}$/.test(available) ||

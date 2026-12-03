@@ -26,6 +26,7 @@ import {
   type CancellationValues,
 } from '../hooks/useCancellationForm.js';
 import { DocumentRequestError } from '../lib/documents.js';
+import { normalizeIrrAmountDigits } from '../lib/irr-amount-input.js';
 import type {
   CancellationPreview,
   CancellationIntent,
@@ -300,11 +301,13 @@ function OwnedCancellationEditor({
     { reason, custom, lines }: CancellationValues
   ) {
     const refunds: CancellationRefund[] = custom
-      ? preview.invoices.flatMap((invoice) =>
-          BigInt(lines[invoice.id]!.amount) > 0n
-            ? [{ invoiceId: invoice.id, ...lines[invoice.id]! }]
-            : []
-        )
+      ? preview.invoices.flatMap((invoice) => {
+          const { amount, destination } = lines[invoice.id]!;
+          const normalized = normalizeIrrAmountDigits(amount);
+          return normalized === '0'
+            ? []
+            : [{ invoiceId: invoice.id, amount: normalized, destination }];
+        })
       : [];
     setPhase('prepare');
     setReview({

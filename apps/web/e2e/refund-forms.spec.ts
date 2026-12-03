@@ -56,15 +56,15 @@ async function shell(page: Page, locale: 'en' | 'fa', dark: boolean) {
     }).observe(document, { childList: true });
   }, locale);
 }
-function balance() {
+function balance(paidAmount = '100') {
   return {
     invoiceId,
     profileId: '33333333-3333-4333-8333-333333333333',
     state: 'Paid',
-    paidAmount: '100',
+    paidAmount,
     refundedAmount: '0',
     reservedAmount: '0',
-    availableAmount: '100',
+    availableAmount: paidAmount,
     requestable: true,
   };
 }
@@ -89,14 +89,14 @@ for (const locale of ['en', 'fa'] as const)
         reviews = 0;
       const attempts: unknown[] = [];
       await page.route(/\/api\/admin\/wallet-refunds\?/, (route) =>
-        route.fulfill({ json: { invoice: balance(), refunds: [], nextBefore: null } })
+        route.fulfill({ json: { invoice: balance('10000'), refunds: [], nextBefore: null } })
       );
       await page.route('**/api/admin/wallet-refunds/review', (route) => {
         reviews++;
         const body = route.request().postDataJSON();
-        expect(body).toEqual({ invoiceId, amount: '40', reason: 'Raw request reason' });
+        expect(body).toEqual({ invoiceId, amount: '4005', reason: 'Raw request reason' });
         return route.fulfill({
-          json: refundReviewFixture(invoiceId, 'wallet', body.amount, body.reason),
+          json: refundReviewFixture(invoiceId, 'wallet', body.amount, body.reason, '10000'),
         });
       });
       await page.route('**/api/admin/wallet-refunds', (route) => {
@@ -126,7 +126,7 @@ for (const locale of ['en', 'fa'] as const)
             json: {
               id: refundId,
               invoiceId: refundId,
-              amount: '40',
+              amount: '4005',
               destination: 'wallet',
               state: 'Requested',
             },
@@ -137,7 +137,7 @@ for (const locale of ['en', 'fa'] as const)
           json: {
             id: refundId,
             invoiceId,
-            amount: '40',
+            amount: '4005',
             destination: 'wallet',
             state: 'Requested',
           },
@@ -155,13 +155,22 @@ for (const locale of ['en', 'fa'] as const)
       await panel.getByRole('button', { name: word('request'), exact: true }).click();
       await expect(amount).toBeFocused();
       await expect(amount).toHaveAttribute('aria-describedby', /.+/);
-      await amount.fill('۴۰');
+      await expect(amount).toHaveAttribute('aria-required', 'true');
       await reason.fill('  Raw request reason  ');
+      await amount.fill((10001).toLocaleString(locale));
+      await panel.getByRole('button', { name: word('request'), exact: true }).click();
+      await expect(amount).toBeFocused();
+      expect(reviews).toBe(0);
+      const grouped = (4005).toLocaleString(locale);
+      await amount.fill(grouped);
       const copy = refundEditorMessages[locale];
+      await expect(amount).toHaveAccessibleDescription(
+        copy.tomanEquivalent.replace('{amount}', (400.5).toLocaleString(locale))
+      );
       await expect(reason).toHaveAccessibleDescription(`${copy.reasonHelp} ${copy.reasonExample}`);
       await expect(panel.locator('#wallet-refund-invoice')).toHaveCount(0);
       await expect(page).toHaveURL(`/admin/invoices/${invoiceId}/refunds/wallet/new`);
-      await expect(amount).toHaveValue('۴۰');
+      await expect(amount).toHaveValue(grouped);
       await panel.getByRole('button', { name: word('request'), exact: true }).click();
       const dialog = page.getByRole('dialog'),
         confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
@@ -174,7 +183,7 @@ for (const locale of ['en', 'fa'] as const)
       await confirm.click();
       await expect(dialog).toHaveCount(0);
       await expect(reason).toBeFocused();
-      await expect(amount).toHaveValue('۴۰');
+      await expect(amount).toHaveValue(grouped);
       await expect(reason).toHaveValue('  Raw request reason  ');
       expect(attempts[1]).toEqual(attempts[0]);
       await panel.getByRole('button', { name: word('request'), exact: true }).click();

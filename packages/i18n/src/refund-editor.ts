@@ -2,6 +2,7 @@ export const refundEditorMessages = {
   en: {
     requestDetails: 'Amount and reason',
     amountUnit: 'IRR',
+    amountHelp: 'Enter a whole rial amount, with or without thousands separators.',
     tomanEquivalent: '{amount} toman',
     reasonExample: 'For example, return a duplicate payment.',
     useAvailable: 'Use available amount',
@@ -20,6 +21,7 @@ export const refundEditorMessages = {
   fa: {
     requestDetails: 'مبلغ و دلیل بازپرداخت',
     amountUnit: 'ریال',
+    amountHelp: 'مبلغ را به ریال و به‌صورت عدد صحیح، با یا بدون جداکننده هزارگان وارد کنید.',
     tomanEquivalent: '{amount} تومان',
     reasonExample: 'مثلاً بازگرداندن مبلغ پرداخت تکراری.',
     useAvailable: 'استفاده از کل مانده',

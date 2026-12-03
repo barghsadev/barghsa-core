@@ -1,3 +1,5 @@
+import { normalizeIrrAmountDigits } from './irr-amount-input.js';
+
 export interface CancellationRefund {
   invoiceId: string;
   amount: string;
@@ -49,10 +51,11 @@ export interface CancellationIntent {
   refundDecision: { mode: 'full_wallet' | 'custom'; refunds: CancellationRefund[] };
 }
 export function validCancellationAmount(raw: string, available: string) {
+  const amount = normalizeIrrAmountDigits(raw);
   return (
-    /^(0|[1-9][0-9]{0,18})$/.test(raw) &&
-    BigInt(raw) <= BigInt(available) &&
-    BigInt(raw) <= 9223372036854775807n
+    /^(0|[1-9][0-9]{0,18})$/.test(amount) &&
+    BigInt(amount) <= BigInt(available) &&
+    BigInt(amount) <= 9223372036854775807n
   );
 }
 export type ContractCancellationView =
