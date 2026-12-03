@@ -331,7 +331,9 @@ it('builds the next version from selected old files and new PDF files', async ()
   });
   const summary = container.querySelector('#document-template-summary');
   expect(summary?.getAttribute('aria-invalid')).toBe('true');
-  expect(container.textContent).toContain('Choose PDF or DOCX files within the size limits.');
+  expect(container.textContent).toContain(
+    'Each version needs 1–5 files with unique names and valid formats and sizes.'
+  );
   expect(container.textContent).not.toContain('private-field');
   expect(container.querySelector('#document-template-files')).toBe(input);
   expect(input.files?.[0]).toBe(replacement);

@@ -13,7 +13,7 @@ import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
-import { FileUp } from 'lucide-react';
+import { FileText, FileUp, X } from 'lucide-react';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { Link } from '@tanstack/react-router';
 import { documentTemplateRequiredPlaceholders } from '@barghsa/shared/admin';
@@ -68,6 +68,7 @@ import {
 import {
   emptyTemplateMetadata as blank,
   emptyTemplateVersion,
+  inspectTemplateVersionFiles,
   metadataErrors,
   versionErrors,
   metadataReceipt,
@@ -181,6 +182,7 @@ function OwnedAdminDocumentTemplatesPage({
   const draft =
     metadataView && editing && (selected !== null || rows !== null) ? metadata.watch() : null;
   const { retainedFileIds: retained, files } = version.watch();
+  const versionFileInput = useRef<HTMLInputElement>(null);
   const [linkError, setLinkError] = useState(false);
   const [links, setLinks] = useState<Record<string, string>>({});
   const [pendingLinks, setPendingLinks] = useState<string[]>([]);
@@ -479,6 +481,19 @@ function OwnedAdminDocumentTemplatesPage({
     version.setValue('files', next, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
   }
 
+  function removeSelectedFile(index: number) {
+    if (owner.current) return;
+    const next = files.filter((_, fileIndex) => fileIndex !== index);
+    const input = versionFileInput.current;
+    if (input) {
+      const selection = new DataTransfer();
+      for (const file of next) selection.items.add(file);
+      input.files = selection.files;
+    }
+    selectFiles(next);
+    input?.focus();
+  }
+
   async function getLink(versionId: string, fileId: string) {
     const key = `${versionId}:${fileId}`;
     if (!selected || accessDenied.current || linkRequests.current.has(key)) return;
@@ -517,6 +532,10 @@ function OwnedAdminDocumentTemplatesPage({
   const changedMetadata =
     detail && draft ? templateMetadataFields.filter((key) => draft[key] !== detail[key]) : [];
   const latest = detail?.versions?.[0];
+  const { fileIssues } = inspectTemplateVersionFiles(
+    { retainedFileIds: retained, files },
+    latest?.files ?? []
+  );
   const metadataReview = captured.current?.kind === 'metadata' ? captured.current : null;
   const versionReview = captured.current?.kind === 'version' ? captured.current : null;
   const currentVersion = versionReview?.base.versions?.[0];
@@ -1137,7 +1156,10 @@ function OwnedAdminDocumentTemplatesPage({
                                         accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                                         multiple
                                         name={field.name}
-                                        ref={field.ref}
+                                        ref={(element) => {
+                                          versionFileInput.current = element;
+                                          field.ref(element);
+                                        }}
                                         onBlur={field.onBlur}
                                         aria-required={!retained.length || undefined}
                                         aria-describedby="document-template-file-help"
@@ -1158,12 +1180,48 @@ function OwnedAdminDocumentTemplatesPage({
                                 </div>
                                 <FormMessage />
                                 {!!files.length && (
-                                  <ul className="list-disc space-y-1 ps-5 text-sm [overflow-wrap:anywhere]">
-                                    {files.map((file, index) => (
-                                      <li key={index}>
-                                        <bdi>{file.name}</bdi>
-                                      </li>
-                                    ))}
+                                  <ul
+                                    aria-label={word('selectedUploads')}
+                                    className="divide-y rounded-lg border bg-card"
+                                  >
+                                    {files.map((file, index) => {
+                                      const issue = fileIssues[index];
+                                      const removeLabel = word('removeSelectedFile').replace(
+                                        '{name}',
+                                        file.name
+                                      );
+                                      return (
+                                        <li
+                                          key={index}
+                                          className="flex min-w-0 items-center gap-2 px-3 py-1.5 text-sm"
+                                        >
+                                          <FileText
+                                            aria-hidden="true"
+                                            className="size-4 shrink-0 text-muted-foreground"
+                                          />
+                                          <div className="min-w-0 flex-1 wrap-anywhere">
+                                            <bdi>{file.name}</bdi>
+                                            {issue && (
+                                              <p className="text-xs text-destructive">
+                                                {word(issue)}
+                                              </p>
+                                            )}
+                                          </div>
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="size-9 shrink-0 touch-action"
+                                            aria-label={removeLabel}
+                                            title={removeLabel}
+                                            disabled={locked}
+                                            onClick={() => removeSelectedFile(index)}
+                                          >
+                                            <X aria-hidden="true" />
+                                          </Button>
+                                        </li>
+                                      );
+                                    })}
                                   </ul>
                                 )}
                               </FormItem>

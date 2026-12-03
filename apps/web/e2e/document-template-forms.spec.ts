@@ -372,27 +372,39 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(upload).toBeFocused();
     await retained.check();
     await expect(upload).not.toHaveAttribute('aria-required', 'true');
-    await upload.setInputFiles({
-      name: 'TERMS.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF collision'),
-    });
-    await form.getByRole('button', { name: word('publishVersion'), exact: true }).click();
-    await expect(upload).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(upload).toBeEnabled();
     const bytes = Buffer.from('%PDF-new-version');
     await upload.focus();
     const chooserPromise = page.waitForEvent('filechooser');
     await upload.press('Enter');
     await (
       await chooserPromise
-    ).setFiles({
-      name: 'Addendum.pdf',
-      mimeType: 'application/pdf',
-      buffer: bytes,
-    });
+    ).setFiles([
+      { name: 'TERMS.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF collision') },
+      { name: 'Addendum.pdf', mimeType: 'application/pdf', buffer: bytes },
+    ]);
+    const selected = form.getByRole('list', { name: word('selectedUploads'), exact: true });
+    await expect(
+      selected.getByText(word('selectedFileDuplicateError'), { exact: true })
+    ).toBeVisible();
+    await form.getByRole('button', { name: word('publishVersion'), exact: true }).click();
+    await expect(upload).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await selected
+      .getByRole('button', {
+        name: word('removeSelectedFile').replace('{name}', 'TERMS.pdf'),
+        exact: true,
+      })
+      .press('Enter');
+    await expect(upload).toBeFocused();
+    await expect(upload).not.toHaveAttribute('aria-invalid', 'true');
     await expect(upload).toHaveAccessibleName(word('changeFiles'));
+    await expect(selected.getByRole('listitem')).toHaveCount(1);
+    await expect(selected).toContainText('Addendum.pdf');
+    expect(
+      await upload.evaluate((input: HTMLInputElement) =>
+        Array.from(input.files ?? [], (file) => file.name)
+      )
+    ).toEqual(['Addendum.pdf']);
     await summary.fill('  الحاقیه قرارداد  ');
     const commands: string[] = [];
     let releaseVersion!: () => void;
@@ -411,6 +423,7 @@ for (const locale of ['en', 'fa'] as const) {
         const body = route.request().postData()!;
         commands.push(body);
         expect(body).toContain('Addendum.pdf');
+        expect(body).not.toContain('TERMS.pdf');
         expect(body).toContain(templateFile.id);
         expect(body).toContain('الحاقیه قرارداد');
         if (commands.length === 1)

@@ -48,28 +48,46 @@ export function metadataErrors(value: TemplateMetadata): (keyof TemplateMetadata
   if (!['general', 'contract', 'invoice'].includes(value.category)) invalid.push('category');
   return invalid;
 }
+
+export function inspectTemplateVersionFiles(
+  { retainedFileIds, files }: Pick<TemplateVersionDraft, 'retainedFileIds' | 'files'>,
+  latest: TemplateFile[]
+) {
+  const retained = latest.filter((file) => retainedFileIds.includes(file.id));
+  const normalize = (name: string) => name.toLocaleLowerCase('en');
+  const names = [...retained.map((file) => file.originalName), ...files.map((file) => file.name)];
+  const counts = new Map<string, number>();
+  for (const originalName of names) {
+    const name = normalize(originalName);
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  const fileIssues = files.map((file) => {
+    if (!/\.(pdf|docx)$/i.test(file.name)) return 'selectedFileTypeError';
+    if (file.size === 0 || file.size > 10 * 1024 * 1024) return 'selectedFileSizeError';
+    if ((counts.get(normalize(file.name)) ?? 0) > 1) return 'selectedFileDuplicateError';
+    return null;
+  });
+  return {
+    retainedCount: retained.length,
+    fileIssues,
+    filesValid:
+      names.length > 0 &&
+      names.length <= 5 &&
+      counts.size === names.length &&
+      fileIssues.every((issue) => issue === null) &&
+      files.reduce((sum, file) => sum + file.size, 0) <= 30 * 1024 * 1024,
+  };
+}
+
 export function versionErrors(
   value: TemplateVersionDraft,
   latest: TemplateFile[]
 ): (keyof TemplateVersionDraft)[] {
   const invalid: (keyof TemplateVersionDraft)[] = [];
   if (value.changeSummary.trim().length > 500) invalid.push('changeSummary');
-  const retained = latest.filter((file) => value.retainedFileIds.includes(file.id));
-  if (retained.length !== value.retainedFileIds.length) invalid.push('retainedFileIds');
-  const names = [
-    ...retained.map((file) => file.originalName),
-    ...value.files.map((file) => file.name),
-  ].map((name) => name.toLocaleLowerCase('en'));
-  if (
-    !names.length ||
-    names.length > 5 ||
-    new Set(names).size !== names.length ||
-    value.files.some(
-      (file) => !/\.(pdf|docx)$/i.test(file.name) || file.size === 0 || file.size > 10 * 1024 * 1024
-    ) ||
-    value.files.reduce((sum, file) => sum + file.size, 0) > 30 * 1024 * 1024
-  )
-    invalid.push('files');
+  const selection = inspectTemplateVersionFiles(value, latest);
+  if (selection.retainedCount !== value.retainedFileIds.length) invalid.push('retainedFileIds');
+  if (!selection.filesValid) invalid.push('files');
   return invalid;
 }
 const uuid = (value: unknown): value is string =>
