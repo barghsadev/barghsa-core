@@ -141,8 +141,12 @@ for (const kind of ['status', 'review', 'telegram'] as const)
         )
       );
       expect(document.body.innerHTML).not.toContain('obsolete-private');
-      if (change !== 'unmount' && kind === 'review')
-        expect(document.body.textContent).toContain('Current terms content');
+      if (change !== 'unmount' && kind === 'review') {
+        await vi.waitFor(() =>
+          expect(document.body.textContent).toContain('Current terms content')
+        );
+        expect(document.body.innerHTML).not.toContain('obsolete-private');
+      }
       expect(vi.mocked(fetch).mock.calls.every(([, init]) => !init?.method && !init?.body)).toBe(
         true
       );

@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
+import type ElectricityRawDraftQueue from './ElectricityRawDraftQueue.js';
 
 function DraftDisclosure() {
   const locale = useLocale();
   const [open, setOpen] = useState(false);
-  const [Content, setContent] = useState<typeof import('./ElectricityRawDraftQueue.js').default>();
+  const [Content, setContent] = useState<typeof ElectricityRawDraftQueue>();
   const [failed, setFailed] = useState(false);
   const onClose = useRef<(() => void) | null>(null);
 

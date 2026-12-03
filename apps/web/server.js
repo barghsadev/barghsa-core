@@ -52,7 +52,8 @@ const COMPONENT_STYLE_SOURCES = [
 ].join(' ');
 
 /** Content-hashed asset pattern matching vite.config.ts */
-const IMMUTABLE_PATTERN = /\/assets\/.+-[a-zA-Z0-9_-]{8,}\./;
+const IMMUTABLE_PATTERN =
+  /\/assets\/(?:.+-[a-zA-Z0-9_-]{8,}\.|(?:profile-choices\/)?[a-zA-Z0-9_-]{8}\.js(?:\.|$))/;
 
 /** MIME types for common static assets */
 const MIME_TYPES = {

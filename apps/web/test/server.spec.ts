@@ -57,6 +57,7 @@ describe('static server', () => {
       '<html><head><link rel="modulepreload" href="/assets/app-a1b2c3d4.js"><style nonce="old-style-nonce">body { color: red; }</style></head><body>Home<script type="module" src="/assets/app-a1b2c3d4.js"></script><script nonce="old-nonce">window.ready=true</script></body></html>'
     );
     await mkdir(join(distDir, 'assets'));
+    await mkdir(join(distDir, 'assets', 'profile-choices'));
     await mkdir(join(distDir, 'auth'));
     await mkdir(join(distDir, 'auth', 'assets'));
     await mkdir(join(distDir, '.vite'));
@@ -71,6 +72,8 @@ describe('static server', () => {
     await writeFile(join(distDir, 'assets', 'app-a1b2c3d4.js'), 'console.log("ok");');
     await writeFile(join(distDir, 'assets', 'style-XyZ78901.css'), 'body { color: red; }');
     await writeFile(join(distDir, 'assets', 'gzip-a1b2c3d4.js'), compressibleScript);
+    await writeFile(join(distDir, 'assets', 'Ab12de_F.js'), compressibleScript);
+    await writeFile(join(distDir, 'assets', 'profile-choices', 'Gh34jk-L.js'), compressibleScript);
     await writeFile(join(distDir, 'auth', 'assets', 'gzip-a1b2c3d4.css'), compressibleCss);
     await writeFile(join(distDir, 'data.json'), JSON.stringify({ key: 'value' }));
     for (const directory of [distDir, join(distDir, 'auth')]) {
@@ -342,6 +345,8 @@ describe('static server', () => {
 
   it.each([
     ['/assets/gzip-a1b2c3d4.js', compressibleScript],
+    ['/assets/Ab12de_F.js', compressibleScript],
+    ['/assets/profile-choices/Gh34jk-L.js', compressibleScript],
     ['/auth/assets/gzip-a1b2c3d4.css', compressibleCss],
   ])('serves the negotiated gzip bytes for %s without exposing sidecars', async (path, body) => {
     const addr = server.address();
