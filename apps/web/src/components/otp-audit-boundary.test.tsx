@@ -60,7 +60,7 @@ it.each(['denied', 'cancelled', 'unmounted'] as const)(
         );
         input.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      await click('Save code expiry');
+      await click('Review code expiry');
       await vi.waitFor(() => expect(capture.success).toBeTypeOf('function'));
       const complete = capture.success!;
       if (kind === 'denied') {

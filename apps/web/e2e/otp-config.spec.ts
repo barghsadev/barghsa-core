@@ -257,7 +257,7 @@ for (const locale of ['en', 'fa'] as const) {
 for (const locale of ['en', 'fa']) {
   const fa = locale === 'fa';
   const title = fa ? 'زمان اعتبار کد یک‌بارمصرف' : 'One-time code expiry';
-  const saveName = fa ? 'ذخیره زمان اعتبار کد' : 'Save code expiry';
+  const saveName = verificationConfigText('otpReview', locale === 'fa' ? 'fa' : 'en');
   const reloadName = fa ? 'بارگذاری دوباره تنظیمات کد' : 'Reload code settings';
   const savedText = fa ? 'زمان اعتبار کد به‌روزرسانی شد.' : 'Code expiry updated.';
 
@@ -295,10 +295,20 @@ for (const locale of ['en', 'fa']) {
       await expect(page.getByRole('dialog')).toHaveCount(0);
       expect(writes).toHaveLength(0);
     }
+    await input.fill(fa ? '۱۵۵' : '155');
+    await expect(panel.locator('data[value="155"]')).toHaveText(
+      fa ? '۲ دقیقه و ۳۵ ثانیه' : '2 min 35 sec'
+    );
+    expect(writes).toHaveLength(0);
     await input.fill(fa ? '۱۲۰' : '120');
     await save.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator('data')).toHaveText(
+      fa ? ['۵ دقیقه', '۲ دقیقه'] : ['5 min', '2 min']
+    );
+    await expect(dialog.locator('data[value="300"]')).toBeVisible();
+    await expect(dialog.locator('data[value="120"]')).toBeVisible();
     await expect(input).toBeDisabled();
     await dialog
       .getByLabel(fa ? 'رمز عبور خود را تأیید کنید' : 'Confirm your password')

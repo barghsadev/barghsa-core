@@ -205,12 +205,12 @@ for (const locale of ['en', 'fa'] as const)
       await expect(mode).toHaveCount(0);
       await expect(ttl).toHaveValue('300');
       await ttl.fill('60.5');
-      await button('otpSave').click();
+      await button('otpReview').click();
       await expect(ttl).toBeFocused();
       await expect(ttl).toHaveAttribute('aria-invalid', 'true');
       expect(otpWrites).toHaveLength(0);
       await ttl.fill('120');
-      await button('otpSave').click();
+      await button('otpReview').click();
       await confirm();
       await expect(ttl).toBeFocused();
       await expect(ttl).toHaveValue('120');
@@ -230,7 +230,7 @@ for (const locale of ['en', 'fa'] as const)
       denyRead = false;
       await button('otpReload').click();
       await expect(ttl).toBeEnabled();
-      await button('otpSave').click();
+      await button('otpReview').click();
       await confirm();
       await expect(status('otpSaved')).toHaveText(text('otpSaved'));
       await expect(

@@ -21,9 +21,58 @@ import { SettingsFormSection } from './SettingsFormSection.js';
 import { parseRecordNumber } from '../lib/record-number.js';
 import { RecordNumberInput } from './RecordNumberInput.js';
 import { AuditLogViewer } from './AuditLogViewer.js';
+import { otpExpiryReviewText } from './otp-expiry-review-text.js';
 const TeamActionDialog = lazy(() =>
   import('./TeamActionDialog.js').then((module) => ({ default: module.TeamActionDialog }))
 );
+type ExpiryAction = TeamAction & {
+  body: { ttlSeconds: number; expectedVersion: number };
+  savedSeconds: number;
+};
+
+function ExpiryComparison({ saved, proposed }: { saved: number; proposed?: number | undefined }) {
+  const locale = useLocale();
+  const { number } = useNumberFormatting(locale);
+  const copy = otpExpiryReviewText[locale];
+  return (
+    <dl className={proposed === undefined ? 'min-w-0' : 'grid min-w-0 grid-cols-2 gap-2'}>
+      {(
+        [
+          ['saved', saved],
+          ['proposed', proposed],
+        ] as const
+      ).map(([kind, duration]) => {
+        if (duration === undefined) return null;
+        const minutes = Math.floor(duration / 60);
+        const seconds = duration % 60;
+        const formatted = (seconds ? copy.minutesSeconds : copy.minutes)
+          .replace('{minutes}', number(minutes))
+          .replace('{seconds}', number(seconds));
+        return (
+          <div
+            key={kind}
+            className={
+              kind === 'proposed'
+                ? 'min-w-0 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2'
+                : 'min-w-0 rounded-lg border bg-muted/35 px-3 py-2'
+            }
+          >
+            <dt className="text-xs text-muted-foreground">{copy[kind]}</dt>
+            <dd className="mt-1 space-y-0.5">
+              <data value={duration} className="block text-sm font-semibold tabular-nums">
+                {formatted}
+              </data>
+              <span className="block text-xs tabular-nums text-muted-foreground">
+                {copy.actualSeconds.replace('{seconds}', number(duration))}
+              </span>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) {
   const locale = useLocale(),
     numbers = useNumberFormatting(locale);
@@ -50,11 +99,11 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
     },
     [resetForm]
   );
-  const [action, setAction] = useState<TeamAction | null>(null),
+  const [action, setAction] = useState<ExpiryAction | null>(null),
     [saved, setSaved] = useState(false),
     [pending, setPending] = useState(false);
   const saveRef = useRef<HTMLButtonElement>(null),
-    actionRef = useRef<TeamAction | null>(null),
+    actionRef = useRef<ExpiryAction | null>(null),
     generation = useRef(0),
     validating = useRef(false),
     commandPending = useRef(false);
@@ -87,6 +136,11 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
   );
   const blocked = !state.ready || state.changed || state.uncertain;
   const busy = form.pending || !!action;
+  const candidate = parseRecordNumber(form.values.ttlSeconds);
+  const proposed =
+    !blocked && candidate !== state.current?.ttlSeconds && !invalidOtpFields(form.values).length
+      ? candidate
+      : undefined;
   function refresh() {
     if (commandPending.current) return;
     if (validating.current || state.uncertain) withdraw();
@@ -95,7 +149,8 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (blocked || !state.current || validating.current || actionRef.current) return;
+    const saved = state.current;
+    if (blocked || !saved || validating.current || actionRef.current) return;
     const epoch = generation.current;
     validating.current = true;
     form.setValidationPending(true);
@@ -104,16 +159,16 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
       let body: { ttlSeconds: number; expectedVersion: number } | undefined;
       await form.form.handleSubmit((value) => {
         const ttlSeconds = parseRecordNumber(value.ttlSeconds);
-        if (ttlSeconds !== state.current!.ttlSeconds)
-          body = { ttlSeconds, expectedVersion: state.current!.version };
+        if (ttlSeconds !== saved.ttlSeconds) body = { ttlSeconds, expectedVersion: saved.version };
       })();
       if (!body || epoch !== generation.current || state.scope.denied) return;
-      const next: TeamAction = {
-        title: text('otpSave'),
+      const next: ExpiryAction = {
+        title: text('otpReview'),
         description: text('otpDescription'),
         path: '/api/admin/config/otp',
         method: 'PUT',
         body,
+        savedSeconds: saved.ttlSeconds,
         successStatus: 200,
         requiresPassword: true,
         conflictMessage: text('otpConflict'),
@@ -178,11 +233,7 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
             <Button
               ref={saveRef}
               type="submit"
-              disabled={
-                blocked ||
-                busy ||
-                parseRecordNumber(form.values.ttlSeconds) === state.current?.ttlSeconds
-              }
+              disabled={blocked || busy || candidate === state.current?.ttlSeconds}
               aria-busy={form.pending || undefined}
             >
               {form.pending && (
@@ -191,7 +242,7 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
                   className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
                 />
               )}
-              {text('otpSave')}
+              {text('otpReview')}
             </Button>
           </>
         }
@@ -201,39 +252,25 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
         <fieldset disabled={blocked || busy} className="m-0 min-w-0 space-y-1 border-0 p-0">
           <legend className="sr-only">{text('otpTitle')}</legend>
           <Label htmlFor="otp-lifetime">{text('otpLabel')}</Label>
-          <div className="flex min-w-0 items-center gap-3">
-            <RecordNumberInput
-              {...form.bind('ttlSeconds')}
-              className="w-28 min-w-0"
-              id="otp-lifetime"
-              locale={locale}
-              min={60}
-              max={900}
-              step={1}
-              required
-              aria-required="true"
-              value={form.values.ttlSeconds}
-              aria-describedby={[
-                form.bind('ttlSeconds')['aria-describedby'],
-                'otp-lifetime-hint',
-                state.current ? 'otp-lifetime-current' : null,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              onChange={(value) => {
-                form.field('ttlSeconds')[1](value);
-                setSaved(false);
-              }}
-            />
-            {state.current && (
-              <p
-                id="otp-lifetime-current"
-                className="min-w-0 border-s ps-3 text-sm text-muted-foreground"
-              >
-                {text('otpCurrent').replace('{seconds}', numbers.number(state.current.ttlSeconds))}
-              </p>
-            )}
-          </div>
+          <RecordNumberInput
+            {...form.bind('ttlSeconds')}
+            className="w-28 min-w-0"
+            id="otp-lifetime"
+            locale={locale}
+            min={60}
+            max={900}
+            step={1}
+            required
+            aria-required="true"
+            value={form.values.ttlSeconds}
+            aria-describedby={[form.bind('ttlSeconds')['aria-describedby'], 'otp-lifetime-hint']
+              .filter(Boolean)
+              .join(' ')}
+            onChange={(value) => {
+              form.field('ttlSeconds')[1](value);
+              setSaved(false);
+            }}
+          />
           <p id="otp-lifetime-hint" className="text-sm text-muted-foreground">
             {text('otpRange')
               .replace('{min}', numbers.number(60))
@@ -246,6 +283,11 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
             compact
           />
         </fieldset>
+        {state.current && (
+          <div className="mt-3">
+            <ExpiryComparison saved={state.current.ttlSeconds} proposed={proposed} />
+          </div>
+        )}
       </SettingsFormSection>
       {state.current && (
         <AuditLogViewer
@@ -266,14 +308,17 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
             onValidationError={fieldErrors}
             confirmationDisabled={blocked}
             summary={
-              <Button
-                type="button"
-                variant="outline"
-                disabled={state.resource.loading || pending}
-                onClick={refresh}
-              >
-                {text('otpReload')}
-              </Button>
+              <div className="min-w-0 space-y-2.5">
+                <ExpiryComparison saved={action.savedSeconds} proposed={action.body.ttlSeconds} />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={state.resource.loading || pending}
+                  onClick={refresh}
+                >
+                  {text('otpReload')}
+                </Button>
+              </div>
             }
             onSuccess={async (raw) => {
               if (
@@ -282,7 +327,7 @@ export function OtpConfigPanel({ onReadDenied }: { onReadDenied?: () => void }) 
                 state.scope.denied
               )
                 return;
-              const body = action.body as { ttlSeconds: number; expectedVersion: number };
+              const body = action.body;
               if (
                 !validOtpConfig(raw) ||
                 raw.ttlSeconds !== body.ttlSeconds ||
