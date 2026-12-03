@@ -291,5 +291,7 @@ it('SMS mapping errors keep variable rows and focus the invalid template ID', as
     expect(document.activeElement?.getAttribute('aria-label')).toBe('SMS.ir template ID 1');
   });
   expect(host.querySelector('input[aria-label="Template variable 1.1"]')).not.toBeNull();
-  expect(host.textContent).toContain('positive template IDs');
+  const alert = document.activeElement?.closest('details')?.querySelector('[role="alert"]');
+  expect(alert?.textContent).toBe('Enter a template ID greater than zero.');
+  expect(document.activeElement?.getAttribute('aria-describedby')?.split(' ')).toContain(alert?.id);
 });

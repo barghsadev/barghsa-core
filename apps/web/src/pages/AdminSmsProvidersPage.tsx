@@ -155,24 +155,29 @@ function SmsMappingCard({
   initiallyOpen,
   heading,
   metadata,
+  remove,
   children,
 }: {
   initiallyOpen: boolean;
   heading: string;
   metadata: ReactNode;
+  remove: ReactNode;
   children: ReactNode;
 }) {
   const [openOnMount] = useState(initiallyOpen);
   return (
-    <details open={openOnMount} className="group min-w-0 rounded-lg border">
+    <details open={openOnMount} className="group relative min-w-0 rounded-lg border">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0">
+        <span className="min-w-0 group-open:pe-11">
           <span className="block wrap-anywhere font-medium">{heading}</span>
           {metadata}
         </span>
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
       </summary>
-      <div className="min-w-0 space-y-3 border-t p-3 sm:p-4">{children}</div>
+      <div className="min-w-0 space-y-3 border-t p-3 sm:p-4">
+        <div className="absolute end-7 top-0">{remove}</div>
+        {children}
+      </div>
     </details>
   );
 }
@@ -1198,7 +1203,7 @@ export default function AdminSmsProvidersPage({
               </div>
             </ProviderLimitsDetails>
             <RecordEditorSection title={text('mappings')}>
-              {form.errors.mappings && (
+              {form.errors.mappings && !mappingIssue && (
                 <p id={form.errorId('mappings')} role="alert" className="text-sm text-destructive">
                   {form.errors.mappings.message}
                 </p>
@@ -1212,9 +1217,10 @@ export default function AdminSmsProvidersPage({
                 const id = `sms-mapping-${m.id}`;
                 const title = `${providerFormText('mappingTitle', locale)} ${number(index + 1)}`;
                 const eventLabel = smsProviderEventLabel(m.event, locale);
+                const invalidField = (field: string) =>
+                  invalidMappingId === m.id && (mappingIssue?.field ?? 'event') === field;
                 const feedback = (field: string, help?: string) => {
-                  const invalid =
-                    invalidMappingId === m.id && (mappingIssue?.field ?? 'event') === field;
+                  const invalid = invalidField(field);
                   return {
                     'aria-invalid': invalid || undefined,
                     'aria-describedby':
@@ -1225,6 +1231,12 @@ export default function AdminSmsProvidersPage({
                           : help,
                   };
                 };
+                const fieldError = (field: string) =>
+                  mappingIssue && invalidField(field) ? (
+                    <p id={mappingErrorId} role="alert" className="text-xs text-destructive">
+                      {providerFormText(mappingIssue.message, locale)}
+                    </p>
+                  ) : null;
                 const eventKeyId = eventLabel !== m.event ? `${id}-event-key` : undefined;
                 const variableChoices = smsVariableChoices(
                   templateVariables.data ?? [],
@@ -1258,12 +1270,12 @@ export default function AdminSmsProvidersPage({
                         </span>
                       )
                     }
-                  >
-                    <div className="flex justify-end">
+                    remove={
                       <Button
                         type="button"
                         size="icon"
                         variant="ghost"
+                        className="size-11"
                         aria-label={`${text('remove')} ${text('event')} ${index + 1}`}
                         title={text('remove')}
                         onClick={() =>
@@ -1275,7 +1287,8 @@ export default function AdminSmsProvidersPage({
                       >
                         <TableTrash2Icon aria-hidden="true" />
                       </Button>
-                    </div>
+                    }
+                  >
                     <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
                       <div className={recordEditorField}>
                         <Label htmlFor={`${id}-event`}>{text('event')}</Label>
@@ -1309,6 +1322,7 @@ export default function AdminSmsProvidersPage({
                             {providerFormText('eventKey', locale)} <bdi dir="ltr">{m.event}</bdi>
                           </p>
                         )}
+                        {fieldError('event')}
                       </div>
                       <div className={recordEditorField}>
                         <Label htmlFor={`${id}-language`}>{text('language')}</Label>
@@ -1327,6 +1341,7 @@ export default function AdminSmsProvidersPage({
                           <option value="fa">{text('persian')}</option>
                           <option value="en">{text('english')}</option>
                         </NativeSelect>
+                        {fieldError('language')}
                       </div>
                       <div className={recordEditorField}>
                         <Label htmlFor={`${id}-template`}>{text('template')}</Label>
@@ -1345,6 +1360,7 @@ export default function AdminSmsProvidersPage({
                         <p id={`${id}-template-help`} className="text-xs text-muted-foreground">
                           {providerFormText('smsTemplateHint', locale)}
                         </p>
+                        {fieldError('template')}
                       </div>
                     </div>
                     <datalist id={`sms-variables-${m.id}`}>
@@ -1430,6 +1446,7 @@ export default function AdminSmsProvidersPage({
                                 })
                               }
                             />
+                            {fieldError(`variable-${v.id}`)}
                           </div>
                           <div className={recordEditorField}>
                             <Label htmlFor={`${id}-parameter-${v.id}`}>{text('parameter')}</Label>
@@ -1452,6 +1469,7 @@ export default function AdminSmsProvidersPage({
                                 })
                               }
                             />
+                            {fieldError(`parameter-${v.id}`)}
                           </div>
                           <Button
                             type="button"
@@ -1481,6 +1499,7 @@ export default function AdminSmsProvidersPage({
                         <TablePlusIcon aria-hidden="true" />
                         {text('addVariable')}
                       </Button>
+                      {fieldError('add-variable')}
                     </div>
                   </SmsMappingCard>
                 );

@@ -293,12 +293,18 @@ export function firstSmsMappingIssue(mappings: Mapping[], events: string[]) {
   for (const m of mappings) {
     const event = m.event.trim();
     const identity = `${event}:${m.locale}`;
-    const issue = (field: string) => ({ mappingId: m.id, field });
-    if (!events.includes(event) || event.length > 128 || seen.has(identity)) return issue('event');
-    if (!['all', 'fa', 'en'].includes(m.locale)) return issue('language');
+    const issue = <Message extends string>(field: string, message: Message) => ({
+      mappingId: m.id,
+      field,
+      message,
+    });
+    if (!events.includes(event) || event.length > 128) return issue('event', 'mappingEventInvalid');
+    if (!['all', 'fa', 'en'].includes(m.locale)) return issue('language', 'mappingLanguageInvalid');
+    if (seen.has(identity)) return issue('language', 'mappingDuplicateLanguage');
     const template = m.template.trim();
-    if (!/^[1-9]\d*$/.test(template) || template.length > 128) return issue('template');
-    if (!m.variables.length) return issue('add-variable');
+    if (!/^[1-9]\d*$/.test(template) || template.length > 128)
+      return issue('template', 'mappingTemplateInvalid');
+    if (!m.variables.length) return issue('add-variable', 'mappingVariableRequired');
     seen.add(identity);
     const names = new Set<string>();
     const parameters = new Set<string>();
@@ -308,12 +314,13 @@ export function firstSmsMappingIssue(mappings: Mapping[], events: string[]) {
       if (
         !name ||
         name.length > 255 ||
-        names.has(name) ||
         ['__proto__', 'constructor', 'prototype'].some((part) => name.split('.').includes(part))
       )
-        return issue(`variable-${v.id}`);
-      if (!parameter || parameter.length > 255 || parameters.has(parameter))
-        return issue(`parameter-${v.id}`);
+        return issue(`variable-${v.id}`, 'mappingVariableInvalid');
+      if (names.has(name)) return issue(`variable-${v.id}`, 'mappingDuplicateVariable');
+      if (!parameter || parameter.length > 255)
+        return issue(`parameter-${v.id}`, 'mappingParameterInvalid');
+      if (parameters.has(parameter)) return issue(`parameter-${v.id}`, 'mappingDuplicateParameter');
       names.add(name);
       parameters.add(parameter);
     }

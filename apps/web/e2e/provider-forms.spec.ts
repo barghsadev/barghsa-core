@@ -97,9 +97,22 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(
       form.getByRole('combobox', { name: `${text('event')} 3`, exact: true })
     ).toBeFocused();
-    await form
-      .getByRole('button', { name: `${text('remove')} ${text('event')} 3`, exact: true })
-      .click();
+    const removeMapping = form.getByRole('button', {
+      name: `${text('remove')} ${text('event')} 3`,
+      exact: true,
+    });
+    const actionBox = await removeMapping.boundingBox();
+    const headerBox = await removeMapping
+      .locator('xpath=ancestor::details[1]')
+      .locator('summary')
+      .boundingBox();
+    expect(actionBox?.width).toBeGreaterThanOrEqual(44);
+    expect(actionBox?.height).toBeGreaterThanOrEqual(44);
+    expect(actionBox!.y).toBeGreaterThanOrEqual(headerBox!.y - 1);
+    expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(
+      headerBox!.y + headerBox!.height + 1
+    );
+    await removeMapping.click();
     await save.click();
     await expect(key).toBeFocused();
     const apiKey = 'test-key-for-new-version';
@@ -107,11 +120,27 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(key).toHaveAccessibleDescription(providerFormText('credentialToSave', locale));
     await disclosure.click();
     await expect(template).toHaveValue('43');
+    const language = form.getByRole('combobox', { name: `${text('language')} 2`, exact: true });
+    await language.selectOption('en');
+    await save.click();
+    await expect(language).toBeFocused();
+    await expect(language).toHaveAttribute('aria-invalid', 'true');
+    await expect(language).toHaveAccessibleDescription(
+      providerFormText('mappingDuplicateLanguage', locale)
+    );
+    await expect(language.locator('xpath=ancestor::details[1]').getByRole('alert')).toHaveText(
+      providerFormText('mappingDuplicateLanguage', locale)
+    );
+    expect(writes).toEqual([]);
+    await language.selectOption('fa');
     await template.fill('0');
     await disclosure.click();
     await save.click();
     await expect(template).toBeFocused();
     await expect(template).toHaveAttribute('aria-invalid', 'true');
+    await expect(template).toHaveAccessibleDescription(
+      `${providerFormText('smsTemplateHint', locale)} ${providerFormText('mappingTemplateInvalid', locale)}`
+    );
     await expect(originalTemplate).toBeHidden();
     expect(writes).toEqual([]);
     await template.fill('51');

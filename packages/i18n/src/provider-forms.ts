@@ -48,6 +48,16 @@ const en = {
   credit: 'Enter a whole credit threshold from 0 to 1000000000.',
   mappings:
     'Use available events, unique event/language pairs, positive template IDs and unique variable/parameter names.',
+  mappingEventInvalid: 'Choose an available event.',
+  mappingLanguageInvalid: 'Choose a language for this mapping.',
+  mappingDuplicateLanguage:
+    'A mapping already uses this event and language. Choose another language or event.',
+  mappingTemplateInvalid: 'Enter a template ID greater than zero.',
+  mappingVariableRequired: 'Add at least one variable and its template parameter.',
+  mappingVariableInvalid: 'Enter a valid variable name of up to 255 characters.',
+  mappingDuplicateVariable: 'Use each variable only once in this mapping.',
+  mappingParameterInvalid: 'Enter the template parameter name, up to 255 characters.',
+  mappingDuplicateParameter: 'Use each template parameter only once in this mapping.',
   validationUnavailable: 'Validation could not load. Try submitting again.',
   uncertain: 'The save could not be verified. Refresh providers and reset before trying again.',
   reset: 'Reset provider draft',
@@ -111,6 +121,16 @@ const fa: Record<keyof typeof en, string> = {
   credit: 'آستانه اعتبار را به صورت عدد صحیح از ۰ تا ۱۰۰۰۰۰۰۰۰۰ وارد کنید.',
   mappings:
     'رویدادهای موجود، زوج‌های یکتای رویداد و زبان، شناسه مثبت قالب و نام‌های یکتای متغیر و پارامتر را وارد کنید.',
+  mappingEventInvalid: 'یکی از رویدادهای موجود را انتخاب کنید.',
+  mappingLanguageInvalid: 'زبان این نگاشت را انتخاب کنید.',
+  mappingDuplicateLanguage:
+    'برای این رویداد و زبان از قبل نگاشت وجود دارد. زبان یا رویداد دیگری را انتخاب کنید.',
+  mappingTemplateInvalid: 'شناسه قالب باید بزرگ‌تر از صفر باشد.',
+  mappingVariableRequired: 'دست‌کم یک متغیر و پارامتر قالب آن را اضافه کنید.',
+  mappingVariableInvalid: 'نام معتبر متغیر را حداکثر با ۲۵۵ نویسه وارد کنید.',
+  mappingDuplicateVariable: 'در هر نگاشت از هر متغیر فقط یک‌بار استفاده کنید.',
+  mappingParameterInvalid: 'نام پارامتر قالب را حداکثر با ۲۵۵ نویسه وارد کنید.',
+  mappingDuplicateParameter: 'در هر نگاشت از هر پارامتر قالب فقط یک‌بار استفاده کنید.',
   validationUnavailable: 'اعتبارسنجی بارگیری نشد. دوباره ارسال کنید.',
   uncertain: 'ذخیره تأیید نشد. پیش از تلاش دوباره، تأمین‌کنندگان را تازه‌سازی و بازنشانی کنید.',
   reset: 'بازنشانی پیش‌نویس تأمین‌کننده',

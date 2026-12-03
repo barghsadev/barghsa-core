@@ -3,6 +3,7 @@ import {
   emptyEmailDraft,
   emailInvalidFields,
   editorFor,
+  firstSmsMappingIssue,
   smsVersionLabel,
   smsInvalidFields,
   smtpConfig,
@@ -59,6 +60,17 @@ it('SMS validates boundaries, available events, distinct pairs and unique variab
   };
   expect(smsInvalidFields(draft, ['auth.otp'])).toEqual([]);
   expect(configFor(draft).template_mappings).toHaveLength(1);
+  expect(
+    firstSmsMappingIssue(
+      [...draft.mappings, { ...draft.mappings[0]!, id: 'duplicate' }],
+      ['auth.otp']
+    )
+  ).toEqual({ mappingId: 'duplicate', field: 'language', message: 'mappingDuplicateLanguage' });
+  expect(firstSmsMappingIssue([{ ...draft.mappings[0]!, template: '0' }], ['auth.otp'])).toEqual({
+    mappingId: 'm',
+    field: 'template',
+    message: 'mappingTemplateInvalid',
+  });
   for (const mappings of [
     [],
     [...draft.mappings, ...draft.mappings],
