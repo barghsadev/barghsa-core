@@ -48,11 +48,73 @@ import {
   RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
-  recordEditorGrid,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 import { responseRecord } from '../lib/content-catalogues.js';
 import { ALL_TIMEZONES, timezoneSearchTerms } from '../lib/timezone-options.js';
+import { deliveryWindowPreviewText } from './delivery-window-preview-text.js';
+
+function DeliveryWindowPreview({
+  saved,
+  draft,
+  incomplete,
+  locale,
+}: {
+  saved: DeliveryWindowConfig;
+  draft: DeliveryWindowConfig | null;
+  incomplete?: boolean;
+  locale: Locale;
+}) {
+  const rows = [
+    ['saved', saved],
+    ['draft', draft],
+  ] as const;
+  const copy = deliveryWindowPreviewText[locale];
+  return (
+    <div className="min-w-0 space-y-2.5 rounded-lg border bg-muted/35 p-3 text-sm">
+      <h3 className="font-semibold">{copy.title}</h3>
+      <dl className="space-y-2.5">
+        {rows.map(([key, value]) => {
+          if (!value) return null;
+          const start = formatWindowTime(value.startHour);
+          const end = formatWindowTime(value.endHour);
+          return (
+            <div key={key} className="min-w-0 space-y-1">
+              <dt className="font-medium">{copy[key]}</dt>
+              <dd className="space-y-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <bdi dir="ltr" className="tabular-nums">
+                    <time dateTime={start}>{start}</time>–<time dateTime={end}>{end}</time>
+                  </bdi>
+                  <bdi className="break-all text-xs text-muted-foreground">{value.timezone}</bdi>
+                </div>
+                <div aria-hidden="true" dir="ltr" className="relative h-2 rounded-full bg-muted">
+                  <div
+                    className={`absolute inset-y-0 rounded-full ${key === 'draft' ? 'bg-primary' : 'bg-muted-foreground'}`}
+                    style={{
+                      left: `${(value.startHour / 24) * 100}%`,
+                      width: `${((value.endHour - value.startHour) / 24) * 100}%`,
+                    }}
+                  />
+                </div>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <div
+        aria-hidden="true"
+        dir="ltr"
+        className="flex justify-between text-xs tabular-nums text-muted-foreground"
+      >
+        <span>00:00</span>
+        <span>12:00</span>
+        <span>24:00</span>
+      </div>
+      {incomplete && <p className="text-xs text-muted-foreground">{copy.incomplete}</p>}
+    </div>
+  );
+}
 
 /** Newly scheduled daytime messages use this minute-precision window; existing schedules retain theirs. */
 export default function DeliveryWindowConfigPanel({
@@ -286,16 +348,21 @@ export default function DeliveryWindowConfigPanel({
       if (generation.current === version) editor.setValidationPending(false);
     }
   }
-  const feedback = (name: keyof WindowDraft) => (
-    <CatalogueFieldFeedback
-      compact
-      id={editor.errorId(name)}
-      error={editor.errors[name]}
-      message={messages[name]}
-    />
-  );
+  const feedback = (name: keyof WindowDraft) =>
+    editor.errors[name] && (
+      <CatalogueFieldFeedback
+        compact
+        id={editor.errorId(name)}
+        error={editor.errors[name]}
+        message={messages[name]}
+      />
+    );
   const busy = saving || editor.pending || !!command;
   const timezoneField = editor.bind('timezone');
+  const edited = ready && basis.current === windowBasis(config) && editor.form.formState.isDirty;
+  const draft = edited ? windowBody(editor.values) : null;
+  const validDraft = validWindow(draft);
+  const preview = validDraft && config && windowBasis(draft) !== windowBasis(config) ? draft : null;
   return (
     <section aria-labelledby="delivery-window-title" className="min-w-0 space-y-4">
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-3">
@@ -306,7 +373,9 @@ export default function DeliveryWindowConfigPanel({
           >
             {label('title')}
           </Heading>
-          <p className="text-sm text-muted-foreground">{label('description')}</p>
+          <p className="text-sm text-muted-foreground">
+            {deliveryWindowPreviewText[uiLocale].description}
+          </p>
         </div>
         <ListRefreshButton
           label={notificationFormText('refresh', uiLocale)}
@@ -370,114 +439,118 @@ export default function DeliveryWindowConfigPanel({
           <fieldset disabled={!ready || busy} className="min-w-0">
             <legend className="sr-only">{label('title')}</legend>
             <RecordEditorSection title={notificationFormText('windowHours', uiLocale)}>
-              <div className={recordEditorField}>
-                <Label htmlFor="delivery-window-timezone">{label('timezone')}</Label>
-                <ComboBox
-                  items={zones}
-                  value={editor.values.timezone}
-                  openOnInputClick
-                  autoHighlight
-                  disabled={!ready || busy}
-                  filter={(zone, query) => {
-                    const search = timezoneSearchTerms(query);
-                    const city = timezoneCityName(zone, 'fa');
-                    return (
-                      timezoneSearchTerms(zone).includes(search) ||
-                      timezoneSearchTerms(city).includes(search)
-                    );
-                  }}
-                  onValueChange={(zone) => {
-                    if (!zone) return;
-                    setSaved(false);
-                    editor.field('timezone')[1](zone);
-                  }}
-                >
-                  <div className="relative">
-                    <SearchIcon
-                      aria-hidden="true"
-                      className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <ComboBoxInput
-                      id="delivery-window-timezone"
-                      ref={timezoneField.ref}
-                      onBlur={timezoneField.onBlur}
-                      placeholder={timezoneText('searchPlaceholder', uiLocale)}
-                      className="h-11 ps-9"
-                      aria-required="true"
-                      aria-invalid={timezoneField['aria-invalid']}
-                      aria-describedby={timezoneField['aria-describedby']}
-                    />
-                  </div>
-                  <ComboBoxPopup
-                    className="w-(--anchor-width) min-w-0 p-1"
-                    dir={uiLocale === 'fa' ? 'rtl' : 'ltr'}
-                    emptyMessage={tPreferenceSettingsForms('timezoneNoMatches', uiLocale)}
-                  >
-                    {(zone: string) => {
-                      const city = timezoneCityName(zone, uiLocale);
-                      return (
-                        <ComboBoxItem key={zone} value={zone} className="min-h-10">
-                          <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
-                            <bdi className="break-all">{zone}</bdi>
-                            {city && <bdi className="text-xs">{city}</bdi>}
-                          </span>
-                        </ComboBoxItem>
-                      );
-                    }}
-                  </ComboBoxPopup>
-                </ComboBox>
-                {feedback('timezone')}
-              </div>
-              {uiLocale === 'fa' && (
-                <p id="delivery-window-clock-format" className="text-xs text-muted-foreground">
-                  {notificationFormText('windowTimeExample', uiLocale)}
-                </p>
-              )}
-              <div className={recordEditorGrid}>
-                {(['startHour', 'endHour'] as const).map((name) => {
-                  const field = editor.bind(name);
-                  const boundary = name === 'startHour' ? 'start' : 'end';
-                  const id = `delivery-window-${boundary}`;
-                  return (
-                    <div key={name} className={recordEditorField}>
-                      <Label htmlFor={id}>{label(boundary)}</Label>
-                      <RecordTimeInput
-                        id={id}
-                        locale={uiLocale}
-                        className="min-h-11"
-                        step="60"
-                        {...field}
-                        aria-required="true"
-                        aria-describedby={
-                          [
-                            field['aria-describedby'],
-                            uiLocale === 'fa' && 'delivery-window-clock-format',
-                          ]
-                            .filter(Boolean)
-                            .join(' ') || undefined
-                        }
-                        value={editor.values[name]}
-                        onChange={(time) => {
-                          setSaved(false);
-                          editor.field(name)[1](time);
+              <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+                <div className="min-w-0 space-y-2.5">
+                  <div className={recordEditorField}>
+                    <Label htmlFor="delivery-window-timezone">{label('timezone')}</Label>
+                    <ComboBox
+                      items={zones}
+                      value={editor.values.timezone}
+                      openOnInputClick
+                      autoHighlight
+                      disabled={!ready || busy}
+                      filter={(zone, query) => {
+                        const search = timezoneSearchTerms(query);
+                        const city = timezoneCityName(zone, 'fa');
+                        return (
+                          timezoneSearchTerms(zone).includes(search) ||
+                          timezoneSearchTerms(city).includes(search)
+                        );
+                      }}
+                      onValueChange={(zone) => {
+                        if (!zone) return;
+                        setSaved(false);
+                        editor.field('timezone')[1](zone);
+                      }}
+                    >
+                      <div className="relative">
+                        <SearchIcon
+                          aria-hidden="true"
+                          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                        <ComboBoxInput
+                          id="delivery-window-timezone"
+                          ref={timezoneField.ref}
+                          onBlur={timezoneField.onBlur}
+                          placeholder={timezoneText('searchPlaceholder', uiLocale)}
+                          className="h-11 ps-9"
+                          aria-required="true"
+                          aria-invalid={timezoneField['aria-invalid']}
+                          aria-describedby={timezoneField['aria-describedby']}
+                        />
+                      </div>
+                      <ComboBoxPopup
+                        className="w-(--anchor-width) min-w-0 p-1"
+                        dir={uiLocale === 'fa' ? 'rtl' : 'ltr'}
+                        emptyMessage={tPreferenceSettingsForms('timezoneNoMatches', uiLocale)}
+                      >
+                        {(zone: string) => {
+                          const city = timezoneCityName(zone, uiLocale);
+                          return (
+                            <ComboBoxItem key={zone} value={zone} className="min-h-10">
+                              <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
+                                <bdi className="break-all">{zone}</bdi>
+                                {city && <bdi className="text-xs">{city}</bdi>}
+                              </span>
+                            </ComboBoxItem>
+                          );
                         }}
-                      />
-                      {feedback(name)}
-                    </div>
-                  );
-                })}
+                      </ComboBoxPopup>
+                    </ComboBox>
+                    {feedback('timezone')}
+                  </div>
+                  {uiLocale === 'fa' && (
+                    <p id="delivery-window-clock-format" className="text-xs text-muted-foreground">
+                      {notificationFormText('windowTimeExample', uiLocale)}
+                    </p>
+                  )}
+                  <div className="grid min-w-0 grid-cols-2 gap-2.5">
+                    {(['startHour', 'endHour'] as const).map((name) => {
+                      const field = editor.bind(name);
+                      const boundary = name === 'startHour' ? 'start' : 'end';
+                      const id = `delivery-window-${boundary}`;
+                      // Defer range errors until submit so the Save target stays in place on blur.
+                      return (
+                        <div key={name} className={recordEditorField}>
+                          <Label htmlFor={id}>{label(boundary)}</Label>
+                          <RecordTimeInput
+                            id={id}
+                            locale={uiLocale}
+                            className="min-h-11"
+                            step="60"
+                            name={field.name}
+                            ref={field.ref}
+                            aria-invalid={field['aria-invalid']}
+                            aria-required="true"
+                            aria-describedby={
+                              [
+                                field['aria-describedby'],
+                                uiLocale === 'fa' && 'delivery-window-clock-format',
+                              ]
+                                .filter(Boolean)
+                                .join(' ') || undefined
+                            }
+                            value={editor.values[name]}
+                            onChange={(time) => {
+                              setSaved(false);
+                              editor.field(name)[1](time);
+                            }}
+                          />
+                          {feedback(name)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                {config && (
+                  <DeliveryWindowPreview
+                    saved={config}
+                    draft={preview}
+                    incomplete={edited && !validDraft}
+                    locale={uiLocale}
+                  />
+                )}
               </div>
-              {config && (
-                <dl className="rounded-lg bg-muted/45 p-3 text-sm">
-                  <dt className="text-muted-foreground">{label('current')}</dt>
-                  <dd className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-medium">
-                    <bdi dir="ltr">
-                      {formatWindowTime(config.startHour)}–{formatWindowTime(config.endHour)}
-                    </bdi>
-                    <bdi className="text-xs text-muted-foreground">{config.timezone}</bdi>
-                  </dd>
-                </dl>
-              )}
             </RecordEditorSection>
           </fieldset>
           <RecordEditorActions>
@@ -506,14 +579,19 @@ export default function DeliveryWindowConfigPanel({
             if (current(command.generation, scope.version)) markUnconfirmed();
           }}
           summary={
-            <Button
-              type="button"
-              variant="outline"
-              disabled={resource.loading || protectedBusy}
-              onClick={refresh}
-            >
-              {notificationFormText('refresh', uiLocale)}
-            </Button>
+            <div className="min-w-0 space-y-2.5">
+              {config && (
+                <DeliveryWindowPreview saved={config} draft={command.expected} locale={uiLocale} />
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={resource.loading || protectedBusy}
+                onClick={refresh}
+              >
+                {notificationFormText('refresh', uiLocale)}
+              </Button>
+            </div>
           }
           onClose={() => {
             if (commandRef.current === command) {

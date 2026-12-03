@@ -4,6 +4,7 @@ import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
 import { t } from '@barghsa/i18n/admin-ui';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
 import { loginFormText } from '@barghsa/i18n/login-forms';
+import { deliveryWindowPreviewText } from '../src/components/delivery-window-preview-text';
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -71,6 +72,7 @@ for (const locale of ['en', 'fa'] as const)
       let saved = notificationTemplate(),
         config = { timezone: 'UTC', startHour: 9, endHour: 21 },
         verified = false,
+        windowNeedsStepUp = false,
         invalid = true;
       const writes: unknown[] = [];
       await page.route('**/api/admin/notifications/templates', (route) =>
@@ -95,6 +97,7 @@ for (const locale of ['en', 'fa'] as const)
       });
       await page.route('**/api/auth/step-up', (route) => {
         verified = true;
+        windowNeedsStepUp = false;
         return route.fulfill({ json: { verified: true } });
       });
       const windowWrites: unknown[] = [];
@@ -102,6 +105,11 @@ for (const locale of ['en', 'fa'] as const)
         if (route.request().method() === 'GET') return route.fulfill({ json: config });
         const body = route.request().postDataJSON();
         windowWrites.push(body);
+        if (windowNeedsStepUp)
+          return route.fulfill({
+            status: 403,
+            json: { error: { code: 'AUTHZ:STEP_UP_REQUIRED' } },
+          });
         config = { timezone: body.timezone, startHour: body.start_hour, endHour: body.end_hour };
         return route.fulfill({ json: config });
       });
@@ -176,6 +184,8 @@ for (const locale of ['en', 'fa'] as const)
 
       const start = page.locator('#delivery-window-start');
       const end = page.locator('#delivery-window-end');
+      const schedule = deliveryWindowPreviewText[locale];
+      const timeline = windowForm.getByRole('heading', { name: schedule.title }).locator('..');
       await expect(start).toHaveAttribute('dir', 'ltr');
       if (locale === 'fa') {
         await expect(start).toHaveAccessibleDescription(
@@ -188,13 +198,26 @@ for (const locale of ['en', 'fa'] as const)
       await start.fill(locale === 'fa' ? '۱۰۱۵' : '10:15');
       await expect(start).toHaveValue('10:15');
       await end.fill(locale === 'fa' ? '۱۲:۱۵' : '12:15');
+      await expect(timeline.locator('time')).toHaveText(['09:00', '21:00']);
+      await expect(timeline.getByText(schedule.incomplete)).toBeVisible();
       await windowForm.locator('button[type=submit]').click();
       await expect(end).toBeFocused();
       expect(windowWrites).toHaveLength(0);
       await end.fill(locale === 'fa' ? '۱۴：۱۵' : '14:15');
+      await expect(timeline.locator('time')).toHaveText(['09:00', '21:00', '10:15', '14:15']);
+      expect(windowWrites).toHaveLength(0);
+      windowNeedsStepUp = true;
       await windowForm.locator('button[type=submit]').click();
-      await expect(windowForm).toContainText(text('window.saved'));
+      const reviewedHours = dialog.getByRole('heading', { name: schedule.title }).locator('..');
+      await expect(reviewedHours.locator('time')).toHaveText(['09:00', '21:00', '10:15', '14:15']);
+      await expect(reviewedHours).toContainText('Europe/Istanbul');
+      await dialog.locator('input[type=password]').fill('synthetic-password');
+      await dialog.locator('button[type=submit]').click();
+      await expect(dialog).toHaveCount(0);
+      await expect(windowForm.getByText(text('window.saved'), { exact: true })).toBeVisible();
+      await expect(timeline.locator('time')).toHaveText(['10:15', '14:15']);
       expect(windowWrites).toEqual([
+        { timezone: 'Europe/Istanbul', start_hour: 10.25, end_hour: 14.25 },
         { timezone: 'Europe/Istanbul', start_hour: 10.25, end_hour: 14.25 },
       ]);
       const capture = locale === 'fa' && dark && info.project.name === 'mobile-safari';
@@ -270,7 +293,9 @@ for (const locale of ['en', 'fa'] as const)
       await start.fill('10:00');
       await form.locator('button[type=submit]').click();
       await expect(reset).toBeDisabled();
-      await expect(form).not.toContainText(t('admin.notifications.window.saved', locale));
+      await expect(
+        form.getByText(t('admin.notifications.window.saved', locale), { exact: true })
+      ).toHaveCount(0);
       expect(writes).toHaveLength(1);
       config = { ...config, startHour: 11 };
       await refresh.click();

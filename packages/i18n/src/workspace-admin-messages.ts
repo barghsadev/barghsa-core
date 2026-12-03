@@ -740,9 +740,6 @@ export const fa: Record<string, string> = {
   'admin.notifications.preview.warnings.title': 'مشکلات متغیرها',
   'admin.notifications.preview.warnings.undeclared': 'این متغیر در فهرست مجاز قالب تعریف نشده است.',
   'admin.notifications.subjectLabel': 'موضوع:',
-  'admin.notifications.window.current': 'پیکربندی فعلی',
-  'admin.notifications.window.description':
-    'این بازه در منطقه زمانی هر کاربر اعمال می‌شود. پیام‌های روزانه تا بازه بعدی در صف می‌مانند؛ زمان پیام‌های از قبل زمان‌بندی‌شده تغییر نمی‌کند. رویدادهای امنیتی و OTP همیشه فوری ارسال می‌شوند.',
   'admin.notifications.window.end': 'ساعت پایان',
   'admin.notifications.window.errBeforeEnd': 'ساعت شروع باید قبل از ساعت پایان باشد',
   'admin.notifications.window.errTooShort': 'پنجره ارسال باید حداقل ۴ ساعت باشد',
@@ -1645,9 +1642,6 @@ export const en: Record<string, string> = {
   'admin.notifications.preview.warnings.undeclared':
     'This variable is not in the template allow-list.',
   'admin.notifications.subjectLabel': 'Subject:',
-  'admin.notifications.window.current': 'Current config',
-  'admin.notifications.window.description':
-    'This window applies in each user’s timezone. Daytime messages wait until the next window; existing schedules keep their original time. Security and OTP events are always sent immediately.',
   'admin.notifications.window.end': 'End time',
   'admin.notifications.window.errBeforeEnd': 'Start time must be before end time',
   'admin.notifications.window.errTooShort': 'Delivery window must be at least 4 hours',
