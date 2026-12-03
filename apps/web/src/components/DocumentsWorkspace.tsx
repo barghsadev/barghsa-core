@@ -1,4 +1,4 @@
-import { validDocumentRow } from '../lib/document-records.js';
+import { canReplaceDocument, validDocumentRow } from '../lib/document-records.js';
 import { useOwnedDocumentRead } from '../hooks/useOwnedDocumentRead.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import {
@@ -6,7 +6,7 @@ import {
   useCustomerDocumentProfile,
 } from '../hooks/useCustomerDocumentProfile.js';
 import { Link } from '@tanstack/react-router';
-import { FileText } from 'lucide-react';
+import { FileText, FileUp } from 'lucide-react';
 import {
   lazy,
   Suspense,
@@ -779,21 +779,58 @@ function Results({
         {items?.length ? (
           summaryLabel ? (
             <ul className="divide-y rounded-lg border bg-muted/15">
-              {items.map((item) => (
-                <li
-                  key={item.id}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5"
-                >
-                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                    <FileText
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted-foreground"
-                    />
-                    <bdi className="min-w-0 wrap-anywhere">{item.originalName}</bdi>
-                  </span>
-                  <DocumentStatusBadge state={item.state} locale={locale} />
-                </li>
-              ))}
+              {items.map((item) => {
+                const reason = item.state === 'Rejected' ? item.rejectionReason?.trim() : null;
+                const replacement =
+                  item.state === 'Rejected' &&
+                  relatedLinks?.context.kind === 'solar_request' &&
+                  relatedLinks.allowChanges !== false &&
+                  item.permissions?.replace === true &&
+                  staffOrderId(item.id) &&
+                  canReplaceDocument(item, staff, true)
+                    ? relatedDocumentLocation(relatedLinks.context, item.id, 'replace')
+                    : null;
+                return (
+                  <li key={item.id} className="min-w-0 space-y-2 px-3 py-2.5">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                      <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                        <FileText
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                        <bdi className="min-w-0 wrap-anywhere">{item.originalName}</bdi>
+                      </span>
+                      <DocumentStatusBadge state={item.state} locale={locale} />
+                    </div>
+                    {reason && (
+                      <p
+                        dir="auto"
+                        className="whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground"
+                      >
+                        {reason}
+                      </p>
+                    )}
+                    {replacement && (
+                      <Link
+                        {...replacement}
+                        disabled={loading || error || relatedLinks?.disabled}
+                        onClick={(event) => {
+                          if (relatedLinks?.blocked?.()) event.preventDefault();
+                        }}
+                        className={buttonVariants({
+                          variant: 'outline',
+                          size: 'sm',
+                          className: 'min-h-11 max-w-full whitespace-normal',
+                        })}
+                      >
+                        <FileUp aria-hidden="true" />
+                        {word('replace')}
+                        <span className="sr-only"> {item.originalName}</span>
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <DocumentList

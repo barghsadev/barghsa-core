@@ -12,6 +12,7 @@ import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { contractText } from '@barghsa/i18n/contracts';
 import AxeBuilder from '@axe-core/playwright';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
+import { addressWorkspaceText } from '../src/pages/address-workspace-text.js';
 import { test, expect } from './upload-fixture';
 import { documentText as documentCopy } from '../../../packages/i18n/src/documents';
 import { solarContractReview, type SolarCommand } from './solar-contract-issue-form-fixture';
@@ -1211,7 +1212,7 @@ for (const locale of ['en', 'fa'] as const)
         await page.locator('#addresses-field-3').fill(siteAddress.fullAddress);
         await page.locator('#addresses-field-4').fill(siteAddress.postalCode);
         await page
-          .getByRole('button', { name: t('settings.addresses.form.save', locale), exact: true })
+          .getByRole('button', { name: addressWorkspaceText('saveAndReturn', locale), exact: true })
           .click();
         await expect(page).toHaveURL(/\/solar\/requests\/new\?step=1$/);
         const next = page.getByRole('button', {

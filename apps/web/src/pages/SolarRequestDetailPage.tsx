@@ -840,18 +840,9 @@ function SolarRequestDetail({
                         </p>
                       )}
                       {reviewFiles?.rejected && (
-                        <div className="space-y-1 text-sm text-muted-foreground">
-                          <p>{copy('replaceRejectedDocument')}</p>
-                          {!documentChangeBlocked && (
-                            <Link
-                              to="/solar/requests/$requestId/documents"
-                              params={{ requestId }}
-                              className="touch-action inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
-                            >
-                              {copy('manageReviewedDocuments')}
-                            </Link>
-                          )}
-                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {copy('rejectedFilesExcluded')}
+                        </p>
                       )}
                       {reviewFiles?.ready && !reviewFiles.pending && (
                         <p role="status" className="text-sm font-medium">

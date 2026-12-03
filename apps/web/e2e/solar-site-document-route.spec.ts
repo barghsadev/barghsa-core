@@ -31,6 +31,7 @@ test('solar site document pages keep replacement and upload bound to the same re
     revision: 4,
     sizeBytes: 300,
     createdAt: '2026-09-23T10:00:00.000Z',
+    rejectionReason: 'ابعاد سقف در نقشه خوانا نیست.',
     permissions: { download: true, write: true, replace: true, remove: true },
   };
   const file = pdfPreviewFixture();
@@ -38,6 +39,7 @@ test('solar site document pages keep replacement and upload bound to the same re
     ...original,
     id: newId,
     originalName: 'revised-site-plan.pdf',
+    rejectionReason: null,
     supersedesDocumentId: id,
     sizeBytes: file.length,
     revision: 1,
@@ -55,6 +57,14 @@ test('solar site document pages keep replacement and upload bound to the same re
     id: 'c0000000-0000-4000-8000-000000000003',
     originalName: 'roof-photo.pdf',
     state: 'Available',
+    rejectionReason: null,
+  };
+  const readOnly = {
+    ...original,
+    id: 'c0000000-0000-4000-8000-000000000004',
+    originalName: 'archived-plan.pdf',
+    rejectionReason: 'نسخهٔ بایگانی است.',
+    permissions: { download: true, write: false, replace: false, remove: false },
   };
   let documentSubmissions = 0;
   await page.route(`**/api${request}`, (route) =>
@@ -86,7 +96,7 @@ test('solar site document pages keep replacement and upload bound to the same re
   await page.route('**/api/documents?*', (route) => {
     if (listUnavailable) return route.fulfill({ status: 503, json: {} });
     if (new URL(route.request().url()).searchParams.has('before'))
-      return route.fulfill({ json: { documents: [photo], nextBefore: null } });
+      return route.fulfill({ json: { documents: [photo, readOnly], nextBefore: null } });
     return route.fulfill({
       json: {
         documents: confirmed
@@ -176,6 +186,11 @@ test('solar site document pages keep replacement and upload bound to the same re
   scanPending = false;
   listPagePending = true;
   const fileReview = page.getByRole('region', { name: copy('reviewDocumentSet'), exact: true });
+  const directReplacement = fileReview.getByRole('link', {
+    name: `${docs('replace')} ${original.originalName}`,
+    exact: true,
+  });
+  await expect(directReplacement).toHaveCount(0);
   const refresh = fileReview.getByRole('button', { name: docs('refresh'), exact: true });
   await refresh.click();
   await expect(processing).toHaveCount(0);
@@ -184,10 +199,14 @@ test('solar site document pages keep replacement and upload bound to the same re
   ).toBeVisible();
   await expect(all).toBeDisabled();
   await fileReview.getByRole('button', { name: docs('next'), exact: true }).click();
-  await expect(page.getByText(copy('replaceRejectedDocument'), { exact: true })).toBeVisible();
+  await expect(page.getByText(copy('rejectedFilesExcluded'), { exact: true })).toBeVisible();
   await expect(
-    fileReview.getByRole('link', { name: copy('manageReviewedDocuments') })
-  ).toHaveAttribute('href', queue);
+    fileReview.getByRole('listitem').filter({ hasText: original.originalName })
+  ).toContainText(original.rejectionReason);
+  await expect(directReplacement).toHaveAttribute('href', replacement);
+  const readOnlyRow = fileReview.getByRole('listitem').filter({ hasText: readOnly.originalName });
+  await expect(readOnlyRow).toContainText(readOnly.rejectionReason);
+  await expect(readOnlyRow.getByRole('link')).toHaveCount(0);
   await expect(fileReview.getByText(photo.originalName, { exact: true })).toBeVisible();
   await expect(
     fileReview.getByText(copy('filesReadyForReview').replace('{count}', '۱'), { exact: true })
@@ -229,7 +248,12 @@ test('solar site document pages keep replacement and upload bound to the same re
   await expect(
     detail.getByRole('heading', { name: original.originalName, exact: true })
   ).toBeVisible();
-  await detail.getByRole('link', { name: docs('replace'), exact: true }).click();
+  await expect(detail.getByRole('link', { name: docs('replace'), exact: true })).toHaveAttribute(
+    'href',
+    replacement
+  );
+  await page.goto(`${queue}/review`);
+  await directReplacement.click();
   await expect(page).toHaveURL(replacement);
   await expect(editor.getByText(original.originalName, { exact: true })).toBeVisible();
   const chooser = editor.locator('input[type=file]');

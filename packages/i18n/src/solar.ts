@@ -253,10 +253,8 @@ const en: Record<string, string> = {
   allUploaded: 'I confirm this is the document set I want reviewed.',
   waitForDocumentProcessing:
     'An upload or scan is still in progress. Refresh the file list after it finishes.',
-  replaceRejectedDocument:
-    'To resubmit a rejected file, replace it from the solar documents page before sending.',
-  reviewRemainingDocuments: 'Load the remaining files before confirming this set.',
-  manageReviewedDocuments: 'Manage uploaded files',
+  rejectedFilesExcluded: 'Rejected files won’t be sent for review.',
+  reviewRemainingDocuments: 'Open the next page to finish reviewing the uploaded files.',
   filesReadyForReview: 'Files ready to send: {count}',
   reviewDocumentSet: 'Review document set',
   confirmDocumentSet: 'Confirm your document set',
@@ -665,10 +663,8 @@ const fa: Record<string, string> = {
   allUploaded: 'تأیید می‌کنم که این مجموعه مدارک برای بررسی ارسال شود.',
   waitForDocumentProcessing:
     'بارگذاری یا اسکن یکی از فایل‌ها ادامه دارد. پس از پایان، فهرست فایل‌ها را تازه‌سازی کنید.',
-  replaceRejectedDocument:
-    'برای ارسال دوباره فایل ردشده، پیش از ارسال آن را در صفحه مدارک خورشیدی جایگزین کنید.',
-  reviewRemainingDocuments: 'پیش از تأیید این مجموعه، فایل‌های باقی‌مانده را بارگذاری کنید.',
-  manageReviewedDocuments: 'مدیریت فایل‌های بارگذاری‌شده',
+  rejectedFilesExcluded: 'فایل‌های ردشده برای بررسی ارسال نمی‌شوند.',
+  reviewRemainingDocuments: 'برای مرور بقیهٔ فایل‌های بارگذاری‌شده، صفحهٔ بعد را باز کنید.',
   filesReadyForReview: 'فایل‌های آمادهٔ ارسال: {count}',
   reviewDocumentSet: 'مرور مجموعه مدارک',
   confirmDocumentSet: 'تأیید مجموعه مدارک',

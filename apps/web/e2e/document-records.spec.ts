@@ -189,7 +189,9 @@ for (const locale of ['en', 'fa'] as const) {
     await main.getByRole('button', { name: /Sepehr Energy/ }).click();
     await expect(main.getByText('Sepehr Energy', { exact: true })).toBeVisible();
     await expect(main.getByRole('heading', { name: word('upload') })).toBeFocused();
-    await main.locator('input[type=file]').setInputFiles({
+    const chooser = main.locator('input[type=file]');
+    await expect(chooser).toBeEnabled();
+    await chooser.setInputFiles({
       name: 'proof.pdf',
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.7'),
