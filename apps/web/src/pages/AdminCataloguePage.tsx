@@ -17,6 +17,10 @@ import {
   CatalogueFieldFeedback,
   CatalogueSaveButton,
 } from '../components/CatalogueEditorFeedback.js';
+import {
+  CatalogueProductSaveReview,
+  type CatalogueProductReview,
+} from '../components/CatalogueProductSaveReview.js';
 import { ProductCatalogueFilters } from '../components/ProductCatalogueFilters.js';
 import type { ListQueryBinding } from '../hooks/useListQuery.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
@@ -93,7 +97,9 @@ export type CatalogueView = 'list' | 'new' | 'detail' | 'edit' | 'price' | 'conf
 export type SavingConfigurationEditor = 'agreement' | 'activate-agreement';
 
 type CatalogueAction = TeamAction & {
+  productReview?: CatalogueProductReview;
   priceReview?: {
+    product: string;
     change: { price: string | null; effectiveFrom?: string };
     previousPrice: string | null;
     timezone: string;
@@ -325,7 +331,7 @@ export default function AdminCataloguePage({
   const generation = useRef(0),
     commandVersion = useRef(0),
     commandKind = useRef<'product' | 'price' | 'other'>('other');
-  const source = useRef<{ scope: string; basis: string } | null>(null),
+  const source = useRef<{ scope: string; basis: string; hardwareIds: string[] } | null>(null),
     acceptedReferences = useRef<References | null>(null);
   const [uncertainCreate, setUncertainCreate] = useState(false);
   const [requiredRead, setRequiredRead] = useState<{
@@ -558,7 +564,11 @@ export default function AdminCataloguePage({
         });
         setHasDraft(true);
       }
-      source.current = { scope: scopeKey, basis: nextBasis };
+      source.current = {
+        scope: scopeKey,
+        basis: nextBasis,
+        hardwareIds: config?.hardwareIds ?? [],
+      };
       setDetail(product);
       setPreventActiveDuplicates(config?.preventActiveDuplicates ?? true);
       setDetailAccepted(revision);
@@ -720,7 +730,7 @@ export default function AdminCataloguePage({
     heading: string,
     description: string,
     body?: unknown,
-    review?: Pick<CatalogueAction, 'priceReview' | 'limitsReview'>
+    review?: Pick<CatalogueAction, 'productReview' | 'priceReview' | 'limitsReview'>
   ) {
     if (accessDenied.current || action || requiredRead || uncertainCreate || savingBusy) return;
     commandVersion.current = generation.current;
@@ -798,6 +808,7 @@ export default function AdminCataloguePage({
               proposed: { minKwh, maxKwh },
             };
           }
+          const initialPrice = values.price.trim() ? catalogueInteger(values.price) : null;
           const body = {
             title: { fa: values.titleFa.trim(), en: values.titleEn.trim() },
             description: { fa: values.descriptionFa, en: values.descriptionEn },
@@ -806,11 +817,73 @@ export default function AdminCataloguePage({
             ...(editor === 'new'
               ? {
                   type,
-                  price: values.price.trim() ? catalogueInteger(values.price) : null,
+                  price: initialPrice,
                   status: 'inactive',
                 }
               : limitsReview?.proposed),
           };
+          const before = editor === 'new' ? null : detail;
+          const review: CatalogueProductReview = {
+            type,
+            product: before ? title(before) : null,
+            rows: [],
+          };
+          for (const language of ['fa', 'en'] as const) {
+            const suffix = language === 'fa' ? 'Fa' : 'En';
+            const previousTitle = before?.title[language];
+            const previousDescription = before ? (before.description?.[language] ?? '') : undefined;
+            const description = body.description[language];
+            if (previousTitle !== body.title[language])
+              review.rows.push({
+                label: `title${suffix}`,
+                language,
+                value: body.title[language],
+                previous: previousTitle,
+              });
+            if ((before || description.trim()) && previousDescription !== description)
+              review.rows.push({
+                label: `description${suffix}`,
+                language,
+                value: description,
+                previous: previousDescription,
+                longText: true,
+              });
+          }
+          const previousCategories = before?.categories ?? [];
+          if (
+            previousCategories.length !== body.categories.length ||
+            previousCategories.some((category) => !body.categories.includes(category))
+          ) {
+            review.rows.push({
+              label: 'categories',
+              previous: before ? previousCategories.map(label).join('\n') : undefined,
+              value: body.categories.map(label).join('\n'),
+            });
+          }
+          if (type === 'saving_plan') {
+            const previous = source.current?.hardwareIds ?? [];
+            const selected = values.hardwareIds;
+            const hardwareName = (id: string) => {
+              const row = live.current.hardwareOptions.find((option) => option.id === id);
+              return row ? title(row) : id;
+            };
+            const equipmentRows = before
+              ? ([
+                  ['reviewHardwareAdded', selected.filter((id) => !previous.includes(id))],
+                  ['reviewHardwareRemoved', previous.filter((id) => !selected.includes(id))],
+                ] as const)
+              : ([['planHardware', selected]] as const);
+            for (const [label, ids] of equipmentRows) {
+              if (ids.length)
+                review.rows.push({
+                  label,
+                  value: ids.map(hardwareName).join('\n'),
+                  longText: true,
+                });
+            }
+          }
+          if (editor === 'new')
+            review.rows.push({ label: 'initialPrice', value: priceDisplay(initialPrice) });
           commandKind.current = 'product';
           propose(
             `${base}${editor === 'new' ? '' : `/${editor}`}`,
@@ -818,7 +891,7 @@ export default function AdminCataloguePage({
             label('save'),
             label('confirmSave'),
             body,
-            limitsReview && { limitsReview }
+            { productReview: review, ...(limitsReview && { limitsReview }) }
           );
         },
         (errors) => {
@@ -876,7 +949,14 @@ export default function AdminCataloguePage({
             label('savePrice'),
             label('confirmPrice'),
             change,
-            { priceReview: { change, previousPrice: detail.price, timezone: zone } }
+            {
+              priceReview: {
+                change,
+                product: title(detail),
+                previousPrice: detail.price,
+                timezone: zone,
+              },
+            }
           );
         },
         (errors) => {
@@ -2072,9 +2152,15 @@ export default function AdminCataloguePage({
       {action && (
         <TeamActionDialog
           action={action}
-          focusSummary={!!action.limitsReview}
+          focusSummary={!!(action.productReview || priceReview)}
           summary={
             <fieldset className="space-y-2 border-0 p-0" disabled={commandPending}>
+              {action.productReview && (
+                <CatalogueProductSaveReview
+                  review={action.productReview}
+                  hasLimits={!!action.limitsReview}
+                />
+              )}
               {action.limitsReview && (
                 <dl
                   data-testid="consumption-range-review"
@@ -2096,6 +2182,12 @@ export default function AdminCataloguePage({
               )}
               {priceReview && (
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border bg-muted/35 p-3 text-sm">
+                  <div className="col-span-2 min-w-0 border-b pb-2.5">
+                    <dt className="text-xs text-muted-foreground">{label('productName')}</dt>
+                    <dd className="font-medium wrap-anywhere">
+                      <bdi>{priceReview.product}</bdi>
+                    </dd>
+                  </div>
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">{label('currentPrice')}</dt>
                     <dd className="mt-0.5 wrap-anywhere tabular-nums">
@@ -2134,7 +2226,8 @@ export default function AdminCataloguePage({
               {uncertainCreate && <p role="alert">{label('unverifiedCreate')}</p>}
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
+                size="sm"
                 disabled={detailState === 'loading' || (readsCollection && state === 'loading')}
                 onClick={refresh}
               >

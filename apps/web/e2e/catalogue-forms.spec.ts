@@ -27,6 +27,70 @@ async function reads(page: Page) {
 }
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`catalogue creation reviews product text, category, price and inactive status (${locale})`, async ({
+    page,
+  }) => {
+    await setup(page, locale, locale === 'fa');
+    await reads(page);
+    const label = (key: string) => tCatalogue(key, locale);
+    const writes: unknown[] = [];
+    await page.route(`**${base}`, (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: [catalogueProduct()] });
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      return route.fulfill({ status: 201, json: { ...catalogueDetail(), ...body } });
+    });
+    await page.goto('/admin/catalogue/consultation/new');
+    const titles = { fa: 'مشاوره انرژی کارگاه', en: 'Workshop energy consultation' };
+    const description = 'Workshop electricity assessment. '.repeat(9) + 'Discuss on-site findings.';
+    await page.locator('#catalogue-titleFa').fill(titles.fa);
+    await page.locator('#catalogue-titleEn').fill(titles.en);
+    const notes = page.locator('#catalogue-descriptionEn');
+    await page.locator('details').filter({ has: notes }).locator('summary').click();
+    await notes.fill(description);
+    const category = 'electricity_generation_station_consultation';
+    await page.getByRole('checkbox', { name: label(category), exact: true }).check();
+    await page.locator('#catalogue-initial-price').fill(locale === 'fa' ? '۱۲۵۰۰۰۰' : '1250000');
+
+    const save = page.getByRole('button', { name: label('save'), exact: true });
+    await save.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: label('save') })).toBeFocused();
+    const review = dialog.getByTestId('catalogue-save-review');
+    await expect(review).toContainText(titles.fa);
+    await expect(review).toContainText(titles.en);
+    await expect(review).toContainText(label(category));
+    await expect(review).toContainText(label('launchStatus'));
+    await expect(review).toContainText(locale === 'fa' ? '۱٬۲۵۰٬۰۰۰' : '1,250,000');
+    await expect(review).toContainText(locale === 'fa' ? '۱۲۵٬۰۰۰' : '125,000');
+    const fullText = review.getByText(description, { exact: true });
+    await expect(fullText).toBeHidden();
+    await review.getByText(label('reviewFullText'), { exact: true }).press('Enter');
+    await expect(fullText).toBeVisible();
+    await expect(fullText).toHaveAttribute('lang', 'en');
+    expect(writes).toEqual([]);
+    await dialog
+      .getByRole('button', { name: confirmationText('cancel', locale), exact: true })
+      .click();
+    await expect(notes).toHaveValue(description);
+    expect(writes).toEqual([]);
+    await save.click();
+    await dialog
+      .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(`/admin/catalogue/consultation/${id}`);
+    expect(writes).toEqual([
+      {
+        title: titles,
+        description: { en: description, fa: '' },
+        categories: [category],
+        type: 'consultation',
+        price: '1250000',
+        status: 'inactive',
+      },
+    ]);
+  });
+
   test(`electricity catalogue reviews and persists open quantity bounds (${locale})`, async ({
     page,
   }) => {
@@ -178,7 +242,16 @@ test('saving-plan hardware search retains selected equipment and requires unavai
   await expect(removed).toHaveCount(0);
   await expect(find).toBeFocused();
   await save.click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const review = dialog.getByTestId('catalogue-save-review');
+  await expect(review.getByText('Equipment to add', { exact: true }).locator('..')).toContainText(
+    'Current sensor'
+  );
+  await expect(
+    review.getByText('Equipment to remove', { exact: true }).locator('..')
+  ).toContainText('Legacy meter');
+  await expect(review).not.toContainText('Meter kit');
+  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect.poll(() => writes[0]?.hardwareIds).toEqual([meter.id, sensor.id]);
 });
 for (const locale of ['en', 'fa'] as const)
@@ -284,6 +357,11 @@ for (const locale of ['en', 'fa'] as const)
       const confirm = () =>
         dialog.getByRole('button', { name: locale === 'fa' ? 'تأیید' : 'Confirm', exact: true });
       await expect(title).toBeDisabled();
+      const review = dialog.getByTestId('catalogue-save-review');
+      const titleRow = review.getByText(label('titleEn'), { exact: true }).locator('..');
+      await expect(titleRow).toContainText(catalogueProduct().title.en);
+      await expect(titleRow).toContainText('Updated product');
+      await expect(review.getByText(label('descriptionEn'), { exact: true })).toHaveCount(0);
       await confirm().click();
       await expect(dialog).toBeHidden();
       await expect(title).toBeFocused();
@@ -332,12 +410,16 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('radio', { name: label('applyNow'), exact: true }).check();
       await page.getByRole('button', { name: label('savePrice'), exact: true }).click();
       const priceReview = dialog.locator('dl');
+      await expect(priceReview).toContainText(catalogueProduct().title[locale]);
       await expect(priceReview.getByText(label('currentPrice'), { exact: true })).toBeVisible();
-      await expect(priceReview.getByText(label('newPrice'), { exact: true })).toBeVisible();
-      await expect(priceReview.locator('dd').nth(1)).toContainText(
+      const newPrice = priceReview
+        .getByText(label('newPrice'), { exact: true })
+        .locator('..')
+        .locator('dd');
+      await expect(newPrice).toContainText(
         locale === 'fa' ? '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳' : '9,007,199,254,740,993'
       );
-      await expect(priceReview.locator('dd').nth(1)).toContainText(toman);
+      await expect(newPrice).toContainText(toman);
       await expect(
         priceReview.getByText(label('afterConfirmation'), { exact: true })
       ).toBeVisible();
