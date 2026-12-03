@@ -11,9 +11,11 @@ export const Route = createFileRoute('/_app/settings/conversation-identity')({
 function ConversationIdentitySettings() {
   const locale = useLocale();
   const navigate = useNavigate();
+  const { isStaff } = Route.useRouteContext();
   return (
     <ConversationIdentityDialog
       locale={locale}
+      staff={isStaff}
       presentation="page"
       onClose={() => void navigate({ to: '/settings', replace: true })}
     />

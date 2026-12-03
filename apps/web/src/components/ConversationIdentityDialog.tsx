@@ -77,10 +77,12 @@ export function ConversationIdentityDialog({
   locale,
   onClose,
   presentation = 'dialog',
+  staff = false,
 }: {
   locale: Locale;
   onClose: () => void;
   presentation?: 'dialog' | 'page';
+  staff?: boolean;
 }) {
   const id = useId();
   const nameInput = useRef<HTMLInputElement | null>(null);
@@ -262,7 +264,10 @@ export function ConversationIdentityDialog({
     : !removePhoto && savedPhoto && /^https?:\/\//i.test(savedPhoto)
       ? savedPhoto
       : null;
-  const hasName = name.trim().length > 0;
+  const displayName = name.trim();
+  const hasName = displayName.length > 0;
+  const role = text(staff ? 'supportRole' : 'customerRole');
+  const visibleName = displayName || role;
   const locked = pending || unconfirmed !== null;
   const onPage = presentation === 'page';
   const direction = locale === 'fa' ? 'rtl' : 'ltr';
@@ -340,56 +345,52 @@ export function ConversationIdentityDialog({
         </div>
 
         <div className="min-w-0 space-y-2 rounded-lg border px-3 py-2.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar aria-hidden="true" className="size-12">
-              {avatar && <AvatarImage src={avatar} alt="" referrerPolicy="no-referrer" />}
-              <AvatarFallback>
-                {Array.from(name.trim() || text('fallback'))
-                  .slice(0, 2)
-                  .join('')}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <Label htmlFor={`${id}-photo`}>{text('photo')}</Label>
-              <p
-                role="status"
-                dir="auto"
-                className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]"
-              >
-                {file
-                  ? file.name
-                  : text(
-                      removePhoto ? 'photoRemovalPending' : savedPhoto ? 'photoSaved' : 'photoEmpty'
-                    )}
-              </p>
+          <section aria-labelledby={`${id}-preview`} className="space-y-1.5">
+            <p id={`${id}-preview`} className="text-xs font-medium text-muted-foreground">
+              {text('previewTitle')}
+            </p>
+            <div className="flex min-w-0 items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5">
+              <Avatar aria-hidden="true">
+                {avatar && <AvatarImage src={avatar} alt="" referrerPolicy="no-referrer" />}
+                <AvatarFallback>{Array.from(visibleName).slice(0, 2).join('')}</AvatarFallback>
+              </Avatar>
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <bdi className="min-w-0 text-sm font-medium wrap-anywhere">{visibleName}</bdi>
+                {hasName && <span className="text-xs text-muted-foreground">{role}</span>}
+              </div>
             </div>
-            <input
-              id={`${id}-photo`}
-              ref={photoInput}
-              hidden
-              type="file"
-              accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-              disabled={locked}
-              onChange={(event) => {
-                const selected = event.target.files?.[0];
-                event.target.value = '';
-                if (!selected) return;
-                if (!isConversationPhoto(selected)) {
-                  setError('photoError');
-                  return;
-                }
-                setError(null);
-                setPhoto({
-                  file: selected,
-                  preview:
-                    typeof URL.createObjectURL === 'function'
-                      ? URL.createObjectURL(selected)
-                      : null,
-                });
-                uploaded.current = null;
-              }}
-            />
-          </div>
+          </section>
+          <p role="status" dir="auto" className="text-xs text-muted-foreground wrap-anywhere">
+            {file
+              ? file.name
+              : text(
+                  removePhoto ? 'photoRemovalPending' : savedPhoto ? 'photoSaved' : 'photoEmpty'
+                )}
+          </p>
+          <input
+            ref={photoInput}
+            aria-label={text('choosePhoto')}
+            hidden
+            type="file"
+            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+            disabled={locked}
+            onChange={(event) => {
+              const selected = event.target.files?.[0];
+              event.target.value = '';
+              if (!selected) return;
+              if (!isConversationPhoto(selected)) {
+                setError('photoError');
+                return;
+              }
+              setError(null);
+              setPhoto({
+                file: selected,
+                preview:
+                  typeof URL.createObjectURL === 'function' ? URL.createObjectURL(selected) : null,
+              });
+              uploaded.current = null;
+            }}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <Button
               ref={choosePhoto}

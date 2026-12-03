@@ -166,7 +166,11 @@ export function ProfileMenu({
       </Popover>
       {identityOpen && (
         <Suspense fallback={<p role="status">{shellText('accountLoading', locale)}</p>}>
-          <ConversationIdentityDialog locale={locale} onClose={() => setIdentityOpen(false)} />
+          <ConversationIdentityDialog
+            locale={locale}
+            staff={area === 'admin'}
+            onClose={() => setIdentityOpen(false)}
+          />
         </Suspense>
       )}
     </>

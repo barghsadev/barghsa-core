@@ -207,6 +207,10 @@ for (const staff of [false, true])
       const editor = await openIdentityEditor(page, locale, isMobile);
       await expect(editor.getByLabel(copy('name'), { exact: true })).toHaveValue('');
       await expect(editor).toContainText(copy('description'));
+      const preview = editor.getByRole('region', { name: copy('previewTitle'), exact: true });
+      const role = t(staff ? 'tickets.staffAuthor' : 'tickets.customerAuthor', locale);
+      await expect(preview.getByText(role, { exact: true })).toBeVisible();
+      await expect(preview).not.toContainText('private-login@example.test');
       await expect(
         editor.getByRole('checkbox', { name: copy('activity'), exact: true })
       ).not.toBeChecked();
@@ -215,9 +219,9 @@ for (const staff of [false, true])
         editor.getByRole('checkbox', { name: copy('paymentActivity'), exact: true })
       ).not.toBeChecked();
       await expect(editor).toContainText(copy('paymentActivityHelp'));
-      await editor
-        .getByLabel(copy('name'), { exact: true })
-        .fill(locale === 'fa' ? 'آرش پشتیبانی' : 'Chosen support name');
+      const chosenName = locale === 'fa' ? 'آرش پشتیبانی' : 'Chosen support name';
+      await editor.getByLabel(copy('name'), { exact: true }).fill(chosenName);
+      await expect(preview.getByText(chosenName, { exact: true })).toBeVisible();
       await editor.getByRole('checkbox', { name: copy('activity'), exact: true }).check();
       await expect(
         editor.getByRole('checkbox', { name: copy('paymentActivity'), exact: true })
@@ -229,8 +233,9 @@ for (const staff of [false, true])
       await browse.focus();
       await page.keyboard.press('Enter');
       await (await picker).setFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: image });
-      await expect(editor.locator('img')).toHaveAttribute('src', /^blob:/);
+      await expect(preview.locator('img')).toHaveAttribute('src', /^blob:/);
       expect(uploads).toBe(0);
+      expect(writes).toBe(0);
       await editor.getByRole('button', { name: copy('saveAction'), exact: true }).click();
       await expect(editor.getByRole('alert')).toHaveText(copy('save'));
       await expect(editor).toContainText('portrait.png');
@@ -264,6 +269,8 @@ for (const staff of [false, true])
         );
       }
       const again = await openIdentityEditor(page, locale, isMobile);
+      const savedPreview = again.getByRole('region', { name: copy('previewTitle'), exact: true });
+      await expect(savedPreview.getByText(chosenName, { exact: true })).toBeVisible();
       await expect(again.getByLabel(copy('name'), { exact: true })).toHaveValue(
         identity.displayName!
       );
@@ -283,6 +290,8 @@ for (const staff of [false, true])
       await expect(again.locator('img')).toHaveAttribute('src', /test-conversation-avatar/);
       expect(uploads).toBe(1);
       await again.getByLabel(copy('name'), { exact: true }).fill('');
+      await expect(savedPreview.getByText(role, { exact: true })).toBeVisible();
+      await expect(savedPreview.getByText(chosenName, { exact: true })).toHaveCount(0);
       await expect(
         again.getByRole('checkbox', { name: copy('paymentActivity'), exact: true })
       ).not.toBeChecked();
@@ -291,7 +300,7 @@ for (const staff of [false, true])
       ).not.toBeChecked();
       await again.getByRole('button', { name: copy('remove'), exact: true }).click();
       await expect(again.getByRole('status')).toHaveText(copy('photoRemovalPending'));
-      await expect(again.locator('img')).toHaveCount(0);
+      await expect(savedPreview.locator('img')).toHaveCount(0);
       await again.getByRole('button', { name: copy('undoPhotoRemoval'), exact: true }).click();
       await expect(again.locator('img')).toHaveAttribute('src', /test-conversation-avatar/);
       await again.getByRole('button', { name: copy('remove'), exact: true }).click();
@@ -393,7 +402,7 @@ for (const staff of [false, true])
         editor.getByRole('checkbox', { name: copy('paymentActivity'), exact: true })
       ).not.toBeChecked();
       await editor.getByRole('checkbox', { name: copy('paymentActivity'), exact: true }).check();
-      await editor.getByLabel(copy('photo'), { exact: true }).setInputFiles({
+      await editor.locator('input[type=file]').setInputFiles({
         name: 'unsafe.svg',
         mimeType: 'image/svg+xml',
         buffer: Buffer.from('<svg/>'),
@@ -498,7 +507,9 @@ for (const staff of [false, true])
     await expect(page).toHaveURL(/\/settings\/conversation-identity$/);
     const form = page.getByRole('form', { name: copy('title'), exact: true });
     const name = form.getByRole('textbox', { name: copy('name'), exact: true });
+    const preview = form.getByRole('region', { name: copy('previewTitle'), exact: true });
     await expect(name).toHaveValue('Saved alias');
+    await expect(preview.getByText('Saved alias', { exact: true })).toBeVisible();
     await name.fill('Unsaved change');
     await form.getByRole('button', { name: copy('cancel'), exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/?$/);
