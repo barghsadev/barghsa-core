@@ -481,7 +481,17 @@ for (const locale of ['en', 'fa'] as const) {
       solar ? 'تهران' : 'Tehran'
     );
     await owner.locator('#addresses-field-3').fill('Address for a draft order');
-    await owner.locator('#addresses-field-4').fill('2345678901');
+    const postal = owner.locator('#addresses-field-4');
+    const preview = owner.getByTestId('saved-address-preview');
+    await postal.fill('0000000000');
+    await expect(preview).toHaveCount(0);
+    await postal.fill(solar ? '۲۳۴۵۶۷۸۹۰۱' : '2345678901');
+    await expect(preview.getByText('Address for a draft order', { exact: true })).toBeVisible();
+    await expect(preview.getByText('2345678901', { exact: true })).toBeVisible();
+    await expect(
+      preview.getByText(addressWorkspaceText('mainAddressRule', locale), { exact: true })
+    ).toBeVisible();
+    expect(state.writes).toHaveLength(0);
     await owner
       .getByRole('button', { name: addressWorkspaceText('saveAndReturn', locale), exact: true })
       .click();
@@ -639,8 +649,15 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     await expect(full).toHaveValue('First saved address');
     await expect(recipient).toBeVisible();
+    const preview = owner.getByTestId('saved-address-preview');
+    await expect(preview).toHaveCount(0);
     await full.fill('  Edited saved address  ');
     await postal.fill(locale === 'fa' ? '٣٤٥٦٧٨٩٠١٢' : '3456789012');
+    await expect(preview.getByText('Edited saved address', { exact: true })).toBeVisible();
+    await expect(preview.getByText('3456789012', { exact: true })).toBeVisible();
+    await expect(
+      preview.getByText(addressWorkspaceText('existingOrderAddresses', locale), { exact: true })
+    ).toBeVisible();
     state.modes.edit = 'hold';
     await submit(owner).click();
     await expect.poll(() => state.writes.length).toBe(5);

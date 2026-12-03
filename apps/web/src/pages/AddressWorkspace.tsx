@@ -10,7 +10,8 @@ import {
   type SavedAddressView,
 } from '../hooks/useSavedAddressSettingsEditor.js';
 import type { SavedAddress as Address } from '../lib/settings-form.js';
-import { stripDigitSeparators } from '../lib/profile-digits.js';
+import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
+import { STREET_ADDRESS_LIMIT, validatePostalCode } from '@barghsa/shared/validation';
 import { t } from '@barghsa/i18n/app';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
@@ -41,6 +42,7 @@ import {
   FormDescription,
   FormTextarea,
   FormSubmit,
+  useWatch,
 } from '@barghsa/ui/form';
 
 import { useLocale } from '../hooks/useLocale.js';
@@ -54,6 +56,10 @@ import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
+
+function addressLocality(province: string, city: string, locale: 'fa' | 'en') {
+  return province === city ? city : [province, city].join(locale === 'fa' ? '، ' : ', ');
+}
 
 export function AddressWorkspace({
   view,
@@ -132,10 +138,14 @@ export function AddressWorkspace({
     headingRef = useRef<HTMLHeadingElement | null>(null);
   const provinces = provinceOptions.options,
     cities = cityOptions.options;
+  const [formCityId, fullAddress, postalCode] = useWatch({
+    control: form.control,
+    name: ['cityId', 'fullAddress', 'postalCode'],
+  });
   const historicalPair =
     !!editingAddress &&
     formProvinceId === editingAddress.provinceId &&
-    form.watch('cityId') === editingAddress.cityId;
+    formCityId === editingAddress.cityId;
   function recovery() {
     return (
       command.phase !== 'ready' && (
@@ -185,6 +195,27 @@ export function AddressWorkspace({
   const getCityName = (address: Address): string =>
     (locale === 'fa' ? address.cityNameFa : address.cityNameEn) ??
     t('settings.addresses.unknownCity', locale);
+
+  const nameKey = locale === 'fa' ? 'nameFa' : 'nameEn';
+  const draftProvince =
+    historicalPair && editingAddress
+      ? getProvinceName(editingAddress)
+      : provinces.find((province) => province.id === formProvinceId)?.[nameKey];
+  const draftCity =
+    historicalPair && editingAddress
+      ? getCityName(editingAddress)
+      : cities.find((city) => city.id === formCityId && city.provinceId === formProvinceId)?.[
+          nameKey
+        ];
+  const draftStreet = (fullAddress ?? '').trim();
+  const draftPostalCode = normalizeProfileDigits((postalCode ?? '').trim());
+  const canPreview =
+    !!draftProvince &&
+    !!draftCity &&
+    draftStreet.length > 0 &&
+    draftStreet.length <= STREET_ADDRESS_LIMIT &&
+    validatePostalCode(draftPostalCode) &&
+    (!editingAddress || form.formState.isDirty);
 
   // ── Render ─────────────────────────────────────────────────────────
   const deletingAddress = addresses.find((address) => address.id === deleteConfirmId);
@@ -375,11 +406,7 @@ export function AddressWorkspace({
                   </div>
                   {view.kind === 'list' ? (
                     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                      <span>
-                        {province === city
-                          ? city
-                          : [province, city].join(locale === 'fa' ? '، ' : ', ')}
-                      </span>
+                      <span>{addressLocality(province, city, locale)}</span>
                       <bdi>{address.postalCode}</bdi>
                     </p>
                   ) : (
@@ -560,7 +587,7 @@ export function AddressWorkspace({
                             }}
                           />
                         </FormControl>
-                        <FormMessage reserveSpace />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -592,7 +619,7 @@ export function AddressWorkspace({
                             }}
                           />
                         </FormControl>
-                        <FormMessage reserveSpace />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -636,10 +663,7 @@ export function AddressWorkspace({
                     description={
                       <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
                         <span>{addressesText('streetExample', locale)}</span>
-                        <StreetAddressCount
-                          length={(form.watch('fullAddress') ?? '').trim().length}
-                          locale={locale}
-                        />
+                        <StreetAddressCount length={draftStreet.length} locale={locale} />
                       </span>
                     }
                     reserveMessageSpace={false}
@@ -674,13 +698,45 @@ export function AddressWorkspace({
                         <FormDescription>
                           {tSettingsForms('postalCodeHelp', locale)}
                         </FormDescription>
-                        <FormMessage reserveSpace />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
                 </div>
               </fieldset>
             </RecordEditorSection>
+            {canPreview && (
+              <section
+                aria-label={addressWorkspaceText('draftPreview', locale)}
+                data-testid="saved-address-preview"
+                className="flex min-w-0 gap-3 border-t bg-muted/25 px-4 py-3 sm:px-6"
+              >
+                <MapPinIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0 space-y-1">
+                  <h2 className="text-xs font-medium text-muted-foreground">
+                    {addressWorkspaceText('draftPreview', locale)}
+                  </h2>
+                  <p className="whitespace-pre-wrap text-sm font-medium wrap-anywhere" dir="auto">
+                    {draftStreet}
+                  </p>
+                  <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
+                    <bdi className="wrap-anywhere">
+                      {addressLocality(draftProvince, draftCity, locale)}
+                    </bdi>
+                    <span className="flex items-baseline gap-1">
+                      <span>{t('settings.addresses.form.postalCode', locale)}</span>
+                      <bdi dir="ltr">{draftPostalCode}</bdi>
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {addressWorkspaceText(
+                      editingAddress ? 'existingOrderAddresses' : 'mainAddressRule',
+                      locale
+                    )}
+                  </p>
+                </div>
+              </section>
+            )}
             <StickyRecordEditorActions>
               <Button type="button" variant="ghost" onClick={cancelForm} disabled={locked}>
                 {t('settings.addresses.form.cancel', locale)}
