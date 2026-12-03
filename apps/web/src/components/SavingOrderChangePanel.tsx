@@ -288,6 +288,10 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
     setEditingReviewedChoices(false);
     setError('');
   }
+  function restore(name: keyof SavingChangeDraft) {
+    edit(name, current[name]);
+    setFocus(name);
+  }
   function fields(value: unknown) {
     const publicError = savingChangePublicError(value);
     return (
@@ -446,7 +450,16 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
   }
   const frozen = !!command.current;
   const hardwareChanged = quote && quote.hardware.id !== props.currentHardwareId;
-  const addressChanged = quote && quote.address.id !== props.currentAddressId;
+  const matchesOrderAddress = (id: string, fullAddress: string, postalCode: string) =>
+    id === props.currentAddressId &&
+    fullAddress === props.currentOrder.address.full_address &&
+    postalCode === props.currentOrder.address.postal_code;
+  const savedAddressAvailable = addresses.some(({ id, fullAddress, postalCode }) =>
+    matchesOrderAddress(id, fullAddress, postalCode)
+  );
+  const addressChanged =
+    quote &&
+    !matchesOrderAddress(quote.address.id, quote.address.full_address, quote.address.postal_code);
   const hardwareChoices = hardware.map((item) => {
     const currentDevice = item.id === props.currentHardwareId;
     const available = availableSavingHardware(item, props.currentHardwareId);
@@ -523,7 +536,24 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
                         onChange={(id) => edit('hardwareProductId', id)}
                       />
                     </FormControl>
-                    <FormDescription>{formCopy('customerHardwareHelp')}</FormDescription>
+                    {field.value !== current.hardwareProductId ? (
+                      <SavedSelection
+                        label={formCopy('customerPreviousSelection')}
+                        action={formCopy('customerKeepHardware')}
+                        disabled={busy || frozen}
+                        onRestore={
+                          hardwareChoices.some(
+                            (choice) => choice.id === current.hardwareProductId && !choice.disabled
+                          )
+                            ? () => restore('hardwareProductId')
+                            : undefined
+                        }
+                      >
+                        <bdi>{props.currentOrder.hardwareTitle[locale]}</bdi>
+                      </SavedSelection>
+                    ) : (
+                      <FormDescription>{formCopy('customerHardwareHelp')}</FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -546,7 +576,20 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
                         onChange={(id) => edit('installationAddressId', id)}
                       />
                     </FormControl>
-                    <FormDescription>{formCopy('customerAddressHelp')}</FormDescription>
+                    {field.value !== current.installationAddressId || !savedAddressAvailable ? (
+                      <SavedSelection
+                        label={formCopy('customerPreviousSelection')}
+                        action={formCopy('customerKeepAddress')}
+                        disabled={busy || frozen}
+                        onRestore={
+                          savedAddressAvailable ? () => restore('installationAddressId') : undefined
+                        }
+                      >
+                        <ReviewedAddress address={props.currentOrder.address} />
+                      </SavedSelection>
+                    ) : (
+                      <FormDescription>{formCopy('customerAddressHelp')}</FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -706,6 +749,41 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
         </p>
       )}
     </section>
+  );
+}
+
+function SavedSelection({
+  label,
+  action,
+  disabled,
+  onRestore,
+  children,
+}: {
+  label: string;
+  action: string;
+  disabled: boolean;
+  onRestore: (() => void) | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 rounded-lg bg-muted/40 px-2.5 py-1">
+      <FormDescription className="min-w-0 grow basis-28 py-1 wrap-anywhere">
+        <span className="block font-medium">{label}</span>
+        {children}
+      </FormDescription>
+      {onRestore && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-primary"
+          disabled={disabled}
+          onClick={onRestore}
+        >
+          {action}
+        </Button>
+      )}
+    </div>
   );
 }
 

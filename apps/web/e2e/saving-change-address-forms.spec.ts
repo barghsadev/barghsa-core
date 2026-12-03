@@ -159,9 +159,19 @@ for (const [locale, theme] of [
     });
     const hardware = page.locator('#saving-change-hardware');
     const address = page.locator('#saving-change-address');
+    const keepDevice = form.getByRole('button', {
+      name: formCopy('customerKeepHardware'),
+      exact: true,
+    });
+    const keepAddress = form.getByRole('button', {
+      name: formCopy('customerKeepAddress'),
+      exact: true,
+    });
     const preview = () => form.getByRole('button', { name: copy('previewChange'), exact: true });
     await expect(hardware).toHaveValue(hardwareTitle[locale]);
     await expect(address).toHaveValue(currentAddressLabel);
+    await expect(keepDevice).toHaveCount(0);
+    await expect(keepAddress).toHaveCount(0);
     await expect(acknowledge).toHaveCount(0);
     await hardware.click();
     const unavailable = page.getByRole('option', {
@@ -202,6 +212,16 @@ for (const [locale, theme] of [
       locale === 'fa' ? '۹۸۷۶۵۴۳۲۱۰ replacement' : '9876543210 replacement'
     );
     await expect(address).toHaveAccessibleDescription(/9876543210/);
+    await expect(form.getByText(hardwareTitle[locale], { exact: true })).toBeVisible();
+    await expect(form.getByText(currentAddressLabel, { exact: true })).toBeVisible();
+    await keepDevice.click();
+    await expect(hardware).toBeFocused();
+    await expect(hardware).toHaveValue(hardwareTitle[locale]);
+    await expect(address).toHaveValue(replacementAddressLabel);
+    await expect(keepDevice).toHaveCount(0);
+    await hardware.fill(replacementTitle[locale]);
+    await page.getByRole('option', { name: replacementTitle[locale], exact: true }).click();
+    expect(state.customerQuotes).toEqual([]);
     await preview().click();
     await focusedError(address);
     await expect(hardware).toHaveValue(replacementTitle[locale]);
@@ -277,7 +297,11 @@ for (const [locale, theme] of [
     expect(state.customerWrites).toEqual([]);
 
     await editChoices.click();
-    await chooseAddress(page, address, currentAddressLabel);
+    await keepAddress.click();
+    await expect(address).toBeFocused();
+    await expect(address).toHaveValue(currentAddressLabel);
+    await expect(hardware).toHaveValue(replacementTitle[locale]);
+    await expect(keepAddress).toHaveCount(0);
     await expect(returnToReview).toHaveCount(0);
     await preview().click();
     await expect(quote).toBeFocused();
@@ -373,6 +397,35 @@ for (const [locale, theme] of [
       page.getByRole('main').getByRole('button', { name: copy('retry'), exact: true })
     ).toBeEnabled();
   });
+  test(`customer sees address edits made after the savings order was saved (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupSavingChangeAddressForms(page, locale, false);
+    const savedAddress = 'Installation address on the original order';
+    state.customerDetail.address_snapshot = {
+      ...state.customerDetail.address_snapshot,
+      full_address: savedAddress,
+    };
+    state.customerQuoteMode = 'success';
+    await page.goto(`/savings/orders/${savingChangeOrder}/edit`);
+    const form = page.getByTestId('saving-change-form');
+    await expect(page.locator('#saving-change-address')).toHaveValue(currentAddressLabel);
+    await expect(form.getByText(savedAddress, { exact: true })).toBeVisible();
+    await expect(
+      form.getByRole('button', { name: formCopy('customerKeepAddress'), exact: true })
+    ).toHaveCount(0);
+    await page.locator('#saving-change-hardware').fill(replacementTitle[locale]);
+    await page.getByRole('option', { name: replacementTitle[locale], exact: true }).click();
+    await form.getByRole('button', { name: copy('previewChange'), exact: true }).click();
+    const quote = page.getByTestId('saving-change-quote');
+    await expect(quote).toContainText(savedAddress);
+    await expect(quote).toContainText(currentAddressLabel);
+    expect(state.customerQuotes).toEqual([
+      { hardwareProductId: replacementHardware, installationAddressId: currentAddress },
+    ]);
+    expect(state.customerWrites).toEqual([]);
+  });
+
   test(`staff saving address amendments preserve independent drafts and exact captured command (${locale}, ${theme})`, async ({
     page,
   }, info) => {
