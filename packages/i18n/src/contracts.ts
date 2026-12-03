@@ -1,6 +1,8 @@
+import { contractIssuanceEn, contractIssuanceFa } from './contract-issuance.js';
 import { lookup } from './lookup.js';
 
 export const en = {
+  ...contractIssuanceEn,
   rejectionBlocked: 'Resolve these items before rejection:',
   'cancellation.blocker.electricity_rejection_unavailable':
     'The order cannot be rejected in its current state. Refresh its details and reconcile any conflicting records.',
@@ -61,17 +63,8 @@ export const en = {
     'Other stored terms, prices and service dates are preserved. Review the complete contract below before submitting it for approval.',
   draftStructuredNotice:
     'An imported title or terms field uses structured content. It is preserved and cannot be replaced by this text editor.',
-  draftInvalid:
-    'Choose a profile and enter a title, terms and change reason for a new draft. Edits need a material change and reason. A fixed value must be a whole IRR amount; a variable value needs an explanation. The complete terms must fit within 64 KiB.',
   draftTerms: 'Contract terms',
-  statedContractValue: 'Stated contract value',
-  fixedContractValue: 'Fixed amount',
-  fixedContractAmount: 'Fixed amount (IRR)',
-  variableContractValue: 'Variable price',
-  variableContractDescription: 'How the amount is determined',
   unsupportedContractValue: 'Unsupported saved value — choose a replacement',
-  commercialValueNotice:
-    'Enter only the value stated in the contract terms. An initial invoice is a payment, not the total contract value.',
   draftSearchProfiles: 'Find a profile by name',
   draftProfile: 'Profile',
   draftSearch: 'Search',
@@ -219,12 +212,8 @@ export const en = {
   historicalRequirements: 'Requirements for a previous version.',
   'prerequisite.staffApproval': 'Staff approval',
   'prerequisite.customerAcceptance': 'Customer acceptance',
-  'prerequisite.signature': 'Signed copy',
-  'prerequisite.initialPayment': 'Initial invoice payment',
-  'prerequisite.serviceStart': 'Service start',
   'prerequisite.met': 'Met',
   'prerequisite.unmet': 'Still needed',
-  'prerequisite.not_required': 'Not required',
   initialInvoiceLinked: 'An initial invoice is linked to this version.',
   openInitialInvoice: 'Open initial invoice',
   payInitialInvoice: 'Pay the initial invoice',
@@ -241,7 +230,6 @@ export const en = {
   'rule.signatureRequired': 'Require signed copy',
   'rule.paymentRequired': 'Require initial invoice payment',
   'rule.serviceStartRequired': 'Require service start date',
-  mandatoryRequirement: 'Required for this service',
   title: 'Contracts',
   needsAction: 'Needs your action',
   backToContracts: 'Back to contracts',
@@ -379,6 +367,7 @@ export const en = {
 } satisfies Record<string, string>;
 
 export const fa: Record<keyof typeof en, string> = {
+  ...contractIssuanceFa,
   rejectionBlocked: 'پیش از رد سفارش این موارد را برطرف کنید:',
   'cancellation.blocker.electricity_rejection_unavailable':
     'سفارش در وضعیت فعلی قابل رد نیست. جزئیات را دوباره دریافت و ناسازگاری رکوردها را برطرف کنید.',
@@ -435,17 +424,8 @@ export const fa: Record<keyof typeof en, string> = {
     'سایر شرایط، قیمت‌ها و تاریخ‌های خدمت حفظ می‌شوند. پیش از ارسال برای تأیید، متن کامل قرارداد را در پایین بررسی کنید.',
   draftStructuredNotice:
     'عنوان یا متن واردشده ساختار ویژه‌ای دارد. این محتوا حفظ می‌شود و در این ویرایشگر متنی قابل جایگزینی نیست.',
-  draftInvalid:
-    'برای پیش‌نویس جدید، پروفایل را انتخاب و عنوان، متن و دلیل تغییر را وارد کنید. ویرایش به تغییر واقعی و دلیل نیاز دارد. مبلغ ثابت باید عدد صحیح ریالی باشد و مبلغ متغیر به توضیح نیاز دارد. حجم کل شرایط باید کمتر از ۶۴ کیلوبایت باشد.',
   draftTerms: 'متن قرارداد',
-  statedContractValue: 'ارزش مندرج در قرارداد',
-  fixedContractValue: 'مبلغ ثابت',
-  fixedContractAmount: 'مبلغ ثابت (ریال)',
-  variableContractValue: 'قیمت متغیر',
-  variableContractDescription: 'روش تعیین مبلغ',
   unsupportedContractValue: 'ارزش ذخیره‌شده نامعتبر است؛ جایگزینی انتخاب کنید',
-  commercialValueNotice:
-    'فقط ارزشی را وارد کنید که در متن قرارداد آمده است. صورتحساب اولیه یک پرداخت است، نه ارزش کل قرارداد.',
   draftSearchProfiles: 'جست‌وجوی پروفایل با نام',
   draftProfile: 'پروفایل',
   draftSearch: 'جست‌وجو',
@@ -594,12 +574,8 @@ export const fa: Record<keyof typeof en, string> = {
   historicalRequirements: 'پیش‌نیازهای نسخه قبلی.',
   'prerequisite.staffApproval': 'تأیید کارشناس',
   'prerequisite.customerAcceptance': 'پذیرش مشتری',
-  'prerequisite.signature': 'نسخه امضاشده',
-  'prerequisite.initialPayment': 'پرداخت صورتحساب اولیه',
-  'prerequisite.serviceStart': 'شروع خدمت',
   'prerequisite.met': 'انجام‌شده',
   'prerequisite.unmet': 'هنوز انجام نشده',
-  'prerequisite.not_required': 'نیازی نیست',
   initialInvoiceLinked: 'صورتحساب اولیه به این نسخه پیوند داده شده است.',
   openInitialInvoice: 'مشاهده صورتحساب اولیه',
   payInitialInvoice: 'پرداخت صورتحساب اولیه',
@@ -616,7 +592,6 @@ export const fa: Record<keyof typeof en, string> = {
   'rule.signatureRequired': 'الزام نسخه امضاشده',
   'rule.paymentRequired': 'الزام پرداخت صورتحساب اولیه',
   'rule.serviceStartRequired': 'الزام تاریخ شروع خدمت',
-  mandatoryRequirement: 'برای این خدمت الزامی است',
   title: 'قراردادها',
   needsAction: 'نیازمند اقدام شما',
   backToContracts: 'بازگشت به قراردادها',

@@ -27,7 +27,7 @@ import {
 } from '@barghsa/ui/form';
 import { tSolar } from '@barghsa/i18n/solar';
 import { tSolarContract } from '@barghsa/i18n/solar-contract';
-import { contractText } from '@barghsa/i18n/contracts';
+import { contractIssuanceText } from '@barghsa/i18n/contract-issuance';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { ErrorCodes } from '@barghsa/shared/errors';
@@ -107,7 +107,7 @@ function OwnedSolarContractForm({
   const { number } = useNumberFormatting(locale);
   const copy = (key: string) => tSolar(key, locale);
   const fieldCopy = (key: string) => tSolarContract(key, locale);
-  const contractCopy = (key: string) => contractText(key, locale);
+  const contractCopy = (key: string) => contractIssuanceText(key, locale);
   const scopeKey = JSON.stringify([actor, requestId, profileId, sourceScope]);
   const readFinancial = useOwnedFinancialRead(actor, profileRevision, scopeKey);
   const scope = useRef(scopeKey),

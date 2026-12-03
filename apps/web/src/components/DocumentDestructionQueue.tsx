@@ -43,6 +43,7 @@ type Response = {
 };
 
 type Location = { recordId?: string | undefined; search: Record<string, unknown> };
+type ApprovalTarget = Pick<Item, 'id' | 'documentId' | 'businessRecordType' | 'retentionDeadline'>;
 
 export function DocumentDestructionQueue({ location }: { location?: Location } = {}) {
   const actor = useAccountUser();
@@ -89,7 +90,7 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
   const [invalid, setInvalid] = useState(false);
   const [recorded, setRecorded] = useState(false);
   const [action, setAction] = useState<
-    (TeamAction & { target: { id: string; documentId: string }; body: { note: string } }) | null
+    (TeamAction & { target: ApprovalTarget; body: { note: string } }) | null
   >(null);
   useEffect(() => {
     if (selectedId && !location) noteInput.current?.focus();
@@ -175,7 +176,7 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
     }
     setInvalid(false);
     setAction({
-      target: { id: selected.id, documentId: selected.documentId },
+      target: selected,
       risk: 'destructive',
       title: word('destructionApprove'),
       description: word('destructionWarning'),
@@ -201,8 +202,38 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
     );
 
   const Wrapper = location ? 'section' : 'details';
+  const editing = !!(location?.recordId && selected && !recorded);
+  const refresh = (
+    <ListRefreshButton
+      label={word('refresh')}
+      disabled={loading}
+      onClick={() => setReload((value) => value + 1)}
+    />
+  );
+  const documentDetails = (target: ApprovalTarget) => (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm md:grid-cols-[1fr_1fr_2fr]">
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{word('kind')}</dt>
+        <dd className="font-medium">{word(target.businessRecordType)}</dd>
+      </div>
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{word('destructionDeadline')}</dt>
+        <dd>
+          <time dateTime={target.retentionDeadline}>{time.format(target.retentionDeadline)}</time>
+        </dd>
+      </div>
+      <div className="col-span-2 min-w-0 md:col-span-1">
+        <dt className="text-xs text-muted-foreground">{word('destructionDocumentId')}</dt>
+        <dd>
+          <bdi dir="ltr" className="wrap-anywhere text-xs">
+            {target.documentId}
+          </bdi>
+        </dd>
+      </div>
+    </dl>
+  );
   return (
-    <Wrapper className="group rounded-xl border bg-card">
+    <Wrapper className={editing ? undefined : 'group rounded-xl border bg-card'}>
       {location && <RecordCommandGuard blocked={() => !!action} />}
       {!location && (
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2.5 font-semibold hover:bg-muted/35 [&::-webkit-details-marker]:hidden">
@@ -214,20 +245,18 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
         </summary>
       )}
       <ListPage
-        className={`p-4 ${location ? '' : 'border-t'}`}
+        className={editing ? 'p-0' : `p-4 ${location ? '' : 'border-t'}`}
         role="region"
         aria-label={word('destructionQueue')}
       >
-        <div className="flex items-start justify-between gap-2">
-          <p className="max-w-prose pt-2 text-sm text-muted-foreground">
-            {word('destructionDescription')}
-          </p>
-          <ListRefreshButton
-            label={word('refresh')}
-            disabled={loading}
-            onClick={() => setReload((value) => value + 1)}
-          />
-        </div>
+        {!editing && (
+          <div className="flex items-start justify-between gap-2">
+            <p className="max-w-prose pt-2 text-sm text-muted-foreground">
+              {word('destructionDescription')}
+            </p>
+            {refresh}
+          </div>
+        )}
         <ListPage.Content
           loading={loading}
           error={error}
@@ -266,7 +295,7 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
               ))}
             </div>
           ) : null}
-          {items.length ? (
+          {items.length > 0 && !editing && (
             <ul className="divide-y">
               {items.map((item) => (
                 <li key={item.id} className="space-y-2 py-3 text-sm first:pt-0">
@@ -331,7 +360,7 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
                 </li>
               ))}
             </ul>
-          ) : null}
+          )}
         </ListPage.Content>
         {recorded && location && (
           <p role="status" className="rounded-lg bg-success-soft p-3 text-sm text-success">
@@ -340,20 +369,35 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
         )}
         {selected && data?.canManage && !recorded ? (
           <form noValidate onSubmit={approve} className={recordEditorSurface}>
-            <div className="space-y-2 border-b bg-muted/25 px-4 py-3 sm:px-6">
-              <h2 className="text-base font-semibold">
-                {word(location ? 'destructionReviewDetails' : 'destructionApprove')}
-              </h2>
-              <p className="max-w-prose text-sm text-muted-foreground">
-                {word('destructionWarning')}
-              </p>
-              {!location && (
-                <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                  <bdi>{selected.documentId}</bdi>
-                </p>
+            <div className="space-y-3 border-b bg-muted/25 px-4 py-3 sm:px-6">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <h2 className="text-base font-semibold">{word('destructionReviewDetails')}</h2>
+                  <StatusBadge label={statusText(selected.status)} />
+                </div>
+                {editing && refresh}
+              </div>
+              {documentDetails(selected)}
+              {editing && staffOrderId(selected.documentId) && (
+                <Link
+                  to="/admin/documents/$documentId/{-$section}/{-$action}/{-$holdId}"
+                  params={{
+                    documentId: selected.documentId,
+                    section: undefined,
+                    action: undefined,
+                    holdId: undefined,
+                  }}
+                  search={{ ...location?.search, profileId: undefined }}
+                  className="inline-flex min-h-10 items-center font-medium text-sm text-primary underline underline-offset-4"
+                >
+                  {word('reviewDestructionDocument')}
+                </Link>
               )}
             </div>
-            <div className="px-4 py-3 sm:px-6">
+            <div className="space-y-3 px-4 py-3 sm:px-6">
+              <p className="max-w-prose rounded-md border border-destructive/20 bg-danger-soft px-3 py-2 text-sm text-destructive">
+                {word('destructionWarning')}
+              </p>
               <Field className="max-w-prose gap-1.5" data-invalid={invalid || undefined}>
                 <FieldLabel htmlFor="destruction-note">
                   {word('destructionApprovalNote')}
@@ -409,23 +453,21 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
       {action ? (
         <TeamActionDialog
           action={action}
+          focusSummary
           summary={
-            location && (
-              <dl className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
+            <div className="space-y-3 rounded-lg border bg-muted/30 p-3 text-sm">
+              {documentDetails(action.target)}
+              <dl className="border-t pt-3">
                 <div>
-                  <dt className="text-muted-foreground">{word('record')}</dt>
-                  <dd>
-                    <bdi className="wrap-anywhere">{action.target.documentId}</bdi>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{word('destructionApprovalNote')}</dt>
+                  <dt className="text-xs text-muted-foreground">
+                    {word('destructionApprovalNote')}
+                  </dt>
                   <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
                     {action.body.note}
                   </dd>
                 </div>
               </dl>
-            )
+            </div>
           }
           onClose={() => setAction(null)}
           onDenied={() => {

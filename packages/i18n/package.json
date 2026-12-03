@@ -307,6 +307,11 @@
       "import": "./dist/documents.js",
       "default": "./dist/documents.js"
     },
+    "./contract-issuance": {
+      "types": "./dist/contract-issuance.d.ts",
+      "import": "./dist/contract-issuance.js",
+      "default": "./dist/contract-issuance.js"
+    },
     "./contracts": {
       "types": "./dist/contracts.d.ts",
       "import": "./dist/contracts.js",

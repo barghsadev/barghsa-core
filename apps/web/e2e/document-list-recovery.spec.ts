@@ -932,14 +932,20 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto(
       `/admin/documents/governance/destruction/${item.id}?profileId=${documentCursor}`
     );
+    const approvalForm = list.locator('form');
     await expect(
-      list.getByRole('link', { name: word('reviewDestructionDocument'), exact: true })
+      approvalForm.getByRole('link', { name: word('reviewDestructionDocument'), exact: true })
     ).toHaveAttribute('href', `/admin/documents/${item.documentId}`);
+    await expect(approvalForm.getByText(word('destructionPending'), { exact: true })).toBeVisible();
+    await expect(approvalForm.getByText(item.documentId, { exact: true })).toBeVisible();
+    await expect(approvalForm.locator('time')).toHaveAttribute('datetime', item.retentionDeadline);
     await note.fill(approval);
     await clickOrTap(list.getByRole('button', { name: word('destructionReview'), exact: true }));
     const review = page.getByRole('dialog');
     await expect(review).toContainText(approval);
     await expect(review).toContainText(item.documentId);
+    await expect(review).toContainText(word(item.businessRecordType));
+    await expect(review.locator('time')).toHaveAttribute('datetime', item.retentionDeadline);
     await approveRiskConfirmation(page, locale, 'destructive');
     await clickOrTap(review.locator('button[type=submit]'));
     await expect(
