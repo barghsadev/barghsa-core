@@ -293,7 +293,7 @@ export function usePasswordRecoveryForm(
     if (
       !alive.current ||
       busy ||
-      (!uncertainRef.current && (!authority.current.authorization || owner.current))
+      (!uncertainRef.current && (!authority.current.challenge || owner.current))
     )
       return false;
     generation.current++;

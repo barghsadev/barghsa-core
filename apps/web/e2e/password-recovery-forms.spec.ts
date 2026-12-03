@@ -110,6 +110,53 @@ async function capture(form: Locator, path: string) {
   await panel.screenshot({ path });
 }
 for (const locale of ['en', 'fa'] as const) {
+  test(`customer corrects the recovery destination without leaving the flow (${locale})`, async ({
+    page,
+  }) => {
+    const state = await setup(page, locale);
+    await page.clock.install();
+    const task = '/electricity/orders/new';
+    await page.goto(`/forgot-password?returnTo=${encodeURIComponent(task)}`);
+    const currentStep = page
+      .getByRole('list', { name: copy('recoverySteps', locale) })
+      .locator('[aria-current="step"]');
+    const username = page.locator('#username');
+    const send = page.getByRole('button', { name: t('auth.forgotPassword.submit', locale) });
+    await expect(currentStep).toHaveText(copy('step-request', locale));
+    await username.fill('first@example.test');
+    await submit(page);
+    await expect(currentStep).toHaveText(copy('step-verify', locale));
+    await expect(page.locator('.auth-form')).toContainText('f***@example.test');
+    await page.locator('#recovery-code').fill('1');
+    await page.getByRole('button', { name: copy('changeDestination', locale) }).click();
+
+    await expect(page).toHaveURL(
+      (url) => url.pathname === '/forgot-password' && url.searchParams.get('returnTo') === task
+    );
+    await expect(currentStep).toHaveText(copy('step-request', locale));
+    await expect(username).toHaveValue('first@example.test');
+    await expect(username).toBeFocused();
+    await expect(page.locator('#recovery-code')).toHaveCount(0);
+    await username.fill('corrected@example.test');
+    await expect(send).toBeDisabled();
+    await submit(page);
+    expect(state.writes).toHaveLength(1);
+    await page.clock.runFor(61_000);
+    await expect(send).toBeEnabled();
+    await send.click();
+    await expect(currentStep).toHaveText(copy('step-verify', locale));
+    await expect(page.locator('#recovery-code')).toHaveValue('');
+    await expect(page.locator('.auth-form')).toContainText('c***@example.test');
+    await code(page, locale);
+    await expect(currentStep).toHaveText(copy('step-reset', locale));
+    await expect(page.locator('#new-password')).toBeFocused();
+    expect(state.writes.map(({ body }) => body)).toEqual([
+      { username: 'first@example.test' },
+      { username: 'corrected@example.test' },
+      { challengeId: state.challengeId, otp: '123456' },
+    ]);
+  });
+
   test(`native password recovery validates each stage and retains rejected code/password (${locale})`, async ({
     page,
   }, info) => {

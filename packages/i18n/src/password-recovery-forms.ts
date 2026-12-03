@@ -2,6 +2,14 @@ import type { Locale } from './index.js';
 const en = {
   requestInstructions:
     'Use the email or mobile number on your account to request a verification code.',
+  recoverySteps: 'Password recovery progress',
+  'step-request': 'Your account',
+  'step-verify': 'Verify code',
+  'step-reset': 'New password',
+  changeDestination: 'Change email or mobile',
+  resetInstructions: 'Choose a new password and enter it again to confirm.',
+  requestCooldown: 'You can request a code in {seconds}s.',
+  attemptCooldown: 'You can try again in {seconds}s.',
   activationInstructions: 'Enter the activation code from your invitation and choose a password.',
   activationComplete: 'Your staff account is ready. Sign in with the password you just chose.',
   activationRecovery:
@@ -22,6 +30,14 @@ const en = {
 const fa: Record<keyof typeof en, string> = {
   requestInstructions:
     'برای دریافت کد تأیید، ایمیل یا شماره موبایل ثبت‌شده در حساب خود را وارد کنید.',
+  recoverySteps: 'مراحل بازیابی رمز عبور',
+  'step-request': 'حساب شما',
+  'step-verify': 'تأیید کد',
+  'step-reset': 'رمز عبور جدید',
+  changeDestination: 'تغییر ایمیل یا موبایل',
+  resetInstructions: 'رمز عبور جدیدی انتخاب کنید و برای تأیید دوباره آن را وارد کنید.',
+  requestCooldown: 'تا {seconds} ثانیه دیگر می‌توانید کد درخواست کنید.',
+  attemptCooldown: 'تا {seconds} ثانیه دیگر می‌توانید دوباره تلاش کنید.',
   activationInstructions: 'کد فعال‌سازی دعوت‌نامه را وارد کنید و رمز عبور بسازید.',
   activationComplete: 'حساب کارکنان شما آماده است. با رمز عبوری که انتخاب کردید وارد شوید.',
   activationRecovery:

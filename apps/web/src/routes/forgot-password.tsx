@@ -3,7 +3,7 @@ import { createFileRoute, Link, useRouter, useSearch } from '@tanstack/react-rou
 import { authReturnSearch } from '../lib/auth-return.js';
 import { t } from '@barghsa/i18n/auth';
 import { passwordRecoveryText } from '@barghsa/i18n/password-recovery-forms';
-import { Button, Input, Alert, AlertDescription } from '@barghsa/ui';
+import { Button, Input, Alert, AlertDescription, cn } from '@barghsa/ui';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@barghsa/ui/form';
 import { AuthUsernameHint } from '../components/AuthUsernameHint.js';
 import { AuthLayout } from '../components/AuthLayout.js';
@@ -19,6 +19,8 @@ export const Route = createFileRoute('/forgot-password')({
   validateSearch: authReturnSearch,
   component: ForgotPasswordPage,
 });
+const recoverySteps = ['request', 'verify', 'reset'] as const;
+
 function ForgotPasswordPage() {
   const router = useRouter(),
     locale = useLocale(),
@@ -59,6 +61,8 @@ function ForgotPasswordPage() {
     verify: 'auth.forgotPassword.otpTitle',
     reset: 'auth.resetPassword.title',
   }[model.stage];
+  const activeStep = recoverySteps.indexOf(model.stage);
+  const retrySeconds = model.stage === 'request' ? model.cooldown : model.attemptCooldown;
   return (
     <AuthLayout
       locale={locale}
@@ -76,6 +80,21 @@ function ForgotPasswordPage() {
       }
     >
       <div className="space-y-4" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
+        <ol aria-label={copy('recoverySteps')} className="grid grid-cols-3 gap-2">
+          {recoverySteps.map((step, index) => (
+            <li
+              key={step}
+              aria-current={index === activeStep ? 'step' : undefined}
+              className={cn(
+                'border-t-2 pt-1.5 text-xs text-muted-foreground',
+                index <= activeStep ? 'border-primary' : 'border-border',
+                index === activeStep && 'font-semibold text-foreground'
+              )}
+            >
+              {copy(`step-${step}`)}
+            </li>
+          ))}
+        </ol>
         <div className="space-y-2">
           <h1 className="tracking-tight">{t(title, locale)}</h1>
           {model.stage === 'request' && (
@@ -84,11 +103,32 @@ function ForgotPasswordPage() {
             </p>
           )}
           {model.stage === 'verify' && model.challenge && (
-            <p className="space-y-1 text-sm leading-relaxed text-muted-foreground">
-              <span className="block">{t('auth.forgotPassword.sent', locale)}</span>
-              <span className="block wrap-anywhere font-medium text-foreground">
-                <bdi dir="ltr">{maskDestination(model.challenge.destination)}</bdi>
-              </span>
+            <>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {t('auth.forgotPassword.sent', locale)}
+              </p>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 rounded-lg border bg-muted/30 px-3 py-1">
+                <bdi dir="ltr" className="min-w-0 wrap-anywhere text-sm font-medium">
+                  {maskDestination(model.challenge.destination)}
+                </bdi>
+                {!model.uncertain && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11 px-2 text-primary"
+                    disabled={model.locked}
+                    onClick={restart}
+                  >
+                    {copy('changeDestination')}
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+          {model.stage === 'reset' && (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {copy('resetInstructions')}
             </p>
           )}
         </div>
@@ -228,14 +268,7 @@ function ForgotPasswordPage() {
                 {copy('restart')}
               </Button>
             )}
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={
-                model.locked ||
-                (model.stage === 'request' ? model.cooldown > 0 : model.attemptCooldown > 0)
-              }
-            >
+            <Button type="submit" className="w-full" disabled={model.locked || retrySeconds > 0}>
               {t(
                 model.stage === 'request'
                   ? model.busy
@@ -251,14 +284,11 @@ function ForgotPasswordPage() {
                 locale
               )}
             </Button>
-            {(model.stage === 'request' ? model.cooldown : model.attemptCooldown) > 0 && (
+            {retrySeconds > 0 && (
               <p role="status" className="text-sm text-muted-foreground">
-                {t('auth.otp.resendTimer', locale).replace(
+                {copy(model.stage === 'request' ? 'requestCooldown' : 'attemptCooldown').replace(
                   '{seconds}',
-                  numbers.number(
-                    model.stage === 'request' ? model.cooldown : model.attemptCooldown,
-                    { useGrouping: false }
-                  )
+                  numbers.number(retrySeconds, { useGrouping: false })
                 )}
               </p>
             )}
