@@ -580,9 +580,11 @@ it.each(['en', 'fa'] as const)(
     expect(container.querySelector('[data-review-section=profile] dd')?.textContent).toBe(
       profileId
     );
-    expect(
-      container.querySelectorAll('[data-review-section] input, [data-review-section] select')
-    ).toHaveLength(0);
+    const reviewFields = container.querySelectorAll(
+      '[data-review-section] input, [data-review-section] select'
+    );
+    expect(Array.from(reviewFields, (element) => element.id)).toEqual(['advanced-gift']);
+    expect(reviewFields[0]?.closest('details')?.open).toBe(false);
     expect(container.textContent).toContain('SAVE10');
     expect(container.textContent).toContain('Example Street 4');
     expect(container.textContent).toContain('1234567890');

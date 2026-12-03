@@ -1,4 +1,4 @@
-import { CheckoutGiftCode, focusCheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
 import {
   SavedServiceAddressPicker,
   savedAddressSearchThreshold,
@@ -256,16 +256,10 @@ export function AdvancedElectricityOrderPage() {
   const drafts = useElectricityDraftPersistence('advanced');
   const { reset: resetDraft, retire: retireDraft, readRevision } = drafts;
   const saving = drafts.working;
-  const [focusGift, setFocusGift] = useState(false);
   const [editingReviewedOrder, setEditingReviewedOrder] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const wizard = useWizardStep('/electricity/orders/new/advanced', 5, advancePastPrice);
   const { step } = wizard;
-  useEffect(() => {
-    if (!focusGift || saving || step !== 4) return;
-    focusCheckoutGiftCode('advanced-gift');
-    setFocusGift(false);
-  }, [focusGift, saving, step]);
   const command = useRef<symbol | null>(null);
   const orderSubmission = useReviewedSubmission(
     '/api/electricity/orders/advanced',
@@ -623,7 +617,7 @@ export function AdvancedElectricityOrderPage() {
   }
 
   const financialGate = useRiskConfirmation(
-    JSON.stringify([profileId, addressId, quote?.reviewDigest]),
+    JSON.stringify([profileId, addressId, previewInput.giftCode, quote?.reviewDigest]),
     locale,
     'financial'
   );
@@ -701,6 +695,19 @@ export function AdvancedElectricityOrderPage() {
   }
 
   const title = t('electricity.advanced.title', locale);
+  const giftLabel = t('electricity.order.giftCode', locale);
+  const giftEditor = (
+    <CheckoutGiftCode
+      inputId="advanced-gift"
+      summary={giftLabel}
+      label={giftLabel}
+      field={fields.bind('giftCode')}
+      value={giftCode}
+      maxLength={100}
+      focusOnOpen={step === 5}
+      onChange={setGiftCode}
+    />
+  );
   const statusHeading = <h1 className="sr-only">{title}</h1>;
   if (loading)
     return (
@@ -827,9 +834,9 @@ export function AdvancedElectricityOrderPage() {
           })),
           [
             { name: 'addressId', label: t('electricity.order.selectAddress', locale) },
-            { name: 'giftCode', label: t('electricity.order.giftCode', locale) },
+            ...(step === 4 ? [{ name: 'giftCode' as const, label: giftLabel }] : []),
           ],
-          [],
+          [{ name: 'giftCode', label: giftLabel }],
         ]}
         steps={steps}
         step={step < 3 ? step : step - 1}
@@ -1214,17 +1221,7 @@ export function AdvancedElectricityOrderPage() {
             {(step === 4 || step === 5) && (
               <Card size="sm" className="mb-3">
                 <CardContent className="space-y-3">
-                  {step === 4 && (
-                    <CheckoutGiftCode
-                      inputId="advanced-gift"
-                      summary={t('electricity.order.giftCode', locale)}
-                      label={t('electricity.order.giftCode', locale)}
-                      field={fields.bind('giftCode')}
-                      value={giftCode}
-                      maxLength={100}
-                      onChange={setGiftCode}
-                    />
-                  )}
+                  {step === 4 && giftEditor}
                   {step === 5 ? (
                     <AdvancedElectricityReview
                       quote={quote}
@@ -1232,15 +1229,11 @@ export function AdvancedElectricityOrderPage() {
                       quantitiesValid={quantitiesValid}
                       periodRows={periodRows}
                       address={selectedAddress}
-                      giftCode={giftCode.trim()}
+                      giftEditor={giftEditor}
                       profile={profileName || profileId}
                       quoteStatus={quoteStatus}
                       editDisabled={saving || submitting || completed.current}
-                      onEdit={(target, section) => {
-                        void saveDraft(false, target).then((saved) => {
-                          if (saved && section === 'gift') setFocusGift(true);
-                        });
-                      }}
+                      onEdit={(target) => void saveDraft(false, target)}
                     />
                   ) : quote ? (
                     <>
@@ -1283,7 +1276,12 @@ export function AdvancedElectricityOrderPage() {
                 </CardContent>
               </Card>
             )}
-            {step === 5 && <ConfirmationFields gate={financialGate} disabled={submitting} />}
+            {step === 5 && (
+              <ConfirmationFields
+                gate={financialGate}
+                disabled={submitting || !quote || !!quoteError}
+              />
+            )}
           </fieldset>
         )}
       </ValidatedFormWizard>

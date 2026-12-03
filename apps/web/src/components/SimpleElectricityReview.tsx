@@ -18,7 +18,7 @@ interface Props {
   ) => { jalali: string; gregorian: string };
   calendarLabels: { jalali: string; gregorian: string };
   requestedKwh: string;
-  appliedGiftCode: string;
+  giftEditor: ReactNode;
   activeProfileName: string | null;
   activeProfileId: string | null;
   productName: string;
@@ -34,7 +34,7 @@ export default function SimpleElectricityReview({
   formatPeriod,
   calendarLabels,
   requestedKwh,
-  appliedGiftCode,
+  giftEditor,
   activeProfileName,
   activeProfileId,
   productName,
@@ -61,7 +61,7 @@ export default function SimpleElectricityReview({
     </>
   ) : null;
   return (
-    <div className="mb-4 min-w-0 space-y-3 lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:items-start lg:[&>section]:gap-3 lg:[&>section]:space-y-0 lg:[&>section>div]:col-span-full lg:[&_[data-review-section=price]]:row-span-3 lg:[&_[data-review-section=terms]]:col-span-full">
+    <div className="mb-4 min-w-0 space-y-3 lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:items-start lg:[&>section]:gap-3 lg:[&>section]:space-y-0 lg:[&>section>div]:col-span-full lg:[&_[data-review-section=price]]:row-span-3 lg:[&_[data-review-section=profile]]:col-span-full lg:[&_[data-review-section=terms]]:col-span-full">
       <StepReviewPage
         title={copy('detail.title')}
         editLabel={copy('edit')}
@@ -88,7 +88,17 @@ export default function SimpleElectricityReview({
                 : []),
             ],
           },
-          { id: 'price', title: copy('step3'), step: 3, content: price },
+          {
+            id: 'price',
+            title: copy('step3'),
+            step: 3,
+            content: (
+              <>
+                <div data-review-section="gift">{giftEditor}</div>
+                {price}
+              </>
+            ),
+          },
           {
             id: 'period',
             title: copy('period.selection'),
@@ -128,16 +138,6 @@ export default function SimpleElectricityReview({
             id: 'profile',
             title: copy('profile'),
             rows: [{ label: copy('profile'), value: activeProfileName || activeProfileId }],
-          },
-          {
-            id: 'gift',
-            title: copy('giftCode'),
-            step: 4,
-            content: appliedGiftCode ? (
-              <p className="text-sm">
-                <bdi>{appliedGiftCode}</bdi>
-              </p>
-            ) : null,
           },
           {
             id: 'terms',

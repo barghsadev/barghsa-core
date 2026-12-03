@@ -15,7 +15,7 @@ export function AdvancedElectricityReview({
   quantitiesValid,
   periodRows,
   address,
-  giftCode,
+  giftEditor,
   profile,
   quoteStatus,
   editDisabled,
@@ -26,7 +26,7 @@ export function AdvancedElectricityReview({
   quantitiesValid: boolean;
   periodRows: NonNullable<ReviewSection['rows']>;
   address: { fullAddress: string; postalCode: string } | undefined;
-  giftCode: string;
+  giftEditor: ReactNode;
   profile: string | null;
   quoteStatus: ReactNode;
   editDisabled: boolean;
@@ -44,9 +44,7 @@ export function AdvancedElectricityReview({
   const quantity =
     quote?.totalKwh ?? requested.reduce((sum, line) => sum + BigInt(line.quantityKwh), 0n);
   return (
-    <div
-      className={`lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:gap-3 lg:[&>section]:space-y-0 lg:[&>section>div]:col-span-full lg:[&_[data-review-section=terms]]:col-span-full ${giftCode ? '' : 'lg:[&_[data-review-section=profile]]:col-span-full'}`}
-    >
+    <div className="lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:gap-3 lg:[&>section]:space-y-0 lg:[&>section>div]:col-span-full lg:[&_[data-review-section=terms]]:col-span-full lg:[&_[data-review-section=profile]]:col-span-full">
       <StepReviewPage
         compact
         title={copy('review')}
@@ -57,10 +55,15 @@ export function AdvancedElectricityReview({
           {
             id: 'price',
             title: t('electricity.advanced.stepPrice', locale),
-            content: quote ? (
-              <ElectricityFinancialReviewSummary quote={quote} locale={locale} expandable />
-            ) : (
-              quoteStatus
+            content: (
+              <>
+                <div data-review-section="gift">{giftEditor}</div>
+                {quote ? (
+                  <ElectricityFinancialReviewSummary quote={quote} locale={locale} expandable />
+                ) : (
+                  quoteStatus
+                )}
+              </>
             ),
           },
           {
@@ -109,20 +112,6 @@ export function AdvancedElectricityReview({
             title: copy('profile'),
             rows: [{ label: copy('profile'), value: profile }],
           },
-          ...(giftCode
-            ? [
-                {
-                  id: 'gift',
-                  title: copy('giftCode'),
-                  step: 4,
-                  content: (
-                    <p className="text-sm wrap-anywhere">
-                      <bdi>{giftCode}</bdi>
-                    </p>
-                  ),
-                },
-              ]
-            : []),
           ...(quote
             ? [
                 {

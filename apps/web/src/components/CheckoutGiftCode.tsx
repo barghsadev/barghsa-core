@@ -11,13 +11,6 @@ const automaticQuote = {
   fa: 'با تغییر کد، قیمت به‌طور خودکار به‌روز می‌شود.',
 } as const;
 
-export function focusCheckoutGiftCode(id: string) {
-  const input = document.getElementById(id);
-  const details = input?.closest('details');
-  if (details) details.open = true;
-  input?.focus();
-}
-
 export function CheckoutGiftCode({
   disclosureId,
   inputId,
@@ -29,6 +22,7 @@ export function CheckoutGiftCode({
   maxLength,
   onChange,
   disabled,
+  focusOnOpen = false,
   children,
 }: {
   disclosureId?: string;
@@ -41,6 +35,7 @@ export function CheckoutGiftCode({
   maxLength?: number;
   onChange: (value: string) => void;
   disabled?: boolean;
+  focusOnOpen?: boolean;
   children?: ReactNode;
 }) {
   const locale = useLocale();
@@ -63,7 +58,7 @@ export function CheckoutGiftCode({
       onClick={() => {
         onChange('');
         if (application?.applied) application.apply('');
-        focusCheckoutGiftCode(id);
+        document.getElementById(id)?.focus();
       }}
     >
       {clearCode[locale]}
@@ -74,6 +69,10 @@ export function CheckoutGiftCode({
       <details
         ref={(node) => {
           if (node && field['aria-invalid']) node.open = true;
+        }}
+        onToggle={(event) => {
+          if (focusOnOpen && event.currentTarget.open)
+            event.currentTarget.querySelector('input')?.focus();
         }}
         className="group min-w-0 rounded-lg border"
       >

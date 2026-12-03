@@ -875,9 +875,7 @@ const next = (page: Page, mode: Mode, locale: Locale) =>
 const back = (page: Page, mode: Mode, locale: Locale) =>
   button(page, mode === 'simple' ? 'electricity.order.edit' : 'electricity.order.back', locale);
 
-test('simple electricity keeps gift code changes in place and opens the field from review', async ({
-  page,
-}) => {
+test('simple electricity applies and clears gift codes on final review', async ({ page }) => {
   const locale = 'en';
   const state = await fixture(page, 'simple', locale, 1);
   await page.goto('/electricity/orders/new');
@@ -905,14 +903,31 @@ test('simple electricity keeps gift code changes in place and opens the field fr
   expect(state.orders).toEqual([]);
   await review.click();
   await expect(page).toHaveURL(/step=2$/);
-  await page.locator('[data-review-section=gift]').getByRole('button').click();
+  const submit = button(page, 'electricity.order.submit', locale);
+  const acknowledge = page.getByRole('checkbox', {
+    name: confirmationText('acknowledge', locale),
+    exact: true,
+  });
+  await approveRiskConfirmation(page, locale, 'financial');
+  await expect(submit).toBeEnabled();
+  await page.locator('[data-review-section=gift] summary').press('Enter');
   await expect(gift).toBeFocused();
   await expect(gift).toHaveValue('POWER-START');
+  await gift.fill('POWER-REVISED');
+  await expect(hint).toBeVisible();
+  await expect(submit).toBeDisabled();
+  const reapplying = page.waitForRequest('**/api/electricity/preview/simple');
+  await gift.press('Enter');
+  expect((await reapplying).postDataJSON()).toMatchObject({ giftCode: 'POWER-REVISED' });
+  await expect(acknowledge).not.toBeChecked();
+  await expect(submit).toBeDisabled();
   const clearing = page.waitForRequest('**/api/electricity/preview/simple');
   await page.getByRole('button', { name: 'Clear code', exact: true }).click();
   expect((await clearing).postDataJSON()).not.toHaveProperty('giftCode');
   await expect(gift).toHaveValue('');
-  await expect(review).toBeEnabled();
+  await expect(gift).toBeFocused();
+  await expect(page).toHaveURL(/step=2$/);
+  expect(state.saves.map(({ currentStep }) => currentStep)).toEqual([5]);
   expect(state.orders).toEqual([]);
 });
 
@@ -972,9 +987,23 @@ test('advanced electricity refreshes the gift quote without an extra apply step'
     await expect(summary).toHaveAccessibleDescription('POWER-START');
     await continueOrder.click();
     await expect(page).toHaveURL(/step=5$/);
-    await page.locator('[data-review-section=gift]').getByRole('button').click();
+    const submit = button(page, 'electricity.order.submit', locale);
+    const acknowledge = page.getByRole('checkbox', {
+      name: confirmationText('acknowledge', locale),
+      exact: true,
+    });
+    await approveRiskConfirmation(page, locale, 'financial');
+    await expect(submit).toBeEnabled();
+    await page.locator('[data-review-section=gift] summary').press('Enter');
     await expect(gift).toBeFocused();
     await expect(gift).toHaveValue('POWER-START');
+    const refreshed = page.waitForRequest('**/api/electricity/preview/advanced');
+    await gift.fill('POWER-REVISED');
+    expect((await refreshed).postDataJSON()).toMatchObject({ giftCode: 'POWER-REVISED' });
+    await expect(acknowledge).not.toBeChecked();
+    await expect(submit).toBeDisabled();
+    await expect(page).toHaveURL(/step=5$/);
+    expect(state.saves.map(({ currentStep }) => currentStep)).toEqual([5]);
     expect(state.orders).toEqual([]);
   } finally {
     release?.();
@@ -1629,14 +1658,17 @@ for (const locale of ['en', 'fa'] as const) {
 for (const locale of ['en', 'fa'] as const)
   for (const mode of ['simple', 'advanced'] as const) {
     test(
-      `${mode} final review keeps inputs read-only and preserves review on failed edits (${locale})`,
+      `${mode} final review preserves order details on failed edits (${locale})`,
       { tag: '@a11y-critical' },
       async ({ page }, info) => {
         const state = await fixture(page, mode, locale, 5);
         await page.goto(`${path(mode)}?step=5`);
         const sections = page.locator('[data-review-section]');
-        await expect(sections).toHaveCount(mode === 'simple' ? 7 : 6);
-        await expect(sections.locator('input,select,textarea')).toHaveCount(0);
+        await expect(sections).toHaveCount(7);
+        await expect(sections.locator('input,select,textarea')).toHaveCount(1);
+        const gift = page.locator('[data-review-section=gift] input');
+        await expect(gift).toHaveCount(1);
+        await expect(gift).toBeHidden();
         await expect(page.locator('[data-review-section=address]')).toContainText(
           address.fullAddress
         );

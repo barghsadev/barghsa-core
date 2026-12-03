@@ -1,4 +1,4 @@
-import { CheckoutGiftCode, focusCheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
 import { electricityDraftPath } from '../lib/electricity-draft.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { serviceFeedback } from '@barghsa/i18n/service-feedback';
@@ -391,13 +391,8 @@ function OwnedSimpleElectricityOrderPage() {
   useEffect(() => {
     if (savingDraft || (previousStep.current === step && !editTarget)) return;
     previousStep.current = step;
-    if (step === 1 && editTarget === 'electricity-gift') {
-      focusCheckoutGiftCode(editTarget);
-    } else {
-      const target =
-        step === 1 && editTarget ? document.getElementById(editTarget) : heading.current;
-      target?.focus();
-    }
+    const target = step === 1 && editTarget ? document.getElementById(editTarget) : heading.current;
+    target?.focus();
     if (editTarget) setEditTarget(undefined);
   }, [editTarget, savingDraft, step]);
   const held = orderUnconfirmed || !!drafts.recovery;
@@ -1120,7 +1115,7 @@ function OwnedSimpleElectricityOrderPage() {
   // ── Submit order ────────────────────────────────────────────────────
 
   const financialGate = useRiskConfirmation(
-    JSON.stringify([activeProfileId, selectedAddressId, quote?.reviewDigest]),
+    JSON.stringify([activeProfileId, selectedAddressId, appliedGiftCode, quote?.reviewDigest]),
     locale,
     'financial'
   );
@@ -1391,6 +1386,32 @@ function OwnedSimpleElectricityOrderPage() {
     </div>
   );
 
+  const giftLabel = t('electricity.order.giftCode', locale);
+  const giftEditor = (
+    <CheckoutGiftCode
+      disclosureId="electricity-gift-details"
+      inputId="electricity-gift"
+      summary={giftLabel}
+      label={giftLabel}
+      application={{
+        label: t('electricity.order.applyGift', locale),
+        applied: appliedGiftCode,
+        apply: setAppliedGiftCode,
+      }}
+      field={fields.bind('giftCode')}
+      value={giftCode}
+      disabled={submitting}
+      focusOnOpen={step === 2}
+      onChange={setGiftCode}
+    >
+      {step === 1 && appliedGiftCode && quote && (
+        <p className="text-sm text-primary">
+          {t('electricity.order.discount', locale)}: {numbers.money(quote.discountIrR)}
+        </p>
+      )}
+    </CheckoutGiftCode>
+  );
+
   return (
     <div className="mx-auto max-w-6xl py-4 sm:py-7" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
       {blocker.status === 'blocked' && (
@@ -1486,9 +1507,9 @@ function OwnedSimpleElectricityOrderPage() {
               { name: 'period', label: t('electricity.order.period.selection', locale) },
               { name: 'totalKwh', label: t('electricity.order.quantity', locale) },
               { name: 'selectedAddressId', label: t('electricity.order.selectAddress', locale) },
-              { name: 'giftCode', label: t('electricity.order.giftCode', locale) },
+              ...(step === 1 ? [{ name: 'giftCode' as const, label: giftLabel }] : []),
             ],
-            [],
+            [{ name: 'giftCode', label: giftLabel }],
           ]}
           steps={[t('electricity.order.step2', locale), t('electricity.order.review', locale)]}
           step={step}
@@ -1559,6 +1580,8 @@ function OwnedSimpleElectricityOrderPage() {
             !selectedAddress ||
             !quote ||
             quoting ||
+            !!quoteError ||
+            giftCode.trim() !== appliedGiftCode ||
             periodOptions.length === 0
           }
           onBack={() => void saveDraft(false, 1)}
@@ -1880,28 +1903,7 @@ function OwnedSimpleElectricityOrderPage() {
                             )}
                           </div>
                         )}
-                        <CheckoutGiftCode
-                          disclosureId="electricity-gift-details"
-                          inputId="electricity-gift"
-                          summary={t('electricity.order.giftCode', locale)}
-                          label={t('electricity.order.giftCode', locale)}
-                          application={{
-                            label: t('electricity.order.applyGift', locale),
-                            applied: appliedGiftCode,
-                            apply: setAppliedGiftCode,
-                          }}
-                          field={fields.bind('giftCode')}
-                          value={giftCode}
-                          disabled={submitting}
-                          onChange={setGiftCode}
-                        >
-                          {appliedGiftCode && quote && (
-                            <p className="text-sm text-primary">
-                              {t('electricity.order.discount', locale)}:{' '}
-                              {numbers.money(quote.discountIrR)}
-                            </p>
-                          )}
-                        </CheckoutGiftCode>
+                        {giftEditor}
                       </CardContent>
                     </Card>
                     <Card size="sm">
@@ -2291,7 +2293,7 @@ function OwnedSimpleElectricityOrderPage() {
                   calendarLabels={calendarLabels}
                   requestedKwh={totalKwh}
                   formatPeriod={periodDates}
-                  appliedGiftCode={appliedGiftCode}
+                  giftEditor={giftEditor}
                   activeProfileName={activeProfileName}
                   activeProfileId={activeProfileId}
                   productName={productTitle(selectedProduct)}
@@ -2315,7 +2317,6 @@ function OwnedSimpleElectricityOrderPage() {
                       1: 'electricity-period',
                       2: 'electricity-kwh',
                       3: 'electricity-kwh',
-                      4: 'electricity-gift',
                       5: 'electricity-address-title',
                     };
                     void saveDraft(false, 1).then((saved) => {
@@ -2324,7 +2325,18 @@ function OwnedSimpleElectricityOrderPage() {
                   }}
                 />
               )}
-              {step === 2 && <ConfirmationFields gate={financialGate} disabled={submitting} />}
+              {step === 2 && (
+                <ConfirmationFields
+                  gate={financialGate}
+                  disabled={
+                    submitting ||
+                    !quote ||
+                    quoting ||
+                    !!quoteError ||
+                    giftCode.trim() !== appliedGiftCode
+                  }
+                />
+              )}
             </fieldset>
           )}
         </ValidatedFormWizard>
