@@ -1,11 +1,12 @@
 import { FormDescription, FormMessage } from '@barghsa/ui/form';
+import type { ReactNode } from 'react';
 
 export function CompactFieldFeedback({
   help,
   validationMessage,
   invalid,
 }: {
-  help: string;
+  help: ReactNode;
   validationMessage: string;
   invalid: boolean;
 }) {

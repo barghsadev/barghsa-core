@@ -37,6 +37,11 @@ export const emptyConsultationFee: ConsultationFeeDraft = {
   validUntil: '',
   reason: '',
 };
+export function consultationFeeAmount(raw: unknown): bigint | null {
+  if (typeof raw !== 'string' || !/^[1-9][0-9]{0,18}$/.test(raw)) return null;
+  const amount = BigInt(raw);
+  return amount <= 9_223_372_036_854_775_807n ? amount : null;
+}
 export function consultationFeeInstant(
   raw: string,
   source: ConsultationFeeSource,

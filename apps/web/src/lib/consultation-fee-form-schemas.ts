@@ -1,5 +1,6 @@
 import { z } from 'zod/mini';
 import {
+  consultationFeeAmount,
   consultationFeeInstant,
   type ConsultationFeeDraft,
   type ConsultationFeeSource,
@@ -21,9 +22,7 @@ export function consultationFeeSchema(
         message: messages[field],
       });
     if (
-      typeof draft?.fee !== 'string' ||
-      !/^[1-9][0-9]{0,18}$/.test(draft.fee) ||
-      BigInt(draft.fee) > 9223372036854775807n ||
+      consultationFeeAmount(draft?.fee) === null ||
       (source.status === 'offer_accepted' && draft.fee === source.fee)
     )
       issue('fee');

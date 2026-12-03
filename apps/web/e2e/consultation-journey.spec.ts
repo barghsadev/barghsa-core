@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { tConsultation as consultationCopy } from '@barghsa/i18n/consultation';
+import { tConsultationFee as feeCopy } from '@barghsa/i18n/consultation-fee';
+import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { t as appCopy } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -523,14 +525,12 @@ for (const locale of ['en', 'fa'] as const)
     ).toContainText(consultationCopy('assignedStaff', locale));
     await page.locator(`a[href="/admin/consultations/${requestId}/fee"]`).click();
     await expect(page).toHaveURL(`/admin/consultations/${requestId}/fee`);
-    await expect(
-      page.getByRole('button', { name: consultationCopy('issueFee', locale) })
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: feeCopy('reviewFee', locale) })).toBeVisible();
     await page.getByLabel(consultationCopy('feeIrr', locale)).fill('500000');
     await selectRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30', locale);
     await page.getByLabel(consultationCopy('scope', locale)).fill(scope.value);
     await page.getByLabel(consultationCopy('deliverables', locale)).fill(deliverables.value);
-    await page.getByRole('button', { name: consultationCopy('issueFee', locale) }).click();
+    await page.getByRole('button', { name: feeCopy('reviewFee', locale) }).click();
     const feeReview = page.getByRole('dialog', { name: consultationCopy('issueFee', locale) });
     await expect(feeReview).toContainText(consultationCopy('feeReviewTitle', locale));
     await expect(feeReview).toContainText(scope.value);
@@ -550,7 +550,9 @@ for (const locale of ['en', 'fa'] as const)
       .click();
     await expect(page).toHaveURL(`/admin/consultations/${requestId}`);
     const savedOffer = page.getByRole('region', { name: consultationCopy('savedOffer', locale) });
-    await expect(savedOffer).toContainText(`${new Intl.NumberFormat(locale).format(500000)} IRR`);
+    await expect(
+      savedOffer.getByText(formatCurrencyIrr('500000', locale), { exact: true })
+    ).toBeVisible();
     await expect(savedOffer).toContainText(scope.value);
     await expect(savedOffer).toContainText(deliverables.value);
     await expectOfferTextFits(page, savedOffer, fields);

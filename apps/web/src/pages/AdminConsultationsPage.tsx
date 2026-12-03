@@ -4,6 +4,8 @@ import { Eye as TableEyeIcon } from 'lucide-react';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
+import { formatToman } from '@barghsa/i18n/numbers';
+import { normalizeIrrAmountDigits } from '../lib/irr-amount-input.js';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedFinancialRead } from '../hooks/useOwnedFinancialRead.js';
@@ -50,6 +52,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import {
   emptyConsultationFee,
+  consultationFeeAmount,
   consultationFeeTerms,
   consultationFeeFields,
   matchedConsultationFeeReview,
@@ -1450,13 +1453,10 @@ function OwnedAdminConsultationsPage({
     actionRef.current === action &&
     actionScope.current === work.current.scope &&
     actionGeneration.current === work.current.generation;
-  function feeField(
-    name: keyof ConsultationFeeDraft,
-    id: string,
-    label: string,
-    help: string,
-    kind: 'input' | 'date' | 'textarea'
-  ) {
+  function feeField(name: keyof ConsultationFeeDraft, id: string, label: string, help: string) {
+    const note = name === 'scope' || name === 'deliverables' || name === 'reason';
+    const paid = current?.status === 'offer_accepted';
+    const paidFee = name === 'fee' && paid ? consultationFeeAmount(current.fee) : null;
     const disabled =
       !!action ||
       !!feeCommand.current ||
@@ -1470,15 +1470,28 @@ function OwnedAdminConsultationsPage({
         control={feeForm.control}
         name={name}
         render={({ field, fieldState }) => {
+          const noteLimit = name === 'reason' ? (paid ? 1000 : 2000) : 4000;
+          const amount = name === 'fee' ? consultationFeeAmount(field.value) : null;
+          const difference = amount !== null && paidFee !== null ? amount - paidFee : 0n;
           const change = (value: string) => {
             offerDirty.current = true;
             field.onChange(value);
           };
           return (
             <FormItem id={id} className="space-y-1 text-sm">
-              <FormLabel>{label}</FormLabel>
+              <FormLabel className="flex flex-wrap items-baseline justify-between gap-x-2">
+                {label}
+                {note && (
+                  <bdi
+                    aria-hidden="true"
+                    className="font-normal text-xs tabular-nums text-muted-foreground"
+                  >
+                    {numbers.number(field.value.trim().length)} / {numbers.number(noteLimit)}
+                  </bdi>
+                )}
+              </FormLabel>
               <FormControl>
-                {kind === 'textarea' ? (
+                {note ? (
                   <Textarea
                     {...field}
                     rows={2}
@@ -1488,7 +1501,7 @@ function OwnedAdminConsultationsPage({
                     onChange={(event) => change(event.target.value)}
                     className="max-h-56 min-h-14"
                   />
-                ) : kind === 'date' ? (
+                ) : name === 'validUntil' ? (
                   <RecordDateTimeField
                     {...field}
                     label={label}
@@ -1505,13 +1518,41 @@ function OwnedAdminConsultationsPage({
                     aria-required="true"
                     inputMode="numeric"
                     disabled={disabled}
-                    onChange={(event) => change(event.target.value)}
+                    onChange={(event) => change(normalizeIrrAmountDigits(event.target.value))}
                     className="min-w-0"
                   />
                 )}
               </FormControl>
               <CompactFieldFeedback
-                help={feeCopy(help)}
+                help={
+                  amount === null ? (
+                    feeCopy(help)
+                  ) : (
+                    <span data-testid="consultation-fee-exact-amount">
+                      <bdi className="font-medium text-foreground tabular-nums wrap-anywhere">
+                        {numbers.money(amount)}
+                      </bdi>
+                      {locale === 'fa' && (
+                        <>
+                          {' '}
+                          (
+                          <bdi>
+                            {formatToman(amount, locale, { numberStyle: numbers.numberStyle })}
+                          </bdi>{' '}
+                          {workspaceText('currency.toman', locale)})
+                        </>
+                      )}
+                      {difference !== 0n && (
+                        <span className="block">
+                          {feeCopy(difference > 0n ? 'increase' : 'decrease')}{' '}
+                          <bdi className="tabular-nums wrap-anywhere">
+                            {numbers.money(difference > 0n ? difference : -difference)}
+                          </bdi>
+                        </span>
+                      )}
+                    </span>
+                  )
+                }
                 validationMessage={feeMessages[name]}
                 invalid={!!fieldState.error?.message}
               />
@@ -2095,7 +2136,7 @@ function OwnedAdminConsultationsPage({
                       <h2 className="font-semibold">{copy('savedOffer')}</h2>
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
                         <div className="col-span-2 min-w-0 rounded-lg bg-muted/50 p-3 sm:col-span-1">
-                          <dt className="text-muted-foreground">{copy('fee')}</dt>
+                          <dt className="text-muted-foreground">{feeCopy('currentFee')}</dt>
                           <dd className="text-xl font-semibold wrap-anywhere tabular-nums">
                             {numbers.money(current.fee)}
                           </dd>
@@ -2164,8 +2205,7 @@ function OwnedAdminConsultationsPage({
                         {copy('savedOffer')}
                       </SectionHeading>
                       <p>
-                        {copy('fee')}: {new Intl.NumberFormat(locale).format(BigInt(current.fee))}{' '}
-                        IRR
+                        {feeCopy('currentFee')} <bdi>{numbers.money(current.fee)}</bdi>
                       </p>
                       {current.scope && (
                         <p>
@@ -2254,33 +2294,24 @@ function OwnedAdminConsultationsPage({
                             {feeField(
                               'fee',
                               'consultation-fee',
-                              copy('feeIrr'),
-                              'feeHelp',
-                              'input'
+                              current.fee ? feeCopy('revisedFee') : copy('feeIrr'),
+                              'feeHelp'
                             )}
                             {feeField(
                               'validUntil',
                               'consultation-valid-until',
                               copy('offerValidUntil'),
-                              'deadlineHelp',
-                              'date'
+                              'deadlineHelp'
                             )}
                           </div>
                           {current.status !== 'offer_accepted' && (
                             <div className="grid gap-3 sm:grid-cols-2">
-                              {feeField(
-                                'scope',
-                                'consultation-scope',
-                                copy('scope'),
-                                'scopeHelp',
-                                'textarea'
-                              )}
+                              {feeField('scope', 'consultation-scope', copy('scope'), 'scopeHelp')}
                               {feeField(
                                 'deliverables',
                                 'consultation-deliverables',
                                 copy('deliverables'),
-                                'deliverablesHelp',
-                                'textarea'
+                                'deliverablesHelp'
                               )}
                             </div>
                           )}
@@ -2293,8 +2324,7 @@ function OwnedAdminConsultationsPage({
                                   ? 'adjustmentReason'
                                   : 'replaceReason'
                               ),
-                              'reasonHelp',
-                              'textarea'
+                              current.status === 'offer_accepted' ? 'paidReasonHelp' : 'reasonHelp'
                             )}
                           {feeForm.formState.errors.root && (
                             <Alert variant="destructive">{feeCopy('validationUnavailable')}</Alert>
@@ -2309,13 +2339,7 @@ function OwnedAdminConsultationsPage({
                               editorLocked || unconfirmed || feeUncertain || time.status !== 'ready'
                             }
                           >
-                            {copy(
-                              current.status === 'offer_accepted'
-                                ? 'adjustPaidFee'
-                                : current.invoice_id
-                                  ? 'replaceFee'
-                                  : 'issueFee'
-                            )}
+                            {feeCopy('reviewFee')}
                           </Button>
                         </RecordEditorActions>
                       </form>

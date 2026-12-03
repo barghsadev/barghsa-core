@@ -159,7 +159,13 @@ for (const [locale, theme] of [
     await fee(page).fill('9223372036854775808');
     await submit(page).click();
     await focusedError(fee(page));
-    await fee(page).fill('600000');
+    await fee(page).fill('600,00');
+    await submit(page).click();
+    await focusedError(fee(page));
+    await expect(form(page).getByTestId('consultation-fee-exact-amount')).toHaveCount(0);
+    await fee(page).fill(locale === 'fa' ? '۶۰۰٬۰۰۰' : '600,000');
+    await expect(fee(page)).toHaveValue('600000');
+    await expect(form(page).getByTestId('consultation-fee-exact-amount')).toBeVisible();
     await scope.fill('x'.repeat(4001));
     await submit(page).click();
     await focusedError(scope);
@@ -262,7 +268,7 @@ for (const [locale, theme] of [
     await approveRiskConfirmation(page, locale, 'financial');
     await confirm(page).click();
     await expect(retry(page)).toHaveCount(0);
-    await expect(submit(page)).toHaveText(copy('adjustPaidFee'));
+    await expect(form(page)).toHaveAccessibleName(copy('adjustPaidFee'));
     await checkStaffReason(page, '  Independent nonfinancial decision draft  ', false);
     expect(state.writes.map((call) => call.raw)).toEqual(Array(4).fill(command.raw));
     expect(state.writes.slice(1).map((call) => call.csrf)).toEqual(
@@ -278,7 +284,7 @@ for (const [locale, theme] of [
     await staffReason(page).fill('  Keep the replacement decision draft  ');
     await backToRequest(page).click();
     await openFee(page);
-    await expect(submit(page)).toHaveText(copy('replaceFee'));
+    await expect(fee(page)).toHaveAccessibleName(formCopy('revisedFee'));
     await expect(deadline(page)).toHaveValue('2030-01-01T12:30');
     await fee(page).fill('550000');
     await reason(page).fill('x'.repeat(2001));
@@ -343,7 +349,7 @@ for (const [locale, theme] of [
     await expect.poll(() => !!state.heldPreview).toBe(true);
     const oldPreview = state.heldPreview!;
     await chooseExternally(page, paidRequest);
-    await expect(submit(page)).toHaveText(copy('adjustPaidFee'));
+    await expect(form(page)).toHaveAccessibleName(copy('adjustPaidFee'));
     await expect(reason(page)).toHaveValue('');
     await oldPreview
       .fulfill({
@@ -378,11 +384,16 @@ for (const [locale, theme] of [
     await page.goto(`/admin/consultations?requestId=${paidRequest}`);
     await fillStaffReason(page, '  Independent paid consultation decision  ');
     await openFee(page);
-    await expect(submit(page)).toHaveText(copy('adjustPaidFee'));
+    await expect(form(page)).toHaveAccessibleName(copy('adjustPaidFee'));
+    await expect(fee(page)).toHaveAccessibleName(formCopy('revisedFee'));
+    await expect(submit(page)).toHaveText(formCopy('reviewFee'));
     await expect(deadline(page)).toHaveValue('2030-01-01T12:30');
     await submit(page).click();
     await focusedError(fee(page));
     await fee(page).fill('700000');
+    await expect(form(page).getByTestId('consultation-fee-exact-amount')).toContainText(
+      formCopy('increase')
+    );
     await reason(page).fill('x'.repeat(1001));
     await submit(page).click();
     await focusedError(reason(page));
@@ -461,7 +472,7 @@ for (const [locale, theme] of [
     await approveRiskConfirmation(page, locale, 'financial');
     await confirm(page).click();
     await expect(retry(page)).toHaveCount(0);
-    await expect(submit(page)).toHaveText(copy('adjustPaidFee'));
+    await expect(form(page)).toHaveAccessibleName(copy('adjustPaidFee'));
     await expect(fee(page)).toHaveValue('700000');
     await manualRecordDateTime(page, 'consultation-valid-until');
     await expect(deadline(page)).toHaveValue('2030-01-01T23:00');
@@ -474,6 +485,9 @@ for (const [locale, theme] of [
     expect(state.verifications).toEqual([{ password: 'Consultation-fee-proof-42!' }]);
 
     await fee(page).fill('300000');
+    await expect(form(page).getByTestId('consultation-fee-exact-amount')).toContainText(
+      formCopy('decrease')
+    );
     await reason(page).fill('  Reduced paid consultation scope  ');
     await submit(page).click();
     await expect.poll(() => state.previews.at(-1)?.body.fee).toBe('300000');
