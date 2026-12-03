@@ -19,8 +19,9 @@ const en: Record<string, string> = {
   intakeUnconfirmed:
     'The request result could not be verified. Retry the same request to check its result.',
   informationInvalid: 'Enter information from 1 to 2,000 characters.',
-  informationHelp: 'Answer the information requested by staff, up to 2,000 characters.',
-  informationRequested: 'What staff asked you to provide',
+  informationHelp: 'Up to 2,000 characters.',
+  informationRequested: 'Message from staff',
+  informationSentNext: 'You can follow the review on your consultation page.',
   replyTitle: 'Reply to staff',
   replyBack: 'Back to consultation',
   replyUnavailable: 'This consultation is no longer waiting for your reply.',
@@ -129,8 +130,9 @@ const en: Record<string, string> = {
   refund_state_Rejected: 'Rejected',
   refund_state_Cancelled: 'Cancelled',
   viewInvoice: 'View invoice',
-  reviewOffer:
-    'Review the fee, scope and deliverables. Accept to continue to invoice payment, or decline the offer.',
+  reviewOffer: 'You’ll review the invoice before accepting. Payment is a separate step.',
+  reviewAcceptance: 'Review acceptance',
+  continueToPayment: 'Continue to payment',
   acceptedAwaitingPayment: 'You accepted this offer. Pay the invoice to start the consultation.',
   paymentUnderReview:
     'Your payment receipt is under review. The consultation will proceed after payment is confirmed.',
@@ -231,8 +233,9 @@ const fa: Record<string, string> = {
   intakeUnconfirmed:
     'نتیجه درخواست تأیید نشد. برای بررسی نتیجه، همان درخواست را دوباره ارسال کنید.',
   informationInvalid: 'اطلاعاتی از ۱ تا ۲٬۰۰۰ نویسه وارد کنید.',
-  informationHelp: 'به اطلاعات درخواستی کارشناسان، تا ۲٬۰۰۰ نویسه پاسخ دهید.',
-  informationRequested: 'اطلاعاتی که کارشناس درخواست کرده است',
+  informationHelp: 'حداکثر ۲٬۰۰۰ نویسه.',
+  informationRequested: 'پیام کارشناس',
+  informationSentNext: 'می‌توانید روند بررسی را در صفحه درخواست مشاوره دنبال کنید.',
   replyTitle: 'پاسخ به کارشناس',
   replyBack: 'بازگشت به درخواست مشاوره',
   replyUnavailable: 'این درخواست مشاوره دیگر منتظر پاسخ شما نیست.',
@@ -339,8 +342,9 @@ const fa: Record<string, string> = {
   refund_state_Rejected: 'ردشده',
   refund_state_Cancelled: 'لغوشده',
   viewInvoice: 'مشاهده صورتحساب',
-  reviewOffer:
-    'هزینه، دامنه خدمات و خروجی‌ها را بررسی کنید. برای ادامه پرداخت، پیشنهاد را بپذیرید یا آن را رد کنید.',
+  reviewOffer: 'پیش از پذیرش، صورتحساب را بررسی می‌کنید. پرداخت در مرحله جداگانه انجام می‌شود.',
+  reviewAcceptance: 'بررسی برای پذیرش',
+  continueToPayment: 'ادامه به پرداخت',
   acceptedAwaitingPayment:
     'شما این پیشنهاد را پذیرفته‌اید. برای شروع مشاوره، صورتحساب را پرداخت کنید.',
   paymentUnderReview: 'رسید پرداخت شما در حال بررسی است. مشاوره پس از تأیید پرداخت ادامه می‌یابد.',

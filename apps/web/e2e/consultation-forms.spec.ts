@@ -364,6 +364,8 @@ for (const [locale, theme] of settings) {
       theme === 'dark',
       true
     );
+    const originalBrief = 'I need help reducing peak electricity use.';
+    state.histories[informationRequest]![0]!.reason = originalBrief;
     await page.goto(`/consultations/${informationRequest}`);
     const group = page.getByRole('group', { name: copy('information'), exact: true });
     const form = page.locator('#consultation-information-form');
@@ -380,7 +382,17 @@ for (const [locale, theme] of settings) {
       group.getByRole('heading', { name: copy('informationRequested'), exact: true })
     ).toBeVisible();
     await expect(group).toContainText('PRIVATE_EXISTING_REQUEST_CONTEXT');
+    const brief = group.locator('summary').filter({ hasText: briefCopy('submittedBrief') });
+    const briefText = group.getByText(originalBrief, { exact: true });
+    await expect(briefText).toBeHidden();
+    await brief.press('Enter');
+    await expect(briefText).toBeVisible();
+    await brief.press('Enter');
+    await expect(briefText).toBeHidden();
     await expect(information).toHaveAttribute('aria-required', 'true');
+    await information.fill('  abc  ');
+    const number = new Intl.NumberFormat(locale);
+    await expect(group.locator('bdi')).toHaveText(`${number.format(3)} / ${number.format(2000)}`);
     await information.fill('م'.repeat(2001));
     await submit.click();
     await focusedError(information);
@@ -448,6 +460,7 @@ for (const [locale, theme] of settings) {
     await reload.click();
     await expect(information).toHaveCount(0);
     await expect(page.getByText(copy('infoSent'), { exact: true })).toBeVisible();
+    await expect(page.getByText(copy('informationSentNext'), { exact: true })).toBeVisible();
     await expect(back).toBeEnabled();
     expect(state.replyWrites).toHaveLength(beforeDuplicate);
 

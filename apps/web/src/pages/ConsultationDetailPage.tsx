@@ -1,4 +1,8 @@
-import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import {
+  RecordEditorActions,
+  RecordEditorDisclosure,
+  recordEditorSurface,
+} from '../components/RecordEditorLayout.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
@@ -6,7 +10,13 @@ import { ConfirmationFields } from '@barghsa/ui';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formatToman } from '@barghsa/i18n/numbers';
-import { ArrowLeft, ArrowRight, ChevronDownIcon } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDownIcon,
+  MessageSquareText,
+} from 'lucide-react';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { historyContextText } from '../lib/history-context.js';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
@@ -19,6 +29,7 @@ import {
   LoadingStatus,
   StatusBadge,
   Button,
+  buttonVariants,
   Alert,
   AlertDescription,
   Dialog,
@@ -105,6 +116,8 @@ function validTimestamp(value: unknown): boolean {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
+const informationLimit = 2000;
+
 async function postConsultationAction(
   requestId: string,
   action: 'provide-info' | 'offer-review' | 'accept' | 'decline',
@@ -162,7 +175,7 @@ export function ConsultationDetailPage({
     async () => {
       const schemas = await import('../lib/consultation-form-schemas.js');
       return schemaGeneration === generation.current
-        ? schemas.reasonSchema(copy('informationInvalid'))
+        ? schemas.reasonSchema(copy('informationInvalid'), informationLimit)
         : schemas.inactiveReasonSchema;
     },
     { defaultValues: { reason: '' }, validationUnavailableMessage: copy('validationUnavailable') }
@@ -762,7 +775,15 @@ export function ConsultationDetailPage({
           {copy('decisionUnconfirmed')}
         </p>
       )}
-      {reply && <CommandFeedback message={infoSent ? copy('infoSent') : null} />}
+      {reply && infoSent && (
+        <div className="flex gap-3 rounded-xl border bg-card p-4 sm:p-6">
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div className="min-w-0 space-y-1">
+            <CommandFeedback message={copy('infoSent')} className="text-base font-semibold" />
+            <p className="text-sm text-muted-foreground">{copy('informationSentNext')}</p>
+          </div>
+        </div>
+      )}
       {reply && request && !showReply && !infoSent && (
         <p role="status" className="rounded-xl border bg-card px-4 py-3 text-sm">
           {copy('replyUnavailable')}
@@ -778,23 +799,41 @@ export function ConsultationDetailPage({
               className={recordEditorSurface}
             >
               {informationPrompt?.reason && (
-                <div className="space-y-1 border-b bg-muted/30 px-4 py-3 sm:px-6">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <h2 className="text-sm font-semibold">{copy('informationRequested')}</h2>
-                    <time
-                      dateTime={informationPrompt.created_at}
-                      className="text-xs text-muted-foreground"
-                    >
-                      {time.format(informationPrompt.created_at, {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </time>
+                <div className="flex items-start gap-3 border-b bg-primary/5 px-4 py-4 sm:px-6">
+                  <MessageSquareText
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-primary"
+                  />
+                  <div className="min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h2 className="text-sm font-semibold">{copy('informationRequested')}</h2>
+                      <time
+                        dateTime={informationPrompt.created_at}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {time.format(informationPrompt.created_at, {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </time>
+                    </div>
+                    <p dir="auto" className="text-sm whitespace-pre-wrap wrap-anywhere">
+                      {informationPrompt.reason}
+                    </p>
                   </div>
-                  <p dir="auto" className="text-sm whitespace-pre-wrap wrap-anywhere">
-                    {informationPrompt.reason}
-                  </p>
+                </div>
+              )}
+              {submittedBrief?.reason && (
+                <div className="border-b">
+                  <RecordEditorDisclosure label={tConsultationBrief('submittedBrief', locale)}>
+                    <p
+                      dir="auto"
+                      className="rounded-lg bg-muted/35 px-3 py-2.5 text-sm whitespace-pre-wrap wrap-anywhere"
+                    >
+                      {submittedBrief.reason}
+                    </p>
+                  </RecordEditorDisclosure>
                 </div>
               )}
               <div className="space-y-3 px-4 py-4 sm:px-6">
@@ -813,17 +852,23 @@ export function ConsultationDetailPage({
                         <Textarea
                           {...field}
                           aria-required="true"
-                          rows={2}
+                          rows={3}
                           dir="auto"
                           disabled={busy || informationUnconfirmed}
-                          className="max-h-56 min-h-14"
+                          className="max-h-56 min-h-20"
                         />
                       </FormControl>
-                      <CompactFieldFeedback
-                        help={copy('informationHelp')}
-                        validationMessage={copy('informationInvalid')}
-                        invalid={!!fieldState.error?.message}
-                      />
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
+                        <CompactFieldFeedback
+                          help={copy('informationHelp')}
+                          validationMessage={copy('informationInvalid')}
+                          invalid={!!fieldState.error?.message}
+                        />
+                        <bdi dir="ltr" className="text-xs text-muted-foreground tabular-nums">
+                          {numbers.number(field.value.trim().length)} /{' '}
+                          {numbers.number(informationLimit)}
+                        </bdi>
+                      </div>
                     </FormItem>
                   )}
                 />
@@ -835,7 +880,7 @@ export function ConsultationDetailPage({
                   </Alert>
                 )}
               </div>
-              <RecordEditorActions className="max-sm:justify-start">
+              <RecordEditorActions>
                 <Button type="submit" loading={busy} disabled={busy || informationUnconfirmed}>
                   {copy('provideInfo')}
                 </Button>
@@ -852,15 +897,15 @@ export function ConsultationDetailPage({
             aria-labelledby="consultation-offer-heading"
             className={recordEditorSurface}
           >
-            <div className="space-y-2.5 border-b bg-muted/25 px-4 py-3 sm:px-6">
+            <div className="space-y-3 border-b bg-primary/5 px-4 py-4 sm:px-6">
               <h2 id="consultation-offer-heading" className="text-base font-semibold">
                 {copy('savedOffer')}
               </h2>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm sm:grid-cols-3">
+              <dl className="grid grid-cols-2 items-center gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
                 <div className="col-span-2 min-w-0 sm:col-span-1">
                   <dt className="text-muted-foreground">{copy('fee')}</dt>
-                  <dd className="text-lg font-semibold wrap-anywhere">
-                    {request.fee ? numbers.money(request.fee) : copy('noFee')}
+                  <dd className="mt-1 text-xl font-semibold wrap-anywhere tabular-nums">
+                    <bdi>{request.fee ? numbers.money(request.fee) : copy('noFee')}</bdi>
                   </dd>
                 </div>
                 {request.offer_valid_until && (
@@ -906,14 +951,22 @@ export function ConsultationDetailPage({
                   )}
                 </dl>
               )}
-              {offerExpired && <p role="status">{copy('offerExpired')}</p>}
-              {request.invoice_state === 'PaymentUnderReview' ? (
-                <p>{copy('paymentUnderReview')}</p>
-              ) : request.accepted_at && request.invoice_state !== 'Paid' ? (
-                <p>{copy('acceptedAwaitingPayment')}</p>
-              ) : (
-                <p>{copy('reviewOffer')}</p>
-              )}
+              <p
+                role={offerExpired ? 'status' : undefined}
+                className="rounded-lg bg-muted/45 px-3 py-2.5"
+              >
+                {copy(
+                  offerExpired
+                    ? 'offerExpired'
+                    : request.invoice_state === 'PaymentUnderReview'
+                      ? 'paymentUnderReview'
+                      : request.invoice_state === 'Paid'
+                        ? 'decisionReviewPaidOutcome'
+                        : request.accepted_at
+                          ? 'acceptedAwaitingPayment'
+                          : 'reviewOffer'
+                )}
+              </p>
               {request.has_paid_invoice && <p>{copy('paidDeclineHelp')}</p>}
               {actionError && (
                 <p role="alert" className="text-destructive">
@@ -921,19 +974,10 @@ export function ConsultationDetailPage({
                 </p>
               )}
             </div>
-            <RecordEditorActions className="max-sm:justify-start">
-              {(!request.accepted_at || request.invoice_state === 'Paid') && (
-                <Button
-                  type="button"
-                  disabled={sending || offerExpired || !canReviewOffer('accept')}
-                  onClick={() => void beginDecision('accept')}
-                >
-                  {copy(request.invoice_state === 'Paid' ? 'confirmAcceptance' : 'acceptOffer')}
-                </Button>
-              )}
+            <RecordEditorActions>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 disabled={
                   sending ||
                   request.invoice_state === 'Paid' ||
@@ -944,14 +988,26 @@ export function ConsultationDetailPage({
               >
                 {copy('declineOffer')}
               </Button>
+              {(!request.accepted_at || request.invoice_state === 'Paid') && (
+                <Button
+                  type="button"
+                  disabled={sending || offerExpired || !canReviewOffer('accept')}
+                  onClick={() => void beginDecision('accept')}
+                >
+                  {copy('reviewAcceptance')}
+                </Button>
+              )}
               {request.invoice_id && request.accepted_at && request.invoice_state !== 'Paid' && (
                 <Link
                   to="/invoices/$invoiceId"
                   params={{ invoiceId: request.invoice_id }}
-                  className="touch-action text-sm text-primary underline underline-offset-4"
+                  className={buttonVariants({
+                    variant: request.invoice_state === 'Unpaid' ? 'default' : 'outline',
+                    className: 'min-h-11',
+                  })}
                   disabled={busy}
                 >
-                  {copy('viewInvoice')}
+                  {copy(request.invoice_state === 'Unpaid' ? 'continueToPayment' : 'viewInvoice')}
                 </Link>
               )}
             </RecordEditorActions>

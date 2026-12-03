@@ -580,7 +580,7 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page.getByText(deliverables.value)).toBeVisible();
     await expectOfferTextFits(page, page.locator('main[data-area=dashboard]'), fields);
     await expect(
-      page.getByRole('button', { name: consultationCopy('acceptOffer', locale), exact: true })
+      page.getByRole('button', { name: consultationCopy('reviewAcceptance', locale), exact: true })
     ).toHaveCount(0);
     const openOffer = page.getByRole('link', {
       name: consultationCopy('openOffer', locale),
@@ -628,7 +628,7 @@ for (const locale of ['en', 'fa'] as const)
       .getByRole('button', { name: consultationCopy('decisionReviewClose', alternate) })
       .click();
     await switchLanguage(page, alternate, touch);
-    await page.getByRole('button', { name: consultationCopy('acceptOffer', locale) }).click();
+    await page.getByRole('button', { name: consultationCopy('reviewAcceptance', locale) }).click();
     const review = page.getByRole('dialog', {
       name: consultationCopy('decisionReviewTitle', locale),
     });
@@ -660,7 +660,7 @@ for (const locale of ['en', 'fa'] as const)
     ).toBeDisabled();
     expect(acceptWrites).toHaveLength(1);
     await heldAccept!.fulfill({ json: acceptReceipt() }).catch(() => undefined);
-    await page.getByRole('button', { name: consultationCopy('acceptOffer', locale) }).click();
+    await page.getByRole('button', { name: consultationCopy('reviewAcceptance', locale) }).click();
     await expect(accept).toBeDisabled();
     await approveRiskConfirmation(page, locale, 'financial');
     await accept.click();
@@ -680,6 +680,10 @@ for (const locale of ['en', 'fa'] as const)
       page.getByRole('region', { name: appCopy('workflow.summary', locale) }).getByRole('link', {
         name: consultationCopy('acceptedAwaitingPayment', locale),
       })
+    ).toHaveAttribute('href', `/invoices/${invoiceId}`);
+    await page.goto(`/consultations/${requestId}/offer`);
+    await expect(
+      page.getByRole('link', { name: consultationCopy('continueToPayment', locale), exact: true })
     ).toHaveAttribute('href', `/invoices/${invoiceId}`);
     await page.goto('/consultations');
     const viewInvoice = page.getByRole('link', { name: consultationCopy('viewInvoice', locale) });

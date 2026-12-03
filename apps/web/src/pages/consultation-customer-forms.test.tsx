@@ -837,7 +837,7 @@ it.each(['accept', 'decline'] as const)(
     });
     try {
       const decisionText = copy(decision === 'decline' ? 'declineOffer' : 'acceptOffer');
-      await view.click(decisionText);
+      await view.click(decision === 'decline' ? decisionText : copy('reviewAcceptance'));
       const dialog = document.querySelector('[data-slot=dialog-content]')!;
       const confirm = button(dialog, decisionText);
       expect(confirm.disabled).toBe(true);
@@ -941,7 +941,7 @@ it('offers acceptance without a payment action when the reviewed adjustment is a
     return Response.json({ ...result, request });
   });
   try {
-    await view.click(copy('confirmAcceptance'));
+    await view.click(copy('reviewAcceptance'));
     const dialog = document.querySelector('[data-slot=dialog-content]')!;
     expect(dialog.textContent).toContain(copy('decisionReviewPaidOutcome'));
     expect(dialog.textContent).toContain(copy('decisionReviewPreviousFee'));
