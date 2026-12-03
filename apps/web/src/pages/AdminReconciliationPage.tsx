@@ -4,6 +4,7 @@ import { useCompactRecords } from '../hooks/useCompactRecords.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
+import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import type { ListQueryBinding } from '../hooks/useListQuery.js';
 import {
   ClipboardCheckIcon,
@@ -24,7 +25,6 @@ import {
   ListPage,
   ListRefreshButton,
   NativeSelect,
-  Grid,
   DateCell,
   TextCell,
   Dialog,
@@ -45,7 +45,6 @@ import { queryKeys } from '../lib/query-keys.js';
 import { ServerQueryError } from '../lib/server-query-client.js';
 import {
   Form,
-  FormInput,
   FormTextarea,
   FormField,
   FormItem,
@@ -1049,7 +1048,7 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                     className="min-w-0"
                   >
                     <fieldset disabled={locked} className="min-w-0">
-                      <Grid columns={{ base: 1, sm: 2, xl: 4 }} gap={3}>
+                      <div className="grid min-w-0 grid-cols-2 gap-3">
                         {(['status', 'severity'] as const).map((name) => (
                           <FormField
                             key={name}
@@ -1073,33 +1072,33 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                             )}
                           />
                         ))}
-                        <FormInput
-                          control={filters.control}
-                          name="from"
-                          id="rex-from"
-                          label={label('from')}
-                          disabled={time.status !== 'ready'}
-                          inputProps={{
-                            type: 'datetime-local',
-                            dir: 'ltr',
-                            className: 'min-w-0 w-full',
-                          }}
-                          itemClassName="min-w-0 [&_[data-slot=form-message]]:min-h-[1lh]"
-                        />
-                        <FormInput
-                          control={filters.control}
-                          name="before"
-                          id="rex-before"
-                          label={label('before')}
-                          disabled={time.status !== 'ready'}
-                          inputProps={{
-                            type: 'datetime-local',
-                            dir: 'ltr',
-                            className: 'min-w-0 w-full',
-                          }}
-                          itemClassName="min-w-0 [&_[data-slot=form-message]]:min-h-[1lh]"
-                        />
-                      </Grid>
+                        {(['from', 'before'] as const).map((name) => (
+                          <FormField
+                            key={name}
+                            control={filters.control}
+                            name={name}
+                            render={({ field }) => (
+                              <FormItem
+                                id={`rex-${name}`}
+                                className="col-span-2 min-w-0 sm:col-span-1"
+                              >
+                                <FormLabel>{label(name)}</FormLabel>
+                                <FormControl>
+                                  <RecordDateTimeField
+                                    {...field}
+                                    label={label(name)}
+                                    locale={locale}
+                                    timezone={time.status === 'ready' ? time.timezone : null}
+                                    disabled={locked}
+                                    clearable
+                                  />
+                                </FormControl>
+                                <FormMessage reserveSpace className="min-h-[1lh]" />
+                              </FormItem>
+                            )}
+                          />
+                        ))}
+                      </div>
                       {filters.formState.errors.root?.validation?.message && (
                         <p role="alert" className="mt-2 text-sm text-destructive">
                           {filters.formState.errors.root.validation.message}

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
+import { manualRecordDateTime } from './record-date-time-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import AxeBuilder from '@axe-core/playwright';
@@ -166,8 +167,8 @@ for (const locale of ['en', 'fa'] as const) {
       await route.fulfill({ json: next });
     });
     await page.getByRole('button', { name: s.word('filters'), exact: true }).click();
-    const from = page.getByLabel(s.word('from'), { exact: true });
-    const before = page.getByLabel(s.word('before'), { exact: true });
+    const from = await manualRecordDateTime(page, 'rex-from');
+    const before = await manualRecordDateTime(page, 'rex-before');
     await from.fill('2026-03-08T02:30');
     await before.fill('2026-03-08T04:30');
     const count = s.queries.length;

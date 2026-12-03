@@ -1,4 +1,5 @@
 import { formatBrowserDate } from './browser-date';
+import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
 import { test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
 for (const locale of ['en', 'fa'] as const)
@@ -102,12 +103,10 @@ for (const locale of ['en', 'fa'] as const)
     await expect(applied).toContainText(word('open'));
     await filters.click();
     await expect(filters).toHaveAttribute('aria-expanded', 'true');
-    await page
-      .getByLabel(fa ? 'تاریخ ایجاد از' : 'Created from', { exact: true })
-      .fill('2026-03-08T02:30');
-    await page
-      .getByLabel(fa ? 'تاریخ ایجاد تا پیش از' : 'Created before', { exact: true })
-      .fill('2026-03-08T04:30');
+    await expect(page.locator('#rex-from')).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(page.locator('#rex-before')).toHaveAttribute('aria-haspopup', 'dialog');
+    await (await manualRecordDateTime(page, 'rex-from')).fill('2026-03-08T02:30');
+    await (await manualRecordDateTime(page, 'rex-before')).fill('2026-03-08T04:30');
     await page
       .getByRole('button', { name: fa ? 'اعمال فیلترها' : 'Apply filters', exact: true })
       .click();
@@ -116,12 +115,10 @@ for (const locale of ['en', 'fa'] as const)
     await expect(filters).toHaveAttribute('aria-expanded', 'true');
     expect(queries).toHaveLength(beforeInvalid);
 
-    await page
-      .getByLabel(fa ? 'تاریخ ایجاد از' : 'Created from', { exact: true })
-      .fill('2026-09-01T00:00');
-    await page
-      .getByLabel(fa ? 'تاریخ ایجاد تا پیش از' : 'Created before', { exact: true })
-      .fill('2026-09-03T00:00');
+    await page.locator('button[aria-controls="date-time-entry-rex-from"]').click();
+    await page.locator('button[aria-controls="date-time-entry-rex-before"]').click();
+    await selectRecordDateTime(page, 'rex-from', '2026-09-01T00:00', locale);
+    await selectRecordDateTime(page, 'rex-before', '2026-09-03T00:00', locale);
     await page
       .getByRole('button', { name: fa ? 'اعمال فیلترها' : 'Apply filters', exact: true })
       .click();
