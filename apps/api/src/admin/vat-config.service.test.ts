@@ -4,7 +4,7 @@ vi.mock('../session/session-step-up.js', () => ({
 vi.mock('./staff-mutation-permission.js', () => ({
   requireStaffMutationPermission: vi.fn().mockResolvedValue(undefined),
 }));
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VatConfigService as ServiceType } from './vat-config.service.js';
 
 /**
@@ -94,6 +94,12 @@ let service: ServiceType;
 beforeEach(() => {
   vi.resetModules();
   vi.restoreAllMocks();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-01T00:00:00.000Z'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('VatConfigService (T-09.12.02)', () => {
