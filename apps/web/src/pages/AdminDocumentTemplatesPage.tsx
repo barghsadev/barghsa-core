@@ -52,6 +52,7 @@ import {
 import { ConfigPreviewCard } from '../components/ConfigPreviewCard.js';
 import { documentTemplateText } from '@barghsa/i18n/document-templates';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import { TemplateMetadataReview } from '../components/TemplateMetadataReview.js';
 import {
   TemplateVersionReview,
   templateVersionReviewText,
@@ -1415,7 +1416,7 @@ function OwnedAdminDocumentTemplatesPage({
           focusSummary={!!(metadataReview || versionReview)}
           summary={
             metadataReview ? (
-              <TemplateMetadataReview
+              <DocumentMetadataReview
                 base={metadataReview.base}
                 draft={metadataReview.draft}
                 locale={locale}
@@ -1531,7 +1532,7 @@ const templateMetadataLabels = {
 } as const;
 const templateMetadataFields = ['title', 'category', 'description'] as const;
 
-function TemplateMetadataReview({
+function DocumentMetadataReview({
   base,
   draft,
   locale,
@@ -1542,50 +1543,16 @@ function TemplateMetadataReview({
 }) {
   const word = (key: Parameters<typeof documentTemplateText>[0]) =>
     documentTemplateText(key, locale);
-  return (
-    <div data-testid="document-metadata-review" className="min-w-0 space-y-3 text-sm">
-      <dl className="divide-y rounded-lg border bg-muted/25 px-3">
-        {templateMetadataFields.map((key) => {
-          const display = (value: Draft) =>
-            key === 'category' ? word(value.category) : value[key] || word('noDescription');
-          return (
-            <div key={key} className="min-w-0 space-y-1 py-2.5">
-              <dt className="text-xs font-medium text-muted-foreground">
-                {word(templateMetadataLabels[key])}
-              </dt>
-              <dd className="min-w-0">
-                {base && base[key] !== draft[key] ? (
-                  <dl className="grid grid-cols-2 gap-2">
-                    {(
-                      [
-                        ['previousValue', base],
-                        ['proposedValue', draft],
-                      ] as const
-                    ).map(([label, value]) => (
-                      <div
-                        key={label}
-                        className={`min-w-0 rounded-md px-2 py-1.5 ${label === 'proposedValue' ? 'bg-primary/5' : 'bg-background/60'}`}
-                      >
-                        <dt className="text-xs text-muted-foreground">{word(label)}</dt>
-                        <dd className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-                          {display(value)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : (
-                  <span className="block whitespace-pre-wrap wrap-anywhere" dir="auto">
-                    {display(draft)}
-                  </span>
-                )}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-      {!base && <p className="text-muted-foreground">{word('filesAfterSave')}</p>}
-    </div>
-  );
+  const rows = templateMetadataFields.map((key) => {
+    const display = (value: Draft) =>
+      key === 'category' ? word(value.category) : value[key] || word('noDescription');
+    return {
+      label: word(templateMetadataLabels[key]),
+      proposed: display(draft),
+      ...(base && { saved: display(base) }),
+    };
+  });
+  return <TemplateMetadataReview rows={rows} {...(!base && { note: word('filesAfterSave') })} />;
 }
 
 function TemplateSummary({

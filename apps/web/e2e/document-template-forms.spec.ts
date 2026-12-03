@@ -240,7 +240,7 @@ for (const locale of ['en', 'fa'] as const) {
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: word('reviewEdit') })).toBeFocused();
-    const review = dialog.getByTestId('document-metadata-review');
+    const review = dialog.getByTestId('template-metadata-review');
     for (const value of [
       templateDetail.title,
       templateDetail.description,

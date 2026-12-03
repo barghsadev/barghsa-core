@@ -83,13 +83,26 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(status).toHaveAccessibleDescription(label('activeUse'));
     await status.selectOption('inactive');
     await expect(status).toHaveAccessibleDescription(label('inactiveUse'));
+    const description = page.locator('#template-description');
+    await page.locator('details').filter({ has: description }).locator('summary').click();
+    await description.fill('');
     await page.getByRole('button', { name: label('save'), exact: true }).click();
-    const review = page.getByRole('dialog', { name: label('save'), exact: true });
-    await expect(review.getByText(contractTemplate.name, { exact: true })).toBeVisible();
-    await expect(review.getByText(label('inactive'), { exact: true })).toBeVisible();
-    await expect(review.getByText(label('inactiveUse'), { exact: true })).toBeVisible();
-    await review.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: label('reviewEdit'), exact: true });
+    await expect(dialog.getByRole('heading', { name: label('reviewEdit') })).toBeFocused();
+    const review = dialog.getByTestId('template-metadata-review');
+    for (const value of [
+      contractTemplate.name,
+      contractTemplate.description,
+      label('active'),
+      label('inactive'),
+      label('inactiveUse'),
+      label('noDescription'),
+    ]) {
+      await expect(review.getByText(value, { exact: true })).toBeVisible();
+    }
+    await dialog.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
     await expect(status).toHaveValue('inactive');
+    await expect(description).toHaveValue('');
   });
 }
 
@@ -149,7 +162,10 @@ for (const locale of ['en', 'fa'] as const)
       .click();
     const dialog = page.getByRole('dialog'),
       confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+    await expect(dialog.getByRole('heading', { name: label('reviewCreate') })).toBeFocused();
     await expect(dialog.getByText('Local contract', { exact: true })).toBeVisible();
+    await expect(dialog.getByText(label('firstVersionAfterSave'), { exact: true })).toBeVisible();
+    await expect(dialog.getByText(label('noDescription'), { exact: true })).toBeVisible();
     expect(attempts).toEqual([]);
     await confirm.click();
     const password = dialog.locator('input[type="password"]');

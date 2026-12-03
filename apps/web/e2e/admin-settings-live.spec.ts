@@ -2058,7 +2058,11 @@ for (const locale of ['en', 'fa'])
       ['first.txt', 'Hello {{customerName}}', '{{customerName}}'],
       ['second.txt', '{{date}} {{amount}}', '{{date}}, {{amount}}'],
     ].entries()) {
-      if (index > 0) await page.goto(upload);
+      if (index > 0) {
+        await main.getByRole('link', { name, exact: true }).click();
+        await main.getByRole('link', { name: templateText('upload'), exact: true }).click();
+        await expect(page).toHaveURL(upload);
+      }
       await input.setInputFiles({
         name: file!,
         mimeType: 'text/plain',

@@ -60,6 +60,7 @@ import type {
 } from '@barghsa/shared/admin';
 import { useLocale } from '../hooks/useLocale.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import { TemplateMetadataReview } from '../components/TemplateMetadataReview.js';
 import {
   TemplateVersionReview,
   templateVersionReviewText,
@@ -72,9 +73,11 @@ import {
   type ContractTemplateView,
 } from '../lib/template-catalogue-routes.js';
 type Draft = ContractTemplateDraft;
+type MetadataPayload = Pick<Draft, 'name' | 'description'> & Partial<Pick<Draft, 'status'>>;
 type Upload = { fileName: string; contentType: string; content: string };
 type UploadReview = Upload & { placeholders: string[] };
 type TemplateAction = TeamAction & {
+  metadataReview?: { base: Draft | null; draft: MetadataPayload; versionCount: number };
   versionReview?: {
     template: string;
     previous: Pick<ContractTemplateVersionDto, 'versionNumber' | 'fileName'> | null;
@@ -258,8 +261,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
   );
   const rows = catalogue.data ?? [],
     detail = history.data;
-  const statusHelp = (status: Draft['status']) => {
-    if (detail?.versionCount) return label(status === 'active' ? 'activeUse' : 'inactiveUse');
+  const statusHelp = (status: Draft['status'], versionCount = detail?.versionCount ?? 0) => {
+    if (versionCount) return label(status === 'active' ? 'activeUse' : 'inactiveUse');
     return label(status === 'active' ? 'needsVersion' : 'firstVersionActivates');
   };
   const listReady =
@@ -387,7 +390,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     title: string,
     description: string,
     body?: unknown,
-    versionReview?: TemplateAction['versionReview']
+    review?: Pick<TemplateAction, 'metadataReview' | 'versionReview'>
   ) {
     if (
       !listReady ||
@@ -406,7 +409,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       title,
       description,
       ...(body === undefined ? {} : { body }),
-      ...(versionReview && { versionReview }),
+      ...review,
       forbiddenMessage: label('denied'),
       conflictMessage: label('conflict'),
       errorMessages: {
@@ -448,15 +451,25 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       if (generation !== workGeneration.current || scope.denied || !captured) return;
       validationBusy.current = false;
       editor.setValidationPending(false);
+      const creating = selected === 'new';
+      const base = creating ? null : detail;
+      const body: MetadataPayload = {
+        name: captured.name.trim(),
+        description: captured.description,
+        ...(!creating && { status: captured.status }),
+      };
       propose(
-        `/api/admin/contract-templates${selected === 'new' ? '' : `/${selected}`}`,
-        selected === 'new' ? 'POST' : 'PATCH',
-        label('save'),
+        `/api/admin/contract-templates${creating ? '' : `/${selected}`}`,
+        creating ? 'POST' : 'PATCH',
+        label(creating ? 'reviewCreate' : 'reviewEdit'),
         label('confirmSave'),
+        body,
         {
-          name: captured.name.trim(),
-          description: captured.description,
-          ...(selected === 'new' ? {} : { status: captured.status }),
+          metadataReview: {
+            base: base ? draftOf(base) : null,
+            draft: body,
+            versionCount: base?.versionCount ?? 0,
+          },
         }
       );
     } finally {
@@ -509,10 +522,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     }
   }
   const completionGeneration = workGeneration.current;
-  const metadataReview =
-    action && action.method !== 'DELETE' && !action.path.endsWith('/versions')
-      ? (action.body as Pick<Draft, 'name' | 'description'> & Partial<Pick<Draft, 'status'>>)
-      : null;
+  const metadataReview = action?.metadataReview;
   const versionReview = action?.versionReview;
   const reviewText = templateVersionReviewText[locale];
   const heading =
@@ -889,10 +899,12 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         content: upload.content,
                       },
                       {
-                        template: detail.name,
-                        previous: detail.latestVersion,
-                        fileName: upload.fileName,
-                        placeholders: upload.placeholders.length,
+                        versionReview: {
+                          template: detail.name,
+                          previous: detail.latestVersion,
+                          fileName: upload.fileName,
+                          placeholders: upload.placeholders.length,
+                        },
                       }
                     );
                   }}
@@ -1168,7 +1180,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       {action && (
         <TeamActionDialog
           action={action}
-          focusSummary={!!versionReview}
+          focusSummary={!!(metadataReview || versionReview)}
           onClose={closeAction}
           finalFocus={
             action.method === 'DELETE'
@@ -1199,31 +1211,38 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
           summary={
             <div className="space-y-2">
               {metadataReview && (
-                <dl className="min-w-0 space-y-3 rounded-lg border bg-muted/25 p-4 text-sm">
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{label('name')}</dt>
-                    <dd className="font-medium wrap-anywhere" dir="auto">
-                      {metadataReview.name}
-                    </dd>
-                  </div>
-                  {(metadataReview.description || metadataReview.status) && (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">{label('description')}</dt>
-                      <dd className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-                        {metadataReview.description || '—'}
-                      </dd>
-                    </div>
-                  )}
-                  {metadataReview.status && (
-                    <div className="border-t pt-3">
-                      <dt className="text-xs text-muted-foreground">{label('status')}</dt>
-                      <dd className="font-medium">{label(metadataReview.status)}</dd>
-                      <dd className="text-xs text-muted-foreground">
-                        {statusHelp(metadataReview.status)}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
+                <TemplateMetadataReview
+                  rows={[
+                    {
+                      label: label('name'),
+                      proposed: metadataReview.draft.name,
+                      ...(metadataReview.base && { saved: metadataReview.base.name }),
+                    },
+                    ...(metadataReview.draft.status
+                      ? [
+                          {
+                            label: label('availability'),
+                            proposed: label(metadataReview.draft.status),
+                            ...(metadataReview.base && {
+                              saved: label(metadataReview.base.status),
+                            }),
+                            hint: statusHelp(
+                              metadataReview.draft.status,
+                              metadataReview.versionCount
+                            ),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: label('description'),
+                      proposed: metadataReview.draft.description || label('noDescription'),
+                      ...(metadataReview.base && {
+                        saved: metadataReview.base.description || label('noDescription'),
+                      }),
+                    },
+                  ]}
+                  {...(!metadataReview.base && { note: label('firstVersionAfterSave') })}
+                />
               )}
               {versionReview && (
                 <TemplateVersionReview
