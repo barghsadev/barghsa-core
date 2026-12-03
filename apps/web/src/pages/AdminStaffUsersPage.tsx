@@ -48,6 +48,10 @@ import {
   buttonVariants,
 } from '@barghsa/ui';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import {
+  StaffAccountSaveReview,
+  type StaffAccountReview,
+} from '../components/StaffAccountSaveReview.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { staffQueryJson, useStaffQueryRead } from '../hooks/useStaffQueryRead.js';
 import { ServerQueryError } from '../lib/server-query-client.js';
@@ -63,8 +67,8 @@ import { STAFF_ROLE_REASON_LIMIT } from '../lib/staff-access-limits.js';
 import { catalogueSearchText } from '../lib/profile-digits.js';
 
 type StaffAction = TeamAction & { pageOffset: number } & (
-    | { kind: 'create'; body: StaffCreationDraft }
-    | { kind: 'roles'; target: Staff; body: StaffRoleDraft }
+    | { kind: 'create'; body: StaffCreationDraft; review: StaffAccountReview }
+    | { kind: 'roles'; target: Staff; body: StaffRoleDraft; review: StaffAccountReview }
     | { kind: 'activation' | 'disable'; target: Staff }
   );
 
@@ -538,18 +542,16 @@ export default function AdminStaffUsersPage({
       roles.find((item) => item.roleId === id) ?? previous.find((item) => item.roleId === id);
     return role ? roleText(role, 'name') : id;
   };
-  const roleList = (ids: string[], previous?: Role[]) =>
-    ids.length ? (
-      <ul className="flex flex-wrap gap-x-2 gap-y-1">
-        {ids.map((id) => (
-          <li key={id} className="min-w-0 rounded bg-muted/55 px-2 py-1 wrap-anywhere">
-            <bdi>{roleName(id, previous)}</bdi>
-          </li>
-        ))}
-      </ul>
-    ) : (
-      label('noRoles')
-    );
+  const reviewRole = (id: string, previous: Role[] = []) => {
+    const role =
+      rolesRef.current.find((option) => option.roleId === id) ??
+      previous.find((option) => option.roleId === id);
+    return {
+      id,
+      name: role ? roleText(role, 'name') : id,
+      description: role ? roleText(role, 'description') : '',
+    };
+  };
   const validationPending = createForm.pending || roleForm.pending;
   const disabled =
     loading ||
@@ -620,6 +622,13 @@ export default function AdminStaffUsersPage({
         return;
       if (kind === 'create') {
         const value = createForm.form.getValues();
+        const body = {
+          ...value,
+          username: value.username.trim().toLowerCase(),
+          firstName: value.firstName.trim(),
+          lastName: value.lastName.trim(),
+          roleIds: [...value.roleIds],
+        };
         setSaved(false);
         setCreated(null);
         openAction({
@@ -629,12 +638,13 @@ export default function AdminStaffUsersPage({
           description: label(value.activationMethod === 'link' ? 'linkHelp' : 'tempPasswordReview'),
           path: '/api/admin/users/create-staff',
           method: 'POST',
-          body: {
-            ...value,
-            username: value.username.trim().toLowerCase(),
-            firstName: value.firstName.trim(),
-            lastName: value.lastName.trim(),
-            roleIds: [...value.roleIds],
+          body,
+          review: {
+            kind: 'create',
+            name: [body.firstName, body.lastName].filter(Boolean).join(' '),
+            username: body.username,
+            activation: label(body.activationMethod),
+            selected: body.roleIds.map((id) => reviewRole(id)),
           },
           conflictMessage: label('usernameTaken'),
           forbiddenMessage: label('forbidden'),
@@ -642,6 +652,9 @@ export default function AdminStaffUsersPage({
         });
       } else if (target) {
         const value = roleForm.form.getValues();
+        const body = { roleIds: [...value.roleIds], reason: value.reason.trim() };
+        const previous = new Set(target.roles.map((role) => role.roleId));
+        const next = new Set(body.roleIds);
         openAction({
           kind: 'roles',
           target,
@@ -652,7 +665,20 @@ export default function AdminStaffUsersPage({
           path: `/api/admin/users/${encodeURIComponent(target.userId)}/roles`,
           method: 'PUT',
           requiresOtp: true,
-          body: { roleIds: [...value.roleIds], reason: value.reason.trim() },
+          body,
+          review: {
+            kind: 'roles',
+            name: name(target),
+            username: target.username,
+            added: body.roleIds.filter((id) => !previous.has(id)).map((id) => reviewRole(id)),
+            removed: target.roles
+              .filter(({ roleId }) => !next.has(roleId))
+              .map(({ roleId }) => reviewRole(roleId, target.roles)),
+            retained: body.roleIds
+              .filter((id) => previous.has(id))
+              .map((id) => reviewRole(id, target.roles)),
+            reason: body.reason,
+          },
           forbiddenMessage: label('forbidden'),
         });
       }
@@ -1684,73 +1710,10 @@ export default function AdminStaffUsersPage({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary={action.kind === 'create' || action.kind === 'roles'}
           summary={
-            action.kind === 'create' ? (
-              <dl className="space-y-3 rounded-lg border p-3 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">{label('accountDetails')}</dt>
-                  <dd>
-                    <bdi>
-                      {action.body.firstName} {action.body.lastName}
-                    </bdi>
-                    <bdi className="block wrap-anywhere">{action.body.username}</bdi>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{label('activation')}</dt>
-                  <dd>{label(action.body.activationMethod)}</dd>
-                </div>
-                <div>
-                  <dt className="mb-1 text-muted-foreground">{label('selectedRoles')}</dt>
-                  <dd>{roleList(action.body.roleIds)}</dd>
-                </div>
-              </dl>
-            ) : action.kind === 'roles' ? (
-              <dl className="space-y-3 rounded-lg border p-3 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">{label('accountTitle')}</dt>
-                  <dd>
-                    <bdi>{name(action.target)}</bdi>
-                    <bdi className="block wrap-anywhere">{action.target.username}</bdi>
-                  </dd>
-                </div>
-                {(
-                  [
-                    [
-                      'rolesAdded',
-                      action.body.roleIds.filter(
-                        (id) => !action.target.roles.some((role) => role.roleId === id)
-                      ),
-                    ],
-                    [
-                      'rolesRemoved',
-                      action.target.roles
-                        .filter((role) => !action.body.roleIds.includes(role.roleId))
-                        .map((role) => role.roleId),
-                    ],
-                    [
-                      'rolesRetained',
-                      action.body.roleIds.filter((id) =>
-                        action.target.roles.some((role) => role.roleId === id)
-                      ),
-                    ],
-                  ] as const
-                ).map(([key, ids]) => (
-                  <div
-                    key={key}
-                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t pt-2"
-                  >
-                    <dt className="text-muted-foreground">{label(key)}</dt>
-                    <dd className="min-w-0">{roleList(ids, action.target.roles)}</dd>
-                  </div>
-                ))}
-                <div className="border-t pt-2">
-                  <dt className="text-muted-foreground">{label('reason')}</dt>
-                  <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                    {action.body.reason}
-                  </dd>
-                </div>
-              </dl>
+            action.kind === 'create' || action.kind === 'roles' ? (
+              <StaffAccountSaveReview review={action.review} />
             ) : null
           }
           confirmationDisabled={

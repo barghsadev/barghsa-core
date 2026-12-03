@@ -126,6 +126,14 @@ for (const locale of ['en', 'fa'] as const) {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('new.staff@example.test');
     const confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+    const review = dialog.getByTestId('staff-account-save-review');
+    await expect(dialog.getByRole('heading', { level: 2 }).first()).toBeFocused();
+    await expect(review.getByText('new.staff@example.test', { exact: true })).toBeVisible();
+    await expect(
+      review.getByText(fa ? 'رمز عبور موقت یک‌بارمصرف' : 'One-time temporary password', {
+        exact: true,
+      })
+    ).toBeVisible();
     expect(attempts).toHaveLength(0);
     await confirm.click();
     await expect(dialog.locator('#team-step-up-password')).toBeVisible();

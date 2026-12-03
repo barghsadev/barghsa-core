@@ -402,7 +402,7 @@ for (const locale of ['en', 'fa'])
     await account
       .getByRole('link', { name: fa ? 'ویرایش نقش‌ها' : 'Edit roles', exact: true })
       .click();
-    await page.locator('form summary').click();
+    await expect(page.locator('form details')).toHaveAttribute('open', '');
     await page.getByRole('checkbox', { name: fa ? /مالی/ : /Finance/ }).check();
     await page.locator('#staff-role-reason').fill('Assign finance duties');
     await page

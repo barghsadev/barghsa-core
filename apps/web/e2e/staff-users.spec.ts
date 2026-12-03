@@ -19,6 +19,19 @@ for (const locale of ['en', 'fa'] as const) {
     let allowed = true,
       failLoad = true,
       failSave = true;
+    const retainedRole = {
+      roleId: 'role-retained',
+      name: 'Customer operations',
+      description: 'Manage customer operations',
+    };
+    const removedRole = {
+      roleId: 'role-removed',
+      name: 'Legacy support role',
+      description: 'Manage former support workflows',
+    };
+    const reason = 'Invoice review and reconciliation are now part of this staff member’s duties. '
+      .repeat(3)
+      .trim();
     const attempts: unknown[] = [];
     await page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} }));
     await page.route('**/api/auth/user', (route) =>
@@ -48,7 +61,7 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await page.route('**/api/admin/staff-role-options', (route) =>
       route.fulfill({
-        json: [{ roleId: 'role-finance', name: 'Finance', description: 'Manage finances' }],
+        json: [staffRoles[0], retainedRole, removedRole],
       })
     );
     await page.route('**/api/admin/staff?*', (route) =>
@@ -62,7 +75,7 @@ for (const locale of ['en', 'fa'] as const) {
                   username: 'target@example.test',
                   firstName: 'Target',
                   lastName: 'Staff',
-                  roles: [],
+                  roles: [retainedRole, removedRole],
                   status: 'active',
                   isAdmin: false,
                   lastLoginAt: null,
@@ -79,7 +92,7 @@ for (const locale of ['en', 'fa'] as const) {
           username: 'target@example.test',
           firstName: 'Target',
           lastName: 'Staff',
-          roles: [],
+          roles: [retainedRole, removedRole],
           status: 'active',
           isAdmin: false,
           lastLoginAt: null,
@@ -97,7 +110,11 @@ for (const locale of ['en', 'fa'] as const) {
       if (failSave) return route.fulfill({ status: 503, json: {} });
       allowed = false;
       return route.fulfill({
-        json: { userId: 'target', roleIds: ['role-finance'], previousRoleIds: [] },
+        json: {
+          userId: 'target',
+          roleIds: [retainedRole.roleId, 'role-finance'],
+          previousRoleIds: [retainedRole.roleId, removedRole.roleId],
+        },
       });
     });
     await page.goto('/admin/users');
@@ -116,6 +133,7 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     await expect(page.locator('form details')).toHaveAttribute('open', '');
     await page.getByRole('checkbox', { name: fa ? /مالی/ : /Finance/ }).check();
+    await page.getByRole('checkbox', { name: new RegExp(removedRole.name) }).uncheck();
     for (const dark of [false, true]) {
       await page.evaluate(async (value) => {
         document.documentElement.classList.toggle('dark', value);
@@ -134,12 +152,27 @@ for (const locale of ['en', 'fa'] as const) {
       );
     }
     await page.evaluate(() => document.documentElement.classList.remove('dark'));
-    await page.locator('#staff-role-reason').fill('New duties');
+    await page.locator('#staff-role-reason').fill(reason);
     await page
       .getByRole('button', { name: fa ? 'ذخیره نقش‌ها' : 'Save roles', exact: true })
       .click();
     const dialog = page.getByRole('dialog'),
       word = (key: string) => t(`admin.stepUp.${key}`, locale);
+    await expect(dialog.getByRole('heading', { level: 2 }).first()).toBeFocused();
+    const review = dialog.getByTestId('staff-account-save-review');
+    await expect(
+      review.getByRole('region', { name: t('admin.staff.rolesRemoved', locale), exact: true })
+    ).toContainText(removedRole.name);
+    const retained = review.locator('details').filter({ hasText: retainedRole.name });
+    await expect(retained.getByText(retainedRole.name, { exact: true })).toBeHidden();
+    await retained.locator('summary').click();
+    await expect(retained.getByText(retainedRole.name, { exact: true })).toBeVisible();
+    const audit = review
+      .locator('details')
+      .filter({ hasText: t('admin.staff.auditReason', locale) });
+    await expect(audit).not.toHaveAttribute('open', '');
+    await audit.locator('summary').click();
+    await expect(audit.locator('div > p')).toHaveText(reason);
     expect(attempts).toHaveLength(0);
     const send = dialog.getByRole('button', { name: word('send'), exact: true });
     await expect(send).toBeDisabled();
@@ -165,13 +198,15 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(save).toBeDisabled();
     await page.getByRole('button', { name: t('admin.staff.refresh', locale), exact: true }).click();
     await expect(save).toBeEnabled();
-    await expect(page.locator('#staff-role-reason')).toHaveValue('New duties');
+    await expect(page.locator('#staff-role-reason')).toHaveValue(reason);
     expect(attempts).toHaveLength(1);
     await save.click();
     await approveRiskConfirmation(page, locale, 'destructive');
     await completeOtp(dialog, locale);
     await expect(dialog).toHaveCount(0);
-    expect(attempts).toEqual(Array(2).fill({ roleIds: ['role-finance'], reason: 'New duties' }));
+    expect(attempts).toEqual(
+      Array(2).fill({ roleIds: [retainedRole.roleId, 'role-finance'], reason })
+    );
     await expect(page.locator('table:visible, ol[role=list]:visible')).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: fa ? 'ویرایش نقش‌ها' : 'Edit roles', exact: true })
