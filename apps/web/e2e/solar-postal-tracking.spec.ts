@@ -108,6 +108,11 @@ for (const locale of ['en', 'fa'] as const) {
     const urlField = editor.getByLabel(copy('postalTrackingUrl'), { exact: true });
     const estimate = editor.getByLabel(copy('postalArrivalEstimate'), { exact: true });
     const review = editor.getByRole('button', { name: copy('postalTrackingReview'), exact: true });
+    const shipment = editor.locator('[data-slot="postal-shipment-reference"]');
+    await expect(shipment.getByText(current.courier!, { exact: true })).toBeVisible();
+    await expect(
+      shipment.getByText(postalCalendarDate(current.sendDate, locale)!, { exact: true })
+    ).toBeVisible();
     await expect(noteField).toHaveAttribute('aria-required', 'true');
     await expect(urlField).not.toHaveAttribute('aria-required', 'true');
     await expect(estimate).not.toHaveAttribute('aria-required', 'true');
@@ -128,9 +133,19 @@ for (const locale of ['en', 'fa'] as const) {
     await urlField.fill('https://courier.example.org/track/TRACK-1');
     await review.click();
     const dialog = page.getByRole('dialog');
+    await expect(
+      dialog.getByRole('heading', { name: copy('postalTrackingReviewTitle'), exact: true })
+    ).toBeFocused();
     await expect(dialog).toContainText(copy('postalTrackingReviewDescription'));
     await expect(dialog).toContainText(note);
-    await expect(dialog).toContainText(copy('postalTrackingPrevious'));
+    await expect(dialog.getByText(copy('postalTrackingSavedValue'), { exact: true })).toHaveCount(
+      2
+    );
+    await expect(
+      dialog.getByText(copy('postalTrackingProposedValue'), { exact: true })
+    ).toHaveCount(2);
+    await expect(dialog.getByText(copy('postalNoEstimate'), { exact: true })).toBeVisible();
+    await expect(dialog.getByText(note, { exact: true })).toHaveCSS('white-space', 'pre-wrap');
     await expect(dialog).toContainText(postalCalendarDate('2026-09-26', locale)!);
     await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
     await dialog.getByLabel(t('team.password', locale), { exact: true }).fill('test-only-password');

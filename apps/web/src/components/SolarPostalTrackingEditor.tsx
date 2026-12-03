@@ -19,7 +19,6 @@ import {
   AlertDescription,
   Button,
   DatePicker,
-  FinancialReviewSummary,
   Input,
   Textarea,
   datePickerCalendarDate,
@@ -56,6 +55,7 @@ import {
   type SolarTrackingSnapshot,
 } from '../lib/solar-tracking-form.js';
 import { SolarPostalTrackingSummary } from './SolarPostalTrackingSummary.js';
+import { RecordChangeReview } from './RecordChangeReview.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
@@ -95,6 +95,86 @@ interface Proposal {
   attempted: boolean;
   settled: boolean;
   unconfirmed: boolean;
+}
+
+function ShipmentReference({
+  parcel,
+  locale,
+}: {
+  parcel: Pick<SolarTrackingSnapshot, 'courier' | 'trackingNumber' | 'sendDate'>;
+  locale: ReturnType<typeof useLocale>;
+}) {
+  const copy = (key: string) => tSolar(key, locale);
+  const missing = copy('postalNotRecorded');
+  return (
+    <dl
+      data-slot="postal-shipment-reference"
+      className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2.5 text-sm sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <div className="col-span-2 min-w-0 sm:col-span-1">
+        <dt className="text-xs text-muted-foreground">{copy('postalTracking')}</dt>
+        <dd className="font-medium wrap-anywhere">
+          <bdi>{parcel.trackingNumber ?? missing}</bdi>
+        </dd>
+      </div>
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{copy('postalCourier')}</dt>
+        <dd className="font-medium wrap-anywhere" dir="auto">
+          {parcel.courier ?? missing}
+        </dd>
+      </div>
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{copy('postalSendDate')}</dt>
+        <dd className="font-medium tabular-nums">
+          {postalCalendarDate(parcel.sendDate, locale) ?? missing}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+function TrackingReview({
+  review,
+  locale,
+}: {
+  review: SolarTrackingReview;
+  locale: ReturnType<typeof useLocale>;
+}) {
+  const copy = (key: string) => tSolar(key, locale);
+  const data = review.data;
+  const missing = copy('postalNotRecorded');
+  const estimateText = (date: string | null) =>
+    postalCalendarDate(date, locale) ?? copy('postalNoEstimate');
+  return (
+    <div className="min-w-0 space-y-3">
+      <div className="rounded-lg bg-muted/45 px-3 py-2.5">
+        <ShipmentReference parcel={data} locale={locale} />
+      </div>
+      <RecordChangeReview
+        copy={{
+          saved: copy('postalTrackingSavedValue'),
+          proposed: copy('postalTrackingProposedValue'),
+        }}
+        rows={[
+          {
+            label: copy('postalArrivalEstimate'),
+            saved: estimateText(data.previousEstimatedArrivalDate),
+            proposed: estimateText(data.estimatedArrivalDate),
+          },
+          {
+            label: copy('postalTrackingUrl'),
+            saved: data.previousTrackingUrl ?? missing,
+            proposed: data.trackingUrl ?? missing,
+          },
+          {
+            label: copy('postalTrackingNote'),
+            saved: data.previousNote ?? missing,
+            proposed: data.note ?? missing,
+          },
+        ]}
+      />
+    </div>
+  );
 }
 
 export function SolarPostalTrackingEditor(
@@ -445,8 +525,6 @@ function OwnedSolarPostalTrackingEditor({
   const locked =
     preparing || commandPending || form.formState.isSubmitting || !!proposal || unconfirmed;
   const estimate = form.watch('estimatedArrivalDate');
-  const formatted = (value: string | null) =>
-    postalCalendarDate(value, locale) ?? copy('postalNotRecorded');
   const Heading = editorPage ? 'h2' : 'h3';
   const message = (name: keyof SolarTrackingDraft) =>
     editorPage ? (
@@ -520,14 +598,9 @@ function OwnedSolarPostalTrackingEditor({
         <>
           {editorPage && shownDetail.canEdit ? (
             <div className="space-y-2 rounded-lg bg-muted/45 p-3">
-              <p className="wrap-anywhere text-sm">
-                {copy('postalTracking')}{' '}
-                <bdi dir="ltr" className="font-medium">
-                  {shownDetail.trackingNumber ?? copy('postalNotRecorded')}
-                </bdi>
-              </p>
-              <details>
-                <summary className="w-fit cursor-pointer text-sm text-primary">
+              <ShipmentReference parcel={shownDetail} locale={locale} />
+              <details className="border-t pt-1">
+                <summary className="w-fit cursor-pointer rounded px-1 py-1.5 text-sm text-primary focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11">
                   {copy('postalTrackingPrevious')}
                 </summary>
                 <SolarPostalTrackingSummary tracking={shownDetail} />
@@ -693,6 +766,7 @@ function OwnedSolarPostalTrackingEditor({
       {proposal && proposal.generation === generation.current && (
         <TeamActionDialog
           action={proposal.action}
+          focusSummary
           toastErrors={!editorPage}
           onClose={() => {
             if (proposalRef.current === proposal && proposal.generation === generation.current)
@@ -742,74 +816,7 @@ function OwnedSolarPostalTrackingEditor({
             callbacks.current.onSaved();
             return confirmationText('recorded', locale);
           }}
-          summary={
-            <FinancialReviewSummary
-              title={copy('postalTrackingReviewTitle')}
-              total={{
-                label: copy('postalTrackingUpdate'),
-                value: copy('postalTrackingReviewDescription'),
-              }}
-              rows={[
-                {
-                  id: 'courier',
-                  label: copy('postalCourier'),
-                  value: proposal.review.data.courier ?? copy('postalNotRecorded'),
-                },
-                {
-                  id: 'tracking',
-                  label: copy('postalTracking'),
-                  value: (
-                    <bdi dir="ltr">
-                      {proposal.review.data.trackingNumber ?? copy('postalNotRecorded')}
-                    </bdi>
-                  ),
-                },
-                {
-                  id: 'sent',
-                  label: copy('postalSendDate'),
-                  value: formatted(proposal.review.data.sendDate),
-                },
-                {
-                  id: 'previous-estimate',
-                  label: copy('postalTrackingPrevious'),
-                  value: formatted(proposal.review.data.previousEstimatedArrivalDate),
-                },
-                {
-                  id: 'estimate',
-                  label: copy('postalArrivalEstimate'),
-                  value: formatted(proposal.review.data.estimatedArrivalDate),
-                },
-                {
-                  id: 'previous-url',
-                  label: copy('postalTrackingPreviousUrl'),
-                  value: (
-                    <bdi dir="ltr" className="break-all">
-                      {proposal.review.data.previousTrackingUrl ?? copy('postalNotRecorded')}
-                    </bdi>
-                  ),
-                },
-                {
-                  id: 'url',
-                  label: copy('postalTrackingUrl'),
-                  value: (
-                    <bdi dir="ltr" className="break-all">
-                      {proposal.review.data.trackingUrl ?? copy('postalNotRecorded')}
-                    </bdi>
-                  ),
-                },
-                {
-                  id: 'previous-note',
-                  label: copy('postalTrackingPreviousNote'),
-                  value: proposal.review.data.previousNote ?? copy('postalNotRecorded'),
-                },
-                {
-                  id: 'note',
-                  label: copy('postalTrackingNote'),
-                  value: proposal.review.data.note ?? '',
-                },
-              ]}
-            />
-          }
+          summary={<TrackingReview review={proposal.review} locale={locale} />}
         />
       )}
     </section>
