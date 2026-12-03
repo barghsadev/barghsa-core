@@ -5,7 +5,7 @@ import {
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
-import { formatInTimezone } from '@barghsa/i18n/date-time';
+import { ElectricityRevisionOrderReview } from './ElectricityRevisionOrderReview.js';
 import { toast } from '../lib/toast-api.js';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
 import { useQueryClient } from '@tanstack/react-query';
@@ -449,14 +449,16 @@ export function ElectricityOrderRevisionForm({
         }
       : { ...common, period: fields.period, totalKwh: fields.totalKwh.trim() };
   }, [fields, order.profileId, order.versionId, advanced, mandatoryGreen]);
-  const fingerprint = JSON.stringify([
-    terms,
-    provinceId,
-    cityId,
-    fields.fullAddress.trim(),
-    fields.postalCode.trim(),
-    fields.responseNote.trim(),
-  ]);
+  const revisionEdits = {
+    address: {
+      provinceId,
+      cityId,
+      fullAddress: fields.fullAddress.trim(),
+      postalCode: fields.postalCode.trim(),
+    },
+    responseNote: fields.responseNote.trim(),
+  };
+  const fingerprint = JSON.stringify([terms, revisionEdits]);
   const currentReview = review?.fingerprint === fingerprint ? review.quote : null;
   const live = acceptedScope === scopeKey && !denied;
   useEffect(() => {
@@ -659,13 +661,7 @@ export function ElectricityOrderRevisionForm({
         ...terms,
         idempotencyKey: crypto.randomUUID(),
         expectedQuoteDigest: currentReview.reviewDigest,
-        address: {
-          provinceId,
-          cityId,
-          fullAddress: fields.fullAddress.trim(),
-          postalCode: fields.postalCode.trim(),
-        },
-        responseNote: fields.responseNote.trim(),
+        ...revisionEdits,
       }),
       review: currentReview,
       snapshot: { ...order, contractId: order.contractId },
@@ -1092,53 +1088,52 @@ export function ElectricityOrderRevisionForm({
               {t('electricity.order.revision.backToEditing', locale)}
             </Button>
           </header>
-          <FinancialReviewSummary
-            compact
-            totalFirst
-            title={t('electricity.order.revision.breakdown', locale)}
-            rows={[
-              {
-                id: 'current-total',
-                label: t('electricity.order.revision.currentTotal', locale),
-                value: numbers.money(order.totalIrR),
-              },
-              {
-                id: 'period',
-                label: t('electricity.order.revision.deliveryWindow', locale),
-                value: `${formatInTimezone(currentReview.periodStart, 'Asia/Tehran', locale)} – ${formatInTimezone(currentReview.periodEnd, 'Asia/Tehran', locale)}`,
-              },
-              {
-                id: 'quantity',
-                label: t('electricity.order.quantity', locale),
-                value: `${numbers.irrDigits(currentReview.totalKwh)} kWh`,
-              },
-              ...currentReview.lines.map((line) => ({
-                id: line.systemKey,
-                label: `${t(`electricity.order.revision.${line.systemKey}`, locale)} · ${numbers.irrDigits(line.quantityKwh)} kWh`,
-                value: numbers.money(line.subtotalIrR),
-              })),
-              {
-                id: 'subtotal',
-                label: t('electricity.order.detail.subtotal', locale),
-                value: numbers.money(currentReview.subtotalIrR),
-              },
-              {
-                id: 'discount',
-                label: t('electricity.order.detail.giftDiscount', locale),
-                value: numbers.money(currentReview.discountIrR),
-              },
-              {
-                id: 'vat',
-                label: t('electricity.order.vat', locale),
-                value: numbers.money(currentReview.vatIrR),
-              },
-            ]}
-            total={{
-              label: t('electricity.order.revision.revisedTotal', locale),
-              value: numbers.money(currentReview.totalIrR),
-            }}
-            notice={t('electricity.order.revision.replacesInvoice', locale)}
-          />
+          <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">
+            <ElectricityRevisionOrderReview
+              order={order}
+              quote={currentReview}
+              {...revisionEdits}
+              provinces={provinces}
+              cities={cities}
+            />
+            <FinancialReviewSummary
+              compact
+              totalFirst
+              title={t('electricity.order.revision.breakdown', locale)}
+              rows={[
+                {
+                  id: 'current-total',
+                  label: t('electricity.order.revision.currentTotal', locale),
+                  value: numbers.money(order.totalIrR),
+                },
+                ...currentReview.lines.map((line) => ({
+                  id: line.systemKey,
+                  label: `${t(`electricity.order.revision.${line.systemKey}`, locale)} · ${numbers.irrDigits(line.quantityKwh)} kWh`,
+                  value: numbers.money(line.subtotalIrR),
+                })),
+                {
+                  id: 'subtotal',
+                  label: t('electricity.order.detail.subtotal', locale),
+                  value: numbers.money(currentReview.subtotalIrR),
+                },
+                {
+                  id: 'discount',
+                  label: t('electricity.order.detail.giftDiscount', locale),
+                  value: numbers.money(currentReview.discountIrR),
+                },
+                {
+                  id: 'vat',
+                  label: t('electricity.order.vat', locale),
+                  value: numbers.money(currentReview.vatIrR),
+                },
+              ]}
+              total={{
+                label: t('electricity.order.revision.revisedTotal', locale),
+                value: numbers.money(currentReview.totalIrR),
+              }}
+              notice={t('electricity.order.revision.replacesInvoice', locale)}
+            />
+          </div>
           <OrderWalletBalance
             profileId={order.profileId}
             total={currentReview.totalIrR}

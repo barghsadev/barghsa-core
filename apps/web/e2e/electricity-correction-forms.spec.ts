@@ -489,6 +489,11 @@ for (const [locale, theme] of [
         theme === 'dark',
         advanced
       );
+      if (!advanced) {
+        state.detail.totalKwh = state.detail.effectiveTotalKwh = '8';
+        state.detail.periodStart = '2026-09-28T20:30:00.000Z';
+        state.detail.periodEnd = correctionPeriodStart;
+      }
       await page.goto(`/electricity/orders/${correctionOrder}/edit`);
       const form = page.getByTestId('electricity-revision-form');
       const region = form.locator('..');
@@ -576,6 +581,8 @@ for (const [locale, theme] of [
       expect(state.quotePreviews).toEqual([]);
       await postal.fill(locale === 'fa' ? '۱۲۳۴۵-۶۷۸۹۰' : '12345-67890');
       await expect(postal).toHaveValue('1234567890');
+      await postal.fill(locale === 'fa' ? '۱۲۳۴۵-۶۷۸۹۴' : '12345-67894');
+      await expect(postal).toHaveValue('1234567894');
       await note.fill('');
       await preview.click();
       await focusedError(note);
@@ -626,6 +633,32 @@ for (const [locale, theme] of [
       await form.dispatchEvent('submit');
       expect(state.quotePreviews).toHaveLength(previewCount);
       await state.quotePreview!.fulfill({ json: correctionQuote(advanced) });
+      const details = page.getByTestId('electricity-revision-order-details');
+      const summaryRow = (key: string) =>
+        details
+          .getByRole('term')
+          .filter({ hasText: copy(key) })
+          .locator('..');
+      const window = summaryRow('electricity.order.revision.deliveryWindow');
+      await expect(window.getByRole('definition')).toHaveCount(advanced ? 1 : 2);
+      await expect(window.locator('time').first()).toHaveAttribute(
+        'datetime',
+        advanced ? correctionPeriodStart : state.detail.periodStart
+      );
+      await expect(window.locator('time').last()).toHaveAttribute('datetime', correctionPeriodEnd);
+      const quantities = summaryRow('electricity.order.quantity').getByRole('definition');
+      await expect(quantities).toHaveCount(advanced ? 1 : 2);
+      if (!advanced) await expect(quantities.first()).toContainText(`${number.format(8)} kWh`);
+      await expect(quantities.last()).toContainText(`${number.format(advanced ? 11 : 10)} kWh`);
+      const addresses = summaryRow('electricity.order.deliveryAddress').getByRole('definition');
+      await expect(addresses.first()).toContainText(state.detail.fullAddress);
+      await expect(addresses.first()).toContainText('1234567890');
+      await expect(addresses.last()).toContainText('Captured revision delivery');
+      await expect(addresses.last()).toContainText('1234567894');
+      await expect(
+        summaryRow('electricity.order.correction.responseNote').getByRole('definition')
+      ).toHaveText('Revised terms after staff feedback');
+      await inspectForm(page, details, 'electricity-revision-order-details');
       const confirm = region.getByRole('button', {
         name: copy('electricity.order.correction.submit'),
         exact: true,
@@ -643,7 +676,7 @@ for (const [locale, theme] of [
           provinceId: correctionProvince,
           cityId: correctionCity,
           fullAddress: 'Captured revision delivery',
-          postalCode: '1234567890',
+          postalCode: '1234567894',
         },
         responseNote: 'Revised terms after staff feedback',
         idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -672,7 +705,7 @@ for (const [locale, theme] of [
       await expect(preview).toBeDisabled();
       await expect(addressForm.locator('button[type=submit]')).toBeDisabled();
       await expect(address).toHaveValue('  Captured revision delivery  ');
-      await expect(postal).toHaveValue('1234567890');
+      await expect(postal).toHaveValue('1234567894');
       await expect(note).toHaveValue('  Revised terms after staff feedback  ');
       persistCorrection('revision');
       state.revisionWriteMode = 'success';
