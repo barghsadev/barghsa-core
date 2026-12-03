@@ -21,6 +21,10 @@ export const receiptUploadMessages = {
     tomanEquivalent: 'Equivalent to {amount} toman',
     bankReference: 'Bank reference',
     bankReferenceHelp: 'Copy the tracking number or payment reference from your bank receipt.',
+    previewReceipt: 'Preview receipt',
+    hideReceiptPreview: 'Hide receipt preview',
+    removeReceipt: 'Remove receipt',
+    previewFirstPage: 'First page of the PDF',
     noteExample: 'For example, the building manager sent the transfer.',
   },
   fa: {
@@ -30,6 +34,10 @@ export const receiptUploadMessages = {
     tomanEquivalent: 'معادل {amount} تومان',
     bankReference: 'مرجع واریز',
     bankReferenceHelp: 'شماره پیگیری یا مرجع پرداخت روی رسید بانکی را وارد کنید.',
+    previewReceipt: 'پیش‌نمایش رسید',
+    hideReceiptPreview: 'بستن پیش‌نمایش رسید',
+    removeReceipt: 'حذف رسید',
+    previewFirstPage: 'صفحه اول فایل PDF',
     noteExample: 'مثلاً مدیر ساختمان مبلغ را واریز کرده است.',
   },
 };

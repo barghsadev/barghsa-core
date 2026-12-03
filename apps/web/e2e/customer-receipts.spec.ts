@@ -8,6 +8,7 @@ import { formatNumber } from '@barghsa/i18n/numbers';
 import { invoiceReceiptPageMessages, receiptUploadMessages } from '@barghsa/i18n/receipt-editor';
 import { test, expect, type Page } from './coverage-fixture';
 import { selectCalendarDate } from './record-date-time-fixture';
+import { pdfPreviewFixture, pdfPreviewImage } from './upload-fixture';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
 const invoiceId = '22222222-2222-4222-8222-222222222222';
@@ -277,6 +278,65 @@ async function confirmReceipt(page: Page, locale: 'en' | 'fa', payerReference = 
 
 for (const kind of ['wallet', 'invoice'] as const) {
   for (const locale of ['en', 'fa'] as const) {
+    test(`${kind} customer inspects and removes a receipt without losing payment details (${locale})`, async ({
+      page,
+    }, testInfo) => {
+      const { form, prefix, uploads, submissions } = await setup(page, locale, kind);
+      const copy = receiptUploadMessages[locale];
+      const file = page.getByTestId(`${prefix}-file`);
+      const previewPdf = pdfPreviewFixture();
+      await file.setInputFiles({ ...pdf, buffer: previewPdf });
+      const preview = form.getByRole('button', { name: copy.previewReceipt, exact: true });
+      const close = form.getByRole('button', { name: copy.hideReceiptPreview, exact: true });
+      const remove = form.getByRole('button', { name: copy.removeReceipt, exact: true });
+      const image = form.locator('[data-slot="file-preview"] img');
+      let pdfPreviews = 0;
+      await page.route('**/api/upload/preview', (route) => {
+        pdfPreviews += 1;
+        expect(route.request().method()).toBe('POST');
+        expect(route.request().headers()['content-type']).toBe('application/pdf');
+        if (testInfo.project.name === 'chromium')
+          expect(route.request().postDataBuffer()).toEqual(previewPdf);
+        return route.fulfill({ contentType: 'image/png', body: pdfPreviewImage });
+      });
+
+      await expect(preview).toHaveAttribute('aria-expanded', 'false');
+      expect(pdfPreviews).toBe(0);
+      await preview.press('Enter');
+      await expect(close).toHaveAttribute('aria-expanded', 'true');
+      await expect(form.getByText(copy.previewFirstPage)).toBeVisible();
+      await expect(image).toBeVisible();
+      await expect
+        .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+        .toBeGreaterThan(0);
+      expect(pdfPreviews).toBe(1);
+      await close.press('Enter');
+      await expect(image).toHaveCount(0);
+
+      await file.setInputFiles({
+        name: 'transfer.png',
+        mimeType: 'image/png',
+        buffer: pdfPreviewImage,
+      });
+      await expect(preview).toHaveAttribute('aria-expanded', 'false');
+      await preview.click();
+      await expect(image).toHaveAttribute('alt', /transfer\.png/);
+      await expect
+        .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+        .toBeGreaterThan(0);
+      expect(pdfPreviews).toBe(1);
+      await remove.press('Enter');
+      await expect(file).toHaveValue('');
+      await expect(file).toBeFocused();
+      await expect(image).toHaveCount(0);
+      await expect(preview).toHaveCount(0);
+      await expect(page.getByTestId(`${prefix}-amount`)).toHaveValue(amount);
+      await expect(page.getByTestId(`${prefix}-payer-ref`)).toHaveValue('  TRACK-123  ');
+      await expect(page.getByTestId(`${prefix}-note`)).toHaveValue('  Customer note  ');
+      expect(uploads).toEqual([]);
+      expect(submissions).toEqual([]);
+    });
+
     test(`${kind} receipt retains the file and amount when storage record acknowledgement stalls (${locale})`, async ({
       page,
     }) => {

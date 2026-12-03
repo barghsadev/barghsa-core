@@ -1,4 +1,4 @@
-import { useCallback, type RefObject } from 'react';
+import { lazy, Suspense, useCallback, useState, type RefObject } from 'react';
 import {
   Button,
   DatePicker,
@@ -10,13 +10,16 @@ import {
 } from '@barghsa/ui';
 import { FormField } from '@barghsa/ui/form';
 import { t } from '@barghsa/i18n/workspace';
+import { documentText } from '@barghsa/i18n/documents';
 import { receiptUploadMessages } from '@barghsa/i18n/receipt-editor';
 import { formatToman } from '@barghsa/i18n/numbers';
 import {
   INVOICE_BANK_RECEIPT_FILE_ACCEPT,
+  evaluateInvoiceBankReceiptClientFile,
+  invoiceBankReceiptContentTypeFromName,
   parseBankReceiptTopUpAmountIrR,
 } from '@barghsa/shared/finance/browser';
-import { ChevronDown, FileCheck, Paperclip } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, FileCheck, Paperclip, X } from 'lucide-react';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import type { useReceiptForm } from '../hooks/useReceiptForm.js';
@@ -27,6 +30,9 @@ import { RecordNoteHelp } from './RecordEditorLayout.js';
 
 type ReceiptField = keyof ReceiptFormValues;
 const RECEIPT_NOTE_MAX_LENGTH = 2000;
+const FilePreview = lazy(() =>
+  import('./FilePreview.js').then(({ FilePreview }) => ({ default: FilePreview }))
+);
 
 export function CustomerReceiptFields({
   kind,
@@ -53,7 +59,15 @@ export function CustomerReceiptFields({
   const id = kind === 'wallet' ? 'receipt' : 'invoice-receipt';
   const testId = `${kind}-receipt`;
   const file = draft.values.file;
+  const contentType =
+    file && evaluateInvoiceBankReceiptClientFile(file).ok
+      ? invoiceBankReceiptContentTypeFromName(file.name)
+      : null;
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const handlePreviewError = useCallback(() => setPreviewFailed(true), []);
   const AttachmentIcon = file ? FileCheck : Paperclip;
+  const PreviewIcon = previewOpen ? EyeOff : Eye;
   const amountIrR = parseBankReceiptTopUpAmountIrR(normalizeIrrAmountDigits(draft.values.amount));
   const remainingIrR =
     kind === 'invoice' ? parseBankReceiptTopUpAmountIrR(invoiceRemainingAmount) : null;
@@ -79,6 +93,13 @@ export function CustomerReceiptFields({
       ),
     [register]
   );
+
+  function changeFile(nextFile: File | null) {
+    setPreviewOpen(false);
+    setPreviewFailed(false);
+    draft.field('file')[1](nextFile);
+    onEdit('file');
+  }
 
   function feedback(name: ReceiptField) {
     const error = draft.errors[name];
@@ -247,10 +268,7 @@ export function CustomerReceiptFields({
                 type="file"
                 accept={INVOICE_BANK_RECEIPT_FILE_ACCEPT}
                 disabled={disabled}
-                onChange={(event) => {
-                  draft.field('file')[1](event.target.files?.[0] ?? null);
-                  onEdit('file');
-                }}
+                onChange={(event) => changeFile(event.currentTarget.files?.[0] ?? null)}
                 className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
               />
             </div>
@@ -260,6 +278,81 @@ export function CustomerReceiptFields({
           {label('receiptFileHint')}
         </p>
         {feedback('file')}
+        {file && (
+          <>
+            <div className="flex flex-wrap items-center gap-x-2">
+              {contentType && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 px-2 text-primary"
+                  aria-expanded={previewOpen}
+                  aria-controls={`${id}-file-preview`}
+                  disabled={disabled}
+                  onClick={() => {
+                    setPreviewFailed(false);
+                    setPreviewOpen(!previewOpen);
+                  }}
+                >
+                  <PreviewIcon aria-hidden="true" />
+                  {previewOpen ? copy.hideReceiptPreview : copy.previewReceipt}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 px-2 text-muted-foreground"
+                disabled={disabled}
+                onClick={() => {
+                  const input = fileInput.current;
+                  if (input) input.value = '';
+                  changeFile(null);
+                  input?.focus();
+                }}
+              >
+                <X aria-hidden="true" />
+                {copy.removeReceipt}
+              </Button>
+            </div>
+            {contentType && (
+              <div
+                id={`${id}-file-preview`}
+                hidden={!previewOpen}
+                className="space-y-2 rounded-lg border bg-muted/25 p-3 [&_img]:max-h-96"
+              >
+                {previewOpen && (
+                  <>
+                    {contentType === 'application/pdf' && (
+                      <p className="text-xs text-muted-foreground">{copy.previewFirstPage}</p>
+                    )}
+                    <Suspense
+                      fallback={
+                        <p role="status" className="text-sm text-muted-foreground">
+                          {documentText('previewLoading', locale)}
+                        </p>
+                      }
+                    >
+                      <FilePreview
+                        file={file}
+                        name={file.name}
+                        locale={locale}
+                        contentType={contentType}
+                        onError={handlePreviewError}
+                      />
+                    </Suspense>
+                    {previewFailed && (
+                      <p role="status" className="text-sm text-muted-foreground">
+                        {documentText('previewUnavailable', locale)}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
       <div className="min-w-0 space-y-1 sm:col-span-2">
         <details className="group min-w-0 rounded-lg border bg-muted/20">
