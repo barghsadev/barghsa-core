@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { Bold, ChevronDown, Italic, List, Link as LinkIcon } from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { t, type Locale } from '@barghsa/i18n/app';
@@ -40,6 +47,15 @@ type ReplyPayload = {
   attachments: string[];
   submissionId: string;
 };
+type LinkDraft = {
+  scope: string;
+  body: string;
+  start: number;
+  end: number;
+  address: string;
+  text: string;
+};
+
 export function TicketReplyInput({
   ticketId,
   profileId,
@@ -84,17 +100,17 @@ export function TicketReplyInput({
       public: [],
       internal: [],
     }),
-    [links, setLinks] = useState({ public: 'https://', internal: 'https://' }),
+    [linkDraft, setLinkDraft] = useState<LinkDraft | null>(null),
     [previewFile, setPreviewFile] = useState<File | null>(null);
-  const files = fileDrafts[branch],
-    link = links[branch];
-  const setFiles = (next: File[]) => setFileDrafts((old) => ({ ...old, [branch]: next })),
-    setLink = (v: string) => setLinks((old) => ({ ...old, [branch]: v }));
+  const files = fileDrafts[branch];
+  const setFiles = (next: File[]) => setFileDrafts((old) => ({ ...old, [branch]: next }));
   const textarea = useRef<HTMLTextAreaElement | null>(null),
     uploadDrafts = useRef({ public: new Map<File, string>(), internal: new Map<File, string>() }),
     selection = useRef<[number, number] | null>(null),
     alive = useRef(true),
     submitting = useRef(false);
+  const linkAddress = useRef<HTMLInputElement>(null);
+  const linkTrigger = useRef<HTMLButtonElement>(null);
   const uploaded = uploadDrafts.current[branch];
   const attempts = useRef<{
     public: { signature: string; id: string } | null;
@@ -116,6 +132,17 @@ export function TicketReplyInput({
   );
   const locked = busy || form.formState.isSubmitting || !!coordination?.isLocked();
   const feedbackScope = JSON.stringify([identity, branch]);
+  const editLink = linkDraft?.scope === feedbackScope && linkDraft.body === body ? linkDraft : null;
+  const linkOpen = editLink !== null;
+  const address = editLink?.address.trim() ?? '';
+  const linkText = (editLink?.text.trim() || address).replace(/[\\[\]*_`~<>]/g, '\\$&');
+  const linkMarkup = /^https?:\/\/[^\s<>()[\]\\]+$/i.test(address)
+    ? `[${linkText}](${address})`
+    : '';
+  const linkAddressInvalid = !!address && !linkMarkup;
+  const linkTooLong =
+    !!editLink &&
+    body.length - (editLink.end - editLink.start) + linkMarkup.length > ticketTextLimits.body;
   const formFeedback = useTicketFormFeedback(
     form,
     feedbackScope,
@@ -127,6 +154,7 @@ export function TicketReplyInput({
   const denyPreview = useCallback(() => {
     setFileDrafts({ public: [], internal: [] });
     setPreviewFile(null);
+    setLinkDraft(null);
     uploadDrafts.current.public.clear();
     uploadDrafts.current.internal.clear();
     attempts.current = { public: null, internal: null };
@@ -159,12 +187,57 @@ export function TicketReplyInput({
     textarea.current.setSelectionRange(...selection.current);
     selection.current = null;
   }, [body]);
+  useLayoutEffect(() => {
+    if (linkOpen) linkAddress.current?.focus();
+  }, [linkOpen]);
+
+  function closeLink() {
+    setLinkDraft(null);
+    linkTrigger.current?.focus();
+  }
+
+  function openLink() {
+    if (locked || coordination?.isLocked()) return;
+    const start = textarea.current?.selectionStart ?? body.length;
+    const end = textarea.current?.selectionEnd ?? start;
+    setLinkDraft({
+      scope: feedbackScope,
+      body,
+      start,
+      end,
+      address: '',
+      text: body.slice(start, end).trim().replace(/\s+/g, ' '),
+    });
+  }
+
+  function addLink() {
+    if (!editLink || !linkMarkup || linkTooLong || locked || coordination?.isLocked()) return;
+    const next = body.slice(0, editLink.start) + linkMarkup + body.slice(editLink.end);
+    const caret = editLink.start + linkMarkup.length;
+    selection.current = [caret, caret];
+    setLinkDraft(null);
+    onBodyChange(next);
+  }
+
+  function linkKeys(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      addLink();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeLink();
+    }
+  }
+
   function insert(before: string, after = '') {
     if (locked || coordination?.isLocked()) return;
     const start = textarea.current?.selectionStart ?? body.length,
       end = textarea.current?.selectionEnd ?? start,
       next = body.slice(0, start) + before + body.slice(start, end) + after + body.slice(end);
     if (next.length > ticketTextLimits.body) return;
+    setLinkDraft(null);
     selection.current = [start + before.length, end + before.length];
     onBodyChange(next);
   }
@@ -279,7 +352,10 @@ export function TicketReplyInput({
               publicLabel={feedback('replyToCustomer')}
               internalLabel={feedback('internalNote')}
               onChange={(value) => {
-                if (!locked && !coordination?.isLocked()) onInternalChange(value === 'internal');
+                if (!locked && !coordination?.isLocked()) {
+                  setLinkDraft(null);
+                  onInternalChange(value === 'internal');
+                }
               }}
             />
             <p
@@ -315,6 +391,7 @@ export function TicketReplyInput({
                     value={body}
                     onChange={(e) => {
                       if (coordination?.isLocked()) return;
+                      setLinkDraft(null);
                       field.onChange(e);
                       onBodyChange(e.target.value);
                     }}
@@ -357,6 +434,7 @@ export function TicketReplyInput({
                     const formatted = before + '- ' + selected.replaceAll('\n', '\n- ');
                     const next = body.slice(0, start) + formatted + body.slice(end);
                     if (next.length <= ticketTextLimits.body) {
+                      setLinkDraft(null);
                       selection.current = [start + before.length + 2, start + formatted.length];
                       onBodyChange(next);
                     }
@@ -379,35 +457,22 @@ export function TicketReplyInput({
                 <Icon aria-hidden="true" />
               </Button>
             ))}
-            <details className="min-w-0 open:basis-full">
-              <summary
-                className="flex size-8 cursor-pointer list-none items-center justify-center rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11 [&::-webkit-details-marker]:hidden"
-                title={copy('insertLink')}
-              >
-                <LinkIcon aria-hidden="true" className="size-4" />
-                <span className="sr-only">{copy('insertLink')}</span>
-              </summary>
-              <div className="mt-1 flex flex-wrap items-end gap-2 rounded-md border bg-card p-2">
-                <div className="min-w-0 flex-1">
-                  <Label htmlFor="ticket-reply-link">{copy('linkAddress')}</Label>
-                  <Input
-                    id="ticket-reply-link"
-                    dir="ltr"
-                    value={link}
-                    disabled={locked}
-                    onChange={(event) => setLink(event.target.value)}
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={locked || !/^https?:\/\/[^\s<>()[\]\\]+$/i.test(link.trim())}
-                  onClick={() => insert('[', `](${link.trim()})`)}
-                >
-                  {copy('insertLink')}
-                </Button>
-              </div>
-            </details>
+            <Button
+              ref={linkTrigger}
+              type="button"
+              variant={linkOpen ? 'secondary' : 'ghost'}
+              size="icon-sm"
+              className="pointer-coarse:size-11"
+              disabled={locked}
+              aria-label={feedback('addLink')}
+              title={feedback('addLink')}
+              aria-expanded={linkOpen}
+              aria-controls={linkOpen ? 'ticket-reply-link-editor' : undefined}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={linkOpen ? closeLink : openLink}
+            >
+              <LinkIcon aria-hidden="true" />
+            </Button>
             {body.trim() && (
               <details className="group ms-auto min-w-0 open:basis-full">
                 <summary
@@ -426,6 +491,81 @@ export function TicketReplyInput({
               </details>
             )}
           </div>
+          {editLink && (
+            <fieldset
+              id="ticket-reply-link-editor"
+              disabled={locked}
+              className="grid min-w-0 gap-3 rounded-lg border bg-muted/25 p-3"
+            >
+              <legend className="sr-only">{feedback('addLink')}</legend>
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="ticket-reply-link">{copy('linkAddress')}</Label>
+                  <Input
+                    ref={linkAddress}
+                    id="ticket-reply-link"
+                    type="url"
+                    dir="ltr"
+                    autoComplete="off"
+                    placeholder="https://"
+                    value={editLink.address}
+                    aria-required="true"
+                    aria-invalid={linkAddressInvalid || undefined}
+                    aria-describedby={
+                      linkAddressInvalid ? 'ticket-reply-link-address-error' : undefined
+                    }
+                    onKeyDown={linkKeys}
+                    onChange={(event) => setLinkDraft({ ...editLink, address: event.target.value })}
+                  />
+                  {linkAddressInvalid && (
+                    <p id="ticket-reply-link-address-error" className="text-xs text-destructive">
+                      {feedback('linkAddressInvalid')}
+                    </p>
+                  )}
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="ticket-reply-link-text">{feedback('linkText')}</Label>
+                  <Input
+                    id="ticket-reply-link-text"
+                    dir="auto"
+                    value={editLink.text}
+                    aria-describedby="ticket-reply-link-text-help"
+                    onKeyDown={linkKeys}
+                    onChange={(event) => setLinkDraft({ ...editLink, text: event.target.value })}
+                  />
+                  <p id="ticket-reply-link-text-help" className="text-xs text-muted-foreground">
+                    {feedback('linkTextHelp')}
+                  </p>
+                </div>
+              </div>
+              {linkTooLong && (
+                <p role="status" className="text-sm text-destructive">
+                  {feedback('linkTooLong')}
+                </p>
+              )}
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="pointer-coarse:min-h-11"
+                  onClick={closeLink}
+                >
+                  {t('team.cancel', locale)}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="pointer-coarse:min-h-11"
+                  disabled={!linkMarkup || linkTooLong}
+                  onClick={addLink}
+                >
+                  {copy('insertLink')}
+                </Button>
+              </div>
+            </fieldset>
+          )}
           <FormField
             control={form.control}
             name="files"

@@ -1433,26 +1433,49 @@ for (const staff of [false, true])
       await composer.getByRole('button', { name: copy('italic'), exact: true }).click();
       await reply.evaluate((node) => node.setSelectionRange(0, node.value.length));
       await composer.getByRole('button', { name: copy('bulletList'), exact: true }).click();
-      await composer
-        .locator('summary')
-        .filter({ hasText: copy('insertLink') })
-        .click();
-      await page.locator('#ticket-reply-link').fill('javascript:alert(1)');
-      await expect(
-        composer.getByRole('button', { name: copy('insertLink'), exact: true })
-      ).toBeDisabled();
-      await page.locator('#ticket-reply-link').fill('https://example.test/help');
       await reply.evaluate((node) =>
         node.setSelectionRange(
           node.value.indexOf('Reply'),
           node.value.indexOf('evidence') + 'evidence'.length
         )
       );
+      const linkTool = composer.getByRole('button', {
+        name: tTicketForms('addLink', locale),
+        exact: true,
+      });
+      const linkAddress = composer.getByLabel(copy('linkAddress'), { exact: true });
+      const linkText = composer.getByLabel(tTicketForms('linkText', locale), { exact: true });
+      await linkTool.click();
+      await expect(linkAddress).toBeFocused();
+      await expect(linkText).toHaveValue('Reply evidence');
+      await linkAddress.fill('javascript:alert(1)');
+      await expect(
+        composer.getByRole('button', { name: copy('insertLink'), exact: true })
+      ).toBeDisabled();
+      await linkAddress.press('Enter');
+      expect(writes).toBe(0);
+      await linkAddress.press('Escape');
+      await expect(linkTool).toBeFocused();
+      await expect(linkAddress).toHaveCount(0);
+      await linkTool.click();
+      await linkAddress.fill('https://example.test/help');
+      await linkText.fill('Payment [guide]');
+      await linkText.press('Enter');
+      await expect(reply).toBeFocused();
+      await reply.fill((await reply.inputValue()) + '\n\n');
+      await reply.evaluate((node) => node.setSelectionRange(node.value.length, node.value.length));
+      await linkTool.click();
+      await expect(linkText).toHaveValue('');
+      await linkAddress.fill('https://example.test/support');
       await composer.getByRole('button', { name: copy('insertLink'), exact: true }).click();
+      expect(writes).toBe(0);
       await composer.getByLabel(copy('previewReply'), { exact: true }).click();
-      await expect(composer.locator('strong')).toContainText('Reply evidence');
+      await expect(composer.locator('strong')).toContainText('Payment [guide]');
       await expect(composer.locator('a[href="https://example.test/help"]')).toHaveText(
-        'Reply evidence'
+        'Payment [guide]'
+      );
+      await expect(composer.locator('a[href="https://example.test/support"]')).toHaveText(
+        'https://example.test/support'
       );
       await page.locator('#ticket-reply-files').setInputFiles({
         name: 'bad.exe',
@@ -1519,7 +1542,7 @@ for (const staff of [false, true])
       ).toHaveCount(0);
       expect({ presigns, puts, writes }).toEqual({ presigns: 1, puts: 1, writes: 2 });
       const message = page.locator('[data-slot=ticket-comment]').filter({ hasText: 'reply.png' });
-      await expect(message.locator('strong')).toContainText('Reply evidence');
+      await expect(message.locator('strong')).toContainText('Payment [guide]');
       await expect(message.getByRole('link', { name: 'reply.png', exact: true })).toHaveAttribute(
         'href',
         publicUrl
