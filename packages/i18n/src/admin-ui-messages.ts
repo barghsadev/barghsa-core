@@ -533,6 +533,9 @@ export const fa: Record<string, string> = {
   'admin.reconciliation.timeHint':
     'تاریخ‌ها بر پایه منطقه زمانی حساب هستند: {zone}. زمان پایان در بازه نیست.',
   'admin.reconciliation.apply': 'اعمال فیلترها',
+  'admin.reconciliation.filters': 'فیلترها',
+  'admin.reconciliation.appliedFilters': 'فیلترهای فعال',
+  'admin.reconciliation.resetFilters': 'بازنشانی فیلترها',
   'admin.reconciliation.invalidDates':
     'زمان معتبر در منطقه زمانی حساب انتخاب کنید؛ شروع باید پیش از پایان باشد.',
   'admin.reconciliation.loading': 'در حال دریافت مغایرت‌ها…',
@@ -1576,6 +1579,9 @@ export const en: Record<string, string> = {
   'admin.reconciliation.timeHint':
     'Dates use your account timezone: {zone}. The end time is excluded.',
   'admin.reconciliation.apply': 'Apply filters',
+  'admin.reconciliation.filters': 'Filters',
+  'admin.reconciliation.appliedFilters': 'Applied filters',
+  'admin.reconciliation.resetFilters': 'Reset filters',
   'admin.reconciliation.invalidDates': 'Enter a start time earlier than the end time.',
   'admin.reconciliation.loading': 'Loading exceptions…',
   'admin.reconciliation.error': 'Could not load exceptions.',

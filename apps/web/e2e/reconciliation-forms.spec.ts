@@ -165,6 +165,7 @@ for (const locale of ['en', 'fa'] as const) {
       s.save(next);
       await route.fulfill({ json: next });
     });
+    await page.getByRole('button', { name: s.word('filters'), exact: true }).click();
     const from = page.getByLabel(s.word('from'), { exact: true });
     const before = page.getByLabel(s.word('before'), { exact: true });
     await from.fill('2026-03-08T02:30');

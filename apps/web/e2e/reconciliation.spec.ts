@@ -95,6 +95,13 @@ for (const locale of ['en', 'fa'] as const)
       .click();
     await expect(first).toBeVisible();
     const beforeInvalid = queries.length;
+    const filters = page.getByRole('button', { name: word('filters'), exact: true });
+    const applied = page.getByRole('list', { name: word('appliedFilters'), exact: true });
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#rex-from')).toBeHidden();
+    await expect(applied).toContainText(word('open'));
+    await filters.click();
+    await expect(filters).toHaveAttribute('aria-expanded', 'true');
     await page
       .getByLabel(fa ? 'تاریخ ایجاد از' : 'Created from', { exact: true })
       .fill('2026-03-08T02:30');
@@ -105,6 +112,8 @@ for (const locale of ['en', 'fa'] as const)
       .getByRole('button', { name: fa ? 'اعمال فیلترها' : 'Apply filters', exact: true })
       .click();
     await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.locator('#rex-from')).toBeFocused();
+    await expect(filters).toHaveAttribute('aria-expanded', 'true');
     expect(queries).toHaveLength(beforeInvalid);
 
     await page
@@ -122,6 +131,9 @@ for (const locale of ['en', 'fa'] as const)
     expect(new URLSearchParams(queries.at(-1)).get('createdBefore')).toBe(
       '2026-09-03T07:00:00.000Z'
     );
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(applied).toContainText(word('from'));
+    await expect(applied).toContainText(word('before'));
     await first.click();
     await record.getByRole('link', { name: word('resolve'), exact: true }).click();
     await page.getByLabel(word('resolutionNote'), { exact: true }).fill('Review note');
@@ -140,6 +152,11 @@ for (const locale of ['en', 'fa'] as const)
     await expect(record.locator('#rex-note')).toHaveValue('Review note');
     await page.getByRole('link', { name: word('backToCase'), exact: true }).click();
     await back.click();
+    await expect(applied).toContainText(word('from'));
+    await page.getByRole('link', { name: word('resetFilters'), exact: true }).click();
+    await expect(applied).toHaveText(new RegExp(word('open')));
+    await expect(applied).not.toContainText(word('from'));
+    await expect.poll(() => new URLSearchParams(queries.at(-1)).get('createdFrom')).toBeNull();
     canView = false;
     await page
       .getByRole('button', { name: fa ? 'تازه‌سازی مغایرت‌ها' : 'Refresh exceptions', exact: true })

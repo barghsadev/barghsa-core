@@ -23,6 +23,7 @@ import {
   buttonVariants,
   ListPage,
   ListRefreshButton,
+  NativeSelect,
   Grid,
   DateCell,
   TextCell,
@@ -177,7 +178,18 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
     [localOffset, setOffset] = useState(0),
     [revision, setRevision] = useState(0);
   const offset = queries ? (queries.query.page - 1) * pageSize : localOffset;
-  const appliedStatus = new URLSearchParams(query).get('status');
+  const appliedFilters = new URLSearchParams(query);
+  const appliedStatus = appliedFilters.get('status');
+  const appliedSeverity = appliedFilters.get('severity');
+  const appliedFrom = appliedFilters.get('createdFrom');
+  const appliedBefore = appliedFilters.get('createdBefore');
+  const filterSummary = [
+    { label: label('status'), value: label(appliedStatus ?? 'all') },
+    { label: label('severity'), value: appliedSeverity && label(appliedSeverity) },
+    { label: label('from'), value: appliedFrom && time.format(appliedFrom) },
+    { label: label('before'), value: appliedBefore && time.format(appliedBefore) },
+  ].filter(({ value }) => value);
+  const filtered = appliedStatus !== 'open' || appliedSeverity || appliedFrom || appliedBefore;
   function changeQueueStatus(value: string) {
     if (owned.current || !accessValid.current) return;
     setSaved(false);
@@ -1008,91 +1020,130 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
       )}
       {!recordId && (
         <ListPage>
-          <ListPage.Toolbar>
-            <ListRefreshButton
-              label={label('refresh')}
-              disabled={loading || accessLoading || validating !== null || pending || uncertain}
-              onClick={() => {
-                if (queries) queries.setQuery({ page: 1 });
-                else setOffset(0);
-                refreshAccess();
-              }}
-            />
-            <Form {...filters}>
-              <form
-                onSubmit={filter}
-                noValidate
-                onChangeCapture={(event) => {
-                  if (owned.current) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                  }
+          <ListPage.Toolbar
+            className="items-center [&>div[id]]:order-last"
+            refresh={
+              <ListRefreshButton
+                label={label('refresh')}
+                disabled={loading || accessLoading || validating !== null || pending || uncertain}
+                onClick={() => {
+                  if (queries) queries.setQuery({ page: 1 });
+                  else setOffset(0);
+                  refreshAccess();
                 }}
-                className="rounded-lg border bg-card text-card-foreground p-4"
+              />
+            }
+            moreFilters={{
+              label: label('filters'),
+              children: (
+                <Form {...filters}>
+                  <form
+                    onSubmit={filter}
+                    noValidate
+                    onChangeCapture={(event) => {
+                      if (owned.current) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }
+                    }}
+                    className="min-w-0"
+                  >
+                    <fieldset disabled={locked} className="min-w-0">
+                      <Grid columns={{ base: 1, sm: 2, xl: 4 }} gap={3}>
+                        {(['status', 'severity'] as const).map((name) => (
+                          <FormField
+                            key={name}
+                            control={filters.control}
+                            name={name}
+                            render={({ field }) => (
+                              <FormItem id={`rex-${name}`} className="min-w-0">
+                                <FormLabel>{label(name)}</FormLabel>
+                                <FormControl>
+                                  <NativeSelect {...field} className="w-full min-w-0">
+                                    <option value="">{label('all')}</option>
+                                    {(name === 'status' ? statuses : severities).map((value) => (
+                                      <option key={value} value={value}>
+                                        {label(value)}
+                                      </option>
+                                    ))}
+                                  </NativeSelect>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        ))}
+                        <FormInput
+                          control={filters.control}
+                          name="from"
+                          id="rex-from"
+                          label={label('from')}
+                          disabled={time.status !== 'ready'}
+                          inputProps={{
+                            type: 'datetime-local',
+                            dir: 'ltr',
+                            className: 'min-w-0 w-full',
+                          }}
+                          itemClassName="min-w-0 [&_[data-slot=form-message]]:min-h-[1lh]"
+                        />
+                        <FormInput
+                          control={filters.control}
+                          name="before"
+                          id="rex-before"
+                          label={label('before')}
+                          disabled={time.status !== 'ready'}
+                          inputProps={{
+                            type: 'datetime-local',
+                            dir: 'ltr',
+                            className: 'min-w-0 w-full',
+                          }}
+                          itemClassName="min-w-0 [&_[data-slot=form-message]]:min-h-[1lh]"
+                        />
+                      </Grid>
+                      {filters.formState.errors.root?.validation?.message && (
+                        <p role="alert" className="mt-2 text-sm text-destructive">
+                          {filters.formState.errors.root.validation.message}
+                        </p>
+                      )}
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-3">
+                        <p className="text-xs text-muted-foreground">
+                          {time.status === 'ready' &&
+                            label('timeHint').replace('{zone}', time.timezone)}
+                        </p>
+                        <FormSubmit
+                          loading={validating === 'filter'}
+                          disabled={locked || time.status !== 'ready'}
+                          className="ms-auto"
+                        >
+                          {label('apply')}
+                        </FormSubmit>
+                      </div>
+                    </fieldset>
+                  </form>
+                </Form>
+              ),
+            }}
+          >
+            <ul
+              aria-label={label('appliedFilters')}
+              className="order-1 flex basis-full flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground sm:order-none sm:min-w-0 sm:basis-auto sm:grow"
+            >
+              {filterSummary.map(({ label: name, value }) => (
+                <li key={name} className="min-w-0 break-words">
+                  {name} <bdi className="font-medium text-foreground">{value}</bdi>
+                </li>
+              ))}
+            </ul>
+            {queries && filtered && (
+              <Link
+                to="/admin/reconciliation"
+                search={{}}
+                disabled={locked}
+                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
               >
-                <fieldset disabled={locked} className="min-w-0">
-                  <Grid columns={{ base: 1, sm: 2, xl: 5 }} gap={3}>
-                    {(['status', 'severity'] as const).map((name) => (
-                      <FormField
-                        key={name}
-                        control={filters.control}
-                        name={name}
-                        render={({ field }) => (
-                          <FormItem id={`rex-${name}`} className="min-w-0">
-                            <FormLabel>{label(name)}</FormLabel>
-                            <FormControl>
-                              <select
-                                {...field}
-                                className="block w-full min-w-0 rounded border bg-card p-2"
-                              >
-                                <option value="">{label('all')}</option>
-                                {(name === 'status' ? statuses : severities).map((value) => (
-                                  <option key={value} value={value}>
-                                    {label(value)}
-                                  </option>
-                                ))}
-                              </select>
-                            </FormControl>
-                            <FormMessage reserveSpace />
-                          </FormItem>
-                        )}
-                      />
-                    ))}
-                    <FormInput
-                      control={filters.control}
-                      name="from"
-                      id="rex-from"
-                      label={label('from')}
-                      disabled={time.status !== 'ready'}
-                      inputProps={{ type: 'datetime-local', className: 'min-w-0 w-full' }}
-                      itemClassName="min-w-0"
-                    />
-                    <FormInput
-                      control={filters.control}
-                      name="before"
-                      id="rex-before"
-                      label={label('before')}
-                      disabled={time.status !== 'ready'}
-                      inputProps={{ type: 'datetime-local', className: 'min-w-0 w-full' }}
-                      itemClassName="min-w-0"
-                    />
-                    <FormSubmit
-                      loading={validating === 'filter'}
-                      disabled={locked || time.status !== 'ready'}
-                    >
-                      {label('apply')}
-                    </FormSubmit>
-                    <p className="sm:col-span-2 xl:col-span-5 text-sm text-muted-foreground">
-                      {time.status === 'ready' &&
-                        label('timeHint').replace('{zone}', time.timezone)}
-                    </p>
-                    {filters.formState.errors.root?.validation?.message && (
-                      <p role="alert">{filters.formState.errors.root.validation.message}</p>
-                    )}
-                  </Grid>
-                </fieldset>
-              </form>
-            </Form>
+                {label('resetFilters')}
+              </Link>
+            )}
           </ListPage.Toolbar>
           {accessError && (
             <div role="alert" className="space-y-2">
