@@ -89,6 +89,28 @@ for (const locale of ['en', 'fa'] as const)
       for (const field of [max, base, choice, provider])
         await expect(field).toHaveAttribute('aria-required', 'true');
       await expect(max).toHaveAccessibleDescription(copy('maxTokensHint'));
+      await max.evaluate((field) => {
+        const main = field.closest('main')!;
+        const footer = field.closest('form')!.querySelector('.record-editor-sticky-actions')!;
+        main.scrollTop +=
+          field.getBoundingClientRect().bottom - footer.getBoundingClientRect().top + 6;
+        field.focus({ preventScroll: true });
+      });
+      await expect
+        .poll(() =>
+          max.evaluate((field) => {
+            const help = field.ownerDocument.getElementById(
+              field.getAttribute('aria-describedby')!
+            );
+            const footer = field.closest('form')!.querySelector('.record-editor-sticky-actions');
+            return (
+              !!help &&
+              !!footer &&
+              help.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top
+            );
+          })
+        )
+        .toBe(true);
       await expect(base).toHaveAccessibleDescription(/\/chat\/completions/);
       await provider.selectOption('anthropic');
       await expect(base).toHaveAccessibleDescription(/\/messages/);

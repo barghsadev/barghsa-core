@@ -99461,7 +99461,7 @@
             1285531849976254,
             1058701734118323,
             2678383054426581,
-            2418751518555271,
+            149975293423622,
             659969648723579,
             1620642664132127,
             3477948771225756,
@@ -99479,7 +99479,8 @@
             2671415281112598,
             3516522581380397,
             1158908577290546,
-            2887704719943265
+            2887704719943265,
+            4352233475923793
           ],
           "checks": [
             3333841207295829,
@@ -99520,7 +99521,8 @@
             3679104180299761,
             4140954549232239,
             2484405179783747,
-            247775060515292
+            247775060515292,
+            3717997011837058
           ],
           "limitations": [],
           "operational_limits": [
@@ -99996,7 +99998,7 @@
             1158908577290546,
             2024745575906520,
             4192126810534737,
-            2418751518555271,
+            149975293423622,
             2189768423076695
           ],
           "checks": [
@@ -100508,7 +100510,7 @@
             2887704719943265,
             2024745575906520,
             4192126810534737,
-            2418751518555271,
+            149975293423622,
             2189768423076695
           ],
           "checks": [
@@ -100980,7 +100982,7 @@
             2887704719943265,
             2024745575906520,
             786883858068215,
-            2418751518555271,
+            149975293423622,
             2189768423076695
           ],
           "checks": [
@@ -377174,7 +377176,7 @@
             1285531849976254,
             1058701734118323,
             2678383054426581,
-            2418751518555271,
+            149975293423622,
             659969648723579,
             1620642664132127,
             3477948771225756,
@@ -377536,7 +377538,7 @@
             1285531849976254,
             1058701734118323,
             2678383054426581,
-            2418751518555271,
+            149975293423622,
             659969648723579,
             1620642664132127,
             3477948771225756,
@@ -377899,7 +377901,7 @@
             1285531849976254,
             1058701734118323,
             2678383054426581,
-            2418751518555271,
+            149975293423622,
             659969648723579,
             1620642664132127,
             3477948771225756,
@@ -378262,7 +378264,7 @@
             1285531849976254,
             1058701734118323,
             2678383054426581,
-            2418751518555271,
+            149975293423622,
             659969648723579,
             1620642664132127,
             3477948771225756,
@@ -427854,7 +427856,9 @@
             2192543520119603,
             738324130165064,
             3885579862419894,
-            2326061746396200
+            2326061746396200,
+            149975293423622,
+            4352233475923793
           ],
           "checks": [
             3751989810410302,
@@ -427899,7 +427903,8 @@
             1675498984252896,
             2163538773448490,
             236994289988159,
-            3870323334109038
+            3870323334109038,
+            3717997011837058
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/ui-primitive-current-acceptance",
@@ -455623,7 +455628,7 @@
             4269575471697209,
             2671415281112598,
             435923362135738,
-            2418751518555271,
+            149975293423622,
             2678383054426581,
             3660572010898471,
             2630969520490606,
@@ -458065,7 +458070,7 @@
             4269575471697209,
             2671415281112598,
             3109530344062506,
-            2418751518555271,
+            149975293423622,
             4424652630193901,
             3315945139045705,
             1849799623087964,
@@ -458757,7 +458762,7 @@
             4269575471697209,
             2671415281112598,
             3109530344062506,
-            2418751518555271,
+            149975293423622,
             4424652630193901,
             3315945139045705,
             1849799623087964,
@@ -459889,7 +459894,7 @@
             4269575471697209,
             2671415281112598,
             3109530344062506,
-            2418751518555271,
+            149975293423622,
             4424652630193901,
             3315945139045705,
             1849799623087964,
@@ -575348,7 +575353,7 @@
           "source_evidence": [
             2671415281112598,
             435923362135738,
-            2418751518555271,
+            149975293423622,
             493459762137701,
             1030527002076133,
             2099489209055993,
@@ -586170,7 +586175,7 @@
             4269575471697209,
             2671415281112598,
             435923362135738,
-            2418751518555271,
+            149975293423622,
             2678383054426581,
             335156341545806,
             3660572010898471,
@@ -588289,7 +588294,7 @@
             4269575471697209,
             2671415281112598,
             435923362135738,
-            2418751518555271,
+            149975293423622,
             2678383054426581,
             335156341545806,
             3660572010898471,
@@ -806357,6 +806362,7 @@
       "4140954549232239": "AI model create and edit offer accessible token-limit and consistency presets, described ranges and agent precedence, and exact inputs for custom values. Save review displays the submitted response defaults without displaying API tokens. The 62 unit, 54 browser and four migrated API cases passed, along with 212 bundle budgets. Both locales fit 320 px. Desktop and phone captures were reviewed. Logs are in /tmp/barghsa-form-review/model-response-defaults-*.",
       "2484405179783747": "Before saving, model creation and editing show the provider, endpoint, model name, token action and response defaults when applicable. Edit compares saved and proposed values. The review states when model changes reset the connection test and disable the model. Token values remain outside the review. Budget changes compare exact limits and prices and flag limits already reached and prices removed with the budget. Verified 22 Chromium and mobile Safari cases, 44 focused web and translation unit tests, 217 gzip budgets and actual before-and-after captures in Persian and English. Additional capture checks verified both languages at 320 px.",
       "247775060515292": "The AI catalogue uses the shared sticky action bar on 13 screens, covering agent, model, model budget, knowledge-base and policy forms including both group types. Save and Cancel are visible while editing. Focused invalid fields scroll above the action bar. The knowledge-base and policy save review dialogs retain the refresh and read-recovery controls without discarding the reviewed draft. Passed 98 distinct browser cases, including 60 knowledge and policy cases rerun after restoring refresh, plus 69 web unit tests and 221 gzip budgets. Compared 60 before-and-after screenshots and verified all 13 forms and both save reviews in both locales at 320 pixels.",
+      "3717997011837058": "Sticky record editors keep focused fields and their visible, linked guidance or validation errors above the action bar. The browser regression positions the field above the bar with its guidance covered, then verifies that focus scrolls the guidance into view. Passed 102 browser cases, 63 web unit tests and 221 gzip budgets. Reviewed eight model and email provider captures and checked both forms and locales at 320 pixels.",
       "4285358228633626": "250 distinct current cases pass:108 API catalogue/group/document-attachment/query/authority cases,9 worker extraction/publication/network cases,109 web form/membership/query/document/upload/recovery cases,2 shared embedding cases and22 production browser journeys. Shared knowledge/policy editor cases are mixed and may be reused for the next policy batch; this batch accepts only KB criteria. Initial four processing cases reran with the three added network cases; counts are distinct, not summed reruns. No failures or skipped/stopped/unavailable suites. Worker types and changed-test lint/format pass. No production source, schema, API, UI or dependency changed; matching compiled outputs and existing API/shared/web types retained without duplicate builds.",
       "272951815917865": "knowledge_bases has the specified source_type/config, empty/processing/ready/error, chunk strategy, configured embedding model, enable flag, UUIDv7/author/timestamps. kb_chunks has KB/document links, ordering/content/vector1536/metadata. Full production migrations run in real PostgreSQL with pgvector, HNSW cosine index and ready-before-enable/finite source/chunk constraints. Group/membership records, composite duplicate protection and foreign keys supply all specified field roles. No representation disposition is needed.",
       "1518833764762871": "Existing durable worker claims one empty/stale processing KB using SKIP LOCKED, processes bounded documents or listed URL/API sources, and publishes only under matching row-revision and current storage-state locks. PDF/DOCX/XLSX/UTF8 extraction, archive/page/source/text bounds, configurable Unicode chunk size/overlap, embedding batch/count/dimension/nonzero/finite validation and bounded chunk count pass. Success atomically replaces chunks and sets document/KB ready; safe errors disable and require explicit audited reprocess. Old revisions, removed storage and provider errors cannot publish or enable content.",
@@ -816697,9 +816703,9 @@
         "path": "apps/web/e2e/ai-models.spec.ts",
         "sha256": "da022b198ee2b15c44a27b485b4f845dad5b01a87cf1dd32fa7fcfa2019b2ea2"
       },
-      "2418751518555271": {
+      "149975293423622": {
         "path": "apps/web/e2e/ai-model-forms.spec.ts",
-        "sha256": "23330019a5c3ae5e77fd25e51341484793622e39c30c43a6e46c93fed4fd65e3"
+        "sha256": "a2aa166d4263341f246b65ffd2cee73ef375011f26a04fe8687ac28e1331dd59"
       },
       "659969648723579": {
         "path": "apps/web/src/test/ai-catalogue-fixtures.ts",
@@ -816728,6 +816734,10 @@
       "2824521646403777": {
         "path": "apps/web/src/components/AiModelSaveReview.tsx",
         "sha256": "15feaa6f1342f48a3b708f0ca5e058cad3df0223f5da1a548ecef10f078bb438"
+      },
+      "4352233475923793": {
+        "path": "apps/web/src/components/StickyRecordEditorActions.tsx",
+        "sha256": "6b03d6403f0637e977b923ae60cbe3f13986b5e9f28307b0310516072e63e8ff"
       },
       "320178059693038": {
         "path": "apps/api/src/knowledge-bases/knowledge-bases.module.ts",
