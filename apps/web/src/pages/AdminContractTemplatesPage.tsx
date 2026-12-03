@@ -60,6 +60,10 @@ import type {
 } from '@barghsa/shared/admin';
 import { useLocale } from '../hooks/useLocale.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import {
+  TemplateVersionReview,
+  templateVersionReviewText,
+} from '../components/TemplateVersionReview.js';
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
@@ -70,6 +74,14 @@ import {
 type Draft = ContractTemplateDraft;
 type Upload = { fileName: string; contentType: string; content: string };
 type UploadReview = Upload & { placeholders: string[] };
+type TemplateAction = TeamAction & {
+  versionReview?: {
+    template: string;
+    previous: Pick<ContractTemplateVersionDto, 'versionNumber' | 'fileName'> | null;
+    fileName: string;
+    placeholders: number;
+  };
+};
 const MAX_BYTES = 10 * 1024 * 1024;
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -182,7 +194,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
   const validationBusy = useRef(false);
   const invalidFocus = useRef<{ field: keyof Draft; generation: number } | null>(null);
 
-  const [action, setAction] = useState<TeamAction | null>(null),
+  const [action, setAction] = useState<TemplateAction | null>(null),
     [saved, setSaved] = useState(false);
   const [upload, setUpload] = useState<UploadReview | null>(null),
     [fileError, setFileError] = useState(false),
@@ -374,7 +386,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     method: TeamAction['method'],
     title: string,
     description: string,
-    body?: unknown
+    body?: unknown,
+    versionReview?: TemplateAction['versionReview']
   ) {
     if (
       !listReady ||
@@ -387,12 +400,13 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       return;
     closeAction();
     setSaved(false);
-    const next: TeamAction = {
+    const next: TemplateAction = {
       path,
       method,
       title,
       description,
       ...(body === undefined ? {} : { body }),
+      ...(versionReview && { versionReview }),
       forbiddenMessage: label('denied'),
       conflictMessage: label('conflict'),
       errorMessages: {
@@ -499,6 +513,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     action && action.method !== 'DELETE' && !action.path.endsWith('/versions')
       ? (action.body as Pick<Draft, 'name' | 'description'> & Partial<Pick<Draft, 'status'>>)
       : null;
+  const versionReview = action?.versionReview;
+  const reviewText = templateVersionReviewText[locale];
   const heading =
     view === 'new'
       ? label('add')
@@ -871,6 +887,12 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         fileName: upload.fileName,
                         contentType: upload.contentType,
                         content: upload.content,
+                      },
+                      {
+                        template: detail.name,
+                        previous: detail.latestVersion,
+                        fileName: upload.fileName,
+                        placeholders: upload.placeholders.length,
                       }
                     );
                   }}
@@ -1146,6 +1168,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary={!!versionReview}
           onClose={closeAction}
           finalFocus={
             action.method === 'DELETE'
@@ -1201,6 +1224,21 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                     </div>
                   )}
                 </dl>
+              )}
+              {versionReview && (
+                <TemplateVersionReview
+                  template={versionReview.template}
+                  currentVersion={versionReview.previous?.versionNumber ?? null}
+                  placeholders={versionReview.placeholders}
+                  files={[
+                    {
+                      label: reviewText.currentFile,
+                      names: versionReview.previous ? [versionReview.previous.fileName] : [],
+                    },
+                    { label: reviewText.added, names: [versionReview.fileName] },
+                  ]}
+                  {...(!versionReview.previous && { effect: label('firstVersionActivates') })}
+                />
               )}
               <ListRefreshButton
                 label={label('refresh')}

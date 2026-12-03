@@ -52,6 +52,10 @@ import {
 import { ConfigPreviewCard } from '../components/ConfigPreviewCard.js';
 import { documentTemplateText } from '@barghsa/i18n/document-templates';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import {
+  TemplateVersionReview,
+  templateVersionReviewText,
+} from '../components/TemplateVersionReview.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { DocumentRequestError, documentUrl } from '../lib/documents.js';
@@ -506,6 +510,10 @@ function OwnedAdminDocumentTemplatesPage({
   const changedMetadata =
     detail && draft ? templateMetadataFields.filter((key) => draft[key] !== detail[key]) : [];
   const latest = detail?.versions?.[0];
+  const versionReview = captured.current?.kind === 'version' ? captured.current : null;
+  const currentVersion = versionReview?.base.versions?.[0];
+  const currentFiles = currentVersion?.files ?? [];
+  const reviewText = templateVersionReviewText[locale];
   const requestedVersion = versionId
     ? detail?.versions?.find((item) => item.id === versionId)
     : undefined;
@@ -1397,29 +1405,34 @@ function OwnedAdminDocumentTemplatesPage({
       {action ? (
         <TeamActionDialog
           action={action}
+          focusSummary={!!versionReview}
           summary={
             captured.current?.kind === 'metadata' ? (
               <TemplateSummary value={captured.current.draft} locale={locale} />
-            ) : captured.current?.kind === 'version' ? (
-              <div className="space-y-2 text-sm">
-                <p dir="auto">{captured.current.draft.changeSummary}</p>
-                <ul>
-                  {[
-                    ...(captured.current.base.versions?.[0]?.files ?? [])
-                      .filter(
-                        (file) =>
-                          captured.current?.kind === 'version' &&
-                          captured.current.draft.retainedFileIds.includes(file.id)
-                      )
+            ) : versionReview ? (
+              <TemplateVersionReview
+                template={versionReview.base.title}
+                currentVersion={currentVersion?.versionNumber ?? null}
+                changeSummary={versionReview.draft.changeSummary.trim()}
+                files={[
+                  {
+                    label: reviewText.added,
+                    names: versionReview.draft.files.map((file) => file.name),
+                  },
+                  {
+                    label: reviewText.retained,
+                    names: currentFiles
+                      .filter((file) => versionReview.draft.retainedFileIds.includes(file.id))
                       .map((file) => file.originalName),
-                    ...captured.current.draft.files.map((file) => file.name),
-                  ].map((name) => (
-                    <li key={name} dir="auto">
-                      {name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  },
+                  {
+                    label: reviewText.removed,
+                    names: currentFiles
+                      .filter((file) => !versionReview.draft.retainedFileIds.includes(file.id))
+                      .map((file) => file.originalName),
+                  },
+                ]}
+              />
             ) : null
           }
           confirmationDisabled={
