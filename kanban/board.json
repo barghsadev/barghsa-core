@@ -401151,7 +401151,7 @@
             4363839482195469,
             3324887888030648,
             1433764773782006,
-            1449692057873620,
+            2464790189634660,
             81943344094645,
             3830507931348172,
             3108623938713492,
@@ -401169,7 +401169,8 @@
             2974051306137819,
             3245726891714249,
             1312003817999946,
-            2613069397589751
+            2613069397589751,
+            2876485062453071
           ],
           "source_renewals": [
             2190989721315638,
@@ -401214,7 +401215,8 @@
             2379578128810161,
             3483760255929483,
             3917151634109845,
-            1382402414051747
+            1382402414051747,
+            1253232737117873
           ]
         }
       }
@@ -401278,7 +401280,7 @@
             4363839482195469,
             3324887888030648,
             1433764773782006,
-            1449692057873620,
+            2464790189634660,
             1087251982870955,
             701437996869518,
             4211370678637064
@@ -401292,7 +401294,8 @@
             2974051306137819,
             3245726891714249,
             1312003817999946,
-            2613069397589751
+            2613069397589751,
+            2876485062453071
           ],
           "source_renewals": [
             2190989721315638,
@@ -401327,7 +401330,8 @@
             2379578128810161,
             3483760255929483,
             3917151634109845,
-            1382402414051747
+            1382402414051747,
+            1253232737117873
           ]
         },
         "ci_checkpoint": {
@@ -401827,7 +401831,7 @@
             4363839482195469,
             3324887888030648,
             1433764773782006,
-            1449692057873620,
+            2464790189634660,
             1087251982870955,
             701437996869518,
             4211370678637064
@@ -401841,7 +401845,8 @@
             2974051306137819,
             3245726891714249,
             1312003817999946,
-            2613069397589751
+            2613069397589751,
+            2876485062453071
           ],
           "source_renewals": [
             2190989721315638,
@@ -401876,7 +401881,8 @@
             2379578128810161,
             3483760255929483,
             3917151634109845,
-            1382402414051747
+            1382402414051747,
+            1253232737117873
           ]
         },
         "current_scan_checkpoint": {
@@ -402456,7 +402462,7 @@
           "source_evidence": [
             3324887888030648,
             3783725332462803,
-            1449692057873620,
+            2464790189634660,
             2965818594429650,
             1087251982870955,
             1364273028583396,
@@ -402468,11 +402474,13 @@
             4316492052598954,
             2114980219699119,
             1312003817999946,
-            2613069397589751
+            2613069397589751,
+            2876485062453071
           ],
           "source_renewals": [
             3917151634109845,
-            1382402414051747
+            1382402414051747,
+            1253232737117873
           ]
         },
         "current_dependency_checkpoint": {
@@ -805854,6 +805862,7 @@
       "4353129806673996": "Pinned Trivy converted all four exact hosted inventory reports without rescanning. The new verifier accepted four exact SBOMs and rejected mismatched, empty or unbound SBOMs and a report with a high finding.",
       "2974051306137819": "The existing full-history scanner now recognizes that exact historical fingerprint. Five scanner controls, the actual synthetic credential detection/redaction control and a full local scan of 3,052 commits passed. The local scan reported zero leaks. The next exact hosted integrity result is required for direct main.",
       "3245726891714249": "The exact diagnostic-branch occurrence of the verified public authentication specification digest is scoped to one historical fingerprint. The 3,060-commit local history scan reported zero leaks and the actual synthetic credential detection/redaction control passed.",
+      "2876485062453071": "Recomputed the authentication epic digest from the historical commit and verified the exact scanner fingerprint. All six scanner unit tests passed.",
       "2625259529272845": "Required GitHub check now depends on full-history redacted secret scan and fails on any non-success. Actual base secret receipt and negative status matrix verified.",
       "637159147380669": "CI always runs a frozen-lockfile dependency audit and fails invalid reports or high/critical advisories. Hosted zero high/critical readback; moderate and low counts retained.",
       "667137401317440": "Reused the exact dependency artifact from GitHub run 42660509974. The shared parser accepted zero high and critical advisories, and seven clean, vulnerable and malformed input controls passed.",
@@ -820017,9 +820026,9 @@
         "path": "deploy/production/test_compose_with_credentials.py",
         "sha256": "eadc1b271cea07266f41b8d33c0c3691291989b91d23ff0fec473ba561f37e34"
       },
-      "1449692057873620": {
+      "2464790189634660": {
         "path": ".gitleaksignore",
-        "sha256": "f778bc42b8aed3f94e33152cf2f06bcfc8c2ce0865fda686ce241d00a75d5f3f"
+        "sha256": "fdf4046814368343afdf75fcb939c70a25aa6aff7076624b99b163a7e061613f"
       },
       "1087251982870955": {
         "path": "scripts/check-secrets.py",
@@ -849450,6 +849459,14 @@
           ".gitleaksignore"
         ],
         "scope": "One exact historical match for invoice referential-integrity prose. The checksum-pinned scanner, full-history scope, synthetic detection and redaction checks, and default rules are unchanged."
+      },
+      "1253232737117873": {
+        "batch": "release-0.6-authentication-epic-scan-fingerprint",
+        "base_commit": "7f56399b00819e948eea1b8949bf6ba967c79b04",
+        "paths": [
+          ".gitleaksignore"
+        ],
+        "scope": "One historical match for the verified authentication specification digest. Scanner policy and history coverage are preserved."
       },
       "910698679678021": {
         "batch": "release-0.6-sentry-build-release-envelope",

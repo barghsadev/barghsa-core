@@ -154,3 +154,6 @@ c8d378cd4a2d71965832e5690e8a7a50e32801da:packages/eslint-config/reviewed-postgre
 
 # Invoice referential-integrity evidence in the historical board compaction.
 2e2cb35d691a4b05d8bff2686c8fa6a28abfb21b:kanban/board.json:generic-api-key:760656
+
+# Recomputed SHA-256 of the authentication specification in this commit.
+85f3e2d1bff1abdab2601542fcdfa6234ebcf9ea:kanban/board.json:generic-api-key:1032
