@@ -2,7 +2,7 @@ import { clickOrTap } from './route-presentation';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import { test, expect, type Page } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
-import { documentText } from '@barghsa/i18n/documents';
+import { documentRetentionText } from '@barghsa/i18n/document-retention';
 import { staffRecoveryText } from '@barghsa/i18n/staff-recovery';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { t as appText } from '@barghsa/i18n/app';
@@ -73,8 +73,67 @@ async function shell(page: Page, locale: 'en' | 'fa', staff: boolean) {
   );
 }
 for (const locale of ['en', 'fa'] as const) {
-  const word = (key: string) => documentText(key, locale);
+  const word = (key: string) => documentRetentionText(key, locale);
   const profileWord = (key: string) => staffRecoveryText(`auth.recovery.${key}`, locale);
+
+  test(`retention explains every record type and reviews a first policy (${locale})`, async ({
+    page,
+  }) => {
+    await shell(page, locale, true);
+    const standalone = {
+      id: '81000000-0000-4000-8000-000000000003',
+      businessRecordType: 'standalone',
+      retentionYears: 6,
+      legalHold: false,
+      approvalNote: 'Legal approved the schedule',
+      effectiveDate: documentRow.createdAt,
+    };
+    let writes = 0;
+    await page.route('**/api/admin/document-retention/policies', (route) =>
+      route.fulfill({ json: { canManage: true, policies: writes ? [standalone] : [] } })
+    );
+    await page.route('**/api/admin/document-retention/policies/standalone', (route) => {
+      expect(route.request().method()).toBe('PUT');
+      expect(route.request().postDataJSON()).toEqual({
+        retentionYears: 6,
+        legalHold: false,
+        approvalNote: standalone.approvalNote,
+      });
+      writes++;
+      return route.fulfill({ json: standalone });
+    });
+    const region = page.getByRole('region', { name: word('retentionPolicies'), exact: true });
+    const years = region.getByLabel(word('retentionYears'), { exact: true });
+    for (const [kind, help] of [
+      ['contract', 'retentionPermanentHelp'],
+      ['invoice', 'retentionPermanentHelp'],
+      ['order', 'retentionPermanentHelp'],
+      ['payment', 'retentionNoDeadlineHelp'],
+      ['refund', 'retentionNoDeadlineHelp'],
+      ['signed_document', 'retentionNoDeadlineHelp'],
+      ['solar_request', 'retentionSolarHelp'],
+      ['standalone', 'retentionStandaloneHelp'],
+    ]) {
+      await page.goto(`/admin/documents/governance/retention/${kind}`);
+      await expect(years).toHaveAccessibleDescription(word(help));
+    }
+    await years.fill(locale === 'fa' ? '۶' : '6');
+    await region.getByLabel(word('approvalNote'), { exact: true }).fill(standalone.approvalNote);
+    await clickOrTap(region.getByRole('button', { name: word('reviewRetention'), exact: true }));
+    const review = page.getByRole('dialog');
+    await expect(review.getByText(word('noRetentionVersion'))).toBeVisible();
+    await expect(review.getByText(word('policyHoldOff'))).toBeVisible();
+    await expect(review.getByText(standalone.approvalNote)).toBeVisible();
+    expect(writes).toBe(0);
+    await clickOrTap(
+      review.getByRole('button', { name: appText('team.confirm', locale), exact: true })
+    );
+    await expect(
+      region.getByRole('status').filter({ hasText: word('policyUpdated') })
+    ).toBeVisible();
+    await expect(years).toHaveValue('6');
+    expect(writes).toBe(1);
+  });
 
   test(`staff selects the receiving profile inside the document upload (${locale})`, async ({
     page,
@@ -181,7 +240,7 @@ for (const locale of ['en', 'fa'] as const)
     page,
   }) => {
     await shell(page, locale, true);
-    const word = (key: string) => documentText(key, locale);
+    const word = (key: string) => documentRetentionText(key, locale);
     const policy = {
       id: '44444444-4444-4444-8444-444444444444',
       businessRecordType: 'contract',
@@ -265,11 +324,21 @@ for (const locale of ['en', 'fa'] as const)
       exact: true,
     });
     const check = { name: confirmationText('checkStatus', locale), exact: true };
-    await panel.getByLabel(word('retentionYears'), { exact: true }).fill('12');
-    await clickOrTap(panel.getByLabel(word('policyHold'), { exact: true }));
+    const years = panel.getByLabel(word('retentionYears'), { exact: true });
+    const hold = panel.getByLabel(word('policyHold'), { exact: true });
+    await expect(years).toHaveAccessibleDescription(word('retentionPermanentHelp'));
+    await expect(hold).toHaveAccessibleDescription(word('policyHoldHelp'));
+    await years.fill('12');
+    await clickOrTap(hold);
     await note.fill(acceptedPolicy.approvalNote);
     await expect(note).toHaveAccessibleDescription(word('policyExample'));
     await clickOrTap(save);
+    const review = page.getByRole('dialog');
+    await expect(review.getByText(word('retentionPermanentHelp'))).toBeVisible();
+    await expect(review.getByText(word('retentionSavedVersion'))).toBeVisible();
+    await expect(review.getByText(word('policyHoldOff'))).toBeVisible();
+    await expect(review.getByText(word('policyHoldOn'))).toBeVisible();
+    expect(policyWrites).toBe(0);
     await clickOrTap(confirm);
     await expect(panel.getByRole('alert')).toContainText(confirmationText('unconfirmed', locale));
     await expect(panel.getByText(word('policyUpdated'), { exact: true })).toHaveCount(0);
@@ -323,7 +392,7 @@ for (const locale of ['en', 'fa'] as const)
     page,
   }) => {
     await shell(page, locale, true);
-    const word = (key: string) => documentText(key, locale);
+    const word = (key: string) => documentRetentionText(key, locale);
     const root = `/admin/documents/${documentRow.id}`;
     const base = `/api${root}`;
     const decisions = [
@@ -439,7 +508,7 @@ for (const staff of [false, true])
       page,
     }, testInfo) => {
       await shell(page, locale, staff);
-      const word = (key: string) => documentText(key, locale),
+      const word = (key: string) => documentRetentionText(key, locale),
         base = staff ? '/api/admin/documents' : '/api/documents';
       let listReads = 0,
         detailReads = 0,
@@ -566,7 +635,7 @@ for (const staff of [false, true])
       page,
     }) => {
       await shell(page, locale, staff);
-      const word = (key: string) => documentText(key, locale),
+      const word = (key: string) => documentRetentionText(key, locale),
         base = staff ? '/api/admin/documents' : '/api/documents';
       let reads = 0,
         previewReads = 0,
@@ -656,7 +725,7 @@ for (const staff of [false, true])
       page,
     }, testInfo) => {
       await shell(page, locale, staff);
-      const word = (key: string) => documentText(key, locale),
+      const word = (key: string) => documentRetentionText(key, locale),
         base = staff ? '/api/admin/documents' : '/api/documents';
       const replace = {
         ...documentRow,
@@ -926,7 +995,7 @@ for (const staff of [false, true])
       page,
     }) => {
       await shell(page, locale, staff);
-      const word = (key: string) => documentText(key, locale),
+      const word = (key: string) => documentRetentionText(key, locale),
         base = staff ? '/api/admin/documents' : '/api/documents';
       const row = {
         ...documentRow,

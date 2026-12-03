@@ -3,7 +3,7 @@ import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import { expandListFilters, test, expect, type Page } from './coverage-fixture';
 import type { Locator, Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { documentText } from '@barghsa/i18n/documents';
+import { documentRetentionText } from '@barghsa/i18n/document-retention';
 import { documentTemplateText } from '@barghsa/i18n/document-templates';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import {
@@ -25,7 +25,7 @@ async function selectHoldExpiryDay(
 ) {
   await date.press('ArrowDown');
   const calendar = page.getByRole('dialog', {
-    name: documentText('holdExpiryDate', locale),
+    name: documentRetentionText('holdExpiryDate', locale),
     exact: true,
   });
   const calendarDay = await page.evaluate(
@@ -100,7 +100,7 @@ for (const staff of [false, true])
       page,
     }, testInfo) => {
       await shell(page, locale, staff);
-      const word = (key: string) => documentText(key, locale);
+      const word = (key: string) => documentRetentionText(key, locale);
       const base = staff ? '/api/admin/documents' : '/api/documents';
       let status = 503,
         detailReads = 0,
@@ -275,7 +275,7 @@ for (const staff of [false, true])
       page,
     }) => {
       await shell(page, locale, staff);
-      const word = (key: string) => documentText(key, locale);
+      const word = (key: string) => documentRetentionText(key, locale);
       const base = staff ? '/api/admin/documents' : '/api/documents';
       const diagnostic = 'Private upstream document diagnostic';
       const reads: string[] = [];
@@ -556,7 +556,7 @@ for (const locale of ['en', 'fa'] as const) {
     page,
   }) => {
     await shell(page, locale, true);
-    const word = (key: string) => documentText(key, locale);
+    const word = (key: string) => documentRetentionText(key, locale);
     const writes: string[] = [];
     await page.route('**/api/admin/document-retention/**', (route) => {
       const request = route.request();
@@ -613,7 +613,9 @@ for (const locale of ['en', 'fa'] as const) {
     await years.fill(locale === 'fa' ? '۱۰۱' : '101');
     await note.fill('  ');
     await clickOrTap(save);
-    await expect(years).toHaveAccessibleDescription(word('retentionYearsError'));
+    await expect(years).toHaveAccessibleDescription(
+      `${word('retentionYearsError')} ${word('retentionPermanentHelp')}`
+    );
     await expect(note).toHaveAccessibleDescription(
       `${word('legalReasonLength')} ${word('policyExample')}`
     );
@@ -714,7 +716,7 @@ for (const locale of ['en', 'fa'] as const) {
     page,
   }) => {
     await shell(page, locale, true);
-    const word = (key: string) => documentText(key, locale);
+    const word = (key: string) => documentRetentionText(key, locale);
     const root = `/admin/documents/${documentRow.id}/holds`;
     const createdId = '70000000-0000-4000-8000-000000000001';
     const unrelatedId = '70000000-0000-4000-8000-000000000002';
@@ -858,7 +860,7 @@ for (const locale of ['en', 'fa'] as const) {
     page,
   }) => {
     await shell(page, locale, true);
-    const word = (key: string) => documentText(key, locale);
+    const word = (key: string) => documentRetentionText(key, locale);
     let status = 503,
       pending = true;
     await page.route('**/api/admin/document-retention/destruction', (route) =>

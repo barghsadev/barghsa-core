@@ -297,6 +297,11 @@
       "import": "./dist/company-upload.js",
       "default": "./dist/company-upload.js"
     },
+    "./document-retention": {
+      "types": "./dist/document-retention.d.ts",
+      "import": "./dist/document-retention.js",
+      "default": "./dist/document-retention.js"
+    },
     "./documents": {
       "types": "./dist/documents.d.ts",
       "import": "./dist/documents.js",
