@@ -2,6 +2,7 @@ import { formatBrowserDate } from './browser-date';
 import { fillManualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
 import { test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 for (const locale of ['en', 'fa'] as const)
   test(`reconciliation handles paging, denied access and failed actions (${locale})`, async ({
     page,
@@ -148,6 +149,10 @@ for (const locale of ['en', 'fa'] as const)
       .click();
     await expect(record.locator('#rex-note')).toHaveValue('Review note');
     await page.getByRole('link', { name: word('backToCase'), exact: true }).click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await back.click();
     await expect(applied).toContainText(word('from'));
     await page.getByRole('link', { name: word('resetFilters'), exact: true }).click();

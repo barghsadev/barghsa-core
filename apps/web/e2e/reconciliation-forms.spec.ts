@@ -2,6 +2,8 @@ import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import { fillManualRecordDateTime, manualRecordDateTime } from './record-date-time-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
+import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import AxeBuilder from '@axe-core/playwright';
 import {
@@ -140,6 +142,72 @@ async function inspect(page: Page, locale: string, project: string, name: string
   }
 }
 for (const locale of ['en', 'fa'] as const) {
+  for (const verb of ['resolve', 'close'] as const) {
+    test(`reconciliation ${verb} protects the note and keeps the case filters (${locale})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 760 });
+      const s = await setup(page, locale);
+      const record = `/admin/reconciliation/${s.row().id}`;
+      const search = '?severity=high';
+      const path = `${record}/${verb}${search}`;
+      if (verb === 'close') {
+        s.save({ ...s.row(), status: 'resolved', resolutionNote: 'Saved resolution' });
+      }
+      const writes: unknown[] = [];
+      await page.route('**/api/admin/reconciliation/items/*/*', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        writes.push(route.request().postDataJSON());
+        return route.fulfill({ status: 409 });
+      });
+      await page.goto(path);
+      const form = s.record().getByRole('form', { name: s.word(verb), exact: true });
+      const cancel = form.getByRole('link', {
+        name: confirmationText('cancel', locale),
+        exact: true,
+      });
+      const note = form.locator('#rex-note');
+      const draft =
+        locale === 'fa'
+          ? ' اختلاف را با دفتر گردش بررسی کردم. '
+          : ' Checked the difference against the ledger. ';
+      await form.locator('summary').click();
+      await note.fill(draft);
+      await expect(cancel).toBeInViewport();
+      const dialog = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      const stay = dialog.getByRole('button', {
+        name: formNavigationText('keepEditing', locale),
+        exact: true,
+      });
+      await cancel.click();
+      await expect(stay).toBeFocused();
+      await stay.press('Enter');
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(path);
+      await expect(note).toHaveValue(draft);
+
+      await page.getByRole('link', { name: s.word('backToCase'), exact: true }).click();
+      await expect(stay).toBeFocused();
+      await dialog
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
+      await expect(page).toHaveURL(record + search);
+      await expect(
+        page.getByRole('heading', { name: s.word('reviewTitle'), level: 1, exact: true })
+      ).toBeVisible();
+      await expect(s.record()).toContainText(s.row().description);
+      await page.goBack();
+      await expect(note).toHaveValue('');
+      await cancel.click();
+      await expect(page).toHaveURL(record + search);
+      await expect(dialog).toHaveCount(0);
+      expect(writes).toEqual([]);
+    });
+  }
+
   test(`reconciliation validates native fields and owns an exact lifecycle (${locale})`, async ({
     page,
   }, info) => {
@@ -214,6 +282,10 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await closure.fill('Closure draft belongs to this action');
     await page.getByRole('link', { name: s.word('backToCase'), exact: true }).click();
+    await s
+      .dialog()
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await s.button('investigate').click();
     await s.confirm().click();
     await expect(page.getByRole('status').filter({ hasText: s.word('saved') })).toBeVisible();

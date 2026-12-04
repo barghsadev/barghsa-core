@@ -2,7 +2,13 @@ import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { useCompactRecords } from '../hooks/useCompactRecords.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import type { ListQueryBinding } from '../hooks/useListQuery.js';
@@ -18,6 +24,7 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/admin-ui';
+import { confirmationText } from '@barghsa/i18n/confirmation';
 import {
   LoadingStatus,
   Button,
@@ -250,7 +257,7 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
   const reviewed = useRef<Item | null>(null);
   const visibleItems = acceptedScope === query ? items : [];
   const locked = validating !== null || !!action || uncertain;
-  const { errors: noteErrors, isSubmitting: noteSubmitting } = notes.formState;
+  const { errors: noteErrors, isSubmitting: noteSubmitting, isDirty: noteDirty } = notes.formState;
   const noteError = noteErrors.note;
   useEffect(() => {
     if (locked || noteSubmitting || !noteError || !invalidNoteNeedsFocus.current) return;
@@ -580,6 +587,7 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
   const readPending = loading || error || accessLoading || accessError;
   const noteLabel = (verb: ReconciliationVerb) =>
     label(verb === 'close' ? 'closureReason' : 'resolutionNote');
+  const DecisionActions = recordVerb ? StickyRecordEditorActions : RecordEditorActions;
   function balanceReview(item: Item | null, collapsed = false) {
     const balanceEvidence = item?.details?.walletId
       ? (['posted', 'reserved'] as const).flatMap((kind) => {
@@ -839,7 +847,8 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                 event.stopPropagation();
               }
             }}
-            className={recordEditorSurface}
+            className={recordVerb ? recordEditorFormSurface : recordEditorSurface}
+            onFocus={recordVerb ? keepRecordFieldVisible : undefined}
             aria-label={label(recordVerb ?? 'decision')}
           >
             <fieldset disabled={locked} className="min-w-0">
@@ -890,7 +899,22 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                   <p role="alert">{notes.formState.errors.root.validation.message}</p>
                 )}
               </div>
-              <RecordEditorActions>
+              <DecisionActions
+                secondary={
+                  recordId &&
+                  recordVerb && (
+                    <Link
+                      to="/admin/reconciliation/$caseId/{-$verb}"
+                      params={{ caseId: recordId, verb: undefined }}
+                      search={recordSearch ?? {}}
+                      disabled={locked}
+                      className={buttonVariants({ variant: 'ghost' })}
+                    >
+                      {confirmationText('cancel', locale)}
+                    </Link>
+                  )
+                }
+              >
                 {recordVerb !== 'close' && reconciliationAllowed(selected.status, 'resolve') && (
                   <FormSubmit
                     name="decision"
@@ -912,7 +936,7 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                     {label(recordVerb ? 'reviewClosure' : 'close')}
                   </FormSubmit>
                 )}
-              </RecordEditorActions>
+              </DecisionActions>
             </fieldset>
           </form>
         </Form>
@@ -949,7 +973,16 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
       }
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
-      {recordId && <ReconciliationNavigationGuard shouldBlock={() => Boolean(owned.current)} />}
+      {recordId &&
+        (recordVerb ? (
+          <RecordDraftGuard
+            locale={locale}
+            dirty={() => Boolean(showDecisionEditor) && noteDirty}
+            saving={() => Boolean(owned.current)}
+          />
+        ) : (
+          <ReconciliationNavigationGuard shouldBlock={() => Boolean(owned.current)} />
+        ))}
       {time.notice}
       <header className="space-y-3">
         {recordId && recordVerb ? (
@@ -976,7 +1009,7 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
         <h1
           ref={listHeading}
           tabIndex={-1}
-          className="text-3xl leading-snug font-semibold focus-visible:shadow-none! focus-visible:outline-hidden!"
+          className={`${recordVerb ? 'text-2xl' : 'text-3xl'} leading-snug font-semibold focus-visible:shadow-none! focus-visible:outline-hidden!`}
         >
           {label(recordVerb ?? (recordId ? 'reviewTitle' : 'title'))}
         </h1>
@@ -997,7 +1030,11 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
           {selected && (
             <article
               data-testid="reconciliation-record"
-              className="space-y-4 rounded-xl border bg-card p-4 sm:p-6"
+              className={
+                recordVerb
+                  ? 'min-w-0 space-y-3'
+                  : 'min-w-0 space-y-4 rounded-xl border bg-card p-4 sm:p-6'
+              }
             >
               <header className="flex items-start justify-between gap-2">
                 <div className="min-w-0 space-y-1">

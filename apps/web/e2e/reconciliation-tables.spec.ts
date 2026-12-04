@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { test, expect } from './coverage-fixture';
 import type { Route } from '@playwright/test';
 import { crmShell } from './crm-shell-fixture';
@@ -92,7 +93,11 @@ for (const locale of ['en', 'fa'] as const) {
     expect(reads).toBe(1);
     expect(detailReads).toBe(2);
     const backToCase = page.getByRole('link', { name: word('backToCase'), exact: true });
+    const discard = page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true });
     await backToCase.click();
+    await discard.click();
     const back = page.getByRole('link', { name: word('backToQueue'), exact: true });
     await back.click();
     const cards = page.getByRole('list', { name: word('title'), exact: true });
@@ -128,6 +133,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.locator('#rex-note')).toHaveValue('Draft during unavailable read');
     expect(reads).toBe(2);
     await backToCase.click();
+    await discard.click();
     await back.click();
     await expect(page.getByRole('link', { name: item.description, exact: true })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
