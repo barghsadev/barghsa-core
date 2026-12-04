@@ -12,6 +12,79 @@ const workflows = '/admin/service-targets/workflows';
 const urgent = `${workflows}/ticket_urgent`;
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`staff can turn a target or rule back on without losing the draft (${locale})`, async ({
+    page,
+  }) => {
+    await setupCatalogueForms(page, locale, locale === 'fa');
+    const text = (key: string) => tServiceSettings(`workflow.${key}`, locale);
+    const team = { id: '10000000-0000-4000-8000-000000000001', name: 'Urgent support' };
+    const view: ServiceWorkflowView = {
+      policy: {
+        ...DEFAULT_SERVICE_WORKFLOWS,
+        ticket_urgent: {
+          hours: 48,
+          notification: 'escalation',
+          email: true,
+          escalation: {
+            condition: 'ticket_priority',
+            from: { kind: 'role', id: 'reviewer' },
+            to: { kind: 'team', id: team.id },
+            afterHours: 5,
+            email: true,
+          },
+        },
+      },
+      version: 1,
+      roles: [{ id: 'reviewer', name: 'Support reviewer' }],
+      teams: [team],
+    };
+    await page.route('**/api/admin/config/service-workflows', (route) => {
+      expect(route.request().method()).toBe('GET');
+      return route.fulfill({ json: view });
+    });
+    await page.goto(urgent);
+    const editor = page.getByRole('region', { name: text('title'), exact: true });
+    const enable = editor.getByRole('checkbox', { name: text('enabled'), exact: true });
+    const rule = editor.getByRole('checkbox', { name: text('rule'), exact: true });
+    const notification = editor.locator('#workflow-notification');
+    const timeout = editor.locator('#workflow-timeout-ticket_urgent');
+    const response = editor.getByRole('region', { name: text('responseSettings'), exact: true });
+    const routing = editor.getByRole('region', { name: text('escalationSettings'), exact: true });
+
+    await timeout.fill('۷');
+    await rule.uncheck();
+    await expect(rule).toHaveAccessibleDescription(text('resumeRuleDraft'));
+    await expect(notification).toHaveAccessibleDescription(text('notificationNeedsRule'));
+    const review = editor.getByRole('button', { name: text('reviewChanges'), exact: true });
+    await review.click();
+    await expect(notification).toBeFocused();
+    await expect(notification).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await rule.check();
+    await expect(notification).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(notification).toHaveValue('escalation');
+    await expect(editor.locator('#workflow-condition')).toHaveValue('ticket_priority');
+    await expect(editor.locator('#workflow-from-reference')).toHaveValue('Support reviewer');
+    await expect(editor.locator('#workflow-to-reference')).toHaveValue(team.name);
+    await expect(timeout).toHaveValue('۷');
+    await expect(routing.getByRole('checkbox', { name: text('email'), exact: true })).toBeChecked();
+
+    await enable.uncheck();
+    await expect(enable).toHaveAccessibleDescription(text('resumeTargetDraft'));
+    await expect(notification).toHaveCount(0);
+    await enable.check();
+    await expect(notification).toHaveValue('escalation');
+    await expect(rule).toBeChecked();
+    await expect(editor.locator('#workflow-to-reference')).toHaveValue(team.name);
+    await expect(timeout).toHaveValue('۷');
+    await expect(
+      response.getByRole('checkbox', { name: text('email'), exact: true })
+    ).toBeChecked();
+    await editor.getByRole('button', { name: text('reset'), exact: true }).click();
+    await expect(timeout).toHaveValue('5');
+    await expect(review).toBeDisabled();
+  });
+
   test(`staff reviews and activates a previous workflow version (${locale})`, async ({ page }) => {
     await page.setViewportSize({ width: locale === 'fa' ? 390 : 1440, height: 900 });
     await setupCatalogueForms(page, locale, false);

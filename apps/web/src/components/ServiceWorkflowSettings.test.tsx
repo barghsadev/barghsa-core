@@ -106,6 +106,41 @@ it('rejects malformed durations locally and focuses the owned field before confi
     'true'
   );
 });
+it('discards paused target and rule drafts after a verified save', async () => {
+  view.policy.ticket_urgent = {
+    hours: 48,
+    notification: 'escalation',
+    email: true,
+    escalation: {
+      condition: 'ticket_priority',
+      from: { kind: 'any', id: null },
+      to: { kind: 'admins', id: null },
+      afterHours: 5,
+      email: true,
+    },
+  };
+  await mount();
+  const toggleTarget = () =>
+    act(async () => host.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+  const rule = () => host.querySelectorAll<HTMLInputElement>('input[type=checkbox]')[2]!;
+  await act(async () => rule().click());
+  await toggleTarget();
+  await submit();
+  expect(harness.command?.action.body).toMatchObject({ policy: { ticket_urgent: null } });
+  await act(async () =>
+    harness.command!.onSuccess({
+      ...view,
+      version: 1,
+      policy: { ...view.policy, ticket_urgent: null },
+    })
+  );
+  expect(host.textContent).not.toContain('restore its draft settings');
+  await toggleTarget();
+  expect(host.querySelector<HTMLSelectElement>('#workflow-notification')?.value).toBe('breach');
+  expect(rule().checked).toBe(false);
+  await act(async () => rule().click());
+  expect(host.querySelector<HTMLSelectElement>('#workflow-condition')?.value).toBe('sla_breached');
+});
 it('holds an uncertain acknowledgement, preserves the draft on reload and requires explicit saved-state reset', async () => {
   await mount();
   await act(async () => host.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());

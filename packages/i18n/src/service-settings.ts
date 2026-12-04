@@ -33,6 +33,9 @@ export const fa: Record<string, string> = {
   'workflow.contractWorkflows': 'بررسی قراردادها',
   'workflow.noCustomTarget': 'بدون زمان اختصاصی',
   'workflow.enableTargetHelp': 'با فعال کردن هدف، می‌توانید زمان اعلان و قواعد ارجاع را مشخص کنید.',
+  'workflow.resumeTargetDraft': 'برای بازگرداندن تنظیمات پیش‌نویس، هدف را دوباره فعال کنید.',
+  'workflow.resumeRuleDraft':
+    'برای بازگرداندن شرط، گیرندگان و زمان‌بندی، قاعده را دوباره فعال کنید.',
   'workflow.ticketTargetHelp':
     'فعال کردن هر اولویت، زمان هدف قدیمی را برای همه تیکت‌ها جایگزین می‌کند. هر اولویت لازم را جداگانه فعال کنید.',
   'workflow.timingHelp': 'مهلت ارجاع چگونه محاسبه می‌شود؟',
@@ -49,6 +52,8 @@ export const fa: Record<string, string> = {
   'workflow.threshold': 'حداکثر زمان',
   'workflow.unit': 'واحد زمان',
   'workflow.notification': 'زمان اعلان نخست',
+  'workflow.notificationNeedsRule':
+    'قاعده ارجاع را فعال کنید یا اعلان هنگام عبور از زمان هدف را انتخاب کنید.',
   'workflow.breach': 'عبور از زمان هدف',
   'workflow.escalation': 'فقط هنگام ارجاع',
   'workflow.email': 'ارسال ایمیل علاوه بر اعلان داخلی',
@@ -220,6 +225,9 @@ export const en: Record<string, string> = {
   'workflow.contractWorkflows': 'Contract reviews',
   'workflow.noCustomTarget': 'No custom target',
   'workflow.enableTargetHelp': 'Enable a target to set notification timing and escalation rules.',
+  'workflow.resumeTargetDraft': 'Turn the target back on to restore its draft settings.',
+  'workflow.resumeRuleDraft':
+    'Turn the rule back on to restore its condition, recipients and timing.',
   'workflow.ticketTargetHelp':
     'Enabling any priority replaces the legacy target for all tickets. Enable each priority you need.',
   'workflow.timingHelp': 'How escalation timing works',
@@ -236,6 +244,8 @@ export const en: Record<string, string> = {
   'workflow.threshold': 'Maximum time',
   'workflow.unit': 'Time unit',
   'workflow.notification': 'First notification',
+  'workflow.notificationNeedsRule':
+    'Enable an escalation rule or notify when the target is breached.',
   'workflow.breach': 'When target is breached',
   'workflow.escalation': 'Only on escalation',
   'workflow.email': 'Also send email with the mandatory inbox notice',

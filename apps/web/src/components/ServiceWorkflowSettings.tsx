@@ -123,6 +123,12 @@ export function ServiceWorkflowSettings({
     structuredClone(DEFAULT_SERVICE_WORKFLOWS)
   );
   const [raw, setRaw] = useState<Times>(() => times(DEFAULT_SERVICE_WORKFLOWS));
+  const [pausedTargets, setPausedTargets] = useState<
+    Partial<Record<ServiceWorkflowKey, ServiceWorkflowTarget>>
+  >({});
+  const [pausedRules, setPausedRules] = useState<
+    Partial<Record<ServiceWorkflowKey, NonNullable<ServiceWorkflowTarget['escalation']>>>
+  >({});
   const [localSelection, setSelected] = useState<ServiceWorkflowKey>('ticket_urgent');
   const selected = workflow ?? localSelection;
   const overview = !!heading && !workflow;
@@ -150,6 +156,8 @@ export function ServiceWorkflowSettings({
     const p = v?.policy ?? structuredClone(DEFAULT_SERVICE_WORKFLOWS);
     setDraft(p);
     setRaw(times(p));
+    setPausedTargets({});
+    setPausedRules({});
     setInvalid(false);
     setSaved(false);
   }, []);
@@ -272,6 +280,47 @@ export function ServiceWorkflowSettings({
   }
   const target = draft[selected],
     rule = target?.escalation;
+  const targetHelp = !target
+    ? pausedTargets[selected]
+      ? 'resumeTargetDraft'
+      : workflow && 'enableTargetHelp'
+    : null;
+  const rulePaused = !rule && !!pausedRules[selected];
+  const notificationNeedsRule = target?.notification === 'escalation' && !rule;
+  const invalidNotification = invalid && invalidField === 'workflow-notification';
+  function toggleTarget(enabled: boolean) {
+    if (enabled) {
+      edit(
+        pausedTargets[selected] ?? {
+          hours: 24,
+          notification: 'breach',
+          email: false,
+          escalation: null,
+        }
+      );
+    } else if (target) {
+      setPausedTargets((current) => ({ ...current, [selected]: target }));
+      edit(null);
+    }
+  }
+  function toggleRule(enabled: boolean) {
+    if (!target) return;
+    if (enabled) {
+      edit({
+        ...target,
+        escalation: pausedRules[selected] ?? {
+          condition: 'sla_breached',
+          from: { kind: 'any', id: null },
+          to: { kind: 'admins', id: null },
+          afterHours: 24,
+          email: false,
+        },
+      });
+    } else if (rule) {
+      setPausedRules((current) => ({ ...current, [selected]: rule }));
+      edit({ ...target, escalation: null });
+    }
+  }
   function timeInput(part: 'target' | 'rule', label: string) {
     const id = part === 'target' ? `workflow-hours-${selected}` : `workflow-timeout-${selected}`;
     const value = raw[selected][part];
@@ -629,21 +678,18 @@ export function ServiceWorkflowSettings({
                 <input
                   type="checkbox"
                   checked={!!target}
-                  onChange={(e) =>
-                    edit(
-                      e.target.checked
-                        ? { hours: 24, notification: 'breach', email: false, escalation: null }
-                        : null
-                    )
-                  }
+                  aria-describedby={targetHelp ? 'workflow-target-help' : undefined}
+                  onChange={(e) => toggleTarget(e.target.checked)}
                 />
                 {text('enabled')}
               </label>
+              {targetHelp && (
+                <p id="workflow-target-help" className="text-sm text-muted-foreground">
+                  {text(targetHelp)}
+                </p>
+              )}
               {workflow?.startsWith('ticket_') && (
                 <p className="text-sm text-muted-foreground">{text('ticketTargetHelp')}</p>
-              )}
-              {workflow && !target && (
-                <p className="text-sm text-muted-foreground">{text('enableTargetHelp')}</p>
               )}
             </div>
             {target && (
@@ -662,6 +708,14 @@ export function ServiceWorkflowSettings({
                       <NativeSelect
                         id="workflow-notification"
                         aria-required="true"
+                        aria-invalid={invalidNotification || undefined}
+                        aria-describedby={
+                          notificationNeedsRule
+                            ? 'workflow-notification-help'
+                            : invalidNotification
+                              ? 'workflow-error'
+                              : undefined
+                        }
                         className="w-full"
                         value={target.notification}
                         onChange={(e) =>
@@ -674,6 +728,14 @@ export function ServiceWorkflowSettings({
                         <option value="breach">{text('breach')}</option>
                         <option value="escalation">{text('escalation')}</option>
                       </NativeSelect>
+                      {notificationNeedsRule && (
+                        <p
+                          id="workflow-notification-help"
+                          className="text-sm text-muted-foreground"
+                        >
+                          {text('notificationNeedsRule')}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <label className="touch-label flex cursor-pointer items-center gap-2 text-sm">
@@ -696,23 +758,16 @@ export function ServiceWorkflowSettings({
                     <input
                       type="checkbox"
                       checked={!!rule}
-                      onChange={(e) =>
-                        edit({
-                          ...target,
-                          escalation: e.target.checked
-                            ? {
-                                condition: 'sla_breached',
-                                from: { kind: 'any', id: null },
-                                to: { kind: 'admins', id: null },
-                                afterHours: 24,
-                                email: false,
-                              }
-                            : null,
-                        })
-                      }
+                      aria-describedby={rulePaused ? 'workflow-rule-help' : undefined}
+                      onChange={(e) => toggleRule(e.target.checked)}
                     />
                     {text('rule')}
                   </label>
+                  {rulePaused && (
+                    <p id="workflow-rule-help" className="text-sm text-muted-foreground">
+                      {text('resumeRuleDraft')}
+                    </p>
+                  )}
                   {rule && (
                     <div className="space-y-3 rounded-lg bg-muted/40 p-3">
                       <div className={`${recordEditorField} max-w-md`}>
