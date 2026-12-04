@@ -9,6 +9,8 @@ import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
+import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import { adminText, editorText, t as priceFormText } from '@barghsa/i18n/electricity-price-forms';
 import { test, expect } from './coverage-fixture';
@@ -28,6 +30,63 @@ import {
   cancelledPrice,
   setupElectricityPriceAdjustmentForms,
 } from './electricity-price-adjustment-form-fixture';
+
+for (const locale of ['en', 'fa'] as const) {
+  test(`price proposal protects its draft on both back links (${locale})`, async ({ page }) => {
+    const state = await setupElectricityPriceAdjustmentForms(page, locale, locale === 'fa');
+    state.auth.context = 'staff';
+    await page.setViewportSize({ width: 320, height: 740 });
+    const history = `/admin/electricity-price-adjustments/${contractId}`;
+    const editor = `${history}/new`;
+    await page.goto(editor);
+    const proposal = page.getByTestId('electricity-price-proposal-form');
+    const cancel = proposal.getByRole('link', {
+      name: confirmationText('cancel', locale),
+      exact: true,
+    });
+    const back = page.getByRole('link', {
+      name: adminText('admin.electricityPrice.backToHistory', locale),
+      exact: true,
+    });
+    const reason = proposal.locator('#price-reason');
+    const percent = proposal.locator('#price-percent');
+    const raw = ' 10.25 ';
+    const explanation =
+      locale === 'fa'
+        ? 'تعرفه تحویل آینده تغییر کرده است.'
+        : 'The tariff for future deliveries changed.';
+    const dialog = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const stay = dialog.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await percent.fill(raw);
+    await reason.fill(explanation);
+    await back.click();
+    await expect(stay).toBeFocused();
+    await stay.press('Enter');
+    await expect(percent).toHaveValue(raw);
+    await expect(reason).toHaveValue(explanation);
+    await cancel.click();
+    await expect(stay).toBeFocused();
+    await dialog
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(history);
+    await expect(proposal).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL(editor);
+    await expect(percent).toHaveValue('');
+    await expect(reason).toHaveValue('');
+    await cancel.click();
+    await expect(page).toHaveURL(history);
+    expect(state.previews).toEqual([]);
+    expect(state.writes).toEqual([]);
+  });
+}
 
 test('staff can open a price adjustment history from the filtered contracts list', async ({
   page,

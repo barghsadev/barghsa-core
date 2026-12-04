@@ -1,7 +1,7 @@
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { checkRoutePresentation } from './route-presentation';
 import AxeBuilder from '@axe-core/playwright';
-import { adminText as t } from '@barghsa/i18n/electricity-price-forms';
+import { adminText as t, editorText } from '@barghsa/i18n/electricity-price-forms';
 import { test, expect } from './coverage-fixture';
 import {
   adjustmentId,
@@ -209,6 +209,10 @@ for (const locale of ['en', 'fa'] as const)
       await expect(decision).toContainText(defaultPriceInput.contractualBasis);
       await decision.getByText(copy('viewCalculation'), { exact: true }).click();
       await expect(decision.getByText(contractId, { exact: true })).toBeVisible();
+      await expect(decision.getByTestId('price-calculation-details')).toBeVisible();
+      await expect(
+        decision.getByRole('region', { name: copy('reviewTitle'), exact: true })
+      ).toHaveCount(0);
       await decision.getByText(copy('viewCalculation'), { exact: true }).click();
       state.writeMode = 'success';
       const form = page.getByRole('form', { name: copy('finalize'), exact: true });
@@ -302,11 +306,11 @@ for (const locale of ['en', 'fa'] as const) {
     const review = decision.getByRole('region', { name: copy('decisionSummary'), exact: true });
     const quote = credit.calculation.quote;
     for (const [label, value] of [
-      ['oldFuture', quote.oldFutureIrR],
-      ['newFuture', quote.newFutureIrR],
-      ['amount', quote.amountIrR],
+      [copy('oldFuture'), quote.oldFutureIrR],
+      [copy('newFuture'), quote.newFutureIrR],
+      [editorText('proposedCredit', locale), quote.amountIrR],
     ] as const) {
-      const cell = review.getByText(copy(label), { exact: true }).locator('..');
+      const cell = review.getByText(label, { exact: true }).locator('..');
       expect(rials(await cell.locator('dd').first().innerText())).toBe(value);
     }
     await expect(review.getByText(copy('credit'), { exact: true })).toBeVisible();
@@ -315,7 +319,19 @@ for (const locale of ['en', 'fa'] as const) {
       true
     );
     expect(state.writes).toEqual([]);
-    await page.getByRole('link', { name: copy('backToAdjustment'), exact: true }).click();
+    const finalize = decision.getByRole('form', { name: copy('finalize'), exact: true });
+    const submit = finalize.locator('button[type=submit]');
+    await expect(submit).toBeDisabled();
+    await approveRiskConfirmation(page, locale, 'financial');
+    await expect(submit).toBeEnabled();
+    await finalize.getByRole('link', { name: copy('backToAdjustment'), exact: true }).click();
+    await expect(page).toHaveURL(path);
+    await expect(finalize).toHaveCount(0);
+    expect(state.writes).toEqual([]);
+    await page.goBack();
+    await expect(submit).toBeDisabled();
+    await finalize.getByRole('link', { name: copy('backToAdjustment'), exact: true }).click();
+    await expect(page).toHaveURL(path);
     await page.getByRole('link', { name: copy('cancel'), exact: true }).click();
     await expect(page).toHaveURL(`${path}/cancel`);
     await expect(decision.getByText(copy('cancelConfirm'), { exact: true })).toBeVisible();

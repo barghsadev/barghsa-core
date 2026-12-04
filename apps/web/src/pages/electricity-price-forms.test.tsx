@@ -157,7 +157,6 @@ async function click(label: string) {
   await act(async () => button!.click());
 }
 async function fill(id: string, value: string) {
-  if (id === 'price-effective') await openManualRecordDateTime(id);
   const input = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
   expect(input, id).not.toBeNull();
   const prototype =
@@ -170,9 +169,14 @@ async function fill(id: string, value: string) {
   });
   return input;
 }
+async function fillEffectiveDate() {
+  await openManualRecordDateTime('price-effective');
+  await fill('price-effective', '2026-10-06');
+  await fill('price-effective-time', '12:00');
+}
 async function draft() {
   await fill('price-percent', '10');
-  await fill('price-effective', '2026-10-06T12:00');
+  await fillEffectiveDate();
   await fill('price-reason', 'Tariff change');
   await fill('price-basis', 'Clause 7');
 }
@@ -233,14 +237,15 @@ it('focuses the first invalid proposal field and keeps valid companion inputs', 
   const fetchMock = vi.fn(async () => Response.json(staffPriceState()));
   await render(fetchMock);
   await fill('price-reason', 'Keep this reason');
-  await fill('price-effective', '2026-10-06T12:00');
+  await fillEffectiveDate();
   await submitProposal();
   await settled(() =>
     expect(host.querySelector('#price-percent')?.getAttribute('aria-invalid')).toBe('true')
   );
   await settled(() => expect(document.activeElement).toBe(host.querySelector('#price-percent')));
   expect(host.querySelector<HTMLInputElement>('#price-reason')!.value).toBe('Keep this reason');
-  expect(host.querySelector<HTMLInputElement>('#price-effective')!.value).toBe('2026-10-06T12:00');
+  expect(host.querySelector<HTMLInputElement>('#price-effective')?.value).toBe('2026-10-06');
+  expect(host.querySelector<HTMLInputElement>('#price-effective-time')?.value).toBe('12:00');
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
@@ -257,7 +262,8 @@ it('projects owned wire feedback to the raw editor and focuses it without losing
   expect(host.querySelector('#price-reason')?.getAttribute('aria-invalid')).toBe('true');
   expect(host.querySelector<HTMLInputElement>('#price-percent')!.value).toBe('10');
   expect(host.querySelector<HTMLInputElement>('#price-basis')!.value).toBe('Clause 7');
-  expect(host.querySelector<HTMLInputElement>('#price-effective')!.value).toBe('2026-10-06T12:00');
+  expect(host.querySelector<HTMLInputElement>('#price-effective')?.value).toBe('2026-10-06');
+  expect(host.querySelector<HTMLInputElement>('#price-effective-time')?.value).toBe('12:00');
 });
 
 it('keeps mixed protected metadata generic', async () => {

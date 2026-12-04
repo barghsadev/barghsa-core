@@ -66,6 +66,7 @@ export function TeamActionDialog({
   focusConfirmation = false,
   focusSummary = false,
   inlineConfirmLabel,
+  inlineBack,
   financialAcknowledgement,
   toastErrors = true,
   onClose,
@@ -92,6 +93,7 @@ export function TeamActionDialog({
   focusConfirmation?: boolean;
   focusSummary?: boolean;
   inlineConfirmLabel?: string;
+  inlineBack?: ReactNode;
   financialAcknowledgement?: string;
   summary?: ReactNode;
   confirmationDisabled?: boolean;
@@ -357,7 +359,9 @@ export function TeamActionDialog({
           }}
         />
       </Suspense>
-      {!inlineConfirmLabel && (
+      {inlineConfirmLabel ? (
+        inlineBack
+      ) : (
         <DialogFooter>
           <Button ref={cancel} type="button" variant="ghost" disabled={busy} onClick={onClose}>
             {t('team.cancel', locale)}
@@ -430,7 +434,9 @@ export function TeamActionDialog({
       <DialogFooter
         className={inlineConfirmLabel ? 'mx-0 mb-0 bg-transparent px-0 pb-0' : undefined}
       >
-        {!inlineConfirmLabel && (
+        {inlineConfirmLabel ? (
+          inlineBack
+        ) : (
           <Button ref={cancel} type="button" variant="outline" disabled={busy} onClick={onClose}>
             {t('team.cancel', locale)}
           </Button>

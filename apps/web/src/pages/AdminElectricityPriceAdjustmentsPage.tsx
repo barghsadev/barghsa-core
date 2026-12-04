@@ -7,6 +7,7 @@ import {
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { Link } from '@tanstack/react-router';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import {
@@ -999,8 +1000,104 @@ function PriceWorkspace({
       onClick={refresh}
     />
   );
+  const actionPanel =
+    action && command && live(command) ? (
+      <TeamActionDialog
+        action={action}
+        focusSummary={Boolean(review)}
+        {...(decision
+          ? {
+              inlineConfirmLabel: copy(decision),
+              inlineBack: adjustmentId && (
+                <Link
+                  to={adjustmentRoute}
+                  params={{ contractId, adjustmentId, decision: undefined }}
+                  disabled={writeLocked()}
+                  className={buttonVariants({ variant: 'ghost' })}
+                >
+                  {copy('backToAdjustment')}
+                </Link>
+              ),
+              confirmationDisabled: loading || !!loadError || !decisionReady,
+            }
+          : {})}
+        summary={
+          decision ? null : review ? (
+            <PriceAdjustmentFinancialReview
+              proposal
+              formatTime={(value) => time.format(value)}
+              calculation={review.data.calculation}
+              profileId={review.data.profileId}
+              periodStart={review.data.periodStart}
+              periodEnd={review.data.periodEnd}
+              locale={locale}
+            />
+          ) : selectedAdjustment && data ? (
+            <PriceAdjustmentFinancialReview
+              formatTime={(value) => time.format(value)}
+              calculation={selectedAdjustment.calculation}
+              profileId={data.profileId}
+              periodEnd={data.periodEnd}
+              locale={locale}
+            />
+          ) : null
+        }
+        onClose={() => close(command, action)}
+        onValidationError={() => false}
+        onDenied={() => {
+          if (live(command) && command.action === action) withdraw('forbidden');
+        }}
+        onUnconfirmed={() => {
+          if (live(command) && command.action === action) unconfirmed(command);
+        }}
+        onPendingChange={(value) => {
+          if (!live(command) || command.action !== action) return;
+          pending.current = value;
+          if (value) {
+            ++readGeneration.current;
+            readAbort.current?.abort();
+            setLoading(false);
+          }
+          notify();
+        }}
+        onCommandDispatch={(dispatched) => {
+          if (live(command) && command.action === action)
+            command.owner.attempted = dispatched || command.owner.uncertain;
+        }}
+        onSuccess={async (value) => {
+          if (!live(command) || command.action !== action) return;
+          const receipt = matchedPriceReceipt(value, {
+            operation: command.operation,
+            contractId,
+            adjustmentId: command.adjustment?.adjustmentId,
+            periodEnd: command.periodEnd,
+            calculation: command.calculation,
+            calculationSha256: command.calculationSha256,
+          });
+          if (!receipt) {
+            unconfirmed(command);
+            return;
+          }
+          const published = command.operation === 'publish';
+          invalidate();
+          if (published) form.reset(emptyDraft);
+          if (published && onPublished) onPublished(receipt.adjustmentId);
+          else if (decision && onDecisionRecorded) onDecisionRecorded();
+          else setRevision((value) => value + 1);
+          return confirmationText('recorded', locale);
+        }}
+      />
+    ) : null;
   return (
     <ListPage role="region" aria-label={copy('listTitle')}>
+      {view === 'new' && (
+        <RecordDraftGuard
+          // A verified publication clears the values immediately before routing to its record.
+          dirty={() => Object.values(form.getValues()).some(Boolean)}
+          saving={writeLocked}
+          locale={locale}
+        />
+      )}
       {proposalHeading && (
         <header className="flex flex-wrap items-end justify-between gap-3">
           {proposalHeading}
@@ -1209,6 +1306,16 @@ function PriceWorkspace({
                     ) : undefined
                   }
                 >
+                  {view === 'new' && (
+                    <Link
+                      to="/admin/electricity-price-adjustments/$contractId"
+                      params={{ contractId }}
+                      disabled={writeLocked()}
+                      className={buttonVariants({ variant: 'ghost' })}
+                    >
+                      {confirmationText('cancel', locale)}
+                    </Link>
+                  )}
                   <Button
                     type="submit"
                     disabled={
@@ -1556,7 +1663,12 @@ function PriceWorkspace({
                 </dd>
               </div>
               <div className="col-span-full flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t pt-2 @min-[34rem]:col-span-1 @min-[34rem]:block @min-[34rem]:border-s @min-[34rem]:border-t-0 @min-[34rem]:ps-3 @min-[34rem]:pt-0">
-                <dt className="text-muted-foreground">{copy('amount')}</dt>
+                <dt className="text-muted-foreground">
+                  {editorText(
+                    quote.kind === 'charge' ? 'proposedCharge' : 'proposedCredit',
+                    locale
+                  )}
+                </dt>
                 <dd className="min-w-0 font-semibold">
                   <CurrencyCell amount={quote.amountIrR} format={numbers.reviewMoney} />
                 </dd>
@@ -1593,13 +1705,20 @@ function PriceWorkspace({
           <RecordEditorDisclosure label={copy('viewCalculation')}>
             <PriceAdjustmentFinancialReview
               calculation={record.calculation}
-              heading="h2"
+              calculationOnly
               profileId={data.profileId}
               periodEnd={record.periodEnd}
               locale={locale}
               formatTime={(value) => time.format(value)}
             />
           </RecordEditorDisclosure>
+          {actionPanel && (
+            <div className="border-t">
+              <RecordEditorSection title={editorText('confirmDecision', locale)}>
+                {actionPanel}
+              </RecordEditorSection>
+            </div>
+          )}
         </section>
       )}
       {record && data && !decision && (
@@ -1746,85 +1865,7 @@ function PriceWorkspace({
           </DialogContent>
         </Dialog>
       ) : null}
-      {action && command && live(command) ? (
-        <div className={decision ? 'rounded-xl border bg-card p-4 sm:px-6' : undefined}>
-          <TeamActionDialog
-            action={action}
-            focusSummary={Boolean(review)}
-            {...(decision
-              ? {
-                  inlineConfirmLabel: copy(decision),
-                  confirmationDisabled: loading || !!loadError || !decisionReady,
-                }
-              : {})}
-            summary={
-              decision ? null : review ? (
-                <PriceAdjustmentFinancialReview
-                  proposal
-                  formatTime={(value) => time.format(value)}
-                  calculation={review.data.calculation}
-                  profileId={review.data.profileId}
-                  periodStart={review.data.periodStart}
-                  periodEnd={review.data.periodEnd}
-                  locale={locale}
-                />
-              ) : selectedAdjustment && data ? (
-                <PriceAdjustmentFinancialReview
-                  formatTime={(value) => time.format(value)}
-                  calculation={selectedAdjustment.calculation}
-                  profileId={data.profileId}
-                  periodEnd={data.periodEnd}
-                  locale={locale}
-                />
-              ) : null
-            }
-            onClose={() => close(command, action)}
-            onValidationError={() => false}
-            onDenied={() => {
-              if (live(command) && command.action === action) withdraw('forbidden');
-            }}
-            onUnconfirmed={() => {
-              if (live(command) && command.action === action) unconfirmed(command);
-            }}
-            onPendingChange={(value) => {
-              if (!live(command) || command.action !== action) return;
-              pending.current = value;
-              if (value) {
-                ++readGeneration.current;
-                readAbort.current?.abort();
-                setLoading(false);
-              }
-              notify();
-            }}
-            onCommandDispatch={(dispatched) => {
-              if (live(command) && command.action === action)
-                command.owner.attempted = dispatched || command.owner.uncertain;
-            }}
-            onSuccess={async (value) => {
-              if (!live(command) || command.action !== action) return;
-              const receipt = matchedPriceReceipt(value, {
-                operation: command.operation,
-                contractId,
-                adjustmentId: command.adjustment?.adjustmentId,
-                periodEnd: command.periodEnd,
-                calculation: command.calculation,
-                calculationSha256: command.calculationSha256,
-              });
-              if (!receipt) {
-                unconfirmed(command);
-                return;
-              }
-              const published = command.operation === 'publish';
-              invalidate();
-              if (published) form.reset(emptyDraft);
-              if (published && onPublished) onPublished(receipt.adjustmentId);
-              else if (decision && onDecisionRecorded) onDecisionRecorded();
-              else setRevision((value) => value + 1);
-              return confirmationText('recorded', locale);
-            }}
-          />
-        </div>
-      ) : null}
+      {!decision && actionPanel}
     </ListPage>
   );
 }
@@ -1838,6 +1879,7 @@ function PriceAdjustmentFinancialReview({
   formatTime,
   heading,
   proposal = false,
+  calculationOnly = false,
 }: {
   formatTime: (value: string) => string;
   calculation: ElectricityPriceAdjustmentCalculation;
@@ -1847,6 +1889,7 @@ function PriceAdjustmentFinancialReview({
   locale: 'en' | 'fa';
   heading?: 'h2';
   proposal?: boolean;
+  calculationOnly?: boolean;
 }) {
   const copy = (key: string) => t(`admin.electricityPrice.${key}`, locale);
   const numbers = useFinancialFormatting(locale);
@@ -1905,65 +1948,72 @@ function PriceAdjustmentFinancialReview({
   const amountLabel = proposal
     ? editorText(quote.kind === 'charge' ? 'proposedCharge' : 'proposedCredit', locale)
     : copy('amount');
+  const calculationDetails = (proposal || calculationOnly) && (
+    <dl
+      data-testid="price-calculation-details"
+      className="divide-y rounded-lg border bg-muted/25 px-3 text-xs"
+    >
+      {calculationRows.map(({ id, label, value }) => (
+        <div className="space-y-1 py-2.5" key={id}>
+          <dt className="font-medium text-muted-foreground">{label}</dt>
+          <dd className="wrap-anywhere tabular-nums">
+            {typeof value === 'string' ? <bdi>{value}</bdi> : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
     <>
-      <FinancialReviewSummary
-        title={copy('reviewTitle')}
-        {...(heading ? { heading } : {})}
-        compact={proposal}
-        totalFirst
-        rows={[
-          {
-            id: 'effective',
-            label: copy('effective'),
-            value: formatTime(quote.effectiveFrom),
-          },
-          {
-            id: 'percentage',
-            label: copy('percentage'),
-            value: bpsToPercent(quote.percentageBps, numbers.number),
-          },
-          { id: 'old', label: copy('oldFuture'), value: money(quote.oldFutureIrR) },
-          { id: 'new', label: copy('newFuture'), value: money(quote.newFutureIrR) },
-          ...(proposal ? [deliveryEnd] : calculationRows),
-        ]}
-        total={{ label: amountLabel, value: money(quote.amountIrR) }}
-        notice={
-          !heading && (
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div className="min-w-0 space-y-1">
-                <dt className="font-medium text-muted-foreground">
-                  {editorText('reasonLabel', locale)}
-                </dt>
-                <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
-                  {calculation.reason}
-                </dd>
-              </div>
-              <div className="min-w-0 space-y-1">
-                <dt className="font-medium text-muted-foreground">{copy('basis')}</dt>
-                <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
-                  {calculation.contractualBasis}
-                </dd>
-              </div>
-            </dl>
-          )
-        }
-      />
+      {calculationOnly ? (
+        calculationDetails
+      ) : (
+        <FinancialReviewSummary
+          title={copy('reviewTitle')}
+          {...(heading ? { heading } : {})}
+          compact={proposal}
+          totalFirst
+          rows={[
+            {
+              id: 'effective',
+              label: copy('effective'),
+              value: formatTime(quote.effectiveFrom),
+            },
+            {
+              id: 'percentage',
+              label: copy('percentage'),
+              value: bpsToPercent(quote.percentageBps, numbers.number),
+            },
+            { id: 'old', label: copy('oldFuture'), value: money(quote.oldFutureIrR) },
+            { id: 'new', label: copy('newFuture'), value: money(quote.newFutureIrR) },
+            ...(proposal ? [deliveryEnd] : calculationRows),
+          ]}
+          total={{ label: amountLabel, value: money(quote.amountIrR) }}
+          notice={
+            !heading && (
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                <div className="min-w-0 space-y-1">
+                  <dt className="font-medium text-muted-foreground">
+                    {editorText('reasonLabel', locale)}
+                  </dt>
+                  <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
+                    {calculation.reason}
+                  </dd>
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <dt className="font-medium text-muted-foreground">{copy('basis')}</dt>
+                  <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
+                    {calculation.contractualBasis}
+                  </dd>
+                </div>
+              </dl>
+            )
+          }
+        />
+      )}
       {proposal && (
         <RecordEditorDisclosure label={editorText('calculationDetails', locale)}>
-          <dl
-            data-testid="price-calculation-details"
-            className="divide-y rounded-lg border bg-muted/25 px-3 text-xs"
-          >
-            {calculationRows.map(({ id, label, value }) => (
-              <div className="space-y-1 py-2.5" key={id}>
-                <dt className="font-medium text-muted-foreground">{label}</dt>
-                <dd className="wrap-anywhere tabular-nums">
-                  {typeof value === 'string' ? <bdi>{value}</bdi> : value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {calculationDetails}
         </RecordEditorDisclosure>
       )}
       <OrderWalletBalance

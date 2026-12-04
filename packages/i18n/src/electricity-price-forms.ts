@@ -249,6 +249,7 @@ const editorMessages = {
     proposedCharge: 'مبلغ افزایش پیشنهادی',
     proposedCredit: 'بستانکاری پیشنهادی',
     calculationDetails: 'جزئیات محاسبه و صورتحساب‌های مبنا',
+    confirmDecision: 'تأیید تصمیم',
     reasonLabel: 'دلیل تغییر قیمت',
     reasonExample: 'مثلاً «تعرفه جدید تأمین برق از دوره تحویل بعد اعمال می‌شود.»',
     basisExample: 'مثلاً «ماده ۴ قرارداد اجازه تعدیل قیمت را برای تحویل‌های آینده می‌دهد.»',
@@ -259,6 +260,7 @@ const editorMessages = {
     proposedCharge: 'Proposed additional charge',
     proposedCredit: 'Proposed credit',
     calculationDetails: 'Calculation and source invoices',
+    confirmDecision: 'Confirm your decision',
     reasonLabel: 'Reason for the price change',
     reasonExample:
       'For example, “A new electricity supply tariff applies from the next delivery period.”',
