@@ -1246,6 +1246,7 @@ function OwnedSimpleElectricityOrderPage() {
       application={{
         label: t('electricity.order.applyGift', locale),
         applied: appliedGiftCode,
+        quoteReady: !!quote && !quoting && !quoteError,
         apply: setAppliedGiftCode,
       }}
       field={fields.bind('giftCode')}
@@ -1425,9 +1426,11 @@ function OwnedSimpleElectricityOrderPage() {
                 inlineError: true,
               },
               { name: 'selectedAddressId', label: t('electricity.order.selectAddress', locale) },
-              ...(step === 1 ? [{ name: 'giftCode' as const, label: giftLabel }] : []),
+              ...(step === 1
+                ? [{ name: 'giftCode' as const, label: giftLabel, inlineError: true }]
+                : []),
             ],
-            [{ name: 'giftCode', label: giftLabel }],
+            [{ name: 'giftCode', label: giftLabel, inlineError: true }],
           ]}
           steps={[t('electricity.order.step2', locale), t('electricity.order.review', locale)]}
           step={step}

@@ -1088,7 +1088,7 @@ test('simple electricity applies and clears gift codes on final review', async (
   await disclosure.click();
   await expect(hint).toBeVisible();
   await expect(disclosure).toHaveAccessibleDescription(
-    `POWER-START ${t('electricity.order.applyGiftFirst', locale)}`
+    `POWER-START ${t('electricity.order.pendingGiftCode', locale)} ${t('electricity.order.applyGiftFirst', locale)}`
   );
   await disclosure.click();
   const applying = page.waitForRequest('**/api/electricity/preview/simple');
@@ -1110,8 +1110,26 @@ test('simple electricity applies and clears gift codes on final review', async (
   await expect(gift).toBeFocused();
   await expect(gift).toHaveValue('POWER-START');
   await gift.fill('POWER-REVISED');
-  await expect(hint).toBeVisible();
+  const replacementHint = t('electricity.order.replacePendingGiftCode', locale);
+  await expect(page.getByText(replacementHint, { exact: true })).toBeVisible();
   await expect(submit).toBeDisabled();
+  const currentQuote = `${t('electricity.order.currentQuoteGiftCode', locale)} POWER-START`;
+  await expect(gift).toHaveAccessibleDescription(`${replacementHint} ${currentQuote}`);
+  const giftSummary = page.locator('[data-review-section=gift] summary');
+  await giftSummary.click();
+  await expect(giftSummary).toHaveAccessibleDescription(
+    `POWER-REVISED ${t('electricity.order.pendingGiftCode', locale)} ${replacementHint} ${currentQuote}`
+  );
+  await page
+    .getByRole('button', { name: t('electricity.order.keepAppliedGiftCode', locale), exact: true })
+    .click();
+  await expect(gift).toHaveValue('POWER-START');
+  await expect(gift).toBeHidden();
+  await expect(giftSummary).toBeFocused();
+  await expect(acknowledge).toBeChecked();
+  await expect(submit).toBeEnabled();
+  await giftSummary.click();
+  await gift.fill('POWER-REVISED');
   const reapplying = page.waitForRequest('**/api/electricity/preview/simple');
   await gift.press('Enter');
   expect((await reapplying).postDataJSON()).toMatchObject({ giftCode: 'POWER-REVISED' });

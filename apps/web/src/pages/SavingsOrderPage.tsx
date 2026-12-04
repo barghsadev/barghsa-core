@@ -1023,7 +1023,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
             ],
             [
               { name: 'agreementAccepted', label: copy('acceptAgreement') },
-              { name: 'giftCode', label: copy('giftCode') },
+              { name: 'giftCode', label: copy('giftCode'), inlineError: true },
               { name: 'submitForReview', label: copy('submitForReview') },
             ],
           ]}
@@ -1497,6 +1497,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                               application={{
                                 label: copy('apply'),
                                 applied: appliedGiftCode,
+                                quoteReady: !!quote && !quoting && !quoteError,
                                 apply: (value) => {
                                   setAppliedGiftCode(value);
                                   setQuoteRevision((revision) => revision + 1);

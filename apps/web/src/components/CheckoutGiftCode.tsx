@@ -1,7 +1,7 @@
 import { Button, Input } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/workspace';
 import { ChevronDownIcon } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { useLocale } from '../hooks/useLocale.js';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 
@@ -29,7 +29,12 @@ export function CheckoutGiftCode({
   inputId?: string;
   summary: string;
   label: string;
-  application?: { applied: string; label: string; apply: (value: string) => void };
+  application?: {
+    applied: string;
+    label: string;
+    quoteReady: boolean;
+    apply: (value: string) => void;
+  };
   field: WizardFieldBinding;
   value: string;
   maxLength?: number;
@@ -40,14 +45,26 @@ export function CheckoutGiftCode({
 }) {
   const locale = useLocale();
   const generatedId = useId();
+  const summaryRef = useRef<HTMLElement>(null);
   const id = inputId ?? generatedId;
   const hintId = `${id}-pending`;
   const previewId = `${id}-preview`;
   const code = value.trim();
-  const changed = !!application && code !== application.applied;
+  const appliedCode = application?.applied ?? '';
+  const changed = !!application && code !== appliedCode;
   const canApply = !disabled && changed && Boolean(code);
-  const hasCode = Boolean(value || application?.applied);
-  const preview = code || application?.applied;
+  const hasCode = Boolean(value || appliedCode);
+  const preview = changed ? code : code || appliedCode;
+  const pendingMessage = !appliedCode
+    ? 'electricity.order.applyGiftFirst'
+    : code
+      ? 'electricity.order.replacePendingGiftCode'
+      : 'electricity.order.clearPendingGiftCode';
+  const focusCode = () => {
+    const input = document.getElementById(id);
+    if (input?.closest('details')?.open) input.focus();
+    else summaryRef.current?.focus();
+  };
   const clearButton = (
     <Button
       type="button"
@@ -58,7 +75,7 @@ export function CheckoutGiftCode({
       onClick={() => {
         onChange('');
         if (application?.applied) application.apply('');
-        document.getElementById(id)?.focus();
+        focusCode();
       }}
     >
       {clearCode[locale]}
@@ -68,7 +85,7 @@ export function CheckoutGiftCode({
     <div className="space-y-1">
       <details
         ref={(node) => {
-          if (node && field['aria-invalid']) node.open = true;
+          if (node && !application && field['aria-invalid']) node.open = true;
         }}
         onToggle={(event) => {
           if (focusOnOpen && event.currentTarget.open)
@@ -77,6 +94,7 @@ export function CheckoutGiftCode({
         className="group min-w-0 rounded-lg border"
       >
         <summary
+          ref={summaryRef}
           id={disclosureId}
           aria-label={summary}
           aria-describedby={
@@ -87,12 +105,13 @@ export function CheckoutGiftCode({
           <span className="min-w-0">
             <span className="block">{summary}</span>
             {preview && (
-              <bdi
+              <span
                 id={previewId}
-                className="block truncate text-xs text-muted-foreground group-open:hidden"
+                className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground group-open:hidden"
               >
-                {preview}
-              </bdi>
+                <bdi className="min-w-0 max-w-full truncate">{preview}</bdi>
+                {changed && <span>{t('electricity.order.pendingGiftCode', locale)}</span>}
+              </span>
             )}
           </span>
           <ChevronDownIcon
@@ -115,8 +134,9 @@ export function CheckoutGiftCode({
               className="min-h-11 min-w-0 flex-1 basis-28"
               value={value}
               disabled={disabled}
+              aria-invalid={application ? undefined : field['aria-invalid']}
               aria-describedby={
-                [field['aria-describedby'], (!application || changed) && hintId]
+                [!application && field['aria-describedby'], (!application || changed) && hintId]
                   .filter(Boolean)
                   .join(' ') || undefined
               }
@@ -155,9 +175,38 @@ export function CheckoutGiftCode({
         </div>
       </details>
       {changed && (
-        <p id={hintId} role="status" className="text-xs text-muted-foreground">
-          {t('electricity.order.applyGiftFirst', locale)}
-        </p>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <div
+            id={hintId}
+            role="status"
+            className="min-w-0 flex-1 basis-40 space-y-0.5 text-xs text-muted-foreground"
+          >
+            <p>{t(pendingMessage, locale)}</p>
+            {appliedCode && application?.quoteReady && (
+              <p className="flex flex-wrap items-baseline gap-x-1.5">
+                <span>{t('electricity.order.currentQuoteGiftCode', locale)}</span>
+                <bdi className="min-w-0 font-medium text-foreground wrap-anywhere">
+                  {appliedCode}
+                </bdi>
+              </p>
+            )}
+          </div>
+          {appliedCode && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              className="min-h-8 px-2 text-primary pointer-coarse:min-h-11"
+              onClick={() => {
+                onChange(appliedCode);
+                focusCode();
+              }}
+            >
+              {t('electricity.order.keepAppliedGiftCode', locale)}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );

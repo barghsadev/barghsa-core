@@ -1885,6 +1885,18 @@ for (const locale of ['en', 'fa'] as const)
             page.getByRole('textbox', { name: tSaving('giftCode', locale), exact: true })
           ).not.toBeVisible();
           await clickOrTap(disclosure);
+          await gift.fill('REPLACEMENT');
+          await expect(gift).toHaveAccessibleDescription(
+            `${workspaceCopy('electricity.order.replacePendingGiftCode', locale)} ${workspaceCopy('electricity.order.currentQuoteGiftCode', locale)} SAVED`
+          );
+          await clickOrTap(
+            page.getByRole('button', {
+              name: workspaceCopy('electricity.order.keepAppliedGiftCode', locale),
+              exact: true,
+            })
+          );
+          await expect(gift).toHaveValue('SAVED');
+          await expect(gift).toBeFocused();
           const clearing = page.waitForRequest('**/api/saving/orders/quote');
           await clickOrTap(
             page.getByRole('button', {
