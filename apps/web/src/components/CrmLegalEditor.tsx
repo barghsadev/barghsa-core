@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useRef, useState, type RefObject } from 'react';
+import { Fragment, lazy, Suspense, useId, useRef, useState, type RefObject } from 'react';
 import { z } from 'zod';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -91,6 +91,13 @@ const sections = [
   ],
 ] as const satisfies readonly (readonly [string, readonly Field[]])[];
 const fields: Field[] = sections.flatMap(([, fields]) => [...fields]);
+const companyAddressSources = [
+  ['officialProvinceId', 'representativeProvinceId'],
+  ['officialCityId', 'representativeCityId'],
+  ['officialFullAddress', 'representativeFullAddress'],
+  ['officialPostalCode', 'representativePostalCode'],
+] as const;
+const companyAddressFields = companyAddressSources.map(([field]) => field);
 const sectionId = (heading: (typeof sections)[number][0]) =>
   heading.replace('crm.legal.', 'crm-legal-');
 const labelKey = (field: Field) =>
@@ -147,11 +154,13 @@ export function CrmLegalEditor({
   const disabled = pending !== null || draft.form.formState.isSubmitting;
   const provinces = useGeographyOptions('/api/geography/provinces');
   const companies = useGeographyOptions('/api/geography/company-types');
-  const officialCities = useGeographyOptions(
-    values.officialProvinceId
-      ? '/api/geography/provinces/' + values.officialProvinceId + '/cities'
+  const sameProvince = values.officialProvinceId === values.representativeProvinceId;
+  const separateOfficeProvince = sameProvince ? '' : values.officialProvinceId;
+  const officeCities = useGeographyOptions(
+    separateOfficeProvince
+      ? '/api/geography/provinces/' + separateOfficeProvince + '/cities'
       : null,
-    values.officialProvinceId || undefined
+    separateOfficeProvince || undefined
   );
   const representativeCities = useGeographyOptions(
     values.representativeProvinceId
@@ -162,7 +171,7 @@ export function CrmLegalEditor({
   const options = {
     companyTypeId: companies,
     officialProvinceId: provinces,
-    officialCityId: officialCities,
+    officialCityId: sameProvince ? representativeCities : officeCities,
     representativeProvinceId: provinces,
     representativeCityId: representativeCities,
   };
@@ -185,6 +194,32 @@ export function CrmLegalEditor({
     draft.field(field)[1](value);
     if (field === 'officialProvinceId') draft.field('officialCityId')[1]('');
     if (field === 'representativeProvinceId') draft.field('representativeCityId')[1]('');
+  }
+  const representativeStreet = values.representativeFullAddress.trim();
+  const representativePostal = normalizeProfileDigits(values.representativePostalCode.trim());
+  const canCopyRepresentativeAddress =
+    companyAddressFields.every((field) => !values[field]) &&
+    provinces.ready &&
+    provinces.options.some((row) => row.id === values.representativeProvinceId) &&
+    representativeCities.ready &&
+    representativeCities.options.some((row) => row.id === values.representativeCityId) &&
+    representativeStreet.length > 0 &&
+    representativeStreet.length <= STREET_ADDRESS_LIMIT &&
+    validatePostalCode(representativePostal);
+  function copyRepresentativeAddress() {
+    const current = draft.form.getValues();
+    if (
+      disabled ||
+      !canCopyRepresentativeAddress ||
+      companyAddressSources.some(
+        ([field, source]) => current[field] || current[source] !== values[source]
+      )
+    )
+      return;
+    for (const [field, source] of companyAddressSources)
+      draft.form.setValue(field, current[source], { shouldDirty: true });
+    draft.form.clearErrors(companyAddressFields);
+    draft.form.setFocus('officialFullAddress');
   }
   function inspect(values: Record<Field, string>) {
     const changes: Changes = {},
@@ -378,6 +413,34 @@ export function CrmLegalEditor({
         ? t('crm.legal.oneChangedField', locale)
         : t('crm.legal.changedFields', locale).replace('{count}', numbers.number(changedCount));
 
+  const addressCopy = canCopyRepresentativeAddress && (
+    <div className="col-span-full flex min-w-0 flex-wrap items-center gap-3 rounded-lg border bg-muted/35 px-3 py-2">
+      <div className="min-w-0 flex-1 basis-44 space-y-0.5" id={id + '-address-source'}>
+        <p className="text-xs text-muted-foreground">
+          {t('crm.legal.representativeAddress', locale)}
+        </p>
+        <p dir="auto" className="text-sm wrap-anywhere">
+          {representativeStreet}
+        </p>
+        <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+          <bdi>{display('representativeProvinceId', values.representativeProvinceId)}</bdi>
+          <bdi>{display('representativeCityId', values.representativeCityId)}</bdi>
+          <bdi dir="ltr">{representativePostal}</bdi>
+        </p>
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-auto min-h-11 max-w-full whitespace-normal"
+        aria-describedby={id + '-address-source'}
+        onClick={copyRepresentativeAddress}
+      >
+        {t('crm.legal.copyRepresentativeAddress', locale)}
+      </Button>
+    </div>
+  );
+
   return (
     <>
       <form
@@ -427,7 +490,14 @@ export function CrmLegalEditor({
               title={t(heading, locale)}
               {...(index === 0 ? { description: t('crm.legal.description', locale) } : {})}
             >
-              <div className={recordEditorGrid}>{sectionFields.map(renderField)}</div>
+              <div className={recordEditorGrid}>
+                {sectionFields.map((field) => (
+                  <Fragment key={field}>
+                    {field === 'officialProvinceId' && addressCopy}
+                    {renderField(field)}
+                  </Fragment>
+                ))}
+              </div>
             </RecordEditorSection>
           ))}
           <StickyRecordEditorActions

@@ -213,6 +213,92 @@ async function setup(page: Page, locale: Locale, dark = false, allowed = true, a
 }
 
 for (const locale of ['fa', 'en'] as const) {
+  test(`CRM staff can copy a complete representative address into an empty company address (${locale})`, async ({
+    page,
+  }) => {
+    const fixture = await setup(page, locale);
+    const sourceStreet = locale === 'fa' ? 'خیابان بهار، پلاک ۱۲' : '12 Bahar Street';
+    const sourcePostal = '2345678901';
+    Object.assign(fixture.current.legalInfo, {
+      officialProvinceId: null,
+      officialProvinceName: null,
+      officialCityId: null,
+      officialCityName: null,
+      officialFullAddress: null,
+      officialPostalCode: null,
+      representativeFullAddress: sourceStreet,
+      representativePostalCode: sourcePostal,
+    });
+    const writes: unknown[] = [];
+    fixture.setWrite((route) => {
+      writes.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: {
+          updated: true,
+          profile: fixture.current.profile,
+          legalInfo: {
+            ...fixture.current.legalInfo,
+            officialProvinceId: p1,
+            officialProvinceName: oldName,
+            officialCityId: c1,
+            officialCityName: oldName,
+            officialFullAddress: sourceStreet,
+            officialPostalCode: sourcePostal,
+            updatedAt: '2026-09-01T01:00:00.654321Z',
+          },
+        },
+      });
+    });
+    await page.goto('/admin/crm/profiles/' + profileId + '/legal/edit');
+    const editor = page.getByRole('form', { name: t('crm.legal.edit', locale), exact: true });
+    const companyStreet = editor.getByLabel(label('officialFullAddress', locale), { exact: true });
+    const representativePostal = editor.getByLabel(label('representativePostalCode', locale), {
+      exact: true,
+    });
+    const copy = editor.getByRole('button', {
+      name: tCrmForm('crm.legal.copyRepresentativeAddress', locale),
+      exact: true,
+    });
+    await expect(copy).toHaveAccessibleDescription(new RegExp(sourcePostal));
+    await companyStreet.fill('Separate office');
+    await expect(copy).toHaveCount(0);
+    await companyStreet.clear();
+    await representativePostal.fill('123');
+    await expect(copy).toHaveCount(0);
+    await representativePostal.fill(sourcePostal);
+    await copy.click();
+    await expect(companyStreet).toBeFocused();
+    await expect(companyStreet).toHaveValue(sourceStreet);
+    await expect(
+      editor.getByLabel(label('officialPostalCode', locale), { exact: true })
+    ).toHaveValue(sourcePostal);
+    await expect(copy).toHaveCount(0);
+    await editor
+      .getByRole('button', { name: tCrmForm('crm.legal.reviewChanges', locale), exact: true })
+      .click();
+    const review = page.getByRole('dialog');
+    await expect(review).toContainText(fixture.current.legalInfo.legalName);
+    await expect(review).toContainText(sourceStreet);
+    expect(writes).toEqual([]);
+    await review
+      .getByRole('button', { name: locale === 'fa' ? 'تأیید' : 'Confirm', exact: true })
+      .click();
+    await expect(review).toHaveCount(0);
+    expect(writes).toEqual([
+      {
+        legal: {
+          expectedUpdatedAt: fixture.current.legalInfo.updatedAt,
+          changes: {
+            officialProvinceId: p1,
+            officialCityId: c1,
+            officialFullAddress: sourceStreet,
+            officialPostalCode: sourcePostal,
+          },
+        },
+      },
+    ]);
+  });
+
   for (const dark of [false, true]) {
     test(
       'CRM legal fields validate, confirm and survive retries (' + locale + ', dark=' + dark + ')',

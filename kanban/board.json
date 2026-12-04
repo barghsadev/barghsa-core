@@ -39110,9 +39110,9 @@
             3928939529298190,
             3480298150520047,
             2471595378216792,
-            4006875376078429,
+            982513125380380,
             290687221948065,
-            3944393035301763
+            1734181566127045
           ],
           "checks": [
             3836668067601871,
@@ -40458,10 +40458,10 @@
             2192543520119603,
             2258714948440049,
             613456134082390,
-            4006875376078429,
+            982513125380380,
             1051056371697908,
             425798110645366,
-            3944393035301763,
+            1734181566127045,
             202118064320611,
             3946009835706948,
             48659223776079,
@@ -43448,10 +43448,10 @@
             4177014092591485,
             2258714948440049,
             613456134082390,
-            4006875376078429,
+            982513125380380,
             1051056371697908,
             425798110645366,
-            3944393035301763,
+            1734181566127045,
             202118064320611,
             2642732775705303,
             3946009835706948,
@@ -50616,14 +50616,14 @@
             3683804559591357,
             613456134082390,
             4216633188605957,
-            4006875376078429,
+            982513125380380,
             4426486251880254,
             3817337598802695,
             335271907751690,
             1764979051958502,
             425798110645366,
             290687221948065,
-            3944393035301763,
+            1734181566127045,
             1520060712822232,
             4368300356533091,
             312384687747967,
@@ -50701,7 +50701,7 @@
             680642347142587,
             3137958322736607,
             448875248842546,
-            1986642478215219,
+            1112064359504232,
             2378424252337853,
             2031310961452253,
             4330304083498722,
@@ -50808,7 +50808,8 @@
             3738743136894880,
             3747932388734375,
             2717176114546320,
-            1392052740815789
+            1392052740815789,
+            1295767603487675
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/crm-acceptance",
           "limitations": [
@@ -52846,7 +52847,7 @@
             3092736784003532,
             4222381979134313,
             4177014092591485,
-            1986642478215219
+            1112064359504232
           ],
           "checks": [
             3642566683583075,
@@ -53773,7 +53774,7 @@
             2133923039016395,
             2192543520119603,
             738324130165064,
-            1986642478215219,
+            1112064359504232,
             964389982532504,
             2373498673244112,
             1935632366376757,
@@ -54315,7 +54316,7 @@
             4177014092591485,
             4216633188605957,
             2300148093487378,
-            1986642478215219
+            1112064359504232
           ],
           "checks": [
             282280555187994,
@@ -436456,7 +436457,7 @@
             2541067058995060,
             425798110645366,
             4372929545949791,
-            3944393035301763,
+            1734181566127045,
             1839642951993113,
             4134335073616775,
             631361496323960,
@@ -440069,7 +440070,7 @@
             2541067058995060,
             425798110645366,
             4372929545949791,
-            3944393035301763,
+            1734181566127045,
             1839642951993113,
             4134335073616775,
             631361496323960,
@@ -456256,7 +456257,7 @@
             4369605592582599,
             2429360148657662,
             425798110645366,
-            3944393035301763,
+            1734181566127045,
             2221899003117184,
             2641468606105645,
             2207791119389415,
@@ -571037,9 +571038,9 @@
             2373498673244112,
             3928939529298190,
             2471595378216792,
-            4006875376078429,
+            982513125380380,
             290687221948065,
-            3944393035301763
+            1734181566127045
           ],
           "checks": [
             314596701341081,
@@ -806408,6 +806409,7 @@
       "3738743136894880": "CRM staff action dialogs load when opened. Verified 72 Chromium and mobile Safari cases and the separate staff confirmation gzip budget.",
       "3747932388734375": "The CRM legal editor shows the normalized count of fields changed and disables Review changes when the draft matches the saved profile. Review opens the existing confirmation. Invalid edited fields still trigger validation and focus. Passed 24 CRM legal browser cases, 18 web unit tests and 221 gzip budgets. Compared eight captures and checked Persian and English at 320 pixels.",
       "1392052740815789": "The dedicated CRM contact editor shows saved and normalized proposed values, labels removals, and disables save when formatting changes have no stored effect. Confirmation and the captured PUT include only changed contact fields. A concurrent change to an untouched title survives the update and its readback. Browser cases exercised cancellation, invalid acknowledgements, validation, recovery and authorization. The Chromium and mobile Safari run passed 147 cases. The English dark mode mobile archive Axe scan reported obscured headings on the first run and passed in a focused rerun on the same source. Passed 47 unit tests, production build, web typecheck, changed-file lint and 223 gzip budgets. Passed scoped Axe checks, reviewed 16 before-and-after captures and checked edit and confirmation at 320 px in both languages.",
+      "1295767603487675": "The staff legal editor can copy a complete representative street, city, province and postal code into blank company address fields. The copy focuses the office street, performs no write and reviews only the four company address changes against the existing legal revision. Passed 48 CRM legal/address browser regressions, 4 cases on final layout, 18 unit tests, typecheck, production build, changed-file lint and 223 gzip budgets. Reviewed eight desktop English and mobile Persian captures with Axe and overflow checks at 320 pixels.",
       "423656879904700": "Verify accepts DRAFT/ACTIVE/PENDING_VERIFICATION; unverify/reverify accept VERIFIED and require a nonblank reason. Unsupported actions/source states, absent/archived profiles and denied current permission remain protected. UI shows only available transitions, current status, reason and confirmation; invalid/mismatched acknowledgements cannot announce success.",
       "2152149945437030": "Current profile/owner lock and final crm:verify/session/CSRF/recent step-up checks surround state/audit/notice transaction. Metadata records before/after, actor, reason and owner. Concurrent same-state review writes one notice; owner changes after lock acquisition target the correct recipient. In-app and local test email/SMS outbox/delivery preserve preferences and atomic rollback. No live external-provider delivery certification.",
       "963614986719981": "Current verified profiles show both choices with their effects and require an explicit selection. Verification notes and evidence override reasons show a localized character count. Keyboard selection and preserved per-action drafts are covered. Passed 36 focused production Chromium and mobile Safari cases, 40 verification settings and CRM recovery browser cases, 15 focused web unit tests and 214 route and interaction gzip budgets. Captured 66 before-and-after views and checked 15 live preview scenarios across English and Farsi.",
@@ -814052,17 +814054,17 @@
         "path": "packages/i18n/src/onboarding-drafts.ts",
         "sha256": "4c2ce3aaf64d8cee308d35ce312604ce7943c7e0fffd6f2f58cd8dccb7705681"
       },
-      "4006875376078429": {
+      "982513125380380": {
         "path": "apps/web/e2e/crm-legal-edit.spec.ts",
-        "sha256": "9320db2e33d68157d4e95ba354befbd0e3ad1134ef4e2d5b1d3bbfec3821bccd"
+        "sha256": "3e2a282ef573e39b8784eb91b4635adc8532bbaf7d3e860e92e4f5349b822e41"
       },
       "290687221948065": {
         "path": "apps/web/src/components/CrmLegalEditor.test.tsx",
         "sha256": "58432a5a27243131292d535d7057e81520bfa68d83fd6d78aed59a9d3fa0f445"
       },
-      "3944393035301763": {
+      "1734181566127045": {
         "path": "apps/web/src/components/CrmLegalEditor.tsx",
-        "sha256": "ecd3a1c7789aa40192805da98c15d10edcc1ea7ed2a5cdc27465da9fe8ed3813"
+        "sha256": "ccfcfc8dcd8328c2ae6e912663e71e6d363f4708116a674467aa62a53c542bfc"
       },
       "1594220731239684": {
         "path": "apps/web/src/routes/onboarding/complete.tsx",
@@ -814752,9 +814754,9 @@
         "path": "apps/web/src/routes/admin/crm/profiles.$profileId_.legal.edit.tsx",
         "sha256": "4213d0cb6db19b6b3235a69435982c7d4fb558ea6d8ca903574fb5de815e8562"
       },
-      "1986642478215219": {
+      "1112064359504232": {
         "path": "packages/i18n/src/crm-forms.ts",
-        "sha256": "14885649da733d7e51c34ee7a8c27bccd5eacf4525c66b461b8d39affde5645b"
+        "sha256": "c4645941dd7cb909b606a4c8bc7eb8f0fc5ddd6eb4d3df56595b0d78f9c0d49a"
       },
       "4330304083498722": {
         "path": "apps/web/src/routes/admin/crm/profiles.$profileId_.addresses.$addressId.edit.tsx",
