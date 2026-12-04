@@ -5,6 +5,7 @@ import { documentText } from '@barghsa/i18n/documents';
 import { DocumentDetail } from '../components/DocumentDetail.js';
 import type { DocumentHoldPage } from '../components/DocumentLegalHolds.js';
 import { DocumentUpload } from '../components/DocumentUpload.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useCustomerDocumentProfile } from '../hooks/useCustomerDocumentProfile.js';
 import { useLocale } from '../hooks/useLocale.js';
@@ -155,6 +156,7 @@ export default function DocumentRecordPage({
           showRetention={staff}
           holdPage={entry.mode === 'holds' ? entry.page : undefined}
           decision={entry.mode === 'decision' ? entry.decision : undefined}
+          decisionDraftGuard={staff && entry.mode === 'decision' ? RecordDraftGuard : undefined}
           recordSearch={search}
         />
       ) : entry.mode === 'replace' ? (

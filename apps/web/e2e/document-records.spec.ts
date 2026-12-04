@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { documentRetentionText } from '@barghsa/i18n/document-retention';
 import { staffRecoveryText } from '@barghsa/i18n/staff-recovery';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t as appText } from '@barghsa/i18n/app';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import {
@@ -496,14 +497,38 @@ for (const locale of ['en', 'fa'] as const)
         );
         await expect(page.getByRole('dialog')).toHaveCount(0);
       } else {
+        await expect(input).toBeHidden();
+        await clickOrTap(form.getByText(word('addDecisionNote'), { exact: true }));
         await expect(input).not.toHaveAttribute('aria-required', 'true');
       }
       await input.fill(reason);
       await expect(input).toHaveAccessibleDescription(word(`decisionExample.${action}`));
+      await expect(review).toBeInViewport({ ratio: 0.98 });
+      if (action === 'request-changes') {
+        const cancel = form.getByRole('link', { name: word('cancel'), exact: true });
+        const draft = (key: string) => formNavigationText(key, locale);
+        const leave = page.getByRole('dialog', { name: draft('leaveDraftTitle'), exact: true });
+        const keep = leave.getByRole('button', { name: draft('keepEditing'), exact: true });
+        await clickOrTap(cancel);
+        await expect(keep).toBeFocused();
+        await clickOrTap(keep);
+        await expect(input).toHaveValue(reason);
+        await clickOrTap(cancel);
+        await clickOrTap(leave.getByRole('button', { name: draft('discardDraft'), exact: true }));
+        await expect(page).toHaveURL(`${root}?profileId=${documentProfileId}`);
+        await clickOrTap(detail.getByRole('link', { name: word(action), exact: true }));
+        await expect(input).toHaveValue('');
+        await input.fill(reason);
+      }
       await clickOrTap(review);
       const dialog = page.getByRole('dialog');
       await expect(dialog).toContainText(reason);
       await expect(dialog).toContainText(word(to));
+      const version = word('reviewRevision').replace(
+        '{revision}',
+        new Intl.NumberFormat(locale).format(documentRow.revision)
+      );
+      await expect(dialog.getByText(version, { exact: true })).toBeVisible();
       expect(writes).not.toContain(action);
       if (destructive) await approveRiskConfirmation(page, locale, 'destructive');
       await clickOrTap(

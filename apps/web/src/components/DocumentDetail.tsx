@@ -165,7 +165,7 @@ function OwnedDocumentDetail({
   const [downloadError, setDownloadError] = useState(false);
   const recordHeading = useRef<HTMLHeadingElement>(null);
   const recordPage = !!(recordSearch || related);
-  const savingReview = !!DecisionDraftGuard && related?.kind === 'order' && staff && !!decision;
+  const draftReview = !!DecisionDraftGuard && staff && !!decision;
   const blocksNavigation = () => needsRead || (inlineDecision ? decisionPending : !!action);
   useEffect(() => {
     if (recordPage) recordHeading.current?.focus({ preventScroll: true });
@@ -398,7 +398,7 @@ function OwnedDocumentDetail({
     </>
   );
   const required = !!decision && reasonRequiredActions.has(decision);
-  const usesNoteDisclosure = !!related && !required;
+  const usesNoteDisclosure = (!!related || draftReview) && !required;
   const decisionLabel = required ? word(`decisionLabel.${decision}`) : word('decisionNote');
   const decisionReasonField = (
     <Field className="gap-1.5" data-invalid={reasonMissing || undefined}>
@@ -465,7 +465,7 @@ function OwnedDocumentDetail({
       <p className="text-muted-foreground">{word(`decisionEffect.${decision}`)}</p>
     </div>
   );
-  const DecisionActions = savingReview ? StickyRecordEditorActions : RecordEditorActions;
+  const DecisionActions = draftReview ? StickyRecordEditorActions : RecordEditorActions;
   return (
     <section
       className={
@@ -476,7 +476,7 @@ function OwnedDocumentDetail({
       aria-label={word('details')}
     >
       {recordPage &&
-        (savingReview ? (
+        (draftReview ? (
           <DecisionDraftGuard
             dirty={() => !!reason.trim() && !recordedState}
             saving={blocksNavigation}
@@ -588,9 +588,9 @@ function OwnedDocumentDetail({
         ) : (
           <form
             aria-label={word('reviewDecision')}
-            className={savingReview ? recordEditorFormSurface : recordEditorSurface}
+            className={draftReview ? recordEditorFormSurface : recordEditorSurface}
             noValidate
-            onFocus={savingReview ? keepRecordFieldVisible : undefined}
+            onFocus={draftReview ? keepRecordFieldVisible : undefined}
             onSubmit={(event) => {
               event.preventDefault();
               choose(decision);
@@ -616,10 +616,21 @@ function OwnedDocumentDetail({
               )}
             </div>
             <DecisionActions
-              {...(savingReview && {
+              {...(draftReview && {
                 secondary: (
                   <Link
-                    {...relatedDocumentLocation(related, document.id)}
+                    {...(related
+                      ? relatedDocumentLocation(related, document.id)
+                      : {
+                          to: '/admin/documents/$documentId/{-$section}/{-$action}/{-$holdId}',
+                          params: {
+                            documentId: document.id,
+                            section: undefined,
+                            action: undefined,
+                            holdId: undefined,
+                          },
+                          search: recordSearch,
+                        })}
                     className={buttonVariants({ variant: 'ghost' })}
                   >
                     {word('cancel')}
@@ -936,7 +947,7 @@ function OwnedDocumentDetail({
         <div className={inlineDecision ? `${recordEditorSurface} p-4 sm:p-5` : undefined}>
           <TeamActionDialog
             action={action}
-            focusSummary={!!decision && (contractFile || savingReview) && !inlineDecision}
+            focusSummary={!!decision && (contractFile || draftReview) && !inlineDecision}
             {...(inlineDecision && decision
               ? { inlineConfirmLabel: word(decision), onPendingChange: setDecisionPending }
               : {})}
@@ -952,7 +963,7 @@ function OwnedDocumentDetail({
                 decision && (
                   <>
                     {decisionRecordContext}
-                    {(contractFile || savingReview) && fileMetadata(action.body.expectedRevision)}
+                    {(contractFile || draftReview) && fileMetadata(action.body.expectedRevision)}
                     <dl className="space-y-2 text-sm">
                       <div>
                         <dt className="text-muted-foreground">{word('decisionNextStatus')}</dt>

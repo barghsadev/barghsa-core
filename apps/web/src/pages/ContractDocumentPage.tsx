@@ -5,6 +5,7 @@ import { contractText } from '@barghsa/i18n/contracts';
 import { documentText } from '@barghsa/i18n/documents';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
 import { DocumentDetail } from '../components/DocumentDetail.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RelatedDocumentEditor } from '../components/RelatedDocumentEditor.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
@@ -252,6 +253,7 @@ function ContractDocumentRecord({
               related={routed}
               allowReplacement={allowReplacement}
               decision={decision}
+              decisionDraftGuard={staff && decision ? RecordDraftGuard : undefined}
               decisionRecordContext={decision ? summary : undefined}
             />
           </>

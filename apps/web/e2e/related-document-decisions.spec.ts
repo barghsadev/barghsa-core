@@ -2,6 +2,7 @@ import { clickOrTap } from './route-presentation';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { contractText } from '@barghsa/i18n/contracts';
 import { documentText } from '@barghsa/i18n/documents';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSolar } from '@barghsa/i18n/solar';
 import { test, expect } from './coverage-fixture';
@@ -145,6 +146,17 @@ test('contract correction decision reuses the exact command after a mismatched r
 
   const explanation = 'امضای صفحه پایانی خوانا نیست. لطفاً نسخه واضحی ارسال کنید.';
   await reason.fill(explanation);
+  await expect(review).toBeInViewport({ ratio: 0.98 });
+  await clickOrTap(form.getByRole('link', { name: word('cancel'), exact: true }));
+  const leave = page.getByRole('dialog', {
+    name: formNavigationText('leaveDraftTitle', locale),
+    exact: true,
+  });
+  const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+  await expect(keep).toBeFocused();
+  await clickOrTap(keep);
+  await expect(reason).toHaveValue(explanation);
+  await expect(page).toHaveURL(`${record}/request-changes`);
   await clickOrTap(review);
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: word('request-changes') })).toBeFocused();

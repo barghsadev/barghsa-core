@@ -129,6 +129,7 @@ for (const locale of ['en', 'fa'] as const) {
     await detail.getByRole('link', { name: words.approve, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/documents/${ID}/decisions/approve$`));
     const note = detail.getByRole('textbox', { name: words.decisionNote });
+    await detail.getByText(words.addDecisionNote, { exact: true }).click();
     await note.fill('The address matches the application.');
     await detail.getByRole('button', { name: words.reviewDecisionAction, exact: true }).click();
     const dialog = page.getByRole('dialog');
