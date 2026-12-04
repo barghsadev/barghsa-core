@@ -8,6 +8,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useOwnedContractRead } from '../hooks/useOwnedContractRead.js';
 import { authoringUuid, type ContractContextValues } from '../lib/contract-authoring-form.js';
 import { DocumentRequestError } from '../lib/documents.js';
+import { invoiceChoiceReferences, invoiceReference } from '../lib/invoice-choice-reference.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
@@ -112,14 +113,17 @@ export function ContractInvoicePicker({
     return () => controller.abort();
   }, [actor, contractId, versionId, profileId, read, request]);
 
+  const invoices = choices?.invoices ?? [];
+  const references = invoiceChoiceReferences(invoices.map(({ id }) => id));
   const options = [
     { id: noInvoice, title: copy('noLinkedInvoice') },
-    ...(choices?.invoices ?? []).map((invoice) => {
+    ...invoices.map((invoice) => {
       const date = formatDate(invoice.createdAt, { dateStyle: 'medium' });
       return {
         id: invoice.id,
-        title: `${date} · …${invoice.id.slice(-12)}`,
-        searchText: `${invoice.id} ${invoice.createdAt.slice(0, 10)}`,
+        title: references.get(invoice.id)!,
+        detail: date,
+        searchText: `${invoice.id} ${date} ${invoice.createdAt.slice(0, 10)}`,
       };
     }),
   ];
@@ -166,7 +170,7 @@ export function ContractInvoicePicker({
                   search: copy('invoiceFind'),
                   noMatches: copy('invoiceNoMatches'),
                   empty: copy('invoiceEmpty'),
-                  unavailable: `…${field.value.slice(-12)}`,
+                  unavailable: invoiceReference(field.value),
                 }}
                 onChange={(id) => field.onChange(id === noInvoice ? '' : id)}
               />

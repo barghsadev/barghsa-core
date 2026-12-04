@@ -175,6 +175,86 @@ test('invoice tools start with searchable recent invoices and preserve manual en
   await expect(manual).toBeVisible();
 });
 
+for (const locale of ['en', 'fa'] as const) {
+  test(`invoice tools retain the selection while loading older invoices (${locale})`, async ({
+    page,
+  }) => {
+    await setup(page, locale, false);
+    const recentId = '01912a81-2000-7000-8000-111111111111';
+    const olderId = '01912a81-1000-7000-8000-111111111111';
+    const stamp = '2026-09-01T10:00:00.123456Z';
+    const item = { createdAt: stamp, totalAmount: '14850000', state: 'Unpaid' };
+    const text = (key: Parameters<typeof invoiceToolsText>[0]) => invoiceToolsText(key, locale);
+    const calls: URLSearchParams[] = [];
+    let olderStatus = 503;
+    await page.route('**/api/admin/invoices/ledger**', (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      calls.push(query);
+      if (!query.size) {
+        return route.fulfill({
+          json: {
+            items: [{ ...item, invoiceId: recentId }],
+            nextCursor: { beforeAt: stamp, beforeId: recentId },
+          },
+        });
+      }
+      expect(Object.fromEntries(query)).toEqual({ beforeAt: stamp, beforeId: recentId });
+      return route.fulfill({
+        status: olderStatus,
+        json: { items: [{ ...item, invoiceId: olderId }], nextCursor: null },
+      });
+    });
+    await page.route(`**/api/admin/invoices/${olderId}/due-at`, (route) => {
+      expect(route.request().method()).toBe('GET');
+      return route.fulfill({ json: { ...source, invoiceId: olderId } });
+    });
+    await page.goto('/admin/invoices/tools');
+    const picker = page.locator('#tools-recent-invoice');
+    const loadOlder = page.getByRole('button', { name: text('loadOlder'), exact: true });
+    const retry = page.getByRole('button', { name: text('retryRecent'), exact: true });
+    const action = page.locator('#tools-invoice-action');
+    const open = page.locator('form').filter({ has: action }).locator('button[type=submit]');
+    await action.selectOption('deadline');
+    await picker.click();
+    await page.getByRole('option', { name: /01912A81…111111111111/ }).click();
+    await loadOlder.click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: text('olderUnavailable') })
+    ).toBeVisible();
+    await expect(retry).toBeFocused();
+    await expect(picker).toHaveValue(/01912A81…111111111111/);
+    await expect(open).toBeEnabled();
+
+    olderStatus = 200;
+    await retry.click();
+    await expect(picker).toBeFocused();
+    await expect(picker).toHaveValue(new RegExp(recentId, 'i'));
+    await expect(action).toHaveValue('deadline');
+    await picker.click();
+    await picker.fill('14850000');
+    await expect(page.getByRole('option', { name: new RegExp(recentId, 'i') })).toBeVisible();
+    await page.getByRole('option', { name: new RegExp(olderId, 'i') }).click();
+    await open.click();
+    await expect(page).toHaveURL(`/admin/invoices/${olderId}/deadline`);
+    await expect(page.getByTestId('loaded-invoice-id')).toHaveText(olderId);
+    expect(calls).toHaveLength(3);
+
+    olderStatus = 403;
+    await page.goto('/admin/invoices/tools');
+    await picker.click();
+    await page.getByRole('option', { name: /01912A81…111111111111/ }).click();
+    await loadOlder.click();
+    await expect(
+      page
+        .getByRole('alert')
+        .filter({ hasText: staffText('admin.invoices.ledger.forbidden', locale) })
+    ).toBeVisible();
+    await expect(picker).toHaveValue('');
+    await expect(picker).toBeDisabled();
+    await expect(open).toBeDisabled();
+  });
+}
+
 for (const locale of ['fa', 'en'] as const)
   for (const darkMode of [false, true]) {
     const text = (key: string) => t('admin.invoices.' + key, locale),

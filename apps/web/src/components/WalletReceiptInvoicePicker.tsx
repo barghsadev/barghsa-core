@@ -15,6 +15,7 @@ import { isTransactionUuid } from '../lib/bank-receipt-confirmation.js';
 import { decodeFinanceCursor, type FinanceCursor } from '../lib/finance-list-query.js';
 import { ServerQueryError } from '../lib/server-query-client.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { invoiceChoiceReferences, invoiceReference } from '../lib/invoice-choice-reference.js';
 import { recordEditorField } from './RecordEditorLayout.js';
 
 interface InvoiceChoice {
@@ -121,6 +122,7 @@ export function WalletReceiptInvoicePicker({
     return () => controller.abort();
   }, [profileId, read, cursor, attempt]);
 
+  const references = invoiceChoiceReferences(choices.map(({ invoiceId }) => invoiceId));
   const options = [
     { id: wallet, title: copy.walletCredit },
     ...choices.map((invoice) => {
@@ -138,7 +140,7 @@ export function WalletReceiptInvoicePicker({
       const state = t(`invoices.state.${invoice.state}`, locale);
       return {
         id: invoice.invoiceId,
-        title: `${money(remaining)} · …${invoice.invoiceId.slice(-12)}`,
+        title: `${money(remaining)} · ${references.get(invoice.invoiceId)}`,
         detail: `${state} · ${dueAt ? copy.invoiceChoiceDue : copy.invoiceChoiceCreated} ${date}`,
         searchText: `${invoice.invoiceId} ${remaining} ${stamp.slice(0, 10)} ${date} ${state}`,
       };
@@ -175,7 +177,7 @@ export function WalletReceiptInvoicePicker({
           search: copy.invoiceChoiceSearch,
           noMatches: copy.invoiceChoiceNoMatches,
           empty: copy.invoiceChoiceNone,
-          unavailable: `…${value.trim().slice(-12)}`,
+          unavailable: invoiceReference(value),
         }}
         onChange={(invoiceId) => onValueChange(invoiceId === wallet ? '' : invoiceId)}
       />

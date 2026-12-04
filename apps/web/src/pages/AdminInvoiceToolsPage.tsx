@@ -14,6 +14,8 @@ import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { staffQueryJson, useStaffQueryRead } from '../hooks/useStaffQueryRead.js';
+import { decodeFinanceCursor, type FinanceCursor } from '../lib/finance-list-query.js';
+import { invoiceChoiceReferences, invoiceReference } from '../lib/invoice-choice-reference.js';
 import { isInvoiceUuid } from '../lib/invoice-uuid.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { normalizeProfileDigits } from '../lib/profile-digits.js';
@@ -34,10 +36,6 @@ type RecentInvoice = {
   totalAmount: string;
   state: string;
 };
-
-function invoiceReference(invoiceId: string) {
-  return `\u2066${invoiceId.slice(0, 8).toUpperCase()}…\u2069`;
-}
 
 function isRecentInvoice(value: unknown): value is RecentInvoice {
   const row = value as Partial<RecentInvoice> | null;
@@ -66,47 +64,73 @@ function RecentInvoicePicker({
   const read = useStaffQueryRead('invoices');
   const [rows, setRows] = useState<RecentInvoice[] | null>(null);
   const [failure, setFailure] = useState<'unavailable' | 'denied' | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const focusAfterRetry = useRef(false);
+  const [request, setRequest] = useState<{ cursor: FinanceCursor | null }>({ cursor: null });
+  const [next, setNext] = useState<FinanceCursor | null>(null);
+  const [loading, setLoading] = useState(true);
+  const actions = useRef<HTMLDivElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   const id = 'tools-recent-invoice';
 
+  function load(cursor: FinanceCursor | null) {
+    restoreFocus.current = true;
+    setFailure(null);
+    setLoading(true);
+    setRequest({ cursor });
+  }
+
   useEffect(() => {
-    if (!rows?.length || !focusAfterRetry.current) return;
-    const frame = requestAnimationFrame(() => {
-      document.getElementById(id)?.focus();
-      focusAfterRetry.current = false;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [rows]);
+    if (loading || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    const active = document.activeElement;
+    if (active !== document.body && !actions.current?.contains(active)) return;
+    if (failure === 'unavailable') retry.current?.focus();
+    else if (rows?.length) document.getElementById(id)?.focus();
+  }, [failure, loading, rows]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void read('/api/admin/invoices/ledger', 'list', controller.signal, staffQueryJson)
+    const { cursor } = request;
+    const query = cursor ? '?' + new URLSearchParams({ ...cursor }) : '';
+    void read('/api/admin/invoices/ledger' + query, 'list', controller.signal, staffQueryJson)
       .then((value) => {
         if (controller.signal.aborted) return;
-        const items = (value as { items?: unknown } | null)?.items;
+        const { items, nextCursor } =
+          (value as { items?: unknown; nextCursor?: Partial<FinanceCursor> | null } | null) ?? {};
+        const following = decodeFinanceCursor([nextCursor?.beforeAt, nextCursor?.beforeId]);
         if (
           !Array.isArray(items) ||
           items.length > 25 ||
           !items.every(isRecentInvoice) ||
-          new Set(items.map((item) => item.invoiceId)).size !== items.length
+          new Set(items.map((item) => item.invoiceId)).size !== items.length ||
+          (nextCursor != null && (!following || following.beforeId !== items.at(-1)?.invoiceId))
         ) {
-          throw new Error('Invalid recent invoice list');
+          throw new Error('Invalid invoice list');
         }
-        setRows(items);
+        setRows((previous) =>
+          cursor && previous
+            ? [...new Map([...previous, ...items].map((item) => [item.invoiceId, item])).values()]
+            : items
+        );
+        setNext(following?.beforeId === cursor?.beforeId ? null : following);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setRows(null);
-        setFailure(
-          error instanceof ServerQueryError && [401, 403].includes(error.status)
-            ? 'denied'
-            : 'unavailable'
-        );
+        const denied = error instanceof ServerQueryError && [401, 403].includes(error.status);
+        if (denied) {
+          setRows(null);
+          setNext(null);
+          onChange('');
+        }
+        setFailure(denied ? 'denied' : 'unavailable');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [read, attempt]);
+  }, [onChange, read, request]);
 
+  const references = invoiceChoiceReferences((rows ?? []).map(({ invoiceId }) => invoiceId));
   const options = (rows ?? []).map((row) => {
     const date = format(row.createdAt, { dateStyle: 'medium' });
     const stateKey = `invoices.state.${row.state}`;
@@ -114,16 +138,30 @@ function RecentInvoicePicker({
     const detail = state === stateKey ? date : `${date} · ${state}`;
     return {
       id: row.invoiceId,
-      title: `${money(row.totalAmount)} · ${invoiceReference(row.invoiceId)}`,
+      title: `${money(row.totalAmount)} · ${references.get(row.invoiceId)}`,
       detail,
       searchText: `${row.invoiceId} ${row.totalAmount} ${row.createdAt.slice(0, 10)} ${detail}`,
     };
   });
 
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>{word('recent')}</FieldLabel>
-      {rows === null && failure === null ? (
+    <Field ref={actions}>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <FieldLabel htmlFor={id}>{word('recent')}</FieldLabel>
+        {next && !failure && (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="px-0 pointer-coarse:min-h-11"
+            loading={loading}
+            onClick={() => load(next)}
+          >
+            {word('loadOlder')}
+          </Button>
+        )}
+      </div>
+      {rows === null && loading ? (
         <div role="status" aria-label={word('loadingRecent')}>
           <Skeleton className="h-11 w-full rounded-md" />
         </div>
@@ -144,22 +182,19 @@ function RecentInvoicePicker({
         />
       )}
       {failure ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p role="alert" className="text-xs text-destructive">
             {failure === 'denied'
               ? t('admin.invoices.ledger.forbidden', locale)
-              : word('recentUnavailable')}
+              : word(request.cursor ? 'olderUnavailable' : 'recentUnavailable')}
           </p>
           {failure === 'unavailable' && (
             <Button
+              ref={retry}
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => {
-                focusAfterRetry.current = true;
-                setFailure(null);
-                setAttempt((value) => value + 1);
-              }}
+              onClick={() => load(request.cursor)}
             >
               {word('retryRecent')}
             </Button>
@@ -333,7 +368,7 @@ function InvoiceLocator({ search }: { search: Record<string, unknown> }) {
             search={search}
             className="inline-flex min-h-9 w-fit items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline pointer-coarse:min-h-11"
           >
-            {recent ? invoiceToolsText('findOlder', locale) : word('find')}
+            {word('find')}
             <ChevronRight className="size-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
           </Link>
         </div>

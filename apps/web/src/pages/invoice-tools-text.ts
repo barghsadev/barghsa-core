@@ -9,8 +9,9 @@ const en = {
   loadingRecent: 'Loading recent invoices…',
   noRecent: 'There are no recent invoices.',
   recentUnavailable: 'Recent invoices could not be loaded.',
+  olderUnavailable: 'Older invoices could not be loaded.',
   retryRecent: 'Try again',
-  findOlder: 'Find older invoices in the ledger',
+  loadOlder: 'Load older invoices',
 };
 
 const fa: Record<keyof typeof en, string> = {
@@ -22,8 +23,9 @@ const fa: Record<keyof typeof en, string> = {
   loadingRecent: 'در حال بارگیری فاکتورهای اخیر…',
   noRecent: 'فاکتور اخیری وجود ندارد.',
   recentUnavailable: 'فاکتورهای اخیر بارگیری نشدند.',
+  olderUnavailable: 'فاکتورهای قدیمی‌تر بارگیری نشدند.',
   retryRecent: 'تلاش دوباره',
-  findOlder: 'جست‌وجوی فاکتورهای قدیمی‌تر',
+  loadOlder: 'بارگیری فاکتورهای قدیمی‌تر',
 };
 
 export function invoiceToolsText(key: keyof typeof en, locale: Locale): string {

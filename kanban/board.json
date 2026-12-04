@@ -42503,7 +42503,7 @@
             3732143388648968,
             3334263933466081,
             876734561838477,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             3103492684482353,
@@ -67032,7 +67032,7 @@
             3732143388648968,
             3334263933466081,
             876734561838477,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939,
@@ -117983,7 +117983,7 @@
             2892939984704635,
             1209381600983440,
             4090801883742792,
-            684124214548817,
+            3413003606296285,
             1535147516704961
           ],
           "checks": [
@@ -118758,7 +118758,7 @@
             2892939984704635,
             1209381600983440,
             4090801883742792,
-            684124214548817,
+            3413003606296285,
             1535147516704961
           ],
           "checks": [
@@ -124447,7 +124447,7 @@
             876734561838477,
             2892939984704635,
             1945297477966745,
-            3848228984903352,
+            1438178456746427,
             3691095789549690
           ],
           "checks": [
@@ -130736,7 +130736,7 @@
             4087192148227125,
             4222381979134313,
             4177014092591485,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939,
@@ -135981,7 +135981,9 @@
             5154307738645,
             252388092401315,
             4087192148227125,
-            2892939984704635
+            2892939984704635,
+            1951347114990243,
+            2078686876406028
           ],
           "checks": [
             3224233014458778,
@@ -136015,7 +136017,8 @@
             3703100221645860,
             1667095386560605,
             2901793554136127,
-            2291110747314973
+            2291110747314973,
+            3610698844924341
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/bank-receipts-financial-history",
           "limitations": [
@@ -156433,7 +156436,9 @@
             4177014092591485,
             170558466946491,
             2987253752009544,
-            1360360538191783
+            1360360538191783,
+            2082573297997887,
+            2078686876406028
           ],
           "checks": [
             171655318710671,
@@ -156488,7 +156493,8 @@
             4379840406776438,
             4146465148641818,
             2273321996836299,
-            755607720122676
+            755607720122676,
+            3073438514256833
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -398548,7 +398554,7 @@
             2513866190954597,
             3335822441177966,
             3603927116651082,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939
@@ -398673,7 +398679,7 @@
             2513866190954597,
             3335822441177966,
             3603927116651082,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939
@@ -401115,7 +401121,7 @@
             1453887020404920,
             2192543520119603,
             4087192148227125,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939
@@ -407197,7 +407203,7 @@
             1821062070914407,
             3732143388648968,
             3334263933466081,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             3103492684482353,
@@ -435019,7 +435025,7 @@
             4230663019279653,
             2892939984704635,
             2916644980800368,
-            322529686549628,
+            1951347114990243,
             3103492684482353,
             4420231772269939,
             1683990450037893,
@@ -437493,7 +437499,7 @@
             4230663019279653,
             2132974924954001,
             2916644980800368,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939
@@ -438171,7 +438177,7 @@
             4230663019279653,
             2132974924954001,
             2916644980800368,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939
@@ -438790,7 +438796,7 @@
             4230663019279653,
             2132974924954001,
             2916644980800368,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939
@@ -454901,7 +454907,7 @@
             398059768693053,
             3335822441177966,
             738324130165064,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939
@@ -455281,7 +455287,7 @@
             398059768693053,
             3335822441177966,
             738324130165064,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939
@@ -457624,7 +457630,7 @@
             398059768693053,
             3335822441177966,
             738324130165064,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939
@@ -477558,7 +477564,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -478641,7 +478647,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -479725,7 +479731,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -480778,7 +480784,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -481860,7 +481866,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -482960,7 +482966,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -484021,7 +484027,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -485048,7 +485054,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -486073,7 +486079,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -487103,7 +487109,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -488130,7 +488136,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -491076,7 +491082,7 @@
             446122744815210,
             3690124995412237,
             748643203981433,
-            3848228984903352,
+            1438178456746427,
             3602022822439510,
             3074700922544811,
             232536456731015,
@@ -491752,7 +491758,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             3103492684482353,
             4420231772269939,
             3582143292183803,
@@ -507038,7 +507044,7 @@
           ],
           "source_evidence": [
             4426486251880254,
-            3848228984903352,
+            1438178456746427,
             4336739995083235,
             1447861848005394,
             335271907751690,
@@ -507344,7 +507350,7 @@
             2132974924954001,
             2916644980800368,
             2329467198924355,
-            322529686549628,
+            1951347114990243,
             3103492684482353,
             4420231772269939,
             1683990450037893,
@@ -508022,7 +508028,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -509043,7 +509049,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -510064,7 +510070,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -511091,7 +511097,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -512112,7 +512118,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -513138,7 +513144,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -514159,7 +514165,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             3103492684482353,
             4420231772269939,
@@ -532036,7 +532042,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -532757,7 +532763,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -533478,7 +533484,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -534202,7 +534208,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -534926,7 +534932,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -535677,7 +535683,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -536397,7 +536403,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -537117,7 +537123,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -537838,7 +537844,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -538577,7 +538583,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -539299,7 +539305,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -559496,7 +559502,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -560215,7 +560221,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -560934,7 +560940,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -561653,7 +561659,7 @@
             4120596681517403,
             680829407115251,
             4230663019279653,
-            322529686549628,
+            1951347114990243,
             2892939984704635,
             4420231772269939,
             1683990450037893,
@@ -576839,7 +576845,7 @@
             3889563256482952,
             2364683364338954,
             1006234264454423,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             2892939984704635,
             4420231772269939,
@@ -581984,7 +581990,7 @@
             2892939984704635,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             1239934073840097,
             4420231772269939,
             3582143292183803,
@@ -590773,12 +590779,13 @@
             2407043200371130,
             2145054384916036,
             2123910906195904,
-            624233515783639
+            624233515783639,
+            1992768629781298
           ],
           "source_evidence": [
             2159854770261409,
             4426486251880254,
-            3848228984903352,
+            1438178456746427,
             4336739995083235,
             1964109585856156,
             615219519837566,
@@ -591111,8 +591118,8 @@
             17491757723886,
             4153336002400261,
             2192543520119603,
-            684124214548817,
-            3181349917457707,
+            3413003606296285,
+            141309914794810,
             3643501587187425,
             1821062070914407,
             3732143388648968,
@@ -591131,7 +591138,7 @@
             2892939984704635,
             2132974924954001,
             2916644980800368,
-            322529686549628,
+            1951347114990243,
             3103492684482353,
             4420231772269939,
             194765500073551,
@@ -591145,7 +591152,9 @@
             3783912849972288,
             476299208178823,
             4369605592582599,
-            2209424008413669
+            2209424008413669,
+            2082573297997887,
+            2078686876406028
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/layout-and-brand-refresh-20261122/route-adoption-reconciliation",
           "route_matrix": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/layout-and-brand-refresh-20261122/route-adoption-reconciliation/current-route-adoption-receipts.json",
@@ -592004,7 +592013,7 @@
             2916644980800368,
             2987253752009544,
             1360360538191783,
-            322529686549628,
+            1951347114990243,
             4420231772269939,
             3582143292183803,
             1683990450037893,
@@ -596333,7 +596342,7 @@
             1890353557945799,
             639283795786402,
             3118334276274800,
-            684124214548817,
+            3413003606296285,
             1174353948993052,
             2887704719943265,
             820120566869965,
@@ -807142,6 +807151,7 @@
       "2515393692738323": "The invoice receipt amount preserves the cursor when the customer edits inside the amount using localized digits. The existing amount validation, protected preview and attachment retry remain covered.",
       "2880958784610438": "Invoice receipt upload estimates the portion applied, remaining invoice balance and any wallet credit as the customer types. Confirmation uses the server review balance. Verified Chromium and mobile Safari in English and Persian across 100 passing cases and 8 passing focused reruns after correcting the estimate heading, plus 44 web unit checks, 141 translation checks and 223 gzip budgets.",
       "3224233014458778": "Current confirmation validates locked receipt/profile/invoice and captured review,with current permission/step-up and final authority checks. Profile->wallet->invoice lock order preserved. Invoice allocation=min(receipt,remaining); only excess becomes separate wallet credit. Allocation,paidAmount/state,receipt confirmation actor/history/audit commit atomically. Confirmed replay loads stored allocation without new money. Wrong scope,corrupt config,closed invoice,mismatch,audit/final authority failures and cross-flow claims fail closed/rollback in actual PG cases.",
+      "3610698844924341": "Wallet receipt confirmation shows distinguishable references for eligible invoices linked to the receipt profile. Both locales and browser projects verified lookup, review binding and exact confirmation receipt.",
       "4310704751453198": "Rejection requires reason/current receipt authority/proof; Rejected reason/actor/status,audit,pending approval resolution and deduplicated customer outbox commit atomically without balance changes. Same reason replay stable; Confirmed conflicts. Eight actual local worker cases lease producer payloads and render FA/EN receipt/rejection/expiry templates into private in-app/test-email delivery receipts; live SMTP/provider operations remain separate.",
       "2620136622747494": "Invoice receipt rejection keeps its customer-facing guidance and example beside the reason. The input exposes its help and validation feedback to assistive technology. StageShow compares seven routes with filled drafts in Farsi at 320 and 390 pixels and English at 1280 pixels. Passed 32 Chromium browser cases covering validation, recovery and exact requests, 71 unit tests and 212 bundle budgets.",
       "1365119780085828": "Invoice receipt rejection shows a localized character count and reviews the captured amount, receipt reference and customer-facing reason before the guarded write. Passed 44 production Chromium and mobile Safari cases, 109 focused web unit tests, 29 focused translation checks and 214 route and interaction gzip budgets. Captured 24 before-and-after views and exercised six live preview scenarios across English and Farsi.",
@@ -807208,6 +807218,7 @@
       "1779174553028415": "The activation rules overview shows the active prerequisites for electricity, savings and solar. Each service has a dedicated edit URL using the shared contract route. Contract filters survive navigation and reload. The review retains mandatory controls, exact revisions, password step-up and idempotent retries after unconfirmed saves. Verified 20 contract browser cases, 8 solar postal browser cases, 93 unit cases and 216 route and interaction budgets. Duplicate solar postal decision dispatch and presentation reuse the same operation metadata. Sixteen fixture-based before-and-after screenshots cover the overview and all three editors in Persian and English. Narrow-width checks reached 320 px.",
       "1520815090715047": "Shared SQL prerequisite resolver powers API and activation guard,with exact invoice/profile/origin/no adjustment/no refunds,approved signed copy,current publications/acceptances,date/current version. Explicit unmet/notrequired/met list and guarded ready; payment never creates acceptance. Locked system transition idempotently audits and preserves retry contention boundaries.",
       "171655318710671": "Current detail panel shows allfive captured prerequisites,rule revision,start/end,correct initial invoice link,and ready/terminal messages separately from contract state/payment. Current refresh/denial/version/scope changes withdraw stale context; customer/staff language/RTL/mobile accessibility behavior tested.",
+      "3073438514256833": "The contract invoice picker identifies each linked invoice by a distinguishable reference with its creation date. Browser checks preserve the selected invoice and recover older choices after a failed read in both languages and browser projects.",
       "4403153377505545": "Immutable contract_documents association binds exact contract/version/document UUIDs and original,signed,amendment,superseded roles. FK/unique/profile/version/role and replacement lineage guards checked in actual migrated DB and HTTP; old signed links/bytes immutable.",
       "3844665354634105": "332 distinct passing cases:54 API,15 migrated DB,3 worker,184 UI,76 browser. Browser60 retained from completed failed run plus8 repaired upload/template recovery cases and8 final signature cases; repeats/skips/failures/interrupted cases excluded. Current PG/HTTP/Minio and production web artifacts,fixture/injected scanner verdicts; no live ClamAV or external signing/provider certification. Full receipts and6117 compiled output bindings: /Users/majid/.local/state/barghsa-manual-batches/contract-document-lifecycle",
       "1773778650035981": "Bounded final production/test diff reviewed once; configured scanning preserves money,version snapshots,reservation cleanup,atomic audit/notices,current authorization,private bytes and retry/idempotency. API/web types,changed lint/format and pinned Semgrep1.176.1 scan2 changed production files5rules0findings pass. All failures retained. Wallet300.06KB remains above unchanged300KB limit; contract/admin document routes pass. No release,staging,Telegram or production acceptance inferred.",
@@ -809077,6 +809088,7 @@
       "2145054384916036": "Telegram account settings place the private chat link inside the waiting step and keep the confirmation action with the code or password field. The status and restart actions remain available during recovery. The browser tests verify automatic progress from waiting to code entry, required-field focus, normalized six-digit confirmation via Enter, the retained referrer policy, denial, uncertain link outcomes, and unlink confirmation. All 16 browser cases passed in Chromium and mobile Safari. Seventeen scoped unit tests, changed-file lint, web and translation type checks, and 222 gzip budgets passed. Reviewed both steps in English and Persian, with both checked at 320 pixels.",
       "2123910906195904": "The conversation identity editor previews the draft name, selected photo, and active customer or support role in the account dialog and dedicated settings page. Clearing the name reflects the role, and removing or discarding a photo updates the preview without a write or upload. Browser tests link the draft preview to the rendered conversation and cover upload retry, consent and account recovery. All 20 browser cases passed in Chromium and mobile Safari, with 54 scoped unit tests, changed-file lint, web and translation type checks and 222 bundle budgets. Reviewed paired English and Persian captures for photo selection and removal, with both checked at 320 pixels.",
       "624233515783639": "The conversation photo picker identifies the rejected replacement by filename and keeps the prior photo preview and draft. Save restores focus to the picker and performs no upload or write until the user resolves the rejection. The form accepts a valid replacement or lets the user keep their current choice. Clearing the display name continues to use the role as the name with any saved photo. Passed 36 account form cases, 20 identity cases and eight final picker rechecks in Chromium and mobile Safari, 38 dialog and upload unit tests and 223 route and interaction budgets. Reviewed sample screenshots in both languages and checked the rejection controls at 320 pixels.",
+      "1992768629781298": "Invoice tools, contract service dates and receipt confirmation use the same readable invoice references and display full IDs when compact references collide. Invoice tools loads older pages inline, keeps the selection during temporary failures and clears rows and selection on access denial. Verified 76 passing browser cases plus 14 focused passes after waiting for deadline navigation to settle in the two interrupted mobile cases, 13 unit tests, final production build and 223 gzip budgets. Reviewed 16 captures in both languages and checked the three forms at 320 px.",
       "998259225949799": "All official changed-line and branch floors passed on acd15602 with 153 fresh Chromium cases, 723 fresh web unit cases and retained evidence for unchanged source. The separate failed browser group supplied no coverage. The only follow-up implementation-test delta is a solar cancellation assertion, verified in both languages and engines.",
       "1299171292351730": "The hosted critical WCAG accessibility step passed on acd15602. Targeted Chromium and mobile Safari checks cover current bilingual onboarding, financial and service branches with original safeguards. The linked source and receipts distinguish the actual checks and their scope.",
       "2628736734998927": "On the verified 573-file production build, a manual keyboard check in English desktop and Persian mobile confirmed first focus on Skip to main content, a single main landmark, then focus and names for username and password. Persian mobile content fits the 390px viewport.",
@@ -814304,9 +814316,9 @@
         "path": "apps/web/src/components/RecordTimeInput.tsx",
         "sha256": "c0d8dccafe6b45e9ebcb710cedf61328a4b8d185e9e5c42ae23c5bd6b9a8a998"
       },
-      "322529686549628": {
+      "1951347114990243": {
         "path": "apps/web/src/components/WalletReceiptInvoicePicker.tsx",
-        "sha256": "86e79cfa4a5ecd3eda8bff2ce6f7d937ad8bb9b1057c29df22c8326618135f02"
+        "sha256": "6ed15363327f9ea7599683160ef26286cacf732ef0aafd540e3e7b2fd86335e1"
       },
       "1239934073840097": {
         "path": "apps/web/src/components/CatalogueChoicePicker.tsx",
@@ -818796,9 +818808,9 @@
         "path": "apps/web/src/lib/invoice-due-period.ts",
         "sha256": "690f541d0da6e6719009ea981362d92919890df84b20b5e8ea56ad298d401582"
       },
-      "684124214548817": {
+      "3413003606296285": {
         "path": "apps/web/src/pages/AdminInvoiceToolsPage.tsx",
-        "sha256": "b57a3be2d685954f28653cd70deda662b792566425cbf39575cb78521629d2a8"
+        "sha256": "38775388378bae30743a46cd886073cefc7c461755ef54554e6326918ee2d967"
       },
       "1535147516704961": {
         "path": "packages/shared/src/finance/browser.ts",
@@ -818808,9 +818820,9 @@
         "path": "apps/web/src/components/InvoiceDueAtPanel.tsx",
         "sha256": "e30b3996442751eb9685ed5eec8aee3248ee7dcaeaedb94141440437ec65e186"
       },
-      "3848228984903352": {
+      "1438178456746427": {
         "path": "apps/web/e2e/deadline-forms.spec.ts",
-        "sha256": "6f10228cf1c06af468b0db18b855ffe2b5ba733b847bc21bc9aea900a41ee99a"
+        "sha256": "d60e5f48e6fb01d29611551944ca2cac4de394da6a61a8e683d7a47549830dad"
       },
       "4021089912508794": {
         "path": "packages/db/drizzle/0064_add_invoice_correction_self_references.sql",
@@ -819307,6 +819319,10 @@
       "3473101427979755": {
         "path": "apps/api/src/admin/invoice-bank-receipt-confirmation.controller.ts",
         "sha256": "ed9afe66519abca734bd8d0b29f7de7adaa80b73b187eda1def82ae2ef19a5c2"
+      },
+      "2078686876406028": {
+        "path": "apps/web/src/lib/invoice-choice-reference.ts",
+        "sha256": "37d8efef6430f63c50e98ee9be870d79f19e87384fffd9ebbd8d5a1f3442be84"
       },
       "2984099462301558": {
         "path": "apps/api/src/contract/contract-cancellation-snapshot.test.ts",
@@ -819819,6 +819835,10 @@
       "984809259102057": {
         "path": "apps/web/src/routes/admin/contracts.$contractId.{-$action}.{-$item}.tsx",
         "sha256": "58a92f46f96eea831a56b977bb83e7bbef1377c7c9ee0642ddb16cb7be3a8c20"
+      },
+      "2082573297997887": {
+        "path": "apps/web/src/components/ContractInvoicePicker.tsx",
+        "sha256": "083ce4ea49819c54c841c926f06faea623ee84c023506e0b674882fc231f30f2"
       },
       "3730938231123353": {
         "path": "apps/api/src/contract/contract-pdf.ts",
@@ -825908,9 +825928,9 @@
         "path": "apps/web/src/lib/service-intake-records.ts",
         "sha256": "d935d915455c6e8b50f3776d2e0c5e9c03676ec1936ab88a0aba21400a7f590f"
       },
-      "3181349917457707": {
+      "141309914794810": {
         "path": "apps/web/src/pages/invoice-tools-text.ts",
-        "sha256": "23d450eb03abdd2b83d14bbfb30593d1599f5f91d924658f2d04538734e1747b"
+        "sha256": "83ad47caa51110fb37b718eca07b299a519d3069e5c56b54fc53694c5c13d361"
       },
       "3783912849972288": {
         "path": "apps/web/src/routes/_app/settings/conversation-identity.tsx",
