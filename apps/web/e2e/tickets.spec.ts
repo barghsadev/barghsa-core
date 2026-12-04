@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
 import { tTicketForms } from '@barghsa/i18n/ticket-forms';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { documentText } from '@barghsa/i18n/documents';
 import { pdfPreviewImage, pdfPreviewFixture } from './upload-fixture';
 const profileId = '11111111-1111-4111-8111-111111111111',
@@ -1240,6 +1241,10 @@ test('assigned-only staff see no reassignment control and stale lists cannot rep
   await expect(page.getByRole('button', { name: 'Save status', exact: true })).toBeEnabled();
   await page
     .getByRole('link', { name: tTicketForms('backToStaffQueue', 'en'), exact: true })
+    .click();
+  await page
+    .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', 'en'), exact: true })
+    .getByRole('button', { name: formNavigationText('discardDraft', 'en'), exact: true })
     .click();
   const request = page.waitForRequest((request) => request.url().includes('search=old'));
   await page.locator('#ticket-search').fill('old');

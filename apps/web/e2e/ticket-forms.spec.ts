@@ -6,6 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { documentText } from '@barghsa/i18n/documents';
 import { tTicketForms } from '@barghsa/i18n/ticket-forms';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { test, expect } from './coverage-fixture';
 import { pdfPreviewFixture } from './upload-fixture';
 import {
@@ -33,6 +34,87 @@ const retry = (page: Page, locale: 'en' | 'fa') =>
 const submit = (owner: Locator) => owner.locator('button[type=submit]');
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`staff ticket management protects independent edits (${locale})`, async ({ page }) => {
+    const { state, tickets } = await setupTicketForms(page, locale, true);
+    const ticket = { ...initialTicket(ticketId, true), status: 'in_progress' as const };
+    tickets.set(ticketId, ticket);
+    await page.setViewportSize({ width: 320, height: 740 });
+    const queue = '/admin/tickets';
+    const search = '?status=active';
+    const record = `${queue}/${ticketId}${search}`;
+    await page.goto(record);
+    const management = tTicketForms('manageTicket', locale);
+    const shortcut = page.getByRole('button', { name: management, exact: true });
+    await expect(shortcut).toBeInViewport();
+    await shortcut.press('Enter');
+    await expect(page.getByRole('heading', { name: management, exact: true })).toBeFocused();
+    const status = form(page, 'ticket-status-form');
+    const assignment = form(page, 'ticket-assignment-form');
+    const reason = status.locator('#ticket-status-reason');
+    const team = assignment.locator('#ticket-team');
+    const operator = assignment.locator('#ticket-assignee');
+    const next = status.locator('#ticket-next-status');
+    const reset = (owner: Locator) =>
+      owner.getByRole('button', {
+        name: tTicketForms('resetChanges', locale),
+        exact: true,
+      });
+    const back = page.getByRole('link', {
+      name: tTicketForms('backToStaffQueue', locale),
+      exact: true,
+    });
+    const discard = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const stay = discard.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    const note =
+      locale === 'fa' ? 'تیم مالی در حال بررسی پرداخت است.' : 'Finance is checking the payment.';
+
+    await expect(operator).toHaveValue('Current support actor');
+    await expect(submit(assignment)).toBeDisabled();
+    await assignment.dispatchEvent('submit');
+    await next.selectOption('waiting_staff');
+    await reason.fill(note);
+    await team.click();
+    await team.fill('Dispatch');
+    await page.getByRole('option', { name: 'Dispatch team', exact: true }).click();
+    await operator.click();
+    await page.getByRole('option', { name: 'Dispatch operator', exact: true }).click();
+    await back.click();
+    await expect(stay).toBeFocused();
+    await stay.press('Enter');
+    await expect(reason).toHaveValue(note);
+    await expect(next).toHaveValue('waiting_staff');
+    await expect(operator).toHaveValue('Dispatch operator');
+
+    await reset(assignment).click();
+    await expect(operator).toHaveValue('Current support actor');
+    await expect(submit(assignment)).toBeDisabled();
+    await expect(reason).toHaveValue(note);
+    await reset(status).click();
+    await expect(next).toBeFocused();
+    await expect(reason).toHaveValue('');
+    await back.click();
+    await expect(page).toHaveURL(queue + search);
+    await expect(status).toHaveCount(0);
+    await expect(discard).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page).toHaveURL(record);
+    await reason.fill(note);
+    await back.click();
+    await discard
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(queue + search);
+    await expect(status).toHaveCount(0);
+    expect(state.writes).toEqual([]);
+  });
+
   test(`customer reaches the reply directly and only resumes a closed thread after verified reopening (${locale})`, async ({
     page,
   }) => {
@@ -825,6 +907,7 @@ for (const [locale, theme] of [
     const option = (name: string) => page.getByRole('option', { name, exact: true });
     await expect(team).toHaveValue(direct);
     await expect(staff).toHaveValue('Current support actor');
+    await expect(submit(assignment)).toBeEnabled();
     await team.click();
     await team.fill('Dispatch');
     await option('Dispatch team').click();

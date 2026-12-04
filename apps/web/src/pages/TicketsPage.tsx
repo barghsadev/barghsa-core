@@ -12,7 +12,7 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { sendToast } from '../lib/toast-api.js';
 import { tTicketForms } from '@barghsa/i18n/ticket-forms';
 import { lifecycleFormText } from '@barghsa/i18n/profile-lifecycle-forms';
-import { Archive, ArrowLeft, ArrowRight, MessageSquare, Plus } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, MessageSquare, Plus, Settings2 } from 'lucide-react';
 import {
   ticketRecord,
   ticketViewer,
@@ -710,6 +710,8 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
   const canWrite =
     !staff ||
     (viewer?.canWrite && (viewer.canAssignOthers || detail?.assignedTo === viewer.userId));
+  const canManageTicket = staff && (canWrite || viewer?.canAssignOthers);
+  const managementHeading = useRef<HTMLHeadingElement>(null);
   const formatDate = time.format;
   const guard = (event: {
     target: EventTarget | null;
@@ -1184,6 +1186,22 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
                     )}
                   </div>
                 )}
+                {canManageTicket && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    aria-controls="ticket-management"
+                    disabled={busy || detailLoading}
+                    onClick={() => {
+                      managementHeading.current?.scrollIntoView({ block: 'start' });
+                      managementHeading.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    <Settings2 aria-hidden="true" data-icon="inline-start" />
+                    {tTicketForms('manageTicket', locale)}
+                  </Button>
+                )}
               </div>
               {entry?.kind === 'record' &&
                 canReviewClosure &&
@@ -1370,13 +1388,7 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
               )}
             </div>
             {staff && (
-              <section
-                className="min-w-0 space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
-                aria-labelledby="ticket-management-heading"
-              >
-                <h2 id="ticket-management-heading" className="font-semibold">
-                  {tTicketForms('manageTicket', locale)}
-                </h2>
+              <div className="min-w-0 space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5">
                 {!canWrite && (
                   <p className="text-sm text-muted-foreground">
                     {tTicketForms('staffReadOnly', locale)}
@@ -1395,9 +1407,9 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
                     aria-labelledby="ticket-customer-heading"
                     className="space-y-2 border-y py-3"
                   >
-                    <h3 id="ticket-customer-heading" className="font-semibold">
+                    <h2 id="ticket-customer-heading" className="font-semibold">
                       {text('customerInfo')}
-                    </h3>
+                    </h2>
                     <dl className="grid gap-3 text-sm sm:max-lg:grid-cols-2">
                       <div>
                         <dt className="text-sm text-muted-foreground">{text('account')}</dt>
@@ -1457,28 +1469,42 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
                     onCompleted={() => void refreshSelected(detail.id)}
                   />
                 )}
-                {staff && (canWrite || viewer?.canAssignOthers) && (
-                  <Suspense fallback={<LoadingStatus>{text('loading')}</LoadingStatus>}>
-                    <TicketStaffForms
-                      key={identity + editorRevision + detail.id}
-                      ticket={detail}
-                      scope={scope}
-                      locale={locale}
-                      canWrite={!!canWrite}
-                      canAssign={!!viewer?.canAssignOthers}
-                      people={assignees}
-                      groups={teams}
-                      optionsLoading={assignmentLoading}
-                      optionsError={assignmentError}
-                      refreshOptions={() => setAssignmentVersion((v) => v + 1)}
-                      locked={busy}
-                      coordination={command.coordination}
-                      send={send}
-                      failed={command.failed}
-                      onSaved={() => refreshSelected(detail.id)}
-                    />
-                  </Suspense>
-                )}
+              </div>
+            )}
+            {canManageTicket && (
+              <section
+                id="ticket-management"
+                aria-labelledby="ticket-management-heading"
+                className="min-w-0 space-y-3 lg:col-span-full"
+              >
+                <h2
+                  ref={managementHeading}
+                  id="ticket-management-heading"
+                  tabIndex={-1}
+                  className="w-fit scroll-mt-4 rounded-sm text-base font-semibold"
+                >
+                  {tTicketForms('manageTicket', locale)}
+                </h2>
+                <Suspense fallback={<LoadingStatus>{text('loading')}</LoadingStatus>}>
+                  <TicketStaffForms
+                    key={identity + editorRevision + detail.id}
+                    ticket={detail}
+                    scope={scope}
+                    locale={locale}
+                    canWrite={!!canWrite}
+                    canAssign={!!viewer?.canAssignOthers}
+                    people={assignees}
+                    groups={teams}
+                    optionsLoading={assignmentLoading}
+                    optionsError={assignmentError}
+                    refreshOptions={() => setAssignmentVersion((v) => v + 1)}
+                    locked={busy}
+                    coordination={command.coordination}
+                    send={send}
+                    failed={command.failed}
+                    onSaved={() => refreshSelected(detail.id)}
+                  />
+                </Suspense>
               </section>
             )}
           </article>
