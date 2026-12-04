@@ -157,6 +157,16 @@ function UploadForm({
     mounted = useRef(false),
     busy = useRef(false),
     leaving = useRef(false);
+  const filePicker = useRef<HTMLDivElement>(null);
+  const usesStickyActions = !!draftNavigation;
+  useEffect(() => {
+    const picker = filePicker.current;
+    if (!usesStickyActions || !file || !picker) return;
+    const actions = picker.closest('form')?.querySelector('.record-editor-sticky-actions');
+    if (actions && picker.getBoundingClientRect().bottom > actions.getBoundingClientRect().top) {
+      picker.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  }, [file, usesStickyActions]);
   const denyPreview = useCallback(() => {
     controller.current?.abort();
     setFile(null);
@@ -494,21 +504,25 @@ function UploadForm({
                     </NativeSelect>
                   </Field>
                 )}
-              <FileUpload
-                value={selected ? [selected] : []}
-                onChange={(files) => {
-                  setFile(files[0] ?? null);
-                  setError(null);
-                }}
-                policy={policy}
-                policyUnavailable={policyError}
-                locale={locale}
-                disabled={!!attempt || !!action}
-                onAccessDenied={denyPreview}
-                {...(attempt && phase !== 'idle'
-                  ? { progress: [{ file: attempt.file, loaded, total: attempt.file.size, phase }] }
-                  : {})}
-              />
+              <div ref={filePicker}>
+                <FileUpload
+                  value={selected ? [selected] : []}
+                  onChange={(files) => {
+                    setFile(files[0] ?? null);
+                    setError(null);
+                  }}
+                  policy={policy}
+                  policyUnavailable={policyError}
+                  locale={locale}
+                  disabled={!!attempt || !!action}
+                  onAccessDenied={denyPreview}
+                  {...(attempt && phase !== 'idle'
+                    ? {
+                        progress: [{ file: attempt.file, loaded, total: attempt.file.size, phase }],
+                      }
+                    : {})}
+                />
+              </div>
             </>
           )}
         </div>

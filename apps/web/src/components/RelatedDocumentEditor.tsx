@@ -130,7 +130,7 @@ export function RelatedDocumentEditor({
             : { businessRecordType: context.kind, businessRecordId: context.id }
         }
         recordPage
-        {...(context.kind === 'solar_request' && { draftNavigation: true as const })}
+        {...(context.kind !== 'contract' && { draftNavigation: true as const })}
         recordTitle={title}
         recordHeadingRef={heading}
         recordContext={recordContext}

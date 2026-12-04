@@ -1,5 +1,6 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { documentText } from '@barghsa/i18n/documents';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tSaving } from '@barghsa/i18n/saving';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import {
@@ -14,6 +15,8 @@ for (const staff of [false, true]) {
     uploadReceiver,
   }) => {
     const locale = 'fa';
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width < 500) await page.setViewportSize({ ...viewport, height: 620 });
     const copy = (key: string) => tSaving(key, locale);
     const word = (key: string) => documentText(key, locale);
     const { state } = await setupSavingChangeAddressForms(page, locale, staff);
@@ -55,6 +58,7 @@ for (const staff of [false, true]) {
     let otherOrder = true;
     let confirmed = false;
     let reads = 0;
+    let uploadStarts = 0;
     await page.route(`**${documentsApi}?*`, (route) => {
       expect(new URL(route.request().url()).searchParams.get('businessRecordId')).toBe(
         linkedOrderId
@@ -80,6 +84,7 @@ for (const staff of [false, true]) {
       return route.fulfill({ json: documentUploadPolicy('document') });
     });
     await page.route(`**${documentsApi}`, (route) => {
+      uploadStarts++;
       expect(route.request().postDataJSON()).toMatchObject({
         profileId,
         businessRecordType: 'order',
@@ -104,6 +109,33 @@ for (const staff of [false, true]) {
     const replacePath = `${base}/${originalId}/replace${suffix}`;
     const editor = page.locator('[data-slot="saving-order-document"]');
     const chooser = editor.locator('input[type=file]');
+    const backToOrder = editor.getByRole('link', {
+      name: copy('backToOrderDocuments'),
+      exact: true,
+    });
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = leave.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    const pickFile = () =>
+      chooser.setInputFiles({ name: next.originalName, mimeType: 'application/pdf', buffer: pdf });
+    const selectedFile = editor.getByText(next.originalName, { exact: true });
+    const seesSelection = () =>
+      expect
+        .poll(() =>
+          selectedFile.evaluate((name) => {
+            const actions = name.closest('form')?.querySelector('.record-editor-sticky-actions');
+            return (
+              !!actions &&
+              name.getBoundingClientRect().bottom <= actions.getBoundingClientRect().top
+            );
+          })
+        )
+        .toBe(true);
     const section = page.getByRole('region', { name: copy('documents'), exact: true });
     const assertReturn = () => expect(page).toHaveURL(`${order}${suffix}#order-documents`);
 
@@ -122,8 +154,25 @@ for (const staff of [false, true]) {
       editor.getByRole('heading', { name: copy('documentUpload'), exact: true })
     ).toBeFocused();
     await expect(editor.getByText('1234567890123', { exact: true })).toBeVisible();
-    await editor.getByRole('link', { name: copy('backToOrderDocuments'), exact: true }).click();
+    await backToOrder.click();
     await assertReturn();
+
+    await add.click();
+    await expect(chooser).toBeEnabled();
+    await pickFile();
+    await seesSelection();
+    await expect(
+      editor.getByRole('button', { name: word('upload'), exact: true })
+    ).toBeInViewport();
+    await backToOrder.click();
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(page).toHaveURL(uploadPath);
+    await expect(editor.getByText(next.originalName, { exact: true })).toBeVisible();
+    await backToOrder.click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+    await assertReturn();
+    expect(uploadStarts).toBe(0);
 
     await section.getByRole('link', { name: original.originalName, exact: true }).click();
     await expect(page).toHaveURL(detailPath);
@@ -131,21 +180,27 @@ for (const staff of [false, true]) {
     await expect(page).toHaveURL(replacePath);
     await expect(editor.getByText(original.originalName, { exact: true })).toBeVisible();
     await expect(chooser).toBeEnabled();
-    await chooser.setInputFiles({
-      name: next.originalName,
-      mimeType: 'application/pdf',
-      buffer: pdf,
-    });
-    await editor.getByRole('button', { name: word('replace'), exact: true }).click();
+    await pickFile();
+    await seesSelection();
+    const replace = editor.getByRole('button', { name: word('replace'), exact: true });
+    await expect(replace).toBeInViewport();
+    await editor.getByRole('button', { name: word('cancel'), exact: true }).click();
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(page).toHaveURL(replacePath);
+    await expect(editor.getByText(next.originalName, { exact: true })).toBeVisible();
+    await replace.click();
     const review = page.getByRole('dialog');
     await expect(review.getByText('1234567890123', { exact: true })).toBeVisible();
     await expect(review.getByText(original.originalName, { exact: true })).toBeVisible();
     await expect(review.getByText(next.originalName, { exact: true })).toBeVisible();
+    expect(uploadStarts).toBe(0);
     await review
       .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
       .click();
     await assertReturn();
     await expect(section.getByRole('link', { name: next.originalName, exact: true })).toBeVisible();
+    expect(uploadStarts).toBe(1);
     expect(uploadReceiver.uploads).toHaveLength(1);
     expect(uploadReceiver.uploads[0]?.body.equals(pdf)).toBe(true);
 
