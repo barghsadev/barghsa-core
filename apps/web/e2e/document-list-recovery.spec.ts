@@ -633,6 +633,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await clickOrTap(page.getByRole('link', { name: word('backToRetention'), exact: true }));
+    const discard = page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true });
+    await clickOrTap(discard);
     await clickOrTap(page.getByRole('link', { name: word('backToDocuments'), exact: true }));
     await clickOrTap(page.getByRole('link', { name: documentRow.originalName, exact: true }));
     const detail = page.getByRole('region', { name: word('details'), exact: true });
@@ -658,12 +662,6 @@ for (const locale of ['en', 'fa'] as const) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await clickOrTap(page.getByRole('link', { name: word('backToDocument'), exact: true }));
-    const discard = page
-      .getByRole('dialog', {
-        name: formNavigationText('leaveDraftTitle', locale),
-        exact: true,
-      })
-      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true });
     await clickOrTap(discard);
 
     const holds = page.getByRole('region', { name: word('legalHolds'), exact: true });
@@ -948,6 +946,18 @@ for (const locale of ['en', 'fa'] as const) {
     await note.fill('Legal approval draft');
     await expect(note).toHaveAccessibleDescription(word('destructionExample'));
     await expect(note).not.toHaveAttribute('aria-invalid', 'true');
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = leave.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await clickOrTap(list.locator('form').getByRole('link', { name: word('cancel'), exact: true }));
+    await expect(keep).toBeFocused();
+    await clickOrTap(keep);
+    await expect(note).toHaveValue('Legal approval draft');
     status = 503;
     await clickOrTap(list.getByRole('button', { name: word('refresh'), exact: true }));
     await expect(content.getByRole('alert')).toBeVisible();
@@ -987,6 +997,16 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(approvalForm.getByText(word('destructionPending'), { exact: true })).toBeVisible();
     await expect(approvalForm.getByText(item.documentId, { exact: true })).toBeVisible();
     await expect(approvalForm.locator('time')).toHaveAttribute('datetime', item.retentionDeadline);
+    await note.fill(approval);
+    await clickOrTap(page.getByRole('link', { name: word('backToDestruction'), exact: true }));
+    await clickOrTap(
+      leave.getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+    );
+    await expect(page).toHaveURL(
+      `/admin/documents/governance/destruction?profileId=${documentCursor}`
+    );
+    await clickOrTap(content.getByRole('link', { name: word('destructionApprove'), exact: true }));
+    await expect(note).toHaveValue('');
     await note.fill(approval);
     await clickOrTap(list.getByRole('button', { name: word('destructionReview'), exact: true }));
     const review = page.getByRole('dialog');

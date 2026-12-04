@@ -376,6 +376,23 @@ for (const locale of ['en', 'fa'] as const)
     }
     await note.fill(acceptedPolicy.approvalNote);
     await expect(note).toHaveAccessibleDescription(word('policyExample'));
+    await clickOrTap(
+      panel.locator('form').getByRole('link', { name: word('cancel'), exact: true })
+    );
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = leave.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await expect(keep).toBeFocused();
+    await clickOrTap(keep);
+    await expect(years).toHaveValue('12');
+    await expect(hold).toBeChecked();
+    await expect(note).toHaveValue(acceptedPolicy.approvalNote);
+    await expect(save).toBeInViewport({ ratio: 0.98 });
     await clickOrTap(save);
     const review = page.getByRole('dialog');
     await expect(review.getByText(word('retentionPermanentHelp'))).toBeVisible();

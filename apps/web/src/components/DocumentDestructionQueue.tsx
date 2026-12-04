@@ -24,8 +24,13 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { DocumentRequestError } from '../lib/documents.js';
 import { staffOrderId } from '../lib/staff-order-list-query.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
-import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 
 type Item = {
   id: string;
@@ -203,6 +208,7 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
 
   const Wrapper = location ? 'section' : 'details';
   const editing = !!(location?.recordId && selected && !recorded);
+  const EditorActions = editing ? StickyRecordEditorActions : RecordEditorActions;
   const refresh = (
     <ListRefreshButton
       label={word('refresh')}
@@ -234,7 +240,9 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
   );
   return (
     <Wrapper className={editing ? undefined : 'group rounded-xl border bg-card'}>
-      {location && <RecordCommandGuard blocked={() => !!action} />}
+      {editing && (
+        <RecordDraftGuard locale={locale} dirty={() => !!note.trim()} saving={() => !!action} />
+      )}
       {!location && (
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2.5 font-semibold hover:bg-muted/35 [&::-webkit-details-marker]:hidden">
           {word('destructionQueue')}
@@ -368,7 +376,13 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
           </p>
         )}
         {selected && data?.canManage && !recorded ? (
-          <form noValidate onSubmit={approve} className={recordEditorSurface}>
+          <form
+            aria-label={word('destructionReviewDetails')}
+            noValidate
+            onSubmit={approve}
+            onFocus={editing ? keepRecordFieldVisible : undefined}
+            className={editing ? recordEditorFormSurface : recordEditorSurface}
+          >
             <div className="space-y-3 border-b bg-muted/25 px-4 py-3 sm:px-6">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -423,9 +437,14 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
                       : 'destruction-note-help'
                   }
                 />
-                <p id="destruction-note-help" className="text-xs text-muted-foreground">
+                <RecordNoteHelp
+                  id="destruction-note-help"
+                  length={note.length}
+                  maxLength={1000}
+                  locale={locale}
+                >
                   {word('destructionExample')}
-                </p>
+                </RecordNoteHelp>
                 {invalid && (
                   <p id="destruction-note-error" role="alert" className="text-sm text-destructive">
                     {word('legalReasonLength')}
@@ -433,7 +452,21 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
                 )}
               </Field>
             </div>
-            <RecordEditorActions>
+            <EditorActions
+              secondary={
+                editing &&
+                location && (
+                  <Link
+                    to="/admin/documents/$documentId/{-$section}/{-$action}/{-$holdId}"
+                    params={{ documentId: 'governance', section: 'destruction', action: undefined }}
+                    search={location.search}
+                    className={buttonVariants({ variant: 'ghost' })}
+                  >
+                    {word('cancel')}
+                  </Link>
+                )
+              }
+            >
               {!location && (
                 <Button type="button" variant="ghost" onClick={() => setSelected(null)}>
                   {word('cancel')}
@@ -446,7 +479,7 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
               >
                 {word(location ? 'destructionReview' : 'destructionApprove')}
               </Button>
-            </RecordEditorActions>
+            </EditorActions>
           </form>
         ) : null}
       </ListPage>

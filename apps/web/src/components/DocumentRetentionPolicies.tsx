@@ -24,11 +24,17 @@ import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 import { parseRecordNumber } from '../lib/record-number.js';
 import { RecordNumberInput } from './RecordNumberInput.js';
-import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 
 type Policy = {
@@ -129,11 +135,15 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
   const validYears = Number.isInteger(years) && years >= 1 && years <= 100;
   const validNote = note.trim().length >= 3 && note.trim().length <= 1000;
   const directory = location && !location.recordId;
+  const editing = !!location?.recordId;
+  const EditorActions = editing ? StickyRecordEditorActions : RecordEditorActions;
   const Wrapper = location ? 'section' : 'details';
   const duration = (years: number) =>
     word('retentionDuration').replace('{years}', numbers.number(years));
   const holdStatus = (held: boolean) => word(held ? 'policyHoldOn' : 'policyHoldOff');
   const draftChanged = (validYears && years !== savedYears) || held !== savedHold;
+  const hasDraft =
+    yearsDraft !== String(savedYears ?? 10) || held !== (savedHold ?? false) || !!note.trim();
 
   function versionComparison(
     previous: PolicyChange['previous'],
@@ -230,10 +240,16 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
   }
   return (
     <Wrapper
-      className="group rounded-xl border bg-card"
+      className={editing ? 'min-w-0' : 'group rounded-xl border bg-card'}
       aria-label={location ? word('retentionPolicies') : undefined}
     >
-      {location && <RecordCommandGuard blocked={() => !!action} />}
+      {editing && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !!data?.canManage && !saved && !unconfirmed && hasDraft}
+          saving={() => !!action}
+        />
+      )}
       {!location && (
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2.5 font-semibold hover:bg-muted/35 [&::-webkit-details-marker]:hidden">
           {word('retentionPolicies')}
@@ -243,7 +259,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
           />
         </summary>
       )}
-      <div className={`space-y-3 p-4 ${location ? '' : 'border-t'}`}>
+      <div className={editing ? 'space-y-3' : `space-y-3 p-4 ${location ? '' : 'border-t'}`}>
         {!location?.recordId && (
           <p className="text-sm text-muted-foreground">{word('retentionDescription')}</p>
         )}
@@ -317,7 +333,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
           </Field>
         )}
         {!directory && current ? (
-          <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/25 px-3 py-2.5 text-sm sm:grid-cols-3">
+          <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg border bg-muted/25 px-3 py-2.5 text-sm">
             <div>
               <dt className="text-xs text-muted-foreground">{word('currentRetention')}</dt>
               <dd className="font-medium">
@@ -328,7 +344,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
               <dt className="text-xs text-muted-foreground">{word('policyEffective')}</dt>
               <dd>{time.format(current.effectiveDate)}</dd>
             </div>
-            <div className="col-span-2 sm:col-span-1">
+            <div>
               <dt className="text-xs text-muted-foreground">{word('legalHolds')}</dt>
               <dd>{holdStatus(current.legalHold)}</dd>
             </div>
@@ -338,7 +354,13 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
           <p className="text-sm text-muted-foreground">{word(retentionPolicyHelp(kind))}</p>
         )}
         {!directory && data?.canManage ? (
-          <form noValidate onSubmit={submit} className={recordEditorSurface}>
+          <form
+            aria-label={word('retentionSettings')}
+            noValidate
+            onSubmit={submit}
+            onFocus={editing ? keepRecordFieldVisible : undefined}
+            className={editing ? recordEditorFormSurface : recordEditorSurface}
+          >
             <RecordEditorSection title={word('retentionSettings')}>
               <p id="retention-duration-help" className="text-sm text-muted-foreground">
                 {word(retentionPolicyHelp(kind))}
@@ -362,7 +384,10 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                         : 'retention-duration-help'
                     }
                     value={yearsDraft}
-                    onChange={setYearsDraft}
+                    onChange={(value) => {
+                      setYearsDraft(value);
+                      setSaved(false);
+                    }}
                   />
                   {attempted && !validYears && (
                     <p id="retention-years-error" role="alert" className="text-sm text-destructive">
@@ -377,7 +402,10 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                       className="size-4 shrink-0 accent-primary"
                       checked={held}
                       aria-describedby="retention-hold-help"
-                      onChange={(event) => setHeld(event.target.checked)}
+                      onChange={(event) => {
+                        setHeld(event.target.checked);
+                        setSaved(false);
+                      }}
                     />
                     {word('policyHold')}
                   </label>
@@ -397,15 +425,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                   className="max-w-prose gap-1.5 sm:col-span-2"
                   data-invalid={(attempted && !validNote) || undefined}
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <FieldLabel htmlFor="retention-note">{word('approvalNote')}</FieldLabel>
-                    <bdi
-                      aria-hidden="true"
-                      className="text-xs font-normal tabular-nums text-muted-foreground"
-                    >
-                      {numbers.number(note.length)} / {numbers.number(1000)}
-                    </bdi>
-                  </div>
+                  <FieldLabel htmlFor="retention-note">{word('approvalNote')}</FieldLabel>
                   <Textarea
                     id="retention-note"
                     ref={noteInput}
@@ -414,7 +434,10 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                     dir="auto"
                     className="max-h-56 min-h-14 resize-y"
                     value={note}
-                    onChange={(event) => setNote(event.target.value)}
+                    onChange={(event) => {
+                      setNote(event.target.value);
+                      setSaved(false);
+                    }}
                     required
                     aria-required="true"
                     aria-invalid={(attempted && !validNote) || undefined}
@@ -424,9 +447,14 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                         : 'retention-note-help'
                     }
                   />
-                  <p id="retention-note-help" className="text-xs text-muted-foreground">
+                  <RecordNoteHelp
+                    id="retention-note-help"
+                    length={note.length}
+                    maxLength={1000}
+                    locale={locale}
+                  >
                     {word('policyExample')}
-                  </p>
+                  </RecordNoteHelp>
                   {attempted && !validNote && (
                     <p id="retention-note-error" role="alert" className="text-sm text-destructive">
                       {word('legalReasonLength')}
@@ -435,11 +463,25 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                 </Field>
               </div>
             </RecordEditorSection>
-            <RecordEditorActions>
+            <EditorActions
+              secondary={
+                editing &&
+                location && (
+                  <Link
+                    to="/admin/documents/$documentId/{-$section}/{-$action}/{-$holdId}"
+                    params={{ documentId: 'governance', section: 'retention', action: undefined }}
+                    search={location.search}
+                    className={buttonVariants({ variant: 'ghost' })}
+                  >
+                    {word('cancel')}
+                  </Link>
+                )
+              }
+            >
               <Button type="submit" disabled={loading || error || unconfirmed || !!action}>
                 {word(location ? 'reviewRetention' : 'savePolicy')}
               </Button>
-            </RecordEditorActions>
+            </EditorActions>
           </form>
         ) : null}
         <CommandFeedback message={saved ? word('policyUpdated') : null} />
