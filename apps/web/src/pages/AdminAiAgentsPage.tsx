@@ -173,6 +173,7 @@ function OwnedAiAgentsPage({
   const ownedFields = useActionFieldErrors(form.form, messages, copy('invalid'));
   const [draftOpen, setDraftOpen] = useState(false),
     [focusEpoch, setFocusEpoch] = useState(0);
+  const [promptExpanded, setPromptExpanded] = useState(false);
   const draft = draftOpen ? form.values : null;
   const resetForm = form.form.reset,
     register = form.form.register;
@@ -181,6 +182,7 @@ function OwnedAiAgentsPage({
       resetForm(value ?? blank());
       setDraftOpen(!!value);
       setFocusEpoch((v) => v + 1);
+      setPromptExpanded(false);
     },
     [resetForm]
   );
@@ -963,22 +965,35 @@ function OwnedAiAgentsPage({
                     <div className={recordEditorField}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Label htmlFor="agent-system-prompt">{label('systemPrompt')}</Label>
-                        {!draft.systemPrompt && (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {!draft.systemPrompt && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="min-h-9 px-2"
+                              onClick={() => {
+                                form.field('systemPrompt')[1](
+                                  (value) => value || copy('promptExample')
+                                );
+                                form.form.setFocus('systemPrompt');
+                              }}
+                            >
+                              {copy('promptInsertExample')}
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="border-border"
-                            onClick={() => {
-                              form.field('systemPrompt')[1](
-                                (value) => value || copy('promptExample')
-                              );
-                              form.form.setFocus('systemPrompt');
-                            }}
+                            className="min-h-9 border-border px-2 aria-pressed:border-primary/50 aria-pressed:bg-primary/10"
+                            aria-controls="agent-system-prompt"
+                            aria-pressed={promptExpanded}
+                            onClick={() => setPromptExpanded((expanded) => !expanded)}
                           >
-                            {copy('promptInsertExample')}
+                            {copy('promptLargerEditor')}
                           </Button>
-                        )}
+                        </div>
                       </div>
                       <p id="agent-prompt-guidance" className="pb-1 text-sm text-muted-foreground">
                         {copy('promptGuidance')}
@@ -989,7 +1004,7 @@ function OwnedAiAgentsPage({
                         maxLength={promptLimit}
                         value={draft.systemPrompt}
                         dir="auto"
-                        rows={4}
+                        rows={promptExpanded ? 12 : 4}
                         aria-describedby={
                           form.errors.systemPrompt
                             ? `${form.errorId('systemPrompt')} agent-prompt-guidance agent-prompt-help agent-prompt-count`

@@ -68,7 +68,9 @@ for (const locale of ['en', 'fa'])
       'aria-required',
       'true'
     );
-    await agent.selectOption(agentId);
+    await agent.fill(agentId);
+    await agent.press('Enter');
+    await expect(agent).toHaveValue('Support');
     await message.fill('Hello');
     await chat.getByRole('button', { name: fa ? 'ارسال' : 'Send', exact: true }).click();
     await expect(chat.getByText('Power is available.')).toBeVisible();
@@ -173,6 +175,10 @@ for (const locale of ['en', 'fa'] as const)
     await modelField.press('Escape');
     await expect(modelField).toHaveValue('Local model');
     const prompt = page.getByLabel(fa ? 'دستورالعمل سیستم' : 'System instructions');
+    const largerEditor = page.getByRole('button', {
+      name: aiAgentFormText('promptLargerEditor', locale),
+      exact: true,
+    });
     const insertExample = page.getByRole('button', {
       name: aiAgentFormText('promptInsertExample', locale),
       exact: true,
@@ -184,6 +190,22 @@ for (const locale of ['en', 'fa'] as const)
       .poll(() => prompt.evaluate((input) => input.scrollHeight - input.clientHeight))
       .toBeLessThanOrEqual(1);
     await expect(insertExample).toHaveCount(0);
+    const longerPrompt = Array.from({ length: 3 }, () =>
+      aiAgentFormText('promptExample', locale)
+    ).join('\n\n');
+    await prompt.fill(longerPrompt);
+    const compactHeight = await prompt.evaluate((field) => field.clientHeight);
+    await expect(largerEditor).toHaveAttribute('aria-pressed', 'false');
+    await largerEditor.press('Enter');
+    await expect(largerEditor).toHaveAttribute('aria-pressed', 'true');
+    await expect(largerEditor).toBeFocused();
+    await expect
+      .poll(() => prompt.evaluate((field) => field.clientHeight))
+      .toBeGreaterThan(compactHeight + 100);
+    await largerEditor.press('Space');
+    await expect(largerEditor).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => prompt.evaluate((field) => field.clientHeight)).toBe(compactHeight);
+    await expect(prompt).toHaveValue(longerPrompt);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(attempts).toEqual([]);
     await prompt.fill('Help with energy');

@@ -131,6 +131,20 @@ for (const locale of ['en', 'fa'] as const)
       await expect(prompt).toHaveAccessibleDescription(
         [copy('promptGuidance'), copy('promptHelp'), count].join(' ')
       );
+      const largerEditor = button(copy('promptLargerEditor'));
+      await expect(largerEditor).toHaveAttribute('aria-pressed', 'false');
+      await prompt.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(0, 4));
+      await largerEditor.click();
+      await expect(largerEditor).toHaveAttribute('aria-pressed', 'true');
+      await expect(prompt).toHaveValue(aiDetail.systemPrompt);
+      expect(
+        await prompt.evaluate((field: HTMLTextAreaElement) => [
+          field.selectionStart,
+          field.selectionEnd,
+        ])
+      ).toEqual([0, 4]);
+      await largerEditor.click();
+      await expect(largerEditor).toHaveAttribute('aria-pressed', 'false');
       await expect(max).not.toHaveAttribute('aria-required', 'true');
       await expect(inheritMax).toHaveCount(0);
       await expect(inheritTemperature).toHaveCount(0);

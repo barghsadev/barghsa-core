@@ -78,7 +78,7 @@ export const AgentPromptTextarea = forwardRef<
         data-slot="agent-prompt"
         ref={ref}
         value={value}
-        className={`relative block min-h-28 resize-y rounded-lg border-input bg-transparent text-transparent caret-foreground selection:bg-muted selection:text-foreground placeholder:text-muted-foreground placeholder-shown:[direction:inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground aria-invalid:border-destructive forced-colors:text-[CanvasText] ${typography} ${className}`}
+        className={`relative block max-h-[65svh] min-h-28 resize-none rounded-lg border-input bg-transparent text-transparent caret-foreground selection:bg-muted selection:text-foreground placeholder:text-muted-foreground placeholder-shown:[direction:inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground aria-invalid:border-destructive forced-colors:text-[CanvasText] ${typography} ${className}`}
         onScroll={(event) => {
           if (backdrop.current) {
             backdrop.current.scrollTop = event.currentTarget.scrollTop;

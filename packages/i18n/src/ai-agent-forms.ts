@@ -43,6 +43,7 @@ const en = {
   promptGuidance:
     'Describe what the agent should do, which sources to use, and when to ask for clarification.',
   promptInsertExample: 'Insert example',
+  promptLargerEditor: 'Larger editor',
   promptExample:
     '## Role\n- Explain electricity plans.\n- Use the linked sources.\n- Ask for missing details.',
   promptCount: '{used} of {limit} characters',
@@ -114,6 +115,7 @@ const fa: Record<keyof typeof en, string> = {
   instructions: 'رفتار عامل',
   promptGuidance: 'بنویسید عامل چه کاری انجام دهد، از چه منابعی استفاده کند و چه زمانی سؤال بپرسد.',
   promptInsertExample: 'درج نمونه',
+  promptLargerEditor: 'ویرایشگر بزرگ‌تر',
   promptExample:
     '## نقش عامل\n- طرح‌های برق را توضیح دهید.\n- از منابع متصل استفاده کنید.\n- سؤال تکمیلی بپرسید.',
   promptCount: '{used} از {limit} نویسه',
