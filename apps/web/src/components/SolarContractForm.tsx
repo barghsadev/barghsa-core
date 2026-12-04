@@ -54,13 +54,13 @@ import {
 } from '../lib/solar-contract-form.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
-  RecordEditorActions,
-  RecordEditorSection,
-  recordEditorField,
-  recordEditorGrid,
-  recordEditorSurface,
-} from './RecordEditorLayout.js';
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
+import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
 
 export interface SolarContractCoordination {
   blocked: () => boolean;
@@ -552,11 +552,19 @@ function OwnedSolarContractForm({
   };
   return (
     <Form {...form}>
+      {editorPage && (
+        <RecordDraftGuard
+          dirty={() => form.formState.isDirty}
+          saving={() => preparingRef.current || !!command.current}
+          locale={locale}
+        />
+      )}
       <form
         data-testid="solar-contract-form"
         aria-label={copy('solarCreateContract')}
-        className={recordEditorSurface}
+        className={recordEditorFormSurface}
         onSubmit={(event) => void submit(event)}
+        onFocus={keepRecordFieldVisible}
         noValidate
       >
         <RecordEditorSection
@@ -815,7 +823,22 @@ function OwnedSolarContractForm({
                 )}
               </div>
             )}
-            <RecordEditorActions>
+            <StickyRecordEditorActions>
+              {form.formState.isDirty && !locked && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={preparing}
+                  onClick={() => {
+                    if (preparingRef.current || command.current) return;
+                    form.reset(emptySolarContract());
+                    if (error === 'review') setError(null);
+                    requestAnimationFrame(() => form.setFocus('title'));
+                  }}
+                >
+                  {fieldCopy('clearDraft')}
+                </Button>
+              )}
               <Button
                 type="submit"
                 loading={preparing}
@@ -829,7 +852,7 @@ function OwnedSolarContractForm({
               >
                 {editorPage ? fieldCopy('reviewIssuance') : copy('solarCreateContract')}
               </Button>
-            </RecordEditorActions>
+            </StickyRecordEditorActions>
           </>
         )}
         {action && captured && review && shown && current(captured) && (

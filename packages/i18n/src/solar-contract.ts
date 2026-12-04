@@ -3,6 +3,7 @@ import type { Locale } from './app.js';
 export const en: Record<string, string> = {
   issueSteps: 'Choose the terms source and prepare the initial invoice before reviewing issuance.',
   contractTerms: 'Contract terms',
+  clearDraft: 'Clear draft',
   reviewIssuance: 'Review contract and invoice',
   invoiceSubtotal: 'Subtotal',
   draftInvoiceTotal: 'Draft invoice total',
@@ -51,6 +52,7 @@ export const en: Record<string, string> = {
 export const fa: Record<string, string> = {
   issueSteps: 'منبع متن و فاکتور اولیه را پیش از بررسی و صدور مشخص کنید.',
   contractTerms: 'شرایط قرارداد',
+  clearDraft: 'پاک کردن پیش‌نویس',
   reviewIssuance: 'بازبینی قرارداد و فاکتور',
   invoiceSubtotal: 'جمع ردیف‌ها',
   draftInvoiceTotal: 'مبلغ پیش‌نویس فاکتور',

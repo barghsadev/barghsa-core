@@ -1,4 +1,5 @@
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { routePostalRecords } from './solar-postal-record-fixture';
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
@@ -350,6 +351,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect.poll(() => reviewing).toBe(true);
     await page
       .getByRole('link', { name: tSolarStaffRecord('backToShipmentReview', locale), exact: true })
+      .click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
       .click();
     await page
       .getByRole('link', { name: tSolarStaffRecord('backToPostal', locale), exact: true })

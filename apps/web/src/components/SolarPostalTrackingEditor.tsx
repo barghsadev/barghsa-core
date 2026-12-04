@@ -57,16 +57,15 @@ import {
 import { SolarPostalTrackingSummary } from './SolarPostalTrackingSummary.js';
 import { RecordChangeReview } from './RecordChangeReview.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
-import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 
-import {
-  RecordEditorActions,
-  RecordEditorSection,
-  recordEditorField,
-  recordEditorGrid,
-  recordEditorSurface,
-} from './RecordEditorLayout.js';
+import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
 
 function TrackingDateControl({
   id,
@@ -244,6 +243,7 @@ function OwnedSolarPostalTrackingEditor({
   );
   const fieldErrors = useActionFieldErrors(form, messages, copy('postalTrackingSaveError'));
   const dirty = useRef(false);
+  dirty.current = form.formState.isDirty;
   const [error, setError] = useState<'load' | 'save' | null>(null);
   const [revision, setRevision] = useState(0);
   const [preparing, setPreparing] = useState(false);
@@ -356,7 +356,6 @@ function OwnedSolarPostalTrackingEditor({
           recovering.current = null;
           setUnconfirmed(false);
           dirty.current = false;
-          form.reset(solarTrackingDraft(value));
         }
         profile.current = value.profileId;
         detailRef.current = value;
@@ -373,7 +372,12 @@ function OwnedSolarPostalTrackingEditor({
           dirty.current = false;
           form.reset(solarTrackingDraft(value));
           callbacks.current.onSaved();
-        } else if (!dirty.current && !recovering.current) form.reset(solarTrackingDraft(value));
+        } else if (!recovering.current) {
+          form.reset(
+            solarTrackingDraft(value),
+            dirty.current ? { keepValues: true, keepErrors: true, keepTouched: true } : undefined
+          );
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted && token === generation.current) {
@@ -421,6 +425,7 @@ function OwnedSolarPostalTrackingEditor({
       await form.handleSubmit(
         async () => {
           if (
+            previewController.signal.aborted ||
             token !== generation.current ||
             captured !== detailRef.current ||
             !detailRef.current?.canEdit ||
@@ -442,7 +447,7 @@ function OwnedSolarPostalTrackingEditor({
               return { response, value };
             }
           );
-          if (token !== generation.current) return;
+          if (previewController.signal.aborted || token !== generation.current) return;
           if ([401, 403, 404].includes(response.status)) {
             deny();
             return;
@@ -513,7 +518,7 @@ function OwnedSolarPostalTrackingEditor({
         }
       )();
     } catch {
-      if (token === generation.current) setError('save');
+      if (!previewController.signal.aborted && token === generation.current) setError('save');
     } finally {
       if (previewAbort.current === previewController) previewAbort.current = null;
       if (token === generation.current) {
@@ -540,12 +545,11 @@ function OwnedSolarPostalTrackingEditor({
   return (
     <section className="space-y-3" aria-label={copy('postalTrackingUpdate')}>
       {standalone && (
-        <RecordCommandGuard
-          blocked={() =>
-            commandPendingRef.current ||
-            !!recovering.current ||
-            (proposalRef.current?.attempted === true && !proposalRef.current.settled)
-          }
+        <RecordDraftGuard
+          dirty={() => dirty.current}
+          saving={() => commandPendingRef.current || !!recovering.current || !!proposalRef.current}
+          onLeaveAttempt={() => previewAbort.current?.abort()}
+          locale={locale}
         />
       )}
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -615,9 +619,10 @@ function OwnedSolarPostalTrackingEditor({
               <form
                 id="postal-tracking-form"
                 noValidate
-                className={recordEditorSurface}
+                className={recordEditorFormSurface}
                 aria-label={copy('postalTrackingReview')}
                 onSubmit={(event) => void review(event)}
+                onFocus={keepRecordFieldVisible}
               >
                 <RecordEditorSection title={tSolarStaffRecord('trackingDetails', locale)}>
                   {form.formState.errors.root && (
@@ -657,7 +662,6 @@ function OwnedSolarPostalTrackingEditor({
                               }}
                               onBlur={field.onBlur}
                               onChange={(value) => {
-                                dirty.current = true;
                                 field.onChange(postalDateInput(value, time.timezone));
                               }}
                             />
@@ -669,7 +673,6 @@ function OwnedSolarPostalTrackingEditor({
                               size="sm"
                               disabled={locked}
                               onClick={() => {
-                                dirty.current = true;
                                 form.setValue('estimatedArrivalDate', '', {
                                   shouldDirty: true,
                                   shouldTouch: true,
@@ -698,10 +701,6 @@ function OwnedSolarPostalTrackingEditor({
                               dir="ltr"
                               placeholder="https://"
                               disabled={locked}
-                              onChange={(event) => {
-                                dirty.current = true;
-                                field.onChange(event);
-                              }}
                             />
                           </FormControl>
                           <FormDescription>{copy('postalTrackingUrlHelp')}</FormDescription>
@@ -730,10 +729,6 @@ function OwnedSolarPostalTrackingEditor({
                             dir="auto"
                             rows={2}
                             className="min-h-14 max-h-56 resize-y"
-                            onChange={(event) => {
-                              dirty.current = true;
-                              field.onChange(event);
-                            }}
                           />
                         </FormControl>
                         <div className="flex items-baseline justify-between gap-2">
@@ -749,7 +744,28 @@ function OwnedSolarPostalTrackingEditor({
                     )}
                   />
                 </RecordEditorSection>
-                <RecordEditorActions>
+                <StickyRecordEditorActions>
+                  {dirty.current && !unconfirmed && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={locked}
+                      onClick={() => {
+                        if (
+                          preparingRef.current ||
+                          commandPendingRef.current ||
+                          proposalRef.current ||
+                          recovering.current
+                        )
+                          return;
+                        form.reset(solarTrackingDraft(shownDetail));
+                        setError(null);
+                        requestAnimationFrame(() => form.setFocus('trackingUrl'));
+                      }}
+                    >
+                      {tSolarStaffRecord('restoreSavedTracking', locale)}
+                    </Button>
+                  )}
                   <Button
                     type="submit"
                     loading={preparing}
@@ -757,7 +773,7 @@ function OwnedSolarPostalTrackingEditor({
                   >
                     {copy('postalTrackingReview')}
                   </Button>
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </form>
             </Form>
           )}

@@ -1,4 +1,5 @@
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { productionManifest } from './production-manifest';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
@@ -140,6 +141,10 @@ for (const [locale, theme] of [
         await error(old, 403, ErrorCodes.AUTHZ_FORBIDDEN.code);
         await expect(field('title')).toHaveValue('Fresh selected private contract');
         await shipmentBack.click();
+        await page
+          .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+          .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+          .click();
         await back.click();
       }
       await page.getByRole('link', { name: /First solar buyer/ }).click();

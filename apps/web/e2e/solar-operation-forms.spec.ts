@@ -192,6 +192,10 @@ for (const [locale, theme] of [
       .getByRole('link', { name: tSolarStaffRecord('backToShipmentReview', locale), exact: true })
       .click();
     await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await page
       .getByRole('link', { name: tSolarStaffRecord('backToPostal', locale), exact: true })
       .click();
     await page.getByRole('link', { name: /Older solar buyer/ }).click();
