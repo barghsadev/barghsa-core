@@ -52,6 +52,12 @@ import {
   recordFilePickerAction,
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
 import { extractContractTemplatePlaceholders } from '@barghsa/shared/admin';
@@ -194,6 +200,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     formText('validationUnavailable')
   );
   const resetTemplate = editor.form.reset;
+  const metadataDirty = editor.form.formState.isDirty;
+  const verifiedReceipt = useRef(false);
   const draft = selected && showEditor ? editor.values : null;
   const setDraft = (value: Draft) => {
     for (const field of ['name', 'description', 'status'] as const)
@@ -564,12 +572,32 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
           ? label('upload')
           : (detail?.name ?? label('title'));
   const taskView = view === 'new' || view === 'edit' || view === 'upload';
+  const Actions = taskView ? StickyRecordEditorActions : RecordEditorActions;
+  const cancel = (
+    <Button
+      type="button"
+      variant={taskView ? 'ghost' : 'outline'}
+      disabled={!!action || editor.pending}
+      onClick={() => (onSettled ? onSettled(templateId) : chooseEditor(null))}
+    >
+      {label('cancel')}
+    </Button>
+  );
   return (
     <div
       className={`mx-auto flex w-full min-w-0 flex-col gap-4 ${taskView ? 'max-w-3xl' : 'max-w-6xl'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {time.notice}
+      {taskView && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !verifiedReceipt.current && (view === 'upload' ? !!upload || reading : metadataDirty)
+          }
+          saving={() => !verifiedReceipt.current && (validationBusy.current || !!actionRef.current)}
+        />
+      )}
       <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {view && view !== 'list' && (
@@ -690,7 +718,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                   aria-busy={editor.pending || undefined}
                   aria-label={label(selected === 'new' ? 'add' : 'editor')}
                   onSubmit={save}
-                  className={recordEditorSurface}
+                  onFocus={taskView ? keepRecordFieldVisible : undefined}
+                  className={taskView ? recordEditorFormSurface : recordEditorSurface}
                 >
                   {catalogueRootMessage(editor.errors) && (
                     <Alert variant="destructive" className="m-4">
@@ -816,22 +845,25 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         </div>
                       </RecordEditorSection>
                     )}
-                    <RecordEditorActions
-                      secondary={metadataUnchanged && <TemplateMetadataUnchanged locale={locale} />}
+                    {taskView && metadataUnchanged && (
+                      <div className="px-4 py-2 sm:px-6">
+                        <TemplateMetadataUnchanged locale={locale} />
+                      </div>
+                    )}
+                    <Actions
+                      secondary={
+                        taskView
+                          ? cancel
+                          : metadataUnchanged && <TemplateMetadataUnchanged locale={locale} />
+                      }
                     >
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => (onSettled ? onSettled(templateId) : chooseEditor(null))}
-                      >
-                        {label('cancel')}
-                      </Button>
+                      {!taskView && cancel}
                       <CatalogueSaveButton
                         label={label('save')}
                         pending={editor.pending}
                         disabled={!ready || metadataUnchanged || editor.pending || !!action}
                       />
-                    </RecordEditorActions>
+                    </Actions>
                   </fieldset>
                 </form>
               )}
@@ -914,7 +946,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
               )}
               {detail && (!view || view === 'upload') && (
                 <form
-                  className={recordEditorSurface}
+                  className={taskView ? recordEditorFormSurface : recordEditorSurface}
+                  onFocus={taskView ? keepRecordFieldVisible : undefined}
                   aria-label={label('upload')}
                   aria-busy={reading || undefined}
                   onSubmit={(event) => {
@@ -1093,11 +1126,11 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                       )}
                     </RecordEditorDisclosure>
                   )}
-                  <RecordEditorActions>
+                  <Actions secondary={taskView ? cancel : undefined}>
                     <Button type="submit" disabled={!upload || reading || !ready || !!action}>
                       {label('upload')}
                     </Button>
-                  </RecordEditorActions>
+                  </Actions>
                   {!view && (
                     <ol className="divide-y">
                       {detail.versions.map((version) => (
@@ -1401,10 +1434,12 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
               validVersion(result) &&
               templateId
             ) {
+              verifiedReceipt.current = true;
               onSettled(templateId, result.versionNumber);
               return label('saved');
             }
             if (onSettled && (view === 'new' || view === 'edit') && validTemplate(result)) {
+              verifiedReceipt.current = true;
               onSettled(result.id);
               return label('saved');
             }

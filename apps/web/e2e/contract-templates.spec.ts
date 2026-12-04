@@ -6,9 +6,81 @@ import {
   templateVersion,
 } from '../src/test/contract-settings-fixtures';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/admin-ui';
 
 for (const locale of ['en', 'fa'] as const) {
+  for (const mode of ['new', 'edit', 'version'] as const) {
+    test(`contract template ${mode} asks before discarding a draft (${locale})`, async ({
+      page,
+    }) => {
+      await crmShell(page, locale);
+      const list = '/admin/contract-templates';
+      const detail = list + '/' + contractTemplate.id;
+      let writes = 0;
+      page.on('request', (request) => {
+        if (request.url().includes('/api/admin/contract-templates') && request.method() !== 'GET')
+          writes++;
+      });
+      await page.route('**/api' + list, (route) => route.fulfill({ json: [contractTemplate] }));
+      await page.route('**/api' + detail, (route) =>
+        route.fulfill({
+          json: {
+            ...contractTemplateDetail,
+            versionCount: 1,
+            latestVersion: templateVersion,
+            versions: [templateVersion],
+          },
+        })
+      );
+      const path =
+        mode === 'new' ? list + '/new' : detail + (mode === 'edit' ? '/edit' : '/versions/new');
+      const back = mode === 'new' ? list : detail;
+      const field = page.locator(mode === 'version' ? 'input[type=file]' : '#template-name');
+      const form = page.getByRole('form').filter({ has: field });
+      const cancel = form.getByRole('button', {
+        name: contractTemplatesText('admin.templates.cancel', locale),
+        exact: true,
+      });
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      const discard = leave.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+      });
+      const name = locale === 'fa' ? 'الگوی قرارداد خدمات' : 'Service agreement template';
+      const filename = 'Service agreement.txt';
+      await page.goto(path);
+      await expect(field).toBeEnabled();
+      const original = await field.inputValue();
+      if (mode === 'version') {
+        await field.setInputFiles({
+          name: filename,
+          mimeType: 'text/plain',
+          buffer: Buffer.from('Service agreement for {{customer}}'),
+        });
+        await expect(form.getByText(filename, { exact: true })).toBeVisible();
+      } else await field.fill(name);
+      await cancel.click();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(page).toHaveURL(path);
+      if (mode === 'version') await expect(form.getByText(filename, { exact: true })).toBeVisible();
+      else await expect(field).toHaveValue(name);
+      await page.locator(`main header a[href="${back}"]`).first().click();
+      await discard.click();
+      await expect(page).toHaveURL(back);
+      await expect(form).toHaveCount(0);
+      await page.goto(path);
+      await expect(field).toHaveValue(original);
+      await cancel.click();
+      await expect(page).toHaveURL(back);
+      await expect(leave).toHaveCount(0);
+      expect(writes).toBe(0);
+    });
+  }
+
   test(`contract template selection survives reload and browser history (${locale})`, async ({
     page,
   }) => {

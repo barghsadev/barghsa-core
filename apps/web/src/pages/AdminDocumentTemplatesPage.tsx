@@ -8,6 +8,7 @@ import {
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
 import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -146,6 +147,7 @@ function OwnedAdminDocumentTemplatesPage({
   const [detail, setDetail] = useState<Template | null>(null);
   const [editing, setEditing] = useState(view === 'new');
   const owner = useRef<'metadata' | 'version' | null>(null);
+  const verifiedReceipt = useRef(false);
   const [validating, setValidating] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const metadata = useZodForm<Draft>(
@@ -185,6 +187,8 @@ function OwnedAdminDocumentTemplatesPage({
   const draft =
     metadataView && editing && (selected !== null || rows !== null) ? metadata.watch() : null;
   const { retainedFileIds: retained, files } = version.watch();
+  const metadataDirty = metadata.formState.isDirty;
+  const versionDirty = version.formState.isDirty || files.length > 0;
   const versionFileInput = useRef<HTMLInputElement>(null);
   const [linkError, setLinkError] = useState(false);
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -584,12 +588,36 @@ function OwnedAdminDocumentTemplatesPage({
     if (selected) setDetailRevision((value) => value + 1);
   }
   const taskView = view === 'new' || view === 'edit' || view === 'publish';
+  const MetadataActions = taskView ? StickyRecordEditorActions : RecordEditorActions;
+  const cancel = (
+    <Button
+      type="button"
+      variant={taskView ? 'ghost' : 'outline'}
+      disabled={locked}
+      onClick={() => {
+        if (owner.current) return;
+        if (onSettled) onSettled(templateId);
+        else setEditing(false);
+      }}
+    >
+      {word('cancel')}
+    </Button>
+  );
   return (
     <section
       className={`mx-auto flex w-full min-w-0 flex-col gap-4 ${taskView ? 'max-w-3xl' : 'max-w-6xl'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {time.notice}
+      {taskView && state !== 'denied' && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !verifiedReceipt.current && (view === 'publish' ? versionDirty : metadataDirty)
+          }
+          saving={() => !verifiedReceipt.current && owner.current !== null && !uncertain}
+        />
+      )}
       <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {view && !listView && (
@@ -930,8 +958,9 @@ function OwnedAdminDocumentTemplatesPage({
                   <form
                     key={`metadata-${linkGeneration.current}`}
                     noValidate
-                    className={recordEditorSurface}
+                    className={taskView ? recordEditorFormSurface : recordEditorSurface}
                     onSubmit={save}
+                    onFocus={taskView ? keepRecordFieldVisible : undefined}
                     aria-label={word(selected ? 'edit' : 'add')}
                     onChangeCapture={(event) => {
                       if (owner.current) {
@@ -1041,21 +1070,19 @@ function OwnedAdminDocumentTemplatesPage({
                         />
                       </RecordEditorDisclosure>
                     )}
-                    <RecordEditorActions
-                      secondary={metadataUnchanged && <TemplateMetadataUnchanged locale={locale} />}
+                    {taskView && metadataUnchanged && (
+                      <div className="px-4 py-2 sm:px-6">
+                        <TemplateMetadataUnchanged locale={locale} />
+                      </div>
+                    )}
+                    <MetadataActions
+                      secondary={
+                        taskView
+                          ? cancel
+                          : metadataUnchanged && <TemplateMetadataUnchanged locale={locale} />
+                      }
                     >
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={locked}
-                        onClick={() => {
-                          if (owner.current) return;
-                          setEditing(false);
-                          onSettled?.(templateId);
-                        }}
-                      >
-                        {word('cancel')}
-                      </Button>
+                      {!taskView && cancel}
                       <FormSubmit
                         loading={validating && owner.current === 'metadata'}
                         disabled={
@@ -1067,7 +1094,7 @@ function OwnedAdminDocumentTemplatesPage({
                       >
                         {word('save')}
                       </FormSubmit>
-                    </RecordEditorActions>
+                    </MetadataActions>
                   </form>
                 </Form>
               ) : null}
@@ -1311,7 +1338,7 @@ function OwnedAdminDocumentTemplatesPage({
                             }
                           />
                         </RecordEditorDisclosure>
-                        <StickyRecordEditorActions>
+                        <StickyRecordEditorActions secondary={taskView ? cancel : undefined}>
                           <FormSubmit
                             loading={validating && owner.current === 'version'}
                             disabled={locked || detailState !== 'ready'}
@@ -1587,6 +1614,7 @@ function OwnedAdminDocumentTemplatesPage({
               throw new Error('Unconfirmed document template receipt');
             const next = result as Template;
             if (onSettled) {
+              verifiedReceipt.current = true;
               onSettled(next.id, pending.kind === 'version' ? next.versions?.[0]?.id : undefined);
               return word('saved');
             }

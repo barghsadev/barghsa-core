@@ -2,6 +2,7 @@ import { test, expect, type Page, type TestInfo } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { documentTemplateText } from '@barghsa/i18n/document-templates';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/admin-ui';
 import { templateDetail, templateFile } from '../src/test/document-list-fixtures';
 
@@ -79,6 +80,75 @@ const detailPath = '/admin/document-templates/' + templateDetail.id;
 const publishedVersionPath = detailPath + '/versions/' + templateDetail.versions[0]!.id;
 const newVersionPath = detailPath + '/versions/new';
 for (const locale of ['en', 'fa'] as const) {
+  for (const mode of ['new', 'edit', 'version'] as const) {
+    test(`document template ${mode} asks before discarding a draft (${locale})`, async ({
+      page,
+    }) => {
+      const { word } = await setup(page, locale);
+      let writes = 0;
+      page.on('request', (request) => {
+        if (request.url().includes('/api/admin/document-templates') && request.method() !== 'GET')
+          writes++;
+      });
+      const list = '/admin/document-templates';
+      const path =
+        mode === 'new' ? list + '/new' : mode === 'edit' ? detailPath + '/edit' : newVersionPath;
+      const back = mode === 'new' ? list : detailPath;
+      const field = page.locator(
+        mode === 'version' ? 'input[type=file]' : '#document-template-title'
+      );
+      const form = page.getByRole('form').filter({ has: field });
+      const cancel = form.getByRole('button', { name: word('cancel'), exact: true });
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      const discard = leave.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+      });
+      const title = locale === 'fa' ? 'راهنمای فرایند خدمت' : 'Service process guide';
+      const uploadName = 'Customer guide.pdf';
+      await page.goto(path);
+      await expect(field).toBeEnabled();
+      const original = await field.inputValue();
+      if (mode === 'version') {
+        const retained = form.getByRole('checkbox').first();
+        await retained.uncheck();
+        await cancel.click();
+        await expect(keep).toBeFocused();
+        await keep.click();
+        await expect(retained).not.toBeChecked();
+        await retained.check();
+        await field.setInputFiles({
+          name: uploadName,
+          mimeType: 'application/pdf',
+          buffer: Buffer.from('%PDF-1.4\n'),
+        });
+      } else await field.fill(title);
+      await cancel.click();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(page).toHaveURL(path);
+      if (mode === 'version')
+        await expect(
+          form
+            .getByRole('list', { name: word('selectedUploads'), exact: true })
+            .getByText(uploadName, { exact: true })
+        ).toBeVisible();
+      else await expect(field).toHaveValue(title);
+      await page.locator(`main header a[href="${back}"]`).first().click();
+      await discard.click();
+      await expect(page).toHaveURL(back);
+      await expect(form).toHaveCount(0);
+      await page.goto(path);
+      await expect(field).toHaveValue(original);
+      await cancel.click();
+      await expect(page).toHaveURL(back);
+      await expect(leave).toHaveCount(0);
+      expect(writes).toBe(0);
+    });
+  }
+
   test(`document template record and edit mode survive navigation (${locale})`, async ({
     page,
   }) => {
@@ -117,6 +187,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(category).toHaveValue('invoice');
     await expect(title).toHaveValue('Keep draft title');
     await workspace.getByRole('button', { name: word('cancel'), exact: true }).click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+      .click();
     await expect(page).toHaveURL(
       (url) => !url.searchParams.has('selected') && url.searchParams.get('category') === 'contract'
     );
