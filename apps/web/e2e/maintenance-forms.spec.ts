@@ -228,7 +228,7 @@ for (const locale of ['en', 'fa'] as const) {
         })
         .click();
     }
-    await expect(page.getByRole('checkbox', { name: word('active'), exact: true })).toBeChecked();
+    await expect(page.getByRole('radio', { name: word('active'), exact: true })).toBeChecked();
     await expect(page.getByLabel(word('reasonEn'), { exact: true })).toHaveValue(
       source.setting.reason.en
     );
@@ -361,14 +361,21 @@ for (const locale of ['en', 'fa'] as const) {
     page,
   }, info) => {
     const { word, confirmPause, save, row } = await setup(page, locale);
-    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-      const active = page.getByRole('checkbox', { name: word('active'), exact: true });
-      await expect(active).toBeVisible();
-      const { width, height } = await active.evaluate((input: HTMLInputElement) =>
-        input.labels![0]!.getBoundingClientRect().toJSON()
-      );
-      expect(width).toBeGreaterThanOrEqual(44);
-      expect(height).toBeGreaterThanOrEqual(44);
+    const status = page.getByRole('radiogroup', { name: word('status'), exact: true });
+    const paused = status.getByRole('radio', { name: word('active'), exact: true });
+    const available = status.getByRole('radio', { name: word('inactive'), exact: true });
+    await expect(paused).toBeChecked();
+    await expect(paused).toHaveAccessibleDescription(word('pausedHelp'));
+    await expect(available).toHaveAccessibleDescription(word('availableHelp'));
+    const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    if (touch) {
+      for (const choice of [available, paused]) {
+        const { width, height } = await choice.evaluate((input: HTMLInputElement) =>
+          input.labels![0]!.getBoundingClientRect().toJSON()
+        );
+        expect(width).toBeGreaterThanOrEqual(44);
+        expect(height).toBeGreaterThanOrEqual(44);
+      }
     }
     await checkRoutePresentation(page, info, locale);
     const writes: Record<string, unknown>[] = [];
@@ -395,6 +402,16 @@ for (const locale of ['en', 'fa'] as const) {
     const owner = page.getByLabel(word('owner'), { exact: true });
     const date = page.getByRole('combobox', { name: word('returnDate'), exact: true });
     const time = page.getByLabel(word('returnTime'), { exact: true });
+    await en.fill('Reviewing the billing service.');
+    if (touch) await available.locator('..').tap();
+    else await paused.press('ArrowUp');
+    await expect(available).toBeChecked();
+    await expect(en).toBeHidden();
+    if (touch) await paused.locator('..').tap();
+    else await available.press('ArrowDown');
+    await expect(paused).toBeChecked();
+    await expect(en).toHaveValue('Reviewing the billing service.');
+    expect(writes).toHaveLength(0);
     for (const field of [fa, en, owner, date, time])
       await expect(field).toHaveAttribute('aria-required', 'true');
     await fa.fill(' ');
@@ -502,7 +519,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('button', { name: word('returnToEditing'), exact: true }).click();
     await expect(owner).toBeEnabled();
     await expect(owner).toHaveValue('  Revised Operations  ');
-    await page.getByRole('checkbox', { name: word('active'), exact: true }).uncheck();
+    await page.getByRole('radio', { name: word('inactive'), exact: true }).check();
     for (const key of ['reasonFa', 'reasonEn', 'owner', 'returnDate', 'returnTime'])
       await expect(page.getByLabel(word(key), { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: word('save'), exact: true }).click();

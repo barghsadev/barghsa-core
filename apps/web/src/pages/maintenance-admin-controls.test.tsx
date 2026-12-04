@@ -129,6 +129,11 @@ async function fill(name: string, value: string) {
   });
 }
 const toggle = (name: string) => act(async () => field(name).click());
+const availability = (key: 'active' | 'inactive') =>
+  [...host.querySelectorAll<HTMLInputElement>('input[type="radio"][name="active"]')].find(
+    (input) =>
+      document.getElementById(input.getAttribute('aria-labelledby')!)?.textContent === copy(key)
+  )!;
 const submit = () =>
   act(async () =>
     host
@@ -226,7 +231,7 @@ it('holds a pending edit after an unconfirmed save until authoritative status is
   await mount();
   await manage();
   await fill('reasonEn', 'Draft retained for reconciliation');
-  await toggle('active');
+  await act(async () => availability('inactive').click());
   await submit();
   const review = await command();
   expect(review.action).not.toHaveProperty('risk');
@@ -249,10 +254,10 @@ it('holds a pending edit after an unconfirmed save until authoritative status is
   await vi.waitFor(() => expect(button('returnToEditing').disabled).toBe(false));
   await click('returnToEditing');
   expect(host.textContent).not.toContain(copy('unconfirmed'));
-  expect(field('active').matches(':checked')).toBe(false);
-  await toggle('active');
+  expect(availability('inactive').checked).toBe(true);
+  await act(async () => availability('active').click());
   expect(field('reasonEn').value).toBe('Draft retained for reconciliation');
-  await toggle('active');
+  await act(async () => availability('inactive').click());
   admin.command = null;
   await submit();
   const retry = await command();
@@ -326,7 +331,7 @@ it('loads a persisted service-specific recovery draft and activates it against t
   await act(async () => buttonForDraft()!.click());
   await visible('recoveryEditing');
   expect(host.querySelector('[aria-label="' + copy('history') + '"]')).toBeNull();
-  expect(field('active').matches(':checked')).toBe(false);
+  expect(availability('inactive').checked).toBe(true);
   await submit();
   const review = await command();
   expect(review.action?.title).toBe(copy('activateRecovery'));

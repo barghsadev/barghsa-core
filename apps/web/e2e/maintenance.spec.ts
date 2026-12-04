@@ -135,7 +135,7 @@ test('staff can prepare a versioned maintenance change', async ({ page }) => {
   await expect(page).toHaveURL('/admin/maintenance/electricity_checkout');
   await expect(page.getByText('Operations')).toBeVisible();
   await page.getByRole('link', { name: 'مدیریت', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'متوقف‌شده' }).uncheck();
+  await page.getByRole('radio', { name: 'در دسترس', exact: true }).check();
   await page.getByRole('button', { name: 'ذخیره تغییر' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'تأیید' }).click();
   await expect.poll(() => submitted).toMatchObject({ active: false, expectedVersion: 1 });

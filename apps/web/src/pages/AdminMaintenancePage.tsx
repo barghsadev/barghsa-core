@@ -2,7 +2,7 @@ import { CommandFeedback } from '../components/CommandFeedback.js';
 import { Link } from '@tanstack/react-router';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { standardMaintenanceNotice } from '@barghsa/i18n/maintenance-public';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Badge, Button, DatePicker, Label, ListRefreshButton, buttonVariants } from '@barghsa/ui';
 import {
   Form,
@@ -60,12 +60,15 @@ type Workspace =
       showDetail: (replace?: boolean) => void;
     };
 const maintenancePath = '/api/admin/maintenance';
+const maintenanceChoice =
+  'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted/40 has-checked:border-primary/40 has-checked:bg-primary/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring';
 
 export default function AdminMaintenancePage({ workspace }: { workspace?: Workspace } = {}) {
   const locale = useLocale();
   const time = useAccountTime(locale);
   const numbers = useNumberFormatting(locale);
   const copy = (key: string) => tMaintenance(key, locale);
+  const statusId = useId();
   const capability = workspace && workspace.view !== 'list' ? workspace.capability : undefined;
   const [settings, setSettings] = useState<MaintenanceSetting[]>([]);
   const [canWrite, setCanWrite] = useState(!capability);
@@ -622,30 +625,57 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
               {zoneChanged && uncertain && <p role="alert">{copy('zoneChanged')}</p>}
             </RecordEditorSection>
             <fieldset disabled={locked || !canEdit} className="m-0 min-w-0 border-0 p-0">
-              <div className="px-4 py-2 sm:px-6">
+              <RecordEditorSection title={copy('status')}>
                 <FormField
                   control={form.control}
                   name="active"
                   render={({ field }) => (
                     <FormItem>
-                      <label className="touch-label flex cursor-pointer items-center gap-2 text-sm font-medium">
-                        <FormControl>
-                          <input
-                            type="checkbox"
-                            name={field.name}
-                            ref={field.ref}
-                            onBlur={field.onBlur}
-                            checked={field.value}
-                            onChange={(event) => field.onChange(event.target.checked)}
-                          />
-                        </FormControl>
-                        {copy('active')}
-                      </label>
+                      <FormControl>
+                        <div
+                          role="radiogroup"
+                          aria-label={copy('status')}
+                          className="grid gap-2 sm:grid-cols-2"
+                        >
+                          {(['inactive', 'active'] as const).map((key) => {
+                            const paused = key === 'active';
+                            const checked = field.value === paused;
+                            const labelId = `${statusId}-${key}`;
+                            const helpId = `${labelId}-help`;
+                            return (
+                              <label key={key} className={maintenanceChoice}>
+                                <input
+                                  type="radio"
+                                  name={field.name}
+                                  ref={checked ? field.ref : undefined}
+                                  onBlur={field.onBlur}
+                                  checked={checked}
+                                  onChange={() => field.onChange(paused)}
+                                  aria-labelledby={labelId}
+                                  aria-describedby={helpId}
+                                  className="size-4 shrink-0 accent-primary"
+                                />
+                                <span className="min-w-0">
+                                  <span id={labelId} className="block">
+                                    {copy(key)}
+                                  </span>
+                                  <span
+                                    id={helpId}
+                                    className="mt-0.5 block text-xs font-normal text-muted-foreground"
+                                  >
+                                    {copy(paused ? 'pausedHelp' : 'availableHelp')}
+                                  </span>
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              </div>
+              </RecordEditorSection>
               {draft.active && (
                 <RecordEditorSection title={copy('noticeContent')}>
                   <FormField
@@ -666,10 +696,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                             {(['standardNotice', 'writeNotice'] as const).map((key) => {
                               const publish = key === 'writeNotice';
                               return (
-                                <label
-                                  key={key}
-                                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted/40 has-checked:border-primary/40 has-checked:bg-primary/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-                                >
+                                <label key={key} className={maintenanceChoice}>
                                   <input
                                     type="radio"
                                     name={field.name}
