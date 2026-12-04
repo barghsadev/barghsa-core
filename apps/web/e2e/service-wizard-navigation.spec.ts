@@ -1388,14 +1388,22 @@ for (const mode of ['saving', 'solar'] as const)
     const actions = page.locator('[data-wizard-actions]');
     await expect(actions).toHaveCSS('position', 'sticky');
     await expect(address).toBeVisible();
-    const barTop = (await actions.boundingBox())!.y;
-    await address.evaluate((field, top) => {
-      const scroller = field.closest('.app-content');
-      if (scroller) scroller.scrollTop += field.getBoundingClientRect().top - top;
-    }, barTop + 3);
-    expect((await address.boundingBox())!.y).toBeGreaterThanOrEqual(
-      (await actions.boundingBox())!.y
-    );
+    if (mode === 'solar') {
+      await address.evaluate((field) => {
+        const scroller = field.closest('.app-content');
+        if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      });
+      await expect(address).not.toBeInViewport();
+    } else {
+      const barTop = (await actions.boundingBox())!.y;
+      await address.evaluate((field, top) => {
+        const scroller = field.closest('.app-content');
+        if (scroller) scroller.scrollTop += field.getBoundingClientRect().top - top;
+      }, barTop + 3);
+      expect((await address.boundingBox())!.y).toBeGreaterThanOrEqual(
+        (await actions.boundingBox())!.y
+      );
+    }
 
     await address.focus();
     await expect(address).toBeFocused();

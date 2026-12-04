@@ -240,7 +240,13 @@ export function AppShell({
           isWide={!compact}
           breadcrumbs={
             focused ? null : (
-              <BreadcrumbBar groups={groups} pathname={pathname} area={area} locale={locale} />
+              <BreadcrumbBar
+                groups={groups}
+                pathname={pathname}
+                area={area}
+                locale={locale}
+                compact={compact}
+              />
             )
           }
           actions={actions}

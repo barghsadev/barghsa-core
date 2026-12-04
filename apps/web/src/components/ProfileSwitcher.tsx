@@ -207,7 +207,7 @@ export function ProfileBadge({ locale }: { locale: Locale }) {
           locale
         )}
       />
-      <span className="max-w-12 truncate text-xs sm:max-w-24" dir="auto">
+      <span className="min-w-0 wrap-anywhere text-xs" dir="auto" data-slot="active-profile-name">
         {profileName(profile, locale)}
       </span>
     </span>

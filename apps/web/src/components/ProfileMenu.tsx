@@ -73,21 +73,19 @@ export function ProfileMenu({
           render={
             <Button
               variant={area === 'admin' && !compact ? 'outline' : 'ghost'}
-              size={area === 'admin' && compact ? 'icon' : 'default'}
+              size={compact ? 'icon' : 'default'}
               className={
-                area === 'admin'
-                  ? compact
-                    ? 'rounded-full'
-                    : 'min-h-11 gap-2 rounded-full px-2.5'
-                  : undefined
+                compact
+                  ? 'shell-topbar-account rounded-full sm:w-auto sm:min-w-11 sm:px-2'
+                  : area === 'admin'
+                    ? 'min-h-11 gap-2 rounded-full px-2.5'
+                    : undefined
               }
               aria-label={shellText('accountMenu', locale)}
             />
           }
         >
-          <span
-            className={profileBadge ? 'flex min-w-0 flex-col items-center gap-0.5' : 'contents'}
-          >
+          <>
             {profileBadge ?? (
               <SizedAvatar aria-hidden="true" size="sm">
                 <AvatarNameFallback name={user?.username ?? ''} className="font-medium">
@@ -99,14 +97,16 @@ export function ProfileMenu({
               data-slot="operating-context-indicator"
               dir={locale === 'fa' ? 'rtl' : 'ltr'}
               className={
-                area === 'admin'
-                  ? 'whitespace-nowrap text-xs font-semibold max-lg:sr-only'
-                  : 'whitespace-nowrap rounded-md border border-current/20 px-2 py-1 text-xs font-semibold'
+                compact
+                  ? 'sr-only'
+                  : area === 'admin'
+                    ? 'whitespace-nowrap text-xs font-semibold'
+                    : 'whitespace-nowrap rounded-md border border-current/20 px-2 py-1 text-xs font-semibold'
               }
             >
               {shellText(area === 'admin' ? 'staffContext' : 'customerContext', locale)}
             </span>
-          </span>
+          </>
         </PopoverTrigger>
         <PopoverContent
           keepMounted
@@ -148,6 +148,7 @@ export function ProfileMenu({
           <Suspense fallback={account.status === 'loading' ? null : accountLoading}>
             <div className="space-y-2 border-t pt-3">
               {opened && <OperatingContextSwitch area={area} locale={locale} session={user} />}
+              {open && compact && profileBadge}
               {preferences}
             </div>
             {opened && (

@@ -144,12 +144,41 @@ for (const locale of ['en', 'fa'] as const)
       await expect(dialog).toBeHidden();
       await expect(more).toHaveAttribute('aria-current', 'page');
       const breadcrumbs = page.getByRole('navigation', { name: copy('breadcrumbs') });
+      const header = page.locator('header.shell-topbar');
       await expect(breadcrumbs).toHaveCount(1);
       await expect(
-        page.locator('header.shell-topbar').getByRole('navigation', {
+        header.getByRole('navigation', {
           name: copy('breadcrumbs'),
         })
       ).toHaveCount(1);
+      await page.setViewportSize({ width: 320, height: 844 });
+      const account = header.getByRole('button', { name: copy('accountMenu'), exact: true });
+      const parents = breadcrumbs.getByLabel(copy('parentPages'));
+      const controls = [
+        header.getByRole('link', { name: copy('workspace'), exact: true }),
+        parents,
+        account,
+        header.getByRole('button', { name: copy('menu'), exact: true }),
+      ];
+      const bounds = await Promise.all(controls.map((control) => control.boundingBox()));
+      const middle = bounds[0]!.y + bounds[0]!.height / 2;
+      for (const box of bounds) {
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(box!.y + box!.height / 2 - middle)).toBeLessThanOrEqual(1);
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+      }
+      await expect(parents.locator('[aria-current="page"]')).toHaveCount(1);
+      const headerBounds = (await header.boundingBox())!;
+      expect(headerBounds.height).toBeLessThanOrEqual(64);
+      if (area === 'customer') {
+        await account.click();
+        await expect(
+          page.getByRole('dialog').getByText('Ari Buyer', { exact: true })
+        ).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(account).toBeFocused();
+      }
       await expect(breadcrumbs.locator('[aria-current="page"]:visible')).toHaveCount(1);
       await breadcrumbs.getByLabel(copy('parentPages')).click();
       await expect(

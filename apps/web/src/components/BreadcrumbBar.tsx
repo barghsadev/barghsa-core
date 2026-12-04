@@ -11,11 +11,13 @@ export function BreadcrumbBar({
   pathname,
   area,
   locale,
+  compact,
 }: {
   groups: NavigationGroup[];
   pathname: string;
   area: 'admin' | 'dashboard';
   locale: 'en' | 'fa';
+  compact: boolean;
 }) {
   const current = currentNavigation(groups, pathname);
   const segment = pathname.split('/').filter(Boolean).at(-1);
@@ -80,40 +82,42 @@ export function BreadcrumbBar({
       aria-hidden="true"
     />
   );
+  const page = (
+    <span aria-current="page" title={last.label} className="block min-w-0 truncate font-semibold">
+      {last.label}
+    </span>
+  );
   return (
     <nav aria-label={shellText('breadcrumbs', locale)} className="shell-breadcrumbs">
       <ol className="flex min-w-0 items-center gap-2">
-        {parents.map((crumb) => (
-          <li key={crumb.to} className="hidden min-w-0 items-center gap-2 lg:flex">
-            {parentLink(crumb)}
-            {separator}
+        {compact && parents.length > 0 ? (
+          <li className="min-w-0">
+            <details ref={disclosure} className="relative">
+              <summary
+                aria-label={shellText('parentPages', locale)}
+                className="shell-breadcrumb-trigger"
+              >
+                {page}
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              </summary>
+              <ol className="shell-breadcrumb-menu">
+                {parents.map((crumb) => (
+                  <li key={crumb.to}>{parentLink(crumb)}</li>
+                ))}
+              </ol>
+            </details>
           </li>
-        ))}
-        <li className="flex items-center gap-2 lg:hidden">
-          {parents.length > 0 && (
-            <>
-              <details ref={disclosure} className="relative">
-                <summary
-                  aria-label={shellText('parentPages', locale)}
-                  className="shell-breadcrumb-trigger"
-                >
-                  {area === 'admin' ? <ChevronDown aria-hidden="true" className="size-4" /> : '…'}
-                </summary>
-                <ol className="shell-breadcrumb-menu">
-                  {parents.map((crumb) => (
-                    <li key={crumb.to}>{parentLink(crumb)}</li>
-                  ))}
-                </ol>
-              </details>
-              {area === 'dashboard' && separator}
-            </>
-          )}
-        </li>
-        <li className="min-w-0">
-          <span aria-current="page" title={last.label} className="block truncate font-semibold">
-            {last.label}
-          </span>
-        </li>
+        ) : (
+          <>
+            {parents.map((crumb) => (
+              <li key={crumb.to} className="flex min-w-0 items-center gap-2">
+                {parentLink(crumb)}
+                {separator}
+              </li>
+            ))}
+            <li className="min-w-0">{page}</li>
+          </>
+        )}
       </ol>
     </nav>
   );
