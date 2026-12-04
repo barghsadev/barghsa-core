@@ -74,6 +74,7 @@ import {
   matchesTeamReceipt,
   validTeams,
   validMembers,
+  staffMemberReferences,
   validRouting,
   routingValues,
   routingBody,
@@ -254,6 +255,9 @@ export default function AdminStaffTeamsPage({
       ? members.filter((member) => member.eligible !== false)
       : [];
   const visibleMembers = matchingMembers.filter((member) => !draft.members.includes(member.id));
+  const memberReferences = staffMemberReferences(known, label);
+  const memberDisplayLabel = (id: string, name: string) =>
+    [name, memberReferences.get(id)].filter(Boolean).join(' · ');
   function clearAction() {
     ++workGeneration.current;
     actionRef.current = null;
@@ -1302,16 +1306,24 @@ export default function AdminStaffTeamsPage({
                                   type="button"
                                   variant="ghost"
                                   className="h-auto min-h-11 w-full justify-between rounded-md px-2 text-start font-normal whitespace-normal"
-                                  aria-label={label('addMember').replace('{name}', member.name)}
+                                  aria-label={label('addMember').replace(
+                                    '{name}',
+                                    memberDisplayLabel(member.id, member.name)
+                                  )}
                                   disabled={draft.members.length >= 200}
                                   onClick={(event) => {
                                     if (event.detail === 0) memberSearch.current?.focus();
                                     toggleMember(member.id, true);
                                   }}
                                 >
-                                  <bdi className="min-w-0 [overflow-wrap:anywhere]">
-                                    {member.name}
-                                  </bdi>
+                                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                                    <bdi className="block">{member.name}</bdi>
+                                    {memberReferences.has(member.id) && (
+                                      <bdi className="mt-0.5 block text-xs text-muted-foreground">
+                                        {memberReferences.get(member.id)}
+                                      </bdi>
+                                    )}
+                                  </span>
                                   <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/8 text-primary">
                                     <Plus className="size-4" aria-hidden="true" />
                                   </span>
@@ -1349,15 +1361,22 @@ export default function AdminStaffTeamsPage({
                                 key={id}
                                 className="flex max-w-full min-w-0 items-center gap-1 rounded-md border border-border/60 bg-card ps-2 text-sm"
                               >
-                                <span className="min-w-0 [overflow-wrap:anywhere]" dir="auto">
-                                  {known[id]?.name ?? unknownMember}
-                                  {known[id]?.eligible === false ? ` · ${label('inactive')}` : ''}
+                                <span className="min-w-0 [overflow-wrap:anywhere]">
+                                  <bdi>
+                                    {known[id]?.name ?? unknownMember}
+                                    {known[id]?.eligible === false ? ` · ${label('inactive')}` : ''}
+                                  </bdi>
+                                  {memberReferences.has(id) && (
+                                    <bdi className="block text-xs text-muted-foreground">
+                                      {memberReferences.get(id)}
+                                    </bdi>
+                                  )}
                                 </span>
                                 <Button
                                   type="button"
                                   variant="ghost"
                                   size="icon-sm"
-                                  aria-label={`${label('remove')} ${known[id]?.name ?? unknownMember}`}
+                                  aria-label={`${label('remove')} ${memberDisplayLabel(id, known[id]?.name ?? unknownMember)}`}
                                   title={label('remove')}
                                   onClick={(event) => {
                                     if (event.detail === 0) memberSearch.current?.focus();
@@ -1389,7 +1408,8 @@ export default function AdminStaffTeamsPage({
                                 const inactive = member?.eligible === false;
                                 return {
                                   id,
-                                  title: member?.name ?? unknownMember,
+                                  title: memberDisplayLabel(id, member?.name ?? unknownMember),
+                                  searchText: id,
                                   disabled: inactive,
                                   detail: inactive ? label('inactive') : undefined,
                                 };

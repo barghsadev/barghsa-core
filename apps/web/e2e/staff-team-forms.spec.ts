@@ -16,6 +16,75 @@ import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
 
 for (const locale of ['en', 'fa'] as const)
+  test(`team editors distinguish members with the same name (${locale})`, async ({ page }) => {
+    await setupCatalogueForms(page, locale, false);
+    const text = (key: string) => t(`admin.teams.${key}`, locale);
+    const name = locale === 'fa' ? 'سارا احمدی' : 'Sara Ahmadi';
+    const first = { ...staffMember, name };
+    const second = { ...first, id: '44444444-4444-4444-8444-444444444444' };
+    const memberLabel = (id: string) =>
+      `${name} · ${text('memberReferenceEnding').replace('{id}', id.slice(-8))}`;
+    const writes: unknown[] = [];
+    await page.route('**/api/admin/staff-teams', (route) => {
+      if (route.request().method() !== 'GET') writes.push(route.request().postDataJSON());
+      return route.fulfill({ json: [staffTeam] });
+    });
+    await page.route(`**/api/admin/staff-teams/${staffTeamId}`, (route) => {
+      if (route.request().method() !== 'GET') writes.push(route.request().postDataJSON());
+      return route.fulfill({ json: staffTeam });
+    });
+    await page.route('**/api/admin/staff-teams/members?*', (route) =>
+      route.fulfill({
+        json: {
+          items: [first, second],
+          selected: new URL(route.request().url()).searchParams.has('teamId') ? [first] : [],
+          hasMore: false,
+        },
+      })
+    );
+
+    for (const mode of ['create', 'edit'] as const) {
+      await page.goto(
+        mode === 'create' ? '/admin/staff-teams/new' : `/admin/staff-teams/${staffTeamId}/edit`
+      );
+      const form = page.locator('form').filter({ has: page.locator('#staff-team-name') });
+      const add = (id: string) =>
+        form.getByRole('button', {
+          name: text('addMember').replace('{name}', memberLabel(id)),
+          exact: true,
+        });
+      if (mode === 'create') {
+        await form.locator('#staff-team-name').fill('Review team');
+        await expect(add(first.id)).toBeVisible();
+        await add(first.id).click();
+      }
+      await expect(add(second.id)).toContainText(second.id.slice(-8));
+      await add(second.id).click();
+      const members = form.getByRole('list', { name: text('selected'), exact: true });
+      for (const id of [first.id, second.id]) {
+        await expect(members.getByText(id.slice(-8), { exact: false })).toBeVisible();
+        await expect(
+          members.getByRole('button', { name: `${text('remove')} ${memberLabel(id)}`, exact: true })
+        ).toBeVisible();
+      }
+      const lead = form.getByRole('combobox', { name: text('lead'), exact: true });
+      await lead.fill(second.id);
+      await page.getByRole('option', { name: memberLabel(second.id), exact: true }).click();
+      await expect(lead).toHaveValue(memberLabel(second.id));
+      await form.getByRole('button', { name: text('saveTeam'), exact: true }).click();
+      const review = page.getByTestId('staff-team-save-review');
+      await expect(review.getByText(memberLabel(first.id), { exact: true }).first()).toBeVisible();
+      await expect(review.getByText(memberLabel(second.id), { exact: true }).first()).toBeVisible();
+      expect(writes).toEqual([]);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: workspaceText('team.cancel', locale), exact: true })
+        .click();
+      await expect(lead).toHaveValue(memberLabel(second.id));
+    }
+  });
+
+for (const locale of ['en', 'fa'] as const)
   test(`changed staff membership blocks the stale team draft until it is reset (${locale})`, async ({
     page,
   }) => {

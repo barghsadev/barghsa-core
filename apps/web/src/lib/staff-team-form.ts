@@ -7,6 +7,7 @@ import {
   type StaffTeamInput,
 } from '@barghsa/shared/admin';
 import { record } from './catalogue-form.js';
+import { catalogueSearchText } from './catalogue-search.js';
 
 export interface Team extends StaffTeamInput {
   id: string;
@@ -20,6 +21,36 @@ export interface Member {
 /** Search items are implicitly eligible; selected rows report eligibility explicitly. */
 export const memberBasis = (member: Member) =>
   JSON.stringify([member.id, member.name, member.eligible ?? true]);
+
+export function staffMemberReferences(
+  members: Readonly<Record<string, Member>>,
+  label: (key: string) => string
+): Map<string, string> {
+  const idsByName = new Map<string, string[]>();
+  for (const { id, name } of Object.values(members)) {
+    const key = catalogueSearchText(name);
+    const ids = idsByName.get(key);
+    if (ids) ids.push(id);
+    else idsByName.set(key, [id]);
+  }
+  const references = new Map<string, string>();
+  for (const ids of idsByName.values()) {
+    if (ids.length < 2) continue;
+    for (const id of ids) {
+      const ending = id.slice(-8);
+      const useEnding =
+        id !== ending && !ids.some((other) => other !== id && other.endsWith(ending));
+      references.set(
+        id,
+        label(useEnding ? 'memberReferenceEnding' : 'memberReference').replace(
+          '{id}',
+          useEnding ? ending : id
+        )
+      );
+    }
+  }
+  return references;
+}
 export interface TeamDraft {
   name: string;
   description: string;

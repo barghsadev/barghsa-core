@@ -10,6 +10,7 @@ import {
   ruleField,
   validTeams,
   validMembers,
+  staffMemberReferences,
   validRouting,
   matchesTeamReceipt,
   teamBasis,
@@ -22,6 +23,22 @@ import {
   staffMember,
   staffRoutingRules,
 } from '../test/staff-directory-fixtures.js';
+
+it('uses distinct ID endings for matching names and full IDs when endings also match', () => {
+  const first = { id: '11111111-1111-4111-8111-111111111111', name: 'Sara Ahmadi' };
+  const second = { id: '22222222-2222-4222-8222-222211111111', name: ' SARA   AHMADI ' };
+  const third = { id: '33333333-3333-4333-8333-333333333333', name: first.name };
+  const other = { id: '44444444-4444-4444-8444-444444444444', name: 'Mina Hosseini' };
+  const references = staffMemberReferences(
+    Object.fromEntries([first, second, third, other].map((member) => [member.id, member])),
+    (key) => (key === 'memberReferenceEnding' ? 'ending {id}' : 'full {id}')
+  );
+  expect(references.get(first.id)).toBe(`full ${first.id}`);
+  expect(references.get(second.id)).toBe(`full ${second.id}`);
+  expect(references.get(third.id)).toBe('ending 33333333');
+  expect(references.has(other.id)).toBe(false);
+});
+
 it.each([
   [{ name: ' ' }, ['name']],
   [{ name: 'a'.repeat(81) }, ['name']],

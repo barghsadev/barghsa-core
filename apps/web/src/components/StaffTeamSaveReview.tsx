@@ -1,5 +1,5 @@
 import type { StaffTeamInput } from '@barghsa/shared/admin';
-import type { Member, Team } from '../lib/staff-team-form.js';
+import { staffMemberReferences, type Member, type Team } from '../lib/staff-team-form.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { RecordChangeReview } from './RecordChangeReview.js';
@@ -25,7 +25,9 @@ export function StaffTeamSaveReview({
   const locale = useLocale();
   const numbers = useNumberFormatting(locale);
   const word = (key: Parameters<typeof staffTeamReviewText>[0]) => staffTeamReviewText(key, locale);
-  const memberName = (id: string) => members[id]?.name ?? unavailableMember;
+  const memberReferences = staffMemberReferences(members, label);
+  const memberName = (id: string) =>
+    [members[id]?.name ?? unavailableMember, memberReferences.get(id)].filter(Boolean).join(' · ');
   const leadName = (id: string | null | undefined) => (id ? memberName(id) : label('noLead'));
   const description = (value: string | null) => value || word('reviewNoDescription');
   const previousSkills = base?.skillTags ?? [];
