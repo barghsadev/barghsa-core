@@ -4,6 +4,7 @@ const briefCopy = {
     serviceRemoved: 'Your selected service is no longer available. Choose a service to continue.',
     label: 'What would you like help with? (optional)',
     submittedBrief: 'Your description',
+    resetDetails: 'Reset details',
     help: 'Share your goal and one detail that matters, up to 2,000 characters.',
     example: 'For example, “Cut power costs at our workshop.”',
     afterSubmission:
@@ -22,6 +23,7 @@ const briefCopy = {
     serviceRemoved: 'خدمت انتخاب‌شده دیگر در دسترس نیست. برای ادامه یک خدمت انتخاب کنید.',
     label: 'در چه زمینه‌ای به مشاوره نیاز دارید؟ (اختیاری)',
     submittedBrief: 'توضیحات شما',
+    resetDetails: 'بازنشانی جزئیات',
     help: 'هدف خود و یک نکته مرتبط را تا ۲٬۰۰۰ نویسه وارد کنید.',
     example: 'مثلاً «چطور هزینه برق کارگاه را کم کنیم؟»',
     afterSubmission:

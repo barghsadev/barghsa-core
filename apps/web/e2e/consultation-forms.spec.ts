@@ -56,6 +56,71 @@ async function closeSettledDialog(dialog: Locator, locale: 'en' | 'fa') {
 }
 
 for (const [locale, theme] of settings) {
+  test(`consultation intake keeps the service when resetting or discarding details (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupConsultationForms(page, locale, theme === 'dark', true);
+    state.products.push(alternateProduct);
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/consultations/new');
+    const copy = (key: string) => tConsultation(key, locale);
+    const group = page.getByRole('group', { name: copy('intakeForm'), exact: true });
+    const selected = group.locator(`#consultation-product-${alternateProduct.id}`);
+    const brief = group.locator('#consultation-brief');
+    const summary = group
+      .locator('details')
+      .filter({ has: page.locator('#consultation-brief') })
+      .locator('summary');
+    const confirm = group.getByRole('checkbox', { name: copy('confirm'), exact: true });
+    const reset = group.getByRole('button', {
+      name: tConsultationBrief('resetDetails', locale),
+      exact: true,
+    });
+    const back = page.locator('main').getByRole('link', { name: copy('myRequests'), exact: true });
+    const dialog = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = dialog.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await selected.check();
+    await summary.click();
+    const description = '  Help us review the workshop’s energy use.  ';
+    await brief.fill(description);
+    await confirm.check();
+    await back.click();
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await expect(brief).toHaveValue(description);
+    await expect(confirm).toBeChecked();
+    await reset.click();
+    await expect(brief).toHaveValue('');
+    await expect(confirm).not.toBeChecked();
+    await expect(confirm).toBeFocused();
+    await expect(selected).toBeChecked();
+    await expect(reset).toHaveCount(0);
+    await back.click();
+    await expect(page).toHaveURL('/consultations');
+    await expect(dialog).toHaveCount(0);
+    await page.goBack();
+    await expect(selected).toBeChecked();
+    await confirm.check();
+    await back.click();
+    await dialog
+      .getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+        exact: true,
+      })
+      .click();
+    await expect(page).toHaveURL('/consultations');
+    await page.getByRole('link', { name: copy('newRequest'), exact: true }).click();
+    await expect(selected).toBeChecked();
+    await expect(confirm).not.toBeChecked();
+    expect(state.intakeWrites).toEqual([]);
+  });
+
   test(`customer consultation reply confirms leaving and resets only the draft (${locale})`, async ({
     page,
   }) => {
@@ -190,7 +255,8 @@ for (const [locale, theme] of settings) {
         .getByRole('group', { name: copy('intakeForm'), exact: true })
         .locator('button[type=submit]');
       await expect(submit).toBeEnabled();
-      await expect(submit).toBeInViewport({ ratio: 1 });
+      // WebKit rounds fractional intersection bounds for the sticky footer.
+      await expect(submit).toBeInViewport({ ratio: 0.999 });
       await scanCriticalMain(page);
       expect(state.intakeWrites).toEqual([]);
     }
@@ -396,6 +462,10 @@ for (const [locale, theme] of settings) {
     await expect(product).toBeDisabled();
     await expect(confirmation).toBeDisabled();
     await expect(description).toBeDisabled();
+    const back = page.locator('main').getByRole('link', { name: copy('myRequests'), exact: true });
+    await expect(back).toHaveAttribute('aria-disabled', 'true');
+    await back.dispatchEvent('click');
+    await expect(page).toHaveURL('/consultations/new');
     const beforeDuplicate = state.intakeWrites.length;
     await form.dispatchEvent('submit');
     await form.dispatchEvent('submit');

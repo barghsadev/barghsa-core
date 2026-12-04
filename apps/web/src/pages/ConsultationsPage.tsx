@@ -11,7 +11,12 @@ import {
 } from '@barghsa/ui';
 import { Plus, UserRound } from 'lucide-react';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
-import { RecordEditorActions } from '../components/RecordEditorLayout.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { RecordDescriptionDisclosure } from '../components/RecordSummaryDisclosure.js';
 import {
   useHistoryFilterDraft,
@@ -256,6 +261,7 @@ function ConsultationWorkspace({
   );
   const selectedProductId = intake.watch('productId');
   const brief = intake.watch('brief');
+  const profileConfirmed = intake.watch('confirm');
   const [profileRead, setProfileRead] = useState({
     owner: identity,
     status: 'loading' as 'loading' | 'ready' | 'error' | 'denied',
@@ -268,6 +274,7 @@ function ConsultationWorkspace({
   const [submitting, setSubmitting] = useState(false);
   const submissionKey = useRef<string | null>(null);
   const restoredOffering = useRef(false);
+  const recorded = useRef(false);
   const intakeTransport = useRef<AbortController | null>(null);
   const pendingIntake = useRef<{
     profileId: string;
@@ -281,6 +288,7 @@ function ConsultationWorkspace({
   useEffect(() => {
     ++generation.current;
     restoredOffering.current = false;
+    recorded.current = false;
     intake.reset(emptyConsultationIntake);
     submissionKey.current = null;
     pendingIntake.current = null;
@@ -612,7 +620,16 @@ function ConsultationWorkspace({
     return () => controller.abort();
   }, [isIntake, profile, before, requestRevision, historyScope, acceptPage, clear]);
 
+  function resetIntakeDetails() {
+    if (intakeTransport.current || intake.isSubmissionPending() || pendingIntake.current) return;
+    intake.reset({ ...emptyConsultationIntake, productId: intake.getValues('productId') });
+    setSubmitError(false);
+    submissionKey.current = null;
+    requestAnimationFrame(() => intake.setFocus('confirm'));
+  }
+
   function openRecordedRequest(requestId: string) {
+    recorded.current = true;
     pendingIntake.current = null;
     setIntakeUnconfirmed(false);
     setBriefRecovery(null);
@@ -899,11 +916,27 @@ function ConsultationWorkspace({
       className={`mx-auto w-full min-w-0 ${isIntake ? 'max-w-3xl space-y-4' : 'max-w-5xl space-y-4'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {isIntake && (
+        <RecordDraftGuard
+          dirty={() => {
+            if (!profile || recorded.current) return false;
+            const { brief, confirm } = intake.getValues();
+            return pendingIntake.current
+              ? briefRecovery === 'reenter' && !!brief
+              : !!(brief || confirm);
+          }}
+          saving={() =>
+            !recorded.current && (!!intakeTransport.current || intake.isSubmissionPending())
+          }
+          locale={locale}
+        />
+      )}
       {isIntake ? (
         <header className="space-y-1">
           <Link
             to="/consultations"
-            className="touch-action w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+            disabled={submitting || intake.formState.isSubmitting}
+            className="touch-action w-fit text-sm font-medium text-primary underline-offset-4 hover:underline aria-disabled:opacity-60"
           >
             {copy('myRequests')}
           </Link>
@@ -973,7 +1006,12 @@ function ConsultationWorkspace({
           {isIntake && briefRecovery !== 'check' && (
             <Form {...intake}>
               <div role="group" aria-label={copy('intakeForm')}>
-                <form onSubmit={submit} noValidate className="min-w-0 rounded-xl border bg-card">
+                <form
+                  onSubmit={submit}
+                  noValidate
+                  className={recordEditorFormSurface}
+                  onFocus={keepRecordFieldVisible}
+                >
                   <div
                     className={`grid min-w-0 ${showIntakeDetails ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : ''}`}
                   >
@@ -1203,7 +1241,7 @@ function ConsultationWorkspace({
                                     <bdi>{profileName}</bdi>
                                   </dd>
                                 </div>
-                                {showServiceSearch && selectedService && (
+                                {products.length > 1 && selectedService && (
                                   <div
                                     data-slot="consultation-selected-service"
                                     className="flex flex-wrap items-center gap-x-2 gap-y-1 ps-6"
@@ -1253,10 +1291,18 @@ function ConsultationWorkspace({
                     )}
                   </div>
                   {showIntakeDetails && (
-                    <RecordEditorActions className="rounded-b-xl bg-card px-3 py-2 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-sm:[&>div]:w-full sm:px-4">
+                    <StickyRecordEditorActions>
+                      {(brief || profileConfirmed) &&
+                        !pendingIntake.current &&
+                        !submitting &&
+                        !intake.formState.isSubmitting && (
+                          <Button type="button" variant="ghost" onClick={resetIntakeDetails}>
+                            {briefCopy('resetDetails')}
+                          </Button>
+                        )}
                       <Button
                         type="submit"
-                        className="min-h-11 max-sm:w-full"
+                        className="min-h-11"
                         loading={intake.formState.isSubmitting || submitting}
                         disabled={
                           productsLoading ||
@@ -1269,7 +1315,7 @@ function ConsultationWorkspace({
                       >
                         {copy('request')}
                       </Button>
-                    </RecordEditorActions>
+                    </StickyRecordEditorActions>
                   )}
                 </form>
               </div>
