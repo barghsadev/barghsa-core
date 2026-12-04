@@ -87,6 +87,7 @@ import {
   transferBasis,
   type TeamRole as Role,
   type TeamEntry as Entry,
+  type OwnershipTransfer,
   type Team,
 } from '../lib/team-catalogue.js';
 
@@ -102,12 +103,12 @@ export function TeamPage({ workspace }: { workspace?: TeamWorkspace } = {}) {
   const revision = useProfileContextRevision();
   return <TeamCatalogue key={revision} workspace={workspace} />;
 }
-const transferStatus = {
-  accept: 'Completed',
-  decline: 'Declined',
-  cancelTransfer: 'Cancelled',
+const transferDecisions = {
+  accept: { status: 'Completed', warning: 'acceptWarning' },
+  decline: { status: 'Declined', warning: 'declineWarning' },
+  cancelTransfer: { status: 'Cancelled', warning: 'cancelTransferWarning' },
 } as const;
-type TransferDecision = keyof typeof transferStatus;
+type TransferDecision = keyof typeof transferDecisions;
 function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined }) {
   const locale = useLocale();
   const time = useAccountTime();
@@ -115,8 +116,7 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
   const [review, setReview] = useState<{
     action: TeamAction;
     decision: TransferDecision;
-    profileId: string;
-    id: string;
+    transfer: OwnershipTransfer;
     basis: string;
   } | null>(null);
   const [decisionPending, setDecisionPending] = useState(false);
@@ -166,7 +166,7 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
       (transfer) => transfer.profileId === active?.id && transfer.direction === 'outgoing'
     );
   const refreshTransfers = useRef<HTMLButtonElement>(null);
-  const selected = transfers.data?.transfers.find((row) => row.id === review?.id);
+  const selected = transfers.data?.transfers.find((row) => row.id === review?.transfer.id);
   const stale = !!review && (!selected || transferBasis(selected) !== review.basis);
   useEffect(() => {
     if (!transferReady || decisionPending) return;
@@ -306,45 +306,62 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
             >
               <div className="space-y-3">
                 {transfers.data?.transfers.map((transfer) => (
-                  <article key={transfer.id} className="rounded border bg-card p-4 space-y-2">
-                    <h3 className="font-medium [overflow-wrap:anywhere]">{transfer.profileName}</h3>
-                    <p>{word(transfer.direction === 'incoming' ? 'incoming' : 'outgoing')}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {word('expires')}{' '}
-                      <time dateTime={transfer.expiresAt}>{time.format(transfer.expiresAt)}</time>
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {(transfer.direction === 'incoming'
-                        ? (['accept', 'decline'] as const)
-                        : (['cancelTransfer'] as const)
-                      ).map((decision) => (
-                        <Button
-                          key={decision}
-                          variant={decision === 'accept' ? 'default' : 'outline'}
-                          disabled={!transferReady || !!review || !!decisionRecovery}
-                          onClick={() => {
-                            setNotice(null);
-                            setReview({
-                              id: transfer.id,
-                              profileId: transfer.profileId,
-                              decision,
-                              basis: transferBasis(transfer),
-                              action: {
-                                risk: 'destructive',
-                                title: word(decision),
-                                description: word(
-                                  decision === 'accept' ? 'acceptWarning' : 'decisionWarning'
-                                ),
-                                path: `/api/profiles/${encodeURIComponent(transfer.profileId)}/ownership-${decision === 'cancelTransfer' ? 'cancel' : decision}`,
-                                method: 'POST',
-                                body: { transferId: transfer.id },
-                              },
-                            });
-                          }}
-                        >
-                          {word(decision)}
-                        </Button>
-                      ))}
+                  <article
+                    key={transfer.id}
+                    aria-labelledby={`transfer-${transfer.id}-organization`}
+                    className="space-y-3 rounded-lg border bg-card p-3 sm:p-4"
+                  >
+                    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                      <h3
+                        id={`transfer-${transfer.id}-organization`}
+                        className="min-w-0 font-semibold wrap-anywhere"
+                      >
+                        <bdi>{transfer.profileName}</bdi>
+                      </h3>
+                      <Badge variant={transfer.direction === 'incoming' ? 'info' : 'secondary'}>
+                        {word(transfer.direction === 'incoming' ? 'incoming' : 'outgoing')}
+                      </Badge>
+                    </header>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                      <dl className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
+                        <dt className="text-muted-foreground">{word('expires')}</dt>
+                        <dd>
+                          <time dateTime={transfer.expiresAt}>
+                            {time.format(transfer.expiresAt)}
+                          </time>
+                        </dd>
+                      </dl>
+                      <div className="ms-auto flex flex-wrap gap-2">
+                        {(transfer.direction === 'incoming'
+                          ? (['accept', 'decline'] as const)
+                          : (['cancelTransfer'] as const)
+                        ).map((decision) => (
+                          <Button
+                            key={decision}
+                            variant={decision === 'accept' ? 'default' : 'outline'}
+                            className="min-h-11"
+                            disabled={!transferReady || !!review || !!decisionRecovery}
+                            onClick={() => {
+                              setNotice(null);
+                              setReview({
+                                transfer,
+                                decision,
+                                basis: transferBasis(transfer),
+                                action: {
+                                  risk: 'destructive',
+                                  title: word(decision),
+                                  description: word(transferDecisions[decision].warning),
+                                  path: `/api/profiles/${encodeURIComponent(transfer.profileId)}/ownership-${decision === 'cancelTransfer' ? 'cancel' : decision}`,
+                                  method: 'POST',
+                                  body: { transferId: transfer.id },
+                                },
+                              });
+                            }}
+                          >
+                            {word(decision)}
+                          </Button>
+                        ))}
+                      </div>
                     </div>
                   </article>
                 ))}
@@ -398,13 +415,33 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
           confirmationDisabled={!transferReady || stale || !!decisionRecovery}
           finalFocus={refreshTransfers}
           summary={
-            <Button
-              variant="outline"
-              disabled={decisionPending || transferLoading}
-              onClick={reloadTransfers}
+            <div
+              data-testid="ownership-decision-review"
+              className="flex items-start justify-between gap-2 rounded-lg border bg-muted/25 p-3"
             >
-              {word('refreshTransfers')}
-            </Button>
+              <dl className="min-w-0 space-y-2 text-sm">
+                <div>
+                  <dt className="text-xs text-muted-foreground">{word('transferOrganization')}</dt>
+                  <dd className="font-medium wrap-anywhere">
+                    <bdi>{review.transfer.profileName}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{word('expires')}</dt>
+                  <dd>
+                    <time dateTime={review.transfer.expiresAt}>
+                      {time.format(review.transfer.expiresAt)}
+                    </time>
+                  </dd>
+                </div>
+              </dl>
+              <ListRefreshButton
+                label={word('refreshTransfers')}
+                refreshing={transferLoading}
+                disabled={decisionPending}
+                onClick={reloadTransfers}
+              />
+            </div>
           }
           onSuccess={async (result) => {
             if (
@@ -413,11 +450,11 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
               !result ||
               typeof result !== 'object' ||
               !('profileId' in result) ||
-              result.profileId !== review.profileId ||
+              result.profileId !== review.transfer.profileId ||
               !('transferId' in result) ||
-              result.transferId !== review.id ||
+              result.transferId !== review.transfer.id ||
               !('status' in result) ||
-              result.status !== transferStatus[review.decision]
+              result.status !== transferDecisions[review.decision].status
             )
               throw new Error('Unconfirmed ownership decision');
             if (review.decision === 'accept') {

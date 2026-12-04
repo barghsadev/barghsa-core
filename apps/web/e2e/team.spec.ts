@@ -883,6 +883,13 @@ test('incoming ownership is visible and acceptance sends the bound transfer then
       json: {
         transfers: [
           {
+            id: '00000000-0000-4000-8000-000000000004',
+            profileId: '00000000-0000-4000-8000-000000000005',
+            profileName: 'Other company',
+            expiresAt: '2026-09-15T00:00:00Z',
+            direction: 'incoming',
+          },
+          {
             id: transferId,
             profileId,
             profileName: 'Example company',
@@ -909,8 +916,16 @@ test('incoming ownership is visible and acceptance sends the bound transfer then
       '2026-09-13T00:00:00Z'
     )
   );
-  await page.getByRole('button', { name: 'Accept ownership' }).click();
-  await expect(page.getByRole('dialog')).toContainText('signs both owners out');
+  await page
+    .getByRole('article', { name: 'Example company', exact: true })
+    .getByRole('button', { name: 'Accept ownership', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  const review = dialog.getByTestId('ownership-decision-review');
+  await expect(review).toContainText('Example company');
+  await expect(review).not.toContainText('Other company');
+  await expect(review.locator('time')).toHaveAttribute('datetime', '2026-09-13T00:00:00Z');
+  await expect(dialog).toContainText('signs both owners out');
   await authorizeAction(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -1126,6 +1141,15 @@ for (const action of [
     await page.getByRole('button', { name: action.label, exact: true }).click();
     expect(requests).toBe(0);
     if (action.suffix === 'transfer-ownership') await chooseOwner(page);
+    if (action.suffix === 'ownership-cancel' || action.suffix === 'ownership-decline') {
+      const dialog = page.getByRole('dialog');
+      const review = dialog.getByTestId('ownership-decision-review');
+      const warning =
+        action.suffix === 'ownership-cancel' ? 'team.cancelTransferWarning' : 'team.declineWarning';
+      await expect(review).toContainText('Example company');
+      await expect(review.locator('time')).toHaveAttribute('datetime', '2026-09-13T00:00:00Z');
+      await expect(dialog).toContainText(teamText(warning, 'en'));
+    }
     expect(requests).toBe(0);
     await authorizeAction(page);
     await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
