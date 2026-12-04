@@ -413,7 +413,12 @@ function AdminSolarPostalWorkspace({
         if (controller.signal.aborted) return;
         if (!validPostalGuidance(value)) throw new Error('guidance');
         setGuidance(value);
-        if (!guidanceDirty.current) guidanceForm.reset(postalGuidanceDraft(value));
+        guidanceForm.reset(
+          postalGuidanceDraft(value),
+          guidanceDirty.current
+            ? { keepValues: true, keepErrors: true, keepTouched: true }
+            : undefined
+        );
         if (read >= guidanceRecoverAfter.current) setGuidanceUnconfirmed(false);
       })
       .catch(() => {
@@ -822,12 +827,14 @@ function AdminSolarPostalWorkspace({
           search={queueSearch ?? {}}
           blocked={navigationBlocked}
           draft={
-            reason
-              ? {
-                  dirty: () => !decisionRecorded && !!reasonForm.getValues('reason'),
-                  onLeaveAttempt: invalidateReview,
-                }
-              : undefined
+            guidanceEditor
+              ? { dirty: () => guidanceDirty.current, onLeaveAttempt: invalidateReview }
+              : reason
+                ? {
+                    dirty: () => !decisionRecorded && !!reasonForm.getValues('reason'),
+                    onLeaveAttempt: invalidateReview,
+                  }
+                : undefined
           }
           reference={
             guidanceEditor
@@ -1410,7 +1417,12 @@ function AdminSolarPostalWorkspace({
             aria-label={copy('postalGuidance')}
             className="mx-auto w-full max-w-3xl"
           >
-            <form className={recordEditorSurface} onSubmit={saveGuidance} noValidate>
+            <form
+              className={recordEditorFormSurface}
+              onSubmit={saveGuidance}
+              onFocus={keepRecordFieldVisible}
+              noValidate
+            >
               {(!guidanceEditor ||
                 guidanceForm.formState.errors.root ||
                 guidanceUnconfirmed ||
@@ -1435,7 +1447,12 @@ function AdminSolarPostalWorkspace({
                   )}
                 </div>
               )}
-              <RecordEditorSection title={tSolarStaffRecord('customerInstructions', locale)}>
+              <RecordEditorSection
+                title={tSolarStaffRecord('customerInstructions', locale)}
+                description={
+                  <span id="solar-postal-guidance-limits">{copy('documentGuidanceHelp')}</span>
+                }
+              >
                 <div className={recordEditorGrid}>
                   <SolarGuidanceField
                     form={guidanceForm}
@@ -1443,7 +1460,7 @@ function AdminSolarPostalWorkspace({
                     id="solar-postal-guidance-fa"
                     label={copy('postalGuidance_fa')}
                     direction="rtl"
-                    help={copy('documentGuidanceHelp')}
+                    descriptionId="solar-postal-guidance-limits"
                     disabled={editorLocked || guidanceDenied}
                     required
                   />
@@ -1453,7 +1470,7 @@ function AdminSolarPostalWorkspace({
                     id="solar-postal-guidance-en"
                     label={copy('postalGuidance_en')}
                     direction="ltr"
-                    help={copy('documentGuidanceHelp')}
+                    descriptionId="solar-postal-guidance-limits"
                     disabled={editorLocked || guidanceDenied}
                     required
                   />
@@ -1510,7 +1527,21 @@ function AdminSolarPostalWorkspace({
                 )}
               />
               {guidancePreview}
-              <RecordEditorActions>
+              <StickyRecordEditorActions>
+                {guidanceDirty.current && !guidanceUnconfirmed && !guidanceDenied && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={editorLocked}
+                    onClick={() => {
+                      if (busy()) return;
+                      guidanceForm.reset(postalGuidanceDraft(guidance));
+                      requestAnimationFrame(() => guidanceForm.setFocus(locale));
+                    }}
+                  >
+                    {tSolarStaffRecord('restoreSavedGuidance', locale)}
+                  </Button>
+                )}
                 <Button
                   type="submit"
                   loading={guidanceForm.formState.isSubmitting}
@@ -1531,7 +1562,7 @@ function AdminSolarPostalWorkspace({
                     {copy('postalGuidanceReload')}
                   </Button>
                 )}
-              </RecordEditorActions>
+              </StickyRecordEditorActions>
             </form>
           </div>
         </Form>

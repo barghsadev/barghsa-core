@@ -758,7 +758,12 @@ function OwnedAdminSolarDocumentsPage({
         if (controller.signal.aborted) return;
         if (!validSolarGuidance(value)) throw new Error('guidance');
         setGuidance(value);
-        if (!guidanceDirty.current) guidanceForm.reset(solarGuidanceDraft(value));
+        guidanceForm.reset(
+          solarGuidanceDraft(value),
+          guidanceDirty.current
+            ? { keepValues: true, keepErrors: true, keepTouched: true }
+            : undefined
+        );
         setGuidanceUnconfirmed(false);
         setGuidanceDenied(false);
       })
@@ -1013,16 +1018,15 @@ function OwnedAdminSolarDocumentsPage({
           search={queueSearch ?? {}}
           blocked={navigationBlocked}
           draft={
-            noteIntent
-              ? {
-                  dirty: () => !decisionRecorded && !!documentForm.getValues('reason'),
-                  onLeaveAttempt: invalidateReview,
-                }
-              : undefined
+            guidanceEditor
+              ? { dirty: () => guidanceDirty.current, onLeaveAttempt: invalidateReview }
+              : noteIntent
+                ? {
+                    dirty: () => !decisionRecorded && !!documentForm.getValues('reason'),
+                    onLeaveAttempt: invalidateReview,
+                  }
+                : undefined
           }
-          {...(noteIntent && {
-            hasDraft: () => !decisionRecorded && !!documentForm.getValues('reason'),
-          })}
           {...(guidanceEditor
             ? { headingText: tSolarStaffRecord('editDocumentGuidance', locale) }
             : decision && { headingText: copy(decision.title) })}
@@ -1678,7 +1682,12 @@ function OwnedAdminSolarDocumentsPage({
             aria-label={copy('documentGuidance')}
             className="mx-auto w-full max-w-3xl"
           >
-            <form className={recordEditorSurface} onSubmit={saveGuidance} noValidate>
+            <form
+              className={recordEditorFormSurface}
+              onSubmit={saveGuidance}
+              onFocus={keepRecordFieldVisible}
+              noValidate
+            >
               {(!guidanceEditor ||
                 guidanceForm.formState.errors.root ||
                 guidanceUnconfirmed ||
@@ -1705,7 +1714,10 @@ function OwnedAdminSolarDocumentsPage({
                   )}
                 </div>
               )}
-              <RecordEditorSection title={tSolarStaffRecord('customerInstructions', locale)}>
+              <RecordEditorSection
+                title={tSolarStaffRecord('customerInstructions', locale)}
+                description={<span id="solar-guidance-limits">{copy('documentGuidanceHelp')}</span>}
+              >
                 <div className={recordEditorGrid}>
                   <SolarGuidanceField
                     form={guidanceForm}
@@ -1713,7 +1725,7 @@ function OwnedAdminSolarDocumentsPage({
                     id="solar-guidance-fa"
                     label={copy('guidanceFa')}
                     direction="rtl"
-                    help={copy('documentGuidanceHelp')}
+                    descriptionId="solar-guidance-limits"
                     disabled={editorLocked || guidanceDenied}
                     required
                   />
@@ -1723,7 +1735,7 @@ function OwnedAdminSolarDocumentsPage({
                     id="solar-guidance-en"
                     label={copy('guidanceEn')}
                     direction="ltr"
-                    help={copy('documentGuidanceHelp')}
+                    descriptionId="solar-guidance-limits"
                     disabled={editorLocked || guidanceDenied}
                     required
                   />
@@ -1758,7 +1770,21 @@ function OwnedAdminSolarDocumentsPage({
                 )}
               />
               {guidancePreview}
-              <RecordEditorActions>
+              <StickyRecordEditorActions>
+                {guidanceDirty.current && !guidanceUnconfirmed && !guidanceDenied && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={editorLocked}
+                    onClick={() => {
+                      if (busy()) return;
+                      guidanceForm.reset(solarGuidanceDraft(guidance));
+                      requestAnimationFrame(() => guidanceForm.setFocus(locale));
+                    }}
+                  >
+                    {tSolarStaffRecord('restoreSavedGuidance', locale)}
+                  </Button>
+                )}
                 <Button
                   type="submit"
                   loading={guidanceForm.formState.isSubmitting}
@@ -1777,7 +1803,7 @@ function OwnedAdminSolarDocumentsPage({
                     {copy('documentGuidanceReload')}
                   </Button>
                 )}
-              </RecordEditorActions>
+              </StickyRecordEditorActions>
             </form>
           </div>
         </Form>

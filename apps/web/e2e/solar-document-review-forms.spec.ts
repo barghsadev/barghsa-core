@@ -213,6 +213,10 @@ for (const locale of ['en', 'fa'] as const)
       await expect(en).toHaveValue('Denied guidance draft');
       await expect(en).toBeDisabled();
       await leaveGuidance(page, locale);
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
       await page.getByRole('link', { name: /First solar buyer/ }).click();
       await expect(reason).toHaveCount(0);
       await expect(guidance).toHaveCount(0);
@@ -442,9 +446,14 @@ for (const [locale, theme, invalidReceipt] of [
     await expect(save).toBeDisabled();
     await expect(en).toHaveValue('Keep this guidance draft');
     state.guidanceReadMode = 'success';
+    state.guidance.en = 'Latest server guidance';
     await reload.click();
     await expect(save).toBeEnabled();
     await expect(en).toHaveValue('Keep this guidance draft');
+    await guidance
+      .getByRole('button', { name: tSolarStaffRecord('restoreSavedGuidance', locale), exact: true })
+      .click();
+    await expect(en).toHaveValue('Latest server guidance');
     expect(state.guidanceWrites).toHaveLength(uncertainWrites);
     state.guidanceMode = 'success';
     await en.fill('New confirmed guidance');

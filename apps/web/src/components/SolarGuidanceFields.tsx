@@ -23,6 +23,7 @@ export function SolarGuidanceField<Values extends FieldValues>({
   label,
   direction,
   help,
+  descriptionId,
   disabled,
   required,
 }: {
@@ -32,9 +33,11 @@ export function SolarGuidanceField<Values extends FieldValues>({
   label: string;
   direction: 'rtl' | 'ltr' | 'auto';
   help?: string;
+  descriptionId?: string;
   disabled: boolean;
   required?: boolean;
 }) {
+  const multiline = !!(help || descriptionId);
   return (
     <FormField
       control={form.control}
@@ -47,10 +50,11 @@ export function SolarGuidanceField<Values extends FieldValues>({
               {...field}
               value={typeof field.value === 'string' ? field.value : ''}
               aria-required={required}
+              aria-describedby={descriptionId}
               disabled={disabled}
               dir={direction}
-              rows={help ? 2 : 1}
-              className={help ? 'min-h-14 max-h-40 resize-y' : 'min-h-10 max-h-24 resize-none'}
+              rows={multiline ? 2 : 1}
+              className={multiline ? 'min-h-14 max-h-40 resize-y' : 'min-h-10 max-h-24 resize-none'}
             />
           </FormControl>
           {help && <FormDescription>{help}</FormDescription>}

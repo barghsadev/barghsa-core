@@ -220,8 +220,14 @@ it.each(['en', 'fa'] as const)(
       ]) {
         const field = view.container.querySelector(`#${id}`)!;
         expect(view.container.querySelector(`label[for="${id}"]`)).not.toBeNull();
-        if (!id.includes('-item-'))
-          expect(field.getAttribute('aria-describedby')).toContain(`${id}-description`);
+        if (!id.includes('-item-')) {
+          expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(
+            'solar-guidance-limits'
+          );
+          expect(view.container.querySelector('#solar-guidance-limits')?.textContent).toBe(
+            tSolar('documentGuidanceHelp', locale)
+          );
+        }
         expect(field.getAttribute('aria-describedby')).toContain(`${id}-message`);
         expect(view.container.querySelector(`#${id}-message`)?.textContent).toBeTruthy();
       }
