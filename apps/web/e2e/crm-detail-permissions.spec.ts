@@ -819,6 +819,7 @@ for (const locale of ['fa', 'en'] as const)
       const body = route.request().postDataJSON();
       writes.push(body);
       if (fail) return route.fulfill({ status: 500, json: { error: { code: 'SERVER_ERROR' } } });
+      current.profile.title = 'Updated by another staff member';
       current.profile.contactEmail = body.email.trim().toLowerCase();
       current.profile.contactMobile = '+98' + body.mobile.slice(1);
       return route.fulfill({ json: { ...current, updated: true } });
@@ -860,27 +861,37 @@ for (const locale of ['fa', 'en'] as const)
     await expect(mobile).toHaveAccessibleDescription(/09.*\+98/);
     await expect(page.getByRole('tablist')).toHaveCount(0);
     await expect(page.locator('input[value="signin@example.test"]')).toHaveCount(0);
+    const save = page.getByRole('button', {
+      name: t('crm.profile.edit.save', locale),
+      exact: true,
+    });
+    await expect(save).toBeDisabled();
+    await email.fill(' OFFICE@EXAMPLE.TEST ');
+    await mobile.fill(locale === 'fa' ? '۰۹۱۲۱۲۳۴۵۶۷' : '09121234567');
+    await expect(save).toBeDisabled();
+    await email.fill('');
+    await save.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('office@example.test', { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByText(tCrmForm('crm.profile.edit.removeValue', locale), { exact: true })
+    ).toBeVisible();
+    await expect(dialog).not.toContainText('+989121234567');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toEqual([]);
     await email.fill('broken');
     await mobile.fill('09121234569');
-    await page
-      .getByRole('button', {
-        name: locale === 'fa' ? 'ذخیره تغییرات' : 'Save Changes',
-        exact: true,
-      })
-      .click();
+    await save.click();
     await expect(email).toHaveAttribute('aria-invalid', 'true');
     await expect(email).toBeFocused();
     expect(writes).toEqual([]);
     await email.fill('NEW-OFFICE@example.test');
     const enteredMobile = locale === 'fa' ? '۰۹١۲١۲۳۴۵٦۹' : '09121234569';
     await mobile.fill(enteredMobile);
-    await page
-      .getByRole('button', {
-        name: locale === 'fa' ? 'ذخیره تغییرات' : 'Save Changes',
-        exact: true,
-      })
-      .click();
-    const dialog = page.getByRole('dialog');
+    await save.click();
+    await expect(dialog).toContainText('new-office@example.test');
+    await expect(dialog).not.toContainText('NEW-OFFICE@example.test');
     await expect(dialog).toContainText('+989121234569');
     const confirm = dialog.getByRole('button', {
       name: locale === 'fa' ? 'تأیید' : 'Confirm',
@@ -899,9 +910,11 @@ for (const locale of ['fa', 'en'] as const)
     await expect(page.getByText('new-office@example.test', { exact: true })).toBeVisible();
     await expect(page.getByText('+989121234569', { exact: true })).toBeVisible();
     await expect(page.getByText('signin@example.test', { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Updated by another staff member' })
+    ).toBeVisible();
     expect(writes).toEqual(
       Array(2).fill({
-        title: 'Customer profile',
         email: 'NEW-OFFICE@example.test',
         mobile: '09121234569',
       })
@@ -1739,7 +1752,6 @@ for (const locale of ['fa', 'en'] as const)
       Object.assign(current.profile, {
         title: body.title,
         contactEmail: body.email.trim().toLowerCase(),
-        contactMobile: body.mobile,
       });
       return route.fulfill({ json: { ...current, updated: true } });
     });
@@ -1807,4 +1819,5 @@ for (const locale of ['fa', 'en'] as const)
     expect(writes).toHaveLength(4);
     expect(writes[0]).toEqual(writes[1]);
     expect(writes[2]).toEqual(writes[3]);
+    expect(writes[3]).toEqual({ title: 'Draft title', email: 'corrected@example.test' });
   });

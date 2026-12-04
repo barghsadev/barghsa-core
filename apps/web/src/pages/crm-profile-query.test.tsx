@@ -147,10 +147,24 @@ function button(host: HTMLElement, label: string) {
   return found!;
 }
 async function queued(view: Awaited<ReturnType<typeof mount>>) {
-  await act(async () => button(view.host, t('crm.profile.edit.save', 'en')).click());
+  const save = button(view.host, t('crm.profile.edit.save', 'en'));
+  expect(save.disabled).toBe(true);
+  const label = [...view.host.querySelectorAll('label')].find(
+    (node) => node.textContent === t('crm.profile.field.title', 'en')
+  );
+  const input = document.getElementById(label!.htmlFor) as HTMLInputElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+      input,
+      'Reviewed profile title'
+    );
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => save.click());
   expect(pending.props?.action).toBeDefined();
   const props = pending.props!;
   const body = props.action!.body as Record<string, unknown>;
+  expect(body).toEqual({ title: 'Reviewed profile title' });
   return {
     props,
     ack: {
@@ -158,8 +172,8 @@ async function queued(view: Awaited<ReturnType<typeof mount>>) {
       profile: {
         id: profileId,
         title: body.title,
-        contactEmail: body.email,
-        contactMobile: body.mobile,
+        contactEmail: 'changed-during-review@example.test',
+        contactMobile: '+989121234567',
         updatedAt: '2026-10-09T01:00:00Z',
       },
     },

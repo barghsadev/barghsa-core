@@ -205,6 +205,23 @@ function savedProfileMobile(value: string | null): string | null {
   return value && /^09\d{9}$/.test(value) ? '+98' + value.slice(1) : value;
 }
 
+function savedContactValue(field: keyof EditableFields, value: string | null): string | null {
+  if (field === 'email') return value?.trim().toLowerCase() || null;
+  if (field === 'mobile') return savedProfileMobile(value?.trim() || null);
+  return value;
+}
+
+function contactChanges(profile: Profile, values: EditableFields) {
+  return editableProfileFields.flatMap(([field, labelKey, column]) => {
+    const current = profile[column];
+    if ((current ?? '') === values[field]) return [];
+    const submitted =
+      (field === 'mobile' ? normalizeProfileDigits(values.mobile.trim()) : values[field]) || null;
+    const proposed = savedContactValue(field, submitted);
+    return current === proposed ? [] : [{ field, labelKey, current, proposed, submitted }];
+  });
+}
+
 function referenceName(name: LocalizedName | null | undefined, locale: Locale): string {
   return (locale === 'fa' ? name?.nameFa : name?.nameEn) || t('crm.records.unknown', locale);
 }
@@ -543,20 +560,43 @@ function CrmProfileDetailContent({
     });
   }
   const handleConfirmSave = editDraft.form.handleSubmit((values) => {
-    if (saving || !isEditing) return;
+    if (saving || !isEditing || !data?.viewerPermissions?.canEdit || data.profile.archived) return;
+    const changes = contactChanges(data.profile, values);
+    if (!changes.length) return;
     queueAction(
       {
         title: t('crm.profile.edit.confirm.title', locale),
-        description: data?.profile.title || data?.user.username || profileId,
+        description: data.profile.title || data.user.username || profileId,
         path: `/api/crm/profiles/${profileId}`,
         method: 'PUT',
-        body: {
-          title: values.title || null,
-          email: values.email || null,
-          mobile: normalizeProfileDigits(values.mobile.trim()) || null,
-        },
+        body: Object.fromEntries(changes.map(({ field, submitted }) => [field, submitted])),
       },
-      'edit'
+      'edit',
+      <div className="grid gap-2 text-sm">
+        {changes.map(({ field, labelKey, current, proposed }) => (
+          <div key={field} className="min-w-0 space-y-1 rounded-lg border bg-muted/25 p-3">
+            <p className="font-medium">{t(labelKey, locale)}</p>
+            <dl className="grid min-w-0 gap-x-4 gap-y-2 sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">
+                  {t('crm.profile.edit.current', locale)}
+                </dt>
+                <dd className="wrap-anywhere">
+                  <bdi>{current || tCrmForm('crm.profile.edit.emptyValue', locale)}</bdi>
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">
+                  {t('crm.profile.edit.proposed', locale)}
+                </dt>
+                <dd className="font-medium wrap-anywhere">
+                  <bdi>{proposed ?? tCrmForm('crm.profile.edit.removeValue', locale)}</bdi>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ))}
+      </div>
     );
   });
   async function actionSucceeded(response: unknown) {
@@ -573,15 +613,20 @@ function CrmProfileDetailContent({
         : result.profileId === profileId;
     if (kind === 'edit') {
       const profile = result.profile as Record<string, unknown> | undefined;
-      const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() || null : null;
-      const mobile = typeof body.mobile === 'string' ? body.mobile.trim() || null : null;
       if (
         result.updated !== true ||
         !profile ||
         profile.id !== profileId ||
-        profile.title !== body.title ||
-        profile.contactEmail !== email ||
-        profile.contactMobile !== savedProfileMobile(mobile) ||
+        !editableProfileFields.every(([field, , column]) => {
+          const current = profile[column];
+          const submitted = body[field];
+          return (
+            (current === null || typeof current === 'string') &&
+            (submitted === undefined ||
+              ((submitted === null || typeof submitted === 'string') &&
+                current === savedContactValue(field, submitted)))
+          );
+        }) ||
         typeof profile.updatedAt !== 'string' ||
         !Number.isFinite(Date.parse(profile.updatedAt))
       ) {
@@ -881,10 +926,8 @@ function CrmProfileDetailContent({
     );
     const saved =
       editor.kind === 'legal' ? legalSaved : editor.kind === 'address' ? addressSaved : saveSuccess;
-    const proposed =
-      pendingAction?.kind === 'edit'
-        ? (pendingAction.action.body as Record<keyof EditableFields, string | null>)
-        : null;
+    const changes = editor.kind === 'contact' ? contactChanges(profile, editFields) : [];
+    const changeCount = changes.length;
     return (
       <section
         dir={locale === 'fa' ? 'rtl' : 'ltr'}
@@ -989,6 +1032,8 @@ function CrmProfileDetailContent({
                         error={editDraft.errors[field]?.message}
                         errorId={editDraft.errorId(field)}
                         validationMessage={editMessages[field]}
+                        locale={locale}
+                        change={changes.find((change) => change.field === field)}
                         description={
                           field === 'mobile' ? (
                             <>
@@ -1002,7 +1047,20 @@ function CrmProfileDetailContent({
                     ))}
                   </div>
                 </RecordEditorSection>
-                <StickyRecordEditorActions>
+                <StickyRecordEditorActions
+                  secondary={
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {changeCount
+                        ? tCrmForm(
+                            changeCount === 1
+                              ? 'crm.legal.oneChangedField'
+                              : 'crm.legal.changedFields',
+                            locale
+                          ).replace('{count}', numbers.number(changeCount))
+                        : t('crm.profile.edit.noChanges', locale)}
+                    </p>
+                  }
+                >
                   <Button
                     type="button"
                     variant="outline"
@@ -1011,7 +1069,10 @@ function CrmProfileDetailContent({
                   >
                     {t('crm.profile.edit.cancel', locale)}
                   </Button>
-                  <Button type="submit" disabled={saving || editDraft.form.formState.isSubmitting}>
+                  <Button
+                    type="submit"
+                    disabled={!changeCount || saving || editDraft.form.formState.isSubmitting}
+                  >
                     {t('crm.profile.edit.save', locale)}
                   </Button>
                 </StickyRecordEditorActions>
@@ -1030,41 +1091,7 @@ function CrmProfileDetailContent({
             onDenied={() => withdrawProfile(403)}
             onSuccess={actionSucceeded}
             onValidationError={editValidationError}
-            summary={
-              <div className="space-y-3 text-sm [overflow-wrap:anywhere]">
-                {editableProfileFields
-                  .filter(
-                    ([field, , original]) => (profile[original] || null) !== proposed?.[field]
-                  )
-                  .map(([field, labelKey, original]) => (
-                    <div key={field}>
-                      <p className="font-medium">{t(labelKey, locale)}</p>
-                      <dl className="grid gap-2 sm:grid-cols-2">
-                        <div>
-                          <dt className="text-muted-foreground">
-                            {t('crm.profile.edit.current', locale)}
-                          </dt>
-                          <dd>
-                            <bdi>{profile[original] || '—'}</bdi>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted-foreground">
-                            {t('crm.profile.edit.proposed', locale)}
-                          </dt>
-                          <dd>
-                            <bdi>
-                              {(field === 'mobile'
-                                ? savedProfileMobile(proposed?.mobile ?? null)
-                                : proposed?.[field]) || '—'}
-                            </bdi>
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                  ))}
-              </div>
-            }
+            summary={pendingAction.summary}
           />
         )}
       </section>
@@ -1739,6 +1766,8 @@ function EditRow({
   error,
   errorId,
   validationMessage,
+  locale,
+  change,
   description,
   disabled,
 }: {
@@ -1750,6 +1779,8 @@ function EditRow({
   error: string | undefined;
   errorId: string;
   validationMessage: string;
+  locale: Locale;
+  change: { current: string | null; proposed: string | null } | undefined;
   description?: ReactNode;
   disabled: boolean;
 }) {
@@ -1760,7 +1791,11 @@ function EditRow({
       <input
         {...binding}
         aria-describedby={
-          [description && `${inputId}-help`, binding['aria-describedby']]
+          [
+            description && `${inputId}-help`,
+            change && `${inputId}-change`,
+            binding['aria-describedby'],
+          ]
             .filter(Boolean)
             .join(' ') || undefined
         }
@@ -1778,6 +1813,27 @@ function EditRow({
         <p id={`${inputId}-help`} className="text-xs text-muted-foreground">
           {description}
         </p>
+      )}
+      {change && (
+        <dl
+          id={`${inputId}-change`}
+          className="grid gap-x-2 gap-y-1 rounded-md bg-muted/45 px-2.5 py-1.5 text-xs wrap-anywhere"
+        >
+          <div className="flex flex-wrap gap-x-2 gap-y-1">
+            <dt className="text-muted-foreground">{t('crm.profile.edit.current', locale)}</dt>
+            <dd>
+              <bdi>{change.current || tCrmForm('crm.profile.edit.emptyValue', locale)}</bdi>
+            </dd>
+          </div>
+          {!error && change.proposed !== value && (
+            <div className="flex flex-wrap gap-x-2 gap-y-1">
+              <dt className="text-muted-foreground">{t('crm.profile.edit.proposed', locale)}</dt>
+              <dd className="font-medium">
+                <bdi>{change.proposed ?? tCrmForm('crm.profile.edit.removeValue', locale)}</bdi>
+              </dd>
+            </div>
+          )}
+        </dl>
       )}
       {/* Keep Save in place when blur reveals a validation error. */}
       <p
