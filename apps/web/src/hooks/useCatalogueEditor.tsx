@@ -21,6 +21,7 @@ type CatalogueEditor<Data, Draft extends FieldValues> = ReturnType<typeof useWiz
   ready: boolean;
   uncertain: boolean;
   commandPending: boolean;
+  navigation: { dirty: () => boolean; saving: () => boolean };
   saved: boolean;
   stale: boolean;
   resetToCurrent: () => void;
@@ -303,6 +304,10 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
     ready,
     uncertain,
     commandPending,
+    navigation: {
+      dirty: () => !scope.denied && dirtyDraft.current,
+      saving: () => editor.isPending() || commandPendingRef.current,
+    },
     saved,
     stale,
     deny: scope.deny,

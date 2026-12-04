@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { geographyText } from '@barghsa/i18n/geography';
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
@@ -108,8 +109,8 @@ for (const locale of ['en', 'fa'] as const) {
       '/api/admin/geography/provinces/p1/cities/c1',
     ]);
     await cityForm.getByRole('button', { name: word('cancel'), exact: true }).click();
-    const leave = page.getByRole('dialog', { name: word('leaveDraftTitle') });
-    await leave.getByRole('button', { name: word('discardDraft') }).click();
+    const leave = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
     await expect(page).toHaveURL('/admin/geography/provinces/p1/cities/c1');
     await expect(cityForm).toHaveCount(0);
     await page
@@ -129,10 +130,10 @@ for (const locale of ['en', 'fa'] as const) {
     await cityDraft.fill('Local city name');
     const cancel = createCity.getByRole('button', { name: word('cancel'), exact: true });
     await cancel.click();
-    await leave.getByRole('button', { name: word('keepEditing') }).click();
+    await leave.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
     await expect(cityDraft).toHaveValue('Local city name');
     await cancel.click();
-    await leave.getByRole('button', { name: word('discardDraft') }).click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
     await expect(page).toHaveURL('/admin/geography/provinces/p1');
     await cityWorkspace.getByRole('link', { name: word('edit'), exact: true }).click();
     await expect(cityForm.getByRole('radio', { name: word('active'), exact: true })).toBeChecked();

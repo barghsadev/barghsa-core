@@ -13,6 +13,7 @@ import {
 } from '@barghsa/ui';
 import { ArrowRightIcon } from 'lucide-react';
 import type { ContractElectricityLimits } from '@barghsa/shared/admin';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { TeamActionDialog } from '../components/TeamActionDialog.js';
 import {
   RecordEditorActions,
@@ -89,6 +90,7 @@ export default function AdminContractLimitsPage({ view }: { view: 'overview' | '
   const refresh = editor.refresh;
   return (
     <section className="mx-auto w-full max-w-3xl space-y-4" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
+      {view === 'edit' && <RecordDraftGuard locale={locale} {...editor.navigation} />}
       <header className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="space-y-1">
           {view === 'edit' && (
@@ -315,8 +317,7 @@ export default function AdminContractLimitsPage({ view }: { view: 'overview' | '
           }
           onSuccess={async (result) => {
             if (!editor.verifyReceipt(matchesContractLimitReceipt(result, body))) return;
-            editor.resource.accept(result as ContractElectricityLimits);
-            editor.complete();
+            editor.complete(result as ContractElectricityLimits);
             editor.resource.retry();
           }}
         />

@@ -2,6 +2,7 @@ import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { crmShell } from './crm-shell-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { geographyText } from '@barghsa/i18n/geography';
 import { ErrorCodes } from '@barghsa/shared/errors';
 
@@ -69,7 +70,9 @@ for (const locale of ['en', 'fa'] as const) {
       const breadcrumb = page.getByRole('navigation', { name: t('title'), exact: true });
       await breadcrumb.getByRole('link', { name: t('title'), exact: true }).click();
       await expect(page).toHaveURL('/admin/geography/provinces/new');
-      await expect(page.getByRole('dialog', { name: t('leaveDraftTitle') })).toHaveCount(0);
+      await expect(
+        page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+      ).toHaveCount(0);
       expect(writes[0]).toEqual({ method: 'POST', body: { nameFa: 'تهران', nameEn: 'Tehran' } });
     } finally {
       release();
@@ -85,14 +88,16 @@ for (const locale of ['en', 'fa'] as const) {
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await dialog.screenshot({ path: testInfo.outputPath('geography-name-feedback.png') });
     const cancel = dialog.getByRole('button', { name: t('cancel'), exact: true });
-    const leave = page.getByRole('dialog', { name: t('leaveDraftTitle') });
+    const leave = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
     await cancel.click();
-    const keepEditing = leave.getByRole('button', { name: t('keepEditing') });
+    const keepEditing = leave.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+    });
     await expect(keepEditing).toBeFocused();
     await keepEditing.click();
     await expect(nameEn).toHaveValue('  Tehran  ');
     await cancel.click();
-    await leave.getByRole('button', { name: t('discardDraft') }).click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
     await expect(add).toBeVisible();
     await page
       .locator('table:visible tbody tr, ol[role=list]:visible > li')
@@ -277,12 +282,12 @@ for (const locale of ['en', 'fa'] as const) {
     ).toBe(true);
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await dialog.screenshot({ path: testInfo.outputPath('geography-import-feedback.png') });
-    const leave = page.getByRole('dialog', { name: t('leaveDraftTitle') });
+    const leave = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
     await page.evaluate(() => window.history.back());
-    await leave.getByRole('button', { name: t('keepEditing') }).click();
+    await leave.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
     await expect(rows).toHaveValue(editedDraft);
     await dialog.getByRole('button', { name: t('cancel'), exact: true }).click();
-    await leave.getByRole('button', { name: t('discardDraft') }).click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
     await expect(page).toHaveURL('/admin/geography/provinces/province-1');
     expect(writes).toHaveLength(1);
   });

@@ -26,6 +26,7 @@ import {
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
 import { SettingsFormSection } from '../components/SettingsFormSection.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
@@ -146,6 +147,7 @@ export default function AdminOperationalRetentionPage({
   );
   return (
     <section className="mx-auto w-full max-w-3xl space-y-4" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
+      {view === 'edit' && <RecordDraftGuard locale={locale} {...editor.navigation} />}
       <header className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div>
           {view !== 'overview' && (
@@ -445,8 +447,7 @@ export default function AdminOperationalRetentionPage({
               proposed !== null &&
               operationalRetentionFields.every(({ key }) => result.policy[key] === proposed[key]);
             if (!editor.verifyReceipt(matches)) return;
-            editor.resource.accept(result as OperationalRetentionView);
-            editor.complete();
+            editor.complete(result as OperationalRetentionView);
             editor.resource.retry();
           }}
         />

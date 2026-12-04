@@ -318,6 +318,7 @@ it('cancelled template commands cannot clear newer edits and malformed acknowled
   templatesFetch();
   await render(Templates);
   await click('Open');
+  await fill('#template-name', 'First proposal');
   await submit();
   await vi.waitFor(() => expect(captured.close).toBeTypeOf('function'));
   const old = captured.success!;

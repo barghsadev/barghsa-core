@@ -247,6 +247,11 @@
       "import": "./dist/geography.js",
       "default": "./dist/geography.js"
     },
+    "./form-navigation": {
+      "types": "./dist/form-navigation.d.ts",
+      "import": "./dist/form-navigation.js",
+      "default": "./dist/form-navigation.js"
+    },
     "./trusted-devices": {
       "types": "./dist/trusted-devices.d.ts",
       "import": "./dist/trusted-devices.js",

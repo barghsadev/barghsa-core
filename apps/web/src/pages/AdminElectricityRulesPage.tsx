@@ -24,6 +24,7 @@ import {
 } from '../components/CatalogueEditorFeedback.js';
 import type { GreenElectricityConfig } from '@barghsa/shared/finance';
 import { RouteNotFound } from '../components/RouteErrorBoundary.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { TeamActionDialog } from '../components/TeamActionDialog.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { useLocale } from '../hooks/useLocale.js';
@@ -121,12 +122,14 @@ function GreenEditor({
   safety,
   onChanged,
   overview,
+  protectDraft,
   ...props
 }: CatalogueEditorProps & {
   label: Copy;
   safety: GreenSafety | null;
   onChanged: () => void;
   overview: boolean;
+  protectDraft: boolean;
 }) {
   const locale = useLocale(),
     numbers = useNumberFormatting(locale);
@@ -209,6 +212,7 @@ function GreenEditor({
       : [];
   return (
     <section className="space-y-4" aria-label={label(overview ? 'title' : 'ruleEditor')}>
+      {protectDraft && <RecordDraftGuard locale={locale} {...editor.navigation} />}
       <CatalogueEditorStatus
         {...editor}
         loading={editor.resource.loading}
@@ -461,8 +465,7 @@ function GreenEditor({
           }
           onSuccess={async (result) => {
             if (!editor.verifyReceipt(matchesGreenReceipt(result, body))) return;
-            editor.resource.accept(result as GreenElectricityConfig);
-            editor.complete();
+            editor.complete(result as GreenElectricityConfig);
             editor.resource.retry();
             onChanged();
             return confirmationText('recorded', locale);
@@ -517,6 +520,7 @@ function RetentionEditor({
   const body = editor.action?.body;
   return (
     <section aria-label={label('draftTtlTitle')} className="space-y-3">
+      {view === 'edit' && <RecordDraftGuard locale={locale} {...editor.navigation} />}
       {showHeading && <h2 className="text-lg font-semibold">{label('draftTtlTitle')}</h2>}
       <CatalogueEditorStatus
         {...editor}
@@ -652,8 +656,7 @@ function RetentionEditor({
               )
             )
               return;
-            editor.resource.accept(result as RetentionSetting);
-            editor.complete();
+            editor.complete(result as RetentionSetting);
             editor.resource.retry();
             return confirmationText('recorded', locale);
           }}
@@ -734,6 +737,7 @@ function TemplateEditor({
   const draftBinding = editor.bind('versionId');
   return (
     <section aria-label={label('templateTitle')} className="space-y-3">
+      {view === 'edit' && <RecordDraftGuard locale={locale} {...editor.navigation} />}
       {showHeading && <h2 className="text-lg font-semibold">{label('templateTitle')}</h2>}
       <CatalogueEditorStatus
         {...editor}
@@ -892,8 +896,7 @@ function TemplateEditor({
           }
           onSuccess={async (result) => {
             if (!editor.verifyReceipt(matchesTemplateReceipt(result, body))) return;
-            editor.resource.accept(result as TemplateSetting);
-            editor.complete();
+            editor.complete(result as TemplateSetting);
             editor.resource.retry();
             return confirmationText('recorded', locale);
           }}
@@ -1108,6 +1111,7 @@ export default function AdminElectricityRulesPage({
               <GreenEditor
                 label={label}
                 overview={view === 'overview'}
+                protectDraft={view === 'edit'}
                 safety={safety.data}
                 onChanged={safety.retry}
                 contextBasis={greenSafetyBasis(safety.data)}
