@@ -333,6 +333,13 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     await expect(allPassword).toHaveAttribute('aria-required', 'true');
+    await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
+    const scopePreview = dialog
+      .locator('summary')
+      .filter({ hasText: copy('otherSessionsPreview', locale) });
+    await scopePreview.press('Enter');
+    await expect(allPassword).not.toHaveAttribute('aria-invalid', 'true');
+    await scopePreview.press('Enter');
     await submit(dialog.locator('form'));
     await expect(allPassword).toHaveAttribute('aria-invalid', 'true');
     await allPassword.fill(' retained raw password ');
@@ -353,6 +360,28 @@ for (const locale of ['en', 'fa'] as const) {
     ]);
     await expect(page.getByRole('main').getByRole('status')).toHaveText(copy('confirmed', locale));
     await expect(page.locator('main')).not.toContainText('settings.security.');
+    const trustedDevices = page.getByRole('region', {
+      name: trustedDeviceText('title', locale),
+      exact: true,
+    });
+    await trustedDevices
+      .getByRole('button', {
+        name: trustedDeviceText('removeAll', locale),
+        exact: true,
+      })
+      .click();
+    const devicesPreview = copy('trustedDevicesPreview', locale);
+    await dialog.locator('summary').filter({ hasText: devicesPreview }).press('Enter');
+    const deviceList = dialog.getByRole('list', { name: devicesPreview, exact: true });
+    await expect(deviceList.getByRole('listitem')).toHaveCount(1);
+    await expect(
+      deviceList.getByText(trustedDeviceText('current', locale), { exact: true })
+    ).toBeVisible();
+    await dialog
+      .getByRole('button', { name: t('settings.security.cancel', locale), exact: true })
+      .click();
+    await expect(dialog).toHaveCount(0);
+    expect(state.requests.filter((v) => v.method === 'DELETE')).toHaveLength(2);
   });
   test(`security uncertain writes use authorized reads, retain intent and retire denied state (${locale})`, async ({
     page,
@@ -399,6 +428,10 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('button', { name: t('settings.security.revokeAll', locale), exact: true })
       .click();
     dialog = page.getByRole('dialog');
+    const sessionsPreview = copy('otherSessionsPreview', locale);
+    const summary = dialog.locator('summary').filter({ hasText: sessionsPreview });
+    const count = new Intl.NumberFormat(locale);
+    await expect(summary).toContainText(count.format(1));
     const password = dialog.getByLabel(t('settings.security.passwordLabel', locale), {
       exact: true,
     });
@@ -406,6 +439,7 @@ for (const locale of ['en', 'fa'] as const) {
     state.mode = 'lost';
     await submit(dialog.locator('form'));
     await expect(password).toBeDisabled();
+    state.sessions.push(session('recent-other'));
     await dialog.getByRole('button', { name: copy('check', locale), exact: true }).click();
     await expect(
       dialog.getByRole('button', { name: copy('restart', locale), exact: true })
@@ -432,6 +466,12 @@ for (const locale of ['en', 'fa'] as const) {
     await capture(dialog, info.outputPath(`security-all-checked-${locale}.png`));
     await dialog.getByRole('button', { name: copy('restart', locale), exact: true }).click();
     await expect(password).toHaveValue(' retained uncertain password ');
+    await expect(summary).toContainText(count.format(2));
+    await summary.press('Enter');
+    await expect(
+      dialog.getByRole('list', { name: sessionsPreview, exact: true }).getByRole('listitem')
+    ).toHaveCount(2);
+    await summary.press('Enter');
     expect(state.requests.filter((v) => v.path.endsWith('revoke-all'))).toHaveLength(1);
     state.mode = 'success';
     await submit(dialog.locator('form'));
