@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
+import { documentTemplateText } from '@barghsa/i18n/document-templates';
 import { t as limitsText } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { test, expect, type Page } from './coverage-fixture';
@@ -71,7 +72,20 @@ for (const [locale, darkMode] of [
     const details = `/admin/contract-templates/${templateId}`;
     await page.goto(details + '/edit');
     const save = page.getByRole('button', { name: word('save'), exact: true });
-    await page.locator('#template-name').fill('Keep metadata');
+    const name = page.locator('#template-name');
+    await expect(save).toBeDisabled();
+    await expect(
+      page.getByText(documentTemplateText('noChanges', locale), { exact: true })
+    ).toBeVisible();
+    await name.fill(`  ${contractTemplateDetail.name}  `);
+    await expect(save).toBeDisabled();
+    await name.fill('A temporary edit');
+    await expect(save).toBeEnabled();
+    await name.fill(contractTemplateDetail.name);
+    await expect(save).toBeDisabled();
+    await page.locator('form').filter({ has: name }).dispatchEvent('submit');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await name.fill('Keep metadata');
     await page.locator('form summary').click();
     await page.locator('#template-description').fill('Keep explanation');
     failDetail = true;

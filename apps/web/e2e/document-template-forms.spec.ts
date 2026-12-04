@@ -206,6 +206,17 @@ for (const locale of ['en', 'fa'] as const) {
     const title = page.locator('#document-template-title');
     const details = page.locator('#document-template-description');
     const form = page.getByRole('form', { name: word('edit'), exact: true });
+    const saveChanges = form.getByRole('button', { name: word('save'), exact: true });
+    await expect(saveChanges).toBeDisabled();
+    await expect(form.getByText(word('noChanges'), { exact: true })).toBeVisible();
+    await title.fill(`  ${templateDetail.title}  `);
+    await expect(saveChanges).toBeDisabled();
+    await title.fill('Updated title');
+    await expect(saveChanges).toBeEnabled();
+    await title.fill(templateDetail.title);
+    await expect(saveChanges).toBeDisabled();
+    await form.dispatchEvent('submit');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const descriptionToggle = form.locator('details').filter({ has: details }).locator('summary');
     const category = form.getByRole('combobox', { name: word('category'), exact: true });
     await expect(form.getByRole('textbox', { name: word('name'), exact: true })).toHaveAttribute(
@@ -389,12 +400,12 @@ for (const locale of ['en', 'fa'] as const) {
     await form.getByRole('button', { name: word('publishVersion'), exact: true }).click();
     await expect(upload).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await selected
-      .getByRole('button', {
-        name: word('removeSelectedFile').replace('{name}', 'TERMS.pdf'),
-        exact: true,
-      })
-      .press('Enter');
+    const removeDuplicate = selected.getByRole('button', {
+      name: word('removeSelectedFile').replace('{name}', 'TERMS.pdf'),
+      exact: true,
+    });
+    await expect(removeDuplicate).toBeEnabled();
+    await removeDuplicate.press('Enter');
     await expect(upload).toBeFocused();
     await expect(upload).not.toHaveAttribute('aria-invalid', 'true');
     await expect(upload).toHaveAccessibleName(word('changeFiles'));

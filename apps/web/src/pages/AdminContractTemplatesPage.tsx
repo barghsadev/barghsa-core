@@ -62,7 +62,10 @@ import type {
 } from '@barghsa/shared/admin';
 import { useLocale } from '../hooks/useLocale.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
-import { TemplateMetadataReview } from '../components/TemplateMetadataReview.js';
+import {
+  TemplateMetadataReview,
+  TemplateMetadataUnchanged,
+} from '../components/TemplateMetadataReview.js';
 import {
   TemplateVersionReview,
   templateVersionReviewText,
@@ -143,6 +146,10 @@ const draftOf = (row: ContractTemplateDto): Draft => ({
   description: row.description ?? '',
   status: row.status,
 });
+const matchesTemplateDraft = (saved: ContractTemplateDto, draft: Draft) =>
+  saved.name === draft.name.trim() &&
+  (saved.description ?? '') === draft.description &&
+  saved.status === draft.status;
 type WorkspaceProps = {
   view?: ContractTemplateView;
   templateId?: string;
@@ -279,6 +286,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     selected === 'new' ||
     (!!detail && !history.loading && !history.error && acceptedDetail.current?.id === detail.id);
   const ready = listReady && detailReady && !needsReset && !uncertain;
+  const metadataUnchanged =
+    ready && selected !== 'new' && !!draft && !!detail && matchesTemplateDraft(detail, draft);
   useEffect(() => {
     if (editor.pending || !ready || action) return;
     const target = invalidFocus.current;
@@ -460,6 +469,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       editor.setValidationPending(false);
       const creating = selected === 'new';
       const base = creating ? null : detail;
+      if (base && matchesTemplateDraft(base, captured)) return;
       const body: MetadataPayload = {
         name: captured.name.trim(),
         description: captured.description,
@@ -806,7 +816,9 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         </div>
                       </RecordEditorSection>
                     )}
-                    <RecordEditorActions>
+                    <RecordEditorActions
+                      secondary={metadataUnchanged && <TemplateMetadataUnchanged locale={locale} />}
+                    >
                       <Button
                         type="button"
                         variant="outline"
@@ -817,7 +829,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                       <CatalogueSaveButton
                         label={label('save')}
                         pending={editor.pending}
-                        disabled={!ready || editor.pending || !!action}
+                        disabled={!ready || metadataUnchanged || editor.pending || !!action}
                       />
                     </RecordEditorActions>
                   </fieldset>

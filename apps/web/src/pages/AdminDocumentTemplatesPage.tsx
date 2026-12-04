@@ -52,7 +52,10 @@ import {
 import { ConfigPreviewCard } from '../components/ConfigPreviewCard.js';
 import { documentTemplateText } from '@barghsa/i18n/document-templates';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
-import { TemplateMetadataReview } from '../components/TemplateMetadataReview.js';
+import {
+  TemplateMetadataReview,
+  TemplateMetadataUnchanged,
+} from '../components/TemplateMetadataReview.js';
 import {
   TemplateVersionReview,
   templateVersionReviewText,
@@ -416,6 +419,7 @@ function OwnedAdminDocumentTemplatesPage({
           description: values.description.trim(),
           category: values.category,
         };
+        if (selected && metadataReceipt(detail, body, selected)) return;
         captured.current = { kind: 'metadata', draft: body, base: detail, selected, generation };
         setAction({
           title: word(selected ? 'reviewEdit' : 'reviewCreate'),
@@ -530,7 +534,16 @@ function OwnedAdminDocumentTemplatesPage({
   }
 
   const changedMetadata =
-    detail && draft ? templateMetadataFields.filter((key) => draft[key] !== detail[key]) : [];
+    detail && draft
+      ? templateMetadataFields.filter((key) => draft[key].trim() !== detail[key])
+      : [];
+  const metadataUnchanged =
+    !!selected &&
+    state === 'ready' &&
+    detailState === 'ready' &&
+    !!detail &&
+    !!draft &&
+    changedMetadata.length === 0;
   const latest = detail?.versions?.[0];
   const { fileIssues } = inspectTemplateVersionFiles(
     { retainedFileIds: retained, files },
@@ -1028,7 +1041,9 @@ function OwnedAdminDocumentTemplatesPage({
                         />
                       </RecordEditorDisclosure>
                     )}
-                    <RecordEditorActions>
+                    <RecordEditorActions
+                      secondary={metadataUnchanged && <TemplateMetadataUnchanged locale={locale} />}
+                    >
                       <Button
                         type="button"
                         variant="outline"
@@ -1044,7 +1059,10 @@ function OwnedAdminDocumentTemplatesPage({
                       <FormSubmit
                         loading={validating && owner.current === 'metadata'}
                         disabled={
-                          locked || state !== 'ready' || (!!selected && detailState !== 'ready')
+                          locked ||
+                          metadataUnchanged ||
+                          state !== 'ready' ||
+                          (!!selected && detailState !== 'ready')
                         }
                       >
                         {word('save')}
