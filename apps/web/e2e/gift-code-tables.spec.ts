@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tGift } from '@barghsa/i18n/gifts';
 import { t } from '@barghsa/i18n/admin-ui';
 import { crmShell } from './crm-shell-fixture';
@@ -178,6 +179,11 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('link', { name: word('title'), exact: true })
       .last()
       .click();
+    const discard = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+    });
+    await expect(discard).toBeVisible();
+    await discard.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
 
     const cards = page.getByRole('list', { name: word('title'), exact: true });
     const card = cards.locator(':scope > li').first();

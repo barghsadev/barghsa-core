@@ -1,9 +1,13 @@
 import {
-  RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
   recordEditorGrid,
 } from '../components/RecordEditorLayout.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
+import {
+  keepRecordFieldVisible,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import {
   Ban as TableBanIcon,
   CheckCircle as TableCheckCircleIcon,
@@ -139,6 +143,7 @@ export default function AdminGiftCodesPage({
   }
   const owner = useRef<'validating' | 'review' | null>(null);
   const sending = useRef(false);
+  const verifiedReceipt = useRef(false);
   const knownProfiles = useRef(new Map<string, GiftProfileOption>());
   const [validating, setValidating] = useState(false),
     [uncertain, setUncertain] = useState(false),
@@ -183,6 +188,7 @@ export default function AdminGiftCodesPage({
   >({});
   const [hiddenProfileIds, setHiddenProfileIds] = useState<string[]>([]);
   const draft = editing ? form.watch() : null;
+  const draftDirty = form.formState.isDirty;
   const alternate =
     draft && alternateAmounts[draft.discountType === 'fixed_irr' ? 'percentage' : 'fixed_irr'];
   const locked = validating || !!action || uncertain;
@@ -437,15 +443,21 @@ export default function AdminGiftCodesPage({
   );
   function choose(value: string | null) {
     if (owner.current) return;
+    if (record?.view === 'edit') {
+      record.goToRecord(record.codeId);
+      return;
+    }
+    if (record?.view === 'create') {
+      record.goToList();
+      return;
+    }
     if (preference.status === 'error') preference.retry();
     setDraft(null);
     setDraftBasis(null);
     setUncertain(false);
     setSaved(false);
     setAction(null);
-    if (record?.view === 'edit') record.goToRecord(record.codeId);
-    else if (record?.view === 'create') record.goToList();
-    else setEditor(value);
+    setEditor(value);
   }
   function propose(
     path: string,
@@ -575,16 +587,50 @@ export default function AdminGiftCodesPage({
       className={`mx-auto flex w-full min-w-0 flex-col ${isEditorRoute ? 'max-w-3xl gap-4 p-4 md:px-8' : record ? 'max-w-5xl gap-6 p-4 md:p-8' : 'max-w-7xl gap-6'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {isEditorRoute && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !verifiedReceipt.current &&
+            !!draft &&
+            (draftDirty ||
+              !!alternate?.value ||
+              !!alternate?.cap ||
+              (draft.eligibility === 'public' && hiddenProfileIds.length > 0))
+          }
+          saving={() =>
+            !verifiedReceipt.current && (sending.current || (!uncertain && owner.current !== null))
+          }
+        />
+      )}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {record && (
-            <Link
-              to="/admin/gift-codes"
-              search={record.search}
-              className="w-fit text-sm font-medium text-primary hover:underline"
+            <nav
+              aria-label={label('title')}
+              className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm text-primary"
             >
-              {label('title')}
-            </Link>
+              <Link
+                to="/admin/gift-codes"
+                search={record.search}
+                className="underline-offset-4 hover:underline"
+              >
+                {label('title')}
+              </Link>
+              {record.view === 'edit' && stats && (
+                <span className="inline-flex min-w-0 items-baseline gap-2">
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    to="/admin/gift-codes/$codeId/{-$action}"
+                    params={{ codeId: record.codeId, action: undefined }}
+                    search={record.search}
+                    className="min-w-0 wrap-anywhere underline-offset-4 hover:underline"
+                  >
+                    <bdi>{stats.code.code}</bdi>
+                  </Link>
+                </span>
+              )}
+            </nav>
           )}
           <h1 className="break-words text-2xl font-semibold">
             {!record ? (
@@ -598,15 +644,7 @@ export default function AdminGiftCodesPage({
                 label('code')
               )
             ) : (
-              <>
-                {label('edit')}
-                {stats && (
-                  <>
-                    {' '}
-                    <bdi>{stats.code.code}</bdi>
-                  </>
-                )}
-              </>
+              label('edit')
             )}
           </h1>
           {showDetail && stats && (
@@ -869,12 +907,26 @@ export default function AdminGiftCodesPage({
                       }
                     }}
                     onSubmit={save}
+                    onFocus={keepRecordFieldVisible}
                     className="min-w-0 rounded-xl border bg-card [&_[data-slot=form-message]]:min-h-4"
                   >
                     {stale && (
-                      <p className="mx-4 mt-4 text-destructive" role="alert">
-                        {label('stale')}
-                      </p>
+                      <div className="mx-4 mt-4 space-y-2">
+                        <p className="text-destructive" role="alert">
+                          {label('stale')}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={locked || !editorReady}
+                          onClick={() => {
+                            setDraft(draftFrom(stats?.code, zone));
+                            setDraftBasis(editorBasis);
+                          }}
+                        >
+                          {label('reset')}
+                        </Button>
+                      </div>
                     )}
                     <fieldset disabled={locked} className="min-w-0">
                       <legend className="sr-only">{label('editor')}</legend>
@@ -1314,32 +1366,22 @@ export default function AdminGiftCodesPage({
                       {form.formState.errors.root?.validation?.message && (
                         <p role="alert">{form.formState.errors.root.validation.message}</p>
                       )}
-                      <RecordEditorActions className="rounded-b-xl bg-card px-3 py-2 max-lg:sticky max-lg:bottom-0 max-lg:z-20 sm:px-4">
-                        {stale && (
+                      <StickyRecordEditorActions
+                        secondary={
                           <Button
                             type="button"
-                            variant="outline"
-                            disabled={locked || !editorReady}
-                            onClick={() => {
-                              setDraft(draftFrom(stats?.code, zone));
-                              setDraftBasis(editorBasis);
-                            }}
+                            variant="ghost"
+                            disabled={locked}
+                            onClick={() => choose(null)}
                           >
-                            {label('reset')}
+                            {label('cancel')}
                           </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={locked}
-                          onClick={() => choose(null)}
-                        >
-                          {label('cancel')}
-                        </Button>
+                        }
+                      >
                         <FormSubmit loading={validating} disabled={locked || !editorReady || stale}>
                           {label('save')}
                         </FormSubmit>
-                      </RecordEditorActions>
+                      </StickyRecordEditorActions>
                     </fieldset>
                   </form>
                 </Form>
@@ -1799,6 +1841,7 @@ export default function AdminGiftCodesPage({
                   detail.retry();
                   setSaved(true);
                 } else {
+                  verifiedReceipt.current = true;
                   toast.success(label('saved'));
                   record.goToRecord(result.id, true);
                 }

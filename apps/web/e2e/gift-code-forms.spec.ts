@@ -2,6 +2,7 @@ import { test, expect, type Page, type Route, type TestInfo } from './coverage-f
 import { crmShell } from './crm-shell-fixture';
 import { giftCode } from '../src/test/gift-code-fixtures';
 import { tGift } from '@barghsa/i18n/gifts';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/admin-ui';
 import AxeBuilder from '@axe-core/playwright';
 async function setup(page: Page, locale: 'en' | 'fa') {
@@ -84,6 +85,87 @@ async function inspect(page: Page, locale: string, info: TestInfo, name: string)
   }
 }
 for (const locale of ['en', 'fa'] as const) {
+  for (const mode of ['create', 'edit'] as const) {
+    test(`gift ${mode} preserves alternate choices and confirms discarding (${locale})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const { word } = await setup(page, locale);
+      const current = giftCode();
+      const list = '/admin/gift-codes';
+      const saved = `${list}/${current.id}`;
+      const filters = '?status=active';
+      const path = `${mode === 'create' ? `${list}/new` : `${saved}/edit`}${filters}`;
+      const destination = `${mode === 'create' ? list : saved}${filters}`;
+      const main = page.getByRole('main');
+      const form = main.getByRole('form', { name: word('editor'), exact: true });
+      const cancel = form.getByRole('button', { name: word('cancel'), exact: true });
+      const back = main.locator(`nav a[href="${destination}"]`);
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      const discard = leave.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+      });
+      const eligibility = form.locator('#gift-eligibility');
+      const selected = form.getByRole('checkbox', { name: /Customer One/ });
+      const type = form.locator('#gift-type');
+      const value = form.locator('#gift-value');
+      const cap = form.locator('#gift-cap');
+      let writes = 0;
+      page.on('request', (request) => {
+        if (
+          request.url().includes('/api/admin/promotions/gift-codes') &&
+          request.method() !== 'GET'
+        )
+          writes++;
+      });
+
+      await page.goto(path);
+      await expect(back).toBeVisible();
+      if (mode === 'create') {
+        await eligibility.selectOption('profile');
+        await selected.check();
+        await eligibility.selectOption('public');
+        await expect(selected).toHaveCount(0);
+      } else {
+        await type.selectOption('percentage');
+        await value.fill('25');
+        await cap.fill('500000');
+        await type.selectOption('fixed_irr');
+        await expect(value).toHaveValue(current.discountValue);
+      }
+      await expect(cancel).toBeInViewport();
+      await cancel.click();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(page).toHaveURL(path);
+      if (mode === 'create') {
+        await eligibility.selectOption('profile');
+        await expect(selected).toBeChecked();
+      } else {
+        await type.selectOption('percentage');
+        await expect(value).toHaveValue('25');
+        await expect(cap).toHaveValue('500000');
+      }
+      await back.click();
+      await discard.click();
+      await expect(page).toHaveURL(destination);
+      await expect(
+        main.getByRole('heading', {
+          level: 1,
+          name: mode === 'create' ? word('title') : current.code,
+        })
+      ).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(path);
+      await cancel.click();
+      await expect(page).toHaveURL(destination);
+      expect(writes).toBe(0);
+    });
+  }
+
   test(`gift profile retry preserves the failed search and selected profile (${locale})`, async ({
     page,
   }) => {
