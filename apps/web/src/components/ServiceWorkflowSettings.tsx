@@ -288,6 +288,39 @@ export function ServiceWorkflowSettings({
   const rulePaused = !rule && !!pausedRules[selected];
   const notificationNeedsRule = target?.notification === 'escalation' && !rule;
   const invalidNotification = invalid && invalidField === 'workflow-notification';
+  const targetHours = target && rule ? parse(raw[selected].target) : null;
+  const escalationHours = rule ? parse(raw[selected].rule) : null;
+  function formatTiming(hours: number) {
+    const display = duration(hours);
+    return new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: display.unit === 'days' ? 'day' : 'hour',
+      unitDisplay: 'long',
+      numberingSystem:
+        numbers.numberStyle === 'locale'
+          ? undefined
+          : numbers.numberStyle === 'western'
+            ? 'latn'
+            : 'arabext',
+    }).format(Number(display.value));
+  }
+  const notificationTiming =
+    target && rule && targetHours !== null && escalationHours !== null
+      ? {
+          first:
+            target.notification === 'escalation'
+              ? text('firstAtEscalation')
+              : text('firstAtBreach').replace('{duration}', formatTiming(targetHours)),
+          // The priority clock and the target must both be due before the worker can escalate.
+          earliest:
+            rule.condition === 'ticket_priority'
+              ? text('priorityEscalationTiming').replace(
+                  '{duration}',
+                  formatTiming(Math.max(targetHours, escalationHours))
+                )
+              : text('breachEscalationTiming').replace('{duration}', formatTiming(escalationHours)),
+        }
+      : null;
   function toggleTarget(enabled: boolean) {
     if (enabled) {
       edit(
@@ -809,6 +842,26 @@ export function ServiceWorkflowSettings({
                         {text('email')}
                       </label>
                     </div>
+                  )}
+                  {notificationTiming && (
+                    <section
+                      aria-label={text('notificationTiming')}
+                      className="min-w-0 space-y-1.5 rounded-lg border bg-muted/25 px-3 py-2.5 text-sm"
+                    >
+                      <p className="font-semibold">{text('notificationTiming')}</p>
+                      <dl aria-live="polite" className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                        <div className="min-w-0">
+                          <dt className="text-xs text-muted-foreground">{text('notification')}</dt>
+                          <dd>{notificationTiming.first}</dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-xs text-muted-foreground">
+                            {text('earliestEscalation')}
+                          </dt>
+                          <dd>{notificationTiming.earliest}</dd>
+                        </div>
+                      </dl>
+                    </section>
                   )}
                   {workflow ? (
                     rule && (

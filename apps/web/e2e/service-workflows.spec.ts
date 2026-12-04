@@ -364,8 +364,36 @@ for (const width of [390, 1440])
         await expect(team).toHaveAccessibleDescription(view.teams[0]!.id);
         await destination.press('Enter');
         await expect(destination).toHaveValue('Operations');
-        await section.locator('#workflow-timeout-ticket_urgent').fill('۳');
+        const delay = section.locator('#workflow-timeout-ticket_urgent');
+        const timing = section.getByRole('region', {
+          name: text('notificationTiming'),
+          exact: true,
+        });
+        await delay.fill('۳');
         await section.locator('#workflow-timeout-ticket_urgent-unit').selectOption('hours');
+        const units = (value: number, unit: 'day' | 'hour') =>
+          new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value);
+        await expect(timing).toContainText(
+          text('firstAtBreach').replace('{duration}', units(2, 'day'))
+        );
+        await expect(timing).toContainText(
+          text('priorityEscalationTiming').replace('{duration}', units(2, 'day'))
+        );
+        await delay.fill('۴۹');
+        await expect(timing).toContainText(
+          text('priorityEscalationTiming').replace('{duration}', units(49, 'hour'))
+        );
+        await section.locator('#workflow-condition').selectOption('sla_breached');
+        await section.locator('#workflow-notification').selectOption('escalation');
+        await expect(timing).toContainText(text('firstAtEscalation'));
+        await expect(timing).toContainText(
+          text('breachEscalationTiming').replace('{duration}', units(49, 'hour'))
+        );
+        await delay.fill('0');
+        await expect(timing).toHaveCount(0);
+        await delay.fill('۳');
+        await section.locator('#workflow-condition').selectOption('ticket_priority');
+        await section.locator('#workflow-notification').selectOption('breach');
         const preview = section.getByRole('region', { name: text('reviewCurrent'), exact: true });
         await expect(preview.getByText(text('from'), { exact: true })).toBeVisible();
         await expect(preview.getByText(text('to'), { exact: true })).toBeVisible();
