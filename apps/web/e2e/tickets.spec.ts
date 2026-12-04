@@ -253,6 +253,10 @@ for (const staff of [false, true])
           .locator('[data-slot=tickets-page]')
           .getByRole('link', { name: tTicketForms('backToTickets', locale), exact: true })
           .click();
+        await page
+          .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+          .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+          .click();
         await page.getByRole('link', { name: item.subject, exact: true }).click();
       }
       denied = true;

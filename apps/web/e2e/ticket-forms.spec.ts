@@ -34,6 +34,59 @@ const retry = (page: Page, locale: 'en' | 'fa') =>
 const submit = (owner: Locator) => owner.locator('button[type=submit]');
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`ticket intake keeps files and resets to its original context (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupTicketForms(page, locale, false);
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/tickets/new?status=active&identityCorrectionFor=' + profileId);
+    const intake = form(page, 'ticket-intake-form');
+    const subject = intake.locator('#ticket-subject');
+    const body = intake.locator('#ticket-body');
+    const profile = intake.locator('#ticket-profile');
+    const copy = (key: string) => tTicketForms(key, locale);
+    const back = page
+      .locator('[data-slot=tickets-page]')
+      .getByRole('link', { name: copy('backToTickets'), exact: true });
+    const reset = intake.getByRole('button', { name: copy('resetChanges'), exact: true });
+    const dialog = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = dialog.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    const initialSubject = profileCorrectionText('identityCorrectionSubject', locale);
+
+    await expect(profile).toHaveValue('Owned profile');
+    await expect(reset).toHaveCount(0);
+    await intake.locator('#ticket-files').setInputFiles(pdf('draft-evidence.pdf'));
+    await back.click();
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await expect(intake.getByText('draft-evidence.pdf', { exact: true })).toBeVisible();
+
+    await subject.fill('Correct the billing contact');
+    await body.fill('Please update the identity information for this profile.');
+    await profile.click();
+    await page.getByRole('option', { name: 'Second owned profile', exact: true }).click();
+    await expect(profile).toHaveValue('Second owned profile');
+    await expect(submit(intake)).toBeEnabled();
+    await reset.click();
+    await expect(subject).toHaveValue(initialSubject);
+    await expect(subject).toBeFocused();
+    await expect(body).toHaveValue('');
+    await expect(profile).toHaveValue('Owned profile');
+    await expect(intake.getByText('draft-evidence.pdf', { exact: true })).toHaveCount(0);
+    await expect(reset).toHaveCount(0);
+    await back.click();
+    await expect(page).toHaveURL('/tickets?status=active');
+    await expect(dialog).toHaveCount(0);
+    expect(state.uploadedNames).toEqual([]);
+    expect(state.writes).toEqual([]);
+  });
+
   for (const staff of [false, true]) {
     test(`${staff ? 'staff' : 'customer'} keeps unsent ticket replies and attachments (${locale})`, async ({
       page,
@@ -535,6 +588,16 @@ for (const [locale, theme] of [
     await linkedError(profile, profileCorrectionText('chooseCorrectionProfile', locale));
     expect(state.writes).toHaveLength(0);
 
+    await page
+      .locator('[data-slot=tickets-page]')
+      .getByRole('link', { name: tTicketForms('backToTickets', locale), exact: true })
+      .click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL('/tickets');
+    await expect(page.getByRole('link', { name: text('create'), exact: true })).toBeVisible();
     await page.goto('/tickets/new?identityCorrectionFor=' + profileId);
     await expect(profile).toHaveValue('Owned profile');
     await expect(submit(intake)).toBeEnabled();
@@ -707,7 +770,11 @@ for (const [locale, theme] of [
     await intake.locator('#ticket-subject').fill('   ');
     await intake.locator('#ticket-body').fill('  Explain this contract and attachment  ');
     await expect(intake.locator('#ticket-body')).toHaveAccessibleDescription(
-      `${tTicketForms('bodyHelp', locale)} ${tTicketForms('bodyExample', locale)}`
+      tTicketForms('bodyHelp', locale)
+    );
+    await expect(intake.locator('#ticket-body')).toHaveAttribute(
+      'placeholder',
+      tTicketForms('bodyExample', locale)
     );
     await intake.locator('#ticket-subject').press('Enter');
     await expect(submit(intake)).toBeDisabled();
@@ -722,7 +789,8 @@ for (const [locale, theme] of [
     );
     await quality(page, intake, '[data-slot=ticket-intake-form]');
     await intake.locator('#ticket-subject').fill('  Ticket form journey  ');
-    await expect(intake.locator('#ticket-subject')).toHaveAccessibleDescription(
+    await expect(intake.locator('#ticket-subject')).toHaveAttribute(
+      'placeholder',
       tTicketForms('subjectExample', locale)
     );
     const number = new Intl.NumberFormat(locale);

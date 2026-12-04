@@ -9,6 +9,7 @@ type RecordDraftGuardProps = {
   saving: () => boolean;
   locale: 'en' | 'fa';
   keepsDraft?: (next: Parameters<ShouldBlockFn>[0]['next']) => boolean;
+  draftSearchKeys?: readonly string[];
 };
 
 export function RecordDraftGuard(props: RecordDraftGuardProps) {
@@ -16,12 +17,21 @@ export function RecordDraftGuard(props: RecordDraftGuardProps) {
   return router ? <RoutedDraftGuard {...props} /> : null;
 }
 
-function RoutedDraftGuard({ dirty, saving, locale, keepsDraft }: RecordDraftGuardProps) {
+function RoutedDraftGuard({
+  dirty,
+  saving,
+  locale,
+  keepsDraft,
+  draftSearchKeys,
+}: RecordDraftGuardProps) {
   const keepEditing = useRef<HTMLButtonElement>(null);
   const unsaved = () => dirty() && !saving();
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) =>
-      current.pathname !== next.pathname && !keepsDraft?.(next) && unsaved(),
+      (current.pathname !== next.pathname ||
+        !!draftSearchKeys?.some((key) => current.search[key] !== next.search[key])) &&
+      !keepsDraft?.(next) &&
+      unsaved(),
     enableBeforeUnload: unsaved,
     withResolver: true,
   });

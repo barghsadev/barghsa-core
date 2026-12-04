@@ -242,6 +242,7 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
     [editorRevision, setEditorRevision] = useState(0);
   const replyEditorDraft = useRef(false);
   const staffEditorDraft = useRef(false);
+  const intakeDraft = useRef(false);
   const reply = replyDrafts[internal ? 'internal' : 'public'],
     setReply = (v: string, visibility?: 'public' | 'internal') =>
       setReplyDrafts((d) => ({ ...d, [visibility ?? (internal ? 'internal' : 'public')]: v })),
@@ -752,19 +753,24 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
       onAuxClickCapture={guard}
       onSubmitCapture={guard}
       onChangeCapture={guard}
-      className={`mx-auto min-w-0 text-foreground ${closureTicketId ? 'max-w-3xl space-y-3' : `space-y-4 ${entry && !staff ? 'max-w-3xl' : 'max-w-5xl'}`}`}
+      className={`mx-auto min-w-0 text-foreground ${closureTicketId ? 'max-w-3xl space-y-3' : `space-y-4 ${entry?.kind === 'record' && !staff ? 'max-w-3xl' : 'max-w-5xl'}`}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {entry && (
         <RecordDraftGuard
           dirty={() =>
-            entry.kind === 'record' &&
-            !closureTicketId &&
-            !!detail &&
-            ((!!canWrite &&
-              (Boolean(replyDrafts.public || replyDrafts.internal) || replyEditorDraft.current)) ||
-              (!!canManageTicket && staffEditorDraft.current))
+            entry.kind === 'new'
+              ? !departingAfterSave.current && intakeDraft.current
+              : !closureTicketId &&
+                !!detail &&
+                ((!!canWrite &&
+                  (Boolean(replyDrafts.public || replyDrafts.internal) ||
+                    replyEditorDraft.current)) ||
+                  (!!canManageTicket && staffEditorDraft.current))
           }
+          {...(entry.kind === 'new'
+            ? { draftSearchKeys: ['relatedType', 'relatedId', 'identityCorrectionFor'] }
+            : {})}
           saving={() => !departingAfterSave.current && commandRef.current.coordination.isLocked()}
           locale={locale}
         />
@@ -893,6 +899,7 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
             send={send}
             failed={() => command.failed('intake')}
             formatDate={formatDate}
+            draftPresent={intakeDraft}
             onSaved={async (id) => {
               if (entry?.kind === 'new') {
                 departingAfterSave.current = true;

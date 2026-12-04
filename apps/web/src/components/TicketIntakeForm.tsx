@@ -1,4 +1,13 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useServerDetailQuery } from '../hooks/useServerQuery.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
@@ -31,13 +40,12 @@ import {
   type TicketCoordination,
 } from '../lib/ticket-form.js';
 import { useTicketFormFeedback } from '../hooks/useTicketFormFeedback.js';
+import { RecordCharacterCount, RecordEditorSection } from './RecordEditorLayout.js';
 import {
-  RecordCharacterCount,
-  RecordEditorActions,
-  RecordEditorSection,
-  recordEditorGrid,
-  recordEditorSurface,
-} from './RecordEditorLayout.js';
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { TicketFileField } from './TicketFileField.js';
 import type { TicketRelatedRecord } from '../lib/support-list-query.js';
@@ -65,6 +73,7 @@ export function TicketIntakeForm({
   failed,
   onSaved,
   formatDate,
+  draftPresent,
 }: {
   actor: string | null;
   scope: string;
@@ -78,6 +87,7 @@ export function TicketIntakeForm({
   failed: () => void;
   onSaved: (id: string) => Promise<void>;
   formatDate: (value: string | null) => string;
+  draftPresent: RefObject<boolean>;
 }) {
   const copy = (key: string) => tTicketForms(key, locale),
     text = (key: string) => t('tickets.' + key, locale);
@@ -86,6 +96,11 @@ export function TicketIntakeForm({
   const profileRevision = useProfileContextRevision();
   const current = useRef(scope);
   current.current = scope;
+  const baseline = useRef(
+    identityCorrectionFor
+      ? { ...empty, subject: profileCorrectionText('identityCorrectionSubject', locale) }
+      : empty
+  );
   const alive = useRef(true),
     uploaded = useRef(new Map<File, string>()),
     offered = useRef<TicketOptions | null>(null),
@@ -127,9 +142,7 @@ export function TicketIntakeForm({
         : schema.inactiveTicketSchema;
     },
     {
-      defaultValues: identityCorrectionFor
-        ? { ...empty, subject: profileCorrectionText('identityCorrectionSubject', locale) }
-        : empty,
+      defaultValues: baseline.current,
       validationUnavailableMessage: copy('validationUnavailable'),
     }
   );
@@ -142,8 +155,24 @@ export function TicketIntakeForm({
     text('error'),
     open && !!actor
   );
-  const { profileId, record: selectedRecordKey, files } = form.watch();
+  const values = form.watch();
+  const { profileId, record: selectedRecordKey, files } = values;
+  const initial = baseline.current;
+  const hasDraft =
+    files.length > 0 ||
+    values.subject !== initial.subject ||
+    values.body !== initial.body ||
+    values.category !== initial.category ||
+    values.priority !== initial.priority ||
+    profileId !== initial.profileId ||
+    selectedRecordKey !== initial.record;
   const pending = locked || form.formState.isSubmitting;
+  useLayoutEffect(() => {
+    draftPresent.current = open && !!actor && hasDraft;
+    return () => {
+      draftPresent.current = false;
+    };
+  }, [actor, draftPresent, hasDraft, open]);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -287,20 +316,27 @@ export function TicketIntakeForm({
         if (identityCorrectionFor && !prefilled.current) {
           prefilled.current = true;
           if (parsed.profiles.some((item) => item.id === identityCorrectionFor)) {
+            baseline.current = { ...baseline.current, profileId: identityCorrectionFor };
             form.setValue('profileId', identityCorrectionFor);
           } else {
             setRelatedUnavailable(true);
           }
         } else if (related && !prefilled.current) {
           if (!profileId && parsed.suggestedProfileId) {
+            baseline.current = { ...baseline.current, profileId: parsed.suggestedProfileId };
             form.setValue('profileId', parsed.suggestedProfileId);
           } else {
             prefilled.current = true;
             const record = parsed.records.find(
               (item) => item.id === related.relatedId && item.type === related.relatedType
             );
-            if (record) form.setValue('record', record.type + ':' + record.id);
-            else setRelatedUnavailable(true);
+            if (record) {
+              const key = record.type + ':' + record.id;
+              if (profileId === baseline.current.profileId) {
+                baseline.current = { ...baseline.current, record: key };
+              }
+              form.setValue('record', key);
+            } else setRelatedUnavailable(true);
           }
         }
       })
@@ -328,6 +364,14 @@ export function TicketIntakeForm({
     related?.relatedId,
     related?.relatedType,
   ]);
+  function resetDraft() {
+    if (pending || coordination.isLocked()) return;
+    form.reset(baseline.current);
+    uploaded.current.clear();
+    setPreview(null);
+    setRecordPage(1);
+    requestAnimationFrame(() => form.setFocus('subject'));
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!actor || !options || !offered.current || !coordination.claim('intake')) return;
@@ -401,7 +445,7 @@ export function TicketIntakeForm({
     name: Exclude<keyof TicketIntakeValues, 'files' | 'record' | 'profileId'>,
     label: string,
     choices?: { value: string; label: string }[],
-    context?: { help?: ReactNode }
+    context?: { help?: ReactNode; placeholder?: string }
   ) {
     const lengthLimit = name === 'subject' || name === 'body' ? ticketTextLimits[name] : 0;
     return (
@@ -436,6 +480,7 @@ export function TicketIntakeForm({
                   rows={2}
                   dir="auto"
                   className="min-h-14 max-h-64"
+                  placeholder={context?.placeholder}
                 />
               ) : (
                 <Input
@@ -443,6 +488,7 @@ export function TicketIntakeForm({
                   aria-required="true"
                   disabled={pending}
                   dir={field.value ? 'auto' : undefined}
+                  placeholder={context?.placeholder}
                 />
               )}
             </FormControl>
@@ -455,7 +501,7 @@ export function TicketIntakeForm({
                 )}
                 <FormMessage />
               </div>
-              {!!lengthLimit && (
+              {!!lengthLimit && field.value.trim().length > 0 && (
                 <RecordCharacterCount
                   length={field.value.trim().length}
                   maxLength={lengthLimit}
@@ -476,252 +522,270 @@ export function TicketIntakeForm({
         aria-label={text('submit')}
         noValidate
         onSubmit={(e) => void submit(e)}
-        className={recordEditorSurface}
+        className={'@container ' + recordEditorFormSurface}
+        onFocus={keepRecordFieldVisible}
       >
         <fieldset disabled={pending || !actor} className="min-w-0 border-0 p-0">
-          <RecordEditorSection title={copy('requestDetails')}>
-            {field('subject', 'subject', undefined, {
-              help: identityCorrectionFor ? null : copy('subjectExample'),
-            })}
-            {field('body', 'body', undefined, {
-              help: identityCorrectionFor
-                ? profileCorrectionText('identityCorrectionBodyHelp', locale)
-                : `${copy('bodyHelp')} ${copy('bodyExample')}`,
-            })}
-          </RecordEditorSection>
-          <RecordEditorSection
-            title={
-              identityCorrectionFor
-                ? profileCorrectionText('identityCorrectionProfile', locale)
-                : copy('routingDetails')
-            }
-          >
-            {!identityCorrectionFor && (
-              <div className="grid min-w-0 grid-cols-2 gap-3">
-                {field(
-                  'category',
-                  'category',
-                  ['general', 'billing', 'orders', 'privacy'].map((v) => ({
-                    value: v,
-                    label: text('category.' + v),
-                  }))
-                )}
-                {field(
-                  'priority',
-                  'priority',
-                  ['normal', 'high'].map((v) => ({ value: v, label: text(v) }))
-                )}
+          <div className="grid min-w-0 @3xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+            <div className="min-w-0 [&>section]:border-b-0">
+              <RecordEditorSection title={copy('requestDetails')}>
+                {field('subject', 'subject', undefined, {
+                  ...(identityCorrectionFor ? {} : { placeholder: copy('subjectExample') }),
+                })}
+                {field('body', 'body', undefined, {
+                  help: identityCorrectionFor
+                    ? profileCorrectionText('identityCorrectionBodyHelp', locale)
+                    : copy('bodyHelp'),
+                  ...(identityCorrectionFor ? {} : { placeholder: copy('bodyExample') }),
+                })}
+              </RecordEditorSection>
+              <div className="space-y-3 px-4 pb-4 sm:px-6">
+                <FormField
+                  control={form.control}
+                  name="files"
+                  render={({ field }) => (
+                    <FormItem id="ticket-files" className="min-w-0 space-y-2">
+                      <TicketFileField
+                        locale={locale}
+                        input={field}
+                        files={files}
+                        preview={preview}
+                        disabled={pending}
+                        isLocked={coordination.isLocked}
+                        onChange={(next) => {
+                          for (const file of files)
+                            if (!next.includes(file)) uploaded.current.delete(file);
+                          if (preview && !next.includes(preview)) setPreview(null);
+                          form.clearErrors('files');
+                          field.onChange(next);
+                        }}
+                        onInvalid={() =>
+                          form.setError('files', {
+                            type: 'validate',
+                            message: copy('filesInvalid'),
+                          })
+                        }
+                        onPreview={setPreview}
+                        onAccessDenied={() => {
+                          form.reset(empty);
+                          uploaded.current.clear();
+                          setPreview(null);
+                          coordination.denied();
+                        }}
+                      />
+                    </FormItem>
+                  )}
+                />
+                {form.formState.errors.root && <p role="alert">{copy('validationUnavailable')}</p>}
               </div>
-            )}
-            {relatedUnavailable && (
-              <p role="status" className="text-sm text-muted-foreground">
-                {identityCorrectionFor
-                  ? profileCorrectionText('correctionProfileUnavailable', locale)
-                  : copy('relatedUnavailable')}
-              </p>
-            )}
-            <div className={identityCorrectionFor ? 'max-w-sm' : recordEditorGrid}>
-              <FormField
-                control={form.control}
-                name="profileId"
-                render={({ field }) => (
-                  <FormItem id="ticket-profile" className="min-w-0">
-                    <FormLabel>{text('profile')}</FormLabel>
-                    <FormControl>
-                      {profiles ? (
-                        <CatalogueChoicePicker
-                          id="ticket-profile"
-                          field={field}
-                          locale={locale}
-                          options={[
-                            ...(identityCorrectionFor
-                              ? []
-                              : [{ id: generalSupport, title: text('noProfile') }]),
-                            ...profiles.map((row) => ({
-                              id: row.id,
-                              title: row.title ?? text('unnamed'),
-                            })),
-                          ]}
-                          selected={field.value || (identityCorrectionFor ? '' : generalSupport)}
-                          required={!!identityCorrectionFor}
-                          disabled={pending}
-                          labels={{
-                            search: copy('profileSearch'),
-                            noMatches: copy('profileNoMatches'),
-                            empty: copy('profilesEmpty'),
-                            unavailable: copy('profilesUnavailable'),
-                          }}
-                          onChange={(id) => {
-                            const next = id === generalSupport ? '' : id;
-                            if (coordination.isLocked() || next === field.value) return;
-                            field.onChange(next);
-                            form.setValue('record', '');
-                            setRecordPage(1);
-                            setRecordResult(null);
-                            uploaded.current.clear();
-                            setPreview(null);
-                          }}
-                        />
-                      ) : (
-                        <Input
-                          disabled
-                          className="text-muted-foreground disabled:opacity-100"
-                          value={copy(loading ? 'profilesLoading' : 'profilesUnavailable')}
-                        />
-                      )}
-                    </FormControl>
-                    {!identityCorrectionFor && !profileId && !!profiles?.length && (
-                      <FormDescription>{copy('recordLinkHelp')}</FormDescription>
+            </div>
+            <div className="min-w-0 border-t bg-muted/25 @3xl:border-s @3xl:border-t-0">
+              <RecordEditorSection
+                title={
+                  identityCorrectionFor
+                    ? profileCorrectionText('identityCorrectionProfile', locale)
+                    : copy('routingDetails')
+                }
+              >
+                {!identityCorrectionFor && (
+                  <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
+                    {field(
+                      'category',
+                      'category',
+                      ['general', 'billing', 'orders', 'privacy'].map((v) => ({
+                        value: v,
+                        label: text('category.' + v),
+                      }))
                     )}
-                    <FormMessage />
-                  </FormItem>
+                    {field(
+                      'priority',
+                      'priority',
+                      ['normal', 'high'].map((v) => ({ value: v, label: text(v) }))
+                    )}
+                  </div>
                 )}
-              />
-              {profileId && !identityCorrectionFor && (
-                <div className="min-w-0 space-y-1.5">
+                {relatedUnavailable && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {identityCorrectionFor
+                      ? profileCorrectionText('correctionProfileUnavailable', locale)
+                      : copy('relatedUnavailable')}
+                  </p>
+                )}
+                <div className="min-w-0 space-y-3">
                   <FormField
                     control={form.control}
-                    name="record"
+                    name="profileId"
                     render={({ field }) => (
-                      <FormItem id="ticket-record" className="min-w-0">
-                        <FormLabel>{text('related')}</FormLabel>
+                      <FormItem id="ticket-profile" className="min-w-0">
+                        <FormLabel>{text('profile')}</FormLabel>
                         <FormControl>
-                          {recordChoices.length ? (
+                          {profiles ? (
                             <CatalogueChoicePicker
-                              id="ticket-record"
+                              id="ticket-profile"
                               field={field}
                               locale={locale}
-                              options={
-                                field.value
-                                  ? [
-                                      ...recordChoices,
-                                      { id: noLinkedRecord, title: copy('recordNone') },
-                                    ]
-                                  : recordChoices
+                              options={[
+                                ...(identityCorrectionFor
+                                  ? []
+                                  : [{ id: generalSupport, title: text('noProfile') }]),
+                                ...profiles.map((row) => ({
+                                  id: row.id,
+                                  title: row.title ?? text('unnamed'),
+                                })),
+                              ]}
+                              selected={
+                                field.value || (identityCorrectionFor ? '' : generalSupport)
                               }
-                              selected={field.value}
-                              required={false}
-                              disabled={pending || !options}
+                              required={!!identityCorrectionFor}
+                              disabled={pending}
                               labels={{
-                                search: copy('recordSearch'),
-                                noMatches: copy('recordNoMatches'),
-                                empty: copy('recordsEmpty'),
-                                unavailable: copy('recordsUnavailable'),
+                                search: copy('profileSearch'),
+                                noMatches: copy('profileNoMatches'),
+                                empty: copy('profilesEmpty'),
+                                unavailable: copy('profilesUnavailable'),
                               }}
                               onChange={(id) => {
-                                if (!coordination.isLocked())
-                                  field.onChange(id === noLinkedRecord ? '' : id);
+                                const next = id === generalSupport ? '' : id;
+                                if (coordination.isLocked() || next === field.value) return;
+                                field.onChange(next);
+                                form.setValue('record', '');
+                                setRecordPage(1);
+                                setRecordResult(null);
+                                uploaded.current.clear();
+                                setPreview(null);
                               }}
                             />
                           ) : (
                             <Input
                               disabled
                               className="text-muted-foreground disabled:opacity-100"
-                              value={copy(
-                                loading
-                                  ? 'recordsLoading'
-                                  : error
-                                    ? 'recordsUnavailable'
-                                    : 'recordsEmpty'
-                              )}
+                              value={copy(loading ? 'profilesLoading' : 'profilesUnavailable')}
                             />
                           )}
                         </FormControl>
-                        {selectedRecord && !selectedRecord.contractNumber && (
-                          <FormDescription>
-                            {copy('recordReference')}{' '}
-                            <bdi dir="ltr" className="[overflow-wrap:anywhere]">
-                              {selectedRecord.id}
-                            </bdi>
-                          </FormDescription>
+                        {!identityCorrectionFor && !profileId && !!profiles?.length && (
+                          <FormDescription>{copy('recordLinkHelp')}</FormDescription>
                         )}
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                  {!error &&
-                    (recordPage > 1 || options?.hasMoreRecords) &&
-                    (options && !options.hasMoreRecords ? (
-                      <p role="status" className="text-xs text-muted-foreground">
-                        {copy('allRecordsLoaded')}
-                      </p>
-                    ) : (
+                  {profileId && !identityCorrectionFor && (
+                    <div className="min-w-0 space-y-1.5">
+                      <FormField
+                        control={form.control}
+                        name="record"
+                        render={({ field }) => (
+                          <FormItem id="ticket-record" className="min-w-0">
+                            <FormLabel>{text('related')}</FormLabel>
+                            <FormControl>
+                              {recordChoices.length ? (
+                                <CatalogueChoicePicker
+                                  id="ticket-record"
+                                  field={field}
+                                  locale={locale}
+                                  options={
+                                    field.value
+                                      ? [
+                                          ...recordChoices,
+                                          { id: noLinkedRecord, title: copy('recordNone') },
+                                        ]
+                                      : recordChoices
+                                  }
+                                  selected={field.value}
+                                  required={false}
+                                  disabled={pending || !options}
+                                  labels={{
+                                    search: copy('recordSearch'),
+                                    noMatches: copy('recordNoMatches'),
+                                    empty: copy('recordsEmpty'),
+                                    unavailable: copy('recordsUnavailable'),
+                                  }}
+                                  onChange={(id) => {
+                                    if (!coordination.isLocked())
+                                      field.onChange(id === noLinkedRecord ? '' : id);
+                                  }}
+                                />
+                              ) : (
+                                <Input
+                                  disabled
+                                  className="text-muted-foreground disabled:opacity-100"
+                                  value={copy(
+                                    loading
+                                      ? 'recordsLoading'
+                                      : error
+                                        ? 'recordsUnavailable'
+                                        : 'recordsEmpty'
+                                  )}
+                                />
+                              )}
+                            </FormControl>
+                            {selectedRecord && !selectedRecord.contractNumber && (
+                              <FormDescription>
+                                {copy('recordReference')}{' '}
+                                <bdi dir="ltr" className="[overflow-wrap:anywhere]">
+                                  {selectedRecord.id}
+                                </bdi>
+                              </FormDescription>
+                            )}
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      {!error &&
+                        (recordPage > 1 || options?.hasMoreRecords) &&
+                        (options && !options.hasMoreRecords ? (
+                          <p role="status" className="text-xs text-muted-foreground">
+                            {copy('allRecordsLoaded')}
+                          </p>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="-ms-2 text-primary"
+                            disabled={!options}
+                            onClick={() => {
+                              if (!coordination.isLocked() && options?.hasMoreRecords)
+                                setRecordPage((p) => p + 1);
+                            }}
+                          >
+                            {copy(loading ? 'recordsLoading' : 'loadOlderRecords')}
+                          </Button>
+                        ))}
+                    </div>
+                  )}
+                  {loading && (
+                    <p role="status" className="sr-only">
+                      {copy(profileId ? 'recordsLoading' : 'profilesLoading')}
+                    </p>
+                  )}
+                </div>
+                {error && (
+                  <div role="alert">
+                    <p>{text(error === 'forbidden' ? 'forbidden' : 'optionsError')}</p>
+                    {error !== 'forbidden' && (
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="-ms-2 text-primary"
-                        disabled={!options}
+                        variant="outline"
                         onClick={() => {
-                          if (!coordination.isLocked() && options?.hasMoreRecords)
-                            setRecordPage((p) => p + 1);
+                          if (!coordination.isLocked()) setVersion((v) => v + 1);
                         }}
                       >
-                        {copy(loading ? 'recordsLoading' : 'loadOlderRecords')}
+                        {text('retry')}
                       </Button>
-                    ))}
-                </div>
-              )}
-              {loading && (
-                <p role="status" className="sr-only">
-                  {copy(profileId ? 'recordsLoading' : 'profilesLoading')}
-                </p>
-              )}
-            </div>
-            {error && (
-              <div role="alert">
-                <p>{text(error === 'forbidden' ? 'forbidden' : 'optionsError')}</p>
-                {error !== 'forbidden' && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      if (!coordination.isLocked()) setVersion((v) => v + 1);
-                    }}
-                  >
-                    {text('retry')}
-                  </Button>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
-          </RecordEditorSection>
-          <div className="space-y-3 px-4 py-3 sm:px-6">
-            <FormField
-              control={form.control}
-              name="files"
-              render={({ field }) => (
-                <FormItem id="ticket-files" className="min-w-0 space-y-2">
-                  <TicketFileField
-                    locale={locale}
-                    input={field}
-                    files={files}
-                    preview={preview}
-                    disabled={pending}
-                    isLocked={coordination.isLocked}
-                    onChange={(next) => {
-                      for (const file of files)
-                        if (!next.includes(file)) uploaded.current.delete(file);
-                      if (preview && !next.includes(preview)) setPreview(null);
-                      form.clearErrors('files');
-                      field.onChange(next);
-                    }}
-                    onInvalid={() =>
-                      form.setError('files', { type: 'validate', message: copy('filesInvalid') })
-                    }
-                    onPreview={setPreview}
-                    onAccessDenied={() => {
-                      form.reset(empty);
-                      uploaded.current.clear();
-                      setPreview(null);
-                      coordination.denied();
-                    }}
-                  />
-                </FormItem>
-              )}
-            />
-            {form.formState.errors.root && <p role="alert">{copy('validationUnavailable')}</p>}
+              </RecordEditorSection>
+            </div>
           </div>
-          <RecordEditorActions>
+          <StickyRecordEditorActions>
+            {hasDraft && (
+              <Button type="button" variant="ghost" disabled={pending} onClick={resetDraft}>
+                {copy('resetChanges')}
+              </Button>
+            )}
             <Button type="submit" disabled={pending || !options}>
               {pending && (
                 <span
@@ -731,7 +795,7 @@ export function TicketIntakeForm({
               )}
               {text(pending ? 'saving' : 'submit')}
             </Button>
-          </RecordEditorActions>
+          </StickyRecordEditorActions>
         </fieldset>
       </form>
     </Form>
