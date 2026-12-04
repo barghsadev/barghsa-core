@@ -774,10 +774,38 @@ function CrmProfileDetailContent({
     const title = t(definition.title, locale);
     const effect = tCrmForm(`crm.profile.action.${action}.effect`, locale);
     const allowed = !!data.viewerPermissions?.canManageUser && (!archive || !profile.archived);
-    const accountLabel = tCrmForm('crm.profile.action.account', locale);
     const reasonLabel = archive
       ? t('crm.profile.archivedReason', locale)
       : tCrmForm('crm.profile.action.reason', locale);
+    const target = archive
+      ? [
+          { label: tCrmForm('crm.profile.action.profileToArchive', locale), value: displayName },
+          { label: t('crm.profile.field.profileId', locale), value: profileId },
+        ]
+      : [
+          { label: tCrmForm('crm.profile.action.account', locale), value: user.username },
+          { label: tCrmForm('crm.profile.action.openedProfile', locale), value: displayName },
+          ...(Number.isSafeInteger(sessions.count) && sessions.count >= 0
+            ? [
+                {
+                  label: tCrmForm('crm.profile.action.activeSessionsAtLoad', locale),
+                  value: numbers.number(sessions.count),
+                },
+              ]
+            : []),
+        ];
+    const targetSummary = (
+      <dl className="grid min-w-0 gap-x-4 gap-y-2 text-sm min-[420px]:grid-cols-2">
+        {target.map(({ label, value }) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="font-semibold wrap-anywhere">
+              <bdi>{value}</bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
     return (
       <CrmProfileActionForm
         action={action}
@@ -785,9 +813,7 @@ function CrmProfileDetailContent({
         profileId={profileId}
         title={title}
         effect={effect}
-        name={displayName}
-        account={archive ? undefined : user.username}
-        accountLabel={accountLabel}
+        targetSummary={targetSummary}
         reason={profileActionReason}
         reasonLabel={reasonLabel}
         onReasonChange={setProfileActionReason}
@@ -809,7 +835,16 @@ function CrmProfileDetailContent({
               body: { reason },
               ...(archive && { errorMessages: archiveErrorMessages(locale) }),
             },
-            definition.kind
+            definition.kind,
+            <div className="space-y-2.5 rounded-lg bg-muted/45 px-3 py-2.5">
+              {targetSummary}
+              <dl className="border-t pt-2 text-sm">
+                <dt className="text-xs text-muted-foreground">{reasonLabel}</dt>
+                <dd className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+                  {reason}
+                </dd>
+              </dl>
+            </div>
           );
         }}
         review={
@@ -823,25 +858,7 @@ function CrmProfileDetailContent({
               }}
               onDenied={(status) => withdrawProfile(status ?? 403)}
               onSuccess={actionSucceeded}
-              summary={
-                <dl className="divide-y rounded-lg bg-muted/45 px-3 text-sm wrap-anywhere [&>div]:py-2">
-                  <div>
-                    <dt className="text-muted-foreground">
-                      {archive ? t('crm.profile.title', locale) : accountLabel}
-                    </dt>
-                    <dd className="font-medium">
-                      <bdi>{archive ? displayName : user.username}</bdi>
-                    </dd>
-                    {archive && <dd className="text-muted-foreground">{profileId}</dd>}
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{reasonLabel}</dt>
-                    <dd className="whitespace-pre-wrap" dir="auto">
-                      {(pendingAction.action.body as { reason: string }).reason}
-                    </dd>
-                  </div>
-                </dl>
-              }
+              summary={pendingAction.summary}
             />
           ) : null
         }
@@ -1797,9 +1814,7 @@ function CrmProfileActionForm({
   profileId,
   title,
   effect,
-  name,
-  account,
-  accountLabel,
+  targetSummary,
   reason,
   reasonLabel,
   onReasonChange,
@@ -1814,9 +1829,7 @@ function CrmProfileActionForm({
   profileId: string;
   title: string;
   effect: string;
-  name: string;
-  account: string | undefined;
-  accountLabel: string;
+  targetSummary: ReactNode;
   reason: string;
   reasonLabel: string;
   onReasonChange: (reason: string) => void;
@@ -1861,15 +1874,8 @@ function CrmProfileActionForm({
         >
           <div className="space-y-4 p-4 sm:p-5">
             <div className="space-y-2 rounded-lg bg-muted/50 px-3 py-2.5">
-              <dl>
-                <dt className="text-xs text-muted-foreground">
-                  {account ? accountLabel : t('crm.profile.title', locale)}
-                </dt>
-                <dd className="wrap-anywhere text-sm font-semibold">
-                  <bdi>{account ?? name}</bdi>
-                </dd>
-              </dl>
-              <p className="text-sm text-muted-foreground">{effect}</p>
+              {targetSummary}
+              <p className="border-t pt-2 text-sm text-muted-foreground">{effect}</p>
             </div>
             {checks.length > 0 && (
               <fieldset className="min-w-0 divide-y rounded-lg border px-3">
@@ -1922,7 +1928,7 @@ function CrmProfileActionForm({
                 length={reason.length}
                 maxLength={reasonLimit}
               >
-                {tCrmForm(`crm.profile.action.${action}.example`, locale)}
+                {`${tCrmForm('crm.profile.action.reasonAuditHelp', locale)} ${tCrmForm(`crm.profile.action.${action}.example`, locale)}`}
               </RecordNoteHelp>
             </div>
           </div>

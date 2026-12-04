@@ -547,9 +547,9 @@ for (const locale of ['fa', 'en'] as const) {
       await page.route('**/api/user/settings/timezone', (route) =>
         route.fulfill({ json: { timezone: 'America/Los_Angeles' } })
       );
-      await page.route(`**/api/crm/profiles/${id}`, (route) =>
-        route.fulfill({ json: detail(false, true) })
-      );
+      const profile = detail(false, true);
+      profile.sessions.count = 3;
+      await page.route(`**/api/crm/profiles/${id}`, (route) => route.fulfill({ json: profile }));
       let verified = false;
       let receipt = { success: true, userId: 'another-customer', reason: 'Lost device' };
       const bodies: unknown[] = [];
@@ -568,6 +568,11 @@ for (const locale of ['fa', 'en'] as const) {
       await expect(page.getByRole('heading', { name: title, exact: true })).toBeFocused();
       const form = page.getByRole('form', { name: title });
       await expect(form).toContainText('customer@example.test');
+      await expect(form).toContainText('Customer profile');
+      const activeSessions = tCrmForm('crm.profile.action.activeSessionsAtLoad', locale);
+      await expect(form.getByText(activeSessions, { exact: true }).locator('..')).toContainText(
+        /[3۳]/
+      );
       const review = form.getByRole('button', {
         name: tCrmForm('crm.profile.action.review', locale),
       });
@@ -580,6 +585,10 @@ for (const locale of ['fa', 'en'] as const) {
       const dialog = page.getByRole('dialog');
       await expect(dialog).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
       await expect(dialog).toContainText('customer@example.test');
+      await expect(dialog).toContainText('Customer profile');
+      await expect(dialog.getByText(activeSessions, { exact: true }).locator('..')).toContainText(
+        /[3۳]/
+      );
       await expect(dialog).toContainText('Lost device');
       const confirm = dialog.getByRole('button', { name: confirmName, exact: true });
       await expect(confirm).toBeDisabled();
@@ -1337,6 +1346,10 @@ for (const locale of ['fa', 'en'] as const)
       await expect(heading).toBeFocused();
       const form = page.getByRole('form', { name: archiveLabel });
       await expect(form).toContainText('Customer profile');
+      await expect(form).toContainText(id);
+      await expect(form).not.toContainText(
+        tCrmForm('crm.profile.action.activeSessionsAtLoad', locale)
+      );
       await expect(form.getByRole('checkbox')).toHaveCount(3);
       if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
         const viewport = page.viewportSize()!;

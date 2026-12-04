@@ -22,18 +22,22 @@ const fa: I18nDictionary = {
   'crm.profile.edit.contactDetails': 'نام نمایشی و اطلاعات تماس',
   'crm.profile.action.back': 'بازگشت به پروفایل',
   'crm.profile.action.account': 'حساب کاربری',
+  'crm.profile.action.openedProfile': 'پروفایل بازشده',
+  'crm.profile.action.profileToArchive': 'پروفایل مورد بایگانی',
+  'crm.profile.action.activeSessionsAtLoad': 'نشست‌های فعال هنگام بارگذاری',
   'crm.profile.action.reason': 'دلیل اقدام',
+  'crm.profile.action.reasonAuditHelp': 'این دلیل در سوابق ممیزی ثبت می‌شود.',
   'crm.profile.action.review': 'مرور پیش از تأیید',
   'crm.profile.action.archiveChecks': 'تأیید اثرهای بایگانی',
   'crm.profile.action.archive.effect':
     'پروفایل از دسترس مشتری خارج می‌شود. سوابق کاری باز یا محدودیت مالکیت ممکن است مانع بایگانی شوند.',
   'crm.profile.action.archive.example': 'مثلاً مشتری درخواست بسته شدن این پروفایل را داده است.',
   'crm.profile.action.force-password-change.effect':
-    'همه نشست‌های فعال پایان می‌یابند و مشتری در ورود بعدی باید رمز عبور خود را تغییر دهد.',
+    'همه نشست‌های فعال این حساب در همه پروفایل‌های آن پایان می‌یابند. مشتری در ورود بعدی باید رمز عبور خود را تغییر دهد.',
   'crm.profile.action.force-password-change.example':
     'مثلاً مشتری افشای رمز عبور را گزارش کرده است.',
   'crm.profile.action.expire-sessions.effect':
-    'همه نشست‌های فعال پایان می‌یابند و مشتری باید دوباره وارد حساب شود.',
+    'همه نشست‌های فعال این حساب در همه پروفایل‌های آن پایان می‌یابند. مشتری باید دوباره وارد حساب شود.',
   'crm.profile.action.expire-sessions.example': 'مثلاً مشتری گم شدن دستگاهی را گزارش کرده است.',
 };
 
@@ -57,18 +61,22 @@ const en: I18nDictionary = {
   'crm.profile.edit.contactDetails': 'Display name and contact details',
   'crm.profile.action.back': 'Back to profile',
   'crm.profile.action.account': 'Customer account',
+  'crm.profile.action.openedProfile': 'Profile opened',
+  'crm.profile.action.profileToArchive': 'Profile to archive',
+  'crm.profile.action.activeSessionsAtLoad': 'Active sessions at last load',
   'crm.profile.action.reason': 'Reason for action',
+  'crm.profile.action.reasonAuditHelp': 'This reason is recorded in the audit log.',
   'crm.profile.action.review': 'Review action',
   'crm.profile.action.archiveChecks': 'Confirm what archiving does',
   'crm.profile.action.archive.effect':
     'The customer will lose access to this profile. Open business records or ownership restrictions may prevent archiving.',
   'crm.profile.action.archive.example': 'For example, the customer asked to close this profile.',
   'crm.profile.action.force-password-change.effect':
-    'All active sessions will end. The customer must change their password the next time they sign in.',
+    'Active sessions for this account will end across all its profiles. The customer must change their password at the next sign-in.',
   'crm.profile.action.force-password-change.example':
     'For example, the customer reported that their password was exposed.',
   'crm.profile.action.expire-sessions.effect':
-    'All active sessions will end. The customer will need to sign in again.',
+    'Active sessions for this account will end across all its profiles. The customer will need to sign in again.',
   'crm.profile.action.expire-sessions.example': 'For example, the customer reported a lost device.',
 };
 
