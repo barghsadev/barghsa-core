@@ -43,6 +43,7 @@ import {
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { t as workspaceText } from '@barghsa/i18n/workspace';
 import {
@@ -52,6 +53,7 @@ import {
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import {
+  keepRecordFieldVisible,
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
@@ -299,6 +301,7 @@ function OwnedNotificationsPage({
     emptyNotificationDraft,
     notificationFormText('validationUnavailable', uiLocale)
   );
+  const editorDirty = editorForm.form.formState.isDirty;
   const applyEditorErrors = useActionFieldErrors(editorForm.form, messages, messages.bodyTemplate);
   const [eventKey, setEventKey] = editorForm.field('eventKey');
   const [customEventEntry, setCustomEventEntry] = useState(false);
@@ -815,8 +818,16 @@ function OwnedNotificationsPage({
 
   function openEdit(template: NotificationTemplate, copy = false) {
     if (!ready || protectedAction || editorForm.isPending()) return;
+    const copySms = copy && template.channel === 'sms';
     setEditBasis(copy ? null : templateBasis(template));
-    editorForm.form.reset(emptyNotificationDraft);
+    editorForm.form.reset({
+      eventKey: template.eventKey,
+      channel: template.channel,
+      locale: template.locale,
+      subject: copySms ? '' : (template.subject ?? ''),
+      bodyTemplate: template.bodyTemplate,
+      variables: template.variables.map((variable, rowId) => ({ ...variable, rowId })),
+    });
     setCustomEventEntry(false);
     setVariableTarget('bodyTemplate');
     setEditorUncertain(false);
@@ -833,14 +844,7 @@ function OwnedNotificationsPage({
       !copy && (view === 'detail' || template.status !== 'draft' || template.publishedAt != null)
     );
     setEditId(copy ? null : template.id);
-    setEventKey(template.eventKey);
-    setChannel(template.channel);
-    setLocale(template.locale);
-    const copySms = copy && template.channel === 'sms';
     subjectBeforeSms.current = copySms ? (template.subject ?? '') : '';
-    setSubject(copySms ? '' : (template.subject ?? ''));
-    setBodyTemplate(template.bodyTemplate);
-    setVariableRows(template.variables.map((variable, rowId) => ({ ...variable, rowId })));
     setTestSendMsg(null);
     setTestDestination('');
     setTestDestinationIssue(null);
@@ -1601,6 +1605,8 @@ function OwnedNotificationsPage({
   );
   const isWriting = view === 'new' || view === 'edit' || view === 'copy';
   const isRecordTask = isWriting || view === 'preview' || view === 'publish';
+  const DraftActions = isWriting ? StickyRecordEditorActions : RecordEditorActions;
+  const navigationGeneration = editorGeneration.current;
   return (
     <div
       className={
@@ -1648,6 +1654,17 @@ function OwnedNotificationsPage({
           )
         )}
       </header>
+
+      {isWriting && showEditor && !viewOnly && (
+        <RecordDraftGuard
+          locale={uiLocale}
+          dirty={() => editorGeneration.current === navigationGeneration && editorDirty}
+          saving={() =>
+            editorGeneration.current === navigationGeneration &&
+            (editorForm.isPending() || !!protectedAction?.onValidationError)
+          }
+        />
+      )}
 
       {view === 'list' && (
         <div className="flex flex-wrap gap-2">
@@ -2033,8 +2050,9 @@ function OwnedNotificationsPage({
               {showEditor && view !== 'detail' && (
                 <form
                   onSubmit={handleSave}
+                  onFocus={isWriting ? keepRecordFieldVisible : undefined}
                   noValidate
-                  className={recordEditorSurface}
+                  className={isWriting ? recordEditorFormSurface : recordEditorSurface}
                   aria-label={pageTitle}
                 >
                   {catalogueRootMessage(editorForm.errors) && (
@@ -2521,20 +2539,20 @@ function OwnedNotificationsPage({
                         {testSendControls}
                       </RecordEditorSection>
                     )}
-                    <RecordEditorActions
+                    <p className="px-4 py-2 text-xs text-muted-foreground sm:px-6">
+                      {editorCopy('draftSaveHelp')}
+                    </p>
+                    <DraftActions
                       secondary={
-                        <p className="max-w-sm text-xs text-muted-foreground">
-                          {editorCopy('draftSaveHelp')}
-                        </p>
+                        <Button
+                          type="button"
+                          onClick={() => (onSettled ? onSettled(templateId) : closeEditor())}
+                          variant="ghost"
+                        >
+                          {t('admin.notifications.cancel', uiLocale)}
+                        </Button>
                       }
                     >
-                      <Button
-                        type="button"
-                        onClick={() => (onSettled ? onSettled(templateId) : closeEditor())}
-                        variant="outline"
-                      >
-                        {t('admin.notifications.cancel', uiLocale)}
-                      </Button>
                       <CatalogueSaveButton
                         pending={saving || editorForm.pending}
                         disabled={
@@ -2555,7 +2573,7 @@ function OwnedNotificationsPage({
                               : t('admin.notifications.create', uiLocale)
                         }
                       />
-                    </RecordEditorActions>
+                    </DraftActions>
                   </fieldset>
                 </form>
               )}

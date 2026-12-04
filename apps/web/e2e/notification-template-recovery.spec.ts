@@ -1,5 +1,6 @@
 import { t } from '@barghsa/i18n/admin-ui';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { notificationEventTitle, notificationFormText } from '@barghsa/i18n/notification-forms';
 import { crmShell } from './crm-shell-fixture';
 import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
@@ -15,6 +16,63 @@ const publishReview = (page: import('@playwright/test').Page) =>
   page.getByRole('region', { name: 'Publish Template', exact: true });
 
 for (const locale of ['en', 'fa'] as const) {
+  for (const mode of ['new', 'edit', 'new-version'] as const) {
+    test(`notification ${mode} confirms before discarding template changes (${locale})`, async ({
+      page,
+    }) => {
+      await crmShell(page, locale);
+      let writes = 0;
+      await page.route('**/api/admin/notifications/templates', (route) => {
+        if (route.request().method() !== 'GET') writes++;
+        return route.fulfill({ json: [template] });
+      });
+      await page.route(record, (route) => {
+        if (route.request().method() !== 'GET') writes++;
+        return route.fulfill({ json: template });
+      });
+      const catalogue = '/admin/notifications';
+      const destination = mode === 'new' ? catalogue : details;
+      const search = '?channel=email';
+      const path = `${destination}/${mode}${search}`;
+      const message = page.locator('#notification-template-bodyTemplate');
+      const cancel = page.getByRole('button', {
+        name: t('admin.notifications.cancel', locale),
+        exact: true,
+      });
+      const back = page.getByRole('main').getByRole('link', {
+        name: t(mode === 'new' ? 'admin.notifications.title' : 'admin.notifications.view', locale),
+        exact: true,
+      });
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      const initial = mode === 'new' ? '' : template.bodyTemplate;
+      const typed =
+        locale === 'fa' ? 'وضعیت حساب شما تغییر کرده است.' : 'Your account status has changed.';
+
+      await page.goto(path);
+      await expect(message).toHaveValue(initial);
+      await message.fill(typed);
+      await cancel.click();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(message).toHaveValue(typed);
+      await expect(page).toHaveURL(path);
+      await back.click();
+      await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+      await expect(page).toHaveURL(destination + search);
+      await expect(message).toHaveCount(0);
+
+      await page.goto(path);
+      await expect(message).toHaveValue(initial);
+      await cancel.click();
+      await expect(page).toHaveURL(destination + search);
+      await expect(leave).toHaveCount(0);
+      expect(writes).toBe(0);
+    });
+  }
+
   test(`notification template list rejects malformed data and retries (${locale})`, async ({
     page,
   }) => {
