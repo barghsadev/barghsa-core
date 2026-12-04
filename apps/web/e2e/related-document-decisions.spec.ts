@@ -160,8 +160,11 @@ test('staff saving approval starts compact and retains its queue lane', async ({
     businessRecordId: order.orderId,
   };
   const commands: unknown[] = [];
+  let matchingOrder = false;
   await page.route(`**/api/admin/documents/${documentId}`, (route) =>
-    route.fulfill({ json: document })
+    route.fulfill({
+      json: { ...document, businessRecordId: matchingOrder ? order.orderId : contractId },
+    })
   );
   await page.route(`**/api/admin/documents/${documentId}/approve`, (route) => {
     const command = route.request().postDataJSON();
@@ -179,20 +182,36 @@ test('staff saving approval starts compact and retains its queue lane', async ({
       },
     });
   });
-  await page.goto(`${record}?lane=fulfillment`);
   const details = page.getByRole('region', { name: word('details'), exact: true });
+  const contextName = tSaving('orderDetail', locale);
+  await page.goto(`${record}/approve?lane=fulfillment`);
+  await expect(details.getByRole('alert')).toContainText(word('denied'));
+  await expect(details.getByRole('region', { name: contextName })).toHaveCount(0);
+  matchingOrder = true;
+  await page.goto(`${record}?lane=fulfillment`);
   await clickOrTap(details.getByRole('link', { name: word('approve'), exact: true }));
   await expect(page).toHaveURL(`${record}/approve?lane=fulfillment`);
   const form = details.getByRole('form', { name: word('reviewDecision'), exact: true });
+  const formContext = form.getByRole('region', { name: contextName, exact: true });
+  await expect(formContext).toContainText(order.addressSnapshot.full_address);
+  await expect(formContext).toContainText(order.billIdentifier);
   const note = form.getByRole('textbox', { name: word('decisionNote') });
   await expect(note).not.toBeVisible();
   await clickOrTap(form.getByText(word('addDecisionNote'), { exact: true }));
   await note.fill('مدرک با نشانی ثبت‌شده مطابقت دارد.');
   await clickOrTap(form.getByRole('button', { name: word('reviewDecisionAction') }));
-  await clickOrTap(page.getByRole('dialog').getByRole('button', { name: confirm, exact: true }));
-  await clickOrTap(
-    details.getByRole('button', { name: confirmationText('checkStatus', locale), exact: true })
-  );
+  const dialog = page.getByRole('dialog');
+  const reviewContext = dialog.getByRole('region', { name: contextName, exact: true });
+  await expect(reviewContext).toContainText(order.addressSnapshot.full_address);
+  await expect(reviewContext).toContainText(order.billIdentifier);
+  await clickOrTap(dialog.getByRole('button', { name: confirm, exact: true }));
+  const retry = details.getByRole('button', {
+    name: confirmationText('checkStatus', locale),
+    exact: true,
+  });
+  await expect(retry).toBeVisible();
+  await expect(details.getByRole('region', { name: contextName })).toHaveCount(0);
+  await clickOrTap(retry);
   await expect(note).toBeVisible();
   await expect(note).toHaveValue('مدرک با نشانی ثبت‌شده مطابقت دارد.');
   await clickOrTap(form.getByRole('button', { name: word('reviewDecisionAction') }));

@@ -12,7 +12,7 @@ import { supportText } from '@barghsa/i18n/loading-feedback';
 import { useOwnedDocumentRead } from '../hooks/useOwnedDocumentRead.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useAccountUser } from '../hooks/useAccountUser.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
   AlertDescription,
@@ -102,6 +102,7 @@ function OwnedDocumentDetail({
   showRetention = false,
   holdPage,
   decision,
+  decisionRecordContext,
   recordSearch,
 }: {
   id: string;
@@ -119,6 +120,7 @@ function OwnedDocumentDetail({
   showRetention?: boolean;
   holdPage?: DocumentHoldPage | undefined;
   decision?: DocumentAction | undefined;
+  decisionRecordContext?: ReactNode;
   recordSearch?: Record<string, unknown>;
 }) {
   const locale = useLocale();
@@ -380,10 +382,16 @@ function OwnedDocumentDetail({
     </>
   );
   const required = !!decision && reasonRequiredActions.has(decision);
+  const usesNoteDisclosure = !!related && !required;
   const decisionLabel = required ? word(`decisionLabel.${decision}`) : word('decisionNote');
   const decisionReasonField = (
     <Field className="gap-1.5" data-invalid={reasonMissing || undefined}>
-      <FieldLabel htmlFor="document-review-reason">{decisionLabel}</FieldLabel>
+      <FieldLabel
+        htmlFor="document-review-reason"
+        className={usesNoteDisclosure ? 'sr-only' : undefined}
+      >
+        {decisionLabel}
+      </FieldLabel>
       <Textarea
         id="document-review-reason"
         ref={reasonInput}
@@ -557,9 +565,10 @@ function OwnedDocumentDetail({
           >
             <div className="space-y-4 p-4 sm:p-5">
               {decisionContext}
+              {decisionRecordContext}
               {previewButton}
               {previewContent}
-              {related && !required ? (
+              {usesNoteDisclosure ? (
                 <details
                   open={reason.trim() ? true : undefined}
                   className="rounded-lg border border-input px-3 open:pb-3"
@@ -890,25 +899,29 @@ function OwnedDocumentDetail({
               inlineDecision ? (
                 <>
                   {decisionContext}
+                  {decisionRecordContext}
                   {previewButton}
                   {previewContent}
                 </>
               ) : (
                 decision && (
-                  <dl className="space-y-2 text-sm">
-                    <div>
-                      <dt className="text-muted-foreground">{word('decisionNextStatus')}</dt>
-                      <dd>{word(action.target.state)}</dd>
-                    </div>
-                    {action.body.reason && (
+                  <>
+                    {decisionRecordContext}
+                    <dl className="space-y-2 text-sm">
                       <div>
-                        <dt className="text-muted-foreground">{decisionLabel}</dt>
-                        <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
-                          {action.body.reason}
-                        </dd>
+                        <dt className="text-muted-foreground">{word('decisionNextStatus')}</dt>
+                        <dd>{word(action.target.state)}</dd>
                       </div>
-                    )}
-                  </dl>
+                      {action.body.reason && (
+                        <div>
+                          <dt className="text-muted-foreground">{decisionLabel}</dt>
+                          <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
+                            {action.body.reason}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  </>
                 )
               )
             }
