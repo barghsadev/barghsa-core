@@ -639,10 +639,17 @@ for (const locale of ['en', 'fa'] as const)
     const alternate = locale === 'en' ? 'fa' : 'en';
     await switchLanguage(page, locale, touch);
     await page.clock.install();
-    const decline = page.getByRole('button', { name: consultationCopy('declineOffer', alternate) });
+    const decline = page.getByRole('button', {
+      name: consultationCopy('reviewDecline', alternate),
+    });
     await decline.click();
     await expect.poll(() => !!heldPreview).toBe(true);
     await expect(decline).toBeDisabled();
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: consultationCopy('openingOfferReview', alternate) })
+    ).toBeVisible();
     await page.clock.fastForward(15_001);
     await expect(
       page.getByText(consultationCopy('actionError', alternate), { exact: true })
@@ -700,7 +707,7 @@ for (const locale of ['en', 'fa'] as const)
     await expect.poll(() => offerReads).toBeGreaterThan(readsBeforeRecovery);
     await expect(page).toHaveURL(`/consultations/${requestId}/offer`);
     await expect(
-      page.getByRole('button', { name: consultationCopy('declineOffer', locale) })
+      page.getByRole('button', { name: consultationCopy('reviewDecline', locale) })
     ).toBeDisabled();
     expect(acceptWrites).toHaveLength(1);
     await heldAccept!.fulfill({ json: acceptReceipt() }).catch(() => undefined);

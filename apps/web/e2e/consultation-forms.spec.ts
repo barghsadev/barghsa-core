@@ -7,6 +7,7 @@ import { t } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
+import { tConsultation } from '@barghsa/i18n/consultation';
 import { tConsultationBrief } from '@barghsa/i18n/consultation-intake';
 import { tConsultationServiceSearch } from '@barghsa/i18n/consultation-service-search';
 import { checkRoutePresentation } from './route-presentation';
@@ -55,6 +56,52 @@ async function closeSettledDialog(dialog: Locator, locale: 'en' | 'fa') {
 }
 
 for (const [locale, theme] of settings) {
+  test(`customer consultation reply confirms leaving and resets only the draft (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupConsultationForms(page, locale, theme === 'dark', true);
+    await page.setViewportSize({ width: 320, height: 740 });
+    const copy = (key: string) => tConsultation(key, locale);
+    const record = `/consultations/${informationRequest}`;
+    await page.goto(record + '/reply');
+    const main = page.locator('main');
+    const input = main.locator('#consultation-information');
+    const reset = main.getByRole('button', { name: copy('resetReply'), exact: true });
+    const back = main.getByRole('link', { name: copy('replyBack'), exact: true });
+    const entry = main.getByRole('link', { name: copy('replyTitle'), exact: true });
+    const dialog = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = dialog.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    const draft = '  The workshop operates from 8 a.m. to 4 p.m.  ';
+    await input.fill(draft);
+    await back.click();
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await expect(input).toHaveValue(draft);
+    await reset.click();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+    await expect(reset).toHaveCount(0);
+    await back.click();
+    await expect(page).toHaveURL(record);
+    await expect(dialog).toHaveCount(0);
+    await entry.click();
+    await input.fill('Another reply draft');
+    await back.click();
+    await dialog
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(record);
+    await entry.click();
+    await expect(input).toHaveValue('');
+    expect(state.replyWrites).toEqual([]);
+  });
+
   test(`consultation decisions keep independent notes until staff leave the request (${locale})`, async ({
     page,
   }) => {

@@ -49,6 +49,7 @@ vi.mock('@barghsa/ui/form', async (importOriginal) => {
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
   useNavigate: () => routing.navigate,
+  useRouter: () => undefined,
   useBlocker: () => {},
 }));
 vi.mock('../hooks/useAccountTime.js', () => ({
@@ -837,7 +838,7 @@ it.each(['accept', 'decline'] as const)(
     });
     try {
       const decisionText = copy(decision === 'decline' ? 'declineOffer' : 'acceptOffer');
-      await view.click(decision === 'decline' ? decisionText : copy('reviewAcceptance'));
+      await view.click(copy(decision === 'decline' ? 'reviewDecline' : 'reviewAcceptance'));
       const dialog = document.querySelector('[data-slot=dialog-content]')!;
       const confirm = button(dialog, decisionText);
       expect(confirm.disabled).toBe(true);
@@ -877,7 +878,7 @@ it.each(['accept', 'decline'] as const)(
         );
       } else {
         expect(view.host.textContent).toContain(copy('decisionUnconfirmed'));
-        expect(button(view.host, copy('declineOffer')).disabled).toBe(true);
+        expect(button(view.host, copy('reviewDecline')).disabled).toBe(true);
       }
       expect(reads.slice(readsBefore)).toEqual(['no-store']);
       expect(routing.navigate).not.toHaveBeenCalled();

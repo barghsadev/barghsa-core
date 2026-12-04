@@ -22,6 +22,7 @@ const en: Record<string, string> = {
   informationHelp: 'Up to 2,000 characters.',
   yourReply: 'Your reply',
   replyWritingHelp: 'If staff asked several questions, answer each on a separate line.',
+  resetReply: 'Reset reply',
   informationRequested: 'Message from staff',
   informationSentNext: 'You can follow the review on your consultation page.',
   replyTitle: 'Reply to staff',
@@ -134,6 +135,8 @@ const en: Record<string, string> = {
   viewInvoice: 'View invoice',
   reviewOffer: 'You’ll review the invoice before accepting. Payment is a separate step.',
   reviewAcceptance: 'Review acceptance',
+  reviewDecline: 'Review decline',
+  openingOfferReview: 'Opening the review…',
   continueToPayment: 'Continue to payment',
   acceptedAwaitingPayment: 'You accepted this offer. Pay the invoice to start the consultation.',
   paymentUnderReview:
@@ -240,6 +243,7 @@ const fa: Record<string, string> = {
   informationHelp: 'حداکثر ۲٬۰۰۰ نویسه.',
   yourReply: 'پاسخ شما',
   replyWritingHelp: 'اگر کارشناس چند سؤال پرسیده، هر پاسخ را در خط جداگانه بنویسید.',
+  resetReply: 'بازنشانی پاسخ',
   informationRequested: 'پیام کارشناس',
   informationSentNext: 'می‌توانید روند بررسی را در صفحه درخواست مشاوره دنبال کنید.',
   replyTitle: 'پاسخ به کارشناس',
@@ -350,6 +354,8 @@ const fa: Record<string, string> = {
   viewInvoice: 'مشاهده صورتحساب',
   reviewOffer: 'پیش از پذیرش، صورتحساب را بررسی می‌کنید. پرداخت در مرحله جداگانه انجام می‌شود.',
   reviewAcceptance: 'بررسی برای پذیرش',
+  reviewDecline: 'بررسی برای رد',
+  openingOfferReview: 'در حال باز کردن بازبینی…',
   continueToPayment: 'ادامه به پرداخت',
   acceptedAwaitingPayment:
     'شما این پیشنهاد را پذیرفته‌اید. برای شروع مشاوره، صورتحساب را پرداخت کنید.',

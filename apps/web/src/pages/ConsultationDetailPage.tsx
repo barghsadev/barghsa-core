@@ -1,11 +1,11 @@
+import { RecordCharacterCount, RecordEditorDisclosure } from '../components/RecordEditorLayout.js';
 import {
-  RecordCharacterCount,
-  RecordEditorActions,
-  RecordEditorDisclosure,
-  recordEditorSurface,
-} from '../components/RecordEditorLayout.js';
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { ConfirmationFields } from '@barghsa/ui';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
@@ -186,6 +186,7 @@ export function ConsultationDetailPage({
     { reason: copy('informationInvalid') },
     copy('actionError')
   );
+  const replyDraft = reply ? informationForm.watch('reason') : '';
   const pendingInformation = useRef<ConsultationInformationCommand | null>(null);
   const actionTransport = useRef<AbortController | null>(null);
   const [informationUnconfirmed, setInformationUnconfirmed] = useState(false);
@@ -472,6 +473,18 @@ export function ConsultationDetailPage({
     })(event);
   }
 
+  function resetReply() {
+    if (
+      actionPending.current ||
+      pendingInformation.current ||
+      informationForm.isSubmissionPending()
+    )
+      return;
+    informationForm.reset({ reason: '' });
+    setActionError(false);
+    requestAnimationFrame(() => informationForm.setFocus('reason'));
+  }
+
   function canReviewOffer(decision: 'accept' | 'decline') {
     return (
       !offerRecovery || (offerRecovery.checked && offerRecovery.review.data.decision === decision)
@@ -694,8 +707,10 @@ export function ConsultationDetailPage({
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {editor && (
-        <RecordCommandGuard
-          blocked={() => actionPending.current || informationForm.isSubmissionPending()}
+        <RecordDraftGuard
+          dirty={() => reply && !!detail && !!informationForm.getValues('reason')}
+          saving={() => actionPending.current || informationForm.isSubmissionPending()}
+          locale={locale}
         />
       )}
       <header className="space-y-1" data-toast-anchor>
@@ -825,7 +840,8 @@ export function ConsultationDetailPage({
               id="consultation-information-form"
               onSubmit={provideInfo}
               noValidate
-              className={recordEditorSurface}
+              className={recordEditorFormSurface}
+              onFocus={keepRecordFieldVisible}
             >
               {informationPrompt?.reason && (
                 <div className="flex items-start gap-3 border-b bg-primary/5 px-4 py-4 sm:px-6">
@@ -870,10 +886,10 @@ export function ConsultationDetailPage({
                         <Textarea
                           {...field}
                           aria-required="true"
-                          rows={3}
+                          rows={2}
                           dir="auto"
                           disabled={busy || informationUnconfirmed}
-                          className="max-h-56 min-h-20"
+                          className="max-h-56 min-h-14"
                         />
                       </FormControl>
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
@@ -882,11 +898,13 @@ export function ConsultationDetailPage({
                           validationMessage={copy('informationInvalid')}
                           invalid={!!fieldState.error?.message}
                         />
-                        <RecordCharacterCount
-                          locale={locale}
-                          length={field.value.trim().length}
-                          maxLength={informationLimit}
-                        />
+                        {field.value.trim().length > 0 && (
+                          <RecordCharacterCount
+                            locale={locale}
+                            length={field.value.trim().length}
+                            maxLength={informationLimit}
+                          />
+                        )}
                       </div>
                     </FormItem>
                   )}
@@ -899,11 +917,16 @@ export function ConsultationDetailPage({
                   </Alert>
                 )}
               </div>
-              <RecordEditorActions>
+              <StickyRecordEditorActions>
+                {replyDraft && !busy && !informationUnconfirmed && (
+                  <Button type="button" variant="ghost" onClick={resetReply}>
+                    {copy('resetReply')}
+                  </Button>
+                )}
                 <Button type="submit" loading={busy} disabled={busy || informationUnconfirmed}>
                   {copy('provideInfo')}
                 </Button>
-              </RecordEditorActions>
+              </StickyRecordEditorActions>
             </form>
           </div>
         </Form>
@@ -914,7 +937,7 @@ export function ConsultationDetailPage({
           <section
             id="consultation-offer"
             aria-labelledby="consultation-offer-heading"
-            className={recordEditorSurface}
+            className={recordEditorFormSurface}
           >
             <div className="space-y-3 border-b bg-primary/5 px-4 py-4 sm:px-6">
               <h2 id="consultation-offer-heading" className="text-base font-semibold">
@@ -1002,7 +1025,15 @@ export function ConsultationDetailPage({
               )}
             </div>
             {briefDisclosure && <div className="border-t">{briefDisclosure}</div>}
-            <RecordEditorActions>
+            <StickyRecordEditorActions
+              secondary={
+                sending && !decisionReview ? (
+                  <p role="status" className="text-xs text-muted-foreground">
+                    {copy('openingOfferReview')}
+                  </p>
+                ) : undefined
+              }
+            >
               <Button
                 type="button"
                 variant="ghost"
@@ -1014,7 +1045,7 @@ export function ConsultationDetailPage({
                 }
                 onClick={() => void beginDecision('decline')}
               >
-                {copy('declineOffer')}
+                {copy('reviewDecline')}
               </Button>
               {(!request.accepted_at || request.invoice_state === 'Paid') && (
                 <Button
@@ -1038,7 +1069,7 @@ export function ConsultationDetailPage({
                   {copy(request.invoice_state === 'Unpaid' ? 'continueToPayment' : 'viewInvoice')}
                 </Link>
               )}
-            </RecordEditorActions>
+            </StickyRecordEditorActions>
           </section>
         ) : (
           <p role="status" className="rounded-xl border bg-card px-4 py-3 text-sm">
