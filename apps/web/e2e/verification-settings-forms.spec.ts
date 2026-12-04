@@ -84,7 +84,13 @@ for (const locale of ['en', 'fa'] as const) {
     const history = page.getByRole('region', { name: text('modeHistory') });
     await history.getByRole('button', { name: text('policyRestore') }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(text('MANUAL'), { exact: true })).toBeVisible();
+    await expect(dialog).toContainText(text('modeRestoreReview'));
+    const comparison = dialog.getByLabel(text('modeComparison'), { exact: true });
+    await expect(comparison.locator('dt')).toHaveText([
+      text('draftMode'),
+      text('modeRecoveryDraft'),
+    ]);
+    await expect(comparison.locator('dd')).toHaveText([text('noSavedModeDraft'), text('MANUAL')]);
     expect(commands).toEqual([]);
     await dialog
       .getByRole('button', { name: adminText('team.confirm', locale), exact: true })

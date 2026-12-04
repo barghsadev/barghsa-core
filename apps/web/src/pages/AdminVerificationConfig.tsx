@@ -1,7 +1,7 @@
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { lazy, Suspense, useState, useEffect, useCallback, useRef, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { RotateCw } from 'lucide-react';
+import { ArrowDown, ArrowRight, RotateCw } from 'lucide-react';
 import type { TeamAction } from '../components/TeamActionDialog.js';
 import { verificationConfigText } from '@barghsa/i18n/verification-config';
 import { LoadingStatus, Alert, Button, buttonVariants } from '@barghsa/ui';
@@ -49,6 +49,7 @@ type ModeRevision = { id: string; version: number; value: VerificationMode };
 type ModeHistory = { items: ModeRevision[]; nextBeforeVersion: number | null };
 type ModeAction = TeamAction & {
   mode: VerificationMode;
+  previousMode: VerificationMode | null;
   body: { expectedVersion: number } & (
     { action: 'activate'; mode: VerificationMode } | { action: 'restore'; sourceId: string }
   );
@@ -296,8 +297,9 @@ function VerificationSettings({
       path: modePath,
       method: 'PUT',
       mode: revision.value,
+      previousMode: current.draft,
       title: text('policyRestore'),
-      description: text('policyRestoreReview'),
+      description: text('modeRestoreReview'),
       body: { action: 'restore', expectedVersion: current.version, sourceId: revision.id },
       conflictMessage: text('conflict'),
       forbiddenMessage: text('forbidden'),
@@ -336,10 +338,11 @@ function VerificationSettings({
           const next: ModeAction = {
             ...(value.mode === 'DISABLED' ? { risk: 'destructive' as const } : {}),
             title: text('activate'),
-            description: `${text('warning')} ${text('draftMode')}: ${text(value.mode)}`,
+            description: text('warning'),
             path: modePath,
             method: 'PUT',
             mode: value.mode,
+            previousMode: current.mode,
             body: { ...body, action: 'activate' },
             successStatus: 200,
             requiresPassword: true,
@@ -410,10 +413,10 @@ function VerificationSettings({
     }
   }
   const completionGeneration = generation.current;
+  const draftEdited = form.values.mode !== (current?.draft ?? current?.mode);
   return (
     <>
       <p className="text-sm text-muted-foreground">{text('description')}</p>
-      <p className="text-sm">{text('warning')}</p>
       {current && legacy && (
         <p className="text-sm">
           {text('activeMode')}: {text(current.mode)}
@@ -524,6 +527,11 @@ function VerificationSettings({
             message={text('invalidMode')}
             compact
           />
+          {!!current?.draft && current.draft !== 'API' && !needsReview && (
+            <p className="text-xs text-muted-foreground">
+              {text(draftEdited ? 'modeSaveBeforeActivate' : 'modeReadyToActivate')}
+            </p>
+          )}
           {needsReview ? (
             <Alert variant="destructive" className="space-y-2">
               {saveFailed && <p>{text('saveFailed')}</p>}
@@ -570,15 +578,14 @@ function VerificationSettings({
           <CatalogueSaveButton
             label={text('save')}
             pending={form.pending}
-            disabled={blocked || busy || form.values.mode === (current?.draft ?? current?.mode)}
+            disabled={blocked || busy || !draftEdited}
           />
           {current?.draft && (
             <Button
               ref={activateRef}
               type="button"
-              disabled={
-                blocked || busy || form.values.mode !== current.draft || current.draft === 'API'
-              }
+              variant={draftEdited ? 'outline' : 'default'}
+              disabled={blocked || busy || draftEdited || current.draft === 'API'}
               onClick={() => void prepare('activate')}
             >
               {text('activate')}
@@ -671,18 +678,51 @@ function VerificationSettings({
             onValidationError={modeErrors}
             confirmationDisabled={blocked}
             summary={
-              action.body.action === 'restore' ? (
-                <p>{text(action.mode)}</p>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={state.resource.loading || pending}
-                  onClick={refresh}
+              <div className="space-y-2">
+                <dl
+                  aria-label={text('modeComparison')}
+                  className="grid min-w-0 gap-2 rounded-lg border bg-muted/35 p-3 text-sm min-[380px]:grid-cols-2 min-[380px]:items-center min-[380px]:gap-8"
                 >
-                  {text('reload')}
-                </Button>
-              )
+                  <div className="relative min-w-0">
+                    <dt className="text-xs text-muted-foreground">
+                      {text(action.body.action === 'activate' ? 'activeMode' : 'draftMode')}
+                    </dt>
+                    <dd className="mt-1 font-medium">
+                      {text(action.previousMode ?? 'noSavedModeDraft')}
+                      <ArrowDown
+                        aria-hidden="true"
+                        className="mt-2 size-4 text-muted-foreground min-[380px]:hidden"
+                      />
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="absolute -end-6 top-1/2 hidden size-4 -translate-y-1/2 text-muted-foreground min-[380px]:block rtl:rotate-180"
+                      />
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">
+                      {text(
+                        action.body.action === 'activate'
+                          ? 'modeAfterActivation'
+                          : 'modeRecoveryDraft'
+                      )}
+                    </dt>
+                    <dd className="mt-1 font-semibold">{text(action.mode)}</dd>
+                  </div>
+                </dl>
+                {action.body.action === 'activate' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-auto min-h-11 max-w-full justify-start gap-2 px-2 text-start whitespace-normal"
+                    disabled={state.resource.loading || pending}
+                    onClick={refresh}
+                  >
+                    <RotateCw aria-hidden="true" className="size-4" />
+                    {text('reload')}
+                  </Button>
+                )}
+              </div>
             }
             onSuccess={async (raw) => {
               if (

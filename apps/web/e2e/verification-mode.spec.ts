@@ -62,6 +62,8 @@ for (const locale of ['en', 'fa'] as const) {
   test(`verification draft requires exact confirmation and recovers activation conflicts (${locale})`, async ({
     page,
   }) => {
+    const text = (key: Parameters<typeof verificationConfigText>[0]) =>
+      verificationConfigText(key, locale);
     await crmShell(page, locale);
     await page.route('**/api/admin/config/otp', (r) =>
       r.fulfill({ json: { ttlSeconds: 300, version: 0 } })
@@ -123,9 +125,20 @@ for (const locale of ['en', 'fa'] as const) {
       name: fa ? 'فعال‌سازی پیش‌نویس' : 'Activate draft',
       exact: true,
     });
+    await expect(page.getByText(text('modeReadyToActivate'), { exact: true })).toBeVisible();
+    await page.locator('#verification-mode-DISABLED').check();
+    await expect(page.getByText(text('modeSaveBeforeActivate'), { exact: true })).toBeVisible();
+    await expect(activate).toBeDisabled();
+    await page.locator('#verification-mode-MANUAL').check();
     await activate.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(fa ? 'بر همه پروفایل‌ها اثر' : 'will affect all profiles');
+    const comparison = dialog.getByLabel(text('modeComparison'), { exact: true });
+    await expect(comparison.locator('dt')).toHaveText([
+      text('activeMode'),
+      text('modeAfterActivation'),
+    ]);
+    await expect(comparison.locator('dd')).toHaveText([text('DISABLED'), text('MANUAL')]);
     const confirm = dialog.locator('button[type=submit]');
     await expect(confirm).toBeDisabled();
     expect(activations).toBe(0);
