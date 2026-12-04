@@ -229,7 +229,9 @@ it.each(['en', 'fa'] as const)(
     });
     const base = api(current);
     const fetcher = vi.fn(async (raw: string) =>
-      raw.endsWith('/increase') ? response({ canRequest: true, request: null }) : base(raw)
+      raw.endsWith('/increase')
+        ? response({ canRequest: true, request: null, originalKwh: '10', maxPercentage: 20 })
+        : base(raw)
     );
     vi.stubGlobal('fetch', fetcher);
     await render(<ContractDetail id={ID} staff={false} onClose={() => {}} onChanged={() => {}} />);
@@ -241,15 +243,17 @@ it.each(['en', 'fa'] as const)(
     expect(container.querySelector('[data-testid="electricity-increase-form"]')).toBeNull();
   }
 );
-it.each([false, true])(
-  'hides the request entry after authoritative eligibility denies a new request (existing=%s)',
-  async (existing) => {
+it.each([
+  { canRequest: false, request: null, originalKwh: '10', maxPercentage: 20 },
+  { canRequest: false, request: { requestId: OLD }, originalKwh: '10', maxPercentage: 20 },
+  { canRequest: true, request: null, originalKwh: '4', maxPercentage: 20 },
+])(
+  'hides the request entry when the server or quantity limit prevents an increase (%j)',
+  async (eligibility) => {
     const current = detail({ state: 'Active', orderId: OLD, version: version() });
     const base = api(current);
     vi.stubGlobal('fetch', async (raw: string) =>
-      raw.endsWith('/increase')
-        ? response({ canRequest: false, request: existing ? { requestId: OLD } : null })
-        : base(raw)
+      raw.endsWith('/increase') ? response(eligibility) : base(raw)
     );
     await render(<ContractDetail id={ID} staff={false} onClose={() => {}} onChanged={() => {}} />);
     expect(container.querySelector('a[href$="/increases/new"]')).toBeNull();

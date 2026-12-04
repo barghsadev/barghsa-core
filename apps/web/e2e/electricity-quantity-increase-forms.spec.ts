@@ -47,6 +47,29 @@ for (const [locale, theme] of [
 ] as const) {
   const copy = (key: string) => t(key, locale);
   const staffText = (key: string) => adminText(`admin.electricityIncreases.${key}`, locale);
+  test(`quantity request explains single and unavailable totals (${locale})`, async ({ page }) => {
+    const state = await setupElectricityQuantityIncreaseForms(page, locale, theme === 'dark');
+    state.originalKwh = '5';
+    await page.goto(`/electricity/orders/${orderId}/increases/new`);
+    const form = page.getByTestId('electricity-increase-form');
+    await expect(form.locator('#electricity-increase-kwh')).toHaveAccessibleDescription(
+      copy('electricity.increaseForm.quantityOnly').replace('{max}', formatNumber(6, locale))
+    );
+    state.originalKwh = '4';
+    await page.reload();
+    await expect(
+      page.getByRole('status').filter({ hasText: copy('electricity.increaseForm.limitTooSmall') })
+    ).toBeVisible();
+    await expect(form).toHaveCount(0);
+    await page
+      .getByRole('link', { name: copy('electricity.increaseForm.backToOrder'), exact: true })
+      .click();
+    await expect(page).toHaveURL(`/electricity/orders/${orderId}`);
+    await expect(
+      page.getByRole('link', { name: copy('electricity.increaseForm.openRequest'), exact: true })
+    ).toHaveCount(0);
+    expect(state.requestWrites).toEqual([]);
+  });
   test(`an existing increase request cannot reopen the editor (${locale})`, async ({ page }) => {
     const state = await setupElectricityQuantityIncreaseForms(page, locale, theme === 'dark');
     state.request = increaseRequest();
@@ -105,6 +128,11 @@ for (const [locale, theme] of [
       exact: true,
     });
     await expect(quantity).toBeVisible();
+    await expect(quantity).toHaveAccessibleDescription(
+      copy('electricity.increaseForm.quantityHint')
+        .replace('{min}', formatNumber(11, locale))
+        .replace('{max}', formatNumber(12, locale))
+    );
     const additional = form.getByRole('status', {
       name: copy('electricity.increaseForm.additionalEnergy'),
     });
@@ -120,9 +148,6 @@ for (const [locale, theme] of [
     await focusedError(quantity);
     await quantity.fill(locale === 'fa' ? '۱٬۲۰۰' : '1,200');
     await expect(quantity).toHaveValue('1200');
-    await expect(quantity).toHaveAccessibleDescription(
-      new RegExp(locale === 'fa' ? '۱٬۲۰۰' : '1,200')
-    );
     await expect(additional).toHaveText(/—/);
     await submit.click();
     await focusedError(quantity);

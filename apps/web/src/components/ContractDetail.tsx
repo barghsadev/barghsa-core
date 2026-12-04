@@ -54,6 +54,7 @@ import { workflowFeedback } from '@barghsa/i18n/workflow-feedback';
 import { t } from '@barghsa/i18n/workspace';
 import { t as increaseText } from '@barghsa/i18n/electricity-increase-customer';
 import { customerContractNextAction } from '../lib/contract-guidance.js';
+import { increaseQuantityBounds } from '../lib/electricity-quantity.js';
 
 import { Form, FormControl, FormField, FormItem, FormLabel, useZodForm } from '@barghsa/ui/form';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
@@ -90,14 +91,23 @@ function ContractIncreaseEntry(props: {
     const controller = new AbortController();
     setAvailable(false);
     setFailed(false);
-    void readContract<{ canRequest: unknown; request: unknown }>(
-      `/api/electricity/contracts/${encodeURIComponent(props.contractId)}/increase`,
-      { signal: controller.signal }
-    )
+    void readContract<{
+      canRequest: unknown;
+      request: unknown;
+      originalKwh: unknown;
+      maxPercentage: unknown;
+    }>(`/api/electricity/contracts/${encodeURIComponent(props.contractId)}/increase`, {
+      signal: controller.signal,
+    })
       .then((value) => {
         if (typeof value.canRequest !== 'boolean' || !Object.hasOwn(value, 'request'))
           throw new Error('Invalid increase eligibility');
-        if (!controller.signal.aborted) setAvailable(value.canRequest && value.request === null);
+        if (!controller.signal.aborted)
+          setAvailable(
+            value.canRequest &&
+              value.request === null &&
+              !!increaseQuantityBounds(value.originalKwh, value.maxPercentage)
+          );
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);

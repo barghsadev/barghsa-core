@@ -7,8 +7,8 @@ import {
   definitiveIncreaseRejection,
   increaseRow,
   increaseState,
-  maximumIncreaseQuantity,
 } from './electricity-increase-form.js';
+import { increaseQuantityBounds, maximumIncreaseQuantity } from './electricity-quantity.js';
 import { electricityIncreaseSchema } from './electricity-increase-form-schemas.js';
 import {
   contractId,
@@ -28,6 +28,11 @@ it('preserves exact percentage arithmetic and clamps the signed bigint limit', (
   expect(maximumIncreaseQuantity('101', 20)).toBe('121');
   expect(maximumIncreaseQuantity('9007199254740993', 1)).toBe('9097271247288402');
   expect(maximumIncreaseQuantity('9223372036854775800', 20)).toBe('9223372036854775807');
+  expect(increaseQuantityBounds('9223372036854775806', 20)).toEqual({
+    minimum: 9223372036854775807n,
+    maximum: '9223372036854775807',
+  });
+  expect(increaseQuantityBounds('9223372036854775807', 20)).toBeNull();
 });
 it('accepts a 19-digit quantity with raw surrounding space intact', () => {
   const schema = electricityIncreaseSchema(

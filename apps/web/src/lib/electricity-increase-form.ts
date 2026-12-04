@@ -3,6 +3,7 @@ import {
   parseElectricityIncreaseSigningReview,
   type ElectricityIncreaseSigningReview,
 } from '@barghsa/shared/finance';
+import { isIncreasePercentage, isPositiveElectricityQuantity } from './electricity-quantity.js';
 
 export interface ElectricityIncreaseDraft {
   requestedKwh: string;
@@ -71,36 +72,24 @@ export const increaseRecord = (value: unknown): value is Record<string, unknown>
 const uuid = (value: unknown): value is string =>
   typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-const positive = (value: unknown): value is string =>
-  typeof value === 'string' && /^[1-9]\d{0,18}$/.test(value);
 const money = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{1,40}$/.test(value);
 const time = (value: unknown): value is string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value));
 const nullableTime = (value: unknown) => value === null || time(value);
 const nullableText = (value: unknown) => value === null || typeof value === 'string';
-const cap = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 1000;
 const hash = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
-export function maximumIncreaseQuantity(original: string, percentage: number) {
-  const maximum = BigInt(original) + (BigInt(original) * BigInt(percentage)) / 100n;
-  return (maximum < 9_223_372_036_854_775_807n ? maximum : 9_223_372_036_854_775_807n).toString();
-}
-export function validIncreaseQuantity(raw: string, original: string, maximum: string) {
-  const value = raw.trim();
-  return positive(value) && BigInt(value) > BigInt(original) && BigInt(value) <= BigInt(maximum);
-}
 export function increaseRow(value: unknown): value is ElectricityIncreaseRow {
   if (
     !increaseRecord(value) ||
     !['requestId', 'contractId', 'orderId', 'profileId', 'versionId'].every((name) =>
       uuid(value[name])
     ) ||
-    !positive(value.originalKwh) ||
-    !positive(value.requestedKwh) ||
+    !isPositiveElectricityQuantity(value.originalKwh) ||
+    !isPositiveElectricityQuantity(value.requestedKwh) ||
     BigInt(value.requestedKwh) <= BigInt(value.originalKwh) ||
-    !cap(value.maxPercentage) ||
+    !isIncreasePercentage(value.maxPercentage) ||
     value.maxPercentage === 0 ||
     !time(value.effectiveFrom) ||
     !time(value.periodEnd) ||
@@ -203,11 +192,11 @@ export function increaseRow(value: unknown): value is ElectricityIncreaseRow {
     time(amendment.approvedAt) &&
     amendment.originalKwh === value.originalKwh &&
     amendment.requestedKwh === value.requestedKwh &&
-    positive(amendment.incrementalKwh) &&
+    isPositiveElectricityQuantity(amendment.incrementalKwh) &&
     BigInt(amendment.incrementalKwh) === BigInt(value.requestedKwh) - BigInt(value.originalKwh) &&
     money(amendment.increaseBasisPoints) &&
-    cap(amendment.maxPercentageAtRequest) &&
-    cap(amendment.maxPercentageAtApproval) &&
+    isIncreasePercentage(amendment.maxPercentageAtRequest) &&
+    isIncreasePercentage(amendment.maxPercentageAtApproval) &&
     amendment.earliestEffectiveFrom === value.effectiveFrom &&
     amendment.periodEnd === value.periodEnd &&
     typeof amendment.pricingRule === 'string' &&
@@ -217,8 +206,8 @@ export function increaseRow(value: unknown): value is ElectricityIncreaseRow {
 export function increaseState(value: unknown): value is ElectricityIncreaseState {
   return (
     increaseRecord(value) &&
-    positive(value.originalKwh) &&
-    cap(value.maxPercentage) &&
+    isPositiveElectricityQuantity(value.originalKwh) &&
+    isIncreasePercentage(value.maxPercentage) &&
     typeof value.canRequest === 'boolean' &&
     (value.request === null || increaseRow(value.request)) &&
     !(value.request && value.canRequest) &&

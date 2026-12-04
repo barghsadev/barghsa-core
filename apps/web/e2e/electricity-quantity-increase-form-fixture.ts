@@ -238,6 +238,7 @@ export async function setupElectricityQuantityIncreaseForms(
   const state = {
     auth: shell.state,
     request: null as IncreaseRow | null,
+    originalKwh: '10',
     rows: [increaseRequest(), increaseRequest(otherIncreaseRequestId)],
     queueDenied: false,
     requestMode: 'owned' as Mode,
@@ -292,7 +293,7 @@ export async function setupElectricityQuantityIncreaseForms(
             : null,
           review,
           maxPercentage: 20,
-          originalKwh: '10',
+          originalKwh: state.originalKwh,
           canRequest: !state.request,
         },
       });

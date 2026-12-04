@@ -1,8 +1,6 @@
 import { z } from 'zod/mini';
-import {
-  validIncreaseQuantity,
-  type ElectricityIncreaseDraft,
-} from './electricity-increase-form.js';
+import type { ElectricityIncreaseDraft } from './electricity-increase-form.js';
+import { isPositiveElectricityQuantity, validIncreaseQuantity } from './electricity-quantity.js';
 
 export const inactiveIncreaseSchema = z.custom<ElectricityIncreaseDraft>();
 export function electricityIncreaseSchema(
@@ -12,7 +10,7 @@ export function electricityIncreaseSchema(
 ) {
   return z.custom<ElectricityIncreaseDraft>().check((ctx) => {
     const raw = ctx.value?.requestedKwh;
-    if (typeof raw !== 'string' || !/^[1-9]\d{0,18}$/.test(raw.trim()))
+    if (typeof raw !== 'string' || !isPositiveElectricityQuantity(raw.trim()))
       ctx.issues.push({
         code: 'custom',
         path: ['requestedKwh'],

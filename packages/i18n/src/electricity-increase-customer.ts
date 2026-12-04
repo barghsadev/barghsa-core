@@ -4,7 +4,11 @@ import type { I18nDictionary, Locale } from './app.js';
 export const fa: I18nDictionary = {
   'electricity.increaseForm.additionalEnergy': 'مقدار افزایش',
   'electricity.increaseForm.quantityInvalid': 'عدد صحیح مثبت با حداکثر ۱۹ رقم وارد کنید.',
-  'electricity.increaseForm.quantityHint': 'می‌توانید مقداری مانند ۱٬۲۰۰ را جای‌گذاری کنید.',
+  'electricity.increaseForm.quantityHint':
+    'مقدار کل جدید را بین {min} و {max} کیلووات‌ساعت وارد کنید.',
+  'electricity.increaseForm.quantityOnly': 'تنها مقدار کل مجاز {max} کیلووات‌ساعت است.',
+  'electricity.increaseForm.limitTooSmall':
+    'سقف فعلی قرارداد کمتر از یک کیلووات‌ساعت افزایش را مجاز می‌داند.',
   'electricity.increaseForm.backToOrder': 'بازگشت به سفارش برق',
   'electricity.increaseForm.openRequest': 'درخواست افزایش مقدار برق',
   'electricity.increaseForm.requestUnavailable':
@@ -16,8 +20,6 @@ export const fa: I18nDictionary = {
     'نتیجه تأیید نشد. پیش از تغییر، درخواست ثبت‌شده را دوباره ارسال کنید.',
   'electricity.increaseForm.retryCaptured': 'ارسال دوباره درخواست ثبت‌شده',
   'electricity.increaseForm.documentFingerprint': 'شناسه اعتبارسنجی فایل الحاقیه',
-  'electricity.increaseForm.preserved':
-    'اگر درخواست نیاز به اصلاح داشته باشد، مقدار واردشده حفظ می‌شود.',
   'electricity.increaseForm.signingUncertain':
     'امضا تأیید نشد. پیش از تازه‌سازی، همان امضا را دوباره ارسال کنید.',
   'electricity.increase.title': 'درخواست افزایش مقدار برق',
@@ -63,11 +65,10 @@ export const fa: I18nDictionary = {
     'پرداخت کامل شد؛ در انتظار تاریخ شروع الحاقیه',
   'electricity.increase.status.effective': 'افزایش اعمال شد',
   'electricity.increase.status.expired': 'درخواست منقضی شد',
-  'electricity.increase.limit': 'حداکثر مقدار مجاز',
   'electricity.increase.currentTotal': 'مقدار فعلی',
   'electricity.increase.quantity': 'مقدار کل جدید (کیلووات‌ساعت)',
   'electricity.increase.future':
-    'درخواست فقط برای بخش آینده دوره تحویل بررسی می‌شود. مبلغ گذشته تغییر نمی‌کند.',
+    'کارشناسان درخواست افزایش برای دوره باقی‌مانده را بررسی می‌کنند. در صورت تأیید، می‌توانید مبلغ تعدیل را بررسی و الحاقیه را امضا کنید.',
   'electricity.increase.stepup': 'برای ثبت درخواست، تأیید امنیتی لازم است.',
   'electricity.increase.security': 'تنظیمات امنیتی',
   'electricity.increase.failed': 'ثبت درخواست انجام نشد. مقدار و وضعیت قرارداد را بررسی کنید.',
@@ -76,7 +77,10 @@ export const fa: I18nDictionary = {
 export const en: I18nDictionary = {
   'electricity.increaseForm.additionalEnergy': 'Additional energy',
   'electricity.increaseForm.quantityInvalid': 'Enter a positive whole number of at most 19 digits.',
-  'electricity.increaseForm.quantityHint': 'You can paste a total such as 1,200.',
+  'electricity.increaseForm.quantityHint': 'Enter a new total from {min} to {max} kWh.',
+  'electricity.increaseForm.quantityOnly': 'The only allowed new total is {max} kWh.',
+  'electricity.increaseForm.limitTooSmall':
+    'The current contract limit allows less than 1 kWh of additional energy.',
   'electricity.increaseForm.backToOrder': 'Back to electricity order',
   'electricity.increaseForm.openRequest': 'Request an electricity increase',
   'electricity.increaseForm.requestUnavailable':
@@ -88,7 +92,6 @@ export const en: I18nDictionary = {
     'The result could not be confirmed. Retry the captured request before changing it.',
   'electricity.increaseForm.retryCaptured': 'Retry captured request',
   'electricity.increaseForm.documentFingerprint': 'Amendment file fingerprint',
-  'electricity.increaseForm.preserved': 'Your quantity is kept if the request needs correction.',
   'electricity.increaseForm.signingUncertain':
     'The signature could not be confirmed. Retry the same signature before refreshing.',
   'electricity.increase.title': 'Request more electricity',
@@ -135,11 +138,10 @@ export const en: I18nDictionary = {
     'Payment complete; awaiting amendment start date',
   'electricity.increase.status.effective': 'Increase effective',
   'electricity.increase.status.expired': 'Request expired',
-  'electricity.increase.limit': 'Maximum allowed total',
   'electricity.increase.currentTotal': 'Current total',
   'electricity.increase.quantity': 'New total quantity (kWh)',
   'electricity.increase.future':
-    'The request applies only to future delivery. Past charges stay unchanged.',
+    'Staff review the increase for future delivery. If approved, you can review the adjustment and sign the amendment.',
   'electricity.increase.stepup': 'Security confirmation is required to submit this request.',
   'electricity.increase.security': 'Security settings',
   'electricity.increase.failed':

@@ -35,7 +35,12 @@ import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { withCsrf } from '../lib/csrf.js';
-import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
+import {
+  increaseQuantityBounds,
+  maximumIncreaseQuantity,
+  normalizeElectricityQuantity,
+  validIncreaseQuantity,
+} from '../lib/electricity-quantity.js';
 import { increaseSigningText } from './electricity-increase-signing-text.js';
 import {
   boundIncreaseSigningReview,
@@ -44,8 +49,6 @@ import {
   definitiveIncreaseRejection,
   increaseRecord,
   increaseState,
-  maximumIncreaseQuantity,
-  validIncreaseQuantity,
   type ElectricityIncreaseDraft,
   type ElectricityIncreaseState,
 } from '../lib/electricity-increase-form.js';
@@ -256,7 +259,8 @@ export function ElectricityIncreasePanel({
       void client.cancelQueries({ queryKey, exact: true });
     };
   }, [scopeKey, contractId, retry]);
-  const maximum = data ? maximumIncreaseQuantity(data.originalKwh, data.maxPercentage) : '';
+  const bounds = data && increaseQuantityBounds(data.originalKwh, data.maxPercentage);
+  const canRequest = !!data?.canRequest && !!bounds;
   const confirmedReview = data
     ? boundIncreaseSigningReview(data, contractId, versionId, profileId)
     : null;
@@ -460,7 +464,7 @@ export function ElectricityIncreasePanel({
   const signingReview =
     data?.request?.status === 'awaiting_signature' ? confirmedReview?.data : undefined;
   const dedicated = signing || !!onRequestComplete;
-  if (!dedicated && !loading && !error && data && !data.canRequest && !data.request) return null;
+  if (!dedicated && !loading && !error && data && !canRequest && !data.request) return null;
   return (
     <>
       {dedicated && (
@@ -491,12 +495,11 @@ export function ElectricityIncreasePanel({
               {t('electricity.increase.retry', locale)}
             </Button>
           ) : null}
-          {onRequestComplete &&
-            !loading &&
-            error !== 'load' &&
-            (!data?.canRequest || data.request) && (
-              <p role="status">{copy('requestUnavailable')}</p>
-            )}
+          {onRequestComplete && !loading && error !== 'load' && (!canRequest || data?.request) && (
+            <p role="status">
+              {copy(data?.canRequest && !bounds ? 'limitTooSmall' : 'requestUnavailable')}
+            </p>
+          )}
           {signing && !loading && error !== 'load' && !data?.request && (
             <p role="status">{increaseSigningText('unavailable', locale)}</p>
           )}
@@ -717,7 +720,7 @@ export function ElectricityIncreasePanel({
               ) : null}
             </div>
           ) : null}
-          {!signing && data?.canRequest && !data.request
+          {!signing && data?.canRequest && bounds && !data.request
             ? (requestAction ?? (
                 <Form {...form}>
                   <form
@@ -726,24 +729,6 @@ export function ElectricityIncreasePanel({
                     onSubmit={(event) => void submit(event)}
                     className="space-y-3"
                   >
-                    <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 px-3 py-2.5">
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {t('electricity.increase.currentTotal', locale)}
-                        </dt>
-                        <dd className="font-semibold wrap-anywhere">
-                          <bdi dir="ltr">{numbers.irrDigits(data.originalKwh)} kWh</bdi>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {t('electricity.increase.limit', locale)}
-                        </dt>
-                        <dd className="font-semibold wrap-anywhere">
-                          <bdi dir="ltr">{numbers.irrDigits(maximum)} kWh</bdi>
-                        </dd>
-                      </div>
-                    </dl>
                     <FormField
                       control={form.control}
                       name="requestedKwh"
@@ -751,52 +736,66 @@ export function ElectricityIncreasePanel({
                         const difference = validIncreaseQuantity(
                           field.value,
                           data.originalKwh,
-                          maximum
+                          bounds.maximum
                         )
                           ? (BigInt(field.value.trim()) - BigInt(data.originalKwh)).toString()
                           : null;
                         return (
                           <FormItem id="electricity-increase-kwh">
-                            <div className="grid gap-2 sm:max-w-xl sm:grid-cols-2 sm:items-end">
-                              <div className="min-w-0 space-y-1">
-                                <FormLabel>{t('electricity.increase.quantity', locale)}</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    {...field}
-                                    aria-required="true"
-                                    type="text"
-                                    dir="ltr"
-                                    inputMode="numeric"
-                                    disabled={!!captured}
-                                    onChange={(event) =>
-                                      field.onChange(
-                                        normalizeElectricityQuantity(event.target.value)
-                                      )
-                                    }
-                                  />
-                                </FormControl>
+                            <FormLabel>{t('electricity.increase.quantity', locale)}</FormLabel>
+                            <FormDescription className="wrap-anywhere">
+                              {copy(
+                                bounds.minimum.toString() === bounds.maximum
+                                  ? 'quantityOnly'
+                                  : 'quantityHint'
+                              )
+                                .replace('{min}', numbers.irrDigits(bounds.minimum))
+                                .replace('{max}', numbers.irrDigits(bounds.maximum))}
+                            </FormDescription>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                className="max-w-xs tabular-nums"
+                                aria-required="true"
+                                type="text"
+                                dir="ltr"
+                                inputMode="numeric"
+                                disabled={!!captured}
+                                onChange={(event) =>
+                                  field.onChange(normalizeElectricityQuantity(event.target.value))
+                                }
+                              />
+                            </FormControl>
+                            <FormMessage />
+                            <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 px-3 py-2.5">
+                              <div className="min-w-0">
+                                <dt className="text-xs text-muted-foreground">
+                                  {t('electricity.increase.currentTotal', locale)}
+                                </dt>
+                                <dd className="font-semibold tabular-nums wrap-anywhere">
+                                  <bdi dir="ltr">{numbers.irrDigits(data.originalKwh)} kWh</bdi>
+                                </dd>
                               </div>
-                              <output
-                                htmlFor="electricity-increase-kwh"
-                                aria-labelledby="electricity-increase-additional-label"
-                                className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-3 rounded-md border bg-muted/35 px-3 py-2 text-sm"
-                              >
-                                <span
+                              <div className="min-w-0">
+                                <dt
                                   id="electricity-increase-additional-label"
-                                  className="text-muted-foreground"
+                                  className="text-xs text-muted-foreground"
                                 >
                                   {copy('additionalEnergy')}
-                                </span>
-                                <bdi dir="ltr" className="font-semibold tabular-nums wrap-anywhere">
-                                  {difference ? `${numbers.irrDigits(difference)} kWh` : '—'}
-                                </bdi>
-                              </output>
-                            </div>
-                            <FormDescription>
-                              {t('electricity.increase.future', locale)} {copy('quantityHint')}
-                              <span className="sr-only"> {copy('preserved')}</span>
-                            </FormDescription>
-                            <FormMessage />
+                                </dt>
+                                <dd>
+                                  <output
+                                    htmlFor="electricity-increase-kwh"
+                                    aria-labelledby="electricity-increase-additional-label"
+                                    className="font-semibold tabular-nums wrap-anywhere"
+                                  >
+                                    <bdi dir="ltr">
+                                      {difference ? `${numbers.irrDigits(difference)} kWh` : '—'}
+                                    </bdi>
+                                  </output>
+                                </dd>
+                              </div>
+                            </dl>
                           </FormItem>
                         );
                       }}
@@ -820,9 +819,19 @@ export function ElectricityIncreasePanel({
                           t('electricity.increase.failed', locale)}
                       </p>
                     ) : null}
-                    <Button type="submit" loading={saving} disabled={saving || !!captured}>
-                      {t('electricity.increase.submit', locale)}
-                    </Button>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                      <p className="min-w-0 flex-1 basis-64 text-xs text-muted-foreground">
+                        {t('electricity.increase.future', locale)}
+                      </p>
+                      <Button
+                        type="submit"
+                        className="ms-auto"
+                        loading={saving}
+                        disabled={saving || !!captured}
+                      >
+                        {t('electricity.increase.submit', locale)}
+                      </Button>
+                    </div>
                   </form>
                 </Form>
               ))
