@@ -16,7 +16,7 @@ export function ConfigPreviewCard({
   title: string;
   description?: ReactNode;
   current: ReactNode;
-  draft: ReactNode;
+  draft?: ReactNode;
   controls?: ReactNode;
   stacked?: boolean;
   hideTitle?: boolean;
@@ -42,11 +42,13 @@ export function ConfigPreviewCard({
             {controls}
           </CardHeader>
         )}
-        <CardContent className={`grid min-w-0 gap-6 ${stacked ? '' : 'xl:grid-cols-2'}`}>
+        <CardContent
+          className={`grid min-w-0 gap-6 ${stacked || draft === undefined ? '' : 'xl:grid-cols-2'}`}
+        >
           {(
             [
               ['current', current],
-              ['draft', draft],
+              ...(draft === undefined ? [] : ([['draft', draft]] as const)),
             ] as const
           ).map(([key, content]) => (
             <div

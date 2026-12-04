@@ -665,12 +665,20 @@ export default function AdminBrandingConfig({
   const displayedLogo = logoPreview ?? staffBrandImage(config.logoUrl);
   const displayedLogoDark = logoDarkPreview ?? staffBrandImage(config.logoDarkUrl);
   const displayedFavicon = faviconPreview ?? staffBrandImage(config.faviconUrl);
+  const savedImages = (
+    [
+      ['lightLogo', 'logoPreview', savedAppearance.logoUrl],
+      ['darkLogo', 'darkLogoPreview', savedAppearance.logoDarkUrl],
+      ['browserIcon', 'faviconPreview', savedAppearance.faviconUrl],
+    ] as const
+  ).filter(([, , url]) => !!url);
+  const comparisonConfig = editing ? (validConfig ? config : savedAppearance) : draftInfo?.config;
   const renderPreview = (id: string, inDialog = false) =>
     activeConfig && (
       <ConfigPreviewCard
         title={text('preview')}
         hideTitle={inDialog}
-        stacked
+        stacked={editing}
         controls={
           <div className="grid min-w-0 gap-3">
             <div className="space-y-1.5">
@@ -750,23 +758,29 @@ export default function AdminBrandingConfig({
           )
         }
         draft={
-          <>
-            {!validConfig && (
-              <p className="mb-2 text-xs text-muted-foreground" role="status">
-                {text('previewSavedWhileInvalid')}
-              </p>
-            )}
-            <BrandingPreview
-              config={validConfig ? config : savedAppearance}
-              locale={previewLanguage ?? locale}
-              mode={previewMode}
-              surface={previewSurface}
-              logo={validConfig ? displayedLogo : staffBrandImage(savedAppearance.logoUrl)}
-              logoDark={
-                validConfig ? displayedLogoDark : staffBrandImage(savedAppearance.logoDarkUrl)
-              }
-            />
-          </>
+          comparisonConfig && (
+            <>
+              {editing && !validConfig && (
+                <p className="mb-2 text-xs text-muted-foreground" role="status">
+                  {text('previewSavedWhileInvalid')}
+                </p>
+              )}
+              <BrandingPreview
+                config={comparisonConfig}
+                locale={previewLanguage ?? locale}
+                mode={previewMode}
+                surface={previewSurface}
+                logo={
+                  editing && validConfig ? displayedLogo : staffBrandImage(comparisonConfig.logoUrl)
+                }
+                logoDark={
+                  editing && validConfig
+                    ? displayedLogoDark
+                    : staffBrandImage(comparisonConfig.logoDarkUrl)
+                }
+              />
+            </>
+          )
         }
       />
     );
@@ -864,21 +878,32 @@ export default function AdminBrandingConfig({
         />
       )}
       <PageHeader
-        title={text('title')}
+        title={text(editing ? 'editTitle' : 'title')}
         description={text('description')}
         actions={
-          <ListRefreshButton
-            label={text('refresh')}
-            refreshing={loading || historyRead.loading}
-            onClick={refresh}
-            disabled={action !== null || uploading}
-          />
+          <>
+            {!editing && !scope.denied && activeConfig && historyRead.data && (
+              <Button
+                type="button"
+                disabled={!ready || !!action || uploading}
+                onClick={() => setEditing(true)}
+              >
+                {word('edit')}
+              </Button>
+            )}
+            <ListRefreshButton
+              label={text('refresh')}
+              refreshing={loading || historyRead.loading}
+              onClick={refresh}
+              disabled={action !== null || uploading}
+            />
+          </>
         }
       />
       {requiredRead && !action && <p role="alert">{confirmationText('unconfirmed', locale)}</p>}
-      {(draftInfo || activeConfig?.status === 'active') && (
+      {(draftInfo || (editing && activeConfig?.status === 'active')) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-          {activeConfig?.status === 'active' && (
+          {editing && activeConfig?.status === 'active' && (
             <span className="rounded-md bg-muted px-2.5 py-1 font-medium">
               {text('activeVersion').replace('{version}', versionText(activeConfig.version))}
             </span>
@@ -899,6 +924,18 @@ export default function AdminBrandingConfig({
                 formatInTimezone(draftInfo.updatedAt, timezone.timezone, locale)
               )}
             </time>
+          )}
+          {!editing && draftInfo && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-9"
+              onClick={handleActivate}
+              disabled={!ready || needsReset || uploading || !!action || isDirty}
+            >
+              {text('activate')}
+            </Button>
           )}
         </div>
       )}
@@ -959,64 +996,76 @@ export default function AdminBrandingConfig({
         </div>
       )}
       {!scope.denied && activeConfig && historyRead.data && !editing && (
-        <VersionedSettingsCard
-          title={text('title')}
-          active={published}
-          versions={history}
-          formatDate={(iso) =>
-            timezone.status === 'ready'
-              ? formatInTimezone(iso, timezone.timezone, locale)
-              : word('none')
-          }
-          renderConfig={(row) => (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3">
-              <span
-                className="size-7 shrink-0 rounded-full border border-border"
-                style={{ backgroundColor: row.config.primaryColor }}
-                aria-hidden="true"
-              />
-              <p className="min-w-0 break-words text-base font-semibold" dir="auto">
-                {locale === 'fa' ? row.config.appTitleFa : row.config.appTitle}
-              </p>
-            </div>
-          )}
-          disabled={!ready || needsReset || uploading || !!action || (isDirty && editing)}
-          onRollback={(source) =>
-            prepare({
-              title: word('rollback'),
-              description: word('rollbackConfirm').replace(
-                '{version}',
-                versionText(source.version)
-              ),
-              path: '/api/admin/branding/config',
-              method: 'PUT',
-              body: {
-                config: brandConfigCommand(source.config),
-                expectedVersion: activeConfig.version,
-              },
-              conflictMessage: text('changed'),
-            })
-          }
-          actions={
-            <>
-              <Button
-                type="button"
-                disabled={!ready || !!action || uploading}
-                onClick={() => setEditing(true)}
+        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+          <div className="min-w-0 space-y-4">
+            <VersionedSettingsCard
+              title={text('publishedBrand')}
+              active={published}
+              versions={history}
+              formatDate={(iso) =>
+                timezone.status === 'ready'
+                  ? formatInTimezone(iso, timezone.timezone, locale)
+                  : word('none')
+              }
+              renderConfig={(row) => (
+                <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3">
+                  <span
+                    className="size-7 shrink-0 rounded-full border border-border"
+                    style={{ backgroundColor: row.config.primaryColor }}
+                    aria-hidden="true"
+                  />
+                  <p className="min-w-0 break-words text-base font-semibold" dir="auto">
+                    {locale === 'fa' ? row.config.appTitleFa : row.config.appTitle}
+                  </p>
+                </div>
+              )}
+              disabled={!ready || needsReset || uploading || !!action}
+              onRollback={(source) =>
+                prepare({
+                  title: word('rollback'),
+                  description: word('rollbackConfirm').replace(
+                    '{version}',
+                    versionText(source.version)
+                  ),
+                  path: '/api/admin/branding/config',
+                  method: 'PUT',
+                  body: {
+                    config: brandConfigCommand(source.config),
+                    expectedVersion: activeConfig.version,
+                  },
+                  conflictMessage: text('changed'),
+                })
+              }
+            />
+            {savedImages.length > 0 && (
+              <section
+                aria-labelledby="branding-saved-assets"
+                className="rounded-xl border bg-card p-4"
               >
-                {word('edit')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleActivate}
-                disabled={!ready || needsReset || uploading || !!action || !draftInfo || isDirty}
-              >
-                {text('activate')}
-              </Button>
-            </>
-          }
-        />
+                <h2 id="branding-saved-assets" className="text-base font-semibold">
+                  {text('brandImages')}
+                </h2>
+                <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {savedImages.map(([label, alt, url]) => (
+                    <li key={label} className="min-w-0 space-y-1.5">
+                      <div
+                        className={`grid h-12 place-items-center rounded-md border p-1.5 ${label === 'darkLogo' ? 'bg-slate-900' : 'bg-white'}`}
+                      >
+                        <img
+                          className="max-h-full max-w-full object-contain"
+                          alt={text(alt)}
+                          src={staffBrandImage(url) ?? undefined}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">{text(label)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+          {renderPreview('branding-overview-preview')}
+        </div>
       )}
       {needsReset && (
         <div role="alert">
@@ -1031,7 +1080,7 @@ export default function AdminBrandingConfig({
           </Button>
         </div>
       )}
-      {!scope.denied && activeConfig && draftConfig && (
+      {editing && !scope.denied && activeConfig && draftConfig && (
         <div
           className={`grid min-w-0 items-start gap-6 ${historyRead.data ? 'xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''}`}
         >
@@ -1044,105 +1093,103 @@ export default function AdminBrandingConfig({
               handleSave();
             }}
           >
-            {editing && (
-              <div className="sticky top-0 z-10 overflow-hidden rounded-lg border bg-card">
-                <RecordEditorActions
-                  className="gap-1 px-2 py-2 sm:gap-2 sm:px-6 sm:py-3"
-                  secondary={
-                    <div className="flex flex-wrap items-center gap-1">
-                      <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger
-                          render={<Button variant="ghost" size="sm" className="min-h-11 px-2" />}
-                        >
-                          {text('sections')}
-                          <ChevronDown aria-hidden="true" className="size-3.5 opacity-70" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          aria-label={text('sections')}
-                          className="w-max max-w-[calc(100vw-2rem)]"
-                          finalFocus={() => {
-                            const destination = sectionDestination.current;
-                            sectionDestination.current = null;
-                            if (!destination) return true;
-                            destination.scrollIntoView({ block: 'start', inline: 'nearest' });
-                            return destination;
-                          }}
-                        >
-                          {brandingSections.map((section) => (
+            <div className="sticky top-0 z-10 overflow-hidden rounded-lg border bg-card">
+              <RecordEditorActions
+                className="gap-1 px-2 py-2 sm:gap-2 sm:px-6 sm:py-3"
+                secondary={
+                  <div className="flex flex-wrap items-center gap-1">
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="sm" className="min-h-11 px-2" />}
+                      >
+                        {text('sections')}
+                        <ChevronDown aria-hidden="true" className="size-3.5 opacity-70" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        aria-label={text('sections')}
+                        className="w-max max-w-[calc(100vw-2rem)]"
+                        finalFocus={() => {
+                          const destination = sectionDestination.current;
+                          sectionDestination.current = null;
+                          if (!destination) return true;
+                          destination.scrollIntoView({ block: 'start', inline: 'nearest' });
+                          return destination;
+                        }}
+                      >
+                        {brandingSections.map((section) => (
+                          <DropdownMenuItem
+                            key={section}
+                            className="min-h-9 px-2.5 pointer-coarse:min-h-11"
+                            onClick={() => {
+                              sectionDestination.current = document.getElementById(
+                                `branding-section-${section}`
+                              );
+                            }}
+                          >
+                            {text(section)}
+                          </DropdownMenuItem>
+                        ))}
+                        {historyRead.data && (
+                          <>
+                            <DropdownMenuSeparator className="hidden xl:block" />
                             <DropdownMenuItem
-                              key={section}
-                              className="min-h-9 px-2.5 pointer-coarse:min-h-11"
+                              className="hidden min-h-9 px-2.5 pointer-coarse:min-h-11 xl:flex"
                               onClick={() => {
-                                sectionDestination.current = document.getElementById(
-                                  `branding-section-${section}`
-                                );
+                                sectionDestination.current =
+                                  document.getElementById('branding-preview');
                               }}
                             >
-                              {text(section)}
+                              {text('preview')}
                             </DropdownMenuItem>
-                          ))}
-                          {historyRead.data && (
-                            <>
-                              <DropdownMenuSeparator className="hidden xl:block" />
-                              <DropdownMenuItem
-                                className="hidden min-h-9 px-2.5 pointer-coarse:min-h-11 xl:flex"
-                                onClick={() => {
-                                  sectionDestination.current =
-                                    document.getElementById('branding-preview');
-                                }}
-                              >
-                                {text('preview')}
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      {historyRead.data && (
-                        <Button
-                          ref={previewTrigger}
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="min-h-11 px-2 text-primary xl:hidden"
-                          aria-haspopup="dialog"
-                          onClick={() => setPreviewOpen(true)}
-                        >
-                          <Eye aria-hidden="true" className="hidden size-4 sm:block" />
-                          {text('preview')}
-                        </Button>
-                      )}
-                    </div>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    {historyRead.data && (
+                      <Button
+                        ref={previewTrigger}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-11 px-2 text-primary xl:hidden"
+                        aria-haspopup="dialog"
+                        onClick={() => setPreviewOpen(true)}
+                      >
+                        <Eye aria-hidden="true" className="hidden size-4 sm:block" />
+                        {text('preview')}
+                      </Button>
+                    )}
+                  </div>
+                }
+              >
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-11 px-2 sm:px-3"
+                  aria-label={word('cancelEdit')}
+                  disabled={!ready || !!action || uploading}
+                  onClick={() => {
+                    resetEditor();
+                    setEditing(false);
+                  }}
+                >
+                  <span className="sm:hidden">{text('cancel')}</span>
+                  <span className="hidden sm:inline">{word('cancelEdit')}</span>
+                </Button>
+                <Button
+                  type="submit"
+                  className="min-h-11 px-2 sm:px-3"
+                  disabled={
+                    !ready || needsReset || uploading || !!action || !isDirty || !validConfig
                   }
                 >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-11 px-2 sm:px-3"
-                    aria-label={word('cancelEdit')}
-                    disabled={!ready || !!action || uploading}
-                    onClick={() => {
-                      resetEditor();
-                      setEditing(false);
-                    }}
-                  >
-                    <span className="sm:hidden">{text('cancel')}</span>
-                    <span className="hidden sm:inline">{word('cancelEdit')}</span>
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="min-h-11 px-2 sm:px-3"
-                    disabled={
-                      !ready || needsReset || uploading || !!action || !isDirty || !validConfig
-                    }
-                  >
-                    {text('save')}
-                  </Button>
-                </RecordEditorActions>
-              </div>
-            )}
+                  {text('save')}
+                </Button>
+              </RecordEditorActions>
+            </div>
             <div className={recordEditorSurface}>
               <fieldset
-                disabled={!editing || !!action || uploading}
+                disabled={!!action || uploading}
                 className="m-0 flex min-w-0 flex-col divide-y border-0 p-0"
               >
                 <legend className="sr-only">{text('title')}</legend>
@@ -1580,7 +1627,7 @@ export default function AdminBrandingConfig({
           )}
         </div>
       )}
-      {!scope.denied && activeConfig && (
+      {!editing && !scope.denied && activeConfig && (
         <AuditLogViewer
           scope="branding"
           refreshKey={brandingBasis(activeConfig)}

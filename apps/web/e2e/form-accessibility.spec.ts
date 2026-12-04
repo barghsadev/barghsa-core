@@ -414,6 +414,10 @@ test('branding controls have distinct labels and color IDs', async ({ page }) =>
   await page.route('**/api/admin/branding/config', (route) => route.fulfill({ json: brand }));
   await page.route('**/api/admin/branding/configs', (route) => route.fulfill({ json: [brand] }));
   await page.goto('/admin/branding');
+  await expect(page.getByRole('main').getByRole('form')).toHaveCount(0);
+  await page
+    .getByRole('button', { name: settingsText('admin.settings.edit', 'en'), exact: true })
+    .click();
   await expect(
     page.getByRole('textbox', { name: brandingText('appTitle', 'en'), exact: true })
   ).toHaveValue('Barghsa');
@@ -429,9 +433,6 @@ test('branding controls have distinct labels and color IDs', async ({ page }) =>
   expect(ids).toHaveLength(8);
   expect(ids.every((id) => id.length > 0)).toBe(true);
   expect(new Set(ids).size).toBe(8);
-  await page
-    .getByRole('button', { name: settingsText('admin.settings.edit', 'en'), exact: true })
-    .click();
   const theme = page.getByRole('combobox', { name: brandingText('themePolicy', 'en') });
   await expect(theme).toBeEnabled();
   for (const key of ['upload', 'uploadDarkLogo', 'uploadFavicon'] as const) {

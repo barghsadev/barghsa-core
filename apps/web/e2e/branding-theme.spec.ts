@@ -81,7 +81,7 @@ for (const locale of ['fa', 'en'] as const)
       await page.goto('/admin/branding');
       await expect(
         page.getByRole('textbox', { name: brandingText('appTitle', locale), exact: true })
-      ).toHaveValue(config.appTitle);
+      ).toHaveCount(0);
       await expect(page.locator('html')).toHaveCSS('--app-font', 'Tahoma');
       await expect(page.locator('html')).toHaveCSS('--radius', '0.5rem');
       await expect(page.locator('html')).toHaveCSS('--spacing', '0.28125rem');
@@ -109,6 +109,9 @@ for (const locale of ['fa', 'en'] as const)
         page.getByRole('button', { name: settingsText('admin.settings.edit', locale), exact: true })
       );
       await expect(page).toHaveURL('/admin/branding/edit');
+      await expect(
+        page.getByRole('textbox', { name: brandingText('appTitle', locale), exact: true })
+      ).toHaveValue(config.appTitle);
       expect
         .soft(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
         .toBe(true);

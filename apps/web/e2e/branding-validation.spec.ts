@@ -178,7 +178,17 @@ for (const locale of ['en', 'fa'] as const)
     saveResponse = 'valid';
     await confirm.click();
     await expect(dialog).toHaveCount(0);
-    await expect(title).toHaveValue('Retained draft');
+    await expect(title).toHaveCount(0);
+    const preview = page.getByTestId('config-preview');
+    await preview
+      .getByRole('combobox', { name: brandingText('previewLanguage', locale) })
+      .selectOption('en');
+    await expect(
+      preview.getByRole('group', {
+        name: settingsText('admin.settings.draft', locale),
+        exact: true,
+      })
+    ).toContainText('Retained draft');
     expect(writes).toHaveLength(5);
     for (const write of writes) expect(write).toEqual(writes[0]);
     const activate = page.getByRole('button', { name: fa ? 'انتشار' : 'Activate', exact: true });

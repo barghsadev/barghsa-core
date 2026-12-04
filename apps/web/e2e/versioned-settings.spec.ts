@@ -71,7 +71,8 @@ for (const locale of ['en', 'fa'] as const)
         exact: true,
         includeHidden: true,
       });
-      await expect(title).toBeDisabled();
+      await expect(title).toHaveCount(0);
+      await expect(page.getByTestId('config-preview').getByRole('group')).toHaveCount(1);
       const edit = page.getByRole('button', { name: word('edit'), exact: true });
       await edit.focus();
       await edit.press('Enter');
@@ -130,15 +131,18 @@ for (const locale of ['en', 'fa'] as const)
       await confirm.click();
       await expect(dialog).toHaveCount(0);
       expect(writes[0]).toEqual(writes[1]);
-      await expect(title).toBeDisabled();
+      await expect(title).toHaveCount(0);
+      await expect(
+        page.getByTestId('config-preview').getByRole('group', { name: word('draft'), exact: true })
+      ).toContainText(effectiveTitle);
       const activate = page.getByRole('button', { name: brand('activate'), exact: true });
       const version = (value: number) =>
         new Intl.NumberFormat(locale, { useGrouping: false }).format(value);
       const versionLabel = (value: number) => word('version').replace('{version}', version(value));
       const activeVersion = (value: number) =>
-        page.getByText(brand('activeVersion').replace('{version}', version(value)), {
-          exact: true,
-        });
+        page
+          .getByRole('region', { name: brand('publishedBrand'), exact: true })
+          .getByText(versionLabel(value), { exact: true });
       const initialDraftId = current.id;
       await activate.click();
       await confirm.click();
@@ -181,6 +185,7 @@ for (const locale of ['en', 'fa'] as const)
       await page.reload();
       await expect(activeVersion(4)).toBeVisible();
       await expect(page).toHaveTitle(previousTitle);
+      await expect(preview.getByRole('group', { name: word('draft'), exact: true })).toHaveCount(0);
       expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true

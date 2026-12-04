@@ -2858,8 +2858,12 @@ for (const locale of ['en', 'fa'] as const) {
     expect(await publicStyle()).toBe(beforeStyle);
     await settleLiveRequests();
     await page.reload();
-    await expect(title).toHaveValue(savedTitle);
-    await expect(style).toHaveValue(numberStyle);
+    await expect(title).toHaveCount(0);
+    const draftPreview = page.getByTestId('config-preview').getByRole('group', {
+      name: adminText('admin.settings.draft', locale),
+      exact: true,
+    });
+    await expect(draftPreview).toContainText(savedTitle);
     const savedTime = page.getByTestId('branding-draft-saved-at');
     await expect(savedTime).toHaveCount(1);
     const instant = await savedTime.getAttribute('datetime');
@@ -2899,6 +2903,8 @@ for (const locale of ['en', 'fa'] as const) {
       .toBe(1);
 
     await edit.click();
+    await expect(title).toHaveValue(savedTitle);
+    await expect(style).toHaveValue(numberStyle);
     await title.fill('Unsaved change');
     const activate = page.getByRole('button', {
       name: brandingText('activate', locale),
@@ -2913,7 +2919,8 @@ for (const locale of ['en', 'fa'] as const) {
       })
       .click();
     await expect(page).toHaveURL(/\/admin\/branding$/);
-    await expect(title).toHaveValue(savedTitle);
+    await expect(title).toHaveCount(0);
+    await expect(draftPreview).toContainText(savedTitle);
     await activate.click();
     await page
       .getByRole('dialog')
@@ -2944,7 +2951,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await settleLiveRequests();
     await page.reload();
-    await expect(title).toHaveValue(`Next draft ${locale}`);
+    await expect(title).toHaveCount(0);
+    await expect(draftPreview).toContainText(`Next draft ${locale}`);
     expect(await publicTitle()).toBe(savedTitle);
     expect(await publicStyle()).toBe(numberStyle);
   });

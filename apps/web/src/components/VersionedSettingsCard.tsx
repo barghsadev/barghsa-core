@@ -7,7 +7,6 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  CardFooter,
 } from '@barghsa/ui';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import { useLocale } from '../hooks/useLocale.js';
@@ -28,7 +27,6 @@ export function VersionedSettingsCard<T extends SettingsVersion>({
   versions,
   renderConfig,
   formatDate,
-  actions,
   onRollback,
   disabled = false,
 }: {
@@ -38,7 +36,6 @@ export function VersionedSettingsCard<T extends SettingsVersion>({
   versions: readonly T[];
   renderConfig: (version: T) => ReactNode;
   formatDate: (iso: string) => string;
-  actions: ReactNode;
   onRollback: (version: T) => void;
   disabled?: boolean;
 }) {
@@ -132,7 +129,6 @@ export function VersionedSettingsCard<T extends SettingsVersion>({
             </div>
           )}
         </CardContent>
-        <CardFooter className="flex-wrap gap-3">{actions}</CardFooter>
       </Card>
     </section>
   );

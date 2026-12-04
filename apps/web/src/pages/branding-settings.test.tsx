@@ -103,7 +103,8 @@ it('saves an independent immutable draft while retaining the published version a
   current = older;
   history = [older, previousBrand];
   await render();
-  expect(title()!.matches(':disabled')).toBe(true);
+  expect(title()).toBeNull();
+  expect(host.querySelectorAll('[data-testid="config-preview"] [role="group"]')).toHaveLength(1);
   await click('Edit');
   expect(save().disabled).toBe(true);
   await fill('Saved draft');
@@ -129,7 +130,8 @@ it('saves an independent immutable draft while retaining the published version a
     expectedVersion: 2,
   });
   await act(async () => capture.success!({ ...draftBrand, config }));
-  expect(title()!.matches(':disabled')).toBe(true);
+  expect(title()).toBeNull();
+  expect(host.querySelectorAll('[data-testid="config-preview"] [role="group"]')).toHaveLength(2);
   expect(host.textContent).toContain('Published brand');
   expect(host.textContent).toContain('staff-editor');
   expect(host.textContent).toContain('Changes saved.');
@@ -151,7 +153,8 @@ it('copies a superseded version into a new draft and requires a separate exact a
   await click('Activate');
   expect(capture.action?.body).toEqual({ draftId: restored.id, expectedVersion: 3 });
   await act(async () => capture.success!({ ...restored, status: 'active' }));
-  expect(host.textContent).toContain('Active version 3');
+  expect(host.textContent).toContain('Version 3');
+  expect(host.querySelectorAll('[data-testid="config-preview"] [role="group"]')).toHaveLength(1);
   await click('Edit');
   expect(title()!.value).toBe('Previous brand');
 });
@@ -239,8 +242,12 @@ it('cancel editing returns to the accepted saved version without a mutation', as
   await click('Edit');
   await fill('Abandoned draft');
   await click('Cancel editing');
+  expect(title()).toBeNull();
+  expect(host.querySelector('[data-testid="config-preview"]')?.textContent).not.toContain(
+    'Abandoned draft'
+  );
+  await click('Edit');
   expect(title()!.value).toBe('Published brand');
-  expect(title()!.matches(':disabled')).toBe(true);
   expect(capture.action).toBeNull();
 });
 
