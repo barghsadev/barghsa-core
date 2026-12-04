@@ -116,7 +116,7 @@ for (const locale of ['en', 'fa'] as const) {
     expect(document.activeElement).toBe(username);
     expect(username.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(username.getAttribute('aria-describedby')!)?.textContent).toBe(
-      label('invalidUsername')
+      label('invalidActivation')
     );
     expect(host.querySelector<HTMLInputElement>('#staff-lastName')!.value).toBe(
       '  Retained surname  '
@@ -160,11 +160,18 @@ for (const locale of ['en', 'fa'] as const) {
     await fill('staff-lastName', 'Last');
     await submit();
     expect(captured.actions).toHaveLength(0);
-    expect(host.textContent).toContain(label('invalidActivation'));
+    const username = host.querySelector<HTMLInputElement>('#staff-username')!;
+    expect(document.activeElement).toBe(username);
+    expect(document.getElementById(username.getAttribute('aria-describedby')!)?.textContent).toBe(
+      label('invalidActivation')
+    );
+    expect(host.querySelector('[role="radiogroup"]')?.hasAttribute('aria-invalid')).toBe(false);
     await approveVisibleConfirmation();
     await act(async () =>
       host.querySelector<HTMLInputElement>('input[value="tempPassword"]')!.click()
     );
+    expect(username.value).toBe('+989121234567');
+    expect(username.hasAttribute('aria-invalid')).toBe(false);
     await submit();
     expect(captured.actions).toHaveLength(1);
     expect(captured.actions[0]!.body).toMatchObject({

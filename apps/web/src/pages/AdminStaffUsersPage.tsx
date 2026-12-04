@@ -2,8 +2,6 @@ import {
   Ban as TableBanIcon,
   ChevronDown,
   History as TableHistoryIcon,
-  KeyRound,
-  Mail,
   Search,
   Send as TableSendIcon,
   ShieldCheck as TableShieldCheckIcon,
@@ -19,7 +17,6 @@ import {
   RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
-  recordEditorGrid,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import type { ListQueryBinding } from '../hooks/useListQuery.js';
@@ -1442,130 +1439,130 @@ export default function AdminStaffUsersPage({
               )}
               <fieldset disabled={!!action || validationPending} className="min-w-0">
                 <legend className="sr-only">{label('create')}</legend>
-                <div className="grid min-w-0 border-b md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-                  <div className="min-w-0 border-b md:border-e md:border-b-0">
-                    <RecordEditorSection title={label('accountDetails')}>
-                      <div className={recordEditorGrid}>
-                        {(['username', 'firstName', 'lastName'] as const).map((field) => (
-                          <div
-                            key={field}
-                            className={`${recordEditorField} ${field === 'username' ? 'sm:col-span-2' : ''}`}
+                <RecordEditorSection title={label('activation')}>
+                  <fieldset
+                    role="radiogroup"
+                    aria-labelledby="staff-activation-label"
+                    aria-required="true"
+                    aria-invalid={createForm.bind('activationMethod')['aria-invalid']}
+                    aria-describedby={createForm.bind('activationMethod')['aria-describedby']}
+                    className="grid gap-2 sm:grid-cols-2"
+                  >
+                    <legend id="staff-activation-label" className="sr-only">
+                      {label('activation')}
+                    </legend>
+                    {(['link', 'tempPassword'] as const).map((method) => (
+                      <label
+                        key={method}
+                        className="flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border p-3 hover:bg-muted/35 has-checked:border-primary/40 has-checked:bg-primary/5"
+                      >
+                        <input
+                          type="radio"
+                          className="mt-0.5 size-4 shrink-0 accent-primary"
+                          {...(method === 'link'
+                            ? createForm.bind('activationMethod')
+                            : {
+                                name: 'activationMethod',
+                                onBlur: createForm.bind('activationMethod').onBlur,
+                              })}
+                          aria-labelledby={`staff-activation-${method}`}
+                          aria-describedby={`staff-activation-${method}-help`}
+                          value={method}
+                          checked={draft.activationMethod === method}
+                          onChange={() => {
+                            if (validationOwner.current || actionRef.current) return;
+                            createForm.field('activationMethod')[1](method);
+                            const error = createForm.form.getFieldState('username').error;
+                            if (
+                              error?.type === 'custom' &&
+                              (error.message === createMessages.activationMethod ||
+                                error.message === createMessages.username)
+                            )
+                              createForm.form.clearErrors('username');
+                          }}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span
+                            id={`staff-activation-${method}`}
+                            className="block text-sm font-medium"
                           >
-                            <Label htmlFor={`staff-${field}`}>
-                              {label(
-                                field === 'username' && draft.activationMethod === 'link'
-                                  ? 'activationEmailAddress'
-                                  : field
-                              )}
-                            </Label>
-                            <Input
-                              id={`staff-${field}`}
-                              required
-                              aria-required="true"
-                              {...createForm.bind(field)}
-                              aria-describedby={
-                                field === 'username' || createForm.errors[field]
-                                  ? createForm.errorId(field)
-                                  : undefined
-                              }
-                              inputMode={
-                                field === 'username' && draft.activationMethod === 'link'
-                                  ? 'email'
-                                  : undefined
-                              }
-                              value={draft[field]}
-                              dir={field === 'username' ? 'ltr' : 'auto'}
-                              onChange={(event) => {
-                                if (!validationOwner.current && !actionRef.current)
-                                  createForm.field(field)[1](event.target.value);
-                              }}
-                            />
-                            <CatalogueFieldFeedback
-                              compact
-                              id={createForm.errorId(field)}
-                              error={createForm.errors[field]}
-                              message={createMessages[field]}
-                              hint={
-                                field === 'username'
-                                  ? staffAccessText(
-                                      draft.activationMethod === 'link'
-                                        ? 'emailExample'
-                                        : 'usernameExample',
-                                      locale
-                                    )
-                                  : undefined
-                              }
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </RecordEditorSection>
-                  </div>
-                  <RecordEditorSection title={label('activation')}>
-                    <fieldset
-                      role="radiogroup"
-                      aria-labelledby="staff-activation-label"
-                      aria-required="true"
-                      aria-invalid={createForm.bind('activationMethod')['aria-invalid']}
-                      aria-describedby={createForm.bind('activationMethod')['aria-describedby']}
-                      className="space-y-2"
-                    >
-                      <legend id="staff-activation-label" className="sr-only">
-                        {label('activation')}
-                      </legend>
-                      {(['link', 'tempPassword'] as const).map((method) => (
-                        <label
-                          key={method}
-                          className="flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border p-3 hover:bg-muted/35 has-checked:border-primary/40 has-checked:bg-primary/5"
-                        >
-                          <input
-                            type="radio"
-                            className="mt-0.5 size-4 shrink-0 accent-primary"
-                            {...(method === 'link'
-                              ? createForm.bind('activationMethod')
-                              : {
-                                  name: 'activationMethod',
-                                  onBlur: createForm.bind('activationMethod').onBlur,
-                                })}
-                            aria-labelledby={`staff-activation-${method}`}
-                            aria-describedby={`staff-activation-${method}-help`}
-                            value={method}
-                            checked={draft.activationMethod === method}
-                            onChange={() => {
-                              if (!validationOwner.current && !actionRef.current)
-                                createForm.field('activationMethod')[1](method);
-                            }}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span
-                              id={`staff-activation-${method}`}
-                              className="block text-sm font-medium"
-                            >
-                              {label(method)}
-                            </span>
-                            <span
-                              id={`staff-activation-${method}-help`}
-                              className="mt-0.5 block text-xs text-muted-foreground"
-                            >
-                              {label(method === 'link' ? 'linkHelp' : 'tempPasswordHelp')}
-                            </span>
+                            {label(method)}
                           </span>
-                          {method === 'link' ? (
-                            <Mail aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                          ) : (
-                            <KeyRound aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                          )}
-                        </label>
-                      ))}
-                    </fieldset>
+                          <span
+                            id={`staff-activation-${method}-help`}
+                            className="mt-0.5 block text-xs text-muted-foreground"
+                          >
+                            {label(method === 'link' ? 'linkHelp' : 'tempPasswordHelp')}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  {createForm.errors.activationMethod && (
                     <CatalogueFieldFeedback
                       compact
                       id={createForm.errorId('activationMethod')}
                       error={createForm.errors.activationMethod}
                       message={createMessages.activationMethod}
                     />
-                  </RecordEditorSection>
-                </div>
+                  )}
+                </RecordEditorSection>
+                <RecordEditorSection title={label('accountDetails')}>
+                  <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                    {(['username', 'firstName', 'lastName'] as const).map((field) => (
+                      <div
+                        key={field}
+                        className={`${recordEditorField} ${field === 'username' ? 'col-span-2 md:col-span-1' : ''}`}
+                      >
+                        <Label htmlFor={`staff-${field}`}>
+                          {label(
+                            field === 'username' && draft.activationMethod === 'link'
+                              ? 'activationEmailAddress'
+                              : field
+                          )}
+                        </Label>
+                        <Input
+                          id={`staff-${field}`}
+                          required
+                          aria-required="true"
+                          {...createForm.bind(field)}
+                          aria-describedby={
+                            field === 'username' || createForm.errors[field]
+                              ? createForm.errorId(field)
+                              : undefined
+                          }
+                          inputMode={
+                            field === 'username' && draft.activationMethod === 'link'
+                              ? 'email'
+                              : undefined
+                          }
+                          value={draft[field]}
+                          dir={field === 'username' ? 'ltr' : 'auto'}
+                          onChange={(event) => {
+                            if (!validationOwner.current && !actionRef.current)
+                              createForm.field(field)[1](event.target.value);
+                          }}
+                        />
+                        <CatalogueFieldFeedback
+                          compact
+                          id={createForm.errorId(field)}
+                          error={createForm.errors[field]}
+                          message={createMessages[field]}
+                          hint={
+                            field === 'username'
+                              ? staffAccessText(
+                                  draft.activationMethod === 'link'
+                                    ? 'emailExample'
+                                    : 'usernameExample',
+                                  locale
+                                )
+                              : undefined
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </RecordEditorSection>
                 <RecordEditorSection title={label('roleAccess')}>
                   {selectRoles(
                     draft.roleIds,

@@ -84,12 +84,28 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(username).toHaveAttribute('aria-invalid', 'true');
     await expect(
       page.locator(`[id="${await username.getAttribute('aria-describedby')}"]`)
-    ).toHaveText(label('invalidUsername'));
+    ).toHaveText(label('invalidActivation'));
     await expect(form.locator('#staff-lastName')).toHaveValue('  Retained surname  ');
     expect(writes).toBe(0);
     await form.screenshot({ path: testInfo.outputPath('staff-create-validation.png') });
     await form.locator('#staff-firstName').fill('First name');
+    const phone = '+989121234567';
+    await username.fill(phone);
+    await form.getByRole('button', { name: label('create'), exact: true }).click();
+    await expect(username).toBeFocused();
+    await expect(username).toHaveAccessibleDescription(label('invalidActivation'));
+    const activation = form.getByRole('radiogroup');
+    await expect(activation).not.toHaveAttribute('aria-invalid', 'true');
+    await activation.getByRole('radio', { name: label('tempPassword'), exact: true }).check();
+    await expect(username).toHaveAccessibleName(label('username'));
+    await expect(username).toHaveValue(phone);
+    await expect(username).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(username).toHaveAccessibleDescription(staffAccessText('usernameExample', locale));
+    await activation.getByRole('radio', { name: label('link'), exact: true }).check();
+    await expect(username).toHaveAccessibleName(label('activationEmailAddress'));
+    await expect(username).toHaveValue(phone);
     const longEmail = 'a'.repeat(245) + '@example.test';
+    await username.fill('');
     await username.focus();
     await page.keyboard.insertText(longEmail);
     await expect(username).toHaveValue(longEmail);

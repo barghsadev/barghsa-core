@@ -34,16 +34,14 @@ export function staffCreationSchema(
     const username = value.username.trim().toLowerCase();
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username);
     if (username.length > STAFF_USERNAME_LIMIT) issue('username', usernameTooLong);
-    else if (!username || !(email || /^\+[1-9]\d{6,14}$/.test(username))) issue('username');
+    else if (value.activationMethod === 'link' && !email)
+      issue('username', messages.activationMethod);
+    else if (!email && !/^\+[1-9]\d{6,14}$/.test(username)) issue('username');
     for (const field of ['firstName', 'lastName'] as const)
       if (!value[field].trim() || value[field].trim().length > STAFF_NAME_LIMIT) issue(field);
     if (value.roleIds.length > 50 || value.roleIds.some((id) => !availableRoles.includes(id)))
       issue('roleIds');
-    if (
-      !['link', 'tempPassword'].includes(value.activationMethod) ||
-      (value.activationMethod === 'link' && !email)
-    )
-      issue('activationMethod');
+    if (!['link', 'tempPassword'].includes(value.activationMethod)) issue('activationMethod');
   });
 }
 
