@@ -424,6 +424,17 @@ function OwnedDocumentDetail({
       )}
     </Field>
   );
+  const contractFile = document?.businessRecordType === 'contract';
+  const attachmentRole =
+    contractFile && isContractAttachmentRole(document.contractRole)
+      ? word(document.contractRole)
+      : null;
+  const fileMetadata = (revision: number) => (
+    <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+      <span>{word('reviewRevision').replace('{revision}', numbers.number(revision))}</span>
+      {attachmentRole && <span>{attachmentRole}</span>}
+    </p>
+  );
   const decisionContext = document && decision && (
     <div className="space-y-2 rounded-lg bg-muted/50 px-3 py-2.5 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -431,9 +442,7 @@ function OwnedDocumentDetail({
           <p dir="auto" className="wrap-anywhere font-semibold">
             {document.originalName}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {word('reviewRevision').replace('{revision}', numbers.number(document.revision))}
-          </p>
+          {fileMetadata(document.revision)}
         </div>
         <DocumentStatusBadge state={document.state} locale={locale} />
       </div>
@@ -531,6 +540,7 @@ function OwnedDocumentDetail({
             <p dir="auto" className="wrap-anywhere text-sm">
               {document.originalName}
             </p>
+            {decisionRecordContext}
             <div className="flex flex-wrap items-center gap-3">
               <DocumentStatusBadge state={recordedState} locale={locale} />
               {recordPage && (
@@ -892,6 +902,7 @@ function OwnedDocumentDetail({
         <div className={inlineDecision ? `${recordEditorSurface} p-4 sm:p-5` : undefined}>
           <TeamActionDialog
             action={action}
+            focusSummary={!!decision && contractFile && !inlineDecision}
             {...(inlineDecision && decision
               ? { inlineConfirmLabel: word(decision), onPendingChange: setDecisionPending }
               : {})}
@@ -907,6 +918,7 @@ function OwnedDocumentDetail({
                 decision && (
                   <>
                     {decisionRecordContext}
+                    {contractFile && fileMetadata(action.body.expectedRevision)}
                     <dl className="space-y-2 text-sm">
                       <div>
                         <dt className="text-muted-foreground">{word('decisionNextStatus')}</dt>

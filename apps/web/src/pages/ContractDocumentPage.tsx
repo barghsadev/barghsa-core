@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getRouteApi, Link, Navigate, notFound } from '@tanstack/react-router';
-import { Alert, AlertDescription, Button } from '@barghsa/ui';
+import { Alert, AlertDescription, Badge, Button } from '@barghsa/ui';
 import { contractText } from '@barghsa/i18n/contracts';
 import { documentText } from '@barghsa/i18n/documents';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
@@ -180,19 +180,32 @@ function ContractDocumentRecord({
   const backToFile = (replacing || decision) && !!source;
   const position = source && contractVersionPosition(source.contract, versionId, staff);
   const allowReplacement = !!position && (position.isCurrent || position.isPendingAmendment);
+  const versionStatus = position?.isPendingAmendment
+    ? copy('amendmentPending')
+    : position?.isCurrent
+      ? copy('current')
+      : tContractReviewSignature('earlierContractVersion', locale);
   const summary = source && (
-    <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
-      <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">{copy('contractNumber')}</dt>
-        <dd className="wrap-anywhere font-medium">
-          <bdi>{source.contract.contractNumber ?? id}</bdi>
-        </dd>
-      </div>
-      <div>
-        <dt className="text-xs text-muted-foreground">{copy('version')}</dt>
-        <dd className="font-medium">{numbers.number(source.version.versionNumber)}</dd>
-      </div>
-    </dl>
+    <section
+      aria-label={word('contract')}
+      className="min-w-0 rounded-lg border px-3 py-2.5 text-sm"
+    >
+      <dl className="flex flex-wrap gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{copy('contractNumber')}</dt>
+          <dd className="wrap-anywhere font-medium">
+            <bdi>{source.contract.contractNumber ?? id}</bdi>
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{copy('version')}</dt>
+          <dd className="flex flex-wrap items-center gap-2 font-medium">
+            <span>{numbers.number(source.version.versionNumber)}</span>
+            <Badge variant="secondary">{versionStatus}</Badge>
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
   return (
     <div
@@ -231,7 +244,7 @@ function ContractDocumentRecord({
           )
         ) : (
           <>
-            {summary}
+            {!decision && summary}
             <DocumentDetail
               id={documentId}
               staff={staff}
@@ -239,6 +252,7 @@ function ContractDocumentRecord({
               related={routed}
               allowReplacement={allowReplacement}
               decision={decision}
+              decisionRecordContext={decision ? summary : undefined}
             />
           </>
         )

@@ -702,13 +702,11 @@ for (const staff of [false, true])
         mimeType: 'application/pdf',
         buffer: Buffer.from('%PDF-1.7'),
       });
+      const selectedFile = controls.getByText('draft.pdf', { exact: true });
+      await expect(selectedFile).toBeVisible();
       const count = reads;
       await page.setViewportSize({ width: 390, height: 844 });
-      expect(
-        await controls
-          .locator('input[type="file"]')
-          .evaluate((element: HTMLInputElement) => element.files?.[0]?.name)
-      ).toBe('draft.pdf');
+      await expect(selectedFile).toBeVisible();
       expect(reads).toBe(count);
       {
         await controls.getByRole('button', { name: word('cancel'), exact: true }).click();

@@ -1,5 +1,6 @@
 import { clickOrTap } from './route-presentation';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { contractText } from '@barghsa/i18n/contracts';
 import { documentText } from '@barghsa/i18n/documents';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSolar } from '@barghsa/i18n/solar';
@@ -60,6 +61,7 @@ test('contract correction decision reuses the exact command after a mismatched r
     content: { text: 'Agreed terms' },
   };
   let applied = false;
+  let matchingVersion = false;
   const commands: unknown[] = [];
   await page.route(`**/api${base}`, (route) =>
     route.fulfill({
@@ -86,7 +88,13 @@ test('contract correction decision reuses the exact command after a mismatched r
     })
   );
   await page.route(`**/api/admin/documents/${documentId}`, (route) =>
-    route.fulfill({ json: applied ? { ...document, revision: 5, state: 'Available' } : document })
+    route.fulfill({
+      json: {
+        ...document,
+        contractVersionId: matchingVersion ? versionId : otherVersion,
+        ...(applied ? { revision: 5, state: 'Available' } : {}),
+      },
+    })
   );
   await page.route(`**/api/admin/documents/${documentId}/request-changes`, (route) => {
     commands.push(route.request().postDataJSON());
@@ -101,6 +109,11 @@ test('contract correction decision reuses the exact command after a mismatched r
     });
   });
 
+  const contractContext = details.getByRole('region', { name: word('contract'), exact: true });
+  await page.goto(`${record}/request-changes`);
+  await expect(details.getByRole('alert')).toContainText(word('denied'));
+  await expect(contractContext).toHaveCount(0);
+  matchingVersion = true;
   await page.goto(record);
   await expect(
     details.getByRole('heading', { name: original.originalName, exact: true })
@@ -114,6 +127,14 @@ test('contract correction decision reuses the exact command after a mismatched r
   const form = details.getByRole('form', { name: word('reviewDecision'), exact: true });
   const reason = form.getByRole('textbox', { name: word('decisionLabel.request-changes') });
   const review = form.getByRole('button', { name: word('reviewDecisionAction') });
+  const currentVersion = contractText('current', locale);
+  const fileRevision = word('reviewRevision').replace('{revision}', (4).toLocaleString(locale));
+  await expect(form.getByRole('region', { name: word('contract'), exact: true })).toContainText(
+    'EL-1405-024'
+  );
+  await expect(form.getByText(currentVersion, { exact: true })).toBeVisible();
+  await expect(form.getByText(fileRevision, { exact: true })).toBeVisible();
+  await expect(form.getByText(word('original'), { exact: true })).toBeVisible();
   await expect(
     form.getByText(word('decisionEffect.request-changes'), { exact: true })
   ).toBeVisible();
@@ -126,6 +147,13 @@ test('contract correction decision reuses the exact command after a mismatched r
   await reason.fill(explanation);
   await clickOrTap(review);
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: word('request-changes') })).toBeFocused();
+  await expect(dialog.getByRole('region', { name: word('contract'), exact: true })).toContainText(
+    'EL-1405-024'
+  );
+  await expect(dialog.getByText(currentVersion, { exact: true })).toBeVisible();
+  await expect(dialog.getByText(fileRevision, { exact: true })).toBeVisible();
+  await expect(dialog.getByText(word('original'), { exact: true })).toBeVisible();
   await expect(dialog.getByText(explanation, { exact: true })).toBeVisible();
   await clickOrTap(dialog.getByRole('button', { name: confirm, exact: true }));
   const check = details.getByRole('button', {
@@ -133,14 +161,17 @@ test('contract correction decision reuses the exact command after a mismatched r
     exact: true,
   });
   await expect(check).toBeVisible();
+  await expect(contractContext).toHaveCount(0);
   await expect(page).toHaveURL(`${record}/request-changes`);
   await clickOrTap(check);
   await expect(reason).toHaveValue(explanation);
   await clickOrTap(review);
   await clickOrTap(dialog.getByRole('button', { name: confirm, exact: true }));
-  await expect(
-    details.getByRole('status').filter({ hasText: confirmationText('recorded', locale) })
-  ).toBeVisible();
+  const recorded = details
+    .getByRole('status')
+    .filter({ hasText: confirmationText('recorded', locale) });
+  await expect(recorded).toBeVisible();
+  await expect(recorded).toContainText('EL-1405-024');
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
   expect(commands[0]).toMatchObject({ expectedRevision: 4, reason: explanation });
