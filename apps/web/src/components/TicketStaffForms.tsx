@@ -1,4 +1,4 @@
-import { useRef, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, type FormEvent, type RefObject } from 'react';
 import { LoadingStatus, Button, NativeSelect, Textarea } from '@barghsa/ui';
 import {
   Form,
@@ -28,7 +28,6 @@ import {
 import { useTicketFormFeedback } from '../hooks/useTicketFormFeedback.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { RecordCharacterCount } from './RecordEditorLayout.js';
-import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -57,6 +56,7 @@ export default function TicketStaffForms({
   send,
   onSaved,
   failed,
+  draftPresent,
 }: {
   ticket: Ticket;
   scope: string;
@@ -73,6 +73,7 @@ export default function TicketStaffForms({
   send: TicketCommandSender;
   onSaved: () => Promise<void>;
   failed: (owner: TicketOwner) => void;
+  draftPresent: RefObject<boolean>;
 }) {
   const text = (key: string) => t('tickets.' + key, locale),
     copy = (key: string) => tTicketForms(key, locale);
@@ -130,6 +131,13 @@ export default function TicketStaffForms({
   const assignmentUnavailable = locked || optionsLoading || !!optionsError;
   const assignmentDirty = assignment.formState.isDirty;
   const statusDirty = status.formState.isDirty;
+  const hasDraft = (canAssign && assignmentDirty) || (canWrite && statusDirty);
+  useLayoutEffect(() => {
+    draftPresent.current = hasDraft;
+    return () => {
+      draftPresent.current = false;
+    };
+  }, [draftPresent, hasDraft]);
   const assignmentFeedback = useTicketFormFeedback(
     assignment,
     scope,
@@ -259,11 +267,6 @@ export default function TicketStaffForms({
   }
   return (
     <div className="@container">
-      <RecordDraftGuard
-        dirty={() => (canAssign && assignmentDirty) || (canWrite && statusDirty)}
-        saving={() => coordination.isLocked()}
-        locale={locale}
-      />
       <div
         className={
           canAssign && canWrite

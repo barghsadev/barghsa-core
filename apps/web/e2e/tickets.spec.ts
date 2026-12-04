@@ -224,6 +224,10 @@ for (const staff of [false, true])
           .locator('[data-slot=tickets-page]')
           .getByRole('link', { name: tTicketForms('backToTickets', locale), exact: true })
           .click();
+        await page
+          .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+          .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+          .click();
         await page.getByRole('link', { name: t('tickets.create', locale), exact: true }).click();
         await page.locator('#ticket-files').setInputFiles({
           name: 'new-ticket.pdf',
@@ -403,6 +407,10 @@ for (const staff of [false, true])
           name: tTicketForms(staff ? 'backToStaffQueue' : 'backToTickets', locale),
           exact: true,
         })
+        .click();
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
         .click();
       await expect(subject).toBeVisible();
       status = 503;

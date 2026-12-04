@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type RefObject,
 } from 'react';
 import { Bold, ChevronDown, Italic, List, Link as LinkIcon } from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@barghsa/ui';
@@ -33,11 +34,12 @@ import {
   type TicketCoordination,
   type TicketReplyValues,
 } from '../lib/ticket-form.js';
+import { RecordCharacterCount } from './RecordEditorLayout.js';
 import {
-  RecordCharacterCount,
-  RecordEditorActions,
-  recordEditorSurface,
-} from './RecordEditorLayout.js';
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { TicketFileField } from './TicketFileField.js';
 import { MessageAudience } from './MessageAudience.js';
 type ReplyPayload = {
@@ -69,6 +71,7 @@ export function TicketReplyInput({
   onSubmit,
   coordination,
   scope,
+  editorDraftPresent,
 }: {
   ticketId: string;
   profileId: string | null;
@@ -86,6 +89,7 @@ export function TicketReplyInput({
   ) => Promise<boolean>;
   coordination?: TicketCoordination | undefined;
   scope?: string | undefined;
+  editorDraftPresent?: RefObject<boolean>;
 }) {
   const copy = (k: string) => t('tickets.' + k, locale),
     feedback = (k: string) => tTicketForms(k, locale),
@@ -134,6 +138,15 @@ export function TicketReplyInput({
   const feedbackScope = JSON.stringify([identity, branch]);
   const editLink = linkDraft?.scope === feedbackScope && linkDraft.body === body ? linkDraft : null;
   const linkOpen = editLink !== null;
+  const linkEdited = Boolean(editLink?.address || editLink?.text);
+  const editorDraft = fileDrafts.public.length > 0 || fileDrafts.internal.length > 0 || linkEdited;
+  useLayoutEffect(() => {
+    if (!editorDraftPresent) return;
+    editorDraftPresent.current = editorDraft;
+    return () => {
+      editorDraftPresent.current = false;
+    };
+  }, [editorDraftPresent, editorDraft]);
   const address = editLink?.address.trim() ?? '';
   const linkText = (editLink?.text.trim() || address).replace(/[\\[\]*_`~<>]/g, '\\$&');
   const linkMarkup = /^https?:\/\/[^\s<>()[\]\\]+$/i.test(address)
@@ -241,6 +254,17 @@ export function TicketReplyInput({
     selection.current = [start + before.length, end + before.length];
     onBodyChange(next);
   }
+  function clearDraft(visibility: 'public' | 'internal') {
+    setFileDrafts((old) => ({ ...old, [visibility]: [] }));
+    uploadDrafts.current[visibility].clear();
+    attempts.current[visibility] = null;
+    onBodyChange('', visibility);
+    if (branchRef.current === visibility) {
+      setPreviewFile(null);
+      setLinkDraft(null);
+      form.reset({ body: '', files: [] });
+    }
+  }
   async function submit() {
     const owner = branch === 'internal' ? 'reply-internal' : 'reply-public';
     if (
@@ -268,14 +292,7 @@ export function TicketReplyInput({
         const clearAccepted = () => {
           if (cleared || !alive.current || current.current !== token) return;
           cleared = true;
-          setFileDrafts((old) => ({ ...old, [rawBranch]: [] }));
-          uploadDrafts.current[rawBranch].clear();
-          attempts.current[rawBranch] = null;
-          onBodyChange('', rawBranch);
-          if (branchRef.current === rawBranch) {
-            setPreviewFile(null);
-            form.reset({ body: '', files: [] });
-          }
+          clearDraft(rawBranch);
         };
         const accepted = await onSubmit(
           async (): Promise<ReplyPayload> => {
@@ -336,7 +353,8 @@ export function TicketReplyInput({
         data-slot="ticket-reply-input"
         noValidate
         aria-label={sendLabel}
-        className={recordEditorSurface}
+        className={recordEditorFormSurface}
+        onFocus={keepRecordFieldVisible}
         onSubmit={(e) => {
           e.preventDefault();
           if (!locked) void submit();
@@ -596,7 +614,21 @@ export function TicketReplyInput({
           />
           {form.formState.errors.root && <p role="alert">{feedback('validationUnavailable')}</p>}
         </div>
-        <RecordEditorActions>
+        <StickyRecordEditorActions>
+          {(body.length > 0 || files.length > 0 || linkEdited) && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={locked}
+              onClick={() => {
+                if (locked || coordination?.isLocked()) return;
+                clearDraft(branch);
+                requestAnimationFrame(() => textarea.current?.focus());
+              }}
+            >
+              {feedback('resetChanges')}
+            </Button>
+          )}
           <Button
             disabled={locked}
             type="submit"
@@ -610,7 +642,7 @@ export function TicketReplyInput({
             )}
             {locked ? copy('saving') : sendLabel}
           </Button>
-        </RecordEditorActions>
+        </StickyRecordEditorActions>
       </form>
     </Form>
   );

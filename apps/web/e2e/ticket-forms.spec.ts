@@ -34,6 +34,98 @@ const retry = (page: Page, locale: 'en' | 'fa') =>
 const submit = (owner: Locator) => owner.locator('button[type=submit]');
 
 for (const locale of ['en', 'fa'] as const) {
+  for (const staff of [false, true]) {
+    test(`${staff ? 'staff' : 'customer'} keeps unsent ticket replies and attachments (${locale})`, async ({
+      page,
+    }) => {
+      const { state, tickets } = await setupTicketForms(page, locale, staff);
+      tickets.set(ticketId, { ...initialTicket(ticketId, staff), status: 'in_progress' });
+      await page.setViewportSize({ width: 320, height: 740 });
+      const queue = staff ? '/admin/tickets' : '/tickets';
+      const search = '?status=active';
+      const path = `${queue}/${ticketId}${search}`;
+      await page.goto(path);
+      const composer = form(page, 'ticket-reply-input');
+      const body = composer.locator('#ticket-reply');
+      const files = composer.locator('#ticket-reply-files');
+      const attach = composer.getByText('payment-receipt.pdf', { exact: true });
+      const copy = (key: string) => tTicketForms(key, locale);
+      const back = page.getByRole('link', {
+        name: copy(staff ? 'backToStaffQueue' : 'backToTickets'),
+        exact: true,
+      });
+      const reset = composer.getByRole('button', { name: copy('resetChanges'), exact: true });
+      const dialog = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      const keep = dialog.getByRole('button', {
+        name: formNavigationText('keepEditing', locale),
+        exact: true,
+      });
+      const discard = dialog.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+        exact: true,
+      });
+      const internal = composer.getByRole('radio', { name: copy('internalNote'), exact: true });
+      const publicReply = composer.getByRole('radio', {
+        name: copy('replyToCustomer'),
+        exact: true,
+      });
+      const note =
+        locale === 'fa'
+          ? 'تیم مالی پرداخت دوم را بررسی کند.'
+          : 'Ask Finance to reconcile the second payment.';
+
+      await files.setInputFiles(pdf('payment-receipt.pdf'));
+      if (staff) {
+        await body.fill('A draft reply to the customer');
+        await internal.check();
+        await body.fill(note);
+        await files.setInputFiles(pdf('internal-evidence.pdf'));
+        await publicReply.check();
+      }
+      await expect(attach).toBeVisible();
+      await back.click();
+      await expect(keep).toBeFocused();
+      await keep.press('Enter');
+      await expect(attach).toBeVisible();
+      await reset.click();
+      await expect(body).toHaveValue('');
+      await expect(body).toBeFocused();
+      await expect(attach).toHaveCount(0);
+      if (staff) {
+        const status = form(page, 'ticket-status-form').locator('#ticket-status-reason');
+        await status.fill('A separate status edit');
+        await back.click();
+        await expect(keep).toBeFocused();
+        await keep.click();
+        await internal.check();
+        await expect(body).toHaveValue(note);
+        await expect(composer.getByText('internal-evidence.pdf', { exact: true })).toBeVisible();
+        await expect(status).toHaveValue('A separate status edit');
+        await back.click();
+        await discard.click();
+      } else {
+        await back.click();
+      }
+      await expect(page).toHaveURL(queue + search);
+      await expect(composer).toHaveCount(0);
+      await expect(dialog).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL(path);
+      await expect(body).toHaveValue('');
+      await expect(reset).toHaveCount(0);
+      if (staff) {
+        await internal.check();
+        await expect(body).toHaveValue('');
+        await expect(composer.getByText('internal-evidence.pdf', { exact: true })).toHaveCount(0);
+      }
+      expect(state.uploadedNames).toEqual([]);
+      expect(state.writes).toEqual([]);
+    });
+  }
+
   test(`staff ticket management protects independent edits (${locale})`, async ({ page }) => {
     const { state, tickets } = await setupTicketForms(page, locale, true);
     const ticket = { ...initialTicket(ticketId, true), status: 'in_progress' as const };

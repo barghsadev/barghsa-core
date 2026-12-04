@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys, type ServerQueryKey } from '../lib/query-keys.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { TicketIntakeForm } from '../components/TicketIntakeForm.js';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { useTicketCommand } from '../hooks/useTicketCommand.js';
@@ -240,6 +240,8 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
     [assignmentVersion, setAssignmentVersion] = useState(0),
     [creating, setCreating] = useState(false),
     [editorRevision, setEditorRevision] = useState(0);
+  const replyEditorDraft = useRef(false);
+  const staffEditorDraft = useRef(false);
   const reply = replyDrafts[internal ? 'internal' : 'public'],
     setReply = (v: string, visibility?: 'public' | 'internal') =>
       setReplyDrafts((d) => ({ ...d, [visibility ?? (internal ? 'internal' : 'public')]: v })),
@@ -754,8 +756,17 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {entry && (
-        <RecordCommandGuard
-          blocked={() => !departingAfterSave.current && commandRef.current.coordination.isLocked()}
+        <RecordDraftGuard
+          dirty={() =>
+            entry.kind === 'record' &&
+            !closureTicketId &&
+            !!detail &&
+            ((!!canWrite &&
+              (Boolean(replyDrafts.public || replyDrafts.internal) || replyEditorDraft.current)) ||
+              (!!canManageTicket && staffEditorDraft.current))
+          }
+          saving={() => !departingAfterSave.current && commandRef.current.coordination.isLocked()}
+          locale={locale}
         />
       )}
       {time.notice}
@@ -1383,6 +1394,7 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
                     internal={internal}
                     onInternalChange={setInternal}
                     onSubmit={submitReply}
+                    editorDraftPresent={replyEditorDraft}
                   />
                 </div>
               )}
@@ -1503,6 +1515,7 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
                     send={send}
                     failed={command.failed}
                     onSaved={() => refreshSelected(detail.id)}
+                    draftPresent={staffEditorDraft}
                   />
                 </Suspense>
               </section>
