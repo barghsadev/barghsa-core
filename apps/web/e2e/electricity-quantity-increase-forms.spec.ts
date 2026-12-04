@@ -9,6 +9,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { adminText, editorText } from '@barghsa/i18n/electricity-increase-decision-forms';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
 import { increaseSigningText } from '../src/pages/electricity-increase-signing-text';
@@ -422,6 +423,83 @@ for (const [locale, theme] of [
     await expect(page.getByText(staffText('approvalRecorded'), { exact: true })).toBeVisible();
     expect(state.decisionWrites).toEqual([captured, captured]);
     expect(state.decisionPreviews).toHaveLength(1);
+  });
+
+  test(`staff increase draft stays until staff choose to discard it (${locale}, ${theme})`, async ({
+    page,
+  }) => {
+    const state = await setupElectricityQuantityIncreaseForms(page, locale, theme === 'dark');
+    state.auth.context = 'staff';
+    state.auth.actor = increaseStaffId;
+    const record = `/admin/electricity-increases/${increaseRequestId}`;
+    const back = page.getByRole('link', { name: staffText('backToRequest'), exact: true });
+    const queue = page.getByRole('link', { name: staffText('backToQueue'), exact: true });
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = leave.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+
+    for (const decision of ['approve', 'reject'] as const) {
+      const approving = decision === 'approve';
+      await page.goto(`${record}/${decision}`);
+      const form = page.getByTestId(`electricity-increase-${decision}-form`);
+      const note = form.getByRole('textbox', {
+        name: staffText(approving ? 'approvalReason' : 'reason'),
+        exact: true,
+      });
+      const dateId = `increase-effective-${increaseRequestId}`;
+      const start = '2026-10-11T12:00';
+      const openEditor = page.getByRole('link', {
+        name: staffText(approving ? 'prepareApproval' : 'reject'),
+        exact: true,
+      });
+      await expect(form.locator('textarea, input').first()).toHaveAttribute(
+        'id',
+        `increase-${approving ? 'approval-' : ''}reason-${increaseRequestId}`
+      );
+      if (approving) await fillManualRecordDateTime(page, dateId, start);
+      await note.fill('Capacity reviewed for the requested period.');
+      await expect(
+        form.getByRole('button', {
+          name: staffText(approving ? 'previewApproval' : 'previewRejection'),
+          exact: true,
+        })
+      ).toBeInViewport();
+
+      await back.click();
+      await expect(page).toHaveURL(record);
+      await queue.click();
+      await expect(keep).toBeFocused();
+      await keep.press('Enter');
+      await expect(page).toHaveURL(record);
+      await openEditor.click();
+      await expect(note).toHaveValue('Capacity reviewed for the requested period.');
+      if (approving) {
+        await manualRecordDateTime(page, dateId);
+        await expectManualRecordDateTime(page, dateId, start);
+      }
+
+      await back.click();
+      await queue.click();
+      await leave
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/admin\/electricity-increases$/);
+      await page.getByRole('link', { name: new RegExp(increaseRequestId) }).click();
+      await expect(page).toHaveURL(record);
+      await openEditor.click();
+      await expect(note).toHaveValue('');
+      if (approving) {
+        await manualRecordDateTime(page, dateId);
+        await expectManualRecordDateTime(page, dateId, '');
+      }
+    }
+    expect(state.decisionPreviews).toHaveLength(0);
+    expect(state.decisionWrites).toHaveLength(0);
   });
 
   test(`staff increase date and rejection forms preserve bound decisions (${locale}, ${theme})`, async ({

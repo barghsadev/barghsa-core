@@ -152,11 +152,18 @@ async function click(label: string) {
   await act(async () => button!.click());
 }
 async function change(name: 'effective' | 'reason' | 'approval-reason', value: string) {
-  if (name === 'effective')
-    await openManualRecordDateTime(container.querySelector('[id^="increase-effective-"]')!.id);
-  const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-    `[id^="increase-${name}-"]`
-  )!;
+  const id = container.querySelector(`[id^="increase-${name}-"]`)!.id;
+  if (name === 'effective') {
+    await openManualRecordDateTime(id);
+    const [day = '', time = ''] = value.split('T');
+    const input = await changeInput(id, day);
+    await changeInput(`${id}-time`, time);
+    return input;
+  }
+  return changeInput(id, value);
+}
+async function changeInput(id: string, value: string) {
+  const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
   await act(async () => {
     const prototype =
       input instanceof HTMLTextAreaElement
@@ -166,6 +173,10 @@ async function change(name: 'effective' | 'reason' | 'approval-reason', value: s
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
   return input;
+}
+function expectEffectiveDate(date: HTMLInputElement | HTMLTextAreaElement) {
+  expect(date.value).toBe('2026-10-01');
+  expect(container.querySelector<HTMLInputElement>(`#${date.id}-time`)?.value).toBe('12:00');
 }
 async function settled(assertion: () => void) {
   await vi.waitFor(async () => {
@@ -205,7 +216,7 @@ it('links local rejection feedback, focuses it, and preserves the independent ap
   const reason = container.querySelector<HTMLInputElement>('[id^="increase-reason-"]')!;
   expect(reason.getAttribute('aria-describedby')).toContain(`${reason.id}-message`);
   await settled(() => expect(document.activeElement).toBe(reason));
-  expect(date.value).toBe('2026-10-01T12:00');
+  expectEffectiveDate(date);
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
@@ -704,7 +715,7 @@ it('blocks unavailable approval time and rejects a preview resolved for an obsol
     finish(Response.json(decisionReview('approve', 'Capacity reviewed', inputs[0]!.effectiveFrom)))
   );
   await settled(() => expect(container.querySelector('[role="dialog"]')).toBeNull());
-  expect(manualDate.value).toBe('2026-10-01T12:00');
+  expectEffectiveDate(manualDate);
   await change('approval-reason', 'Capacity reviewed');
   await click('Preview approval');
   await settled(() => expect(dialogs.length).toBeGreaterThan(0));
@@ -712,7 +723,7 @@ it('blocks unavailable approval time and rejects a preview resolved for an obsol
     effectiveFrom: '2026-10-01T16:00:00.000Z',
     reason: 'Capacity reviewed',
   });
-  expect(manualDate.value).toBe('2026-10-01T12:00');
+  expectEffectiveDate(manualDate);
 });
 
 it.each(['', '   ', 'x'.repeat(1001)])(
@@ -727,7 +738,7 @@ it.each(['', '   ', 'x'.repeat(1001)])(
     await settled(() => expect(reason.getAttribute('aria-invalid')).toBe('true'));
     await settled(() => expect(document.activeElement).toBe(reason));
     expect(reason.getAttribute('aria-describedby')).toContain(`${reason.id}-message`);
-    expect(date.value).toBe('2026-10-01T12:00');
+    expectEffectiveDate(date);
     expect(rejection.value).toBe('Independent rejection draft');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(dialogs).toHaveLength(0);

@@ -8,6 +8,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { adminText as t } from '@barghsa/i18n/electricity-increase-decision-forms';
 import { t as appText } from '@barghsa/i18n/app';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import {
   increaseRequest,
   increaseRequestId,
@@ -255,6 +256,10 @@ for (const locale of ['en', 'fa'] as const)
           await expect(reason).toHaveValue('  Retain the staff capacity draft  ');
           await backToRequest.click();
           await page.getByRole('link', { name: copy('backToQueue'), exact: true }).click();
+          await page
+            .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+            .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+            .click();
           await expect(records).toHaveCount(2);
         }
         expect(writes).toEqual([]);

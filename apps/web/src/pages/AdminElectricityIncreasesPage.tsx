@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, ChevronDown, Eye as TableEyeIcon } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { Link } from '@tanstack/react-router';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import {
   RecordEditorActions,
@@ -11,6 +11,11 @@ import {
   recordEditorGrid,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
@@ -176,12 +181,14 @@ function IncreaseDecisionEditor({
     { [name]: message, reason: reasonMessage },
     copy('reviewError')
   );
+  const DecisionActions = attached ? StickyRecordEditorActions : RecordEditorActions;
   return (
     <Form {...form}>
       <form
         noValidate
         data-testid={`electricity-increase-${decision}-form`}
         className={attached ? 'min-w-0 border-t' : recordEditorSurface}
+        onFocus={attached ? keepRecordFieldVisible : undefined}
         onSubmit={(event) => {
           event.preventDefault();
           onPrepare(
@@ -206,39 +213,6 @@ function IncreaseDecisionEditor({
           )}
         >
           <div className={decision === 'approve' ? recordEditorGrid : undefined}>
-            {decision === 'approve' && (
-              <FormField
-                control={form.control}
-                name="effectiveDate"
-                render={({ field }) => (
-                  <FormItem
-                    className={recordEditorField}
-                    id={`increase-effective-${request.requestId}`}
-                  >
-                    <FormLabel>{copy('approveDate')}</FormLabel>
-                    <FormControl>
-                      <RecordDateTimeField
-                        {...field}
-                        label={copy('approveDate')}
-                        locale={locale}
-                        timezone={timezone}
-                        clearable
-                        disabled={disabled || dateUnavailable}
-                        onChange={(value) => {
-                          field.onChange(value);
-                          onDraft(value);
-                        }}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      {copy('approveDateHelp')} {copy('dateZone')}{' '}
-                      <bdi dir="ltr">{timezone ?? '—'}</bdi>
-                    </FormDescription>
-                    <FormMessage reserveSpace className="min-h-5" />
-                  </FormItem>
-                )}
-              />
-            )}
             <FormField
               control={form.control}
               name="reason"
@@ -276,12 +250,45 @@ function IncreaseDecisionEditor({
                 </FormItem>
               )}
             />
+            {decision === 'approve' && (
+              <FormField
+                control={form.control}
+                name="effectiveDate"
+                render={({ field }) => (
+                  <FormItem
+                    className={recordEditorField}
+                    id={`increase-effective-${request.requestId}`}
+                  >
+                    <FormLabel>{copy('approveDate')}</FormLabel>
+                    <FormControl>
+                      <RecordDateTimeField
+                        {...field}
+                        label={copy('approveDate')}
+                        locale={locale}
+                        timezone={timezone}
+                        clearable
+                        disabled={disabled || dateUnavailable}
+                        onChange={(value) => {
+                          field.onChange(value);
+                          onDraft(value);
+                        }}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {copy('approveDateHelp')} {copy('dateZone')}{' '}
+                      <bdi dir="ltr">{timezone ?? '—'}</bdi>
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
           {form.formState.errors.root?.validation ? (
             <p role="alert">{formCopy('validationUnavailable')}</p>
           ) : null}
         </RecordEditorSection>
-        <RecordEditorActions>
+        <DecisionActions>
           <Button
             type="submit"
             variant={decision === 'reject' ? 'destructive' : 'default'}
@@ -301,7 +308,7 @@ function IncreaseDecisionEditor({
             ) : null}
             {copy(decision === 'approve' ? 'previewApproval' : 'previewRejection')}
           </Button>
-        </RecordEditorActions>
+        </DecisionActions>
       </form>
     </Form>
   );
@@ -826,7 +833,24 @@ function OwnedAdminElectricityIncreasesPage({
       className={recordId ? 'mx-auto max-w-3xl space-y-3' : 'space-y-5'}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
-      {recordId && <RecordCommandGuard blocked={readLocked} />}
+      {recordId && (
+        <RecordDraftGuard
+          locale={locale}
+          saving={readLocked}
+          dirty={() =>
+            visibleRequests?.[0]?.status === 'pending' &&
+            !!visibleRequests[0].canReview &&
+            !!(effectiveDate[recordId] || approvalReason[recordId] || reason[recordId])
+          }
+          keepsDraft={({ pathname }) => {
+            const base = `/admin/electricity-increases/${recordId}`;
+            return [base, `${base}/approve`, `${base}/reject`].includes(
+              pathname.replace(/\/$/, '')
+            );
+          }}
+          onLeaveAttempt={clearReview}
+        />
+      )}
       <header
         className={
           recordId
@@ -1173,17 +1197,17 @@ function OwnedAdminElectricityIncreasesPage({
               {visibleRequests?.map((request) => (
                 <div
                   key={request.requestId}
-                  className={
-                    decisionAttached ? `${recordEditorSurface} @container` : 'min-w-0 space-y-3'
-                  }
+                  className={decisionAttached ? recordEditorFormSurface : 'min-w-0 space-y-3'}
                 >
                   <Card
                     id={`increase-decision-${request.requestId}`}
                     tabIndex={-1}
                     aria-labelledby={`increase-decision-title-${request.requestId}`}
-                    className={`gap-0 py-0 focus-visible:ring-2 focus-visible:ring-ring ${decisionAttached ? 'rounded-none shadow-none ring-0' : ''}`}
+                    className={`gap-0 py-0 focus-visible:ring-2 focus-visible:ring-ring ${decisionAttached ? 'rounded-t-xl rounded-b-none shadow-none ring-0' : ''}`}
                   >
-                    <CardContent className="space-y-3 px-4 py-4 text-sm sm:px-6">
+                    <CardContent
+                      className={`px-4 text-sm sm:px-6 ${decisionAttached ? 'space-y-2 py-3' : 'space-y-3 py-4'}`}
+                    >
                       {decisionAttached ? (
                         <div className="space-y-2 rounded-lg border bg-muted/40 px-3 py-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -1198,7 +1222,7 @@ function OwnedAdminElectricityIncreasesPage({
                               label={copy(`requestState.${request.status}`)}
                             />
                           </div>
-                          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 @min-[32rem]:grid-cols-3">
+                          <dl className="grid grid-cols-3 gap-2">
                             {(
                               [
                                 ['contractedQuantity', request.originalKwh],
@@ -1209,11 +1233,10 @@ function OwnedAdminElectricityIncreasesPage({
                                 ],
                               ] as const
                             ).map(([label, value]) => (
-                              <div
-                                key={label}
-                                className="min-w-0 last:col-span-full last:border-t last:pt-2 @min-[32rem]:last:col-span-1 @min-[32rem]:last:border-s @min-[32rem]:last:border-t-0 @min-[32rem]:last:ps-3 @min-[32rem]:last:pt-0"
-                              >
-                                <dt className="text-xs text-muted-foreground">{copy(label)}</dt>
+                              <div key={label} className="min-w-0 last:border-s last:ps-2">
+                                <dt className="text-xs text-muted-foreground wrap-anywhere">
+                                  {copy(label)}
+                                </dt>
                                 <dd className="font-semibold wrap-anywhere">
                                   <bdi dir="ltr">{numbers.irrDigits(value)} kWh</bdi>
                                 </dd>
