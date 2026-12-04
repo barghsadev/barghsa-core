@@ -7,10 +7,10 @@ import {
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { SavingAgreementTerms } from '../components/SavingAgreementTerms.js';
 import { RecordChangeReview } from '../components/RecordChangeReview.js';
-import { lazy, Suspense, useCallback, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { tCatalogue } from '@barghsa/i18n/catalogue';
 import {
@@ -178,6 +178,7 @@ export function SavingAgreementEditor({
   const active = agreements.find((row) => row.status === 'active');
   const inline = mode === 'inline';
   const overview = mode === 'overview';
+  const editing = mode === 'agreement';
   const publishing = mode === 'activate-agreement';
   const [title, setTitle] = editor.field('title'),
     [body, setBody] = editor.field('body');
@@ -198,8 +199,27 @@ export function SavingAgreementEditor({
     conflictMessage: label('agreementConflict'),
   });
   const activation = editor.action?.path.endsWith('/activate');
-  const unsaved = !!draft && (title.trim() !== draft.title || body.trim() !== draft.body);
+  const baseline = draft ?? active ?? agreementDefaults;
+  const unsaved = title.trim() !== baseline.title.trim() || body.trim() !== baseline.body.trim();
+  const savedDraft = !!draft && !unsaved;
   const canNavigate = editor.ready && !editor.busy && !editor.uncertain;
+  const activationLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (editing && editor.saved && savedDraft && canNavigate)
+      activationLink.current?.focus({ preventScroll: true });
+  }, [editing, editor.saved, savedDraft, canNavigate]);
+  const reviewActivation = (
+    <Link
+      ref={activationLink}
+      to="/admin/catalogue/$category/$productId/configuration/{-$operation}"
+      params={{ category: 'saving_plan', productId: planId, operation: 'activate-agreement' }}
+      search={search}
+      disabled={!canNavigate}
+      className={buttonVariants(overview ? { size: 'sm', variant: 'outline' } : {})}
+    >
+      {label('openAgreementActivation')}
+    </Link>
+  );
   const summary = activation
     ? draft
     : editor.action && record(editor.action.body)
@@ -207,7 +227,13 @@ export function SavingAgreementEditor({
       : null;
   return (
     <section className="space-y-3" aria-label={label('agreement')}>
-      {!inline && <RecordCommandGuard blocked={() => editor.commandPending || editor.uncertain} />}
+      {!inline && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => editing && unsaved && editor.navigation.dirty()}
+          saving={() => editor.navigation.saving() || editor.uncertain}
+        />
+      )}
       <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         {heading ??
           (overview || inline ? (
@@ -244,19 +270,23 @@ export function SavingAgreementEditor({
               <p className="mt-2 whitespace-pre-wrap break-words">{active.body}</p>
             </details>
           )}
-          {(inline || mode === 'agreement') && (
+          {(inline || editing) && (
             <form
               aria-label={label('agreement')}
               noValidate
               aria-busy={editor.pending || undefined}
-              onSubmit={(event) =>
+              onSubmit={(event) => {
+                if (editing && savedDraft) {
+                  event.preventDefault();
+                  return;
+                }
                 void editor.submit(event, (values) =>
                   action(`${base}/agreements/draft`, 'saveAgreement', 'confirmAgreementDraft', {
                     title: values.title.trim(),
                     body: values.body.trim(),
                   })
-                )
-              }
+                );
+              }}
               className={recordEditorSurface}
             >
               {rootError && (
@@ -277,7 +307,13 @@ export function SavingAgreementEditor({
                   description={
                     inline
                       ? undefined
-                      : label(active && !draft ? 'agreementDraftFromActive' : 'agreementDraftHelp')
+                      : label(
+                          savedDraft
+                            ? 'agreementActivationHelp'
+                            : active && !draft
+                              ? 'agreementDraftFromActive'
+                              : 'agreementDraftHelp'
+                        )
                   }
                 >
                   <div className={recordEditorField}>
@@ -346,49 +382,56 @@ export function SavingAgreementEditor({
                     />
                   </RecordEditorDisclosure>
                 )}
-                <RecordEditorActions>
-                  <Button type="submit" aria-busy={editor.pending || undefined}>
-                    {editor.pending && (
-                      <span
-                        aria-hidden="true"
-                        className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
-                      />
-                    )}
-                    {label(editor.pending ? 'working' : 'saveAgreement')}
-                  </Button>
+                <RecordEditorActions
+                  secondary={
+                    editing && (
+                      <Link
+                        to="/admin/catalogue/$category/$productId/configuration/{-$operation}"
+                        params={{
+                          category: 'saving_plan',
+                          productId: planId,
+                          operation: undefined,
+                        }}
+                        search={search}
+                        disabled={editor.busy || editor.uncertain}
+                        className={buttonVariants({ variant: 'ghost' })}
+                      >
+                        {label('cancel')}
+                      </Link>
+                    )
+                  }
+                >
+                  {editing && savedDraft ? (
+                    reviewActivation
+                  ) : (
+                    <Button type="submit" aria-busy={editor.pending || undefined}>
+                      {editor.pending && (
+                        <span
+                          aria-hidden="true"
+                          className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
+                        />
+                      )}
+                      {label(editor.pending ? 'working' : 'saveAgreement')}
+                    </Button>
+                  )}
                 </RecordEditorActions>
               </fieldset>
             </form>
           )}
-          {!inline && !publishing && canNavigate && (overview || draft) && (
+          {overview && canNavigate && (
             <div className="flex flex-wrap gap-2">
-              {overview && (
-                <Link
-                  to="/admin/catalogue/$category/$productId/configuration/{-$operation}"
-                  params={{ category: 'saving_plan', productId: planId, operation: 'agreement' }}
-                  search={search}
-                  className={buttonVariants({ size: 'sm' })}
-                >
-                  {label(draft ? 'editAgreementDraft' : 'createAgreementDraft')}
-                </Link>
-              )}
-              {draft && !unsaved && (
-                <Link
-                  to="/admin/catalogue/$category/$productId/configuration/{-$operation}"
-                  params={{
-                    category: 'saving_plan',
-                    productId: planId,
-                    operation: 'activate-agreement',
-                  }}
-                  search={search}
-                  className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                >
-                  {label('openAgreementActivation')}
-                </Link>
-              )}
+              <Link
+                to="/admin/catalogue/$category/$productId/configuration/{-$operation}"
+                params={{ category: 'saving_plan', productId: planId, operation: 'agreement' }}
+                search={search}
+                className={buttonVariants({ size: 'sm' })}
+              >
+                {label(draft ? 'editAgreementDraft' : 'createAgreementDraft')}
+              </Link>
+              {savedDraft && reviewActivation}
             </div>
           )}
-          {!inline && !overview && !publishing && unsaved && (
+          {editing && draft && unsaved && (
             <p className="text-sm text-muted-foreground">{label('saveAgreementFirst')}</p>
           )}
           {publishing && !draft && (
@@ -498,8 +541,7 @@ export function SavingAgreementEditor({
                   ? { ...row, status: 'superseded' as const }
                   : row
               );
-            editor.resource.accept({ planId, agreements: [received, ...next] });
-            editor.complete();
+            editor.complete({ planId, agreements: [received, ...next] });
             if (activation) onChanged();
             else editor.resource.retry();
           }}

@@ -125,6 +125,82 @@ for (const locale of ['en', 'fa'] as const)
     await expect(leave).toHaveCount(0);
     expect(writes).toEqual([]);
   });
+for (const locale of ['en', 'fa'] as const)
+  for (const hasDraft of [false, true])
+    test(`agreement exit keeps local edits separate from saved terms (${locale}, draft=${hasDraft})`, async ({
+      page,
+    }) => {
+      await crmShell(page, locale);
+      const active = {
+        ...savingAgreement,
+        id: hardwareId,
+        title: 'Current equipment terms',
+        body: 'Staff coordinate the delivery date with the customer.',
+        status: 'active',
+        effective_from: '2026-10-01T00:00:00Z',
+      };
+      await reads(page, 'agreement', () => ({
+        ...savingAgreementConfig,
+        agreements: hasDraft ? [active, savingAgreement] : [active],
+      }));
+      const writes: string[] = [];
+      page.on('request', (request) => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname.includes('/agreements/'))
+          writes.push(request.url());
+      });
+      const label = (key: string) => tCatalogue(key, locale);
+      const overview = `/admin/catalogue/saving_plan/${id}/configuration`;
+      const filters = '?q=delivery&status=active';
+      await page.goto(overview + '/agreement' + filters);
+      const form = page.getByRole('form', { name: label('agreement'), exact: true });
+      const body = form.getByLabel(label('agreementBody'), { exact: true });
+      const activation = form.getByRole('link', {
+        name: label('openAgreementActivation'),
+        exact: true,
+      });
+      const save = form.getByRole('button', { name: label('saveAgreement'), exact: true });
+      const baseline = hasDraft ? savingAgreement.body : active.body;
+      await expect(body).toHaveValue(baseline);
+      if (hasDraft) {
+        await expect(activation).toBeEnabled();
+        await expect(save).toHaveCount(0);
+        await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+      const local =
+        locale === 'fa'
+          ? 'زمان تحویل با مشتری هماهنگ می‌شود.'
+          : 'Confirm the delivery window in advance.';
+      const raw = `${baseline}\n\n${local}`;
+      await body.fill(raw);
+      await expect(activation).toHaveCount(0);
+      await expect(save).toBeVisible();
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const cancel = form.getByRole('link', { name: label('cancel'), exact: true });
+      await cancel.click();
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(body).toHaveValue(raw);
+      await page.getByRole('link', { name: label('backToConfiguration'), exact: true }).click();
+      await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+      await expect(page).toHaveURL(overview + filters);
+      await expect(form).toHaveCount(0);
+      await page
+        .getByRole('link', {
+          name: label(hasDraft ? 'editAgreementDraft' : 'createAgreementDraft'),
+          exact: true,
+        })
+        .click();
+      await expect(body).toHaveValue(baseline);
+      await body.fill(` ${baseline} `);
+      await cancel.click();
+      await expect(page).toHaveURL(overview + filters);
+      await expect(leave).toHaveCount(0);
+      expect(writes).toEqual([]);
+    });
 for (const kind of ['agreement', 'inventory'] as const)
   for (const locale of ['en', 'fa'] as const)
     for (const dark of [false, true])
@@ -332,6 +408,7 @@ for (const kind of ['agreement', 'inventory'] as const)
             path: `/tmp/barghsa-saving-${kind}-forms-fa-dark-mobile.png`,
           });
         phase = 'denied';
+        if (kind === 'agreement') await field.fill('Agreement change requiring permission');
         await form
           .getByRole('button', {
             name: label(kind === 'agreement' ? 'saveAgreement' : 'reviewInventory'),
@@ -525,6 +602,7 @@ test('saving activation reviews the persisted draft, rejects an incorrect versio
   await saveReview.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(saveReview).toBeHidden();
   expect(savedDrafts).toHaveLength(1);
+  await expect(openActivation).toBeFocused();
   await expect(form.getByRole('heading', { name: 'Edit saved draft' })).toBeVisible();
   await expect(activePreview).toContainText(active.body);
   await expect(draftPreview).toContainText(savingAgreement.body);
