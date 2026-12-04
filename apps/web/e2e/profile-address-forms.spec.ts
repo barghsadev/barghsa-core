@@ -5,7 +5,9 @@ import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { t as crmText } from '@barghsa/i18n/crm';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
+import { profileCorrectionText } from '@barghsa/i18n/profile-correction';
 import { addressWorkspaceText } from '../src/pages/address-workspace-text';
+import { defaultProfileText } from '../src/pages/profile-default-text';
 import { test, expect } from './coverage-fixture';
 import {
   setupSettingsForms,
@@ -127,9 +129,9 @@ async function profileCompanions(
   };
   const defaults = page.locator('#settings-profile-switcher');
   await expect(defaults).toBeDisabled();
-  await defaults.evaluate((node: HTMLSelectElement, value) => {
+  await defaults.evaluate((node: HTMLInputElement, value) => {
     node.value = value;
-    node.dispatchEvent(new Event('change', { bubbles: true }));
+    node.dispatchEvent(new InputEvent('input', { bubbles: true }));
   }, otherProfileId);
   const documents = page.getByRole('region', {
     name: t('onboarding.documents.title', locale),
@@ -204,6 +206,65 @@ async function addressCompanions(
 }
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`changing the default profile protects unsaved profile edits (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupSettingsForms(page, locale, 'profile');
+    const target = '/api/profiles/default/' + otherProfileId;
+    let attempts = 0;
+    await page.route('**' + target, (route) => {
+      expect(route.request().method()).toBe('POST');
+      attempts++;
+      return attempts === 1 ? route.fulfill({ status: 503, json: {} }) : route.fallback();
+    });
+    await page.goto('/settings/profile/edit');
+    const picker = page.locator('#settings-profile-switcher');
+    const title = form(page, 'profile').locator('[name="title"]');
+    const draft = locale === 'fa' ? 'دفتر مرکزی، تغییر پیشنهادی' : 'Head office draft';
+    const dialog = page.getByRole('dialog', {
+      name: defaultProfileText[locale].discardTitle,
+    });
+    const keep = dialog.getByRole('button', {
+      name: profileCorrectionText('keepEditingProfile', locale),
+    });
+    const discard = dialog.getByRole('button', {
+      name: defaultProfileText[locale].discardAndSwitch,
+    });
+    async function chooseTarget() {
+      await picker.fill(otherProfileId);
+      await expect(page.getByRole('option')).toHaveCount(1);
+      await picker.press('Enter');
+      await expect(dialog).toContainText('Fresh profile Fresh Customer');
+      await expect(keep).toBeFocused();
+    }
+
+    await expect(picker).toHaveValue('Original profile');
+    await title.fill(draft);
+    await chooseTarget();
+    await keep.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(title).toHaveValue(draft);
+    await expect(picker).toBeFocused();
+    await expect(picker).toHaveValue('Original profile');
+    expect(attempts).toBe(0);
+
+    await chooseTarget();
+    await discard.click();
+    await expect(picker).toBeDisabled();
+    await expect(title).toHaveValue(draft);
+    await action(page, locale, 'resetCapture').click();
+    await expect(title).toHaveValue(draft);
+    await expect(picker).toHaveValue('Original profile');
+    expect(attempts).toBe(1);
+
+    await chooseTarget();
+    await discard.click();
+    await expect(title).toHaveValue('Fresh profile');
+    expect(attempts).toBe(2);
+    expect(state.companionWrites).toEqual([target]);
+    expect(state.writes).toEqual([]);
+  });
+
   test(`legal profile documents recover locally and withdraw denied links (${locale})`, async ({
     page,
   }) => {

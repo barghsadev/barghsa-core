@@ -3,7 +3,7 @@ import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { RecordChangeReview, type ChangeReviewRow } from '../components/RecordChangeReview.js';
 
 import { LegalProfileDocuments } from '../components/LegalProfileDocuments.js';
-import { useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useBlocker } from '@tanstack/react-router';
 
 import { t, type Locale } from '@barghsa/i18n/crm';
@@ -13,7 +13,6 @@ import { LockIcon, AlertCircleIcon, Loader2Icon } from 'lucide-react';
 import {
   Button,
   buttonVariants,
-  NativeSelect,
   ListRefreshButton,
   Textarea,
   Input,
@@ -43,12 +42,15 @@ import { addressesText } from '@barghsa/i18n/addresses';
 import { stripDigitSeparators } from '../lib/profile-digits.js';
 import { RecordEditorSection, recordEditorGrid } from '../components/RecordEditorLayout.js';
 import { GeographyPicker, StreetAddressCount } from '../components/GeographyPicker.js';
+import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
+import { useProfileContextReset } from '../lib/profile-context.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
 import { addressFormFields, profileCanEditIdentity } from '../lib/settings-form.js';
+import { defaultProfileText } from './profile-default-text.js';
 
 // ─── Types ────────────────────────────────────────────────────────────
 
@@ -192,6 +194,13 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
     postalCode,
   } = editor.values;
   const profileDirty = form.formState.isDirty;
+  const [pendingDefaultId, setPendingDefaultId] = useState<string | null>(null);
+  const defaultField = useRef<HTMLElement>(null);
+  const bindDefaultField = useCallback((node: HTMLElement | null) => {
+    defaultField.current = node;
+  }, []);
+  const keepEditing = useRef<HTMLButtonElement>(null);
+  useProfileContextReset(() => setPendingDefaultId(null));
   const correctionNavigation = useBlocker({
     shouldBlockFn: ({ next }) => edit && profileDirty && next.pathname === '/tickets/new',
     enableBeforeUnload: false,
@@ -278,35 +287,111 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
   const legalNameForDisplay = isLegal ? profile?.legalInfo?.legalName : null;
   const distinctLegalName = legalNameForDisplay === displayName ? null : legalNameForDisplay;
 
+  const profileChoices = availableProfiles.map((item) => ({
+    id: item.id,
+    title:
+      item.displayName?.trim() ||
+      [item.title, item.firstName, item.lastName].filter(Boolean).join(' ') ||
+      t('dashboard.profile.unnamed', locale),
+    detail: t(`settings.profile.profileType.${item.profileType}`, locale),
+    searchText: item.id,
+  }));
+  const profileNames = new Map<string, number>();
+  for (const choice of profileChoices) {
+    profileNames.set(choice.title, (profileNames.get(choice.title) ?? 0) + 1);
+  }
+  const defaultChoices = profileChoices.map((choice) => ({
+    ...choice,
+    ...((profileNames.get(choice.title) ?? 0) > 1 && { description: choice.id }),
+  }));
+  const pendingDefault = defaultChoices.find((choice) => choice.id === pendingDefaultId);
+  const defaultCopy = defaultProfileText[locale];
+
+  function selectDefault(id: string) {
+    if (id === defaultProfileId || command.coordination.isLocked()) return;
+    if (edit && profileDirty) setPendingDefaultId(id);
+    else void changeDefault(id);
+  }
+
   const defaultProfileControl = availableProfiles.length > 0 && (
-    <section aria-labelledby="default-profile-title" className="rounded-xl border bg-card p-4">
-      <h2 id="default-profile-title" className="mb-3 text-base font-semibold">
+    <section
+      aria-labelledby="default-profile-title"
+      className="space-y-3 rounded-xl border bg-card p-4"
+    >
+      <h2 id="default-profile-title" className="text-base font-semibold">
         <label htmlFor="settings-profile-switcher">
           {t('dashboard.profile.default.title', locale)}
         </label>
       </h2>
-      <NativeSelect
+      <p id="settings-default-profile-help" className="text-sm text-muted-foreground">
+        {defaultCopy.help}
+      </p>
+      <CatalogueChoicePicker
         id="settings-profile-switcher"
-        value={defaultProfileId ?? ''}
-        onChange={(event) => void changeDefault(event.target.value)}
+        locale={locale}
+        options={defaultChoices}
+        selected={defaultProfileId ?? ''}
+        required={false}
         disabled={loading || locked}
-        className="w-full"
-      >
-        {!defaultProfileId && (
-          <option value="" disabled>
-            {t('dashboard.profile.choose', locale)}
-          </option>
-        )}
-        {availableProfiles.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.displayName?.trim() ||
-              [item.title, item.firstName, item.lastName].filter(Boolean).join(' ') ||
-              t('dashboard.profile.unnamed', locale)}
-          </option>
-        ))}
-      </NativeSelect>
-      {defaultError && <p role="alert">{defaultError}</p>}
+        field={{ ref: bindDefaultField }}
+        aria-describedby="settings-default-profile-help"
+        labels={{
+          search: defaultCopy.search,
+          noMatches: defaultCopy.noMatches,
+          empty: defaultCopy.noMatches,
+          unavailable: t('dashboard.profile.unnamed', locale),
+        }}
+        onChange={selectDefault}
+      />
+      {defaultError && (
+        <p role="alert" className="text-sm text-destructive">
+          {defaultError}
+        </p>
+      )}
       {command.locked === 'default' && recovery()}
+      <Dialog open={!!pendingDefault} onOpenChange={(open) => !open && setPendingDefaultId(null)}>
+        <DialogContent
+          dir={locale === 'fa' ? 'rtl' : 'ltr'}
+          initialFocus={keepEditing}
+          finalFocus={defaultField}
+          className="max-h-[90dvh] overflow-y-auto"
+          showCloseButton={false}
+        >
+          <DialogHeader>
+            <DialogTitle>{defaultCopy.discardTitle}</DialogTitle>
+            <DialogDescription>{defaultCopy.discardDescription}</DialogDescription>
+          </DialogHeader>
+          {pendingDefault && (
+            <p className="rounded-lg bg-muted p-3 text-sm [overflow-wrap:anywhere]">
+              <bdi className="block font-medium">{pendingDefault.title}</bdi>
+              <bdi className="block text-muted-foreground">{pendingDefault.detail}</bdi>
+              {pendingDefault.description && (
+                <bdi className="block">{pendingDefault.description}</bdi>
+              )}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              ref={keepEditing}
+              type="button"
+              variant="outline"
+              onClick={() => setPendingDefaultId(null)}
+            >
+              {profileCorrectionText('keepEditingProfile', locale)}
+            </Button>
+            <Button
+              type="button"
+              disabled={locked || !pendingDefault}
+              onClick={() => {
+                setPendingDefaultId(null);
+                if (pendingDefault) void changeDefault(pendingDefault.id);
+              }}
+            >
+              {defaultCopy.discardAndSwitch}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 

@@ -202,12 +202,16 @@ for (const locale of ['fa', 'en'] as const) {
       name: locale === 'fa' ? 'انتخاب پروفایل پیش‌فرض' : 'Select Default Profile',
     });
     const selector = preferences.getByRole('combobox');
+    async function selectSecond() {
+      await selector.fill(second);
+      await page.getByRole('option', { name: second, exact: true }).click();
+    }
     await expect(selector).toHaveValue(first);
     await page.evaluate(() => {
       document.documentElement.dataset.profileSettingsSentinel = 'retained';
     });
     for (let attempt = 1; attempt <= 2; attempt++) {
-      await selector.selectOption(second);
+      await selectSecond();
       await expect.poll(() => attempts).toBe(attempt);
       await expect(
         preferences.getByRole('alert').filter({
@@ -228,7 +232,7 @@ for (const locale of ['fa', 'en'] as const) {
       await expect(selector).toBeEnabled();
       await expect(selector).toHaveValue(first);
     }
-    await selector.selectOption(second);
+    await selectSecond();
     await expect(selector).toHaveValue(second);
     await expect(preferences.getByRole('alert')).toHaveCount(0);
     expect(attempts).toBe(3);

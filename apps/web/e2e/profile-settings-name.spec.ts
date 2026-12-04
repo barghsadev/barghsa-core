@@ -43,7 +43,11 @@ for (const locale of ['en', 'fa'] as const) {
     await page.route('**/api/profiles', (route) =>
       route.fulfill({
         json: {
-          profiles: [profile, individual],
+          profiles: [
+            profile,
+            individual,
+            { ...individual, id: '01900000-0000-7000-8000-000000000003' },
+          ],
           activeProfileId: settingsProfileId,
           hasDefault: true,
         },
@@ -58,10 +62,15 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto('/settings/profile/edit');
     const picker = page.locator('#settings-profile-switcher');
     await expect(picker).toBeEnabled();
-    await expect(picker.locator(`option[value="${settingsProfileId}"]`)).toHaveText(name);
-    await expect(picker.locator('option[value="01900000-0000-7000-8000-000000000002"]')).toHaveText(
-      'Mina Example'
-    );
-    await expect(picker).not.toContainText('Old Company Name');
+    await expect(picker).toHaveValue(name);
+    await picker.click();
+    await expect(page.getByRole('option', { name, exact: true })).toBeVisible();
+    const matchingNames = page.getByRole('option', { name: 'Mina Example', exact: true });
+    await expect(matchingNames).toHaveCount(2);
+    await expect(page.getByRole('option', { name: 'Old Company Name' })).toHaveCount(0);
+    await picker.fill(individual.id);
+    await expect(matchingNames).toContainText(individual.id);
+    await picker.press('Escape');
+    await expect(picker).toHaveValue(name);
   });
 }
