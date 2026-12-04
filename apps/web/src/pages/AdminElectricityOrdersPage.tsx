@@ -12,7 +12,11 @@ import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
-import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import {
+  RecordCharacterCount,
+  RecordEditorActions,
+  recordEditorSurface,
+} from '../components/RecordEditorLayout.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { t } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
@@ -804,10 +808,35 @@ function OwnedAdminElectricityOrdersPage({
         }}
       >
         <div className={reasonDecision ? 'space-y-4 px-4 py-4 sm:px-6' : undefined}>
-          {reasonDecision === 'reject' && (
-            <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-              {reasonText.rejectNotice}
-            </p>
+          {reasonDecision && (
+            <section
+              aria-labelledby="electricity-decision-terms"
+              className="space-y-2 rounded-lg bg-muted/50 p-3"
+            >
+              <h2 id="electricity-decision-terms" className="text-sm font-semibold">
+                {appText('recordTable.orderTerms', locale)}
+              </h2>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,1.35fr)]">
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{copy('period')}</dt>
+                  <dd className="font-medium wrap-anywhere">
+                    {periodText(detail.periodStart, detail.periodEnd)}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{copy('quantity')}</dt>
+                  <dd className="font-medium wrap-anywhere">
+                    <bdi>{numbers.irrDigits(detail.totalKwh)} kWh</bdi>
+                  </dd>
+                </div>
+                <div className="col-span-full min-w-0 sm:col-span-1">
+                  <dt className="text-xs text-muted-foreground">{copy('address')}</dt>
+                  <dd className="font-medium wrap-anywhere">
+                    <bdi>{detail.fullAddress}</bdi>
+                  </dd>
+                </div>
+              </dl>
+            </section>
           )}
           <FormField
             control={form.control}
@@ -840,17 +869,18 @@ function OwnedAdminElectricityOrdersPage({
                     className={reasonDecision ? 'max-h-56' : undefined}
                   />
                 </FormControl>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <CompactFieldFeedback
                     help={reasonDecision ? reasonText.reasonAudience : formCopy('help')}
                     validationMessage={formCopy('invalid')}
                     invalid={!!fieldState.error?.message}
                   />
                   {reasonDecision && (
-                    <bdi dir="ltr" className="ms-3 text-xs tabular-nums text-muted-foreground">
-                      {numbers.number(field.value.trim().length)} /{' '}
-                      {numbers.number(staffReasonLimit)}
-                    </bdi>
+                    <RecordCharacterCount
+                      length={field.value.trim().length}
+                      maxLength={staffReasonLimit}
+                      locale={locale}
+                    />
                   )}
                 </div>
               </FormItem>
@@ -858,7 +888,15 @@ function OwnedAdminElectricityOrdersPage({
           />
         </div>
         {reasonDecision && (
-          <RecordEditorActions>
+          <RecordEditorActions
+            secondary={
+              reasonDecision === 'reject' && (
+                <p className="max-w-prose text-xs text-muted-foreground">
+                  {reasonText.rejectNotice}
+                </p>
+              )
+            }
+          >
             <Button
               type="submit"
               disabled={!canUseReason || locked()}

@@ -186,7 +186,14 @@ for (const [locale, theme] of [
     const queue = page.getByRole('link', { name: staffText('backToQueue'), exact: true });
     await openDecision('request-changes');
     const staffForm = page.getByTestId('electricity-staff-reason-form');
+    const terms = staffForm.getByRole('region', {
+      name: copy('recordTable.orderTerms'),
+      exact: true,
+    });
     const reason = page.locator('#electricity-review-reason');
+    await expect(terms).toContainText(state.staff.fullAddress);
+    await expect(terms).toContainText(staffText('period'));
+    await expect(terms).toContainText(`${number.format(10)} kWh`);
     await expect(reason).toHaveAttribute('aria-required', 'true');
     const changes = page.getByRole('button', {
       name: electricityStaffDecisionText(locale)['request-changes'].review,
@@ -202,11 +209,10 @@ for (const [locale, theme] of [
     releaseSchema();
     await focusedError(reason);
     expect(state.staffPreviews).toEqual([]);
-    const number = new Intl.NumberFormat(locale);
     await reason.fill('x'.repeat(1001));
     await changes.click();
     await focusedError(reason);
-    await expect(staffForm.locator('bdi')).toHaveText(
+    await expect(staffForm.locator('[data-slot="form-item"] bdi')).toHaveText(
       `${number.format(1001)} / ${number.format(1000)}`
     );
     expect(state.staffPreviews).toEqual([]);
@@ -229,6 +235,7 @@ for (const [locale, theme] of [
 
     await back.click();
     await openDecision('reject');
+    await expect(terms).toContainText(state.staff.fullAddress);
     await expect(reason).toHaveValue('');
     await reason.fill('An independent rejection draft');
     await back.click();
@@ -248,6 +255,8 @@ for (const [locale, theme] of [
     await page.getByRole('link', { name: /Other Correction Buyer/ }).click();
     await expect(recordHeader.getByText('Other Correction Buyer', { exact: true })).toBeVisible();
     await openDecision('request-changes');
+    await expect(terms).toContainText(correctionStaffOrder(otherCorrectionOrder).fullAddress);
+    await expect(terms).not.toContainText(state.staff.fullAddress);
     await expect(reason).toHaveValue('');
     await reason.fill('PRIVATE_NEW_SELECTION_REASON');
     await stalePreview
@@ -409,6 +418,7 @@ for (const [locale, theme] of [
     state.staffReviewMode = 'success';
     await page.goto(`/admin/electricity-orders?orderId=${correctionOrder}`);
     await openDecision('reject');
+    await expect(terms).toContainText(state.detail.fullAddress);
     await reason.fill('  Final rejection reason  ');
     await page
       .getByRole('button', {
