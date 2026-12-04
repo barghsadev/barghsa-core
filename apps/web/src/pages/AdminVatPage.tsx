@@ -31,6 +31,7 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { tWorkspace as settingsText } from '@barghsa/i18n/workspace-admin';
 import { tVat } from '@barghsa/i18n/vat';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -291,6 +292,8 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
   const [invalidDate, setInvalidDate] = useState(false);
   const applyServerErrors = useActionFieldErrors(draft.form, messages, label('invalid'));
   const invalidFocus = useRef<keyof VatDraft | null>(null);
+  const draftDirty = draft.form.formState.isDirty;
+  const verifiedReceipt = useRef(false);
   const locked = draft.pending || draft.form.formState.isSubmitting;
   const dateBinding = draft.bind('date');
   useEffect(() => {
@@ -893,15 +896,34 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
       className={`mx-auto flex w-full min-w-0 flex-col ${formPage ? 'max-w-3xl gap-4 py-1' : 'max-w-5xl gap-6 p-4 md:p-8'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {formPage && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !verifiedReceipt.current && draftDirty}
+          saving={() =>
+            !verifiedReceipt.current &&
+            (draft.isPending() || !!work.current.action || pendingAction !== null)
+          }
+        />
+      )}
       {page && (
-        <nav aria-label={label('title')} className="flex flex-wrap gap-3 text-sm font-medium">
-          <Link to="/admin/vat" className="text-primary hover:underline">
+        <nav
+          aria-label={label('title')}
+          className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium text-primary"
+        >
+          <Link to="/admin/vat" className="underline-offset-4 hover:underline">
             {label('title')}
           </Link>
           {page.view === 'end' && (
-            <Link {...href(page.kind, page.recordId)} className="text-primary hover:underline">
-              {label('viewRecord')}
-            </Link>
+            <span className="inline-flex min-w-0 items-baseline gap-2">
+              <span aria-hidden="true">/</span>
+              <Link
+                {...href(page.kind, page.recordId)}
+                className="min-w-0 wrap-anywhere underline-offset-4 hover:underline"
+              >
+                <bdi>{selectedTitle || label('viewRecord')}</bdi>
+              </Link>
+            </span>
           )}
         </nav>
       )}
@@ -1423,18 +1445,21 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                     </p>
                   )}
                 </div>
-                <StickyRecordEditorActions>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      clearEditor();
-                      if (page?.view === 'end') page.showRecord(page.recordId);
-                      else page?.showList();
-                    }}
-                  >
-                    {label('cancel')}
-                  </Button>
+                <StickyRecordEditorActions
+                  secondary={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        if (page?.view === 'end') page.showRecord(page.recordId);
+                        else if (page?.view === 'create') page.showList();
+                        else clearEditor();
+                      }}
+                    >
+                      {label('cancel')}
+                    </Button>
+                  }
+                >
                   <Button type="submit" disabled={commandDisabled(editor.kind)}>
                     {locked && (
                       <span
@@ -1687,6 +1712,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
             )
               throw new Error('Invalid VAT acknowledgement');
             if (page) {
+              verifiedReceipt.current = true;
               setAction(null);
               toast.success(label('saved'));
               page.showRecord(result.id, true);

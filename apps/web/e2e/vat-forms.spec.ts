@@ -5,6 +5,7 @@ import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
 import { tVat } from '../../../packages/i18n/src/vat';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import {
   vatRate,
   electricityVatRate,
@@ -61,6 +62,89 @@ async function catalogue(page: Page) {
   await page.route('**/api/admin/finance/vat/products', (route) =>
     route.fulfill({ json: [vatProduct] })
   );
+}
+
+for (const locale of ['en', 'fa'] as const) {
+  const list = '/admin/vat';
+  const rate = `${list}/rates/${vatRate.id}`;
+  const override = `${list}/overrides/${vatOverride.id}`;
+  for (const { kind, path, destination } of [
+    { kind: 'rate', path: `${list}/rates/new`, destination: list },
+    { kind: 'override', path: `${list}/overrides/new`, destination: list },
+    { kind: 'end', path: `${rate}/end`, destination: rate },
+    { kind: 'end', path: `${override}/end`, destination: override },
+  ]) {
+    test(`VAT draft remains available when leaving ${path} (${locale})`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.clock.setFixedTime(new Date('2026-11-26T11:30:00Z'));
+      await setup(page, locale, false);
+      await catalogue(page);
+      await page.route('**/api/admin/finance/vat', (route) =>
+        route.fulfill({ json: [vatRate, electricityVatRate] })
+      );
+      let writes = 0;
+      page.on('request', (request) => {
+        if (request.url().includes('/api/admin/finance/vat') && request.method() !== 'GET')
+          writes++;
+      });
+      const label = (key: string) => tVat('admin.vat.' + key, locale);
+      const main = page.getByRole('main');
+      const form = main.getByRole('form', { name: label('editor'), exact: true });
+      const cancel = form.getByRole('button', { name: label('cancel'), exact: true });
+      const back = main.locator(`nav a[href="${destination}"]`).first();
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      const discard = leave.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+      });
+      const field = form.locator(
+        kind === 'rate' ? '#vat-percent' : kind === 'override' ? '#vat-product' : '#vat-time'
+      );
+      const expected =
+        kind === 'rate'
+          ? locale === 'fa'
+            ? '۷٫۲۵'
+            : '7.25'
+          : kind === 'override'
+            ? vatProduct.title[locale]
+            : '14:35';
+
+      await page.goto(path);
+      await expect(back).toBeVisible();
+      if (kind === 'end') {
+        await form.getByRole('radio', { name: label('scheduleEnd'), exact: true }).check();
+        await field.fill(locale === 'fa' ? '۱۴۳۵' : expected);
+      } else {
+        await field.fill(expected);
+        if (kind === 'override')
+          await page.getByRole('option', { name: expected, exact: true }).click();
+      }
+      await expect(cancel).toBeInViewport();
+      await cancel.click();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(page).toHaveURL(path);
+      await expect(field).toHaveValue(expected);
+      await back.click();
+      await discard.click();
+      await expect(page).toHaveURL(destination);
+      await expect(form).toHaveCount(0);
+      const summaryHeading =
+        destination === list
+          ? label('title')
+          : destination === rate
+            ? label('category.hardware')
+            : vatProduct.title[locale];
+      await expect(main.getByRole('heading', { name: summaryHeading, level: 1 })).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(path);
+      await cancel.click();
+      await expect(page).toHaveURL(destination);
+      expect(writes).toBe(0);
+    });
+  }
 }
 
 test('VAT override checks linked rates at the requested start and explains a later start', async ({
