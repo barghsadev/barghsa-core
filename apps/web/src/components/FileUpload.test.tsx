@@ -91,6 +91,9 @@ it('keeps an accepted draft when multiple dropped files violate the configured c
   await act(async () => root.render(<Picker initial={[file]} />));
   await drop([file, file]);
   expect(host.querySelector('[role=alert]')?.textContent).toContain('up to 1');
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    documentText('keptFileSelection', 'en')
+  );
   expect(changed).not.toHaveBeenCalled();
   expect(host.textContent).toContain('proof.pdf');
 });
@@ -140,10 +143,18 @@ it('shows specific type and size feedback without replacing accepted files', asy
 });
 it('revalidates a retained draft when the current constraints change', async () => {
   await act(async () => root.render(<Picker initial={[file]} />));
+  await drop([new File(['text'], 'notes.txt', { type: 'text/plain' })]);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    documentText('keptFileSelection', 'en')
+  );
   await act(async () =>
     root.render(<Picker initial={[file]} rules={{ ...policy, maxSizeBytes: 1 }} />)
   );
   expect(host.querySelector('[role=alert]')?.textContent).toContain('1 B');
+  expect(host.querySelector('[role=alert]')?.textContent).not.toContain('.txt');
+  expect(host.querySelector('[role=alert]')?.textContent).not.toContain(
+    documentText('keptFileSelection', 'en')
+  );
   expect(changed).not.toHaveBeenCalled();
 });
 it('adds, orders and removes distinct file objects without detaching progress from duplicate names', async () => {

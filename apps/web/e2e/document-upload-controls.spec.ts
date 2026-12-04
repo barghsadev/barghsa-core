@@ -132,15 +132,29 @@ for (const staff of [false, true])
       await preview.click();
       await expect(firstPage).toHaveCount(0);
       await expect.poll(() => revoked.includes(url)).toBe(true);
+      const input = picker.locator('input[type=file]');
+      await input.setInputFiles({
+        name: 'notes.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('Draft notes'),
+      });
+      await expect(picker.getByRole('alert')).toContainText('.txt');
+      if (locale === 'fa')
+        await expect(picker.getByRole('alert')).toContainText('\u2066.txt\u2069');
+      await expect(picker.getByRole('alert')).toContainText(word('keptFileSelection'));
+      await expect(input).toHaveJSProperty('value', '');
+      await expect(picker.getByText('proof.pdf', { exact: true })).toBeVisible();
+      expect(reservations).toBe(0);
       await page.locator('#document-category').selectOption('image');
       await expect(picker.getByRole('button', { name: word('changeSelectedFile') })).toBeEnabled();
+      await expect(picker.getByRole('alert')).toContainText('.pdf');
+      await expect(picker.getByRole('alert')).not.toContainText(word('keptFileSelection'));
       const png = Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZIUAAAAASUVORK5CYII=',
         'base64'
       );
-      await picker
-        .locator('input[type=file]')
-        .setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: png });
+      await input.setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: png });
+      await expect(picker.getByRole('alert')).toHaveCount(0);
       await picker
         .getByRole('button', { name: `${word('preview')}: proof.png`, exact: true })
         .click();

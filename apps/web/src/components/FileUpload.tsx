@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type DragEvent } from 'react';
-import { Button, DynamicFieldArray, cn } from '@barghsa/ui';
+import { Alert, AlertDescription, Button, DynamicFieldArray, cn } from '@barghsa/ui';
 import { FileText, Upload } from 'lucide-react';
 import { useFileSelectionKey } from '../hooks/useFileSelectionKey.js';
 import { FilePreview } from './FilePreview.js';
@@ -48,7 +48,10 @@ export function FileUpload({
     input = useRef<HTMLInputElement>(null);
   const browse = useRef<HTMLButtonElement>(null);
   const fileKey = useFileSelectionKey();
-  const [error, setError] = useState<FileValidationError | null>(null),
+  const [rejection, setRejection] = useState<{
+      policy: FileUploadPolicy;
+      issue: FileValidationError;
+    } | null>(null),
     [dragging, setDragging] = useState(false);
   const [previews, setPreviews] = useState<readonly File[]>([]);
   const blocked = disabled || !policy || !policy.formats.length;
@@ -68,7 +71,11 @@ export function FileUpload({
         count: numbers.number(maxFiles),
       })
     : word('policyLoading');
-  const issue = error ?? (policy ? validateUploadFiles(value, policy, maxFiles) : null);
+  const selectedIssue = policy ? validateUploadFiles(value, policy, maxFiles) : null;
+  const rejectedIssue =
+    rejection && rejection.policy === policy && !(disabled && progress) ? rejection.issue : null;
+  const issue = selectedIssue ?? rejectedIssue;
+  const keptSelection = !!rejectedIssue && !selectedIssue && value.length > 0;
   const problem = issue
     ? interpolate(`fileError${issue.code[0]!.toUpperCase()}${issue.code.slice(1)}`, {
         name: issue.file?.name ?? '',
@@ -85,7 +92,7 @@ export function FileUpload({
     if (blocked || !policy) return;
     const next = maxFiles > 1 ? [...new Set([...value, ...files])] : files;
     const issue = validateUploadFiles(next, policy, maxFiles);
-    setError(issue);
+    setRejection(issue ? { policy, issue } : null);
     if (!issue) {
       setPreviews((current) => current.filter((file) => next.includes(file)));
       onChange(next);
@@ -116,6 +123,7 @@ export function FileUpload({
         disabled={blocked}
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
+          event.currentTarget.value = '';
           if (files.length) choose(files);
         }}
       />
@@ -156,9 +164,16 @@ export function FileUpload({
         </div>
       </div>
       {problem && (
-        <p id={`${id}-error`} role="alert" className="break-words text-sm text-destructive">
-          {problem}
-        </p>
+        <Alert id={`${id}-error`} variant="destructive" className="min-w-0">
+          <AlertDescription className="wrap-anywhere">
+            {problem}
+            {keptSelection && (
+              <span className="mt-1 block text-foreground">
+                {word(value.length === 1 ? 'keptFileSelection' : 'keptFilesSelection')}
+              </span>
+            )}
+          </AlertDescription>
+        </Alert>
       )}
       {policy && !policy.formats.length && (
         <p role="alert" className="text-sm text-destructive">
@@ -177,10 +192,9 @@ export function FileUpload({
         moveUpLabel={(file) => interpolate('moveFileUp', { name: file.name })}
         moveDownLabel={(file) => interpolate('moveFileDown', { name: file.name })}
         onChange={(files) => {
-          setError(null);
+          setRejection(null);
           setPreviews((current) => current.filter((file) => files.includes(file)));
           onChange(files);
-          if (input.current) input.current.value = '';
         }}
         renderItem={(file, _index, actions) => {
           const transfer = progress?.find((item) => item.file === file);

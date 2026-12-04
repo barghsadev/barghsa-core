@@ -220,9 +220,20 @@ for (const staff of [false, true]) {
     await expect(editor.getByText(word('signedNotice'), { exact: true })).toHaveCount(
       staff ? 0 : 1
     );
-    await editor
-      .locator('input[type=file]')
-      .setInputFiles({ name: replacement.originalName, mimeType: 'application/pdf', buffer: pdf });
+    const input = editor.locator('input[type=file]');
+    await input.setInputFiles({
+      name: replacement.originalName,
+      mimeType: 'application/pdf',
+      buffer: pdf,
+    });
+    await input.setInputFiles({
+      name: 'unsigned.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Unsigned text'),
+    });
+    const picker = editor.locator('[data-slot=file-upload]');
+    await expect(picker.getByRole('alert')).toContainText(word('keptFileSelection'));
+    await expect(picker.getByText(replacement.originalName, { exact: true })).toBeVisible();
     if ((page.viewportSize()?.width ?? Infinity) <= 420) {
       const filename = editor.getByText(replacement.originalName, { exact: true });
       const preview = editor.getByRole('button', {
