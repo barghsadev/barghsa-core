@@ -285,6 +285,7 @@ function OwnedSavingStaffOperationForm({
       kind: currentIntent.kind,
       attempted: false,
       uncertain: false,
+      abandonReview: release,
     };
     owner.current = token;
     operationOwner.current = token;

@@ -48,6 +48,7 @@ export interface SavingHardwareOwner {
   attempted: boolean;
   uncertain: boolean;
   kind?: 'hardware' | 'cancellation' | 'decision' | 'stage';
+  abandonReview?: () => void;
 }
 export type SavingHardwareReview =
   | { kind: 'hardware'; value: SavingHardwareAmendmentReview }

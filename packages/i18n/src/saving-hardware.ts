@@ -2,12 +2,10 @@ import type { Locale } from './app.js';
 
 export const en: Record<string, string> = {
   hardwareInvalid: 'Choose a different available device.',
-  hardwareHelp:
-    'Choose a replacement device. Review any additional charge or credit before confirming.',
+  hardwareHelp: 'Choose a replacement to see any price difference.',
   reasonInvalid: 'Enter a reason of 1 to 1,000 characters.',
-  hardwareReasonHelp: 'Explain the hardware change in at most 1,000 characters.',
-  cancellationReasonHelp:
-    'Explain why this unpaid upgrade should be cancelled in at most 1,000 characters.',
+  hardwareReasonHelp: 'This reason is recorded with the order amendment.',
+  cancellationReasonHelp: 'This reason is recorded with the cancellation.',
   hardwareReasonExample: 'For example, “The replacement fits the available mounting space.”',
   cancellationReasonExample: 'For example, “The customer declined the price difference.”',
   currentDevice: 'Current equipment',
@@ -18,6 +16,10 @@ export const en: Record<string, string> = {
   clearReplacement: 'Clear selected equipment',
   pendingDevice: 'Equipment awaiting payment',
   cancellationReason: 'Reason for cancelling the upgrade',
+  cancellationOutcome:
+    'The unpaid invoice will be cancelled. The order keeps its current equipment.',
+  reviewChange: 'Review equipment change',
+  reviewCancellation: 'Review upgrade cancellation',
   chargeOutcome: 'The replacement is reserved until the additional invoice is paid.',
   creditOutcome: 'The lower price is recorded as a credit note.',
   expectedCredit: 'Credit if confirmed',
@@ -41,10 +43,10 @@ export const en: Record<string, string> = {
 
 export const fa: Record<string, string> = {
   hardwareInvalid: 'یک دستگاه موجود دیگر انتخاب کنید.',
-  hardwareHelp: 'دستگاه جایگزین را انتخاب کنید. پیش از تأیید، هزینه اضافی یا اعتبار را بررسی کنید.',
+  hardwareHelp: 'تجهیز جایگزین را انتخاب کنید تا مابه‌التفاوت قیمت را ببینید.',
   reasonInvalid: 'دلیل باید بین ۱ تا ۱٬۰۰۰ نویسه باشد.',
-  hardwareReasonHelp: 'دلیل تغییر دستگاه را در حداکثر ۱٬۰۰۰ نویسه بنویسید.',
-  cancellationReasonHelp: 'دلیل لغو این ارتقای پرداخت‌نشده را در حداکثر ۱٬۰۰۰ نویسه بنویسید.',
+  hardwareReasonHelp: 'این دلیل در سابقه اصلاح سفارش ثبت می‌شود.',
+  cancellationReasonHelp: 'این دلیل در سابقه لغو ارتقا ثبت می‌شود.',
   hardwareReasonExample: 'مثلاً «دستگاه جایگزین در فضای نصب موجود جا می‌شود.»',
   cancellationReasonExample: 'مثلاً «مشتری مابه‌التفاوت را نپذیرفت.»',
   currentDevice: 'تجهیزات فعلی',
@@ -55,6 +57,9 @@ export const fa: Record<string, string> = {
   clearReplacement: 'پاک کردن تجهیز انتخاب‌شده',
   pendingDevice: 'تجهیزات در انتظار پرداخت',
   cancellationReason: 'دلیل لغو ارتقا',
+  cancellationOutcome: 'فاکتور پرداخت‌نشده لغو می‌شود و تجهیزات فعلی سفارش حفظ می‌شوند.',
+  reviewChange: 'بازبینی تغییر تجهیزات',
+  reviewCancellation: 'بازبینی لغو ارتقا',
   chargeOutcome: 'تجهیز جایگزین تا پرداخت فاکتور مابه‌التفاوت رزرو می‌ماند.',
   creditOutcome: 'کاهش قیمت به‌صورت سند بستانکاری ثبت می‌شود.',
   expectedCredit: 'اعتبار در صورت تأیید',

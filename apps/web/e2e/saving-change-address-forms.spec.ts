@@ -9,6 +9,7 @@ import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tSavingChange } from '@barghsa/i18n/saving-change';
 import { test, expect } from './coverage-fixture';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import {
   setupSavingChangeAddressForms,
   savingChangeOrder,
@@ -595,6 +596,10 @@ for (const [locale, theme] of [
     await backToSavingOrder(page, locale).click();
     await page
       .getByRole('link', { name: tSavingStaffReview('staffBackToQueue', locale), exact: true })
+      .click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
       .click();
     await page.getByRole('link', { name: /Other Change Buyer/ }).click();
     await savingOperationLink(page, 'installation-address').click();

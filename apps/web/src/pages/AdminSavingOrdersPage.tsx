@@ -6,7 +6,7 @@ import { getRouteApi, Link, Navigate, notFound } from '@tanstack/react-router';
 import { queryKeys } from '../lib/query-keys.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import {
   RecordEditorActions,
@@ -57,6 +57,7 @@ import { tSavingOperations } from '@barghsa/i18n/saving-operations';
 import type {
   SavingHardwareDraftCache,
   SavingHardwareOption,
+  SavingHardwareOwner,
 } from '../lib/saving-hardware-form.js';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { Form, FormControl, FormField, FormItem, FormLabel, useZodForm } from '@barghsa/ui/form';
@@ -741,7 +742,24 @@ export default function AdminSavingOrdersPage({
     >
       {recordId ? (
         <>
-          <RecordCommandGuard blocked={recordNavigationLocked} />
+          <RecordDraftGuard
+            locale={locale}
+            saving={recordNavigationLocked}
+            dirty={() =>
+              Array.from(hardwareDrafts.current.values()).some(
+                ({ value }) => !!(value.hardwareProductId || value.reason)
+              )
+            }
+            keepsDraft={({ pathname }) => {
+              const orderPath = `/admin/saving-orders/${recordId}`;
+              const path = pathname.replace(/\/$/, '');
+              if (path === orderPath) return true;
+              if (!path.startsWith(`${orderPath}/`)) return false;
+              const segments = path.slice(orderPath.length + 1).split('/');
+              return segments.length <= 2 && !!savingOrderEditor(segments[0], segments[1]);
+            }}
+            onLeaveAttempt={() => addressOwner.current?.abandonReview?.()}
+          />
           <header className="space-y-3">
             <Link
               to={editor ? savingOperationPath : '/admin/saving-orders'}
@@ -1460,11 +1478,7 @@ function SavingAddressReviewSummary({
   );
 }
 
-interface SavingAddressOwner {
-  kind?: 'hardware' | 'cancellation' | 'decision' | 'stage';
-  attempted: boolean;
-  uncertain: boolean;
-}
+type SavingAddressOwner = SavingHardwareOwner;
 interface SavingAddressDraftCache {
   baseScope: string;
   scope: string;
@@ -1661,7 +1675,7 @@ function PaidSavingAddressForm({
       !order.canAmendAddress
     )
       return;
-    const token = { attempted: false, uncertain: false };
+    const token = { attempted: false, uncertain: false, abandonReview: release };
     owner.current = token;
     operationOwner.current = token;
     preparing.current = true;

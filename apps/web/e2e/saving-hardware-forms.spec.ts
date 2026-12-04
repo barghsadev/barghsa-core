@@ -6,6 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingHardware } from '@barghsa/i18n/saving-hardware';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { test, expect } from './coverage-fixture';
 import {
@@ -92,6 +93,10 @@ for (const [locale, theme] of [
     await device(page, title).click();
     await expect(field).toHaveValue(title);
   }
+  const draftPrompt = (page: Page) =>
+    page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true });
+  const backToQueue = (page: Page) =>
+    page.getByRole('link', { name: copy('staffBackToQueue'), exact: true });
   test(`paid saving hardware charge retains independent reasons and exact commands (${locale}, ${theme})`, async ({
     page,
   }, info) => {
@@ -104,7 +109,7 @@ for (const [locale, theme] of [
     const addressReason = page.locator('#saving-amend-reason');
     const note = page.locator('#saving-staff-note');
     const preview = () =>
-      hardwareForm.getByRole('button', { name: copy('staffAmendHardware'), exact: true });
+      hardwareForm.getByRole('button', { name: formCopy('reviewChange'), exact: true });
     await savingOperationLink(page, 'installation-address').click();
     await addressReason.fill('  Independent address explanation  ');
     await backToSavingOrder(page, locale).click();
@@ -114,14 +119,31 @@ for (const [locale, theme] of [
     await savingOperationLink(page, 'hardware').click();
     await expect(hardwareForm).toBeVisible();
     await expect(hardware).toHaveAttribute('aria-required', 'true');
+    await expect(hardware).toHaveValue('');
     await expect(reason).toHaveAttribute('aria-required', 'true');
     await preview().click();
     await expect(hardwareForm.locator('button[type=submit]')).toBeDisabled();
     await hardwareForm.locator('form').dispatchEvent('submit');
     expect(state.hardwarePreviews).toEqual([]);
     release();
+    await focusedError(hardware);
+    const options = state.details.get(savingChangeOrder)!.hardwareOptions;
+    const title = options.find(({ id }) => id === replacementHardware)!.title[locale];
+    await chooseDevice(page, hardware, title);
+    await preview().click();
     await focusedError(reason);
     await reason.fill('  Higher-price device requested  ');
+    await backToSavingOrder(page, locale).click();
+    await backToQueue(page).click();
+    const keep = draftPrompt(page).getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await savingOperationLink(page, 'hardware').click();
+    await expect(hardware).toHaveValue(title);
+    await expect(reason).toHaveValue('  Higher-price device requested  ');
     const digits = new Intl.NumberFormat(locale);
     const reasonCount = hardwareForm.locator('[data-reason-count]');
     await expect(reasonCount).toHaveText(
@@ -134,8 +156,6 @@ for (const [locale, theme] of [
     await preview().click();
     await focusedError(hardware);
     expect(state.hardwarePreviews).toEqual([]);
-    const options = state.details.get(savingChangeOrder)!.hardwareOptions;
-    const title = options.find(({ id }) => id === replacementHardware)!.title[locale];
     await hardware.click();
     await expect(device(page, title)).toHaveAccessibleDescription(
       new RegExp(copy('hardwareAdditionalCharge'))
@@ -311,7 +331,7 @@ for (const [locale, theme] of [
     const rowReason = page.locator(`#saving-upgrade-cancel-${upgradeId}`);
     await expect(rowReason).toHaveAttribute('aria-required', 'true');
     const rowSubmit = () =>
-      row.getByRole('button', { name: copy('hardwareUpgradeCancel'), exact: true });
+      row.getByRole('button', { name: formCopy('reviewCancellation'), exact: true });
     await expect(rowReason).toHaveValue('');
     await rowSubmit().click();
     await focusedError(rowReason);
@@ -421,7 +441,9 @@ for (const [locale, theme] of [
     await expect(page.locator(`#saving-upgrade-cancel-${upgradeId}`)).toHaveCount(0);
     await nextReason.fill('Fresh row private reason');
     state.cancelPreviewMode = locale === 'en' ? 'missing' : 'denied';
-    await nextRow.getByRole('button', { name: copy('hardwareUpgradeCancel'), exact: true }).click();
+    await nextRow
+      .getByRole('button', { name: formCopy('reviewCancellation'), exact: true })
+      .click();
     await expect(nextRow).toHaveCount(0);
     await expect(page.locator('#saving-amend-reason')).toHaveCount(0);
     await expect(page.getByRole('main')).not.toContainText('PRIVATE_HARDWARE_SERVER_MESSAGE');
@@ -436,8 +458,7 @@ for (const [locale, theme] of [
     const form = page.getByTestId('saving-staff-hardware-form'),
       hardware = page.locator('#saving-amend-hardware'),
       reason = page.locator('#saving-amend-hardware-reason');
-    const preview = () =>
-      form.getByRole('button', { name: copy('staffAmendHardware'), exact: true });
+    const preview = () => form.getByRole('button', { name: formCopy('reviewChange'), exact: true });
     const addressReason = page.locator('#saving-amend-reason'),
       note = page.locator('#saving-staff-note');
     await savingOperationLink(page, 'installation-address').click();
@@ -574,13 +595,16 @@ for (const [locale, theme] of [
     await expect.poll(() => !!state.hardwarePreviewRoute).toBe(true);
     const stale = state.hardwarePreviewRoute!;
     // A record navigation can abandon a read-only preview.
-    await page.evaluate((id) => {
-      const url = new URL(location.href);
-      url.pathname = `/admin/saving-orders/${id}/hardware`;
-      window.history.pushState({}, '', url.href);
-      dispatchEvent(new PopStateEvent('popstate'));
-    }, otherSavingChangeOrder);
+    await backToSavingOrder(page, locale).click();
+    await backToQueue(page).click();
+    await draftPrompt(page)
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    const otherRecord = `/admin/saving-orders/${otherSavingChangeOrder}`;
+    await page.locator(`main a[href="${otherRecord}"], main a[href^="${otherRecord}?"]`).click();
+    await savingOperationLink(page, 'hardware').click();
     await expect(reason).toHaveValue('');
+    await expect(hardware).toHaveValue('');
     await stale
       .fulfill({
         status: 403,
@@ -598,6 +622,10 @@ for (const [locale, theme] of [
     await expect(reason).toHaveValue('');
     await expect(page.getByRole('main')).not.toContainText('OBSOLETE_HARDWARE_DENIAL');
     state.hardwarePreviewMode = 'success';
+    const otherReplacement = state.details
+      .get(otherSavingChangeOrder)!
+      .hardwareOptions.find(({ id }) => id === replacementHardware)!.title[locale];
+    await chooseDevice(page, hardware, otherReplacement);
     await reason.fill('Fresh authorized replacement');
     await preview().click();
     await expect(page.getByRole('dialog')).toContainText('Other Change Buyer');

@@ -1,6 +1,11 @@
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedFinancialRead } from '../hooks/useOwnedFinancialRead.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
@@ -150,7 +155,8 @@ function OwnedSavingHardwareCommandForm({
         draftCache.current.get(draftId)?.scope === cacheScope
           ? draftCache.current.get(draftId)!.value
           : {
-              hardwareProductId: cancellation ? '' : (order.hardwareOptions[0]?.id ?? ''),
+              hardwareProductId:
+                cancellation || dedicated ? '' : (order.hardwareOptions[0]?.id ?? ''),
               reason: '',
             },
       validationUnavailableMessage: formCopy('validationUnavailable'),
@@ -163,6 +169,14 @@ function OwnedSavingHardwareCommandForm({
   );
   const active = () =>
     mounted.current && currentScope.current === scope && !privateWithdrawn.current;
+  function rememberDraft(field: keyof SavingHardwareDraft, value: string) {
+    if (!dedicated || !active()) return;
+    draftCache.current.set(draftId, {
+      baseScope,
+      scope: cacheScope,
+      value: { ...form.getValues(), [field]: value },
+    });
+  }
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -270,6 +284,7 @@ function OwnedSavingHardwareCommandForm({
       attempted: false,
       uncertain: false,
       kind: cancellation ? 'cancellation' : 'hardware',
+      abandonReview: release,
     };
     owner.current = token;
     operationOwner.current = token;
@@ -385,6 +400,7 @@ function OwnedSavingHardwareCommandForm({
   }
   const frozen = !!captured.current || pending.current || uncertain;
   const command = captured.current;
+  const EditorActions = dedicated ? StickyRecordEditorActions : RecordEditorActions;
   const selectedId = form.watch('hardwareProductId');
   const selected = order.hardwareOptions.find((option) => option.id === selectedId);
   const delta = selected ? BigInt(selected.priceDeltaIrR) : 0n;
@@ -409,8 +425,9 @@ function OwnedSavingHardwareCommandForm({
       <Form {...form}>
         <form
           noValidate
-          className={recordEditorSurface}
+          className={dedicated ? recordEditorFormSurface : recordEditorSurface}
           aria-label={copy(cancellation ? 'staffUpgradeCancellationTitle' : 'staffAmendHardware')}
+          onFocus={dedicated ? keepRecordFieldVisible : undefined}
           onSubmit={(event) => {
             event.preventDefault();
             prepare();
@@ -442,6 +459,11 @@ function OwnedSavingHardwareCommandForm({
                 )}
               </dl>
             )}
+            {dedicated && cancellation && (
+              <p className="border-s-2 border-primary/40 ps-3 text-sm text-muted-foreground">
+                {formCopy('cancellationOutcome')}
+              </p>
+            )}
             {!cancellation && (
               <FormField
                 control={form.control}
@@ -466,7 +488,10 @@ function OwnedSavingHardwareCommandForm({
                           empty: formCopy('noReplacements'),
                           unavailable: formCopy('hardwareInvalid'),
                         }}
-                        onChange={field.onChange}
+                        onChange={(value) => {
+                          rememberDraft('hardwareProductId', value);
+                          field.onChange(value);
+                        }}
                       />
                     </FormControl>
                     <FormDescription className="text-sm" aria-live="polite">
@@ -501,6 +526,10 @@ function OwnedSavingHardwareCommandForm({
                   <FormControl>
                     <Textarea
                       {...field}
+                      onChange={(event) => {
+                        rememberDraft('reason', event.target.value);
+                        field.onChange(event);
+                      }}
                       aria-required="true"
                       disabled={frozen}
                       rows={2}
@@ -539,16 +568,18 @@ function OwnedSavingHardwareCommandForm({
               <p role="alert">{formCopy('validationUnavailable')}</p>
             )}
           </div>
-          <RecordEditorActions>
+          <EditorActions>
             <Button
               type="submit"
               variant={cancellation ? 'destructive' : 'default'}
               disabled={frozen || busy || blocked()}
               loading={busy}
             >
-              {copy(cancellation ? 'hardwareUpgradeCancel' : 'staffAmendHardware')}
+              {dedicated
+                ? formCopy(cancellation ? 'reviewCancellation' : 'reviewChange')
+                : copy(cancellation ? 'hardwareUpgradeCancel' : 'staffAmendHardware')}
             </Button>
-          </RecordEditorActions>
+          </EditorActions>
           {busy && (
             <p className="sr-only" role="status">
               {formCopy('checking')}
