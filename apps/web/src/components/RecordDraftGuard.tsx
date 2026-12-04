@@ -54,17 +54,21 @@ export function RecordDraftPrompt({
   locale,
   onKeep,
   onDiscard,
+  title = formNavigationText('leaveDraftTitle', locale),
+  description = formNavigationText('leaveDraftDescription', locale),
 }: {
   locale: RecordDraftGuardProps['locale'];
   onKeep: () => void;
   onDiscard: () => void;
+  title?: string;
+  description?: string;
 }) {
   const keepEditing = useRef<HTMLButtonElement>(null);
   return (
     <Dialog open onOpenChange={(open) => !open && onKeep()}>
       <DialogContent initialFocus={keepEditing} showCloseButton={false}>
-        <DialogTitle>{formNavigationText('leaveDraftTitle', locale)}</DialogTitle>
-        <DialogDescription>{formNavigationText('leaveDraftDescription', locale)}</DialogDescription>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
         <div className="flex flex-wrap justify-end gap-2">
           <Button ref={keepEditing} type="button" variant="outline" onClick={onKeep}>
             {formNavigationText('keepEditing', locale)}

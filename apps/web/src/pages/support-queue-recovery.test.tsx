@@ -106,6 +106,7 @@ for (const Page of [CustomerTicketsPage, StaffTicketsPage]) {
       })
     );
     const { host, close } = await mount(Page);
+    const internalNote = 'input[name="ticket-reply-mode"][value="internal"]';
     try {
       status = 200;
       await act(async () => button(host, 'Retry').click());
@@ -119,9 +120,7 @@ for (const Page of [CustomerTicketsPage, StaffTicketsPage]) {
         'Unsaved response'
       );
       if (Page === StaffTicketsPage) {
-        await act(async () =>
-          host.querySelector<HTMLInputElement>('input[type=checkbox]')!.click()
-        );
+        await act(async () => host.querySelector<HTMLInputElement>(internalNote)!.click());
         await change(host, '#ticket-reply', 'Unsaved response');
         await change(host, '#ticket-status-reason', 'Awaiting another document');
         await chooseComboboxOption(
@@ -168,7 +167,7 @@ for (const Page of [CustomerTicketsPage, StaffTicketsPage]) {
         expect(host.querySelector<HTMLTextAreaElement>('#ticket-status-reason')?.value).toBe(
           'Awaiting another document'
         );
-        expect(host.querySelector<HTMLInputElement>('input[type=checkbox]')?.checked).toBe(true);
+        expect(host.querySelector<HTMLInputElement>(internalNote)?.checked).toBe(true);
         expect(host.querySelector<HTMLInputElement>('#ticket-assignee')?.value).toBe('Other agent');
         expect(host.querySelector<HTMLInputElement>('#ticket-team')?.value).toBe('Delivery team');
       }

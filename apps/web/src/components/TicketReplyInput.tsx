@@ -42,6 +42,7 @@ import {
 } from './StickyRecordEditorActions.js';
 import { TicketFileField } from './TicketFileField.js';
 import { MessageAudience } from './MessageAudience.js';
+import { RecordDraftPrompt } from './RecordDraftGuard.js';
 type ReplyPayload = {
   body: string;
   visibility: 'public' | 'internal';
@@ -104,10 +105,20 @@ export function TicketReplyInput({
       public: [],
       internal: [],
     }),
-    [linkDraft, setLinkDraft] = useState<LinkDraft | null>(null),
-    [previewFile, setPreviewFile] = useState<File | null>(null);
+    [linkDrafts, setLinkDrafts] = useState<{
+      public: LinkDraft | null;
+      internal: LinkDraft | null;
+    }>({
+      public: null,
+      internal: null,
+    }),
+    [previewFile, setPreviewFile] = useState<File | null>(null),
+    [discardScope, setDiscardScope] = useState<string | null>(null);
   const files = fileDrafts[branch];
   const setFiles = (next: File[]) => setFileDrafts((old) => ({ ...old, [branch]: next }));
+  const linkDraft = linkDrafts[branch];
+  const setLinkDraft = (next: LinkDraft | null) =>
+    setLinkDrafts((old) => ({ ...old, [branch]: next }));
   const textarea = useRef<HTMLTextAreaElement | null>(null),
     uploadDrafts = useRef({ public: new Map<File, string>(), internal: new Map<File, string>() }),
     selection = useRef<[number, number] | null>(null),
@@ -115,6 +126,7 @@ export function TicketReplyInput({
     submitting = useRef(false);
   const linkAddress = useRef<HTMLInputElement>(null);
   const linkTrigger = useRef<HTMLButtonElement>(null);
+  const focusLink = useRef(false);
   const uploaded = uploadDrafts.current[branch];
   const attempts = useRef<{
     public: { signature: string; id: string } | null;
@@ -139,7 +151,10 @@ export function TicketReplyInput({
   const editLink = linkDraft?.scope === feedbackScope && linkDraft.body === body ? linkDraft : null;
   const linkOpen = editLink !== null;
   const linkEdited = Boolean(editLink?.address || editLink?.text);
-  const editorDraft = fileDrafts.public.length > 0 || fileDrafts.internal.length > 0 || linkEdited;
+  const editorDraft =
+    fileDrafts.public.length > 0 ||
+    fileDrafts.internal.length > 0 ||
+    Object.values(linkDrafts).some((draft) => draft?.address || draft?.text);
   useLayoutEffect(() => {
     if (!editorDraftPresent) return;
     editorDraftPresent.current = editorDraft;
@@ -167,7 +182,8 @@ export function TicketReplyInput({
   const denyPreview = useCallback(() => {
     setFileDrafts({ public: [], internal: [] });
     setPreviewFile(null);
-    setLinkDraft(null);
+    setLinkDrafts({ public: null, internal: null });
+    setDiscardScope(null);
     uploadDrafts.current.public.clear();
     uploadDrafts.current.internal.clear();
     attempts.current = { public: null, internal: null };
@@ -201,7 +217,9 @@ export function TicketReplyInput({
     selection.current = null;
   }, [body]);
   useLayoutEffect(() => {
-    if (linkOpen) linkAddress.current?.focus();
+    if (!linkOpen || !focusLink.current) return;
+    focusLink.current = false;
+    linkAddress.current?.focus();
   }, [linkOpen]);
 
   function closeLink() {
@@ -213,6 +231,7 @@ export function TicketReplyInput({
     if (locked || coordination?.isLocked()) return;
     const start = textarea.current?.selectionStart ?? body.length;
     const end = textarea.current?.selectionEnd ?? start;
+    focusLink.current = true;
     setLinkDraft({
       scope: feedbackScope,
       body,
@@ -256,12 +275,12 @@ export function TicketReplyInput({
   }
   function clearDraft(visibility: 'public' | 'internal') {
     setFileDrafts((old) => ({ ...old, [visibility]: [] }));
+    setLinkDrafts((old) => ({ ...old, [visibility]: null }));
     uploadDrafts.current[visibility].clear();
     attempts.current[visibility] = null;
     onBodyChange('', visibility);
     if (branchRef.current === visibility) {
       setPreviewFile(null);
-      setLinkDraft(null);
       form.reset({ body: '', files: [] });
     }
   }
@@ -270,6 +289,7 @@ export function TicketReplyInput({
     if (
       submitting.current ||
       locked ||
+      linkEdited ||
       !alive.current ||
       (coordination && !coordination.claim(owner))
     )
@@ -371,7 +391,7 @@ export function TicketReplyInput({
               internalLabel={feedback('internalNote')}
               onChange={(value) => {
                 if (!locked && !coordination?.isLocked()) {
-                  setLinkDraft(null);
+                  setDiscardScope(null);
                   onInternalChange(value === 'internal');
                 }
               }}
@@ -561,6 +581,9 @@ export function TicketReplyInput({
                   {feedback('linkTooLong')}
                 </p>
               )}
+              {linkEdited && (
+                <p className="text-xs text-muted-foreground">{feedback('pendingLinkHelp')}</p>
+              )}
               <div className="flex flex-wrap justify-end gap-2">
                 <Button
                   type="button"
@@ -621,16 +644,14 @@ export function TicketReplyInput({
               variant="ghost"
               disabled={locked}
               onClick={() => {
-                if (locked || coordination?.isLocked()) return;
-                clearDraft(branch);
-                requestAnimationFrame(() => textarea.current?.focus());
+                if (!locked && !coordination?.isLocked()) setDiscardScope(feedbackScope);
               }}
             >
               {feedback('resetChanges')}
             </Button>
           )}
           <Button
-            disabled={locked}
+            disabled={locked || linkEdited}
             type="submit"
             variant={branch === 'internal' ? 'warning' : 'default'}
           >
@@ -644,6 +665,20 @@ export function TicketReplyInput({
           </Button>
         </StickyRecordEditorActions>
       </form>
+      {discardScope === feedbackScope && (
+        <RecordDraftPrompt
+          locale={locale}
+          title={feedback('discardReplyTitle')}
+          description={feedback('discardReplyDescription')}
+          onKeep={() => setDiscardScope(null)}
+          onDiscard={() => {
+            setDiscardScope(null);
+            if (locked || coordination?.isLocked()) return;
+            clearDraft(branch);
+            requestAnimationFrame(() => textarea.current?.focus());
+          }}
+        />
+      )}
     </Form>
   );
 }

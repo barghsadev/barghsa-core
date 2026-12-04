@@ -125,18 +125,40 @@ for (const locale of ['en', 'fa'] as const) {
         name: copy('replyToCustomer'),
         exact: true,
       });
+      const addLink = composer.getByRole('button', { name: copy('addLink'), exact: true });
+      const linkAddress = composer.locator('#ticket-reply-link');
+      const publicAddress = 'https://example.test/payment-guide';
+      const internalAddress = 'https://example.test/internal-reference';
       const note =
         locale === 'fa'
           ? 'تیم مالی پرداخت دوم را بررسی کند.'
           : 'Ask Finance to reconcile the second payment.';
 
-      await files.setInputFiles(pdf('payment-receipt.pdf'));
       if (staff) {
-        await body.fill('A draft reply to the customer');
+        await addLink.click();
+        await linkAddress.fill(publicAddress);
+        await internal.check();
+        await back.click();
+        await keep.click();
+        await publicReply.check();
+        await expect(linkAddress).toHaveValue(publicAddress);
+        await linkAddress.press('Escape');
+      }
+      await files.setInputFiles(pdf('payment-receipt.pdf'));
+      if (staff) await body.fill('A draft reply to the customer');
+      await addLink.click();
+      await expect(linkAddress).toBeFocused();
+      await linkAddress.fill(publicAddress);
+      await expect(submit(composer)).toBeDisabled();
+      await expect(composer.getByText(copy('pendingLinkHelp'), { exact: true })).toBeVisible();
+      if (staff) {
         await internal.check();
         await body.fill(note);
         await files.setInputFiles(pdf('internal-evidence.pdf'));
+        await addLink.click();
+        await linkAddress.fill(internalAddress);
         await publicReply.check();
+        await expect(linkAddress).toHaveValue(publicAddress);
       }
       await expect(attach).toBeVisible();
       await back.click();
@@ -144,6 +166,24 @@ for (const locale of ['en', 'fa'] as const) {
       await keep.press('Enter');
       await expect(attach).toBeVisible();
       await reset.click();
+      const resetPrompt = page.getByRole('dialog', {
+        name: copy('discardReplyTitle'),
+        exact: true,
+      });
+      const keepReply = resetPrompt.getByRole('button', {
+        name: formNavigationText('keepEditing', locale),
+        exact: true,
+      });
+      const discardReply = resetPrompt.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+        exact: true,
+      });
+      await expect(keepReply).toBeFocused();
+      await keepReply.click();
+      await expect(linkAddress).toHaveValue(publicAddress);
+      await expect(attach).toBeVisible();
+      await reset.click();
+      await discardReply.click();
       await expect(body).toHaveValue('');
       await expect(body).toBeFocused();
       await expect(attach).toHaveCount(0);
@@ -156,6 +196,12 @@ for (const locale of ['en', 'fa'] as const) {
         await internal.check();
         await expect(body).toHaveValue(note);
         await expect(composer.getByText('internal-evidence.pdf', { exact: true })).toBeVisible();
+        await expect(linkAddress).toHaveValue(internalAddress);
+        await linkAddress.press('Enter');
+        const linkedNote = await body.inputValue();
+        expect(linkedNote).toContain(note);
+        expect(linkedNote).toContain(internalAddress);
+        await expect(submit(composer)).toBeEnabled();
         await expect(status).toHaveValue('A separate status edit');
         await back.click();
         await discard.click();
