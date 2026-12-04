@@ -2,7 +2,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { toast } from '../lib/toast-api.js';
 import { useOwnedDocumentRead } from '../hooks/useOwnedDocumentRead.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
-import { RecordDraftGuard } from './RecordDraftGuard.js';
+import { RecordDraftGuard, RecordDraftPrompt } from './RecordDraftGuard.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import {
   useCallback,
@@ -80,6 +80,7 @@ interface DocumentUploadProps {
   recordHelp?: ReactNode;
   profileLabel?: string | undefined;
   recordHeadingRef?: RefObject<HTMLHeadingElement | null>;
+  changeProfileOnClose?: boolean;
   onClose: () => void;
   onUploaded: (document: BusinessDocument) => void;
 }
@@ -116,6 +117,7 @@ function UploadForm({
   recordHelp,
   profileLabel,
   recordHeadingRef,
+  changeProfileOnClose = false,
   onClose,
   onUploaded,
 }: DocumentUploadProps) {
@@ -133,6 +135,7 @@ function UploadForm({
   const [loaded, setLoaded] = useState(0),
     [error, setError] = useState<string | null>(null),
     [verification, setVerification] = useState(false);
+  const [confirmProfileChange, setConfirmProfileChange] = useState(false);
   const [policyState, setPolicyState] = useState<{
     category: string;
     value: FileUploadPolicy;
@@ -343,7 +346,8 @@ function UploadForm({
   }
   function close() {
     if (draftNavigation && !attempt && !action && !busy.current) {
-      onClose();
+      if (changeProfileOnClose && hasDraft) setConfirmProfileChange(true);
+      else onClose();
       return;
     }
     leaving.current = true;
@@ -354,7 +358,8 @@ function UploadForm({
   }
   const inProgress = phase === 'uploading' || phase === 'confirming';
   const selected = attempt?.file ?? file;
-  const blocksNavigation = () => !leaving.current && (!!action || !!attempt || busy.current);
+  const blocksNavigation = () =>
+    !leaving.current && (!!action || !!attempt || busy.current || confirmProfileChange);
   const parentDraft = draftNavigation === true ? undefined : draftNavigation;
   const hasDraft = !!file || category !== (imageOnly ? 'image' : 'document');
   const EditorActions = draftNavigation ? StickyRecordEditorActions : RecordEditorActions;
@@ -433,6 +438,13 @@ function UploadForm({
         ) : (
           <RecordCommandGuard blocked={blocksNavigation} />
         ))}
+      {confirmProfileChange && (
+        <RecordDraftPrompt
+          locale={locale}
+          onKeep={() => setConfirmProfileChange(false)}
+          onDiscard={onClose}
+        />
+      )}
       <header className="space-y-1 border-b px-4 py-4 sm:px-6">
         <Heading
           id={headingId}
@@ -529,7 +541,9 @@ function UploadForm({
         <EditorActions
           secondary={
             <Button type="button" variant="ghost" onClick={close}>
-              {word(attempt ? 'closeUpload' : 'cancel')}
+              {word(
+                attempt ? 'closeUpload' : changeProfileOnClose ? 'changeUploadProfile' : 'cancel'
+              )}
             </Button>
           }
         >

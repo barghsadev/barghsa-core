@@ -198,11 +198,32 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(main.getByRole('heading', { name: word('upload') })).toBeFocused();
     const chooser = main.locator('input[type=file]');
     await expect(chooser).toBeEnabled();
-    await chooser.setInputFiles({
-      name: 'proof.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.7'),
-    });
+    const pickFile = () =>
+      chooser.setInputFiles({
+        name: 'proof.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.7'),
+      });
+    await pickFile();
+    const change = main.getByRole('button', { name: word('changeUploadProfile'), exact: true });
+    const draft = (key: string) => formNavigationText(key, locale);
+    const leave = page.getByRole('dialog', { name: draft('leaveDraftTitle'), exact: true });
+    const keep = leave.getByRole('button', { name: draft('keepEditing'), exact: true });
+    await clickOrTap(change);
+    await expect(keep).toBeFocused();
+    await clickOrTap(keep);
+    await expect(main.getByText('proof.pdf', { exact: true })).toBeVisible();
+    await clickOrTap(change);
+    await clickOrTap(leave.getByRole('button', { name: draft('discardDraft'), exact: true }));
+    await expect(chooser).toHaveCount(0);
+    await expect(page).toHaveURL('/admin/documents/new?state=all');
+    expect(capturedProfiles).toEqual([]);
+    await search.fill('sepehr');
+    await search.press('Enter');
+    await main.getByRole('button', { name: /Sepehr Energy/ }).click();
+    await expect(chooser).toBeEnabled();
+    await expect(main.getByText('proof.pdf', { exact: true })).toHaveCount(0);
+    await pickFile();
     await main.getByRole('button', { name: word('upload'), exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(word('uploadProfile'), { exact: true })).toBeVisible();
@@ -240,7 +261,7 @@ for (const locale of ['en', 'fa'] as const) {
     await id.fill(documentProfileId);
     await id.press('Enter');
     await expect(main.locator('input[type=file]')).toBeAttached();
-    await main.getByRole('button', { name: word('cancel'), exact: true }).click();
+    await main.getByRole('button', { name: word('changeUploadProfile'), exact: true }).click();
     await expect(search).toBeVisible();
     await main.getByRole('link', { name: word('backToDocuments'), exact: true }).click();
     await expect(page).toHaveURL('/admin/documents?state=all&kind=standalone');
@@ -727,6 +748,9 @@ for (const staff of [false, true])
       }
       await list.getByRole('link', { name: word('upload'), exact: true }).click();
       const editor = controls.getByRole('region', { name: word('upload'), exact: true });
+      await expect(
+        editor.getByRole('heading', { name: word('upload'), exact: true })
+      ).toBeFocused();
       await expect(editor.getByText(word('uploadProfile'), { exact: true })).toBeVisible();
       await expect(editor.getByText(profile, { exact: true })).toBeVisible();
       await controls.locator('input[type="file"]').setInputFiles({
@@ -746,7 +770,16 @@ for (const staff of [false, true])
       await expect(review.getByText('draft.pdf', { exact: true })).toBeVisible();
       await clickOrTap(review.getByRole('button', { name: word('cancel'), exact: true }));
       {
-        await controls.getByRole('button', { name: word('cancel'), exact: true }).click();
+        const back = controls.getByRole('link', { name: word('backToDocuments'), exact: true });
+        const draft = (key: string) => formNavigationText(key, locale);
+        const leave = page.getByRole('dialog', { name: draft('leaveDraftTitle'), exact: true });
+        const keep = leave.getByRole('button', { name: draft('keepEditing'), exact: true });
+        await clickOrTap(back);
+        await expect(keep).toBeFocused();
+        await clickOrTap(keep);
+        await expect(selectedFile).toBeVisible();
+        await clickOrTap(editor.getByRole('button', { name: word('cancel'), exact: true }));
+        await clickOrTap(leave.getByRole('button', { name: draft('discardDraft'), exact: true }));
         await records.getByRole('button', { name: word('preview'), exact: true }).click();
         await records.getByRole('button', { name: word('download'), exact: true }).click();
         await expect(fileLink).toBeVisible();
@@ -928,6 +961,9 @@ for (const staff of [false, true])
         .filter({ has: page.getByRole(rowRole, { name: replace.originalName, exact: true }) });
       await replaceRow.getByRole(rowRole, { name: word('replace'), exact: true }).click();
       const upload = main.getByRole('region', { name: word('replace'), exact: true });
+      await expect(
+        upload.getByRole('heading', { name: word('replace'), exact: true })
+      ).toBeFocused();
       const profile = staff ? documentProfileId : 'Current profile';
       const fileInput = upload.locator('input[type=file]');
       await expect(fileInput).toBeEnabled();

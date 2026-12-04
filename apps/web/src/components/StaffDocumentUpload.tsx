@@ -30,6 +30,8 @@ export default function StaffDocumentUpload({
         {...(selected.label ? { profileLabel: selected.label } : {})}
         replacement={null}
         recordPage
+        draftNavigation
+        changeProfileOnClose
         recordHeadingRef={heading}
         onClose={() => {
           setEntry('');

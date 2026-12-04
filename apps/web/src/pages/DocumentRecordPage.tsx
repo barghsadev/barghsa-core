@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Alert, AlertDescription, Button, PageLoading } from '@barghsa/ui';
 import { documentText } from '@barghsa/i18n/documents';
@@ -58,6 +58,10 @@ export default function DocumentRecordPage({
   const locale = useLocale();
   const word = (key: string) => documentText(key, locale);
   const navigate = useNavigate();
+  const uploadHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (entry.mode === 'upload' && id) uploadHeading.current?.focus({ preventScroll: true });
+  }, [entry.mode, id]);
   useProfileContextReset(() => {
     if (staff) return;
     void navigate({
@@ -177,6 +181,8 @@ export default function DocumentRecordPage({
           profileLabel={profileLabel}
           replacement={null}
           recordPage
+          draftNavigation
+          recordHeadingRef={uploadHeading}
           onClose={() => void back()}
           onUploaded={uploaded}
         />
@@ -212,6 +218,10 @@ function ReplacementForm({
   const [replacement, setReplacement] = useState<BusinessDocument | null>(null);
   const [error, setError] = useState<'denied' | 'error' | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+  }, [replacement]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -244,13 +254,17 @@ function ReplacementForm({
         profileLabel={profileLabel}
         replacement={replacement}
         recordPage
+        draftNavigation
+        recordHeadingRef={heading}
         onClose={onClose}
         onUploaded={onUploaded}
       />
     );
   return (
     <section className="space-y-4 rounded-xl border bg-card p-5">
-      <h1 className="text-2xl font-semibold">{word('replace')}</h1>
+      <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">
+        {word('replace')}
+      </h1>
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>{word(error)}</AlertDescription>

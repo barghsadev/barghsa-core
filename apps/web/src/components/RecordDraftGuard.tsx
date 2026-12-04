@@ -26,7 +26,6 @@ function RoutedDraftGuard({
   draftSearchKeys,
   onLeaveAttempt,
 }: RecordDraftGuardProps) {
-  const keepEditing = useRef<HTMLButtonElement>(null);
   const unsaved = () => dirty() && !saving();
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => {
@@ -45,23 +44,36 @@ function RoutedDraftGuard({
     <>
       <RecordCommandGuard blocked={saving} />
       {blocker.status === 'blocked' && (
-        <Dialog open onOpenChange={(open) => !open && blocker.reset()}>
-          <DialogContent initialFocus={keepEditing} showCloseButton={false}>
-            <DialogTitle>{formNavigationText('leaveDraftTitle', locale)}</DialogTitle>
-            <DialogDescription>
-              {formNavigationText('leaveDraftDescription', locale)}
-            </DialogDescription>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button ref={keepEditing} type="button" variant="outline" onClick={blocker.reset}>
-                {formNavigationText('keepEditing', locale)}
-              </Button>
-              <Button type="button" variant="destructive" onClick={blocker.proceed}>
-                {formNavigationText('discardDraft', locale)}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <RecordDraftPrompt locale={locale} onKeep={blocker.reset} onDiscard={blocker.proceed} />
       )}
     </>
+  );
+}
+
+export function RecordDraftPrompt({
+  locale,
+  onKeep,
+  onDiscard,
+}: {
+  locale: RecordDraftGuardProps['locale'];
+  onKeep: () => void;
+  onDiscard: () => void;
+}) {
+  const keepEditing = useRef<HTMLButtonElement>(null);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onKeep()}>
+      <DialogContent initialFocus={keepEditing} showCloseButton={false}>
+        <DialogTitle>{formNavigationText('leaveDraftTitle', locale)}</DialogTitle>
+        <DialogDescription>{formNavigationText('leaveDraftDescription', locale)}</DialogDescription>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button ref={keepEditing} type="button" variant="outline" onClick={onKeep}>
+            {formNavigationText('keepEditing', locale)}
+          </Button>
+          <Button type="button" variant="destructive" onClick={onDiscard}>
+            {formNavigationText('discardDraft', locale)}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
