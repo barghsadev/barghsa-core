@@ -168,34 +168,52 @@ export function usdMicros(value: string): number | null {
   const result = Number(units || '0') * 1_000_000 + Number(fraction.padEnd(6, '0'));
   return Number.isSafeInteger(result) ? result : null;
 }
+
+function validModelBaseUrl(value: string): boolean {
+  try {
+    const base = value.trim();
+    const url = new URL(base);
+    return (
+      base.length <= 500 &&
+      (url.protocol === 'http:' || url.protocol === 'https:') &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function modelConnectionTestUrl(
+  draft: Pick<Draft, 'baseUrl' | 'providerType'>
+): string | null {
+  const base = draft.baseUrl.trim();
+  if (/[?#]/.test(base) || !validModelBaseUrl(base)) return null;
+  const path = draft.providerType === 'anthropic' ? '/messages' : '/chat/completions';
+  return `${base.replace(/\/+$/, '')}${path}`;
+}
+
+export function modelDestinationNeedsTokenChoice(draft: Draft, stored?: Model): boolean {
+  return (
+    !!stored?.apiTokenMasked &&
+    (draft.baseUrl.trim() !== stored.baseUrl || draft.providerType !== stored.providerType)
+  );
+}
+
 export function invalidModelFields(draft: Draft, stored?: Model): (keyof Draft)[] {
   const invalid: (keyof Draft)[] = [];
   if (!draft.title.trim() || draft.title.trim().length > 120) invalid.push('title');
   if (!['openai_compatible', 'anthropic'].includes(draft.providerType))
     invalid.push('providerType');
-  try {
-    const url = new URL(draft.baseUrl.trim());
-    if (
-      !['http:', 'https:'].includes(url.protocol) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      draft.baseUrl.trim().length > 500
-    )
-      invalid.push('baseUrl');
-  } catch {
-    invalid.push('baseUrl');
-  }
+  if (!validModelBaseUrl(draft.baseUrl)) invalid.push('baseUrl');
   if (!draft.modelName.trim() || draft.modelName.trim().length > 200) invalid.push('modelName');
   if (!whole(draft.maxTokens, 1, 4096)) invalid.push('maxTokens');
   const temperature = parseRecordNumber(draft.temperature);
   if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2)
     invalid.push('temperature');
   if (!['keep', 'replace', 'clear'].includes(draft.tokenChoice)) invalid.push('tokenChoice');
-  const destinationChanged =
-    stored &&
-    (draft.baseUrl.trim() !== stored.baseUrl || draft.providerType !== stored.providerType);
   const token = draft.apiToken.trim();
   if (
     draft.tokenChoice === 'replace' &&
@@ -204,7 +222,7 @@ export function invalidModelFields(draft: Draft, stored?: Model): (keyof Draft)[
       (!!stored?.apiTokenMasked && !token))
   )
     invalid.push('apiToken');
-  if (destinationChanged && !!stored.apiTokenMasked && draft.tokenChoice === 'keep')
+  if (modelDestinationNeedsTokenChoice(draft, stored) && draft.tokenChoice === 'keep')
     invalid.push('tokenChoice');
   return invalid;
 }

@@ -63,6 +63,9 @@ for (const locale of ['en', 'fa'] as const)
     await page
       .getByLabel(fa ? 'نشانی پایه' : 'Base URL', { exact: true })
       .fill('http://127.0.0.1/v1');
+    await expect(
+      page.getByText('http://127.0.0.1/v1/chat/completions', { exact: true })
+    ).toBeVisible();
     await page
       .getByLabel(fa ? 'شناسه مدل نزد ارائه‌دهنده' : 'Provider model name', { exact: true })
       .fill('local-test');
@@ -172,7 +175,26 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page.getByRole('heading', { name: model.title, exact: true })).toBeVisible();
     await readable();
     await page.getByRole('link', { name: label('edit'), exact: true }).click();
-    await expect(page.getByLabel(label('tokenChoice'), { exact: true })).toHaveValue('keep');
+    const tokenChoice = page.getByLabel(label('tokenChoice'), { exact: true });
+    const provider = page.getByLabel(label('provider'), { exact: true });
+    const tokenWarning = page.getByText(aiModelFormText('destinationNeedsTokenChoice', locale));
+    await expect(tokenChoice).toHaveValue('keep');
+    await expect(tokenWarning).toHaveCount(0);
+    await provider.selectOption('anthropic');
+    await expect(page.getByText(`${model.baseUrl}/messages`, { exact: true })).toBeVisible();
+    await expect(tokenWarning).toBeVisible();
+    await expect(tokenChoice).toHaveAccessibleDescription(
+      new RegExp(aiModelFormText('destinationNeedsTokenChoice', locale))
+    );
+    await tokenChoice.selectOption('clear');
+    await expect(tokenWarning).toHaveCount(0);
+    await provider.selectOption(model.providerType);
+    await expect(
+      page.getByText(`${model.baseUrl}/chat/completions`, { exact: true })
+    ).toBeVisible();
+    await tokenChoice.selectOption('keep');
+    await expect(tokenWarning).toHaveCount(0);
+    expect(edits).toEqual([]);
     await readable();
     await page.getByRole('button', { name: label('save'), exact: true }).click();
     const confirm = () =>

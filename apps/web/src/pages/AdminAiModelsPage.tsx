@@ -52,11 +52,7 @@ import {
   CatalogueSaveButton,
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
-import {
-  RecordEditorSection,
-  recordEditorField,
-  recordEditorGrid,
-} from '../components/RecordEditorLayout.js';
+import { RecordEditorSection, recordEditorField } from '../components/RecordEditorLayout.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -84,6 +80,8 @@ import {
   invalidBudgetFields,
   budgetBody,
   modelBody,
+  modelConnectionTestUrl,
+  modelDestinationNeedsTokenChoice,
   matchesModelReceipt,
   matchesBudgetReceipt,
   readModelTestReceipt,
@@ -198,6 +196,13 @@ function OwnedAiModelsPage({
     [budgetOpen, setBudgetOpen] = useState(false);
   const draft = draftOpen ? modelForm.values : null,
     budgetDraft = budgetOpen ? budgetForm.values : null;
+  const connectionTestUrl = draft && modelConnectionTestUrl(draft);
+  const tokenChoiceNeeded =
+    draft?.tokenChoice === 'keep' &&
+    modelDestinationNeedsTokenChoice(
+      draft,
+      models.find((model) => model.id === draft.id)
+    );
   const storedBudget = budgetDraft
     ? models.find((model) => model.id === budgetDraft.modelId)?.budget
     : null;
@@ -836,7 +841,7 @@ function OwnedAiModelsPage({
                 <fieldset disabled={busy} className="min-w-0">
                   <legend className="sr-only">{label('form')}</legend>
                   <RecordEditorSection title={copy('connection')}>
-                    <div className={recordEditorGrid}>
+                    <div className="grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-3">
                       <div className={recordEditorField}>
                         <Label htmlFor="ai-model-provider">{label('provider')}</Label>
                         <NativeSelect
@@ -854,14 +859,16 @@ function OwnedAiModelsPage({
                           <option value="openai_compatible">{label('openai')}</option>
                           <option value="anthropic">Anthropic</option>
                         </NativeSelect>
-                        <CatalogueFieldFeedback
-                          compact
-                          id={modelForm.errorId('providerType')}
-                          error={modelForm.errors.providerType}
-                          message={modelMessages.providerType!}
-                        />
+                        {modelForm.errors.providerType && (
+                          <CatalogueFieldFeedback
+                            compact
+                            id={modelForm.errorId('providerType')}
+                            error={modelForm.errors.providerType}
+                            message={modelMessages.providerType!}
+                          />
+                        )}
                       </div>
-                      {(['title', 'modelName', 'baseUrl'] as const).map((key) => (
+                      {(['title', 'modelName'] as const).map((key) => (
                         <div className={recordEditorField} key={key}>
                           <Label htmlFor={`ai-model-${key}`}>
                             {label(key === 'title' ? 'name' : key)}
@@ -869,11 +876,10 @@ function OwnedAiModelsPage({
                           <Input
                             {...modelForm.bind(key)}
                             id={`ai-model-${key}`}
-                            type={key === 'baseUrl' ? 'url' : 'text'}
                             required
                             aria-required="true"
                             aria-describedby={modelForm.errorId(key)}
-                            maxLength={key === 'title' ? 120 : key === 'baseUrl' ? 500 : 200}
+                            maxLength={key === 'title' ? 120 : 200}
                             value={draft[key]}
                             dir={key === 'title' ? 'auto' : 'ltr'}
                             onChange={(event) => modelForm.field(key)[1](event.target.value)}
@@ -883,23 +889,48 @@ function OwnedAiModelsPage({
                             id={modelForm.errorId(key)}
                             error={modelForm.errors[key]}
                             message={modelMessages[key]!}
-                            hint={
-                              key === 'baseUrl' ? (
-                                <>
-                                  {copy('requestPathHint')}{' '}
-                                  <bdi dir="ltr" className="font-mono text-foreground">
-                                    {draft.providerType === 'anthropic'
-                                      ? '/messages'
-                                      : '/chat/completions'}
-                                  </bdi>
-                                </>
-                              ) : (
-                                copy(key === 'title' ? 'titleHint' : 'modelNameHint')
-                              )
-                            }
+                            hint={copy(key === 'title' ? 'titleHint' : 'modelNameHint')}
                           />
                         </div>
                       ))}
+                      <div className={`${recordEditorField} sm:col-span-3`}>
+                        <Label htmlFor="ai-model-baseUrl">{label('baseUrl')}</Label>
+                        <Input
+                          {...modelForm.bind('baseUrl')}
+                          id="ai-model-baseUrl"
+                          type="url"
+                          required
+                          aria-required="true"
+                          aria-describedby={modelForm.errorId('baseUrl')}
+                          maxLength={500}
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          value={draft.baseUrl}
+                          dir="ltr"
+                          onChange={(event) => modelForm.field('baseUrl')[1](event.target.value)}
+                        />
+                        <CatalogueFieldFeedback
+                          compact
+                          id={modelForm.errorId('baseUrl')}
+                          error={modelForm.errors.baseUrl}
+                          message={modelMessages.baseUrl!}
+                          hint={
+                            connectionTestUrl ? (
+                              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md bg-muted/50 px-2.5 py-2">
+                                <span className="font-medium">{copy('connectionTestUrl')}</span>
+                                <bdi
+                                  dir="ltr"
+                                  className="min-w-0 font-mono text-foreground wrap-anywhere"
+                                >
+                                  {connectionTestUrl}
+                                </bdi>
+                              </span>
+                            ) : (
+                              copy('baseUrlHint')
+                            )
+                          }
+                        />
+                      </div>
                     </div>
                   </RecordEditorSection>
                   <RecordEditorSection title={copy('authentication')}>
@@ -912,6 +943,9 @@ function OwnedAiModelsPage({
                           aria-describedby={[
                             modelForm.bind('tokenChoice')['aria-describedby'],
                             'ai-model-token-help',
+                            tokenChoiceNeeded && !modelForm.errors.tokenChoice
+                              ? 'ai-model-token-destination'
+                              : undefined,
                           ]
                             .filter(Boolean)
                             .join(' ')}
@@ -938,6 +972,14 @@ function OwnedAiModelsPage({
                             label('noToken')
                           )}
                         </p>
+                        {tokenChoiceNeeded && !modelForm.errors.tokenChoice && (
+                          <p
+                            className="rounded-md bg-muted/50 px-2.5 py-2 text-xs font-medium"
+                            id="ai-model-token-destination"
+                          >
+                            {copy('destinationNeedsTokenChoice')}
+                          </p>
+                        )}
                         <CatalogueFieldFeedback
                           compact
                           id={modelForm.errorId('tokenChoice')}

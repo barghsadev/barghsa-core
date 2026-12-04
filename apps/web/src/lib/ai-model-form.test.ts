@@ -10,6 +10,7 @@ import {
   matchesModelReceipt,
   readModelTestReceipt,
   modelBody,
+  modelConnectionTestUrl,
   modelDraftFor,
   usdMicros,
   validModels,
@@ -75,6 +76,17 @@ describe('AI model and budget form boundaries', () => {
         aiModel
       )
     ).toEqual(['apiToken']);
+  });
+  it.each([
+    [' https://example.test/regional/v1/// ', 'https://example.test/regional/v1/messages'],
+    ['http://127.0.0.1:9000', 'http://127.0.0.1:9000/messages'],
+    ['https://user:pass@example.test/v1', null],
+    ['https://example.test/v1?key=secret', null],
+    ['https://example.test/v1#', null],
+    ['ftp://example.test/v1', null],
+    ['', null],
+  ])('previews the connection test URL for %s when valid', (baseUrl, expected) => {
+    expect(modelConnectionTestUrl({ baseUrl, providerType: 'anthropic' })).toBe(expected);
   });
   it('retains incomplete numeric values for field validation and permits tokenless local providers', () => {
     const draft = {

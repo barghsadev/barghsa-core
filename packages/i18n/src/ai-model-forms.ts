@@ -35,7 +35,10 @@ const en = {
   connection: 'Provider connection',
   titleHint: 'Shown when staff choose a model.',
   modelNameHint: 'Use the exact model name from your provider.',
-  requestPathHint: 'Path added to this URL',
+  baseUrlHint: 'Enter the base address and version path given by your provider.',
+  connectionTestUrl: 'Connection test URL',
+  destinationNeedsTokenChoice:
+    'The destination changed. Replace or clear the stored token before saving.',
   temperatureHint: 'Choose 0–2. Lower values favor consistency.',
   maxTokensHint: 'Maximum tokens in one reply, from 1 to 4,096.',
   maxTokensPresets: 'Common response limits in tokens',
@@ -105,7 +108,10 @@ const fa: Record<keyof typeof en, string> = {
   connection: 'اتصال به ارائه‌دهنده',
   titleHint: 'کارکنان مدل را با این نام انتخاب می‌کنند.',
   modelNameHint: 'شناسه دقیق مدل را از ارائه‌دهنده بگیرید.',
-  requestPathHint: 'مسیر افزوده‌شده به این نشانی',
+  baseUrlHint: 'نشانی پایه و مسیر نسخه را از ارائه‌دهنده بگیرید.',
+  connectionTestUrl: 'نشانی آزمایش اتصال',
+  destinationNeedsTokenChoice:
+    'مقصد تغییر کرده است. پیش از ذخیره، کلید ذخیره‌شده را جایگزین یا پاک کنید.',
   temperatureHint: 'از ۰ تا ۲. مقدار کمتر پاسخ‌ها را یکدست‌تر می‌کند.',
   maxTokensHint: 'حداکثر توکن تولیدشده در هر پاسخ، از ۱ تا ۴٬۰۹۶.',
   maxTokensPresets: 'سقف‌های رایج پاسخ به توکن',
