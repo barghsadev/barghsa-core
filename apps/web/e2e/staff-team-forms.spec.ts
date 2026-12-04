@@ -2,6 +2,8 @@ import { checkRoutePresentation } from './route-presentation';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tStaffTeams as t } from '@barghsa/i18n/staff-team-forms';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { t as workspaceText } from '@barghsa/i18n/workspace';
@@ -14,6 +16,121 @@ import {
 } from '../src/test/staff-directory-fixtures';
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
+
+for (const locale of ['en', 'fa'] as const)
+  for (const mode of ['create', 'edit', 'assignment'] as const) {
+    test(`staff ${mode} confirms before leaving an unfinished draft (${locale})`, async ({
+      page,
+    }) => {
+      await setupCatalogueForms(page, locale, false);
+      const text = (key: string) => t(`admin.teams.${key}`, locale);
+      const directory = '/admin/staff-teams';
+      const saved = `${directory}/${staffTeamId}`;
+      const path =
+        mode === 'create'
+          ? `${directory}/new`
+          : mode === 'edit'
+            ? `${saved}/edit`
+            : `${directory}/assignment`;
+      const destination = mode === 'edit' ? saved : directory;
+      const heading = mode === 'edit' ? staffTeam.name : text('title');
+      const writes: string[] = [];
+      for (const [endpoint, json] of [
+        [`/api${directory}`, [staffTeam]],
+        [`/api${saved}`, staffTeam],
+        ['/api/admin/config/assignment-rules', staffRoutingRules],
+      ] as const) {
+        await page.route(
+          (url) => url.pathname === endpoint,
+          (route) => {
+            if (route.request().method() !== 'GET') writes.push(route.request().method());
+            return route.fulfill({ json });
+          }
+        );
+      }
+      await page.route('**/api/admin/staff-teams/members?*', (route) =>
+        route.fulfill({
+          json: {
+            items: [staffMember],
+            selected: mode === 'edit' ? [staffMember] : [],
+            hasMore: false,
+          },
+        })
+      );
+      await page.goto(path);
+      const main = page.getByRole('main');
+      const form = main.getByRole('form', {
+        name: text(mode === 'create' ? 'new' : mode === 'edit' ? 'edit' : 'rules'),
+        exact: true,
+      });
+      const cancel = form.getByRole('link', {
+        name: confirmationText('cancel', locale),
+        exact: true,
+      });
+      const name = form.locator('#staff-team-name');
+      const primary = form.locator('#team-ticket');
+      const strategy = form.locator('#strategy-ticket');
+      const restore = form.getByRole('button', { name: text('restoreAutomatic'), exact: true });
+      const saveRules = form.getByRole('button', { name: text('saveRules'), exact: true });
+      const note = locale === 'fa' ? 'تیم فاکتورها' : 'Invoice team';
+      if (mode === 'assignment') {
+        await primary.click();
+        await page.getByRole('option', { name: staffTeam.name, exact: true }).click();
+        await strategy.selectOption('expertise');
+        await primary.click();
+        await page.getByRole('option', { name: text('manual'), exact: true }).click();
+        await expect(restore).toBeVisible();
+        await expect(saveRules).toBeDisabled();
+        await expect(
+          form.getByRole('status').filter({ hasText: text('routingHiddenDraft') })
+        ).toBeVisible();
+      } else {
+        if (mode === 'edit') await expect(name).toHaveValue(staffTeam.name);
+        await name.fill(note);
+      }
+      const dialog = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const stay = dialog.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      await cancel.click();
+      await expect(stay).toBeFocused();
+      await stay.press('Enter');
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(path);
+      if (mode === 'assignment') {
+        await restore.click();
+        await expect(primary).toHaveValue(staffTeam.name);
+        await expect(strategy).toHaveValue('expertise');
+        await expect(saveRules).toBeEnabled();
+      } else {
+        await expect(name).toHaveValue(note);
+      }
+
+      await main
+        .getByRole('navigation', { name: text('title'), exact: true })
+        .getByRole('link', { name: heading, exact: true })
+        .click();
+      await expect(stay).toBeFocused();
+      await dialog
+        .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+        .click();
+      await expect(page).toHaveURL(destination);
+      await expect(
+        main.getByRole('heading', { name: heading, level: 1, exact: true })
+      ).toBeVisible();
+      await page.goBack();
+      if (mode === 'assignment') {
+        await expect(primary).toHaveValue(text('manual'));
+        await expect(restore).toHaveCount(0);
+      } else {
+        await expect(name).toHaveValue(mode === 'edit' ? staffTeam.name : '');
+      }
+      await cancel.click();
+      await expect(page).toHaveURL(destination);
+      await expect(dialog).toHaveCount(0);
+      expect(writes).toEqual([]);
+    });
+  }
 
 for (const locale of ['en', 'fa'] as const)
   test(`team editors distinguish members with the same name (${locale})`, async ({ page }) => {

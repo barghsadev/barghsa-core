@@ -98,14 +98,17 @@ async function mount() {
     expect(host.textContent).toContain(staffMember.name);
   });
 }
-async function selectTicketTeam(name: string) {
-  const input = host.querySelector<HTMLInputElement>('#team-ticket')!;
+async function selectRuleTeam(type: (typeof STAFF_ASSIGNMENT_WORK_TYPES)[number], name: string) {
+  const toggle = host.querySelector<HTMLElement>(`[data-rule-toggle=${type}]`)!;
+  const input = host.querySelector<HTMLInputElement>(`#team-${type}`)!;
   await act(async () => {
+    if (!toggle.closest('details')?.open) toggle.click();
     input.focus();
     fireEvent.keyDown(input, { key: 'ArrowDown' });
   });
   await act(async () => fireEvent.click(screen.getByRole('option', { name })));
 }
+const selectTicketTeam = (name: string) => selectRuleTeam('ticket', name);
 async function fill(selector: string, value: string) {
   await act(async () => {
     const element = input(selector),
@@ -385,15 +388,20 @@ it('withdrawn teams produce linked rule feedback and never reach confirmation', 
   expect(input('#team-ticket').closest('fieldset')?.getAttribute('aria-invalid')).toBe('true');
   await selectTicketTeam(tStaffTeams('admin.teams.manual', harness.locale));
   await submit('rules');
-  expect(harness.command!.action.body).toEqual(staffRoutingRules);
+  expect(harness.command).toBeNull();
+  expect(host.textContent).toContain(tStaffTeams('admin.teams.routingHiddenDraft', harness.locale));
+  expect(host.textContent).not.toContain(
+    tStaffTeams('admin.teams.restoreAutomatic', harness.locale)
+  );
 });
 it.each(STAFF_ASSIGNMENT_WORK_TYPES)(
   'owned %s errors retain priorities and focus the registered primary team control',
   async (type) => {
     await mount();
-    await fill(`#team-${type}`, staffTeamId);
+    await selectRuleTeam(type, staffTeam.name);
     await submit('rules');
     const command = harness.command!;
+    expect(command.action.body).toMatchObject({ [type]: { teamId: staffTeamId } });
     await act(async () => {
       expect(command.onValidationError([ruleField(type), 'actorUserId'])).toBe(false);
       expect(command.onValidationError(['name'])).toBe(false);
@@ -402,7 +410,7 @@ it.each(STAFF_ASSIGNMENT_WORK_TYPES)(
     });
     await vi.waitFor(() => expect(document.activeElement).toBe(input(`#team-${type}`)));
     expect(input(`#team-${type}`).getAttribute('aria-invalid')).toBe('true');
-    expect(input(`#team-${type}`).value).toBe(staffTeamId);
+    expect(input(`#team-${type}`).value).toBe(staffTeam.name);
   }
 );
 it('fresh ineligible members block save with feedback while keeping member and lead choices', async () => {

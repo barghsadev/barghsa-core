@@ -12,6 +12,8 @@ import { CommandFeedback } from '../components/CommandFeedback.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
+import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useCompactRecords } from '../hooks/useCompactRecords.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { RecordEditorSection, recordEditorField } from '../components/RecordEditorLayout.js';
@@ -23,7 +25,8 @@ import {
 import { AssignmentFallbackEditor } from '../components/AssignmentFallbackEditor.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useBlocker } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
+import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tStaffTeams as t } from '@barghsa/i18n/staff-team-forms';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import {
@@ -111,11 +114,6 @@ const specificSkills = [
   'legal',
 ] as const;
 const routingSkills = new Set<string>([...STAFF_ASSIGNMENT_WORK_TYPES, ...specificSkills]);
-
-function TeamNavigationGuard({ active }: { active: boolean }) {
-  useBlocker({ shouldBlockFn: () => active, enableBeforeUnload: () => active });
-  return null;
-}
 
 export default function AdminStaffTeamsPage({
   mode,
@@ -656,6 +654,7 @@ export default function AdminStaffTeamsPage({
   const rulesUnchanged =
     !!rulesSnapshot.current &&
     changedAssignmentWorkTypes(rulesSnapshot.current, rules).length === 0;
+  const hasHiddenRoutes = Object.keys(previousAutomaticRules).length > 0;
   const live = useRef({ teamReady: false, rulesReady: false });
   live.current = {
     teamReady:
@@ -789,25 +788,68 @@ export default function AdminStaffTeamsPage({
     setAction(next);
   }
   const editorRoute = mode === 'create' || mode === 'edit' || mode === 'assignment';
+  const savedTeam = mode === 'edit' ? record : undefined;
+  const saving = () => writePending || pending;
+  const cancelEditor = editorRoute && (
+    <Link
+      to={savedTeam ? '/admin/staff-teams/$teamId' : '/admin/staff-teams'}
+      params={savedTeam ? { teamId: savedTeam.id } : {}}
+      disabled={saving()}
+      className={buttonVariants({ variant: 'ghost' })}
+    >
+      {confirmationText('cancel', locale)}
+    </Link>
+  );
   const compact = useCompactRecords();
   return (
     <section
       className={`mx-auto min-w-0 space-y-4 ${editorRoute ? 'max-w-3xl' : 'max-w-4xl'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
-      {mode && <TeamNavigationGuard active={writePending || pending} />}
+      {editorRoute ? (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !denied &&
+            (mode === 'assignment'
+              ? rulesDirty.current && (!rulesUnchanged || hasHiddenRoutes)
+              : teamDirty.current)
+          }
+          saving={saving}
+        />
+      ) : (
+        mode && <RecordCommandGuard blocked={saving} />
+      )}
       <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {!catalogue && (
-            <Link
-              to="/admin/staff-teams"
-              className="text-sm text-primary underline underline-offset-4"
+            <nav
+              aria-label={label('title')}
+              className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm text-primary"
             >
-              {label('title')}
-            </Link>
+              <Link to="/admin/staff-teams" className="underline-offset-4 hover:underline">
+                {label('title')}
+              </Link>
+              {savedTeam && (
+                <span className="inline-flex min-w-0 items-baseline gap-2">
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    to="/admin/staff-teams/$teamId"
+                    params={{ teamId: savedTeam.id }}
+                    className="min-w-0 wrap-anywhere underline-offset-4 hover:underline"
+                  >
+                    <bdi>{savedTeam.name}</bdi>
+                  </Link>
+                </span>
+              )}
+            </nav>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold wrap-anywhere sm:text-3xl">{heading}</h1>
+            <h1
+              className={`text-2xl font-semibold wrap-anywhere ${editorRoute ? '' : 'sm:text-3xl'}`}
+            >
+              {heading}
+            </h1>
             {mode === 'detail' && record && (
               <Badge variant={record.isActive ? 'success' : 'outline'}>
                 {label(record.isActive ? 'active' : 'inactive')}
@@ -816,15 +858,6 @@ export default function AdminStaffTeamsPage({
           </div>
           {catalogue && (
             <p className="mt-2 text-sm text-muted-foreground">{label('description')}</p>
-          )}
-          {mode === 'edit' && record && (
-            <Link
-              to="/admin/staff-teams/$teamId"
-              params={{ teamId: record.id }}
-              className="mt-2 inline-block text-sm text-primary underline underline-offset-4"
-            >
-              <bdi>{record.name}</bdi>
-            </Link>
           )}
         </div>
         {editorRoute && (
@@ -1464,10 +1497,10 @@ export default function AdminStaffTeamsPage({
                     </RecordEditorSection>
                   </div>
                 </fieldset>
-                <StickyRecordEditorActions>
+                <StickyRecordEditorActions secondary={cancelEditor}>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant={editorRoute ? 'ghost' : 'outline'}
                     disabled={disabled || teamUncertain}
                     onClick={() => {
                       const current = editing ? teams.find((team) => team.id === editing) : null;
@@ -1560,6 +1593,28 @@ export default function AdminStaffTeamsPage({
                   {catalogueRootMessage(routingForm.errors) && (
                     <Alert variant="destructive">{catalogueRootMessage(routingForm.errors)}</Alert>
                   )}
+                  {rulesDirty.current && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={
+                        disabled ||
+                        rulesLoading ||
+                        rulesError ||
+                        rulesUncertain ||
+                        !rulesSnapshot.current
+                      }
+                      onClick={() => {
+                        clearAction();
+                        setRules(rulesSnapshot.current!);
+                        rulesDirty.current = false;
+                        setRulesStale(false);
+                        setSaved(false);
+                      }}
+                    >
+                      {label('resetRules')}
+                    </Button>
+                  )}
                 </div>
                 <fieldset
                   disabled={!!action || pending || rulesStale || rulesUncertain}
@@ -1634,37 +1689,15 @@ export default function AdminStaffTeamsPage({
                     );
                   })}
                 </fieldset>
-                <StickyRecordEditorActions
-                  secondary={
-                    live.current.rulesReady &&
-                    rulesUnchanged &&
-                    !saved && (
-                      <p role="status" className="text-sm text-muted-foreground">
-                        {label('routingNoChanges')}
-                      </p>
-                    )
-                  }
-                >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={
-                      disabled ||
-                      rulesLoading ||
-                      rulesError ||
-                      rulesUncertain ||
-                      !rulesSnapshot.current
-                    }
-                    onClick={() => {
-                      clearAction();
-                      setRules(rulesSnapshot.current!);
-                      rulesDirty.current = false;
-                      setRulesStale(false);
-                      setSaved(false);
-                    }}
+                {live.current.rulesReady && rulesUnchanged && !saved && (
+                  <p
+                    role="status"
+                    className="border-t px-4 py-2 text-sm text-muted-foreground sm:px-6"
                   >
-                    {label('resetRules')}
-                  </Button>
+                    {label(hasHiddenRoutes ? 'routingHiddenDraft' : 'routingNoChanges')}
+                  </p>
+                )}
+                <StickyRecordEditorActions secondary={cancelEditor}>
                   <CatalogueSaveButton
                     label={label(routingForm.pending ? 'working' : 'saveRules')}
                     pending={routingForm.pending}
