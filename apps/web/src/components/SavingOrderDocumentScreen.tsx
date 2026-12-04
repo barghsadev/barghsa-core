@@ -12,6 +12,7 @@ import {
   type RelatedDocumentEntry,
 } from '../lib/related-document-route.js';
 import { DocumentDetail } from './DocumentDetail.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { RelatedDocumentEditor } from './RelatedDocumentEditor.js';
 
 export default function SavingOrderDocumentScreen({
@@ -93,6 +94,9 @@ export default function SavingOrderDocumentScreen({
           allowReplacement={writable}
           related={context}
           decision={entry.mode === 'decision' ? entry.decision : undefined}
+          decisionDraftGuard={
+            context.staff && entry.mode === 'decision' ? RecordDraftGuard : undefined
+          }
           decisionRecordContext={orderContext}
         />
       ) : writable ? (

@@ -35,6 +35,12 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import type { RecordDraftGuard } from './RecordDraftGuard.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 import { DocumentLegalHolds, type DocumentHoldPage } from './DocumentLegalHolds.js';
 import { DocumentStatusBadge } from './DocumentStatusBadge.js';
 import {
@@ -101,6 +107,7 @@ function OwnedDocumentDetail({
   showRetention = false,
   holdPage,
   decision,
+  decisionDraftGuard: DecisionDraftGuard,
   decisionRecordContext,
   recordSearch,
 }: {
@@ -119,6 +126,7 @@ function OwnedDocumentDetail({
   showRetention?: boolean;
   holdPage?: DocumentHoldPage | undefined;
   decision?: DocumentAction | undefined;
+  decisionDraftGuard?: typeof RecordDraftGuard | undefined;
   decisionRecordContext?: ReactNode;
   recordSearch?: Record<string, unknown>;
 }) {
@@ -157,6 +165,8 @@ function OwnedDocumentDetail({
   const [downloadError, setDownloadError] = useState(false);
   const recordHeading = useRef<HTMLHeadingElement>(null);
   const recordPage = !!(recordSearch || related);
+  const savingReview = !!DecisionDraftGuard && related?.kind === 'order' && staff && !!decision;
+  const blocksNavigation = () => needsRead || (inlineDecision ? decisionPending : !!action);
   useEffect(() => {
     if (recordPage) recordHeading.current?.focus({ preventScroll: true });
   }, [id, recordPage, recordSearch, holdPage, decision]);
@@ -455,6 +465,7 @@ function OwnedDocumentDetail({
       <p className="text-muted-foreground">{word(`decisionEffect.${decision}`)}</p>
     </div>
   );
+  const DecisionActions = savingReview ? StickyRecordEditorActions : RecordEditorActions;
   return (
     <section
       className={
@@ -464,11 +475,16 @@ function OwnedDocumentDetail({
       }
       aria-label={word('details')}
     >
-      {recordPage && (
-        <RecordCommandGuard
-          blocked={() => needsRead || (inlineDecision ? decisionPending : !!action)}
-        />
-      )}
+      {recordPage &&
+        (savingReview ? (
+          <DecisionDraftGuard
+            dirty={() => !!reason.trim() && !recordedState}
+            saving={blocksNavigation}
+            locale={locale}
+          />
+        ) : (
+          <RecordCommandGuard blocked={blocksNavigation} />
+        ))}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {recordPage ? (
@@ -572,8 +588,9 @@ function OwnedDocumentDetail({
         ) : (
           <form
             aria-label={word('reviewDecision')}
-            className={recordEditorSurface}
+            className={savingReview ? recordEditorFormSurface : recordEditorSurface}
             noValidate
+            onFocus={savingReview ? keepRecordFieldVisible : undefined}
             onSubmit={(event) => {
               event.preventDefault();
               choose(decision);
@@ -598,7 +615,18 @@ function OwnedDocumentDetail({
                 decisionReasonField
               )}
             </div>
-            <RecordEditorActions>
+            <DecisionActions
+              {...(savingReview && {
+                secondary: (
+                  <Link
+                    {...relatedDocumentLocation(related, document.id)}
+                    className={buttonVariants({ variant: 'ghost' })}
+                  >
+                    {word('cancel')}
+                  </Link>
+                ),
+              })}
+            >
               <Button
                 type="submit"
                 variant={
@@ -608,7 +636,7 @@ function OwnedDocumentDetail({
               >
                 {word('reviewDecisionAction')}
               </Button>
-            </RecordEditorActions>
+            </DecisionActions>
           </form>
         )
       ) : (
@@ -908,7 +936,7 @@ function OwnedDocumentDetail({
         <div className={inlineDecision ? `${recordEditorSurface} p-4 sm:p-5` : undefined}>
           <TeamActionDialog
             action={action}
-            focusSummary={!!decision && contractFile && !inlineDecision}
+            focusSummary={!!decision && (contractFile || savingReview) && !inlineDecision}
             {...(inlineDecision && decision
               ? { inlineConfirmLabel: word(decision), onPendingChange: setDecisionPending }
               : {})}
@@ -924,7 +952,7 @@ function OwnedDocumentDetail({
                 decision && (
                   <>
                     {decisionRecordContext}
-                    {contractFile && fileMetadata(action.body.expectedRevision)}
+                    {(contractFile || savingReview) && fileMetadata(action.body.expectedRevision)}
                     <dl className="space-y-2 text-sm">
                       <div>
                         <dt className="text-muted-foreground">{word('decisionNextStatus')}</dt>
