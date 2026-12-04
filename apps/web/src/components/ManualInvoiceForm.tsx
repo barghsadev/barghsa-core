@@ -51,6 +51,7 @@ import { useInvoiceDraftForm } from '../hooks/useInvoiceDraftForm.js';
 import {
   blankInvoiceLine as blankLine,
   invoiceAdjustmentAmount,
+  invoiceLineValues,
   calculateInvoiceDraft as calculate,
   maxInvoiceIrr as maxIrr,
   type InvoiceDraftLine as DraftLine,
@@ -301,6 +302,12 @@ function OwnedManualInvoiceForm({
         ? { lines: [], total: signed < 0n ? -signed : signed }
         : null
       : calculate(lines);
+  const lineTotals = new Map(
+    lines.flatMap((line) => {
+      const values = invoiceLineValues(line);
+      return values ? [[line.id, numbers.money(values.total)] as const] : [];
+    })
+  );
   const lineError = [draft.errors.lines?.message, draft.errors.lines?.root?.message].find(
     (message): message is string => typeof message === 'string'
   );
@@ -1288,6 +1295,14 @@ function OwnedManualInvoiceForm({
                       </Field>
                     </div>
                   </div>
+                  {lineTotals.has(line.id) && (
+                    <dl className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-b-lg border-t bg-muted/25 px-3 py-2 text-sm">
+                      <dt className="text-muted-foreground">{text('lineTotalWithVat')}</dt>
+                      <dd className="font-medium tabular-nums wrap-anywhere">
+                        <bdi>{lineTotals.get(line.id)}</bdi>
+                      </dd>
+                    </dl>
+                  )}
                   {lines.length > 1 && (
                     <div className="absolute end-3 top-0 [&_button]:border-transparent! [&_button]:bg-transparent! [&_button:hover]:bg-muted!">
                       {actions}

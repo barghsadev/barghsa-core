@@ -153,15 +153,26 @@ for (const locale of ['fa', 'en'] as const)
       const description = panel.getByLabel(m('lineDescription'), { exact: true });
       const price = panel.getByLabel(m('unitPrice'), { exact: true });
       const quantity = panel.getByLabel(m('quantity'), { exact: true });
+      const lineTotals = panel
+        .getByRole('term')
+        .filter({ hasText: m('lineTotalWithVat') })
+        .locator('xpath=following-sibling::dd');
+      const formatted = new Intl.NumberFormat(locale);
       await description.fill('  First line  ');
       await price.fill('۴۰');
       await panel.getByRole('button', { name: m('addLine'), exact: true }).click();
+      await expect(lineTotals).toHaveCount(1);
+      await expect(lineTotals.first()).toContainText(formatted.format(40));
       await description.nth(1).fill('  Second line  ');
       await expect(description.first()).toHaveAccessibleDescription(m('lineDescriptionHelp'));
       await expect(description.nth(1)).toHaveAccessibleDescription(m('lineDescriptionHelp'));
       await price.nth(1).fill('۵۰');
       const secondId = await quantity.nth(1).getAttribute('id');
       await panel.locator('[data-array-action=up]').nth(1).click();
+      await expect(lineTotals).toHaveText([
+        new RegExp(formatted.format(50)),
+        new RegExp(formatted.format(40)),
+      ]);
       await issue.click();
       await expect(quantity.first()).toHaveAttribute('id', secondId!);
       await expect(quantity.first()).toBeFocused();
@@ -173,6 +184,7 @@ for (const locale of ['fa', 'en'] as const)
       await expect(description.first()).toHaveValue('  Second line  ');
       await expect(price.first()).toHaveValue('۵۰');
       await quantity.first().fill('۲');
+      await expect(lineTotals.first()).toContainText(formatted.format(100));
       await customer.fill('Abandoned lookup');
       await expect.poll(() => Boolean(abandonedLookup)).toBe(true);
       readStatus = 503;
@@ -316,7 +328,17 @@ for (const locale of ['fa', 'en'] as const)
         price = panel.getByLabel(m('unitPrice'), { exact: true });
       await description.fill('  Retained line  ');
       await price.fill('۵۰٬۰۰۰');
-      await panel.getByLabel(m('vat'), { exact: true }).fill('۹٫۲۵');
+      const vat = panel.getByLabel(m('vat'), { exact: true });
+      await vat.fill('۹٫۲۵');
+      const lineTotal = panel
+        .getByRole('term')
+        .filter({ hasText: m('lineTotalWithVat') })
+        .locator('xpath=following-sibling::dd');
+      await expect(lineTotal).toContainText((54625).toLocaleString(locale));
+      await vat.fill('۱۰۱');
+      await expect(lineTotal).toHaveCount(0);
+      await vat.fill('۹٫۲۵');
+      await expect(lineTotal).toContainText((54625).toLocaleString(locale));
       const breakdown = panel.getByTestId('invoice-draft-breakdown');
       await expect(breakdown.getByRole('definition')).toHaveText([
         new RegExp((50000).toLocaleString(locale)),

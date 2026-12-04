@@ -352,7 +352,30 @@ for (const locale of ['fa', 'en'] as const)
             );
           });
           const totalFooter = panel.locator('.record-editor-sticky-actions');
-          await expect(totalFooter.getByText(total, { exact: true })).toBeInViewport({ ratio: 1 });
+          const displayedTotal = totalFooter.getByText(total, { exact: true });
+          await expect(displayedTotal).toBeInViewport();
+          // WebKit quantizes IntersectionObserver edges independently of the text bounds.
+          await expect
+            .poll(() =>
+              displayedTotal.evaluate((element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                const text = range.getBoundingClientRect();
+                const bounds = [
+                  element.closest('main')!.getBoundingClientRect(),
+                  element.closest('.record-editor-sticky-actions')!.getBoundingClientRect(),
+                  { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight },
+                ];
+                return bounds.every(
+                  ({ top, left, right, bottom }) =>
+                    text.top >= top &&
+                    text.left >= left &&
+                    text.right <= right &&
+                    text.bottom <= bottom
+                );
+              })
+            )
+            .toBe(true);
           const viewport = page.viewportSize()!;
           const contentHeight = await panel.evaluate((element) => {
             const main = element.closest('main')!;
