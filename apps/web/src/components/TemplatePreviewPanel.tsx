@@ -1,11 +1,12 @@
 import { Badge, Button, Label, LoadingStatus, NativeSelect } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/admin-ui';
-import { notificationFormText } from '@barghsa/i18n/notification-forms';
+import { notificationEventTitle, notificationFormText } from '@barghsa/i18n/notification-forms';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useState, useEffect } from 'react';
 import type { ListQueryBinding } from '../hooks/useListQuery.js';
 import type { Locale } from '@barghsa/i18n/app';
 import { recordEditorField, recordEditorSurface } from './RecordEditorLayout.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import BrandedEmailPreview from './BrandedEmailPreview.js';
 import {
   renderTemplatePreview,
@@ -231,27 +232,35 @@ export default function TemplatePreviewPanel({
       ) : (
         <>
           {!exact && (
-            <div className="grid min-w-0 gap-3 px-4 py-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-4">
-              <div className={recordEditorField}>
-                <Label htmlFor="tpl-preview-event">
-                  {t('admin.notifications.eventKey', uiLocale)}
-                </Label>
-                <NativeSelect
+            <div className="grid min-w-0 grid-cols-2 gap-3 px-4 py-4 sm:grid-cols-3 sm:px-6">
+              <div className={`${recordEditorField} col-span-full`}>
+                <Label htmlFor="tpl-preview-event">{notificationFormText('event', uiLocale)}</Label>
+                <CatalogueChoicePicker
                   id="tpl-preview-event"
-                  dir="ltr"
-                  value={eventKey}
-                  onChange={(e) => {
-                    update({ event: e.target.value, channel: '', locale: '', version: '' });
+                  locale={uiLocale}
+                  selected={eventKey}
+                  required={false}
+                  disabled={!!loading}
+                  clearLabel={t('admin.notifications.allEvents', uiLocale)}
+                  options={eventKeys
+                    .map((key) => {
+                      const title = notificationEventTitle(key, uiLocale);
+                      return {
+                        id: key,
+                        title,
+                        detail: title === key ? undefined : key,
+                        searchText: `${key} ${key.replace(/[._-]/g, ' ')} ${notificationEventTitle(key, uiLocale === 'fa' ? 'en' : 'fa')}`,
+                      };
+                    })
+                    .sort((a, b) => a.title.localeCompare(b.title, uiLocale))}
+                  labels={{
+                    search: notificationFormText('searchEvents', uiLocale),
+                    noMatches: notificationFormText('noMatchingEvents', uiLocale),
+                    empty: notificationFormText('noMatchingEvents', uiLocale),
+                    unavailable: eventKey,
                   }}
-                  className="w-full [direction:ltr]"
-                >
-                  <option value="">—</option>
-                  {eventKeys.map((k) => (
-                    <option key={k} value={k}>
-                      {k}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  onChange={(event) => update({ event, channel: '', locale: '', version: '' })}
+                />
               </div>
 
               <div className={recordEditorField}>
@@ -266,7 +275,7 @@ export default function TemplatePreviewPanel({
                   }}
                   className="w-full"
                 >
-                  <option value="">—</option>
+                  <option value="">{t('admin.notifications.allChannels', uiLocale)}</option>
                   {channels.map((c) => (
                     <option key={c} value={c}>
                       {channelLabels[c]}
@@ -287,7 +296,7 @@ export default function TemplatePreviewPanel({
                   }}
                   className="w-full"
                 >
-                  <option value="">—</option>
+                  <option value="">{t('admin.notifications.allLocales', uiLocale)}</option>
                   {locales.map((l) => (
                     <option key={l} value={l}>
                       {LOCALE_LABELS[l]}
@@ -296,7 +305,7 @@ export default function TemplatePreviewPanel({
                 </NativeSelect>
               </div>
 
-              <div className={recordEditorField}>
+              <div className={`${recordEditorField} col-span-full sm:col-span-1`}>
                 <Label htmlFor="tpl-preview-version">
                   {t('admin.notifications.preview.version', uiLocale)}
                 </Label>

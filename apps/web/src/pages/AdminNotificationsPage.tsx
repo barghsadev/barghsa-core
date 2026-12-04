@@ -453,7 +453,12 @@ function OwnedNotificationsPage({
   const recordEditable = record?.status === 'draft' && record.publishedAt == null;
   const listView = !view || view === 'list';
   const filterView = listView || view === 'compare';
-  const selectedFilterCount = [filterLocale, filterChannel, filterStatus].filter(Boolean).length;
+  const selectedFilterCount = [
+    view === 'compare' && filterEventKey,
+    filterLocale,
+    filterChannel,
+    filterStatus,
+  ].filter(Boolean).length;
   const read = useStaffQueryRead('notifications');
   const confirmDestruction = useDestructiveConfirm(uiLocale, scope.version);
   const ready =
@@ -1526,6 +1531,71 @@ function OwnedNotificationsPage({
                 ? record?.subject || record?.eventKey || label('view')
                 : label('title');
 
+  const eventFilter = filterView && (
+    <form
+      className="flex min-w-0 flex-wrap items-start gap-2"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        const value = new FormData(event.currentTarget).get('eventKey');
+        const key = parseTemplateEventKey(value);
+        if (!key && typeof value === 'string' && value.trim()) {
+          setEventFilterInvalid(true);
+          event.currentTarget.querySelector('input')?.focus();
+          return;
+        }
+        setEventFilterInvalid(false);
+        if (key === filterEventKey) return;
+        changeFilter(() =>
+          queries ? queries.setQuery({ filters: { eventKey: key } }) : setFilterEventKey(key)
+        );
+      }}
+    >
+      <div className="min-w-0 flex-1 basis-52">
+        <ListSearchInput
+          label={t('admin.notifications.filterEvent', uiLocale)}
+          key={filterEventKey}
+          id="notification-event-filter"
+          name="eventKey"
+          type="text"
+          dir="ltr"
+          autoComplete="off"
+          maxLength={100}
+          defaultValue={filterEventKey}
+          list="notification-event-filter-options"
+          aria-invalid={eventFilterInvalid || undefined}
+          aria-describedby="notification-event-filter-hint"
+          onChange={() => setEventFilterInvalid(false)}
+          placeholder={t('admin.notifications.allEvents', uiLocale)}
+        />
+        <datalist id="notification-event-filter-options">
+          {[
+            ...new Set([
+              ...KNOWN_EVENT_KEYS,
+              ...templates.map((row) => row.eventKey),
+              filterEventKey,
+            ]),
+          ]
+            .filter(Boolean)
+            .sort()
+            .map((key) => (
+              <option key={key} value={key} />
+            ))}
+        </datalist>
+        <p id="notification-event-filter-hint" className="mt-1 text-xs text-muted-foreground">
+          {t(
+            eventFilterInvalid
+              ? 'admin.notifications.invalidEventFilter'
+              : 'admin.notifications.eventFilterHint',
+            uiLocale
+          )}
+        </p>
+      </div>
+      <Button type="submit" variant="outline">
+        {t('admin.notifications.applyEventFilter', uiLocale)}
+      </Button>
+    </form>
+  );
   const isWriting = view === 'new' || view === 'edit' || view === 'copy';
   const isRecordTask = isWriting || view === 'preview' || view === 'publish';
   return (
@@ -1653,78 +1723,7 @@ function OwnedNotificationsPage({
         {!isRecordTask && (
           <ListPage.Toolbar
             className="items-start"
-            search={
-              filterView && (
-                <form
-                  className="flex min-w-0 flex-wrap items-start gap-2"
-                  noValidate
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const value = new FormData(event.currentTarget).get('eventKey');
-                    const key = parseTemplateEventKey(value);
-                    if (!key && typeof value === 'string' && value.trim()) {
-                      setEventFilterInvalid(true);
-                      event.currentTarget.querySelector('input')?.focus();
-                      return;
-                    }
-                    setEventFilterInvalid(false);
-                    if (key === filterEventKey) return;
-                    changeFilter(() =>
-                      queries
-                        ? queries.setQuery({ filters: { eventKey: key } })
-                        : setFilterEventKey(key)
-                    );
-                  }}
-                >
-                  <div className="min-w-0 flex-1 basis-52">
-                    <ListSearchInput
-                      label={t('admin.notifications.filterEvent', uiLocale)}
-                      key={filterEventKey}
-                      id="notification-event-filter"
-                      name="eventKey"
-                      type="text"
-                      dir="ltr"
-                      autoComplete="off"
-                      maxLength={100}
-                      defaultValue={filterEventKey}
-                      list="notification-event-filter-options"
-                      aria-invalid={eventFilterInvalid || undefined}
-                      aria-describedby="notification-event-filter-hint"
-                      onChange={() => setEventFilterInvalid(false)}
-                      placeholder={t('admin.notifications.allEvents', uiLocale)}
-                    />
-                    <datalist id="notification-event-filter-options">
-                      {[
-                        ...new Set([
-                          ...KNOWN_EVENT_KEYS,
-                          ...templates.map((row) => row.eventKey),
-                          filterEventKey,
-                        ]),
-                      ]
-                        .filter(Boolean)
-                        .sort()
-                        .map((key) => (
-                          <option key={key} value={key} />
-                        ))}
-                    </datalist>
-                    <p
-                      id="notification-event-filter-hint"
-                      className="mt-1 text-xs text-muted-foreground"
-                    >
-                      {t(
-                        eventFilterInvalid
-                          ? 'admin.notifications.invalidEventFilter'
-                          : 'admin.notifications.eventFilterHint',
-                        uiLocale
-                      )}
-                    </p>
-                  </div>
-                  <Button type="submit" variant="outline">
-                    {t('admin.notifications.applyEventFilter', uiLocale)}
-                  </Button>
-                </form>
-              )
-            }
+            search={listView ? eventFilter : undefined}
             moreFilters={
               filterView
                 ? {
@@ -1732,6 +1731,7 @@ function OwnedNotificationsPage({
                     count: selectedFilterCount ? numbers.number(selectedFilterCount) : undefined,
                     children: (
                       <div className="grid gap-3 sm:grid-cols-3">
+                        {view === 'compare' && <div className="sm:col-span-3">{eventFilter}</div>}
                         <NativeSelect
                           aria-label={t('admin.notifications.locale', uiLocale)}
                           value={filterLocale}

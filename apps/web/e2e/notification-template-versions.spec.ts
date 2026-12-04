@@ -2,6 +2,7 @@ import { crmShell } from './crm-shell-fixture';
 import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
 import { expandListFilters, test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
+import { notificationEventTitle } from '@barghsa/i18n/notification-forms';
 test.use({ viewport: { width: 390, height: 844 } });
 
 for (const locale of ['en', 'fa'] as const) {
@@ -61,7 +62,7 @@ for (const locale of ['en', 'fa'] as const) {
                 {
                   ...base,
                   id: 'other-v1',
-                  eventKey: 'fixture.other',
+                  eventKey: 'payment.invoice_overdue',
                   version: 1,
                   status: 'draft',
                   isActive: false,
@@ -71,6 +72,8 @@ for (const locale of ['en', 'fa'] as const) {
       })
     );
     await page.goto('/admin/notifications/preview');
+    const catalogueEvent = page.locator('#notification-event-filter');
+    await expect(catalogueEvent).toBeHidden();
 
     const version = page.locator('#tpl-preview-version');
     const body = page.locator('pre');
@@ -86,14 +89,35 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(body).toHaveText('SMS user.name');
     await expect(title).toHaveCount(0);
     await page.locator('#tpl-preview-channel').selectOption('in_app');
-    await page.locator('#tpl-preview-event').selectOption('fixture.other');
+    const event = page.locator('#tpl-preview-event');
+    await event.fill(locale === 'fa' ? 'invoice overdue' : 'سررسید فاکتور');
+    const overdue = page.getByRole('option', {
+      name: notificationEventTitle('payment.invoice_overdue', locale),
+      exact: true,
+    });
+    await expect(overdue).toHaveAccessibleDescription('payment.invoice_overdue');
+    await expect(body).toHaveText('Active user.name');
+    await expect(version).toHaveValue('active-v2');
+    await event.press('Escape');
+    await expect(event).toHaveValue('');
+    await event.fill('payment.invoice_overdue');
+    await event.press('Enter');
+    await expect(page).toHaveURL(/preview_event=payment.invoice_overdue/);
+    await expect(event).toHaveValue(notificationEventTitle('payment.invoice_overdue', locale));
     await page.locator('#tpl-preview-locale').selectOption(locale);
     await expect(version).toHaveValue('other-v1');
     await expect(body).toHaveText('Other user.name');
     await expect(title).toBeVisible();
     await expect(body).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
     await expect(page.getByText('Recipient name', { exact: true })).toBeVisible();
+    await page
+      .getByRole('button', { name: t('admin.notifications.allEvents', locale), exact: true })
+      .click();
+    await expect(event).toHaveValue('');
+    await expect(page).toHaveURL((url) => !url.searchParams.has('preview_event'));
+    await expect(body).toHaveText('Active user.name');
     await expandListFilters(page, locale);
+    await expect(catalogueEvent).toBeVisible();
     await page
       .getByRole('combobox', { name: t('admin.notifications.allStatus', locale), exact: true })
       .selectOption('archived');
