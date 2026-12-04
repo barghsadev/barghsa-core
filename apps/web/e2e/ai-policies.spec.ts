@@ -420,6 +420,9 @@ for (const locale of ['en', 'fa'] as const)
     await click('link');
     await confirm();
     expect(writes.at(-1)).toEqual({ policyId: policy.id });
+    await page
+      .getByLabel(`${knowledgePolicyFormText('editPriority', locale)} · Energy`, { exact: true })
+      .click();
     await page.getByLabel(`${label('priorityOverride')} · Energy`).fill('-20');
     await click('updatePriority');
     await confirm();

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ChevronDownIcon } from 'lucide-react';
 import { Alert, Button, Label, ListRefreshButton } from '@barghsa/ui';
 import { CatalogueChoicePicker, type CatalogueChoice } from './CatalogueChoicePicker.js';
 import { PolicyPriorityInput } from './PolicyPriorityInput.js';
@@ -82,7 +83,7 @@ interface Props {
   id: string;
   value: string;
   priority?: string;
-  priorityName?: string;
+  memberTitle?: string;
   savedPriority?: string;
   options?: CatalogueChoice[];
   basis: string;
@@ -202,6 +203,12 @@ export function CatalogueRelationEditor(props: Props) {
   }
   const root = catalogueRootMessage(form.errors);
   const priorityOnly = props.mode === 'priority';
+  const revealPriority = useCallback(
+    (node: HTMLDetailsElement | null) => {
+      if (node && (changed || root || form.errors.priorityOverride)) node.open = true;
+    },
+    [changed, root, form.errors.priorityOverride]
+  );
   const Heading = props.headingLevel === 2 ? 'h2' : 'h3';
   const priorityId = priorityOnly ? props.id : `${props.id}-priority`;
   const hintId = `${priorityId}-hint`;
@@ -212,7 +219,7 @@ export function CatalogueRelationEditor(props: Props) {
       {copy('reset')}
     </Button>
   );
-  return (
+  const editor = (
     <form
       noValidate
       onSubmit={(event) => void submit(event)}
@@ -271,7 +278,11 @@ export function CatalogueRelationEditor(props: Props) {
                   id={priorityId}
                   className={priorityOnly ? 'w-32 max-w-full' : 'w-full'}
                   negativeLabel={copy('negativePriority')}
-                  aria-label={props.priorityName}
+                  aria-label={
+                    props.memberTitle
+                      ? `${props.labels.priority} · ${props.memberTitle}`
+                      : undefined
+                  }
                   aria-describedby={priorityField['aria-describedby'] ?? hintId}
                   value={form.values.priorityOverride}
                   onValueChange={(value) => {
@@ -313,5 +324,24 @@ export function CatalogueRelationEditor(props: Props) {
         </RecordEditorActions>
       )}
     </form>
+  );
+  if (!priorityOnly) return editor;
+  return (
+    <details
+      className="group/priority col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1"
+      ref={revealPriority}
+    >
+      <summary
+        aria-label={`${copy('editPriority')} · ${props.memberTitle}`}
+        className="flex min-h-9 w-fit cursor-pointer list-none items-center gap-2 rounded-md px-2 text-sm font-medium text-primary hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+      >
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="size-4 shrink-0 transition-transform group-open/priority:rotate-180 motion-reduce:transition-none"
+        />
+        {copy('editPriority')}
+      </summary>
+      <div className="mt-2 rounded-lg border bg-muted/25 p-3">{editor}</div>
+    </details>
   );
 }

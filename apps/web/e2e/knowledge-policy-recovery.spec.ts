@@ -303,6 +303,11 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('button', { name: p('policy-groups'), exact: true }).click();
     await page.getByRole('link', { name: `${p('open')} ${pg.title}`, exact: true }).click();
     const override = page.locator(`#member-priority-${policy.id}`);
+    const editor = page.getByLabel(
+      `${knowledgePolicyFormText('editPriority', locale)} · ${policy.title}`,
+      { exact: true }
+    );
+    await editor.click();
     await override.fill('25');
     await page.locator('#policy-member').fill(policySecond.title);
     await page.getByRole('option', { name: policySecond.title, exact: true }).click();

@@ -1820,7 +1820,7 @@ function OwnedAiPoliciesPage({
                         {members.map((item) => (
                           <li
                             key={item.id}
-                            className="grid min-w-0 items-start gap-3 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]"
+                            className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:gap-y-3"
                           >
                             <div className="flex min-w-0 flex-col gap-1">
                               {workspace ? (
@@ -1849,7 +1849,7 @@ function OwnedAiPoliciesPage({
                               id={`member-priority-${item.id}`}
                               value={item.id}
                               priority={memberPriorities[item.id] ?? ''}
-                              priorityName={`${label('priorityOverride')} · ${item.title}`}
+                              memberTitle={item.title}
                               savedPriority={override(item)}
                               basis={priorityBasis(item)}
                               epoch={generation.current}
@@ -1896,7 +1896,7 @@ function OwnedAiPoliciesPage({
                             />
                             <Button
                               variant="ghost"
-                              className="justify-self-start lg:self-center"
+                              className="col-start-2 row-start-1 min-h-9 self-start lg:col-start-3"
                               disabled={detailDisabled || !!action || pending || operationUncertain}
                               aria-label={`${label('unlink')} ${item.title}`}
                               onClick={() =>

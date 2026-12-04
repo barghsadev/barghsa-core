@@ -214,7 +214,13 @@ for (const locale of ['en', 'fa'] as const)
           .locator('form')
           .filter({ has: first })
           .getByRole('button', { name: p('updatePriority'), exact: true });
+      const firstEditor = page.getByLabel(`${copy('editPriority')} · ${policy.title}`, {
+        exact: true,
+      });
       await expect(page.locator('#policy-member')).toHaveAttribute('aria-required', 'true');
+      await expect(first).toBeHidden();
+      await firstEditor.press('Enter');
+      await expect(first).toBeVisible();
       await expect(first).not.toHaveAttribute('aria-required', 'true');
       await expect(first).toHaveAccessibleName(`${p('priorityOverride')} · ${policy.title}`);
       await first.fill('1.5');
@@ -240,7 +246,16 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#policy-member')).toHaveValue('');
       await expect(first).toHaveValue('1.5');
       const second = page.locator(`#member-priority-${policySecond.id}`);
+      await expect(second).toBeHidden();
+      const secondEditor = page.getByLabel(`${copy('editPriority')} · ${policySecond.title}`, {
+        exact: true,
+      });
+      await secondEditor.click();
       await second.fill('77');
+      await secondEditor.click();
+      await expect(second).toBeHidden();
+      await secondEditor.click();
+      await expect(second).toHaveValue('77');
       await first.fill(locale === 'fa' ? '۱۲' : '12');
       const firstSign = page.locator(`button[aria-controls="member-priority-${policy.id}"]`);
       await firstSign.click();
