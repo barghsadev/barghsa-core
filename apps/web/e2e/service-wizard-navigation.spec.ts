@@ -1907,6 +1907,35 @@ for (const locale of ['en', 'fa'] as const)
           expect((await clearing).postDataJSON()).not.toHaveProperty('giftCode');
           await expect(gift).toHaveValue('');
           await expect(page.locator('[data-review-section=gift]')).toHaveCount(0);
+          await page.route('**/api/saving/orders/quote', (route) =>
+            route.request().postDataJSON().giftCode === 'SPRING-USED'
+              ? route.fulfill({
+                  status: 400,
+                  json: { error: { code: 'VALIDATION:INPUT:INVALID', fields: ['giftCode'] } },
+                })
+              : route.fallback()
+          );
+          await gift.fill('SPRING-USED');
+          await clickOrTap(
+            page.getByRole('button', { name: tSaving('apply', locale), exact: true })
+          );
+          const rejection = workspaceCopy('electricity.order.giftQuoteRejected', locale);
+          await expect(gift).toHaveAccessibleDescription(rejection);
+          await expect(
+            page.getByRole('button', { name: tSaving('submit', locale), exact: true })
+          ).toBeDisabled();
+          await clickOrTap(disclosure);
+          await expect(page.locator('[data-review-section=gift]')).toHaveCount(0);
+          const recovered = page.waitForRequest('**/api/saving/orders/quote');
+          await clickOrTap(
+            page.getByRole('button', {
+              name: locale === 'fa' ? 'پاک کردن کد' : 'Clear code',
+              exact: true,
+            })
+          );
+          expect((await recovered).postDataJSON()).not.toHaveProperty('giftCode');
+          await expect(disclosure).toBeFocused();
+          await expect(page.getByRole('alert').filter({ hasText: rejection })).toHaveCount(0);
           expect(state.orders).toEqual([]);
         } else {
           await expect(page).toHaveURL(/step=1$/);

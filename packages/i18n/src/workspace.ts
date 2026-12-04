@@ -650,6 +650,9 @@ export const fa: I18nDictionary = {
   'electricity.order.keepAppliedGiftCode': 'بازگرداندن کد قبلی',
   'electricity.order.replacePendingGiftCode': 'کد جدید را اعمال کنید یا کد قبلی را بازگردانید.',
   'electricity.order.clearPendingGiftCode': 'کد قبلی را از مبلغ حذف کنید یا آن را بازگردانید.',
+  'electricity.order.giftQuoteRejected':
+    'این کد برای این سفارش قابل استفاده نیست. کد دیگری را وارد کنید یا آن را پاک کنید.',
+  'electricity.order.giftQuoteNeedsCorrection': 'برای محاسبه مبلغ، کد هدیه را اصلاح یا پاک کنید.',
   'electricity.order.profile': 'پروفایل',
   'electricity.order.walletBalance': 'موجودی کیف پول',
   'electricity.order.walletUnavailable': 'در دسترس نیست',
@@ -1439,6 +1442,9 @@ export const englishMessages = {
   'electricity.order.replacePendingGiftCode': 'Apply the new code or restore the previous one.',
   'electricity.order.clearPendingGiftCode':
     'Remove the previous code from the quote or restore it.',
+  'electricity.order.giftQuoteRejected':
+    'This code can’t be used for this order. Try another code or clear it.',
+  'electricity.order.giftQuoteNeedsCorrection': 'Change or clear the gift code to get a price.',
   'electricity.order.profile': 'Profile',
   'electricity.order.walletBalance': 'Wallet balance',
   'electricity.order.walletUnavailable': 'Unavailable',

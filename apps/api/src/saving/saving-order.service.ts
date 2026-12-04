@@ -2,6 +2,7 @@ import { tSaving } from '@barghsa/i18n/saving';
 import { notifySavingStatus } from './saving-status-notifications.js';
 import { auditContract } from '../contract/contract-transactions.js';
 import { notifyOrderSubmitted } from '../notifications/order-notifications.js';
+import { InputFieldException } from '../common/input-field.exception.js';
 import {
   literalSearchPattern,
   DEFAULT_HISTORY_SORT,
@@ -226,14 +227,13 @@ export class SavingOrderService {
       subtotal < BigInt(row.min_order_amount) ||
       (row.categories.length > 0 && !row.categories.includes('saving_plan'))
     )
-      throw new BadRequestException('Gift code is unavailable for this order');
+      throw new InputFieldException(['giftCode']);
     if (row.eligibility === 'profile') {
       const eligible = await client.query(
         'SELECT 1 FROM gift_code_profiles WHERE gift_code_id=$1 AND profile_id=$2',
         [row.id, input.profileId]
       );
-      if (!eligible.rows.length)
-        throw new BadRequestException('Gift code is unavailable for this profile');
+      if (!eligible.rows.length) throw new InputFieldException(['giftCode']);
     }
     const usage = (
       await client.query<{ total: number; profile: number }>(
@@ -246,7 +246,7 @@ export class SavingOrderService {
       (row.total_limit !== null && usage.total >= row.total_limit) ||
       (row.per_profile_limit !== null && usage.profile >= row.per_profile_limit)
     )
-      throw new BadRequestException('Gift code usage limit reached');
+      throw new InputFieldException(['giftCode']);
     return {
       id: row.id,
       amount: BigInt(

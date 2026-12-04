@@ -4,6 +4,7 @@ import {
   takeSavingAddressResume,
 } from '../lib/order-address-handoff.js';
 import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { CheckoutGiftQuoteError, throwIfCheckoutGiftRejected } from '../lib/checkout-gift-error.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { toast } from '../lib/toast-api.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
@@ -224,7 +225,10 @@ async function postJson<T>(
     headers: withCsrf({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(body),
   });
-  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  if (!response.ok) {
+    await throwIfCheckoutGiftRejected(response);
+    throw new Error(`Request failed (${response.status})`);
+  }
   return response.json() as Promise<T>;
 }
 
@@ -414,6 +418,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   const [appliedGiftCode, setAppliedGiftCode] = fields.field('appliedGiftCode');
   const [quotePacket, setQuotePacket] = useState<{ key: string; value: SavingQuote } | null>(null);
   const [quoteError, setQuoteError] = useState(false);
+  const [rejectedGiftQuote, setRejectedGiftQuote] = useState<string | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [quoteRevision, setQuoteRevision] = useState(0);
   const [submitForReview, setSubmitForReview] = fields.field('submitForReview');
@@ -493,6 +498,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     quoteRevision,
   ]);
   const quote = step === 3 && quotePacket?.key === quoteKey ? quotePacket.value : null;
+  const giftQuoteRejected = rejectedGiftQuote === quoteKey;
   useEffect(() => {
     setAgreementAccepted(false);
     setSubmitForReview(false);
@@ -712,6 +718,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     const controller = new AbortController();
     setQuotePacket(null);
     setQuoteError(false);
+    setRejectedGiftQuote(null);
     setQuoting(true);
     void readWithDeadline(controller.signal, (signal) =>
       postJson<SavingQuote>(
@@ -744,8 +751,10 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           throw new Error('Invalid saving quote');
         setQuotePacket({ key: quoteKey, value: result });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setQuoteError(true);
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof CheckoutGiftQuoteError) setRejectedGiftQuote(quoteKey);
+        else setQuoteError(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setQuoting(false);
@@ -1471,12 +1480,13 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                         profileId={profileId}
                         quoting={quoting}
                         quoteError={quoteError}
+                        giftQuoteRejected={giftQuoteRejected}
                         retryQuote={() => setQuoteRevision((value) => value + 1)}
                         plan={selectedPlan}
                         hardware={selectedHardware}
                         billIdentifier={billIdentifier}
                         address={addresses.find((address) => address.id === addressId)}
-                        appliedGiftCode={appliedGiftCode}
+                        appliedGiftCode={quote ? appliedGiftCode : ''}
                         paymentControls={
                           <>
                             {profileId && (
@@ -1506,6 +1516,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                               }}
                               field={fields.bind('giftCode')}
                               value={giftCode}
+                              rejected={giftQuoteRejected}
                               onChange={setGiftCode}
                             />
                           </>

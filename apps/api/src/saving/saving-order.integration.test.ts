@@ -4808,6 +4808,9 @@ it('limits gift-code guesses across saving and electricity quotes without blocki
         giftCode: `INVALID-${index}`,
       });
       expect(guessed.status, http.logs()).toBe(400);
+      expect(await guessed.json()).toMatchObject({
+        error: { code: 'VALIDATION:INPUT:INVALID', fields: ['giftCode'] },
+      });
     }
     const blocked = await request('/api/electricity/preview/simple', 'POST', {
       profileId: legalProfileId,
@@ -4875,6 +4878,9 @@ it('keeps saving quote eligibility scoped to the current profile and catalogue',
   await http.pool.query("UPDATE gift_codes SET status='inactive' WHERE id=$1", [profileGift.id]);
   const inactive = await request(quotePath, 'POST', applied);
   expect(inactive.status, http.logs()).toBe(400);
+  expect(await inactive.json()).toMatchObject({
+    error: { code: 'VALIDATION:INPUT:INVALID', fields: ['giftCode'] },
+  });
   expect(await financialState()).toEqual(before);
 });
 

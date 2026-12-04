@@ -13,6 +13,7 @@ interface Props {
   profileId: string;
   quoting: boolean;
   quoteError: boolean;
+  giftQuoteRejected: boolean;
   retryQuote: () => void;
   plan: Pick<SavingQuote['plan'], 'title'> | undefined;
   hardware: Pick<SavingQuote['hardware'], 'title'> | undefined;
@@ -32,6 +33,7 @@ export default function SavingsOrderReview({
   profileId,
   quoting,
   quoteError,
+  giftQuoteRejected,
   retryQuote,
   plan,
   hardware,
@@ -56,6 +58,10 @@ export default function SavingsOrderReview({
       title: t('electricity.order.step3', locale),
       content: quote ? (
         <SavingReviewPrice quote={quote} profileId={profileId} />
+      ) : giftQuoteRejected ? (
+        <p className="text-sm text-muted-foreground">
+          {t('electricity.order.giftQuoteNeedsCorrection', locale)}
+        </p>
       ) : quoteError ? (
         <div
           role="alert"

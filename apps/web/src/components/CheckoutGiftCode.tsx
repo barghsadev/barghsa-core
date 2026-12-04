@@ -2,6 +2,7 @@ import { Button, Input } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/workspace';
 import { ChevronDownIcon } from 'lucide-react';
 import { useId, useRef, type ReactNode } from 'react';
+import { CatalogueFieldFeedback } from './CatalogueEditorFeedback.js';
 import { useLocale } from '../hooks/useLocale.js';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 
@@ -23,6 +24,7 @@ export function CheckoutGiftCode({
   onChange,
   disabled,
   focusOnOpen = false,
+  rejected = false,
   children,
 }: {
   disclosureId?: string;
@@ -41,6 +43,7 @@ export function CheckoutGiftCode({
   onChange: (value: string) => void;
   disabled?: boolean;
   focusOnOpen?: boolean;
+  rejected?: boolean;
   children?: ReactNode;
 }) {
   const locale = useLocale();
@@ -49,17 +52,20 @@ export function CheckoutGiftCode({
   const id = inputId ?? generatedId;
   const hintId = `${id}-pending`;
   const previewId = `${id}-preview`;
+  const rejectionId = `${id}-rejected`;
   const code = value.trim();
   const appliedCode = application?.applied ?? '';
   const changed = !!application && code !== appliedCode;
+  const showRejection = rejected && !changed;
   const canApply = !disabled && changed && Boolean(code);
   const hasCode = Boolean(value || appliedCode);
   const preview = changed ? code : code || appliedCode;
-  const pendingMessage = !appliedCode
-    ? 'electricity.order.applyGiftFirst'
-    : code
-      ? 'electricity.order.replacePendingGiftCode'
-      : 'electricity.order.clearPendingGiftCode';
+  const pendingMessage =
+    !appliedCode || rejected
+      ? 'electricity.order.applyGiftFirst'
+      : code
+        ? 'electricity.order.replacePendingGiftCode'
+        : 'electricity.order.clearPendingGiftCode';
   const focusCode = () => {
     const input = document.getElementById(id);
     if (input?.closest('details')?.open) input.focus();
@@ -98,7 +104,9 @@ export function CheckoutGiftCode({
           id={disclosureId}
           aria-label={summary}
           aria-describedby={
-            [preview && previewId, changed && hintId].filter(Boolean).join(' ') || undefined
+            [preview && previewId, changed && hintId, showRejection && rejectionId]
+              .filter(Boolean)
+              .join(' ') || undefined
           }
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
         >
@@ -134,9 +142,13 @@ export function CheckoutGiftCode({
               className="min-h-11 min-w-0 flex-1 basis-28"
               value={value}
               disabled={disabled}
-              aria-invalid={application ? undefined : field['aria-invalid']}
+              aria-invalid={showRejection || (!application && field['aria-invalid']) || undefined}
               aria-describedby={
-                [!application && field['aria-describedby'], (!application || changed) && hintId]
+                [
+                  !application && field['aria-describedby'],
+                  (!application || changed) && hintId,
+                  showRejection && rejectionId,
+                ]
                   .filter(Boolean)
                   .join(' ') || undefined
               }
@@ -158,7 +170,7 @@ export function CheckoutGiftCode({
                 {application.label}
               </Button>
             ) : (
-              hasCode && clearButton
+              hasCode && !showRejection && clearButton
             )}
           </div>
           {!application && (
@@ -166,7 +178,7 @@ export function CheckoutGiftCode({
               {automaticQuote[locale]}
             </p>
           )}
-          {application && hasCode && (
+          {application && hasCode && !showRejection && (
             <div className="flex flex-wrap items-center gap-x-2">
               {!changed && children}
               {clearButton}
@@ -174,6 +186,19 @@ export function CheckoutGiftCode({
           )}
         </div>
       </details>
+      {showRejection && (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <div className="min-w-0 flex-1 basis-40">
+            <CatalogueFieldFeedback
+              compact
+              id={rejectionId}
+              error={{}}
+              message={t('electricity.order.giftQuoteRejected', locale)}
+            />
+          </div>
+          {clearButton}
+        </div>
+      )}
       {changed && (
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           <div
@@ -191,7 +216,7 @@ export function CheckoutGiftCode({
               </p>
             )}
           </div>
-          {appliedCode && (
+          {appliedCode && !rejected && (
             <Button
               type="button"
               variant="ghost"

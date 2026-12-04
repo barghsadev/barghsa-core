@@ -1,5 +1,6 @@
 import { notifyElectricityStatus } from './electricity-status-notifications.js';
 import { activityNames } from '../common/activity-identity.js';
+import { InputFieldException } from '../common/input-field.exception.js';
 import {
   notifyOrderSubmitted,
   notifyOrderCancelled,
@@ -1381,15 +1382,14 @@ export class ElectricityOrderService {
         })),
       }) === null
     ) {
-      throw new BadRequestException('Gift code is unavailable for this order');
+      throw new InputFieldException(['giftCode']);
     }
     if (row.eligibility === 'profile') {
       const eligible = await client.query(
         'SELECT 1 FROM gift_code_profiles WHERE gift_code_id=$1 AND profile_id=$2',
         [row.id, input.profileId]
       );
-      if (eligible.rows.length === 0)
-        throw new BadRequestException('Gift code is unavailable for this profile');
+      if (eligible.rows.length === 0) throw new InputFieldException(['giftCode']);
     }
     const usage = (
       await client.query<{ total: number; profile: number }>(
@@ -1403,7 +1403,7 @@ export class ElectricityOrderService {
       (row.total_limit !== null && usage.total >= row.total_limit) ||
       (row.per_profile_limit !== null && usage.profile >= row.per_profile_limit)
     ) {
-      throw new BadRequestException('Gift code usage limit reached');
+      throw new InputFieldException(['giftCode']);
     }
     const gift: ElectricityGiftDiscount =
       row.discount_type === 'fixed_irr'

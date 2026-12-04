@@ -1141,7 +1141,59 @@ test('simple electricity applies and clears gift codes on final review', async (
   await expect(gift).toHaveValue('');
   await expect(gift).toBeFocused();
   await expect(page).toHaveURL(/step=2$/);
+  await page.route('**/api/electricity/preview/simple', (route) =>
+    route.request().postDataJSON().giftCode === 'SPRING-USED'
+      ? route.fulfill({
+          status: 400,
+          json: { error: { code: 'VALIDATION:INPUT:INVALID', fields: ['giftCode'] } },
+        })
+      : route.fallback()
+  );
+  await gift.fill('SPRING-USED');
+  await gift.press('Enter');
+  await expect(gift).toHaveAccessibleDescription(t('electricity.order.giftQuoteRejected', locale));
+  await expect(submit).toBeDisabled();
+  await giftSummary.click();
+  const requote = page.waitForRequest('**/api/electricity/preview/simple');
+  await page.getByRole('button', { name: 'Clear code', exact: true }).click();
+  expect((await requote).postDataJSON()).not.toHaveProperty('giftCode');
+  await expect(giftSummary).toBeFocused();
   expect(state.saves.map(({ currentStep }) => currentStep)).toEqual([5]);
+  expect(state.orders).toEqual([]);
+});
+
+test('advanced gift rejection can be corrected from a saved quantity step', async ({ page }) => {
+  const locale = 'en';
+  const state = await fixture(page, 'advanced', locale, 2);
+  state.draft.data = { ...state.draft.data, giftCode: 'SPRING-USED' };
+  await page.route('**/api/electricity/preview/advanced', (route) =>
+    route.request().postDataJSON().giftCode === 'SPRING-USED'
+      ? route.fulfill({
+          status: 400,
+          json: { error: { code: 'VALIDATION:INPUT:INVALID', fields: ['giftCode'] } },
+        })
+      : route.fallback()
+  );
+  await page.goto('/electricity/orders/new/advanced?step=2');
+  const gift = page.locator('#advanced-gift');
+  const summary = page.locator('details').filter({ has: gift }).locator('summary');
+  const rejection = page.getByRole('alert').filter({
+    hasText: t('electricity.order.giftQuoteRejected', locale),
+  });
+  const advance = next(page, 'advanced', locale);
+  await expect(advance).toBeDisabled();
+  await expect(gift).toBeHidden();
+  await expect(summary).toHaveAccessibleDescription(
+    `SPRING-USED ${t('electricity.order.giftQuoteRejected', locale)}`
+  );
+  await rejection.scrollIntoViewIfNeeded();
+  const requote = page.waitForRequest('**/api/electricity/preview/advanced');
+  await page.getByRole('button', { name: 'Clear code', exact: true }).click();
+  expect((await requote).postDataJSON()).not.toHaveProperty('giftCode');
+  await expect(summary).toBeFocused();
+  await expect(rejection).toHaveCount(0);
+  await expect(advance).toBeEnabled();
+  expect(state.saves).toEqual([]);
   expect(state.orders).toEqual([]);
 });
 

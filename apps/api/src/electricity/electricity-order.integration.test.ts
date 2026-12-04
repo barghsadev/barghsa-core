@@ -5500,7 +5500,11 @@ it('rejects a gift expiring while its preview waits for the promotion row lock',
       .toBe(1);
     await holder.query('UPDATE gift_codes SET valid_until=clock_timestamp() WHERE id=$1', [id]);
     await holder.query('COMMIT');
-    expect((await pending).status).toBe(400);
+    const rejected = await pending;
+    expect(rejected.status).toBe(400);
+    expect(await rejected.json()).toMatchObject({
+      error: { code: 'VALIDATION:INPUT:INVALID', fields: ['giftCode'] },
+    });
     expect((await http.pool.query('SELECT id FROM gift_code_redemptions')).rows).toHaveLength(0);
   } finally {
     await holder.query('ROLLBACK');

@@ -1,4 +1,5 @@
 import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { CheckoutGiftQuoteError, throwIfCheckoutGiftRejected } from '../lib/checkout-gift-error.js';
 import {
   SavedServiceAddressPicker,
   savedAddressSearchThreshold,
@@ -400,12 +401,16 @@ export function AdvancedElectricityOrderPage() {
     [profileId, startAt, endAt, quantityPayload, giftCode]
   );
   const [quoted, setQuoted] = useState<{ input: typeof previewInput; price: Quote } | null>(null);
+  const [rejectedGiftInput, setRejectedGiftInput] = useState<typeof previewInput | null>(null);
+  const [quantityGiftRecovery, setQuantityGiftRecovery] = useState(false);
+  const giftQuoteRejected = rejectedGiftInput === previewInput;
   const quote = !unavailableSelection && quoted?.input === previewInput ? quoted.price : null;
   const reviewedAddressAvailable = editingReviewedOrder && !!selectedAddress;
   const reviewingDates =
     step === 1 && reviewedAddressAvailable && quantitiesValid && !unavailableSelection;
   const returnToReview =
-    reviewedAddressAvailable && (step === 2 || (reviewingDates && !quoteError));
+    reviewedAddressAvailable &&
+    (step === 2 || (reviewingDates && !quoteError && !giftQuoteRejected));
   const nextStep = returnToReview ? 5 : advancePastPrice(step + 1);
   const canAdvance =
     validPeriod &&
@@ -428,6 +433,10 @@ export function AdvancedElectricityOrderPage() {
       message={quoteError}
       onRetry={() => setQuoteVersion((version) => version + 1)}
     />
+  ) : giftQuoteRejected ? (
+    <p className="text-sm text-muted-foreground">
+      {t('electricity.order.giftQuoteNeedsCorrection', locale)}
+    </p>
   ) : (
     <p role={validPeriod && quantitiesValid ? 'status' : 'alert'}>
       {validPeriod
@@ -552,6 +561,7 @@ export function AdvancedElectricityOrderPage() {
         setEnd(restoredEnd);
         setQuantities(restoredQuantities);
         setGiftCode(restoredGift);
+        setQuantityGiftRecovery(false);
         savedSignature.current = JSON.stringify([
           restoredStart,
           restoredEnd,
@@ -591,6 +601,7 @@ export function AdvancedElectricityOrderPage() {
   useEffect(() => {
     setQuoted(null);
     setQuoteError('');
+    setRejectedGiftInput(null);
     if (!profileId || blocked || !canPreview || !options) return;
     const abort = new AbortController();
     const timer = window.setTimeout(() => {
@@ -603,15 +614,21 @@ export function AdvancedElectricityOrderPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(previewInput),
         });
-        if (!response.ok)
+        if (!response.ok) {
+          await throwIfCheckoutGiftRejected(response);
           throw new ElectricityQuotePreviewError(await electricityQuoteError(response, locale));
+        }
         return response.json() as Promise<Quote>;
       })
         .then((value) => {
           if (!abort.signal.aborted) setQuoted({ input: previewInput, price: value });
         })
         .catch((error: unknown) => {
-          if (!abort.signal.aborted)
+          if (abort.signal.aborted) return;
+          if (error instanceof CheckoutGiftQuoteError) {
+            setRejectedGiftInput(previewInput);
+            setQuantityGiftRecovery(true);
+          } else
             setQuoteError(
               error instanceof ElectricityQuotePreviewError
                 ? error.message
@@ -769,6 +786,7 @@ export function AdvancedElectricityOrderPage() {
       label={giftLabel}
       field={fields.bind('giftCode')}
       value={giftCode}
+      rejected={giftQuoteRejected}
       maxLength={100}
       focusOnOpen={step === 5}
       onChange={setGiftCode}
@@ -933,7 +951,7 @@ export function AdvancedElectricityOrderPage() {
                 </p>
               ) : unavailableSelection ? (
                 <p className="text-muted-foreground">{unavailableHint}</p>
-              ) : canPreview && !quoteError ? (
+              ) : canPreview && !quoteError && !giftQuoteRejected ? (
                 <p className="text-muted-foreground" aria-hidden={step === 4 || undefined}>
                   {t('electricity.order.previewLoading', locale)}
                 </p>
@@ -1074,6 +1092,7 @@ export function AdvancedElectricityOrderPage() {
                       {advancedElectricityFormText('useSuggestedDeliveryDates', locale)}
                     </Button>
                   )}
+                  {reviewingDates && validPeriod && quantityGiftRecovery && giftEditor}
                   {reviewingDates && validPeriod && quoteStatus}
                 </CardContent>
               </Card>
@@ -1237,6 +1256,7 @@ export function AdvancedElectricityOrderPage() {
                         );
                       })}
                     </div>
+                    {quantityGiftRecovery && giftEditor}
                   </CardContent>
                 </Card>
                 <aside
@@ -1292,14 +1312,16 @@ export function AdvancedElectricityOrderPage() {
                             <p className="text-sm text-muted-foreground">
                               {unavailableSelection
                                 ? unavailableHint
-                                : hasMalformedQuantities
-                                  ? advancedElectricityFormText('quantityFixBeforeQuote', locale)
-                                  : t(
-                                      canPreview
-                                        ? 'electricity.order.previewLoading'
-                                        : 'electricity.advanced.quotePrompt',
-                                      locale
-                                    )}
+                                : giftQuoteRejected
+                                  ? t('electricity.order.giftQuoteNeedsCorrection', locale)
+                                  : hasMalformedQuantities
+                                    ? advancedElectricityFormText('quantityFixBeforeQuote', locale)
+                                    : t(
+                                        canPreview
+                                          ? 'electricity.order.previewLoading'
+                                          : 'electricity.advanced.quotePrompt',
+                                        locale
+                                      )}
                             </p>
                           )}
                         </div>

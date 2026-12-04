@@ -1,4 +1,5 @@
 import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { CheckoutGiftQuoteError, throwIfCheckoutGiftRejected } from '../lib/checkout-gift-error.js';
 import { CatalogueFieldFeedback } from '../components/CatalogueEditorFeedback.js';
 import { takeSavedOrderAddress } from '../lib/order-address-handoff.js';
 import { electricityDraftPath } from '../lib/electricity-draft.js';
@@ -349,6 +350,8 @@ function OwnedSimpleElectricityOrderPage() {
     appliedGiftCode,
   ]);
   const quote = quoted?.key === quoteKey ? quoted.data : null;
+  const [rejectedGiftQuote, setRejectedGiftQuote] = useState<string | null>(null);
+  const giftQuoteRejected = rejectedGiftQuote === quoteKey;
   const [quoteError, setQuoteError] = useState('');
   const [quoting, setQuoting] = useState(false);
   const [quoteVersion, setQuoteVersion] = useState(0);
@@ -754,6 +757,7 @@ function OwnedSimpleElectricityOrderPage() {
 
   useEffect(() => {
     const selected = products.find((item) => item.id === selectedProductId);
+    setRejectedGiftQuote(null);
     if (
       !activeProfileId ||
       !selected ||
@@ -783,15 +787,19 @@ function OwnedSimpleElectricityOrderPage() {
             ...(appliedGiftCode ? { giftCode: appliedGiftCode } : {}),
           }),
         });
-        if (!response.ok)
+        if (!response.ok) {
+          await throwIfCheckoutGiftRejected(response);
           throw new ElectricityQuotePreviewError(await electricityQuoteError(response, locale));
+        }
         return response.json() as Promise<PriceQuote>;
       })
         .then((data) => {
           if (!controller.signal.aborted) setQuote({ key: quoteKey, data });
         })
         .catch((error: unknown) => {
-          if (!controller.signal.aborted)
+          if (controller.signal.aborted) return;
+          if (error instanceof CheckoutGiftQuoteError) setRejectedGiftQuote(quoteKey);
+          else
             setQuoteError(
               error instanceof ElectricityQuotePreviewError
                 ? error.message
@@ -1197,6 +1205,10 @@ function OwnedSimpleElectricityOrderPage() {
       message={quoteError}
       onRetry={() => setQuoteVersion((version) => version + 1)}
     />
+  ) : giftQuoteRejected ? (
+    <p className="text-sm text-muted-foreground">
+      {t('electricity.order.giftQuoteNeedsCorrection', locale)}
+    </p>
   ) : null;
 
   const periodReadFeedback = replacementPeriodNeeded ? (
@@ -1251,6 +1263,7 @@ function OwnedSimpleElectricityOrderPage() {
       }}
       field={fields.bind('giftCode')}
       value={giftCode}
+      rejected={giftQuoteRejected}
       disabled={submitting}
       focusOnOpen={step === 2}
       onChange={setGiftCode}
