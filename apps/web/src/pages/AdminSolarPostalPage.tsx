@@ -1463,6 +1463,7 @@ function AdminSolarPostalWorkspace({
                     { focusName: `items.${guidanceItems.fields.length}.${locale}` }
                   )
                 }
+                onMove={guidanceItems.move}
                 onRemove={guidanceItems.remove}
                 renderField={(index, language, label) => (
                   <SolarGuidanceField

@@ -303,6 +303,26 @@ for (const [locale, theme] of settings) {
       .toBe('solar-postal-guidance-item-1-en');
     expect(state.guidanceWrites).toEqual([]);
     await secondEn.fill('Second original');
+    const pairNumber = (value: number) => new Intl.NumberFormat(locale).format(value);
+    await guidance
+      .getByRole('button', {
+        name: tSolarStaffRecord('guidanceMoveDocumentDown', locale).replace(
+          '{number}',
+          pairNumber(1)
+        ),
+        exact: true,
+      })
+      .press('Enter');
+    await expect(
+      guidance.getByRole('button', {
+        name: tSolarStaffRecord('guidanceMoveDocumentUp', locale).replace(
+          '{number}',
+          pairNumber(2)
+        ),
+        exact: true,
+      })
+    ).toBeFocused();
+    await expect(originalsFa).toHaveValue('اصل دوم');
     const previewName = tSolarStaffRecord('guidancePreview', locale);
     const previewToggle = guidance.locator('summary').getByText(previewName, { exact: true });
     await previewToggle.click();
@@ -311,7 +331,7 @@ for (const [locale, theme] of settings) {
     await expect(preview.locator('[lang="en"][dir="ltr"]')).toContainText(
       'Captured postal guidance'
     );
-    await expect(preview.getByRole('listitem')).toHaveText(['First original', 'Second original']);
+    await expect(preview.getByRole('listitem')).toHaveText(['Second original', 'First original']);
     await expect(preview.getByText('Destination draft', { exact: true })).toBeVisible();
     await expect(preview.getByText('Contact draft', { exact: true })).toBeVisible();
     expect(state.guidanceWrites).toEqual([]);
@@ -328,8 +348,8 @@ for (const [locale, theme] of settings) {
       destinationAddress: 'Destination draft',
       contactDetails: 'Contact draft',
       originals: [
-        { fa: 'اصل اول', en: 'First original' },
         { fa: 'اصل دوم', en: 'Second original' },
+        { fa: 'اصل اول', en: 'First original' },
       ],
     };
     expect(state.guidanceWrites).toEqual([capturedGuidance]);

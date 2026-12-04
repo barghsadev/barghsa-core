@@ -145,6 +145,30 @@ for (const locale of ['en', 'fa'] as const)
         })
         .click();
       await expect(page.locator('#solar-guidance-item-2-en')).toHaveCount(0);
+      const pairNumber = (value: number) => new Intl.NumberFormat(locale).format(value);
+      await guidance
+        .getByRole('button', {
+          name: tSolarStaffRecord('guidanceMoveDocumentUp', locale).replace(
+            '{number}',
+            pairNumber(2)
+          ),
+          exact: true,
+        })
+        .press('Enter');
+      await expect(
+        guidance.getByRole('button', {
+          name: tSolarStaffRecord('guidanceMoveDocumentDown', locale).replace(
+            '{number}',
+            pairNumber(1)
+          ),
+          exact: true,
+        })
+      ).toBeFocused();
+      await previewToggle.click();
+      await preview.getByRole('button', { name: 'English', exact: true }).click();
+      await expect(preview.getByRole('listitem')).toHaveText(['Second document', 'First document']);
+      await previewToggle.click();
+      expect(state.guidanceWrites).toEqual([]);
       state.guidanceMode = 'owned';
       await save.click();
       let dialog = page.getByRole('dialog', { name: copy('saveGuidance'), exact: true });
@@ -152,14 +176,14 @@ for (const locale of ['en', 'fa'] as const)
       await expect(dialog).toHaveCount(0);
       await focusedError(suggestionsEn);
       await expect(en).toHaveValue('  Draft English guidance  ');
-      await expect(suggestionsFa).toHaveValue('مدرک اول');
-      await expect(secondFa).toHaveValue('مدرک دوم');
+      await expect(suggestionsFa).toHaveValue('مدرک دوم');
+      await expect(secondFa).toHaveValue('مدرک اول');
       const proposal = {
         fa: 'راهنمای پیشنهادی',
         en: 'Draft English guidance',
         suggestions: [
-          { fa: 'مدرک اول', en: 'First document' },
           { fa: 'مدرک دوم', en: 'Second document' },
+          { fa: 'مدرک اول', en: 'First document' },
         ],
       };
       expect(state.guidanceWrites).toEqual([proposal]);
