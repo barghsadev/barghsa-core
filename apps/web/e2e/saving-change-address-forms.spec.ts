@@ -13,6 +13,7 @@ import {
   setupSavingChangeAddressForms,
   savingChangeOrder,
   otherSavingChangeOrder,
+  changeProfile,
   hardwareTitle,
   replacementTitle,
   replacementHardware,
@@ -242,6 +243,8 @@ for (const [locale, theme] of [
     state.customerQuoteMode = 'success';
     await preview().click();
     const quote = panel.getByTestId('saving-change-quote');
+    await expect(quote.getByText(copy('orderProfile'), { exact: true })).toBeVisible();
+    await expect(quote.getByText(changeProfile, { exact: true })).toBeVisible();
     await expect(quote).toContainText('Original installation address');
     await expect(quote).toContainText('Replacement installation address');
     await expect(quote).toContainText(hardwareTitle[locale]);

@@ -1,6 +1,7 @@
 import { savingOperationLink } from './saving-operation-navigation';
 import { createHash } from 'node:crypto';
 import { tSavingIntake as savingCopy } from '@barghsa/i18n/saving-intake';
+import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingOperations as savingOperationCopy } from '@barghsa/i18n/saving-operations';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { pasteOverlongStreet, streetCount } from './street-address-fixture';
@@ -130,7 +131,18 @@ for (const locale of ['en', 'fa'] as const)
     await page.route('**/api/profiles', (route) =>
       route.fulfill({
         json: {
-          profiles: [{ id: profileId, profileType: 'INDIVIDUAL', title: 'Buyer' }],
+          profiles: [
+            {
+              id: profileId,
+              profileType: 'INDIVIDUAL',
+              title: 'Buyer',
+              firstName: null,
+              lastName: null,
+              nationalId: null,
+              status: 'ACTIVE',
+              isDefault: true,
+            },
+          ],
           activeProfileId: profileId,
           hasDefault: true,
         },
@@ -881,6 +893,12 @@ for (const locale of ['en', 'fa'] as const)
       name: savingCopy('stepReview', locale),
       exact: true,
     });
+    const reviewedPrice = financialReview.locator('[data-review-section=price]');
+    await expect(
+      reviewedPrice.getByText(tSaving('orderProfile', locale), { exact: true })
+    ).toBeVisible();
+    await expect(reviewedPrice.getByText('Buyer', { exact: true })).toBeVisible();
+    await expect(reviewedPrice.getByText(`…${profileId.slice(-8)}`, { exact: true })).toBeVisible();
     await expect(financialReview).toContainText(savingCopy('subtotal', locale));
     await expect(financialReview).toContainText(new Intl.NumberFormat(locale).format(300000));
     await expect(financialReview).toContainText('Updated quoted Saving Street');

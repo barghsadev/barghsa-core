@@ -653,7 +653,11 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
             </header>
             <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">
               <div className="space-y-2">
-                <SavingReviewPrice quote={reviewQuote} currentTotal={props.currentOrder.totalIrR} />
+                <SavingReviewPrice
+                  quote={reviewQuote}
+                  profileId={props.profileId}
+                  currentTotal={props.currentOrder.totalIrR}
+                />
                 {reviewQuote.discountIrR !== '0' && (
                   <p className="px-2 text-sm text-muted-foreground">{copy('retainedDiscount')}</p>
                 )}

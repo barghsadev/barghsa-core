@@ -10,6 +10,7 @@ import { StepReviewPage, type ReviewSection } from './StepReviewPage.js';
 
 interface Props {
   quote: SavingQuote | null;
+  profileId: string;
   quoting: boolean;
   quoteError: boolean;
   retryQuote: () => void;
@@ -28,6 +29,7 @@ const appliedGiftLabel = { en: 'Applied gift code', fa: 'کد هدیه اعما�
 
 export default function SavingsOrderReview({
   quote,
+  profileId,
   quoting,
   quoteError,
   retryQuote,
@@ -53,7 +55,7 @@ export default function SavingsOrderReview({
       id: 'price',
       title: t('electricity.order.step3', locale),
       content: quote ? (
-        <SavingReviewPrice quote={quote} />
+        <SavingReviewPrice quote={quote} profileId={profileId} />
       ) : quoteError ? (
         <div
           role="alert"
