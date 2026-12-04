@@ -163,6 +163,14 @@ export function GeographyDialog({
     }
   }, [busy, native.errors, native.form]);
   const deactivating = modal.kind === 'deactivate';
+  const availableForAddresses = status === 'active' && parentProvince?.status !== 'inactive';
+  const availabilityHelp = availableForAddresses
+    ? parentProvince
+      ? 'cityAvailableAddressHelp'
+      : 'provinceAvailableAddressHelp'
+    : !parentProvince || parentProvince.status === 'inactive'
+      ? 'inactiveProvinceAddressHelp'
+      : 'inactiveAddressStatusHelp';
   const destructive =
     deactivating ||
     (modal.kind === 'edit' && modal.province?.status === 'active' && status === 'inactive');
@@ -328,9 +336,6 @@ export function GeographyDialog({
                 </dd>
               </div>
             </dl>
-            {parentProvince.status === 'inactive' && (
-              <p className="text-xs text-muted-foreground">{t('inactiveProvinceAddressHelp')}</p>
-            )}
           </div>
         )}
         {standalone && (
@@ -465,8 +470,26 @@ export function GeographyDialog({
             )}
           </fieldset>
         )}
-        {modal.kind === 'add' && (
-          <p className="text-xs text-muted-foreground">{t('createActiveStatus')}</p>
+        {!deactivating && (
+          <section
+            aria-label={t('addressAvailability')}
+            className="min-w-0 space-y-1 rounded-lg bg-muted/45 px-3 py-2"
+          >
+            <div aria-live="polite" aria-atomic="true" className="space-y-1">
+              <dl className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                <dt className="font-medium">{t('addressAvailability')}</dt>
+                <dd>
+                  <Badge variant={availableForAddresses ? 'outline' : 'secondary'}>
+                    {t(availableForAddresses ? 'addressAvailable' : 'addressUnavailable')}
+                  </Badge>
+                </dd>
+              </dl>
+              <p className="text-xs text-muted-foreground">{t(availabilityHelp)}</p>
+            </div>
+            {modal.kind === 'add' && (
+              <p className="text-xs text-muted-foreground">{t('createActiveStatus')}</p>
+            )}
+          </section>
         )}
         {!standalone && recovery}
         {destructive && <ConfirmationFields gate={gate} disabled={busy} />}

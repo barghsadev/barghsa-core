@@ -41,6 +41,8 @@ for (const locale of ['en', 'fa'] as const) {
     await add.click();
     let dialog = page.getByRole('form', { name: t('add'), exact: true });
     await expect(dialog.getByText(t('createActiveStatus'), { exact: true })).toBeVisible();
+    const availability = page.getByRole('region', { name: t('addressAvailability'), exact: true });
+    await expect(availability.getByText(t('addressAvailable'), { exact: true })).toBeVisible();
     const nameFa = dialog.getByLabel(t('nameFa'), { exact: true });
     const nameEn = dialog.getByLabel(t('nameEn'), { exact: true });
     await expect(nameFa).toHaveAttribute('aria-required', 'true');
@@ -93,6 +95,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(active).toHaveAccessibleDescription(t('addressStatusHelp'));
     await expect(status).toHaveAccessibleDescription(t('inactiveAddressStatusHelp'));
     await status.check();
+    await expect(availability.getByText(t('addressUnavailable'), { exact: true })).toBeVisible();
+    await expect(availability.getByText(t('inactiveProvinceAddressHelp'))).toBeVisible();
     const save = dialog.getByRole('button', { name: t('save'), exact: true });
     await expect(save).toBeDisabled();
     expect(writes).toHaveLength(1);

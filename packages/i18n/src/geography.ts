@@ -51,6 +51,11 @@ const en = {
   nameFaFormat: 'Use Persian letters and spaces, such as',
   nameEnFormat: 'Use English letters and spaces, such as',
   addressStatusHelp: 'New addresses require an active province and city.',
+  addressAvailability: 'Availability for new addresses',
+  addressAvailable: 'Available',
+  addressUnavailable: 'Unavailable',
+  cityAvailableAddressHelp: 'This city can be selected when adding an address.',
+  provinceAvailableAddressHelp: 'The active cities in this province can be selected.',
   inactiveAddressStatusHelp: 'Unavailable for new addresses.',
   inactiveProvinceAddressHelp:
     'Cities in this province are unavailable for new addresses while the province is inactive.',
@@ -143,6 +148,11 @@ const fa: Record<keyof typeof en, string> = {
   nameFaFormat: 'از حروف فارسی و فاصله استفاده کنید. برای نمونه',
   nameEnFormat: 'از حروف انگلیسی و فاصله استفاده کنید. برای نمونه',
   addressStatusHelp: 'برای ثبت نشانی جدید، استان و شهر باید فعال باشند.',
+  addressAvailability: 'امکان انتخاب برای نشانی جدید',
+  addressAvailable: 'قابل انتخاب',
+  addressUnavailable: 'غیرقابل انتخاب',
+  cityAvailableAddressHelp: 'هنگام افزودن نشانی می‌توان این شهر را انتخاب کرد.',
+  provinceAvailableAddressHelp: 'شهرهای فعال این استان قابل انتخاب‌اند.',
   inactiveAddressStatusHelp: 'برای نشانی‌های جدید قابل انتخاب نیست.',
   inactiveProvinceAddressHelp:
     'تا زمانی که استان غیرفعال است، شهرهای آن در نشانی‌های جدید قابل انتخاب نیستند.',

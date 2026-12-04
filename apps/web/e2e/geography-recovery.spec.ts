@@ -88,6 +88,13 @@ for (const locale of ['en', 'fa'] as const) {
     const parent = cityForm.locator('dl').filter({ hasText: provinceName });
     await expect(parent.getByText(word('active'), { exact: true })).toBeVisible();
     await expect(cityForm.getByText(word('inactiveProvinceAddressHelp'))).toHaveCount(0);
+    const availability = page.getByRole('region', {
+      name: word('addressAvailability'),
+      exact: true,
+    });
+    await expect(availability.getByText(word('addressAvailable'), { exact: true })).toBeVisible();
+    await cityForm.getByRole('radio', { name: word('inactive'), exact: true }).check();
+    await expect(availability.getByText(word('addressUnavailable'), { exact: true })).toBeVisible();
     expect([...exactReads].sort()).toEqual([
       '/api/admin/geography/provinces/p1',
       '/api/admin/geography/provinces/p1/cities/c1',
@@ -105,8 +112,13 @@ for (const locale of ['en', 'fa'] as const) {
     const createCity = page.getByRole('form', { name: word('addCity'), exact: true });
     const createParent = createCity.locator('dl').filter({ hasText: provinceName });
     await expect(createParent.getByText(word('inactive'), { exact: true })).toBeVisible();
-    await expect(createCity.getByText(word('inactiveProvinceAddressHelp'))).toBeVisible();
+    await expect(availability.getByText(word('addressUnavailable'), { exact: true })).toBeVisible();
+    await expect(availability.getByText(word('inactiveProvinceAddressHelp'))).toBeVisible();
     await expect(createCity.getByText(word('createActiveStatus'), { exact: true })).toBeVisible();
+    await page.goto('/admin/geography/provinces/p1/cities/c1/edit');
+    await expect(cityForm.getByRole('radio', { name: word('active'), exact: true })).toBeChecked();
+    await expect(availability.getByText(word('addressUnavailable'), { exact: true })).toBeVisible();
+    await expect(availability.getByText(word('inactiveProvinceAddressHelp'))).toBeVisible();
   });
 }
 
