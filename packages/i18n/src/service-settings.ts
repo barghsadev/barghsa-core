@@ -12,6 +12,9 @@ export const fa: Record<string, string> = {
   'recovery.recoveryEmpty': 'نسخهٔ پیشینی برای بازیابی وجود ندارد.',
   'recovery.recoveryRevision': 'نسخهٔ {version}',
   'recovery.recoveryCurrent': 'نسخهٔ فعال {version}',
+  'recovery.reviewActiveVersion': 'نسخهٔ فعال',
+  'recovery.reviewSourceVersion': 'نسخهٔ انتخاب‌شده',
+  'recovery.createDraft': 'ایجاد پیش‌نویس بازیابی',
   'recovery.recoveryDraft': 'پیش‌نویس بازیابی نسخهٔ {version}',
   'recovery.recoveryStage': 'بررسی نسخهٔ {version}',
   'recovery.recoveryStageConfirm':
@@ -204,6 +207,9 @@ export const en: Record<string, string> = {
   'recovery.recoveryEmpty': 'There are no earlier versions to restore.',
   'recovery.recoveryRevision': 'Version {version}',
   'recovery.recoveryCurrent': 'Active version {version}',
+  'recovery.reviewActiveVersion': 'Active version',
+  'recovery.reviewSourceVersion': 'Source version',
+  'recovery.createDraft': 'Create recovery draft',
   'recovery.recoveryDraft': 'Recovery draft from version {version}',
   'recovery.recoveryStage': 'Review version {version}',
   'recovery.recoveryStageConfirm':

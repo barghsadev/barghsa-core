@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Locator } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { mockOtpStepUp, completeOtp } from './otp-step-up-fixture';
@@ -10,6 +11,19 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tWalletReceipts } from '@barghsa/i18n/wallet-receipts';
 import { retentionText } from '@barghsa/i18n/operational-retention';
 import { defaultOperationalRetention } from '@barghsa/shared/admin';
+
+async function expectRecoveryVersions(dialog: Locator, locale: 'en' | 'fa') {
+  const versions = dialog.locator('dl').first();
+  await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(versions.getByRole('term')).toHaveText([
+    tServiceSettings('recovery.reviewActiveVersion', locale),
+    tServiceSettings('recovery.reviewSourceVersion', locale),
+  ]);
+  await expect(versions.getByRole('definition')).toHaveText([
+    (2).toLocaleString(locale),
+    (1).toLocaleString(locale),
+  ]);
+}
 
 for (const locale of ['en', 'fa'] as const) {
   test(`reviews a monitoring retention change in ${locale}`, async ({ page }) => {
@@ -129,10 +143,6 @@ for (const locale of ['en', 'fa'] as const) {
     const value = (days: number) => days.toLocaleString(locale);
     const activate = page.getByRole('button', { name: label('recoveryActivate'), exact: true });
     const dialog = page.getByRole('dialog');
-    const confirm = dialog.getByRole('button', {
-      name: appText('team.confirm', locale),
-      exact: true,
-    });
     await page.goto('/admin/contract-limits');
     await expect(lead.locator('dd')).toContainText(value(14));
     await history.focus();
@@ -145,7 +155,10 @@ for (const locale of ['en', 'fa'] as const) {
       })
       .click();
     await expect(dialog).toContainText(label('recoveryStageConfirm'));
-    await confirm.click();
+    await expectRecoveryVersions(dialog, locale);
+    await dialog
+      .getByRole('button', { name: tServiceSettings('recovery.createDraft', locale), exact: true })
+      .click();
     await expect(activate).toBeVisible();
     expect(active.leadTimeDays).toBe(14);
     const section = page.getByRole('region', { name: label('recoveryTitle'), exact: true });
@@ -155,7 +168,8 @@ for (const locale of ['en', 'fa'] as const) {
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await activate.click();
     await expect(dialog).toContainText(label('recoveryActivateConfirm'));
-    await confirm.click();
+    await expectRecoveryVersions(dialog, locale);
+    await dialog.getByRole('button', { name: label('recoveryActivate'), exact: true }).click();
     await expect(activate).toHaveCount(0);
     await page
       .getByRole('main')
@@ -220,7 +234,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(field).toHaveCount(0);
     const dialog = page.getByRole('dialog');
     const confirm = dialog.getByRole('button', {
-      name: appText('team.confirm', locale),
+      name: recovery('recoveryActivate'),
       exact: true,
     });
     const activate = page.getByRole('button', { name: recovery('recoveryActivate'), exact: true });
@@ -231,7 +245,8 @@ for (const locale of ['en', 'fa'] as const) {
       })
       .click();
     await expect(dialog).toContainText(label('blocked'));
-    await confirm.click();
+    await expectRecoveryVersions(dialog, locale);
+    await dialog.getByRole('button', { name: recovery('createDraft'), exact: true }).click();
     await expect(activate).toBeVisible();
     await expect(current).toContainText(savedAmount(250_000));
     expect(
@@ -240,6 +255,7 @@ for (const locale of ['en', 'fa'] as const) {
     await activate.click();
     await expect(dialog).toContainText(label('recoveryActivateConfirm'));
     await expect(dialog).toContainText(label('blocked'));
+    await expectRecoveryVersions(dialog, locale);
     await expect(confirm).toBeDisabled();
     await dialog
       .getByLabel(confirmationText('typePhrase', locale))

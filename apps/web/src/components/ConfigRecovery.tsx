@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Alert, Badge, Button } from '@barghsa/ui';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { tServiceSettings } from '@barghsa/i18n/service-settings';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import { useLocale } from '../hooks/useLocale.js';
@@ -99,6 +100,7 @@ export default function ConfigRecovery<T>({
 }) {
   const locale = useLocale();
   const numbers = useNumberFormatting(locale);
+  const reviewCopy = (key: string) => tServiceSettings(`recovery.${key}`, locale);
   const [before, setBefore] = useState<number | null>(null);
   const [selection, setSelection] = useState<Selection<T> | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(false);
@@ -122,14 +124,21 @@ export default function ConfigRecovery<T>({
     );
   }
   const { baseVersion, items, draft, nextBeforeVersion } = history.data;
+  const displayVersion = (number: number) => numbers.number(number, { useGrouping: false });
   const revisionLabel = (key: string, number: number) =>
-    label(key).replace('{version}', numbers.number(number, { useGrouping: false }));
+    label(key).replace('{version}', displayVersion(number));
   const close = () => {
     setSelection(null);
     onBusyChange(false);
   };
   const reviewed =
-    selection?.kind === 'stage' ? selection.revision.config : selection?.draft.config;
+    selection?.kind === 'stage'
+      ? {
+          baseVersion: selection.baseVersion,
+          sourceVersion: selection.revision.version,
+          config: selection.revision.config,
+        }
+      : selection?.draft;
   return (
     <section
       aria-label={label('recoveryTitle')}
@@ -154,6 +163,7 @@ export default function ConfigRecovery<T>({
                 action: {
                   title: label('recoveryActivate'),
                   description: label('recoveryActivateConfirm'),
+                  confirmLabel: label('recoveryActivate'),
                   path: `${path}/rollback-activate`,
                   method: 'POST',
                   successStatus: 200,
@@ -193,8 +203,9 @@ export default function ConfigRecovery<T>({
                   revision,
                   baseVersion,
                   action: {
-                    title: revisionLabel('recoveryStage', revision.version),
+                    title: reviewCopy('createDraft'),
                     description: label('recoveryStageConfirm'),
+                    confirmLabel: reviewCopy('createDraft'),
                     path: `${path}/rollback-draft`,
                     method: 'POST',
                     successStatus: 201,
@@ -232,10 +243,33 @@ export default function ConfigRecovery<T>({
           </Button>
         )}
       </div>
-      {selection && reviewed !== undefined && (
+      {selection && reviewed && (
         <TeamActionDialog
           action={selection.action}
-          summary={renderValues(reviewed, label)}
+          focusSummary
+          summary={
+            <div className="min-w-0 overflow-hidden rounded-lg border bg-muted/25 text-sm">
+              <dl className="grid grid-cols-2 border-b">
+                <div className="min-w-0 px-3 py-2.5">
+                  <dt className="text-xs text-muted-foreground">
+                    {reviewCopy('reviewActiveVersion')}
+                  </dt>
+                  <dd className="font-semibold tabular-nums">
+                    {displayVersion(reviewed.baseVersion)}
+                  </dd>
+                </div>
+                <div className="min-w-0 border-s bg-primary/5 px-3 py-2.5">
+                  <dt className="text-xs text-muted-foreground">
+                    {reviewCopy('reviewSourceVersion')}
+                  </dt>
+                  <dd className="font-semibold tabular-nums">
+                    {displayVersion(reviewed.sourceVersion)}
+                  </dd>
+                </div>
+              </dl>
+              <div className="min-w-0 p-3">{renderValues(reviewed.config, label)}</div>
+            </div>
+          }
           confirmationDisabled={disabled}
           onPendingChange={onBusyChange}
           onDenied={onDenied}
@@ -253,7 +287,7 @@ export default function ConfigRecovery<T>({
                 value.sourceId !== selection.revision.id ||
                 value.sourceVersion !== selection.revision.version ||
                 value.baseVersion !== selection.baseVersion ||
-                basis(value.config) !== basis(reviewed)
+                basis(value.config) !== basis(reviewed.config)
               )
                 throw new Error('Invalid recovery draft receipt');
             } else {
@@ -262,7 +296,7 @@ export default function ConfigRecovery<T>({
                 value.draftId !== selection.draft.id ||
                 value.version !== selection.draft.baseVersion + 1 ||
                 !valid(value.config) ||
-                basis(value.config) !== basis(reviewed)
+                basis(value.config) !== basis(reviewed.config)
               )
                 throw new Error('Invalid recovery activation receipt');
               onActivated();

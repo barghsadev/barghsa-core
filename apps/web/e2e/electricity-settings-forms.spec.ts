@@ -2,6 +2,7 @@ import { productionManifest } from './production-manifest';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '../../../packages/i18n/src/admin-ui';
+import { tServiceSettings } from '@barghsa/i18n/service-settings';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import {
@@ -147,10 +148,6 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator(field)).toHaveCount(0);
       const panel = page.locator(`#${region}`);
       const dialog = page.getByRole('dialog');
-      const confirm = dialog.getByRole('button', {
-        name: locale === 'fa' ? 'تأیید' : 'Confirm',
-        exact: true,
-      });
       await panel
         .getByRole('button', {
           name: label('recoveryStage').replace('{version}', locale === 'fa' ? '۱' : '1'),
@@ -158,7 +155,12 @@ for (const locale of ['en', 'fa'] as const)
         })
         .click();
       await expect(dialog).toContainText(label('settingsRecoveryStageConfirm'));
-      await confirm.click();
+      await dialog
+        .getByRole('button', {
+          name: tServiceSettings('recovery.createDraft', locale),
+          exact: true,
+        })
+        .click();
       const activate = panel.getByRole('button', { name: label('recoveryActivate'), exact: true });
       await expect(activate).toBeVisible();
       await expect(page.locator(field)).toHaveCount(0);
@@ -168,7 +170,7 @@ for (const locale of ['en', 'fa'] as const)
       );
       await activate.click();
       await expect(dialog).toContainText(label('settingsRecoveryActivateConfirm'));
-      await confirm.click();
+      await dialog.getByRole('button', { name: label('recoveryActivate'), exact: true }).click();
       await expect(activate).toHaveCount(0);
       await back.click();
       const editTitle = section === 'retention' ? 'editRetention' : 'editTemplate';
@@ -232,10 +234,6 @@ for (const locale of ['en', 'fa'] as const)
       .getByRole('link', { name: label('recoveryTitle'), exact: true });
     const threshold = page.locator('#simpleOrder-threshold');
     const dialog = page.getByRole('dialog');
-    const confirm = dialog.getByRole('button', {
-      name: locale === 'fa' ? 'تأیید' : 'Confirm',
-      exact: true,
-    });
     const activate = page.getByRole('button', { name: label('recoveryActivate'), exact: true });
     await page.goto('/admin/electricity-rules');
     const summary = page.getByTestId('saved-electricity-rules');
@@ -250,7 +248,9 @@ for (const locale of ['en', 'fa'] as const)
       })
       .click();
     await expect(dialog).toContainText(label('recoveryStageConfirm'));
-    await confirm.click();
+    await dialog
+      .getByRole('button', { name: tServiceSettings('recovery.createDraft', locale), exact: true })
+      .click();
     await expect(activate).toBeVisible();
     expect(stageCommands).toEqual([{ sourceId: revision.id, expectedVersion: 2 }]);
     expect(activationCommands).toEqual([]);
@@ -265,7 +265,7 @@ for (const locale of ['en', 'fa'] as const)
     ).toEqual([]);
     await activate.click();
     await expect(dialog).toContainText(label('recoveryActivateConfirm'));
-    await confirm.click();
+    await dialog.getByRole('button', { name: label('recoveryActivate'), exact: true }).click();
     await expect(activate).toHaveCount(0);
     await page
       .getByRole('main')
