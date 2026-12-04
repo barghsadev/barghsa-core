@@ -32,6 +32,7 @@ const messages = {
     advanceDocumentsHelp:
       'The customer will receive instructions for mailing the original documents.',
     reviewDecision: 'Review decision',
+    clearNote: 'Clear note',
     customerInstructions: 'Instructions for the customer',
     suggestedDocuments: 'Suggested documents',
     editDocumentGuidance: 'Edit document guidance',
@@ -132,6 +133,7 @@ const messages = {
     moreRequestedDocuments: 'مدارک درخواستی بیشتر',
     advanceDocumentsHelp: 'راهنمای ارسال اصل مدارک از طریق پست برای مشتری فرستاده می‌شود.',
     reviewDecision: 'بازبینی تصمیم',
+    clearNote: 'پاک کردن یادداشت',
     customerInstructions: 'راهنمای مشتری',
     suggestedDocuments: 'مدارک پیشنهادی',
     editDocumentGuidance: 'ویرایش راهنمای مدارک',

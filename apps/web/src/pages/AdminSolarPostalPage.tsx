@@ -61,6 +61,11 @@ import { postalCalendarDate } from '../lib/solar-postal-tracking.js';
 import { SolarContractForm } from '../components/SolarContractForm.js';
 import { SolarGuidanceField, SolarGuidanceItems } from '../components/SolarGuidanceFields.js';
 import { SolarStaffRecordHeader } from '../components/SolarStaffRecordHeader.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { withCsrf } from '../lib/csrf.js';
@@ -816,6 +821,14 @@ function AdminSolarPostalWorkspace({
           }
           search={queueSearch ?? {}}
           blocked={navigationBlocked}
+          draft={
+            reason
+              ? {
+                  dirty: () => !decisionRecorded && !!reasonForm.getValues('reason'),
+                  onLeaveAttempt: invalidateReview,
+                }
+              : undefined
+          }
           reference={
             guidanceEditor
               ? tSolarStaffRecord('postalGuidanceAudience', locale)
@@ -1078,8 +1091,9 @@ function AdminSolarPostalWorkspace({
           <form
             aria-label={copy(decision.title)}
             onSubmit={submitPostalDecision}
+            onFocus={keepRecordFieldVisible}
             noValidate
-            className={recordEditorSurface}
+            className={recordEditorFormSurface}
           >
             <RecordEditorSection title={tSolarStaffRecord('shipmentContext', locale)}>
               <div className="space-y-1 rounded-lg bg-muted/50 p-3">
@@ -1096,17 +1110,19 @@ function AdminSolarPostalWorkspace({
                   </p>
                 )}
               </div>
+              {canDecide && row.receipt_image_id && (
+                <SolarPostalReceiptPreview
+                  requestId={row.id}
+                  profileId={row.profile_id}
+                  receiptId={row.receipt_image_id}
+                  staff
+                  disabled={editorLocked || decisionUnconfirmed}
+                />
+              )}
+            </RecordEditorSection>
+            <div className="min-w-0 space-y-2.5 px-4 py-3 sm:px-6">
               {canDecide ? (
                 <>
-                  {row.receipt_image_id && (
-                    <SolarPostalReceiptPreview
-                      requestId={row.id}
-                      profileId={row.profile_id}
-                      receiptId={row.receipt_image_id}
-                      staff
-                      disabled={editorLocked || decisionUnconfirmed}
-                    />
-                  )}
                   <p className="text-sm text-muted-foreground">
                     {tSolarStaffRecord(decision.help, locale)}
                   </p>
@@ -1124,9 +1140,25 @@ function AdminSolarPostalWorkspace({
                   {tSolarStaffRecord('decisionUnavailable', locale)}
                 </p>
               )}
-            </RecordEditorSection>
+            </div>
             {canDecide && (
-              <RecordEditorActions>
+              <StickyRecordEditorActions>
+                {reason &&
+                  reasonForm.formState.isDirty &&
+                  !editorLocked &&
+                  !decisionUnconfirmed && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        reasonForm.reset({ reason: '' });
+                        setError(false);
+                        requestAnimationFrame(() => reasonForm.setFocus('reason'));
+                      }}
+                    >
+                      {tSolarStaffRecord('clearNote', locale)}
+                    </Button>
+                  )}
                 <Button
                   type="submit"
                   disabled={editorLocked || decisionUnconfirmed || queueLoading || queueError}
@@ -1134,7 +1166,7 @@ function AdminSolarPostalWorkspace({
                 >
                   {tSolarStaffRecord('reviewDecision', locale)}
                 </Button>
-              </RecordEditorActions>
+              </StickyRecordEditorActions>
             )}
           </form>
         </Form>

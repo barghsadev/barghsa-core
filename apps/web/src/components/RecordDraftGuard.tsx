@@ -10,6 +10,7 @@ type RecordDraftGuardProps = {
   locale: 'en' | 'fa';
   keepsDraft?: (next: Parameters<ShouldBlockFn>[0]['next']) => boolean;
   draftSearchKeys?: readonly string[];
+  onLeaveAttempt?: () => void;
 };
 
 export function RecordDraftGuard(props: RecordDraftGuardProps) {
@@ -23,15 +24,19 @@ function RoutedDraftGuard({
   locale,
   keepsDraft,
   draftSearchKeys,
+  onLeaveAttempt,
 }: RecordDraftGuardProps) {
   const keepEditing = useRef<HTMLButtonElement>(null);
   const unsaved = () => dirty() && !saving();
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) =>
-      (current.pathname !== next.pathname ||
-        !!draftSearchKeys?.some((key) => current.search[key] !== next.search[key])) &&
-      !keepsDraft?.(next) &&
-      unsaved(),
+    shouldBlockFn: ({ current, next }) => {
+      const changesDraftRoute =
+        current.pathname !== next.pathname ||
+        !!draftSearchKeys?.some((key) => current.search[key] !== next.search[key]);
+      if (!changesDraftRoute || keepsDraft?.(next) || !unsaved()) return false;
+      onLeaveAttempt?.();
+      return true;
+    },
     enableBeforeUnload: unsaved,
     withResolver: true,
   });

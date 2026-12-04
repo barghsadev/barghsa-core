@@ -6,6 +6,7 @@ import { formatNumber } from '@barghsa/i18n/numbers';
 import { tSolar } from '@barghsa/i18n/solar';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { setupSolarDocumentForms } from './solar-document-review-form-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { productionManifest } from './production-manifest';
@@ -226,6 +227,22 @@ for (const locale of ['en', 'fa'] as const)
       await page.reload();
       await expect(reason).toBeVisible();
       const submit = decisionSubmit(page);
+      const draft = '  Upload a clearer photo of the meter.  ';
+      await reason.fill(draft);
+      await decisionBack(page, locale).click();
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      await expect(keep).toBeFocused();
+      await keep.press('Enter');
+      await expect(reason).toHaveValue(draft);
+      const clear = page.getByRole('button', { name: tSolarStaffRecord('clearNote', locale) });
+      await clear.click();
+      await expect(reason).toBeFocused();
+      await expect(reason).toHaveValue('');
+      await expect(clear).toHaveCount(0);
+      expect(state.rejectWrites).toEqual([]);
 
       await reason.fill('ر'.repeat(1001));
       await submit.click();
@@ -451,6 +468,10 @@ for (const [locale, theme, invalidReceipt] of [
     await decisionSubmit(page).click();
     await expect.poll(() => !!state.preview).toBe(true);
     await decisionBack(page, locale).click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+      .click();
     await back.click();
     await page.getByRole('link', { name: /Older solar buyer/ }).click();
     await expect.poll(() => state.detailReads.at(-1)).toBe(olderSolar);

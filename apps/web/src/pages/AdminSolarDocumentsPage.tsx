@@ -49,6 +49,11 @@ import {
 } from '../components/RecordEditorLayout.js';
 import { SolarGuidanceField, SolarGuidanceItems } from '../components/SolarGuidanceFields.js';
 import { SolarStaffRecordHeader } from '../components/SolarStaffRecordHeader.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { withCsrf } from '../lib/csrf.js';
 import { toast } from '../lib/toast-api.js';
@@ -1007,6 +1012,17 @@ function OwnedAdminSolarDocumentsPage({
           stage="documents"
           search={queueSearch ?? {}}
           blocked={navigationBlocked}
+          draft={
+            noteIntent
+              ? {
+                  dirty: () => !decisionRecorded && !!documentForm.getValues('reason'),
+                  onLeaveAttempt: invalidateReview,
+                }
+              : undefined
+          }
+          {...(noteIntent && {
+            hasDraft: () => !decisionRecorded && !!documentForm.getValues('reason'),
+          })}
           {...(guidanceEditor
             ? { headingText: tSolarStaffRecord('editDocumentGuidance', locale) }
             : decision && { headingText: copy(decision.title) })}
@@ -1295,8 +1311,9 @@ function OwnedAdminSolarDocumentsPage({
         <Form {...documentForm}>
           <form
             aria-label={copy(decision.title)}
-            className={recordEditorSurface}
+            className={recordEditorFormSurface}
             onSubmit={submitDecision}
+            onFocus={keepRecordFieldVisible}
             noValidate
           >
             <RecordEditorSection
@@ -1334,6 +1351,8 @@ function OwnedAdminSolarDocumentsPage({
               {(operation === 'request-additional' || operation === 'advance-postal') && (
                 <SolarSetDecisionDocuments detail={detail} locale={locale} />
               )}
+            </RecordEditorSection>
+            <div className="min-w-0 space-y-2.5 px-4 py-3 sm:px-6">
               {recoveryNotice}
               {unmatchedRecovery === selected && (
                 <p role="alert">{copy('documentDecisionNotFound')}</p>
@@ -1400,9 +1419,22 @@ function OwnedAdminSolarDocumentsPage({
                   )}
                 </>
               )}
-            </RecordEditorSection>
+            </div>
             {canExecute && !decisionRecorded && (
-              <RecordEditorActions>
+              <StickyRecordEditorActions>
+                {noteIntent && documentForm.formState.isDirty && !documentLocked && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      documentForm.reset({ reason: '' });
+                      setError(false);
+                      requestAnimationFrame(() => documentForm.setFocus('reason'));
+                    }}
+                  >
+                    {tSolarStaffRecord('clearNote', locale)}
+                  </Button>
+                )}
                 <Button
                   type="submit"
                   disabled={documentLocked}
@@ -1410,7 +1442,7 @@ function OwnedAdminSolarDocumentsPage({
                 >
                   {tSolarStaffRecord('reviewDecision', locale)}
                 </Button>
-              </RecordEditorActions>
+              </StickyRecordEditorActions>
             )}
           </form>
         </Form>

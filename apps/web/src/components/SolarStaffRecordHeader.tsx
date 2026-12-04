@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocale } from '../hooks/useLocale.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 
 const stages = {
   documents: { queue: '/admin/solar-requests', back: 'backToRequests', title: 'title' },
@@ -19,6 +20,7 @@ export function SolarStaffRecordHeader({
   search,
   reference,
   blocked,
+  draft,
   action,
   headingText,
   backLink,
@@ -27,6 +29,7 @@ export function SolarStaffRecordHeader({
   search: Record<string, unknown>;
   reference?: ReactNode;
   blocked: () => boolean;
+  draft?: { dirty: () => boolean; onLeaveAttempt: () => void } | undefined;
   action?: ReactNode;
   headingText?: string;
   backLink?: ReactNode;
@@ -38,7 +41,11 @@ export function SolarStaffRecordHeader({
 
   return (
     <header className="space-y-2">
-      <RecordCommandGuard blocked={blocked} />
+      {draft ? (
+        <RecordDraftGuard {...draft} saving={blocked} locale={locale} />
+      ) : (
+        <RecordCommandGuard blocked={blocked} />
+      )}
       {backLink ?? (
         <Link
           to={queue}

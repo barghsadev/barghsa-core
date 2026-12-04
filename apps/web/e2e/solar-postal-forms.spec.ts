@@ -6,6 +6,7 @@ import { test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
 import { documentText } from '@barghsa/i18n/documents';
 import { tSolar } from '@barghsa/i18n/solar';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import {
   jalaliDay,
   postalReceipt,
@@ -425,6 +426,22 @@ for (const [locale, theme] of settings) {
     const example = tSolarStaffRecord('shipmentNoteExample', locale);
     await expect(reason).toHaveAccessibleDescription(example);
     const submitDecision = page.locator('main form button[type=submit]');
+    const draft = '  The parcel does not contain the signed plan.  ';
+    await reason.fill(draft);
+    await backToShipment.click();
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+    });
+    const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await expect(reason).toHaveValue(draft);
+    const clear = page.getByRole('button', { name: tSolarStaffRecord('clearNote', locale) });
+    await clear.click();
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveValue('');
+    await expect(clear).toHaveCount(0);
+    expect(state.postalPreviews).toEqual([]);
     await reason.fill('ر'.repeat(1001));
     await submitDecision.click();
     await focusedError(reason);
@@ -480,6 +497,7 @@ for (const [locale, theme] of settings) {
     await submitDecision.click();
     await expect.poll(() => !!state.finalPreview).toBe(true);
     await backToShipment.click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
     await back.click();
     await page.getByRole('link', { name: /First solar buyer/ }).click();
     await expect(close).toHaveCount(0);
@@ -489,6 +507,7 @@ for (const [locale, theme] of settings) {
     await back.click();
     await page.getByRole('link', { name: /Older solar buyer/ }).click();
     await close.click();
+    await expect(reason).toHaveValue('');
     await reason.fill('ف'.repeat(1000));
     state.finalPreviewMode = 'success';
     await submitDecision.click();

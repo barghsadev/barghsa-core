@@ -4,6 +4,7 @@ import { test, expect } from './coverage-fixture';
 import type { Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { documentText } from '@barghsa/i18n/documents';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tSolar } from '@barghsa/i18n/solar';
 import { checkRoutePresentation } from './route-presentation';
 import {
@@ -202,6 +203,10 @@ for (const locale of ['en', 'fa'] as const) {
           ),
           exact: true,
         })
+        .click();
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale) })
         .click();
       await page
         .getByRole('link', {
