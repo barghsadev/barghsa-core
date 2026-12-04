@@ -245,6 +245,8 @@ export function adminText(key: string, locale: Locale = 'fa'): string {
 const editorMessages = {
   fa: {
     changeDetails: 'مقدار و زمان تغییر قیمت',
+    priceIncrease: 'افزایش قیمت',
+    priceDecrease: 'کاهش قیمت',
     customerDisclosure: 'پس از انتشار، مشتری هر دو مورد را می‌بیند.',
     proposedCharge: 'مبلغ افزایش پیشنهادی',
     proposedCredit: 'بستانکاری پیشنهادی',
@@ -256,6 +258,8 @@ const editorMessages = {
   },
   en: {
     changeDetails: 'Price change and timing',
+    priceIncrease: 'Price increase',
+    priceDecrease: 'Price decrease',
     customerDisclosure: 'The customer can see both fields after you publish.',
     proposedCharge: 'Proposed additional charge',
     proposedCredit: 'Proposed credit',

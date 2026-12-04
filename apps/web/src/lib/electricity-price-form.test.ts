@@ -9,6 +9,7 @@ import {
   boundPriceReview,
   matchedPriceReceipt,
   parseStaffPriceState,
+  percentToBps,
   priceCalculationDigest,
   definitivePriceRejection,
   definitiveMissingPrice,
@@ -42,6 +43,16 @@ it('validates the picker and four proposal inputs while preserving raw companion
   expect(schema.safeParse({ ...raw, percentage: '-100' }).success).toBe(false);
   expect(schema.safeParse({ ...raw, reason: 'x'.repeat(1001) }).success).toBe(false);
   expect(schema.safeParse({ ...raw, basis: 'x'.repeat(2001) }).success).toBe(false);
+});
+
+it('reads localized decimals and signs without changing the proposal limits', () => {
+  expect(percentToBps(' ۱۰٫۲۵ ')).toBe('1025');
+  expect(percentToBps('\u200e−۲٫۵\u200e')).toBe('-250');
+  expect(percentToBps('١٠٫٢٥')).toBe('1025');
+  expect(percentToBps('−۱۰۰')).toBeNull();
+  expect(percentToBps('۰٫۰۰')).toBeNull();
+  expect(percentToBps('۲٫۵۰۰')).toBeNull();
+  expect(percentToBps('۲٬۵')).toBeNull();
 });
 
 it('decodes complete staff state and rejects missing grants or foreign rows', () => {

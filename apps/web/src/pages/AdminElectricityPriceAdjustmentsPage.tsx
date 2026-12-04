@@ -1200,26 +1200,50 @@ function PriceWorkspace({
                     <FormField
                       control={form.control}
                       name="percentage"
-                      render={({ field, fieldState }) => (
-                        <FormItem id="price-percent" className={recordEditorField}>
-                          <FormLabel>{copy('percentage')}</FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              aria-required="true"
-                              dir="ltr"
-                              inputMode="decimal"
-                              disabled={frozen}
-                              className="max-w-44"
+                      render={({ field, fieldState }) => {
+                        const bps = percentToBps(field.value);
+                        const decrease = bps?.startsWith('-') ?? false;
+                        return (
+                          <FormItem id="price-percent" className={recordEditorField}>
+                            <FormLabel>{copy('percentage')}</FormLabel>
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  aria-required="true"
+                                  dir="ltr"
+                                  inputMode="decimal"
+                                  disabled={frozen}
+                                  className="max-w-36"
+                                />
+                              </FormControl>
+                              <output
+                                htmlFor="price-percent"
+                                className="min-w-0 max-w-full text-xs"
+                              >
+                                {bps !== null && (
+                                  <span className="inline-flex max-w-full flex-wrap gap-x-1.5 rounded-md bg-muted/55 px-2.5 py-1.5">
+                                    <span className="text-muted-foreground">
+                                      {editorText(
+                                        decrease ? 'priceDecrease' : 'priceIncrease',
+                                        locale
+                                      )}
+                                    </span>
+                                    <bdi className="font-medium tabular-nums wrap-anywhere">
+                                      {bpsToPercent(decrease ? bps.slice(1) : bps, numbers.number)}
+                                    </bdi>
+                                  </span>
+                                )}
+                              </output>
+                            </div>
+                            <CompactFieldFeedback
+                              help={copy('percentageHelp')}
+                              validationMessage={messages.percentage}
+                              invalid={!!fieldState.error?.message}
                             />
-                          </FormControl>
-                          <CompactFieldFeedback
-                            help={copy('percentageHelp')}
-                            validationMessage={messages.percentage}
-                            invalid={!!fieldState.error?.message}
-                          />
-                        </FormItem>
-                      )}
+                          </FormItem>
+                        );
+                      }}
                     />
                     <FormField
                       control={form.control}

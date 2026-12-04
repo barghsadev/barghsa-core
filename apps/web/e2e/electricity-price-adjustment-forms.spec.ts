@@ -305,9 +305,13 @@ for (const [locale, theme] of [
     await review.click();
     await focusedError(percentage);
     expect(state.previews).toEqual([]);
-    await percentage.fill(' 10.25 ');
+    const rawPercentage = locale === 'fa' ? ' ۱۰٫۲۵ ' : ' 10.25 ';
+    await percentage.fill(rawPercentage);
     const number = (value: number) =>
       formatNumber(value, locale, { numberStyle: locale === 'fa' ? 'persian' : 'western' });
+    const draftDirection = form.locator('output');
+    await expect(draftDirection).toContainText(editorText('priceIncrease', locale));
+    await expect(draftDirection).toContainText(number(10.25));
     const longReason = `  ${'ر'.repeat(1001)}  `;
     await reason.fill(longReason);
     await review.click();
@@ -326,7 +330,7 @@ for (const [locale, theme] of [
     );
     await review.click();
     await focusedError(reason);
-    await expect(percentage).toHaveValue(' 10.25 ');
+    await expect(percentage).toHaveValue(rawPercentage);
     await expectManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     await expect(reason).toHaveValue(`  ${draftReason}  `);
     await expect(basis).toHaveValue('  Contract clause 7  ');
@@ -467,7 +471,9 @@ for (const [locale, theme] of [
     expect(state.writes.slice(2, 4)).toEqual([cancellation, cancellation]);
     await expect(reason).toHaveValue('');
     // A negative percentage publishes a credit. Finalize must use that actual calculation digest.
-    await percentage.fill(' -10.25 ');
+    await percentage.fill(locale === 'fa' ? '\u200e−۱۰٫۲۵\u200e' : ' -10.25 ');
+    await expect(draftDirection).toContainText(editorText('priceDecrease', locale));
+    await expect(draftDirection).toContainText(number(10.25));
     await fillManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     await reason.fill('  Credit tariff  ');
     await basis.fill('  Contract clause 7  ');
@@ -481,6 +487,7 @@ for (const [locale, theme] of [
       .locator('dl')
       .first();
     await expect(creditHeadline.getByRole('term')).toHaveText(editorText('proposedCredit', locale));
+    expect(state.previews.at(-1)?.percentageBps).toBe('-1025');
     await expect(creditHeadline.getByRole('definition')).toContainText(
       formatCurrencyIrr(priceCalculation(state.previews.at(-1)).quote.amountIrR, locale)
     );

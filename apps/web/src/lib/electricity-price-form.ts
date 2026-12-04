@@ -39,7 +39,12 @@ export interface StaffPriceState {
   adjustments: ElectricityPriceAdjustmentRow[];
 }
 export function percentToBps(value: string): string | null {
-  const match = /^(-?)(\d{1,16})(?:\.(\d{1,2}))?$/.exec(value.trim());
+  const normalized = normalizeProfileDigits(
+    value.replace(/^[\s\u061c\u200e\u200f]+|[\s\u061c\u200e\u200f]+$/g, '')
+  )
+    .replace(/^−/, '-')
+    .replace('٫', '.');
+  const match = /^(-?)(\d{1,16})(?:\.(\d{1,2}))?$/.exec(normalized);
   if (!match) return null;
   const absolute = BigInt(match[2]!) * 100n + BigInt((match[3] ?? '').padEnd(2, '0') || '0');
   const signed = match[1] === '-' ? -absolute : absolute;
