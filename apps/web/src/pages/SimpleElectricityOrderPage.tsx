@@ -4,7 +4,6 @@ import { readWithDeadline } from '../lib/server-query-client.js';
 import { serviceFeedback } from '@barghsa/i18n/service-feedback';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { ConfirmationFields } from '@barghsa/ui';
-import { NoDeadEndBanner } from '@barghsa/ui';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
 import { Skeleton } from '@barghsa/ui';
 import { useOwnedIntakeRead } from '../hooks/useOwnedIntakeRead.js';
@@ -40,6 +39,7 @@ import {
   Input,
   NativeSelect,
   Textarea,
+  buttonVariants,
 } from '@barghsa/ui';
 import { useGeographyOptions, loadGeographyOptions } from '../hooks/useGeographyOptions.js';
 import { GeographyPicker } from '../components/GeographyPicker.js';
@@ -303,6 +303,7 @@ function OwnedSimpleElectricityOrderPage() {
   const [selectedProductId, setSelectedProductId] = fields.field('selectedProductId');
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productError, setProductError] = useState(false);
+  const productRetryButton = useRef<HTMLButtonElement>(null);
   const productGeneration = useRef(0);
 
   // Addresses
@@ -521,15 +522,13 @@ function OwnedSimpleElectricityOrderPage() {
       // The catalogue includes unavailable placeholders for the other three
       // system products. Only thermal can be selected in simple ordering.
       const thermal = data.filter((product) => product?.systemKey === 'thermal');
+      const orderable = thermal.filter((product) => product.simpleOrderable === true);
       if (
-        thermal.some(
+        thermal.some((product) => typeof product.simpleOrderable !== 'boolean') ||
+        orderable.some(
           (product) =>
-            !product ||
-            typeof product !== 'object' ||
             typeof product.id !== 'string' ||
-            typeof product.systemKey !== 'string' ||
             typeof product.status !== 'string' ||
-            typeof product.simpleOrderable !== 'boolean' ||
             !product.limits ||
             !/^\d+$/.test(product.limits.minKwh) ||
             !/^\d+$/.test(product.limits.maxKwh) ||
@@ -545,9 +544,11 @@ function OwnedSimpleElectricityOrderPage() {
       )
         throw new Error('Invalid products');
       if (current !== productGeneration.current) return;
-      const items: Product[] = thermal.filter((product) => product.simpleOrderable);
+      const items: Product[] = orderable;
       setProducts(items);
       setSelectedProductId(items[0]?.id ?? '');
+      if (items.length && document.activeElement === productRetryButton.current)
+        setEditTarget('electricity-kwh');
     } catch {
       if (current === productGeneration.current) setProductError(true);
     } finally {
@@ -864,11 +865,29 @@ function OwnedSimpleElectricityOrderPage() {
   const selectedAddress = addresses.find((a) => a.id === selectedAddressId);
   const addressReady = !draftLoading && !draftError && !loadingAddresses && !addressError;
   const savedAddressUnavailable = addressReady && !!selectedAddressId && !selectedAddress;
-  useEffect(() => {
-    if (step === 2 && addressReady && !selectedAddress) restore(1);
-  }, [addressReady, restore, selectedAddress, step]);
   const selectedProduct = products.find((item) => item.id === selectedProductId);
   const selectedPeriod = periodOptions.find((option) => option.key === period);
+  const replacementPeriodNeeded = !loadingPeriods && periodOptions.length > 0 && !selectedPeriod;
+  useEffect(() => {
+    if (step !== 2 || draftLoading || draftError || held || submitting || savingDraft) return;
+    if (replacementPeriodNeeded) {
+      setEditTarget('electricity-period');
+      restore(1);
+    } else if (addressReady && !selectedAddress) {
+      restore(1);
+    }
+  }, [
+    addressReady,
+    draftError,
+    draftLoading,
+    held,
+    replacementPeriodNeeded,
+    restore,
+    savingDraft,
+    selectedAddress,
+    step,
+    submitting,
+  ]);
   const selectedPeriodDates = useMemo(
     () => (selectedPeriod ? periodDates(selectedPeriod, locale) : null),
     [selectedPeriod, locale]
@@ -1359,31 +1378,41 @@ function OwnedSimpleElectricityOrderPage() {
     />
   ) : null;
 
-  const periodReadFeedback = periodOptions.length === 0 && (
-    <div className="flex flex-wrap items-center gap-x-2">
-      <p id="electricity-period-dates" className="mt-1 text-xs text-muted-foreground" role="status">
-        {t(
-          loadingPeriods
-            ? 'electricity.order.period.loading'
-            : 'electricity.order.period.unavailable',
-          locale
-        )}
-      </p>
-      {(!loadingPeriods || periodRetry > 0) && (
-        <Button
-          type="button"
-          variant="link"
-          className="min-h-11 px-1"
-          data-testid="period-retry"
-          ref={periodRetryButton}
-          focusableWhenDisabled
-          disabled={loadingPeriods}
-          onClick={() => setPeriodRetry((attempt) => attempt + 1)}
+  const periodReadFeedback = replacementPeriodNeeded ? (
+    <p id="electricity-period-dates" className="mt-1 text-xs text-muted-foreground" role="status">
+      {simpleElectricityOrderText('replacePeriod', locale)}
+    </p>
+  ) : (
+    periodOptions.length === 0 && (
+      <div className="flex flex-wrap items-center gap-x-2">
+        <p
+          id="electricity-period-dates"
+          className="mt-1 text-xs text-muted-foreground"
+          role="status"
         >
-          {simpleElectricityOrderText('retryPeriods', locale)}
-        </Button>
-      )}
-    </div>
+          {t(
+            loadingPeriods
+              ? 'electricity.order.period.loading'
+              : 'electricity.order.period.unavailable',
+            locale
+          )}
+        </p>
+        {(!loadingPeriods || periodRetry > 0) && (
+          <Button
+            type="button"
+            variant="link"
+            className="min-h-11 px-1"
+            data-testid="period-retry"
+            ref={periodRetryButton}
+            focusableWhenDisabled
+            disabled={loadingPeriods}
+            onClick={() => setPeriodRetry((attempt) => attempt + 1)}
+          >
+            {simpleElectricityOrderText('retryPeriods', locale)}
+          </Button>
+        )}
+      </div>
+    )
   );
 
   const giftLabel = t('electricity.order.giftCode', locale);
@@ -1412,73 +1441,139 @@ function OwnedSimpleElectricityOrderPage() {
     </CheckoutGiftCode>
   );
 
-  return (
-    <div className="mx-auto max-w-6xl py-4 sm:py-7" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
-      {blocker.status === 'blocked' && (
-        <Suspense>
-          <LeaveDialog
-            working={fields.pending || savingDraft || submitting || savingAddress}
-            workingLabel={t(
-              submitting ? 'electricity.order.submitting' : 'electricity.order.savingDraft',
-              locale
-            )}
-            saveDisabled={held || draftLoading || draftError || unsavedAddress}
-            errorMessage={
-              orderUnconfirmed
-                ? t('electricity.order.unconfirmed', locale)
-                : unsavedAddress
-                  ? t('electricity.order.unsaved.address', locale)
-                  : undefined
-            }
-            onSave={async () => (await saveDraft(false, step, true)) && !unsavedAddress}
-            onStay={() => blocker.reset()}
-            recovery={draftRecovery}
-            onDiscardSaved={
-              held
-                ? undefined
-                : async () =>
-                    !!activeProfileId &&
-                    !orderSaveInFlight.current &&
-                    !addressSaveInFlight.current &&
-                    !completed.current &&
-                    drafts.discard(activeProfileId)
-            }
-            onLeave={() => blocker.proceed()}
-          />
-        </Suspense>
-      )}
-      <header className="mb-3 space-y-1 border-b pb-3 sm:mb-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-3">
+  const productAvailability =
+    !held &&
+    !submitting &&
+    !savingDraft &&
+    (loadingProducts || productError || products.length === 0);
+  const leaveDialog = blocker.status === 'blocked' && (
+    <Suspense>
+      <LeaveDialog
+        working={fields.pending || savingDraft || submitting || savingAddress}
+        workingLabel={t(
+          submitting ? 'electricity.order.submitting' : 'electricity.order.savingDraft',
+          locale
+        )}
+        saveDisabled={held || draftLoading || draftError || unsavedAddress}
+        errorMessage={
+          orderUnconfirmed
+            ? t('electricity.order.unconfirmed', locale)
+            : unsavedAddress
+              ? t('electricity.order.unsaved.address', locale)
+              : undefined
+        }
+        onSave={async () => (await saveDraft(false, step, true)) && !unsavedAddress}
+        onStay={() => blocker.reset()}
+        recovery={draftRecovery}
+        onDiscardSaved={
+          held
+            ? undefined
+            : async () =>
+                !!activeProfileId &&
+                !orderSaveInFlight.current &&
+                !addressSaveInFlight.current &&
+                !completed.current &&
+                drafts.discard(activeProfileId)
+        }
+        onLeave={() => blocker.proceed()}
+      />
+    </Suspense>
+  );
+  const header = (
+    <header className="mb-3 space-y-1 border-b pb-3 sm:mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <Link
+          to="/electricity"
+          className="inline-flex min-h-9 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('electricity.catalogue.title', locale)}
+        </Link>
+        {step === 1 && !productAvailability && (
           <Link
-            to="/electricity"
+            to="/electricity/orders/new/advanced"
             className="inline-flex min-h-9 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            {t('electricity.catalogue.title', locale)}
+            {t('electricity.catalogue.advancedOrder', locale)}
           </Link>
-          {step === 1 && (
-            <Link
-              to="/electricity/orders/new/advanced"
-              className="inline-flex min-h-9 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {t('electricity.catalogue.advancedOrder', locale)}
-            </Link>
-          )}
-        </div>
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold sm:text-3xl">
-          {t(step === 1 ? 'electricity.order.title' : 'electricity.order.review', locale)}
-        </h1>
-        {step === 1 && selectedProduct && products.length === 1 && (
-          <p className="text-sm text-muted-foreground">
-            {productTitle(selectedProduct)}
-            {selectedProduct.price && (
-              <>
-                {' '}
-                · <bdi>{numbers.money(selectedProduct.price)}</bdi>
-              </>
-            )}
-          </p>
         )}
-      </header>
+      </div>
+      <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold sm:text-3xl">
+        {t(
+          step === 1 || productAvailability
+            ? 'electricity.order.title'
+            : 'electricity.order.review',
+          locale
+        )}
+      </h1>
+      {step === 1 && selectedProduct && products.length === 1 && (
+        <p className="text-sm text-muted-foreground">
+          {productTitle(selectedProduct)}
+          {selectedProduct.price && (
+            <>
+              {' '}
+              · <bdi>{numbers.money(selectedProduct.price)}</bdi>
+            </>
+          )}
+        </p>
+      )}
+    </header>
+  );
+
+  if (productAvailability) {
+    return (
+      <div className="mx-auto max-w-6xl py-4 sm:py-7" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
+        {leaveDialog}
+        {header}
+        <Card size="sm">
+          <CardContent className="space-y-3">
+            <h2 className="text-lg font-semibold">
+              {simpleElectricityOrderText('productAvailability', locale)}
+            </h2>
+            <p
+              role={loadingProducts ? 'status' : 'alert'}
+              className="text-sm text-muted-foreground"
+            >
+              {simpleElectricityOrderText(
+                loadingProducts
+                  ? 'loadingProducts'
+                  : productError
+                    ? 'productLoadFailed'
+                    : 'standardSupplyUnavailable',
+                locale
+              )}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                ref={productRetryButton}
+                disabled={loadingProducts}
+                focusableWhenDisabled
+                onClick={() => void fetchProducts()}
+              >
+                {simpleElectricityOrderText('checkAvailability', locale)}
+              </Button>
+              <Link
+                to="/electricity/orders/new/advanced"
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                {t('electricity.catalogue.advancedOrder', locale)}
+              </Link>
+              {!loadingProducts && (
+                <Link to="/tickets" className={buttonVariants({ variant: 'link' })}>
+                  {serviceFeedback('support', locale)}
+                </Link>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl py-4 sm:py-7" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
+      {leaveDialog}
+      {header}
       {blocker.status !== 'blocked' && draftRecovery}
       {orderUnconfirmed && (
         <SubmissionRecovery busy={submitting} onRetry={() => void sendOrder()} />
@@ -1600,7 +1695,7 @@ function OwnedSimpleElectricityOrderPage() {
               {step === 1 && (
                 <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(17rem,1fr)]">
                   <div className="min-w-0">
-                    {products.length !== 1 && (
+                    {products.length > 1 && (
                       <Card size="sm" className="mb-3">
                         <CardContent>
                           <h2
@@ -1611,75 +1706,41 @@ function OwnedSimpleElectricityOrderPage() {
                             {t('electricity.order.selectProduct', locale)}
                           </h2>
 
-                          {loadingProducts ? (
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <Skeleton className="h-6 w-20 shrink-0" />
-                              {simpleElectricityOrderText('loadingProducts', locale)}
-                            </div>
-                          ) : productError ? (
-                            <div className="space-y-3" role="alert">
-                              <p>{simpleElectricityOrderText('productLoadFailed', locale)}</p>
-                              <Button onClick={() => void fetchProducts()}>
-                                {t('electricity.order.retry', locale)}
-                              </Button>
-                            </div>
-                          ) : products.length === 0 ? (
-                            <NoDeadEndBanner
-                              title={simpleElectricityOrderText('noProducts', locale)}
-                              description={serviceFeedback('next', locale)}
-                              responsibleTeam={serviceFeedback('team', locale)}
-                              action={
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  onClick={() => void fetchProducts()}
-                                >
-                                  {t('electricity.order.retry', locale)}
-                                </Button>
-                              }
-                              help={
-                                <Link to="/tickets" className="underline">
-                                  {serviceFeedback('support', locale)}
-                                </Link>
-                              }
-                            />
-                          ) : (
-                            <div
-                              role="radiogroup"
-                              aria-labelledby="electricity-product-title"
-                              aria-required="true"
-                              className="space-y-2"
-                            >
-                              {products.map((product) => (
-                                <label
-                                  key={product.id}
-                                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${
-                                    selectedProductId === product.id
-                                      ? 'border-primary bg-primary/5'
-                                      : 'border-input hover:bg-muted'
-                                  }`}
-                                >
-                                  <input
-                                    type="radio"
-                                    {...fields.bind('selectedProductId')}
-                                    value={product.id}
-                                    checked={selectedProductId === product.id}
-                                    disabled={submitting}
-                                    onChange={() => setSelectedProductId(product.id)}
-                                    className="h-4 w-4 accent-primary"
-                                  />
-                                  <div className="flex-1">
-                                    <p className="text-sm font-medium">{productTitle(product)}</p>
-                                    {product.price && (
-                                      <p className="text-xs text-muted-foreground">
-                                        {numbers.money(product.price)}
-                                      </p>
-                                    )}
-                                  </div>
-                                </label>
-                              ))}
-                            </div>
-                          )}
+                          <div
+                            role="radiogroup"
+                            aria-labelledby="electricity-product-title"
+                            aria-required="true"
+                            className="space-y-2"
+                          >
+                            {products.map((product) => (
+                              <label
+                                key={product.id}
+                                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${
+                                  selectedProductId === product.id
+                                    ? 'border-primary bg-primary/5'
+                                    : 'border-input hover:bg-muted'
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  {...fields.bind('selectedProductId')}
+                                  value={product.id}
+                                  checked={selectedProductId === product.id}
+                                  disabled={submitting}
+                                  onChange={() => setSelectedProductId(product.id)}
+                                  className="h-4 w-4 accent-primary"
+                                />
+                                <div className="flex-1">
+                                  <p className="text-sm font-medium">{productTitle(product)}</p>
+                                  {product.price && (
+                                    <p className="text-xs text-muted-foreground">
+                                      {numbers.money(product.price)}
+                                    </p>
+                                  )}
+                                </div>
+                              </label>
+                            ))}
+                          </div>
                         </CardContent>
                       </Card>
                     )}
@@ -1701,7 +1762,7 @@ function OwnedSimpleElectricityOrderPage() {
                               {...fields.bind('period')}
                               aria-required="true"
                               aria-describedby={
-                                selectedPeriodDates || periodOptions.length === 0
+                                selectedPeriodDates || periodReadFeedback
                                   ? 'electricity-period-dates'
                                   : undefined
                               }

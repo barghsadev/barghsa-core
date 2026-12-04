@@ -1180,13 +1180,19 @@ for (const locale of ['en', 'fa'] as const) {
   }) => {
     const state = await fixture(page, 'simple', locale);
     let reads = 0;
-    await page.route('**/api/electricity/periods/simple', (route) => {
+    let finishMalformedRead!: () => void;
+    const malformedRead = new Promise<void>((resolve) => {
+      finishMalformedRead = resolve;
+    });
+    await page.route('**/api/electricity/periods/simple', async (route) => {
       reads++;
       if (reads === 1) return route.fulfill({ status: 503, json: {} });
-      if (reads === 2)
+      if (reads === 2) {
+        await malformedRead;
         return route.fulfill({
           json: { periods: [{ key: 'next_week', start: 'invalid', end: endAt }] },
         });
+      }
       return route.fallback();
     });
     await page.goto('/electricity/orders/new');
@@ -1200,7 +1206,12 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(period).toBeDisabled();
     await quantity.fill(locale === 'fa' ? '۱٬۲۳۴' : '1,234');
     await retry.press('Enter');
-    await expect.poll(() => reads).toBe(2);
+    try {
+      await expect.poll(() => reads).toBe(2);
+      await expect(retry).toBeDisabled();
+    } finally {
+      finishMalformedRead();
+    }
     await expect(retry).toBeEnabled();
     await expect(period).toBeDisabled();
     await retry.press('Enter');

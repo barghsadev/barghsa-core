@@ -505,9 +505,44 @@ it('retries a failed submission with the same idempotency key', async () => {
 });
 
 it('blocks submission when the thermal product is unavailable', async () => {
-  catalogue = [{ ...product, simpleOrderable: false }];
+  catalogue = [{ ...product, id: null, title: null, status: 'missing', simpleOrderable: false }];
   await mount();
+  expect(container.textContent).toContain(
+    simpleElectricityOrderText('standardSupplyUnavailable', 'en')
+  );
+  expect(container.querySelector('a[href="/electricity/orders/new/advanced"]')).not.toBeNull();
+  expect(container.querySelector('#electricity-kwh')).toBeNull();
+  expect(next()).toBeUndefined();
+  expect(orderCalls()).toHaveLength(0);
+});
+
+it('asks for a replacement period when the saved period is no longer offered', async () => {
+  const fallback = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) =>
+    url === '/api/electricity/periods/simple'
+      ? Promise.resolve(response({ periods: periods.filter(({ key }) => key !== 'next_week') }))
+      : fallback(url, init)
+  );
+  draft = { currentStep: 5, data: { period: 'next_week', totalKwh: '10', addressId: address.id } };
+  window.history.replaceState({}, '', '?step=2');
+  await mount();
+  expect(new URLSearchParams(window.location.search).get('step')).toBe('1');
+  const periodPicker = container.querySelector<HTMLSelectElement>('#electricity-period');
+  expect(periodPicker?.value).toBe('');
+  expect(document.activeElement).toBe(periodPicker);
+  expect(container.textContent).toContain(simpleElectricityOrderText('replacePeriod', 'en'));
+  expect(container.querySelector<HTMLInputElement>('#electricity-kwh')?.value).toBe('10');
   expect(next().disabled).toBe(true);
+  expect(draft.data?.period).toBe('next_week');
+
+  await fill('electricity-period', 'week_after_next');
+  await settlePreview();
+  expect(next().disabled).toBe(false);
+  await advance();
+  expect(draft).toMatchObject({
+    currentStep: 5,
+    data: { period: 'week_after_next', totalKwh: '10', addressId: address.id },
+  });
   expect(orderCalls()).toHaveLength(0);
 });
 
