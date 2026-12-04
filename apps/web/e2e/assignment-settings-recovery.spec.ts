@@ -91,7 +91,7 @@ for (const locale of ['en', 'fa'] as const)
         await page.goto(
           domain === 'slots'
             ? '/admin/agent-slots/individual_chatbot/edit'
-            : '/admin/service-targets/response-times'
+            : '/admin/service-targets/response-times/edit'
         );
         await expect(page.locator('html')).toHaveClass(
           theme === 'dark' ? /dark/ : /^(?!.*dark).*$/

@@ -30,7 +30,7 @@ test('target validation and confirmation preserve settings through a failed save
   await page.route('**/api/admin/config/escalation-policy', (route) =>
     route.fulfill({ status: 403, json: {} })
   );
-  await page.goto('/admin/service-targets/response-times');
+  await page.goto('/admin/service-targets/response-times/edit');
   const input = page.getByLabel('Hours — Tickets', { exact: true });
   const reviewChanges = page.getByRole('button', {
     name: tServiceSettings('workflow.reviewChanges', 'en'),
@@ -93,7 +93,7 @@ test('target settings deny controls when access is unavailable', async ({ page }
   await page.route('**/api/admin/config/escalation-policy', (route) =>
     route.fulfill({ status: 403, json: {} })
   );
-  await page.goto('/admin/service-targets/response-times');
+  await page.goto('/admin/service-targets/response-times/edit');
   await expect(
     page.getByRole('group', { name: 'Response target hours', exact: true }).getByRole('alert')
   ).toBeVisible();

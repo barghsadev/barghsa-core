@@ -306,7 +306,7 @@ for (const locale of ['en', 'fa'] as const)
       hours = fa ? 'ساعت — تیکت‌ها' : 'Hours — Tickets';
     const save = tServiceSettings('workflow.reviewChanges', locale),
       confirm = fa ? 'تأیید' : 'Confirm';
-    await page.goto('/admin/service-targets/response-times');
+    await page.goto('/admin/service-targets/response-times/edit');
     await page.getByLabel(enabled, { exact: true }).check();
     await page.getByLabel(hours, { exact: true }).fill('48');
     await page.getByRole('button', { name: save, exact: true }).click();

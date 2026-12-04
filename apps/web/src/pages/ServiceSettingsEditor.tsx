@@ -1,10 +1,24 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tServiceSettings } from '@barghsa/i18n/service-settings';
+import { Link } from '@tanstack/react-router';
 import { lazy, Suspense, useCallback, useRef, useState } from 'react';
-import { Alert, Button, Input, Label, ListRefreshButton, LoadingStatus } from '@barghsa/ui';
+import {
+  Alert,
+  Button,
+  buttonVariants,
+  Input,
+  Label,
+  ListRefreshButton,
+  LoadingStatus,
+} from '@barghsa/ui';
 import { TeamActionDialog } from '../components/TeamActionDialog.js';
 import { SettingsFormSection } from '../components/SettingsFormSection.js';
-import { recordEditorField } from '../components/RecordEditorLayout.js';
+import {
+  RecordEditorActions,
+  recordEditorField,
+  recordEditorSurface,
+} from '../components/RecordEditorLayout.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { AuditLogViewer } from '../components/AuditLogViewer.js';
 import {
@@ -54,13 +68,17 @@ const definitions = {
     values: (value: ServiceSettings) => serviceValues('escalation', value),
   },
 };
+export type ServiceSettingsView = 'overview' | 'edit' | 'history';
+
 export function ServiceSettingsEditor({
   kind,
-  showComparison = false,
+  view,
   ...props
-}: CatalogueEditorProps & { kind: ServiceSettingsKind; showComparison?: boolean }) {
+}: CatalogueEditorProps & { kind: ServiceSettingsKind; view?: ServiceSettingsView }) {
   const locale = useLocale(),
     numbers = useNumberFormatting(locale);
+  const showComparison = view === 'edit';
+  const section = kind === 'targets' ? 'response-times' : 'escalation';
   const label = (key: string) => tServiceSettings(`admin.${kind}.${key}`, locale);
   const recoveryLabel = (key: string) =>
     key.startsWith('recovery') ? tServiceSettings(`recovery.${key}`, locale) : label(key);
@@ -150,18 +168,31 @@ export function ServiceSettingsEditor({
   const recoveryId = `${kind}-settings-recovery`;
   const rangeId = `${kind}-settings-range`;
   const consultationHelpId = `${kind}-consultation-help`;
+  const savedView = view === 'overview' || view === 'history';
+  const refreshControl = (
+    <ListRefreshButton
+      ref={refreshButton}
+      label={label('refresh')}
+      disabled={editor.commandPending || recoveryBusy}
+      refreshing={editor.resource.loading}
+      onClick={refresh}
+    />
+  );
   return (
     <section className="space-y-4" role="group" aria-label={label('formTitle')}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{label('title')}</h2>
-        <ListRefreshButton
-          ref={refreshButton}
-          label={label('refresh')}
-          disabled={editor.commandPending || recoveryBusy}
-          refreshing={editor.resource.loading}
-          onClick={refresh}
+      {(view === 'edit' || view === 'history') && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => view === 'edit' && editor.navigation.dirty()}
+          saving={() => recoveryBusy || editor.navigation.saving()}
         />
-      </div>
+      )}
+      {(!savedView || !currentValues) && (
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">{label('title')}</h2>
+          {refreshControl}
+        </div>
+      )}
       <CatalogueEditorStatus
         {...editor}
         label={label}
@@ -172,7 +203,65 @@ export function ServiceSettingsEditor({
         busy={editor.pending}
       />
       {editor.stale && <Alert variant="destructive">{label('stale')}</Alert>}
-      {editor.resource.data && (
+      {currentValues && savedView && (
+        <section
+          aria-labelledby={`${kind}-saved-settings`}
+          className={`${recordEditorSurface} @container`}
+        >
+          <div className="space-y-3 px-4 py-4 sm:px-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id={`${kind}-saved-settings`} className="font-semibold">
+                {tServiceSettings('admin.targets.savedSettings', locale)}
+              </h2>
+              {refreshControl}
+            </div>
+            <dl className="grid gap-2 text-sm @min-[36rem]:grid-cols-3">
+              {SERVICE_RESPONSE_TARGET_TYPES.map((type) => (
+                <div key={type} className="min-w-0 space-y-2 rounded-lg bg-muted/45 px-3 py-2.5">
+                  <dt className="font-medium">{serviceName(type)}</dt>
+                  {fields
+                    .filter((field) => field.type === type)
+                    .map((field) => (
+                      <dd
+                        key={field.prefix}
+                        className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+                      >
+                        {field.tier && (
+                          <span className="text-muted-foreground">{label(field.tier)}</span>
+                        )}
+                        <span>{renderValue(currentValues, field)}</span>
+                      </dd>
+                    ))}
+                </div>
+              ))}
+            </dl>
+          </div>
+          {view === 'overview' && (
+            <RecordEditorActions
+              secondary={
+                <Link
+                  to="/admin/service-targets/$section/{-$workflow}"
+                  params={{ section, workflow: 'history' }}
+                  disabled={!editor.ready}
+                  className={buttonVariants({ variant: 'ghost', className: 'text-primary' })}
+                >
+                  {tServiceSettings('admin.targets.historyTitle', locale)}
+                </Link>
+              }
+            >
+              <Link
+                to="/admin/service-targets/$section/{-$workflow}"
+                params={{ section, workflow: 'edit' }}
+                disabled={!editor.ready}
+                className={buttonVariants()}
+              >
+                {tServiceSettings('admin.targets.editSettings', locale)}
+              </Link>
+            </RecordEditorActions>
+          )}
+        </section>
+      )}
+      {editor.resource.data && (view === undefined || view === 'edit') && (
         <SettingsFormSection
           title={label('formTitle')}
           description={label('note')}
@@ -382,14 +471,14 @@ export function ServiceSettingsEditor({
           </fieldset>
         </SettingsFormSection>
       )}
-      {kind === 'targets' && editor.resource.data && (
+      {kind === 'targets' && editor.resource.data && view !== 'overview' && (
         <AuditLogViewer
           scope="service-response-targets"
           refreshKey={definition.basis(editor.resource.data)}
           onDenied={editor.deny}
         />
       )}
-      {editor.resource.data && (
+      {view === undefined && editor.resource.data && (
         <Button
           type="button"
           variant="outline"
@@ -401,7 +490,7 @@ export function ServiceSettingsEditor({
           {recoveryLabel('recoveryTitle')}
         </Button>
       )}
-      {showRecovery && editor.resource.data && (
+      {(showRecovery || view === 'history') && editor.resource.data && (
         <div id={recoveryId}>
           <Suspense fallback={<LoadingStatus>{recoveryLabel('recoveryLoading')}</LoadingStatus>}>
             <ConfigRecovery
@@ -415,8 +504,9 @@ export function ServiceSettingsEditor({
                 !!props.disabled || editor.busy || editor.uncertain || editor.resource.loading
               }
               onBusyChange={onRecoveryBusy}
-              onDenied={editor.onDenied}
+              onDenied={editor.deny}
               onActivated={editor.refresh}
+              showRevisions={view === 'history'}
             />
           </Suspense>
         </div>

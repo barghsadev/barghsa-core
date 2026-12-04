@@ -236,12 +236,12 @@ for (const locale of ['en', 'fa'] as const) {
     await workflowRefresh.press('Enter');
     await expect(workflow.getByRole('alert')).toHaveText(copy('workflow.forbidden'));
     await expect(enabled).toHaveCount(0);
-    await page.goto('/admin/service-targets/response-times');
+    await page.goto('/admin/service-targets/response-times/edit');
     await expect(editor('targets').getByRole('alert')).toContainText(
       copy('admin.targets.forbidden')
     );
     await expect(targets).toHaveCount(0);
-    await page.goto('/admin/service-targets/escalation');
+    await page.goto('/admin/service-targets/escalation/edit');
     await expect(escalation).toHaveValue('36');
     expect(reads).toEqual({ targets: 1, escalation: 1, workflows: workflowReads + 1 });
     denied = 'escalation';
@@ -251,7 +251,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(editor('escalation').getByRole('alert')).toContainText(
       copy('admin.escalation.forbidden')
     );
-    await page.goto('/admin/service-targets/response-times');
+    await page.goto('/admin/service-targets/response-times/edit');
     await expect(targets).toHaveValue('24');
     denied = null;
     await page.goto(urgent);

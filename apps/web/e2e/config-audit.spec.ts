@@ -64,7 +64,7 @@ for (const scope of ['branding', 'otp', 'service-response-targets'] as const)
             ? '/admin/branding'
             : scope === 'otp'
               ? '/admin/verification/codes'
-              : '/admin/service-targets/response-times'
+              : '/admin/service-targets/response-times/edit'
         );
         if (scope === 'branding')
           await page

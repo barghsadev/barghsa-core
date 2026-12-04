@@ -1627,7 +1627,7 @@ export default function AdminBrandingConfig({
           )}
         </div>
       )}
-      {!editing && !scope.denied && activeConfig && (
+      {!scope.denied && activeConfig && (
         <AuditLogViewer
           scope="branding"
           refreshKey={brandingBasis(activeConfig)}

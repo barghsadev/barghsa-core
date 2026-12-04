@@ -8,7 +8,7 @@ import { tServiceSettings as t } from '@barghsa/i18n/service-settings';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
-import { ServiceSettingsEditor } from './ServiceSettingsEditor.js';
+import { ServiceSettingsEditor, type ServiceSettingsView } from './ServiceSettingsEditor.js';
 import { ServiceWorkflowSettings } from '../components/ServiceWorkflowSettings.js';
 const sections = [
   { key: 'workflows', title: 'workflow.title', description: 'workflow.note' },
@@ -19,7 +19,8 @@ type View = 'overview' | (typeof sections)[number]['key'];
 export default function AdminServiceTargetsPage({
   view,
   workflow,
-}: { view?: View; workflow?: ServiceWorkflowKey } = {}) {
+  settingsView,
+}: { view?: View; workflow?: ServiceWorkflowKey; settingsView?: ServiceSettingsView } = {}) {
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
   return (
@@ -27,15 +28,18 @@ export default function AdminServiceTargetsPage({
       key={JSON.stringify([actor, revision, workflow])}
       view={view}
       workflow={workflow}
+      settingsView={settingsView}
     />
   );
 }
 function OwnedServiceTargets({
   view,
   workflow,
+  settingsView,
 }: {
   view: View | undefined;
   workflow: ServiceWorkflowKey | undefined;
+  settingsView: ServiceSettingsView | undefined;
 }) {
   const locale = useLocale();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -66,7 +70,10 @@ function OwnedServiceTargets({
   );
   useEffect(() => {
     if (view && view !== 'overview') heading.current?.focus({ preventScroll: true });
-  }, [view, workflow]);
+  }, [view, workflow, settingsView]);
+  const timingSection = sections.find(
+    (section) => section.key !== 'workflows' && section.key === view
+  );
 
   const headingContent = (
     <div className="min-w-0 flex-1 space-y-1">
@@ -77,6 +84,15 @@ function OwnedServiceTargets({
           className="touch-action text-sm text-primary underline underline-offset-4"
         >
           {t('workflow.backToWorkflows', locale)}
+        </Link>
+      ) : timingSection && settingsView !== undefined && settingsView !== 'overview' ? (
+        <Link
+          to="/admin/service-targets/$section/{-$workflow}"
+          params={{ section: timingSection.key, workflow: undefined }}
+          disabled={active !== null}
+          className="touch-action text-sm text-primary underline underline-offset-4"
+        >
+          {t(timingSection.title, locale)}
         </Link>
       ) : (
         view &&
@@ -99,9 +115,11 @@ function OwnedServiceTargets({
             ? `workflow.${workflow}`
             : view === 'workflows'
               ? 'workflow.pageTitle'
-              : view && view !== 'overview'
-                ? 'admin.targets.editSettings'
-                : 'admin.targets.pageTitle',
+              : settingsView === 'history'
+                ? 'admin.targets.historyTitle'
+                : settingsView === 'edit'
+                  ? 'admin.targets.editSettings'
+                  : (timingSection?.title ?? 'admin.targets.pageTitle'),
           locale
         )}
       </h1>
@@ -166,7 +184,7 @@ function OwnedServiceTargets({
               disabled={active !== null && active !== 'targets'}
               onBusyChange={targetsBusy}
               onDenied={permissionDenied}
-              showComparison={!!view}
+              {...(settingsView && { view: settingsView })}
             />
           )}
           {(!view || view === 'escalation') && (
@@ -175,7 +193,7 @@ function OwnedServiceTargets({
               disabled={active !== null && active !== 'escalation'}
               onBusyChange={escalationBusy}
               onDenied={permissionDenied}
-              showComparison={!!view}
+              {...(settingsView && { view: settingsView })}
             />
           )}
         </>

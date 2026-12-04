@@ -5,6 +5,7 @@ import { retentionText } from '@barghsa/i18n/operational-retention';
 import { defaultOperationalRetention } from '@barghsa/shared/admin';
 import AxeBuilder from '@axe-core/playwright';
 import { fullNavigation } from './navigation-fixture';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 
 test.use({ viewport: { width: 390, height: 844 } });
 for (const locale of ['en', 'fa'] as const)
@@ -59,7 +60,7 @@ for (const locale of ['en', 'fa'] as const)
         verified = true;
         return route.fulfill({ json: { verified: true } });
       });
-      await page.goto('/admin/service-targets/escalation');
+      await page.goto('/admin/service-targets/escalation/edit');
       const form = page
         .locator('form')
         .filter({ has: page.locator('#escalation-consultationLevel2') });
@@ -220,8 +221,13 @@ test('service settings routes isolate reads and own one confirmation', async ({ 
   const main = page.getByRole('main');
   await main.locator('a[href="/admin/service-targets/response-times"]').click();
   await expect(page).toHaveURL('/admin/service-targets/response-times');
+  const saved = main.getByRole('region', { name: t('admin.targets.savedSettings', 'en') });
   const target = page.locator('#target-ticket'),
     escalation = page.locator('#escalation-ticketLevel2');
+  await expect(saved).toContainText('24 Hours');
+  await expect(target).toHaveCount(0);
+  await saved.locator('a[href="/admin/service-targets/response-times/edit"]').click();
+  await expect(page).toHaveURL('/admin/service-targets/response-times/edit');
   await target.fill('72');
   const form = page.locator('form').filter({ has: target });
   await form.getByRole('button', { name: t('workflow.reviewChanges', 'en'), exact: true }).click();
@@ -238,11 +244,28 @@ test('service settings routes isolate reads and own one confirmation', async ({ 
   );
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(target).toHaveValue('72');
+  const back = main.locator('a[href="/admin/service-targets/response-times"]');
+  await back.click();
+  const discard = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', 'en') });
+  const keep = discard.getByRole('button', { name: formNavigationText('keepEditing', 'en') });
+  await expect(keep).toBeFocused();
+  await keep.click();
+  await expect(target).toHaveValue('72');
+  await back.click();
+  await discard.getByRole('button', { name: formNavigationText('discardDraft', 'en') }).click();
+  await expect(page).toHaveURL('/admin/service-targets/response-times');
+  await expect(saved).toContainText('24 Hours');
+  await expect(target).toHaveCount(0);
   await main.getByRole('link', { name: 'Response targets and escalation', exact: true }).click();
   await main.locator('a[href="/admin/service-targets/escalation"]').click();
+  await expect(saved).toBeVisible();
+  await expect(escalation).toHaveCount(0);
+  expect(escalationReads).toBe(1);
+  await saved.locator('a[href="/admin/service-targets/escalation/edit"]').click();
+  await expect(page).toHaveURL('/admin/service-targets/escalation/edit');
   await expect(escalation).toBeEnabled();
   await expect(target).toHaveCount(0);
-  expect(escalationReads).toBe(1);
+  expect(escalationReads).toBe(2);
 });
 
 test('a recovery draft stays separate from the live service target', async ({ page }) => {
@@ -262,17 +285,19 @@ test('a recovery draft stays separate from the live service target', async ({ pa
   let active = settings(48);
   let staged = false;
   let activated = false;
+  let historyReads = 0;
   await page.route(path, (route) => route.fulfill({ json: active }));
-  await page.route(`${path}/rollback-history`, (route) =>
-    route.fulfill({
+  await page.route(`${path}/rollback-history`, (route) => {
+    historyReads++;
+    return route.fulfill({
       json: {
         baseVersion: activated ? 3 : 2,
         items: [revision],
         nextBeforeVersion: null,
         draft: staged && !activated ? draft : null,
       },
-    })
-  );
+    });
+  });
   await page.route(`${path}/rollback-draft`, (route) => {
     expect(route.request().postDataJSON()).toEqual({ sourceId, expectedVersion: 2 });
     staged = true;
@@ -286,19 +311,28 @@ test('a recovery draft stays separate from the live service target', async ({ pa
   });
   await page.goto('/admin/service-targets/response-times');
   const target = page.locator('#target-ticket');
-  await expect(target).toHaveValue('48');
+  const saved = page.getByRole('region', { name: t('admin.targets.savedSettings', 'en') });
+  await expect(saved).toContainText('48 Hours');
+  await expect(target).toHaveCount(0);
+  expect(historyReads).toBe(0);
+  await saved.getByRole('link', { name: t('admin.targets.historyTitle', 'en') }).click();
+  await expect(page).toHaveURL('/admin/service-targets/response-times/history');
+  await expect(target).toHaveCount(0);
   const section = page.getByRole('group', { name: t('admin.targets.formTitle', 'en') });
-  await section.getByRole('button', { name: 'Restore previous settings' }).click();
   await section.getByRole('button', { name: 'Review version 1' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('24 Hours');
   await dialog.locator('button[type=submit]').click();
   await expect(dialog).toHaveCount(0);
-  await expect(target).toHaveValue('48');
+  await expect(saved).toContainText('48 Hours');
+  await expect(target).toHaveCount(0);
   await section.getByRole('button', { name: 'Activate recovery draft' }).click();
   await dialog.locator('button[type=submit]').click();
-  await expect(target).toHaveValue('24');
+  await expect(saved).toContainText('24 Hours');
   await expect(section.getByRole('button', { name: 'Activate recovery draft' })).toHaveCount(0);
+  await page.locator('main a[href="/admin/service-targets/response-times"]').click();
+  await saved.locator('a[href="/admin/service-targets/response-times/edit"]').click();
+  await expect(target).toHaveValue('24');
 });
 
 for (const locale of ['en', 'fa'] as const) {
