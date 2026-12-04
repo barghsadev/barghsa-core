@@ -57,6 +57,9 @@ export const fa: Record<string, string> = {
   'admin.approvals.confirmRejection': 'رد درخواست و دلیل شما ثبت می‌شود.',
   'admin.approvals.rejectionUnavailable': 'این درخواست قبلاً بررسی شده است.',
   'admin.approvals.cancelRejection': 'بازگشت به تصمیم',
+  'admin.approvals.continueRejection': 'ادامه پیش‌نویس رد درخواست',
+  'admin.approvals.rejectionDraftRetained':
+    'تا زمانی که در این درخواست بمانید، دلیل رد حفظ می‌شود.',
   'admin.approvals.decisionHelp':
     'رد درخواست به دلیل نیاز دارد. هر دو تصمیم پیش از ثبت تأیید می‌شوند.',
   'admin.approvals.rejectExample': 'برای نمونه، مبلغ درخواستی با فاکتور تسویه‌شده مطابقت ندارد.',
@@ -968,6 +971,8 @@ export const en: Record<string, string> = {
   'admin.approvals.confirmRejection': 'This records the rejection and your reason.',
   'admin.approvals.rejectionUnavailable': 'This request has already been reviewed.',
   'admin.approvals.cancelRejection': 'Back to decision',
+  'admin.approvals.continueRejection': 'Continue rejection draft',
+  'admin.approvals.rejectionDraftRetained': 'Your reason is kept while you stay on this request.',
   'admin.approvals.decisionHelp':
     'Rejection requires a reason. You’ll review either decision before it’s recorded.',
   'admin.approvals.rejectExample':

@@ -1,4 +1,5 @@
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useStaffQueryRead } from '../hooks/useStaffQueryRead.js';
 import { contractText } from '@barghsa/i18n/contracts';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -26,8 +27,10 @@ import {
 } from '../components/ApprovalDecisionForm.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { useLocale } from '../hooks/useLocale.js';
-import { Link, useBlocker } from '@tanstack/react-router';
+import { useAccountUser } from '../hooks/useAccountUser.js';
+import { Link } from '@tanstack/react-router';
 import { approvalRequestRoute } from '../lib/decision-queue-query.js';
+import { useProfileContextRevision } from '../lib/profile-context.js';
 import { isInvoiceUuid } from '../lib/due-at-override.js';
 import { existingDraftReturns } from '../lib/electricity-existing-returns.js';
 import { QueueEmptyState } from '../components/QueueEmptyState.js';
@@ -89,9 +92,15 @@ export function AdminApprovalRequestsView({
   queries?: ListQueryBinding;
   recordSearch?: Record<string, unknown>;
 }) {
+  const owner = useAccountUser();
+  const revision = useProfileContextRevision();
   return (
     <ApprovalWorkspace
-      key={requestId || `queue:${queries?.query.filters.status || 'pending'}`}
+      key={JSON.stringify([
+        owner,
+        revision,
+        requestId ?? `queue:${queries?.query.filters.status || 'pending'}`,
+      ])}
       decision={decision}
       {...(requestId ? { requestId } : {})}
       {...(queries ? { queries } : {})}
@@ -100,11 +109,6 @@ export function AdminApprovalRequestsView({
   );
 }
 export default AdminApprovalRequestsView;
-
-function ApprovalNavigationGuard({ locked }: { locked: boolean }) {
-  useBlocker({ shouldBlockFn: () => locked, enableBeforeUnload: () => locked });
-  return null;
-}
 
 function ApprovalWorkspace({
   requestId,
@@ -344,6 +348,11 @@ function ApprovalWorkspace({
 
   const actionGeneration = commandGeneration.current;
   const actionLocked = !!action || validating !== null;
+  const hasRejectionDraft = Boolean(
+    requestId &&
+    reasons[requestId] &&
+    visibleItems.some((request) => request.id === requestId && request.status === 'pending')
+  );
   const rejectionReason =
     action?.body &&
     typeof action.body === 'object' &&
@@ -359,7 +368,16 @@ function ApprovalWorkspace({
       }
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
-      {recordSearch && requestId && <ApprovalNavigationGuard locked={actionLocked} />}
+      {recordSearch && requestId && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => hasRejectionDraft}
+          saving={() => actionLocked || validationOwner.current !== null}
+          keepsDraft={(next) =>
+            next.routeId === approvalRequestRoute && next.params.requestId === requestId
+          }
+        />
+      )}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           {requestId && decision ? (
@@ -509,6 +527,8 @@ function ApprovalWorkspace({
         >
           <ul className="space-y-4">
             {visibleItems.slice(0, PAGE_SIZE).map((request) => {
+              const receiptId = request.details?.receiptId;
+              const linkedReceipt = typeof receiptId === 'string' && isInvoiceUuid(receiptId);
               const metadata = (
                 <dl className="grid min-w-0 grid-cols-2 gap-2.5 border-t pt-3 text-sm sm:grid-cols-3">
                   {[
@@ -602,7 +622,11 @@ function ApprovalWorkspace({
               return (
                 <li
                   key={request.id}
-                  className="min-w-0 space-y-3 rounded-xl border bg-card p-4 text-card-foreground"
+                  className={
+                    decision
+                      ? 'min-w-0 space-y-3'
+                      : 'min-w-0 space-y-3 rounded-xl border bg-card p-4 text-card-foreground'
+                  }
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="font-semibold">
@@ -662,17 +686,17 @@ function ApprovalWorkspace({
                     <p className="line-clamp-2 text-sm text-muted-foreground">{request.reason}</p>
                   )}
                   {renderDecision && request.details?.entityType === 'wallet_bank_receipt' && (
-                    <a
+                    <Link
                       className="text-primary underline"
-                      href={
-                        typeof request.details.receiptId === 'string' &&
-                        isInvoiceUuid(request.details.receiptId)
-                          ? `/admin/wallet-receipts/${encodeURIComponent(request.details.receiptId)}`
+                      to={
+                        linkedReceipt
+                          ? '/admin/wallet-receipts/$receiptId/{-$action}'
                           : '/admin/wallet-receipts'
                       }
+                      params={linkedReceipt ? { receiptId, action: undefined } : {}}
                     >
                       {t('admin.approvals.walletReceipts', locale)}
-                    </a>
+                    </Link>
                   )}
                   {renderDecision &&
                     request.actionType === 'refund' &&
@@ -680,12 +704,19 @@ function ApprovalWorkspace({
                     isInvoiceUuid(request.details.invoiceId) &&
                     (request.details.destination === 'wallet' ||
                       request.details.destination === 'external_bank') && (
-                      <a
+                      <Link
                         className="inline-block text-primary underline"
-                        href={`/admin/invoices/${encodeURIComponent(request.details.invoiceId)}/refunds/${request.details.destination === 'wallet' ? 'wallet' : 'bank'}`}
+                        to="/admin/invoices/$invoiceId/$action/{-$destination}/{-$view}/{-$operation}"
+                        params={{
+                          invoiceId: request.details.invoiceId,
+                          action: 'refunds',
+                          destination: request.details.destination === 'wallet' ? 'wallet' : 'bank',
+                          view: undefined,
+                          operation: undefined,
+                        }}
                       >
                         {t('admin.approvals.returnToRefund', locale)}
-                      </a>
+                      </Link>
                     )}
                   {recordSearch && !requestId && (
                     <Link
@@ -706,6 +737,7 @@ function ApprovalWorkspace({
                     <ApprovalDecisionForm
                       key={decision ?? 'review'}
                       requestId={request.id}
+                      retainedDraft={hasRejectionDraft && !decision}
                       rejectionRoute={
                         requestId && recordSearch
                           ? {
@@ -724,7 +756,9 @@ function ApprovalWorkspace({
                                   {t(
                                     decision
                                       ? 'admin.approvals.cancelRejection'
-                                      : 'admin.approvals.reject',
+                                      : hasRejectionDraft
+                                        ? 'admin.approvals.continueRejection'
+                                        : 'admin.approvals.reject',
                                     locale
                                   )}
                                 </Link>

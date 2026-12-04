@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useBlocker, useRouter } from '@tanstack/react-router';
+import { useBlocker, useRouter, type ShouldBlockFn } from '@tanstack/react-router';
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@barghsa/ui';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
@@ -8,6 +8,7 @@ type RecordDraftGuardProps = {
   dirty: () => boolean;
   saving: () => boolean;
   locale: 'en' | 'fa';
+  keepsDraft?: (next: Parameters<ShouldBlockFn>[0]['next']) => boolean;
 };
 
 export function RecordDraftGuard(props: RecordDraftGuardProps) {
@@ -15,11 +16,12 @@ export function RecordDraftGuard(props: RecordDraftGuardProps) {
   return router ? <RoutedDraftGuard {...props} /> : null;
 }
 
-function RoutedDraftGuard({ dirty, saving, locale }: RecordDraftGuardProps) {
+function RoutedDraftGuard({ dirty, saving, locale, keepsDraft }: RecordDraftGuardProps) {
   const keepEditing = useRef<HTMLButtonElement>(null);
   const unsaved = () => dirty() && !saving();
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname && unsaved(),
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname && !keepsDraft?.(next) && unsaved(),
     enableBeforeUnload: unsaved,
     withResolver: true,
   });

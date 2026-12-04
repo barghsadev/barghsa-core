@@ -4,6 +4,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tInvoiceCorrections } from '@barghsa/i18n/invoice-corrections';
 import { APPROVAL_REVIEW_REASON_MAX_LENGTH } from '@barghsa/shared/finance';
 import { test, expect, type Page } from './coverage-fixture';
@@ -57,6 +58,89 @@ async function shell(page: Page, locale: 'en' | 'fa', darkMode: boolean) {
     route.fulfill({ json: { thresholdIrR: 100000, version: 0 } })
   );
 }
+for (const locale of ['en', 'fa'] as const) {
+  test(`approval rejection keeps its draft within the request and confirms leaving (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    await shell(page, locale, locale === 'fa');
+    const copy = (key: string) => t(`admin.approvals.${key}`, locale);
+    const queue = '/admin/approval-requests';
+    const record = `${queue}/${first}`;
+    const search = '?page=2';
+    const requestRow = { ...request(), details: { ...request().details, receiptId: second } };
+    await page.route(/\/api\/admin\/approval-requests\?/, (route) =>
+      route.fulfill({ json: [requestRow] })
+    );
+    await page.route(`**${base}/${first}`, (route) => route.fulfill({ json: requestRow }));
+    let writes = 0;
+    await page.route(`**${base}/${first}/reject`, (route) => {
+      writes++;
+      return route.fulfill({ status: 409 });
+    });
+    await page.goto(`${record}/reject${search}`);
+    const main = page.getByRole('main');
+    const form = main.locator(`#decision-${first}`);
+    const field = form.locator(`#reason-${first}`);
+    const reason =
+      locale === 'fa'
+        ? 'شماره مرجع در رسید ثبت نشده است.'
+        : 'The receipt is missing its reference number.';
+    const backToDecision = form.getByRole('link', { name: copy('cancelRejection'), exact: true });
+    const backToQueue = main.getByRole('link', { name: copy('backToQueue'), exact: true });
+    const resume = form.getByRole('link', { name: copy('continueRejection'), exact: true });
+    const dialog = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const stay = dialog.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    const discard = dialog.getByRole('button', {
+      name: formNavigationText('discardDraft', locale),
+      exact: true,
+    });
+    await field.fill(reason);
+    await expect(backToDecision).toBeInViewport();
+    await backToDecision.click();
+    await expect(page).toHaveURL(record + search);
+    await expect(dialog).toHaveCount(0);
+    await expect(form.getByRole('status')).toHaveText(copy('rejectionDraftRetained'));
+
+    await backToQueue.click();
+    await expect(stay).toBeFocused();
+    await stay.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await resume.click();
+    await expect(field).toHaveValue(reason);
+    const related = main.getByRole('link', { name: copy('walletReceipts'), exact: true });
+    await expect(related).toHaveAttribute('href', `/admin/wallet-receipts/${second}`);
+    await related.click();
+    await expect(stay).toBeFocused();
+    await stay.click();
+    await expect(field).toHaveValue(reason);
+
+    await backToDecision.click();
+    await backToQueue.click();
+    await discard.click();
+    await expect(page).toHaveURL(queue + search);
+    await expect(main.getByRole('heading', { name: copy('title'), exact: true })).toBeVisible();
+    await expect(
+      main.getByRole('link', { name: `${copy('openRequest')} · ${first}`, exact: true })
+    ).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(record + search);
+    await form.getByRole('link', { name: copy('reject'), exact: true }).click();
+    await expect(field).toHaveValue('');
+    await backToDecision.click();
+    await backToQueue.click();
+    await expect(page).toHaveURL(queue + search);
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toBe(0);
+  });
+}
+
 for (const linked of [false, true]) {
   for (const locale of ['en', 'fa'] as const) {
     for (const darkMode of [false, true]) {
@@ -199,7 +283,9 @@ for (const linked of [false, true]) {
           page.getByRole('heading', { name: t('admin.approvals.decisionTitle', locale) })
         ).toBeFocused();
         await expect(field).toHaveCount(0);
-        await openRejection.click();
+        await form
+          .getByRole('link', { name: t('admin.approvals.continueRejection', locale), exact: true })
+          .click();
         await expect(field).toHaveValue(raw);
         await reject.evaluate((node: HTMLButtonElement) => {
           node.click();

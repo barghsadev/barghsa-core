@@ -4,6 +4,11 @@ import { APPROVAL_REVIEW_REASON_MAX_LENGTH } from '@barghsa/shared/finance';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import { Button, Label, Textarea } from '@barghsa/ui';
 import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -21,6 +26,7 @@ export function ApprovalDecisionForm({
   draftDisabled = disabled,
   pending,
   rejectionRoute,
+  retainedDraft,
   onChange,
   validate,
   decide,
@@ -31,6 +37,7 @@ export function ApprovalDecisionForm({
   draftDisabled?: boolean;
   pending?: 'approve' | 'reject';
   rejectionRoute?: { active: boolean; link: ReactNode } | undefined;
+  retainedDraft?: boolean;
   onChange: (reason: string) => void;
   validate: (run: (generation: number) => Promise<void>) => Promise<void>;
   decide: (
@@ -61,6 +68,8 @@ export function ApprovalDecisionForm({
   const applyServerErrors = useActionFieldErrors(draft.form, { reason: message }, message);
   const [inlineRejection, setInlineRejection] = useState(Boolean(initialReason));
   const rejecting = rejectionRoute?.active ?? inlineRejection;
+  const dedicatedRejection = rejectionRoute?.active === true;
+  const Actions = dedicatedRejection ? StickyRecordEditorActions : RecordEditorActions;
   const reasonElement = useRef<HTMLTextAreaElement | null>(null);
   const rejectTrigger = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
@@ -99,7 +108,8 @@ export function ApprovalDecisionForm({
       id={`decision-${requestId}`}
       onSubmit={reject}
       noValidate
-      className={recordEditorSurface}
+      className={dedicatedRejection ? recordEditorFormSurface : recordEditorSurface}
+      onFocus={dedicatedRejection ? keepRecordFieldVisible : undefined}
       aria-label={label('staffDecision')}
       aria-busy={Boolean(pending || draft.form.formState.isSubmitting) || undefined}
     >
@@ -146,13 +156,15 @@ export function ApprovalDecisionForm({
             </RecordNoteHelp>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{label('decisionHelp')}</p>
+          <p role={retainedDraft ? 'status' : undefined} className="text-sm text-muted-foreground">
+            {label(retainedDraft ? 'rejectionDraftRetained' : 'decisionHelp')}
+          </p>
         )}
       </div>
-      <RecordEditorActions>
+      <Actions secondary={dedicatedRejection ? rejectionRoute.link : undefined}>
         {rejecting ? (
           <>
-            {rejectionRoute?.link ?? (
+            {!dedicatedRejection && (
               <Button
                 type="button"
                 variant="ghost"
@@ -196,7 +208,7 @@ export function ApprovalDecisionForm({
             </Button>
           </>
         )}
-      </RecordEditorActions>
+      </Actions>
     </form>
   );
 }
