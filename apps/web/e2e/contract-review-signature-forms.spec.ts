@@ -178,6 +178,85 @@ for (const [locale, theme] of [
     return region;
   }
 
+  test(`a missing signed copy opens the matching upload and preserves access to older approved files (${locale})`, async ({
+    page,
+  }) => {
+    const fixture = await setupContractReviewSignatures(page, locale, false);
+    let olderFiles = false;
+    const cursor = '2026-09-21T09:00:45.678Z';
+    const requestedCursors: (string | null)[] = [];
+    await page.route('**/api/documents?*', (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      const before = query.get('before');
+      requestedCursors.push(before);
+      expect(query.get('contractVersionId')).toBe(acceptedVersion);
+      return route.fulfill({
+        json: {
+          documents: before ? fixture.documents.filter((file) => file.id === signedDocument) : [],
+          nextBefore: olderFiles && !before ? cursor : null,
+        },
+      });
+    });
+    const route = `/contracts/${contractId}/record-signature/${acceptedVersion}`;
+    await page.goto(route);
+    const empty = panel(page).getByRole('heading', {
+      name: copy('signedCopyMissing'),
+      exact: true,
+    });
+    await expect(empty).toBeVisible();
+    await expect(recordForm(page)).toHaveCount(0);
+    await panel(page)
+      .getByRole('link', { name: word('uploadSigned'), exact: true })
+      .click();
+    await expect(page).toHaveURL(`/contracts/${contractId}/upload-signed/${acceptedVersion}`);
+    await expect(
+      page.getByRole('heading', { name: word('uploadSigned'), exact: true })
+    ).toBeVisible();
+    await page.goBack();
+    await expect(empty).toBeVisible();
+    olderFiles = true;
+    await panel(page)
+      .getByRole('button', { name: word('refresh'), exact: true })
+      .click();
+    await expect(empty).toHaveCount(0);
+    await panel(page)
+      .getByRole('button', { name: word('next'), exact: true })
+      .click();
+    await chooseFile(page, signed(page), 'approved-signed.png');
+    expect(requestedCursors.filter(Boolean)).toEqual([cursor]);
+    expect(fixture.state.previews).toEqual([]);
+    expect(fixture.state.writes).toEqual([]);
+  });
+
+  test(`missing originals link to the correct original or amendment upload (${locale})`, async ({
+    page,
+  }) => {
+    const fixture = await setupContractReviewSignatures(page, locale, true);
+    fixture.revisedPublishedAccepted();
+    fixture.pendingAmendment();
+    await page.route('**/api/admin/documents?*', (route) =>
+      route.fulfill({ json: { documents: [], nextBefore: null } })
+    );
+    for (const [version, label, action] of [
+      [acceptedVersion, 'uploadOriginal', 'upload-original'],
+      [amendmentVersion, 'uploadAmendment', 'upload-amendment'],
+    ] as const) {
+      fixture.state.status = version === acceptedVersion ? 'Accepted' : 'Signed';
+      await page.goto(`/admin/contracts/${contractId}/signature-request/${version}`);
+      await expect(
+        panel(page).getByRole('heading', { name: copy('originalMissing'), exact: true })
+      ).toBeVisible();
+      await expect(requestForm(page)).toHaveCount(0);
+      await panel(page)
+        .getByRole('link', { name: word(label), exact: true })
+        .click();
+      await expect(page).toHaveURL(`/admin/contracts/${contractId}/${action}/${version}`);
+      await expect(page.getByRole('heading', { name: word(label), exact: true })).toBeVisible();
+    }
+    expect(fixture.state.previews).toEqual([]);
+    expect(fixture.state.writes).toEqual([]);
+  });
+
   test(`staff change review and original/amendment signing preserve exact commands (${locale}, ${theme})`, async ({
     page,
   }, info) => {

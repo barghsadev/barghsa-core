@@ -1,4 +1,5 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { FileUp } from 'lucide-react';
 import { useOwnedContractRead } from '../hooks/useOwnedContractRead.js';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -30,6 +31,7 @@ import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { withCsrf } from '../lib/csrf.js';
+import { contractAttachmentActions, contractAttachmentTitle } from '../lib/contract-attachments.js';
 import { contractBase, type ContractSignatureData } from '../lib/contracts.js';
 import { documentBase, DocumentRequestError, type BusinessDocument } from '../lib/documents.js';
 import {
@@ -577,6 +579,19 @@ export function ContractSignaturePanel({
     data?.canRecord && recordFormVisible
       ? signingDocuments(documents, data, profileId, false).map(documentChoice)
       : [];
+  const missingFile =
+    next || locked || preparing
+      ? null
+      : operation === 'request' && data?.canRequest && !originals.length
+        ? 'original'
+        : operation === 'record' && data?.canRecord && !signed.length
+          ? 'signed'
+          : null;
+  const uploadRole = missingFile === 'original' && data?.isAmendment ? 'amendment' : missingFile;
+  const canUpload =
+    uploadRole &&
+    source &&
+    contractAttachmentActions(source.contract, source.version, staff).uploads.includes(uploadRole);
   const requestLinkVisible = navigation && !operation && data?.canRequest;
   const recordLinkVisible =
     navigation &&
@@ -592,6 +607,19 @@ export function ContractSignaturePanel({
         to: '/contracts/$contractId/{-$action}',
         params: { contractId: id, action: undefined },
       } as const);
+  const documentsLink = (
+    <Link
+      {...recordLocation}
+      search={{ ...navigation?.search, versionId }}
+      hash="contract-documents"
+      className="touch-action inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary underline underline-offset-4"
+      onClick={(event) => {
+        if (blocked()) event.preventDefault();
+      }}
+    >
+      {word('documents')}
+    </Link>
+  );
   const signatureLink = (request: boolean) => (
     <Link
       {...(staff
@@ -666,6 +694,7 @@ export function ContractSignaturePanel({
         </div>
         <ListRefreshButton
           label={word('refresh')}
+          refreshing={loading}
           disabled={locked || preparing || coordination?.blocked()}
           onClick={() => {
             if (!blocked()) setReload((value) => value + 1);
@@ -696,9 +725,9 @@ export function ContractSignaturePanel({
                 <bdi>{data.request.originalName}</bdi>
               </p>
             </div>
-          ) : (
+          ) : missingFile !== 'original' ? (
             <p className="text-sm text-muted-foreground">{word('noSignatureRequest')}</p>
-          )}
+          ) : null}
           {data.signature ? (
             <div role="status" className="space-y-1 rounded-lg border px-3 py-2.5 text-sm">
               <p className="font-medium">{word('signatureRecorded')}</p>
@@ -729,7 +758,50 @@ export function ContractSignaturePanel({
                 {copy('signatureActionUnavailable')}
               </p>
             )}
-          {requestFormVisible && data.canRequest && !completed && (
+          {missingFile && !completed && (
+            <div className="flex min-w-0 items-start gap-3 rounded-lg border bg-muted/30 p-3 sm:p-4">
+              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-card text-primary">
+                <FileUp className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 space-y-2">
+                <h2 className="text-sm font-semibold">
+                  {copy(missingFile === 'original' ? 'originalMissing' : 'signedCopyMissing')}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {copy(missingFile === 'original' ? 'noOriginal' : 'signedCopyAwaitApproval')}
+                </p>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+                  {canUpload && uploadRole && (
+                    <Link
+                      {...(staff
+                        ? {
+                            to: '/admin/contracts/$contractId/{-$action}/{-$item}' as const,
+                            params: {
+                              contractId: id,
+                              action: `upload-${uploadRole}`,
+                              item: versionId,
+                            },
+                          }
+                        : {
+                            to: '/contracts/$contractId/$operation/$versionId' as const,
+                            params: { contractId: id, operation: 'upload-signed', versionId },
+                          })}
+                      search={{ ...navigation?.search, versionId: undefined }}
+                      disabled={coordination?.blocked()}
+                      onClick={(event) => {
+                        if (blocked()) event.preventDefault();
+                      }}
+                      className={buttonVariants({ size: 'sm', className: 'min-h-11' })}
+                    >
+                      {word(contractAttachmentTitle[uploadRole])}
+                    </Link>
+                  )}
+                  {documentsLink}
+                </div>
+              </div>
+            </div>
+          )}
+          {requestFormVisible && data.canRequest && !completed && !missingFile && (
             <Form {...requestForm}>
               <form
                 data-testid="contract-signature-request-form"
@@ -788,7 +860,7 @@ export function ContractSignaturePanel({
               </form>
             </Form>
           )}
-          {recordFormVisible && data.canRecord && !completed && (
+          {recordFormVisible && data.canRecord && !completed && !missingFile && (
             <Form {...recordForm}>
               <form
                 data-testid="contract-signature-record-form"
@@ -879,18 +951,8 @@ export function ContractSignaturePanel({
               </form>
             </Form>
           )}
-          {operation && !completed && !locked && !preparing ? (
-            <Link
-              {...recordLocation}
-              search={{ ...navigation?.search, versionId }}
-              hash="contract-documents"
-              className="touch-action inline-flex w-fit items-center text-sm font-medium text-primary underline underline-offset-4"
-              onClick={(event) => {
-                if (blocked()) event.preventDefault();
-              }}
-            >
-              {word('documents')}
-            </Link>
+          {operation && !completed && !locked && !preparing && !missingFile ? (
+            documentsLink
           ) : !operation && (data.canRequest || data.canRecord) && !locked && !preparing ? (
             <a
               href="#contract-documents"
