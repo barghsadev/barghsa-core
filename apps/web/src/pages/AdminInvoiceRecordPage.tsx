@@ -59,7 +59,11 @@ type Entry =
   | {
       mode: 'deadline';
       invoiceId: string;
-      Panel: ComponentType<{ recordId: string; onLocked: (locked: boolean) => void }>;
+      Panel: ComponentType<{
+        recordId: string;
+        onLocked: (locked: boolean) => void;
+        cancelAction: ReactNode;
+      }>;
     }
   | { mode: 'detail' | 'correction'; invoiceId: string };
 
@@ -106,6 +110,17 @@ export default function AdminInvoiceRecordPage({
   const actionClass = buttonVariants({ variant: 'outline', className: 'min-h-11' });
   const cancelClass = buttonVariants({ variant: 'ghost', className: 'min-h-11' });
   const cancelLabel = confirmationText('cancel', locale);
+  const cancelToInvoice = backToRecord && (
+    <Link
+      to="/admin/invoices/$invoiceId"
+      params={{ invoiceId: backToRecord }}
+      search={search}
+      disabled={commandLocked}
+      className={cancelClass}
+    >
+      {cancelLabel}
+    </Link>
+  );
   const refundDestinationTitle = (destination: InvoiceRefundDestination) =>
     t(
       destination === 'wallet'
@@ -334,24 +349,18 @@ export default function AdminInvoiceRecordPage({
               />
             )}
             {entry.mode === 'deadline' && (
-              <entry.Panel recordId={entry.invoiceId} onLocked={setLocked} />
+              <entry.Panel
+                recordId={entry.invoiceId}
+                onLocked={setLocked}
+                cancelAction={cancelToInvoice}
+              />
             )}
             {entry.mode === 'correction' && (
               <InvoiceCorrectionsPanel
                 recordId={entry.invoiceId}
                 onLocked={setLocked}
                 renderInvoiceLink={recordLink}
-                cancelAction={
-                  <Link
-                    to="/admin/invoices/$invoiceId"
-                    params={{ invoiceId: entry.invoiceId }}
-                    search={search}
-                    disabled={commandLocked}
-                    className={cancelClass}
-                  >
-                    {cancelLabel}
-                  </Link>
-                }
+                cancelAction={cancelToInvoice}
               />
             )}
             {entry.mode === 'refunds' &&

@@ -7,7 +7,11 @@ import {
 import AxeBuilder from '@axe-core/playwright';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { tWorkspace as workspaceText } from '@barghsa/i18n/workspace-admin';
+import { t as adminText } from '@barghsa/i18n/admin-ui';
+import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { test, expect } from './coverage-fixture';
+import { crmShell } from './crm-shell-fixture';
 
 const invoiceId = '11111111-1111-7111-8111-111111111111';
 const otherId = '22222222-2222-7222-8222-222222222222';
@@ -20,6 +24,94 @@ const initial = {
   canOverride: true,
   dueAtOverride: null,
 };
+
+for (const locale of ['en', 'fa'] as const) {
+  test(`deadline editor preserves the date and explanation when staying (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await crmShell(page, locale);
+    const base = `/admin/invoices/${invoiceId}`;
+    const search = '?state=Unpaid';
+    const editor = `${base}/deadline${search}`;
+    let writes = 0;
+    await page.route(`**/api${base}/due-at`, (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: initial });
+      writes++;
+      return route.fulfill({ status: 409 });
+    });
+    await page.route(`**/api/admin/invoices/ledger/${invoiceId}`, (route) =>
+      route.fulfill({
+        json: {
+          ...initial,
+          profileId: otherId,
+          type: 'manual',
+          totalAmount: '1650000',
+          paidAmount: '0',
+          refundedAmount: '0',
+          createdAt: initial.issuedAt,
+          lines: [],
+          activity: { payments: [], bankReceipts: [], refunds: [] },
+        },
+      })
+    );
+    await page.goto(editor);
+    const panel = page.locator('#invoice-deadline-panel');
+    const cancel = panel.getByRole('link', {
+      name: confirmationText('cancel', locale),
+      exact: true,
+    });
+    const back = page.getByRole('main').getByRole('link', {
+      name: adminText('admin.invoices.ledger.backToInvoice', locale),
+      exact: true,
+    });
+    const field = panel.locator('#override-reason');
+    const dialog = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const stay = dialog.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+
+    await expect(cancel).toHaveAttribute('href', base + search);
+    await page.locator('#due-at-time').fill('');
+    await back.click();
+    await expect(stay).toBeFocused();
+    await stay.press('Enter');
+    await expect(page.locator('#due-at-time')).toHaveValue('');
+    await page.locator('#due-at-time').fill('13:30');
+    await cancel.click();
+    await expect(page).toHaveURL(base + search);
+    await expect(panel).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page).toHaveURL(editor);
+    await fillManualRecordDateTime(page, 'due-at', '2026-09-25T12:30');
+    const reason =
+      locale === 'fa' ? 'تمدید مهلت پرداخت طبق توافق' : 'Extend the payment window as agreed.';
+    await field.fill(reason);
+    await expect(cancel).toBeInViewport();
+    await cancel.click();
+    await expect(stay).toBeFocused();
+    await stay.click();
+    await expect(field).toHaveValue(reason);
+    await expectManualRecordDateTime(page, 'due-at', '2026-09-25T12:30');
+    await cancel.click();
+    await dialog
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(base + search);
+    await expect(panel).toHaveCount(0);
+    await page.goBack();
+    await expect(field).toHaveValue('');
+    await manualRecordDateTime(page, 'due-at');
+    await expectManualRecordDateTime(page, 'due-at', '2026-09-12T13:30');
+    expect(writes).toBe(0);
+  });
+}
 
 for (const locale of ['fa', 'en'] as const)
   for (const darkMode of [false, true])
@@ -165,6 +257,10 @@ for (const locale of ['fa', 'en'] as const)
       ).toBeDisabled();
       await expect(panel.locator('#due-at')).toBeDisabled();
       await expect(panel.locator('#override-reason')).toBeDisabled();
+      const cancel = panel
+        .locator('.record-editor-sticky-actions')
+        .getByText(confirmationText('cancel', locale), { exact: true });
+      await expect(cancel).toBeDisabled();
       const password = dialog.getByLabel(
         fa ? 'رمز عبور خود را تأیید کنید' : 'Confirm your password'
       );
@@ -193,6 +289,9 @@ for (const locale of ['fa', 'en'] as const)
         { dueAt: newDeadline, reason },
       ]);
       await expect(panel.locator('[data-testid="loaded-invoice-id"]')).toHaveText(invoiceId);
+      await cancel.click();
+      await expect(page).toHaveURL(new RegExp(`/admin/invoices/${invoiceId}$`));
+      await expect(panel).toHaveCount(0);
 
       // A mismatched successful lookup cannot expose a form for another invoice.
       await page.route(`**/api/admin/invoices/${otherId}/due-at`, (route) =>

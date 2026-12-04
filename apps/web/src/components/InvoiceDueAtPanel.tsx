@@ -5,7 +5,7 @@ import { readWithDeadline } from '../lib/server-query-client.js';
 import { sendToast } from '../lib/toast-api.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useAccountUser } from '../hooks/useAccountUser.js';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, Input, Label, ListRefreshButton, Textarea } from '@barghsa/ui';
 import { FormField } from '@barghsa/ui/form';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
@@ -32,12 +32,17 @@ import {
   RefundFormAlert as FormAlert,
 } from './RefundFormFeedback.js';
 import {
-  RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
-  recordEditorSurface,
 } from './RecordEditorLayout.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 
 interface InvoiceDueAtDto {
   invoiceId: string;
@@ -100,10 +105,12 @@ function OwnedInvoiceDueAtPanel({
   selection,
   recordId,
   onLocked,
+  cancelAction,
 }: {
   selection?: { invoiceId: string; revision: number } | null;
   recordId?: string;
   onLocked?: (locked: boolean) => void;
+  cancelAction?: ReactNode;
 }) {
   const actor = useAccountUser();
   const profileRevision = useProfileContextRevision();
@@ -119,6 +126,7 @@ function OwnedInvoiceDueAtPanel({
     issuedAt: invoice?.issuedAt ?? null,
     timezone: dueTimezone,
   });
+  const { isDirty } = draft.form.formState;
   const [dueLocal, setDueLocal] = draft.field('dueAt'),
     [reason, setReason] = draft.field('reason');
   const [loading, setLoading] = useState(false),
@@ -427,6 +435,13 @@ function OwnedInvoiceDueAtPanel({
         className="max-w-3xl space-y-4"
         dir={locale === 'fa' ? 'rtl' : 'ltr'}
       >
+        {cancelAction && invoice?.canOverride && (
+          <RecordDraftGuard
+            dirty={() => isDirty}
+            saving={() => locked || inFlight.current}
+            locale={locale}
+          />
+        )}
         <header className="flex items-start justify-between gap-3">
           <div>
             {!recordId && (
@@ -503,7 +518,7 @@ function OwnedInvoiceDueAtPanel({
           </form>
         )}
         {invoice && (
-          <div className={recordEditorSurface}>
+          <div className={recordEditorFormSurface}>
             <RecordEditorSection title={t('admin.invoices.deadlineSource', locale)}>
               <dl className={`${recordEditorGrid} grid-cols-2`}>
                 <div className="col-span-2">
@@ -550,9 +565,38 @@ function OwnedInvoiceDueAtPanel({
                 {t('admin.invoices.notOverrideable', locale)}
               </p>
             ) : (
-              <form onSubmit={handleSubmit} noValidate>
+              <form onSubmit={handleSubmit} noValidate onFocus={keepRecordFieldVisible}>
                 <RecordEditorSection title={t('admin.invoices.deadlineChange', locale)}>
                   {!canEditTime && <p role="alert">{t('admin.invoices.reloadTimezone', locale)}</p>}
+                  <dl className="grid min-w-0 grid-cols-2 gap-x-3 rounded-lg border bg-muted/35 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">
+                        {t('admin.invoices.currentDue', locale)}
+                      </dt>
+                      <dd className="text-sm">{time.format(invoice.dueAt)}</dd>
+                    </div>
+                    <div className="min-w-0 border-s ps-3">
+                      <dt className="text-xs text-muted-foreground">
+                        {t('admin.invoices.proposedDue', locale)}
+                      </dt>
+                      <dd
+                        id="due-at-preview"
+                        aria-live="polite"
+                        aria-atomic="true"
+                        className="text-sm"
+                      >
+                        {proposedDue ? (
+                          <time dateTime={proposedDue} className="font-semibold text-primary">
+                            {time.format(proposedDue)}
+                          </time>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            {t('admin.invoices.proposedDueEmpty', locale)}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
                   <div className="grid gap-3 sm:grid-cols-2 sm:items-start sm:gap-5">
                     <div className={recordEditorField}>
                       <Label htmlFor="due-at">
@@ -602,79 +646,55 @@ function OwnedInvoiceDueAtPanel({
                         message={t('admin.invoices.error.dueAt', locale)}
                       />
                     </div>
-                    <dl className="grid min-w-0 grid-cols-2 gap-x-3 rounded-lg border bg-muted/35 px-3 py-2.5">
-                      <div className="min-w-0">
-                        <dt className="text-xs text-muted-foreground">
-                          {t('admin.invoices.currentDue', locale)}
-                        </dt>
-                        <dd className="text-sm">{time.format(invoice.dueAt)}</dd>
-                      </div>
-                      <div className="min-w-0 border-s ps-3">
-                        <dt className="text-xs text-muted-foreground">
-                          {t('admin.invoices.proposedDue', locale)}
-                        </dt>
-                        <dd
-                          id="due-at-preview"
-                          aria-live="polite"
-                          aria-atomic="true"
-                          className="text-sm"
-                        >
-                          {proposedDue ? (
-                            <time dateTime={proposedDue} className="font-semibold text-primary">
-                              {time.format(proposedDue)}
-                            </time>
-                          ) : (
-                            <span className="text-muted-foreground">
-                              {t('admin.invoices.proposedDueEmpty', locale)}
-                            </span>
-                          )}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                  <div className={recordEditorField}>
-                    <Label htmlFor="override-reason">
-                      {t('admin.invoices.reason', locale)}{' '}
-                      <span className="text-destructive" aria-hidden="true">
-                        *
-                      </span>
-                    </Label>
-                    <Textarea
-                      id="override-reason"
-                      {...draft.bind('reason')}
-                      required
-                      aria-required="true"
-                      maxLength={2000}
-                      rows={2}
-                      dir="auto"
-                      disabled={locked || loading || unavailable}
-                      value={reason}
-                      onChange={(e) => {
-                        setReason(e.target.value);
-                        setSaved(false);
-                      }}
-                      aria-describedby={[
-                        'override-reason-hint',
-                        draft.errors.reason ? draft.errorId('reason') : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      className="max-h-56 min-h-14 resize-y"
-                    />
-                    <p id="override-reason-hint" className="text-xs text-muted-foreground mt-1">
-                      {t('admin.invoices.reasonHint', locale)}{' '}
-                      {t('admin.invoices.deadlineReasonExample', locale)}
-                    </p>
-                    <FieldFeedback
-                      reserveSpace={false}
-                      id={draft.errorId('reason')}
-                      error={draft.errors.reason}
-                      message={t('admin.invoices.error.reason', locale)}
-                    />
+                    <div className={recordEditorField}>
+                      <Label htmlFor="override-reason">
+                        {t('admin.invoices.reason', locale)}{' '}
+                        <span className="text-destructive" aria-hidden="true">
+                          *
+                        </span>
+                      </Label>
+                      <Textarea
+                        id="override-reason"
+                        {...draft.bind('reason')}
+                        required
+                        aria-required="true"
+                        maxLength={2000}
+                        rows={2}
+                        dir="auto"
+                        disabled={locked || loading || unavailable}
+                        value={reason}
+                        onChange={(e) => {
+                          setReason(e.target.value);
+                          setSaved(false);
+                        }}
+                        aria-describedby={[
+                          'override-reason-hint',
+                          draft.errors.reason ? draft.errorId('reason') : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        className="max-h-56 min-h-14 resize-y"
+                      />
+                      <RecordNoteHelp
+                        id="override-reason-hint"
+                        length={reason.length}
+                        maxLength={2000}
+                        locale={locale}
+                      >
+                        {t('admin.invoices.reasonHint', locale)}{' '}
+                        {t('admin.invoices.deadlineReasonExample', locale)}
+                      </RecordNoteHelp>
+                      <FieldFeedback
+                        reserveSpace={false}
+                        id={draft.errorId('reason')}
+                        error={draft.errors.reason}
+                        message={t('admin.invoices.error.reason', locale)}
+                      />
+                    </div>
                   </div>
                   <FormAlert message={draft.errors.root?.validation?.message} />
                 </RecordEditorSection>
-                <RecordEditorActions
+                <StickyRecordEditorActions
                   secondary={
                     <CommandFeedback
                       as="span"
@@ -683,6 +703,7 @@ function OwnedInvoiceDueAtPanel({
                     />
                   }
                 >
+                  {cancelAction}
                   <Button
                     type="submit"
                     ref={submitButton}
@@ -697,7 +718,7 @@ function OwnedInvoiceDueAtPanel({
                     )}
                     {t(saving ? 'admin.invoices.saving' : 'admin.invoices.submit', locale)}
                   </Button>
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </form>
             )}
           </div>

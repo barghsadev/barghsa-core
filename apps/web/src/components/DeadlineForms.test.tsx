@@ -55,6 +55,16 @@ async function fill(id: string, value: string) {
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
+async function fillDeadline(value: string) {
+  const [date = '', time = ''] = value.split('T');
+  await fill('due-at', date);
+  await fill('due-at-time', time);
+}
+function expectDeadline(value: string) {
+  const [date, time] = value.split('T');
+  expect(input('due-at')?.value).toBe(date);
+  expect(input('due-at-time')?.value).toBe(time);
+}
 async function submit(id: string) {
   await act(async () => {
     input(id)
@@ -79,7 +89,7 @@ async function deadline() {
   await submit('invoice-id');
   await vi.waitFor(() => expect(input('due-at')).toBeTruthy());
   await openManualRecordDateTime('due-at');
-  await vi.waitFor(() => expect(input('due-at')?.value).toBe('2026-09-12T13:30'));
+  await vi.waitFor(() => expectDeadline('2026-09-12T13:30'));
 }
 async function period() {
   await act(async () =>
@@ -146,7 +156,7 @@ describe('invoice deadline form ownership', () => {
     'rejects unchanged or pre-issue deadline %s and keeps its companion',
     async (due) => {
       await deadline();
-      await fill('due-at', due);
+      await fillDeadline(due);
       await fill('override-reason', ' raw reason ');
       await submit('due-at');
       await settled();
@@ -157,7 +167,7 @@ describe('invoice deadline form ownership', () => {
   );
   it('keeps unchanged drafts through failed reads and recovery; changed snapshots reset them', async () => {
     await deadline();
-    await fill('due-at', '2026-09-20T13:30');
+    await fillDeadline('2026-09-20T13:30');
     await fill('override-reason', ' raw reason ');
     readStatus = 503;
     await submit('invoice-id');
@@ -167,17 +177,17 @@ describe('invoice deadline form ownership', () => {
     readStatus = 200;
     await submit('invoice-id');
     await settled();
-    expect(input('due-at').value).toBe('2026-09-20T13:30');
+    expectDeadline('2026-09-20T13:30');
     expect(input('due-at').disabled).toBe(false);
     source = { ...invoice, dueAt: '2026-09-24T10:00:00.000Z' };
     await submit('invoice-id');
     await settled();
-    expect(input('due-at').value).toBe('2026-09-24T13:30');
+    expectDeadline('2026-09-24T13:30');
     expect(input('override-reason').value).toBe('');
   });
   it('maps only owned metadata and never exposes server text', async () => {
     await deadline();
-    await fill('due-at', '2026-09-20T13:30');
+    await fillDeadline('2026-09-20T13:30');
     await fill('override-reason', ' raw reason ');
     await submit('due-at');
     await settled();
@@ -194,7 +204,7 @@ describe('invoice deadline form ownership', () => {
   });
   it('locks before validation, submits once, and refuses mismatched receipts', async () => {
     await deadline();
-    await fill('due-at', '2026-09-20T13:30');
+    await fillDeadline('2026-09-20T13:30');
     await fill('override-reason', ' raw reason ');
     let resolve!: (value: Response) => void;
     pendingWrite = new Promise((done) => {
@@ -215,7 +225,7 @@ describe('invoice deadline form ownership', () => {
   });
   it('an unchanged post-save reload ignores acknowledgement-only audit metadata', async () => {
     await deadline();
-    await fill('due-at', '2026-09-20T13:30');
+    await fillDeadline('2026-09-20T13:30');
     await fill('override-reason', ' original reason ');
     source = {
       ...invoice,
@@ -234,7 +244,7 @@ describe('invoice deadline form ownership', () => {
   });
   it('ledger scope changes invalidate an in-flight receipt and private draft', async () => {
     await deadline();
-    await fill('due-at', '2026-09-20T13:30');
+    await fillDeadline('2026-09-20T13:30');
     await fill('override-reason', ' old private reason ');
     let resolve!: (value: Response) => void;
     pendingWrite = new Promise((done) => {
@@ -266,7 +276,7 @@ describe('invoice deadline form ownership', () => {
   });
   it.each(['read', 'write'])('denied %s clears private work', async (operation) => {
     await deadline();
-    await fill('due-at', '2026-09-20T13:30');
+    await fillDeadline('2026-09-20T13:30');
     await fill('override-reason', ' private reason ');
     if (operation === 'read') {
       readStatus = 403;
