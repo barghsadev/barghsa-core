@@ -354,10 +354,12 @@ export default function AdminFailedJobsPage({
       trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       count: ids.length,
       title: label(kind === 'resolve' ? 'resolve' : bulk ? 'bulk' : 'retry'),
-      description: label(kind === 'resolve' ? 'resolveConfirm' : 'retryConfirm').replace(
-        '{count}',
-        numbers.number(ids.length)
+      confirmLabel: label(
+        kind === 'resolve' ? 'markResolved' : bulk ? 'queueBulkRetry' : 'queueJobRetry'
       ),
+      description: label(
+        kind === 'resolve' ? 'resolveConfirm' : bulk ? 'retryBulkConfirm' : 'retryConfirm'
+      ).replace('{count}', numbers.number(ids.length)),
       path: bulk ? '/api/admin/failed-jobs/retry-bulk' : `/api/admin/failed-jobs/${ids[0]}/${kind}`,
       method: 'POST',
       responseDeadline: true,
@@ -806,14 +808,21 @@ export default function AdminFailedJobsPage({
           onDenied={queue.deny}
           confirmationDisabled={!queue.canRetry}
           summary={
-            <>
+            <div className="space-y-2">
+              {action.kind === 'resolve' &&
+                action.rows[0]?.status === 'retrying' &&
+                action.rows[0].nextRunAt && (
+                  <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm font-medium">
+                    {label('resolveScheduledRetry')}
+                  </p>
+                )}
               <OperationalCommandRecords
                 locale={locale}
                 rows={action.rows}
                 render={(row) => renderJob(row, true)}
               />
               {recovery}
-            </>
+            </div>
           }
           finalFocus={() =>
             action.trigger?.isConnected &&

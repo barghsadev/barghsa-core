@@ -68,8 +68,8 @@ async function setup(page: Page, locale: 'en' | 'fa', family: 'jobs' | 'notifica
     t(`admin.${family === 'jobs' ? 'jobs' : 'notifications.deadLetter'}.${key}`, locale);
   const reviewWord = (key: string) => t(`admin.operationalReview.${key}`, locale);
   const dialog = () => page.getByRole('dialog');
-  const confirm = () =>
-    dialog().getByRole('button', { name: t('team.confirm', locale), exact: true });
+  const confirm = (key = family === 'jobs' ? 'admin.jobs.queueJobRetry' : 'team.confirm') =>
+    dialog().getByRole('button', { name: t(key, locale), exact: true });
   const review = () => dialog().getByRole('button', { name: reviewWord('reviewed'), exact: true });
   const reread = () => dialog().getByRole('button', { name: reviewWord('retry'), exact: true });
   const retry = () =>
@@ -145,6 +145,10 @@ for (const locale of ['en', 'fa'] as const) {
         await expect(page.locator('tbody tr')).toHaveCount(2);
         await page.getByRole('checkbox').nth(0).check();
         await page.getByRole('checkbox').nth(1).check();
+      } else if (kind === 'resolve') {
+        s.save([{ ...failedJob, status: 'retrying', nextRunAt: '2026-09-01T14:00:00Z' }]);
+        await page.goto('/admin/failed-jobs?status=retrying');
+        await expect(page.locator('tbody tr')).toHaveCount(1);
       }
       const status = kind === 'resolve' ? 'resolved' : 'retrying';
       let writes = 0;
@@ -166,12 +170,22 @@ for (const locale of ['en', 'fa'] as const) {
         .getByRole('button', { name: s.word(kind), exact: kind !== 'bulk' })
         .first()
         .click();
-      await s.confirm().click();
+      const confirm = s.confirm(
+        kind === 'resolve'
+          ? 'admin.jobs.markResolved'
+          : kind === 'bulk'
+            ? 'admin.jobs.queueBulkRetry'
+            : 'admin.jobs.queueJobRetry'
+      );
+      const effect = s.dialog().getByText(s.word('resolveScheduledRetry'), { exact: true });
+      if (kind === 'resolve') await expect(effect).toBeVisible();
+      else await expect(effect).toHaveCount(0);
+      await confirm.click();
       await expect.poll(() => writes).toBe(1);
       expect(s.reads).toEqual([]);
       await page.clock.fastForward(15_001);
       await expect(s.dialog()).toContainText(s.reviewWord('title'));
-      await expect(s.confirm()).toHaveCount(0);
+      await expect(confirm).toHaveCount(0);
       await expect(s.dialog()).toContainText(s.word(`status.${status}`));
       if (kind === 'bulk') await expect(s.dialog()).toContainText(s.word('status.failed'));
       await expect(s.review()).toBeEnabled();
@@ -197,9 +211,7 @@ for (const locale of ['en', 'fa'] as const) {
     await s.retry().click();
     await s.confirm().click();
     await expect(s.dialog()).toContainText(s.reviewWord('title'));
-    await expect(s.dialog().getByRole('button', { name: t('team.confirm', locale) })).toHaveCount(
-      0
-    );
+    await expect(s.confirm()).toHaveCount(0);
     await expect(s.dialog().getByRole('alert')).toContainText(s.reviewWord('error'));
     await expect(s.review()).toBeDisabled();
     expect(s.reads).toEqual([`${s.endpoint}/${failedJob.id}`]);
@@ -240,7 +252,7 @@ for (const locale of ['en', 'fa'] as const) {
       });
     });
     await page.getByRole('button', { name: s.word('bulk') }).click();
-    await s.confirm().click();
+    await s.confirm('admin.jobs.queueBulkRetry').click();
     await expect(s.dialog()).toContainText(s.reviewWord('title'));
     await expect(s.dialog().getByRole('listitem')).toHaveCount(2);
     await expect(s.dialog()).toContainText(s.word('status.retrying'));

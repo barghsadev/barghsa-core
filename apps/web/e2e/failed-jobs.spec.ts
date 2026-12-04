@@ -235,7 +235,10 @@ for (const locale of ['en', 'fa'])
       .getByRole('button', { name: fa ? /اجرای دوباره موارد انتخاب‌شده/ : /Retry selected/ })
       .click();
     const dialog = page.getByRole('dialog'),
-      confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+      confirm = dialog.getByRole('button', {
+        name: t('admin.jobs.queueBulkRetry', locale),
+        exact: true,
+      });
     const selection = dialog.getByRole('list', {
       name: t('admin.operationalReview.selected', locale),
     });

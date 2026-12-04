@@ -41,6 +41,7 @@ const StepUpAuthGate = lazy(() =>
 export interface TeamAction {
   title: string;
   description: string;
+  confirmLabel?: string;
   path: string;
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   risk?: 'destructive' | 'financial' | 'both';
@@ -453,8 +454,11 @@ export function TeamActionDialog({
               className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
             />
           )}
-          {(!busy && !needsPassword && inlineConfirmLabel) ||
-            t(busy ? 'team.working' : 'team.confirm', locale)}
+          {busy
+            ? t('team.working', locale)
+            : (!needsPassword && inlineConfirmLabel) ||
+              action?.confirmLabel ||
+              t('team.confirm', locale)}
         </Button>
       </DialogFooter>
     </form>

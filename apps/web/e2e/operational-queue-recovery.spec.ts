@@ -180,7 +180,7 @@ for (const [locale, dark] of [
         .click();
       const dialog = page.getByRole('dialog');
       const confirm = dialog.getByRole('button', {
-        name: appText('team.confirm', locale),
+        name: queue.kind === 'jobs' ? word('queueJobRetry') : appText('team.confirm', locale),
         exact: true,
       });
       await confirm.click();

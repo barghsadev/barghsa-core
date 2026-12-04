@@ -668,9 +668,15 @@ export const fa: Record<string, string> = {
   'admin.jobs.resolvedAt': 'حل خطا',
   'admin.jobs.retry': 'اجرای دوباره',
   'admin.jobs.resolve': 'حل‌شده علامت زدن',
-  'admin.jobs.retryConfirm': 'درخواست اجرای دوباره {count} کار در نوبت بعدی پردازش ثبت شود؟',
+  'admin.jobs.queueJobRetry': 'ثبت اجرای دوباره',
+  'admin.jobs.queueBulkRetry': 'ثبت اجرای دوباره انتخاب‌ها',
+  'admin.jobs.markResolved': 'ثبت به‌عنوان حل‌شده',
+  'admin.jobs.retryConfirm': 'این کار در نوبت بعدی پردازش، دوباره اجرا می‌شود.',
+  'admin.jobs.retryBulkConfirm':
+    '{count} کار برای اجرای دوباره انتخاب شده‌اند. فقط کارهایی که هنوز قابل اجرای دوباره باشند در صف قرار می‌گیرند.',
   'admin.jobs.resolveConfirm':
-    'این خطا حل‌شده علامت زده شود؟ اجرای کارهای دوره‌ای ادامه خواهد داشت.',
+    'رسیدگی به این خطا در صف پایان می‌یابد. اجرای کارهای دوره‌ای طبق برنامه ادامه دارد.',
+  'admin.jobs.resolveScheduledRetry': 'این اقدام، اجرای دوباره برنامه‌ریزی‌شده را لغو می‌کند.',
   'admin.jobs.conflict': 'وضعیت کار تغییر کرده است. پنجره را ببندید و فهرست را تازه کنید.',
   'admin.jobs.resolvedNotice': 'خطا حل‌شده علامت زده شد. اجرای کارهای دوره‌ای ادامه دارد.',
   'admin.jobs.retryNotice':
@@ -1719,8 +1725,15 @@ export const en: Record<string, string> = {
   'admin.jobs.resolvedAt': 'Resolution',
   'admin.jobs.retry': 'Retry',
   'admin.jobs.resolve': 'Resolve',
-  'admin.jobs.retryConfirm': 'Request another attempt for {count} job(s) on the next worker pass?',
-  'admin.jobs.resolveConfirm': 'Mark this failure resolved? Recurring jobs will continue to run.',
+  'admin.jobs.queueJobRetry': 'Queue retry',
+  'admin.jobs.queueBulkRetry': 'Queue selected retries',
+  'admin.jobs.markResolved': 'Mark as resolved',
+  'admin.jobs.retryConfirm': 'Queue this job for another attempt on the next worker pass.',
+  'admin.jobs.retryBulkConfirm':
+    '{count} jobs selected. The worker queue will accept jobs that are still eligible for retry.',
+  'admin.jobs.resolveConfirm':
+    'Close this failure in the queue. Recurring jobs will continue on their normal schedule.',
+  'admin.jobs.resolveScheduledRetry': 'This clears the pending retry for this job.',
   'admin.jobs.conflict': 'This job has changed. Close this dialog and refresh the list.',
   'admin.jobs.resolvedNotice': 'Failure marked resolved. Recurring jobs will continue to run.',
   'admin.jobs.retryNotice':
