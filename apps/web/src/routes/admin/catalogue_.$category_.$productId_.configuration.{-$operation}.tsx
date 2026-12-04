@@ -26,8 +26,9 @@ function WorkspaceRoute() {
     !productId ||
     (category !== 'saving_plan' && category !== 'hardware') ||
     (operation &&
-      (category !== 'saving_plan' ||
-        (operation !== 'agreement' && operation !== 'activate-agreement')))
+      (category === 'hardware'
+        ? operation !== 'edit'
+        : operation !== 'agreement' && operation !== 'activate-agreement'))
   )
     return <RouteNotFound />;
   return (

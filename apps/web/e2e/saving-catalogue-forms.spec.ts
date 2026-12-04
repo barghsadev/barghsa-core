@@ -1,5 +1,6 @@
 import { productionManifest } from './production-manifest';
 import { t } from '../../../packages/i18n/src/app';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
@@ -29,13 +30,16 @@ async function open(page: Page, kind: Kind, label: (key: string) => string) {
     name: label(kind === 'agreement' ? 'agreement' : 'inventory'),
     exact: true,
   });
+  await expect(form).toHaveCount(0);
   if (kind === 'agreement') {
-    await expect(form).toHaveCount(0);
     await page
       .getByRole('link', { name: label('createAgreementDraft'), exact: true })
       .or(page.getByRole('link', { name: label('editAgreementDraft'), exact: true }))
       .click();
     await expect(page).toHaveURL(route + '/agreement');
+  } else {
+    await page.getByRole('link', { name: label('editInventory'), exact: true }).click();
+    await expect(page).toHaveURL(route + '/edit');
   }
   await expect(form).toBeVisible();
   return form;
@@ -66,6 +70,61 @@ async function reads(page: Page, kind: Kind, savingRead: () => unknown) {
     });
   });
 }
+for (const locale of ['en', 'fa'] as const)
+  test(`inventory keeps saved stock separate from the editor draft (${locale})`, async ({
+    page,
+  }) => {
+    await crmShell(page, locale);
+    const snapshot = { ...savingInventory, hardwareId: id, reservationMinutes: 60 };
+    await reads(page, 'inventory', () => snapshot);
+    const writes: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/inventory'))
+        writes.push(request.url());
+    });
+    const label = (key: string) => tCatalogue(key, locale);
+    const overview = `/admin/catalogue/hardware/${id}/configuration`;
+    const editRoute = overview + '/edit';
+    const filters = '?q=controller&status=active';
+    await page.goto(overview + filters);
+    const saved = page.getByRole('region', { name: label('currentInventory'), exact: true });
+    const form = page.getByRole('form', { name: label('inventory'), exact: true });
+    const number = (value: number) => new Intl.NumberFormat(locale).format(value);
+    await expect(saved.getByRole('definition')).toHaveText(
+      [
+        snapshot.stockCount,
+        snapshot.reservedCount,
+        snapshot.stockCount - snapshot.reservedCount,
+        snapshot.reservationMinutes,
+      ].map(number)
+    );
+    await expect(form).toHaveCount(0);
+    const edit = page.getByRole('link', { name: label('editInventory'), exact: true });
+    await edit.click();
+    await expect(page).toHaveURL(editRoute + filters);
+    const field = form.locator('#saving-stock-count');
+    const raw = locale === 'fa' ? ' ۱۲ ' : ' 12 ';
+    await field.fill(raw);
+    const back = page.locator(`main header a[href="${overview}${filters}"]`);
+    const cancel = form.getByRole('link', { name: label('cancel'), exact: true });
+    const leave = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    await cancel.click();
+    const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(field).toHaveValue(raw);
+    await back.click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+    await expect(page).toHaveURL(overview + filters);
+    await expect(saved.getByRole('definition').first()).toHaveText(number(snapshot.stockCount));
+    await expect(form).toHaveCount(0);
+    await edit.click();
+    await expect(field).toHaveValue(String(snapshot.stockCount));
+    await cancel.click();
+    await expect(page).toHaveURL(overview + filters);
+    await expect(leave).toHaveCount(0);
+    expect(writes).toEqual([]);
+  });
 for (const kind of ['agreement', 'inventory'] as const)
   for (const locale of ['en', 'fa'] as const)
     for (const dark of [false, true])

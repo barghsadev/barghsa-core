@@ -96,7 +96,7 @@ import { catalogueConsumptionText } from './catalogue-consumption-text.js';
 const base = '/api/admin/catalogue/products';
 const SavingPlanHardwarePicker = lazy(() => import('../components/SavingPlanHardwarePicker.js'));
 export type CatalogueView = 'list' | 'new' | 'detail' | 'edit' | 'price' | 'configuration';
-export type SavingConfigurationEditor = 'agreement' | 'activate-agreement';
+export type SavingConfigurationEditor = 'agreement' | 'activate-agreement' | 'edit';
 
 type CatalogueAction = TeamAction & {
   productReview?: CatalogueProductReview;
@@ -1120,9 +1120,11 @@ export default function AdminCataloguePage({
                         ? 'agreementDraftDetails'
                         : configurationEditor === 'activate-agreement'
                           ? 'activateAgreement'
-                          : type === 'hardware'
-                            ? 'inventory'
-                            : 'configuration'
+                          : configurationEditor === 'edit'
+                            ? 'editInventory'
+                            : type === 'hardware'
+                              ? 'inventory'
+                              : 'configuration'
                       : 'title'
             )}
       </h1>
@@ -1821,7 +1823,14 @@ export default function AdminCataloguePage({
                     {detail && configView && type === 'saving_plan' && (
                       <SavingAgreementEditor
                         planId={detail.id}
-                        mode={view ? (configurationEditor ?? 'overview') : 'inline'}
+                        mode={
+                          !view
+                            ? 'inline'
+                            : configurationEditor === 'agreement' ||
+                                configurationEditor === 'activate-agreement'
+                              ? configurationEditor
+                              : 'overview'
+                        }
                         search={routeSearch ?? {}}
                         onProductRefresh={refresh}
                         {...(delegatedHeading && { heading: catalogueHeading })}
@@ -1835,7 +1844,10 @@ export default function AdminCataloguePage({
                     {detail && configView && type === 'hardware' && (
                       <SavingInventoryPanel
                         hardwareId={detail.id}
-                        standalone={!!view}
+                        mode={
+                          !view ? 'inline' : configurationEditor === 'edit' ? 'edit' : 'overview'
+                        }
+                        search={routeSearch ?? {}}
                         onProductRefresh={refresh}
                         {...(delegatedHeading && { heading: catalogueHeading })}
                         disabled={pending || action !== null || !ready()}

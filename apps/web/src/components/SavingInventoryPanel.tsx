@@ -11,9 +11,18 @@ import {
   StickyRecordEditorActions,
 } from './StickyRecordEditorActions.js';
 import { CommandFeedback } from './CommandFeedback.js';
-import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { useCallback, type ReactNode } from 'react';
-import { LoadingStatus, Button, ListRefreshButton, Input, Label, Alert } from '@barghsa/ui';
+import { Link } from '@tanstack/react-router';
+import {
+  LoadingStatus,
+  Button,
+  buttonVariants,
+  ListRefreshButton,
+  Input,
+  Label,
+  Alert,
+} from '@barghsa/ui';
 import { tCatalogue } from '@barghsa/i18n/catalogue';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -33,17 +42,20 @@ import { SettingsValueSkeleton } from './CatalogueEditorFeedback.js';
 
 export function SavingInventoryPanel({
   hardwareId,
-  standalone = false,
+  mode = 'inline',
+  search = {},
   onProductRefresh,
   heading,
   ...props
 }: CatalogueEditorProps & {
   hardwareId: string;
-  standalone?: boolean;
+  mode?: 'inline' | 'overview' | 'edit';
+  search?: Record<string, unknown>;
   onProductRefresh?: () => void;
   heading?: ReactNode;
 }) {
   const locale = useLocale();
+  const standalone = mode === 'edit';
   const label = (key: string) => tCatalogue(key, locale);
   const numbers = useNumberFormatting(locale);
   const path = `/api/admin/catalogue/hardware/${encodeURIComponent(hardwareId)}/inventory`;
@@ -89,14 +101,57 @@ export function SavingInventoryPanel({
     { stockTracking: boolean; stockCount: number; reservationMinutes: number } | undefined;
   const reviewedAvailability =
     command?.stockTracking && command.stockCount >= reserved ? command.stockCount - reserved : null;
+  const savedInventory = inventory && (
+    <RecordEditorSection title={label('currentInventory')}>
+      {inventory.stockTracking ? (
+        <dl className="grid grid-cols-3 gap-2 text-sm">
+          {(
+            [
+              ['savedStockCount', inventory.stockCount],
+              ['reservedCount', inventory.reservedCount],
+              ['availableStockCount', inventory.stockCount - inventory.reservedCount],
+            ] as const
+          ).map(([key, value]) => (
+            <div key={key} className="min-w-0 rounded-lg bg-muted/45 px-2 py-2 sm:px-3">
+              <dt className="text-muted-foreground">{label(key)}</dt>
+              <dd className="mt-1 font-semibold tabular-nums">
+                <bdi>{numbers.number(value)}</bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="rounded-lg bg-muted/45 px-3 py-2 text-sm text-muted-foreground">
+          {label('inventoryTrackingOff')}
+          {mode === 'overview' && <> {label('untrackedStockHelp')}</>}
+        </p>
+      )}
+      {mode === 'overview' && (
+        <div className="space-y-1 text-sm">
+          <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <dt className="font-medium">{label('reservationMinutes')}</dt>
+            <dd className="font-semibold tabular-nums">
+              <bdi>{numbers.number(inventory.reservationMinutes)}</bdi>
+            </dd>
+          </dl>
+          {inventory.stockTracking && (
+            <p className="text-muted-foreground">{label('reservationPeriodHelp')}</p>
+          )}
+        </div>
+      )}
+    </RecordEditorSection>
+  );
   return (
     <section className="space-y-3" aria-label={label('inventory')}>
       {standalone && (
-        <RecordCommandGuard blocked={() => editor.commandPending || editor.uncertain} />
+        <RecordDraftGuard
+          locale={locale}
+          dirty={editor.navigation.dirty}
+          saving={() => editor.navigation.saving() || editor.uncertain}
+        />
       )}
       <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        {heading ??
-          (!standalone && <h2 className="text-lg font-semibold">{label('inventory')}</h2>)}
+        {heading ?? <h2 className="text-lg font-semibold">{label('inventory')}</h2>}
         <ListRefreshButton
           label={label(editor.resource.error || editor.denied ? 'retry' : 'refresh')}
           disabled={
@@ -118,7 +173,23 @@ export function SavingInventoryPanel({
         ))}
       <CommandFeedback message={editor.saved ? label('saved') : null} />
       {editor.uncertain && <Alert variant="destructive">{label('unverifiedSaving')}</Alert>}
-      {inventory && (
+      {savedInventory && mode === 'overview' && (
+        <div className={recordEditorSurface}>
+          {savedInventory}
+          <RecordEditorActions>
+            <Link
+              to="/admin/catalogue/$category/$productId/configuration/{-$operation}"
+              params={{ category: 'hardware', productId: hardwareId, operation: 'edit' }}
+              search={search}
+              disabled={!editor.ready}
+              className={buttonVariants()}
+            >
+              {label('editInventory')}
+            </Link>
+          </RecordEditorActions>
+        </div>
+      )}
+      {inventory && mode !== 'overview' && (
         <form
           aria-label={label('inventory')}
           noValidate
@@ -148,30 +219,7 @@ export function SavingInventoryPanel({
           )}
           <fieldset disabled={editor.disabled} className="min-w-0">
             <legend className="sr-only">{label('inventory')}</legend>
-            {standalone && (
-              <RecordEditorSection title={label('currentInventory')}>
-                {inventory.stockTracking ? (
-                  <dl className="grid grid-cols-3 gap-2 text-sm">
-                    {(
-                      [
-                        ['savedStockCount', inventory.stockCount],
-                        ['reservedCount', inventory.reservedCount],
-                        ['availableStockCount', inventory.stockCount - inventory.reservedCount],
-                      ] as const
-                    ).map(([key, value]) => (
-                      <div key={key} className="min-w-0 rounded-lg bg-muted/45 px-2 py-2 sm:px-3">
-                        <dt className="text-muted-foreground">{label(key)}</dt>
-                        <dd className="mt-1 font-semibold tabular-nums">
-                          <bdi>{numbers.number(value)}</bdi>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : (
-                  <p className="text-sm text-muted-foreground">{label('inventoryTrackingOff')}</p>
-                )}
-              </RecordEditorSection>
-            )}
+            {standalone && savedInventory}
             <RecordEditorSection title={label('stockSettings')}>
               <div className={recordEditorField}>
                 <label
@@ -256,7 +304,21 @@ export function SavingInventoryPanel({
                 </p>
               )}
             </RecordEditorSection>
-            <Actions>
+            <Actions
+              secondary={
+                standalone && (
+                  <Link
+                    to="/admin/catalogue/$category/$productId/configuration/{-$operation}"
+                    params={{ category: 'hardware', productId: hardwareId, operation: undefined }}
+                    search={search}
+                    disabled={editor.busy || editor.uncertain}
+                    className={buttonVariants({ variant: 'ghost' })}
+                  >
+                    {label('cancel')}
+                  </Link>
+                )
+              }
+            >
               <Button type="submit" aria-busy={editor.pending || undefined}>
                 {editor.pending && (
                   <span
@@ -325,8 +387,7 @@ export function SavingInventoryPanel({
             };
             if (!editor.verifyReceipt(matchesInventoryReceipt(result, hardwareId, captured)))
               return;
-            editor.resource.accept(result as Inventory);
-            editor.complete();
+            editor.complete(result as Inventory);
             editor.resource.retry();
           }}
         />
