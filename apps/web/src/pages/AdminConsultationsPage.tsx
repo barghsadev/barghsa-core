@@ -146,6 +146,7 @@ const statuses = [
 ] as const;
 
 type ReasonIntent = Exclude<ConsultationDecision, 'recover-refund'> | 'recover_refund';
+const feeDraftFields = Object.keys(emptyConsultationFee) as Array<keyof ConsultationFeeDraft>;
 const reasonLabels = {
   'request-info': 'requestInfo',
   complete: 'complete',
@@ -558,11 +559,18 @@ function OwnedAdminConsultationsPage({
       }
     );
   const feeFields = useActionFieldErrors(feeForm, feeMessages, copy('actionError'));
-  const setFee = (value: string) => feeForm.setValue('fee', value);
-  const setScope = (value: string) => feeForm.setValue('scope', value);
-  const setDeliverables = (value: string) => feeForm.setValue('deliverables', value);
-  const setValidUntil = (value: string) => feeForm.setValue('validUntil', value);
-  const setOfferReason = (value: string) => feeForm.setValue('reason', value);
+  const savedFeeFields = useRef(emptyConsultationFee);
+  function applySavedFeeFields(fields: Partial<ConsultationFeeDraft>) {
+    savedFeeFields.current = { ...savedFeeFields.current, ...fields };
+    for (const name of feeDraftFields) {
+      const value = fields[name];
+      if (value !== undefined) feeForm.setValue(name, value);
+    }
+  }
+  function hasFeeDraft(values = feeForm.getValues(), fields = feeDraftFields) {
+    return fields.some((name) => values[name] !== savedFeeFields.current[name]);
+  }
+  const feeDraft = feeEditor ? feeForm.watch() : null;
   const feeCommand = useRef<FeeCommand | null>(null);
   const [feeUncertain, setFeeUncertain] = useState(false);
   const resolutionCommand = useRef<ResolutionCommand | null>(null);
@@ -708,6 +716,27 @@ function OwnedAdminConsultationsPage({
     resetReason({ reason: '' });
     requestAnimationFrame(() => reasonForm.setFocus('reason'));
   }
+  function resetFeeDraft() {
+    if (!detail || busy()) return;
+    const { request } = detail;
+    const date =
+      time.status === 'ready'
+        ? offerInputFromInstant(request.offer_valid_until, time.timezone)
+        : savedFeeFields.current.validUntil;
+    const fields = {
+      fee: request.fee ?? '',
+      validUntil: date,
+      reason: '',
+      ...(request.status === 'offer_accepted'
+        ? {}
+        : { scope: request.scope ?? '', deliverables: request.deliverables ?? '' }),
+    };
+    savedFeeFields.current = { ...savedFeeFields.current, ...fields };
+    const next = { ...feeForm.getValues(), ...fields };
+    feeForm.reset(next);
+    offerDirty.current = hasFeeDraft(next);
+    requestAnimationFrame(() => feeForm.setFocus('fee'));
+  }
   function clearAction() {
     actionRef.current = null;
     setAction(null);
@@ -726,6 +755,7 @@ function OwnedAdminConsultationsPage({
     setFeeUncertain(false);
     resolutionCommand.current = null;
     setResolutionUncertain(false);
+    savedFeeFields.current = emptyConsultationFee;
     feeForm.reset(emptyConsultationFee);
     invalidateFeeReads();
     recoveringCommand.current = null;
@@ -902,6 +932,7 @@ function OwnedAdminConsultationsPage({
     setFeeUncertain(false);
     resolutionCommand.current = null;
     setResolutionUncertain(false);
+    savedFeeFields.current = emptyConsultationFee;
     feeForm.reset(emptyConsultationFee);
     clearAction();
     preparingRef.current = false;
@@ -916,11 +947,6 @@ function OwnedAdminConsultationsPage({
     setUnconfirmed(false);
     setTeam('');
     setTeamPicker('closed');
-    setFee('');
-    setScope('');
-    setDeliverables('');
-    setValidUntil('');
-    setOfferReason('');
     offerDirty.current = false;
     setOfferKey(crypto.randomUUID());
     setError(false);
@@ -988,13 +1014,17 @@ function OwnedAdminConsultationsPage({
             }
           }
           if (!offerDirty.current) {
-            setFee(result.request.fee ?? '');
             // Paid revisions consume amount/deadline/reason, preserving hidden ordinary-offer drafts.
-            if (!result.request.has_paid_invoice) {
-              setScope(result.request.scope ?? '');
-              setDeliverables(result.request.deliverables ?? '');
-            }
-            setOfferReason('');
+            applySavedFeeFields({
+              fee: result.request.fee ?? '',
+              reason: '',
+              ...(result.request.has_paid_invoice
+                ? {}
+                : {
+                    scope: result.request.scope ?? '',
+                    deliverables: result.request.deliverables ?? '',
+                  }),
+            });
           }
         }
       })
@@ -1019,7 +1049,9 @@ function OwnedAdminConsultationsPage({
       !feeCommand.current &&
       !resolutionCommand.current
     ) {
-      setValidUntil(offerInputFromInstant(detail.request.offer_valid_until, time.timezone));
+      applySavedFeeFields({
+        validUntil: offerInputFromInstant(detail.request.offer_valid_until, time.timezone),
+      });
     }
   }, [detail, time.status, time.timezone]);
 
@@ -1503,7 +1535,7 @@ function OwnedAdminConsultationsPage({
             <FormItem id={id} className="space-y-1 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <FormLabel>{label}</FormLabel>
-                {note && (
+                {note && field.value.trim().length > 0 && (
                   <bdi
                     aria-hidden="true"
                     className="font-normal text-xs tabular-nums text-muted-foreground"
@@ -1593,7 +1625,7 @@ function OwnedAdminConsultationsPage({
       {requestId && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <RecordDraftGuard
-            dirty={() => consultationDecisions.some(hasDecisionDraft)}
+            dirty={() => hasFeeDraft() || consultationDecisions.some(hasDecisionDraft)}
             saving={navigationBlocked}
             keepsDraft={(next) =>
               next.pathname.startsWith('/admin/consultations/') &&
@@ -2287,6 +2319,9 @@ function OwnedAdminConsultationsPage({
                       disabled={editorLocked || unconfirmed}
                     >
                       {feeEditorTitle}
+                      {hasFeeDraft() && (
+                        <span className="text-xs font-normal">{feeCopy('draft')}</span>
+                      )}
                     </Link>
                   )}
                   {canEditFee && (feeEditor || !requestId) && (
@@ -2294,7 +2329,8 @@ function OwnedAdminConsultationsPage({
                       <form
                         data-testid="consultation-fee-form"
                         noValidate
-                        className={recordEditorSurface}
+                        className={recordEditorFormSurface}
+                        onFocus={keepRecordFieldVisible}
                         aria-label={copy(
                           current.status === 'offer_accepted' ? 'adjustPaidFee' : 'feeOffer'
                         )}
@@ -2304,7 +2340,9 @@ function OwnedAdminConsultationsPage({
                           else prepareFeeOffer();
                         }}
                       >
-                        {(!feeEditor || current.status === 'offer_accepted') && (
+                        {(!feeEditor ||
+                          current.status === 'offer_accepted' ||
+                          current.invoice_id) && (
                           <div className="space-y-1 border-b bg-muted/25 px-4 py-3 sm:px-6">
                             {!feeEditor && (
                               <SectionHeading className="text-base font-semibold">
@@ -2316,6 +2354,11 @@ function OwnedAdminConsultationsPage({
                             {current.status === 'offer_accepted' && (
                               <p className="text-sm text-muted-foreground">
                                 {copy('adjustPaidFeeHelp')}
+                              </p>
+                            )}
+                            {current.status !== 'offer_accepted' && current.invoice_id && (
+                              <p className="text-sm text-muted-foreground">
+                                {feeCopy('replacementHelp')}
                               </p>
                             )}
                           </div>
@@ -2335,34 +2378,57 @@ function OwnedAdminConsultationsPage({
                               'deadlineHelp'
                             )}
                           </div>
-                          {current.status !== 'offer_accepted' && (
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              {feeField('scope', 'consultation-scope', copy('scope'), 'scopeHelp')}
-                              {feeField(
-                                'deliverables',
-                                'consultation-deliverables',
-                                copy('deliverables'),
-                                'deliverablesHelp'
-                              )}
-                            </div>
-                          )}
-                          {(current.status === 'offer_accepted' || current.invoice_id) &&
-                            feeField(
-                              'reason',
-                              'consultation-offer-reason',
-                              copy(
-                                current.status === 'offer_accepted'
-                                  ? 'adjustmentReason'
-                                  : 'replaceReason'
-                              ),
-                              current.status === 'offer_accepted' ? 'paidReasonHelp' : 'reasonHelp'
+                          <div className="space-y-3 border-t pt-3">
+                            {current.status !== 'offer_accepted' && (
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                {feeField(
+                                  'scope',
+                                  'consultation-scope',
+                                  copy('scope'),
+                                  'scopeHelp'
+                                )}
+                                {feeField(
+                                  'deliverables',
+                                  'consultation-deliverables',
+                                  copy('deliverables'),
+                                  'deliverablesHelp'
+                                )}
+                              </div>
                             )}
+                            {(current.status === 'offer_accepted' || current.invoice_id) &&
+                              feeField(
+                                'reason',
+                                'consultation-offer-reason',
+                                copy(
+                                  current.status === 'offer_accepted'
+                                    ? 'adjustmentReason'
+                                    : 'replaceReason'
+                                ),
+                                current.status === 'offer_accepted'
+                                  ? 'paidReasonHelp'
+                                  : 'reasonHelp'
+                              )}
+                          </div>
                           {feeForm.formState.errors.root && (
                             <Alert variant="destructive">{feeCopy('validationUnavailable')}</Alert>
                           )}
                           {reviewLoading && <LoadingStatus>{feeCopy('checking')}</LoadingStatus>}
                         </div>
-                        <RecordEditorActions className="max-sm:justify-start">
+                        <StickyRecordEditorActions>
+                          {feeDraft &&
+                            hasFeeDraft(
+                              feeDraft,
+                              current.status === 'offer_accepted'
+                                ? ['fee', 'validUntil', 'reason']
+                                : feeDraftFields
+                            ) &&
+                            !editorLocked &&
+                            !unconfirmed &&
+                            !feeUncertain && (
+                              <Button type="button" variant="ghost" onClick={resetFeeDraft}>
+                                {feeCopy('resetDraft')}
+                              </Button>
+                            )}
                           <Button
                             type="submit"
                             loading={reviewLoading || feeForm.formState.isSubmitting}
@@ -2372,7 +2438,7 @@ function OwnedAdminConsultationsPage({
                           >
                             {feeCopy('reviewFee')}
                           </Button>
-                        </RecordEditorActions>
+                        </StickyRecordEditorActions>
                       </form>
                     </Form>
                   )}
@@ -2934,8 +3000,15 @@ function OwnedAdminConsultationsPage({
                 setFeeUncertain(false);
                 offerDirty.current = false;
                 setOfferKey(crypto.randomUUID());
-                if (feeCaptured.source.status === 'offer_accepted' || feeCaptured.source.invoice_id)
-                  setOfferReason('');
+                const { fee, validUntil, scope, deliverables } = feeForm.getValues();
+                applySavedFeeFields({
+                  fee,
+                  validUntil,
+                  reason: '',
+                  ...(feeCaptured.source.status === 'offer_accepted'
+                    ? {}
+                    : { scope, deliverables }),
+                });
                 setFeeReview(null);
                 clearAction();
                 refresh();

@@ -141,6 +141,77 @@ for (const [locale, theme] of [
     await field.fill('Consultation-fee-proof-42!');
     await confirm(page).click();
   }
+  for (const [mode, id] of [
+    ['initial', informationRequest],
+    ['replacement', unpaidRequest],
+    ['paid', paidRequest],
+  ] as const) {
+    test(`consultation ${mode} fee draft keeps edits and restores saved terms (${locale})`, async ({
+      page,
+    }) => {
+      const { state } = await setupConsultationFeeOffers(page, locale);
+      await page.setViewportSize({ width: 320, height: 760 });
+      const queue = '/admin/consultations';
+      const record = `${queue}/${id}`;
+      const filter = '?assignment=mine';
+      await page.goto(record + '/fee' + filter);
+      await expect(submit(page)).toBeEnabled();
+      const amount = await fee(page).inputValue();
+      const scope = page.locator('#consultation-scope');
+      const results = page.locator('#consultation-deliverables');
+      const originalScope = mode === 'paid' ? null : await scope.inputValue();
+      const originalResults = mode === 'paid' ? null : await results.inputValue();
+      const reset = form(page).getByRole('button', { name: formCopy('resetDraft'), exact: true });
+      const workspace = page.locator('[data-slot="consultation-workspace"]');
+      const back = (key: string) => workspace.getByRole('link', { name: copy(key), exact: true });
+      const offerLink = workspace.locator(`a[href^="${record}/fee"]`);
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      await expect(reset).toHaveCount(0);
+      if (mode === 'replacement')
+        await expect(form(page)).toContainText(formCopy('replacementHelp'));
+      await fee(page).fill('680000');
+      if (mode !== 'paid') {
+        await scope.fill('A draft scope');
+        await results.fill('A draft report');
+      }
+      if (mode !== 'initial') await reason(page).fill('A draft fee reason');
+      await fillManualRecordDateTime(page, 'consultation-valid-until', '2030-04-01T13:45');
+      await back('backToFeeRequest').click();
+      await expect(page).toHaveURL(record + filter);
+      await expect(offerLink).toContainText(formCopy('draft'));
+      await back('backToStaffRequests').click();
+      const keep = leave.getByRole('button', {
+        name: formNavigationText('keepEditing', locale),
+        exact: true,
+      });
+      await expect(keep).toBeFocused();
+      await keep.press('Enter');
+      await openFee(page);
+      await expect(fee(page)).toHaveValue('680000');
+      await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-04-01T13:45');
+      await reset.click();
+      await expect(fee(page)).toHaveValue(amount);
+      await expect(fee(page)).toBeFocused();
+      if (originalScope !== null) await expect(scope).toHaveValue(originalScope);
+      if (originalResults !== null) await expect(results).toHaveValue(originalResults);
+      if (mode !== 'initial') {
+        await expect(reason(page)).toHaveValue('');
+        await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30');
+      }
+      await expect(reset).toHaveCount(0);
+      await back('backToFeeRequest').click();
+      await expect(offerLink).not.toContainText(formCopy('draft'));
+      await back('backToStaffRequests').click();
+      await expect(page).toHaveURL(queue + filter);
+      await expect(leave).toHaveCount(0);
+      expect(state.previews).toEqual([]);
+      expect(state.writes).toEqual([]);
+    });
+  }
+
   test(`consultation initial and unpaid replacement retain exact saved outcomes (${locale}, ${theme})`, async ({
     page,
   }, info) => {

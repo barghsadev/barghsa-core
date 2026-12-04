@@ -650,6 +650,13 @@ for (const [locale, theme] of settings) {
     await page.goto('/admin/consultations');
     await page.getByRole('link', { name: /Information buyer/ }).click();
     const backToRequest = page.getByRole('link', { name: copy('backToFeeRequest'), exact: true });
+    const leaveDraft = async () => {
+      await page.getByRole('link', { name: copy('backToStaffRequests'), exact: true }).click();
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
+    };
     const openDecision = (decision: string) =>
       page.locator(`a[href*="/decisions/${decision}"]`).click();
     const openFee = () => page.locator('a[href$="/fee"]').click();
@@ -786,7 +793,7 @@ for (const [locale, theme] of settings) {
     await backToRequest.click();
     expect(state.staffWrites).toHaveLength(beforeDuplicate);
 
-    await page.getByRole('link', { name: copy('backToStaffRequests'), exact: true }).click();
+    await leaveDraft();
     await page.getByRole('link', { name: /Paid buyer/ }).click();
     await openDecision('cancel');
     await reason.fill('پ'.repeat(1001));
@@ -810,11 +817,7 @@ for (const [locale, theme] of settings) {
     await expect(reason).toHaveValue('پ'.repeat(1000));
     await backToRequest.click();
 
-    await page.getByRole('link', { name: copy('backToStaffRequests'), exact: true }).click();
-    await page
-      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
-      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
-      .click();
+    await leaveDraft();
     await page.getByRole('link', { name: /Unpaid buyer/ }).click();
     await openDecision('cancel');
     await reason.fill('  Captured unpaid cancellation  ');

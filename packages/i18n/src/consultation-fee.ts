@@ -14,6 +14,10 @@ export const en: Record<string, string> = {
   increase: 'Increase from the paid fee',
   decrease: 'Decrease from the paid fee',
   reviewFee: 'Review fee',
+  draft: 'Draft',
+  resetDraft: 'Reset fee draft',
+  replacementHelp:
+    'Confirming the replacement cancels the current unpaid invoice and issues a new one.',
   scopeHelp:
     'Describe the work covered. Example: review the last three electricity bills. Limit 4,000 characters.',
   deliverablesHelp:
@@ -41,6 +45,10 @@ export const fa: Record<string, string> = {
   increase: 'افزایش نسبت به هزینه پرداخت‌شده',
   decrease: 'کاهش نسبت به هزینه پرداخت‌شده',
   reviewFee: 'بازبینی هزینه',
+  draft: 'پیش‌نویس',
+  resetDraft: 'بازنشانی پیش‌نویس هزینه',
+  replacementHelp:
+    'با تأیید پیشنهاد جایگزین، صورتحساب پرداخت‌نشده فعلی لغو و صورتحساب تازه صادر می‌شود.',
   scopeHelp: 'خدمات را شرح دهید. نمونه: بررسی سه قبض اخیر برق. حداکثر ۴٬۰۰۰ نویسه.',
   deliverablesHelp:
     'آنچه مشتری دریافت می‌کند را بنویسید. نمونه: گزارش کتبی و جلسهٔ ۳۰ دقیقه‌ای. حداکثر ۴٬۰۰۰ نویسه.',
