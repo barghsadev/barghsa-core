@@ -20,13 +20,23 @@ import { ValidatedFormWizard } from '../components/ValidatedFormWizard.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { z } from 'zod';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   LoadingStatus,
   Button,
   Card,
   CardContent,
   Input,
+  ListSearchInput,
   Textarea,
   buttonVariants,
 } from '@barghsa/ui';
@@ -43,6 +53,7 @@ import { uuidReference } from '../lib/form-receipt.js';
 import { tSavingIntake } from '@barghsa/i18n/saving-intake';
 import { withCsrf } from '../lib/csrf.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
+import { catalogueSearchText } from '../lib/catalogue-search.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useFormDraft, type DraftSchema } from '../hooks/useFormDraft.js';
@@ -115,6 +126,80 @@ function canChooseHardware(hardware: Product | undefined) {
 function onlyHardwareId(plan: Plan | undefined) {
   const choices = plan?.available ? plan.hardware.filter(canChooseHardware) : [];
   return choices.length === 1 ? choices[0]?.id : undefined;
+}
+
+function SavingCatalogueChoices<T extends Product>({
+  items,
+  selected,
+  kind,
+  labelledBy,
+  describedBy,
+  invalid,
+  renderItem,
+}: {
+  items: T[];
+  selected: string;
+  kind: 'plan' | 'equipment';
+  labelledBy: string;
+  describedBy?: string | undefined;
+  invalid?: boolean | undefined;
+  renderItem: (item: T) => ReactNode;
+}) {
+  const locale = useLocale();
+  const [query, setQuery] = useState('');
+  const searchable = items.length > 4;
+  const terms = searchable ? catalogueSearchText(query).split(' ').filter(Boolean) : [];
+  const results = terms.length
+    ? items.filter(({ title, description }) => {
+        const text = catalogueSearchText(
+          `${title.en} ${title.fa} ${description?.en ?? ''} ${description?.fa ?? ''}`
+        );
+        return terms.every((term) => text.includes(term));
+      })
+    : items;
+  const pinned = results.some(({ id }) => id === selected)
+    ? undefined
+    : items.find(({ id }) => id === selected);
+  const groupId = `${labelledBy}-options`;
+  const hasChoices = !!pinned || results.length > 0;
+
+  return (
+    <>
+      {searchable && (
+        <ListSearchInput
+          label={tSavingIntake(kind === 'plan' ? 'searchPlans' : 'searchEquipment', locale)}
+          value={query}
+          maxLength={120}
+          aria-controls={groupId}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault();
+          }}
+        />
+      )}
+      <div
+        id={groupId}
+        role={hasChoices ? 'radiogroup' : undefined}
+        aria-labelledby={hasChoices ? labelledBy : undefined}
+        aria-describedby={hasChoices ? describedBy : undefined}
+        aria-invalid={hasChoices ? invalid : undefined}
+        aria-required={hasChoices ? true : undefined}
+        className={
+          searchable && hasChoices
+            ? 'max-h-56 space-y-2 overflow-y-auto scroll-py-1 p-0.5 sm:max-h-72'
+            : 'space-y-2'
+        }
+      >
+        {pinned && renderItem(pinned)}
+        {results.map(renderItem)}
+      </div>
+      {terms.length > 0 && !results.length && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {tSavingIntake(kind === 'plan' ? 'noMatchingPlans' : 'noMatchingEquipment', locale)}
+        </p>
+      )}
+    </>
+  );
 }
 
 const draftSchema: DraftSchema<Draft> = {
@@ -1214,16 +1299,13 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                             {copy('savedPlanUnavailable')}
                           </p>
                         )}
-                        <div
-                          role="radiogroup"
-                          aria-labelledby="saving-plan-title"
-                          aria-describedby={
-                            savedPlanUnavailable ? 'saving-plan-unavailable' : undefined
-                          }
-                          aria-required="true"
-                          className="space-y-2"
-                        >
-                          {plans.map((plan) => (
+                        <SavingCatalogueChoices
+                          items={plans}
+                          selected={planId}
+                          kind="plan"
+                          labelledBy="saving-plan-title"
+                          describedBy={savedPlanUnavailable ? 'saving-plan-unavailable' : undefined}
+                          renderItem={(plan) => (
                             <label key={plan.id} className={choiceCard}>
                               <input
                                 type="radio"
@@ -1254,8 +1336,8 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                 )}
                               </span>
                             </label>
-                          ))}
-                        </div>
+                          )}
+                        />
                       </section>
                       {selectedPlan?.available && (
                         <section className="min-w-0 space-y-2 border-t pt-3 lg:border-s lg:border-t-0 lg:ps-4 lg:pt-0">
@@ -1272,15 +1354,15 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                               {copy('savedHardwareUnavailable')}
                             </p>
                           )}
-                          <div
-                            role="radiogroup"
-                            aria-labelledby="saving-hardware-title"
-                            aria-required="true"
-                            aria-invalid={hardwareBinding['aria-invalid']}
-                            aria-describedby={hardwareBinding['aria-describedby']}
-                            className="space-y-2"
-                          >
-                            {selectedPlan.hardware.map((item) => {
+                          <SavingCatalogueChoices
+                            key={selectedPlan.id}
+                            items={selectedPlan.hardware}
+                            selected={hardwareId}
+                            kind="equipment"
+                            labelledBy="saving-hardware-title"
+                            invalid={hardwareBinding['aria-invalid']}
+                            describedBy={hardwareBinding['aria-describedby']}
+                            renderItem={(item) => {
                               const outOfStock =
                                 !!item.stock_tracking && (item.available_count ?? 0) < 1;
                               return (
@@ -1326,8 +1408,8 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                   </span>
                                 </label>
                               );
-                            })}
-                          </div>
+                            }}
+                          />
                         </section>
                       )}
                     </div>

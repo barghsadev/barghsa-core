@@ -752,6 +752,95 @@ for (const locale of ['en', 'fa'] as const)
     expect(state.orders).toHaveLength(0);
   });
 
+for (const locale of ['en', 'fa'] as const)
+  test(`saving catalogue search keeps the current plan and equipment (${locale})`, async ({
+    page,
+  }) => {
+    const state = await fixture(page, 'saving', locale);
+    const opposite = locale === 'en' ? 'fa' : 'en';
+    const deviceTitle = { en: 'Industrial load relay', fa: 'رله صنعتی بار' };
+    const planTitle = { en: 'Commercial energy audit', fa: 'ممیزی انرژی تجاری' };
+    const device = {
+      ...savingPlan.hardware[0]!,
+      id: '33333333-3333-4333-8333-333333333334',
+      title: deviceTitle,
+      stock_tracking: true,
+      available_count: 0,
+    };
+    const expandedPlan = {
+      ...savingPlan,
+      hardware: [
+        ...savingPlan.hardware,
+        device,
+        ...Array.from({ length: 3 }, (_, index) => ({
+          ...device,
+          id: `33333333-3333-4333-8333-33333333334${index}`,
+          title: { en: `Controller ${index}`, fa: `کنترل‌گر ${index}` },
+          available_count: 2,
+        })),
+      ],
+    };
+    const otherPlan = {
+      ...savingPlan,
+      id: '22222222-2222-4222-8222-222222222223',
+      title: planTitle,
+    };
+    await page.route('**/api/saving/plans', (route) =>
+      route.fulfill({
+        json: {
+          plans: [
+            expandedPlan,
+            otherPlan,
+            ...Array.from({ length: 3 }, (_, index) => ({
+              ...otherPlan,
+              id: `22222222-2222-4222-8222-22222222223${index}`,
+              title: { en: `Plan ${index}`, fa: `طرح ${index}` },
+            })),
+          ],
+        },
+      })
+    );
+    await page.goto('/savings/orders/new');
+    const plans = page.getByRole('radiogroup', {
+      name: tSaving('choosePlan', locale),
+      exact: true,
+    });
+    const currentPlan = plans.getByRole('radio', { name: new RegExp(savingPlan.title[locale]) });
+    const planSearch = page.getByRole('searchbox', { name: tSaving('searchPlans', locale) });
+    await expect(currentPlan).toBeChecked();
+    await planSearch.fill(planTitle[opposite].split(' ').reverse().join(' '));
+    await expect(plans.getByRole('radio')).toHaveCount(2);
+    await expect(currentPlan).toBeChecked();
+    await expect(plans.getByRole('radio', { name: new RegExp(planTitle[locale]) })).toBeVisible();
+    const equipment = page.getByRole('radiogroup', {
+      name: tSaving('chooseHardware', locale),
+      exact: true,
+    });
+    const currentDevice = equipment.getByRole('radio', {
+      name: new RegExp(savingPlan.hardware[0]!.title[locale]),
+    });
+    const deviceSearch = page.getByRole('searchbox', { name: tSaving('searchEquipment', locale) });
+    await deviceSearch.fill(deviceTitle[opposite]);
+    await expect(equipment.getByRole('radio')).toHaveCount(2);
+    await expect(currentDevice).toBeChecked();
+    await expect(
+      equipment.getByRole('radio', { name: new RegExp(deviceTitle[locale]) })
+    ).toBeDisabled();
+    await deviceSearch.fill('???');
+    await expect(
+      page.getByText(tSaving('noMatchingEquipment', locale), { exact: true })
+    ).toBeVisible();
+    await expect(currentDevice).toBeChecked();
+    await deviceSearch.press('Enter');
+    expect(state.saves).toEqual([]);
+    expect(state.orders).toEqual([]);
+    await plans.getByRole('radio', { name: new RegExp(planTitle[locale]) }).check();
+    await expect(deviceSearch).toHaveCount(0);
+    await expect(
+      page.getByRole('checkbox', { name: tSaving('confirmHardware', locale) })
+    ).not.toBeChecked();
+  });
+
 test('saving distinguishes blocked and acknowledged duplicates and allows manual bill review', async ({
   page,
 }) => {

@@ -474,6 +474,7 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
     return {
       id: item.id,
       title: item.title[locale],
+      searchText: item.title[locale === 'fa' ? 'en' : 'fa'],
       detail: detail || undefined,
       disabled: !available,
     };

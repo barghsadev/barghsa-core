@@ -203,7 +203,7 @@ for (const [locale, theme] of [
     await focusedError(hardware);
     await expect(panel).toContainText(formCopy('customerUnchanged'));
     await hardware.click();
-    await hardware.fill(replacementTitle[locale]);
+    await hardware.fill(replacementTitle[locale === 'fa' ? 'en' : 'fa']);
     await page.getByRole('option', { name: replacementTitle[locale], exact: true }).click();
     await chooseAddress(
       page,
