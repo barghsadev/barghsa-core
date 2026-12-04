@@ -19,6 +19,7 @@ export interface JobProgressLabels {
   retryLoad: string;
   retryJob: string;
   openResult: string;
+  unavailableResult?: string;
   estimateUnavailable: string;
   estimate: (remaining: string) => string;
 }
@@ -32,6 +33,7 @@ export function JobProgressView({
   loading = false,
   loadError = false,
   retrying = false,
+  compact = false,
   labels,
   onRefresh,
   onRetry,
@@ -44,19 +46,38 @@ export function JobProgressView({
   loading?: boolean;
   loadError?: boolean;
   retrying?: boolean;
+  compact?: boolean;
   labels: JobProgressLabels;
   onRefresh?: () => void;
   onRetry?: () => void;
   className?: string;
 }) {
   const value = Math.max(0, Math.min(100, Number.isFinite(progress) ? progress : 0));
-  const title = loadError ? labels.loadError : loading || !status ? labels.loading : labels[status];
+  const link = resultUrl?.startsWith('/') && !resultUrl.startsWith('//') ? resultUrl : null;
+  const unavailable = status === 'completed' && !link ? labels.unavailableResult : undefined;
+  const active = status === 'queued' || status === 'processing';
+  const title = loadError
+    ? labels.loadError
+    : loading || !status
+      ? labels.loading
+      : (unavailable ?? labels[status]);
   const tone =
-    status === 'completed' ? 'success' : status === 'failed' || loadError ? 'destructive' : 'info';
+    status === 'failed' || loadError
+      ? 'destructive'
+      : unavailable
+        ? 'warning'
+        : status === 'completed'
+          ? 'success'
+          : 'info';
+  const showProgress = !loadError && (!compact || !status || active);
   return (
     <section
       aria-busy={loading || retrying || undefined}
-      className={cn('space-y-4 border-y border-border py-5', className)}
+      className={cn(
+        'border-t border-border',
+        compact ? 'space-y-2 pt-3' : 'space-y-4 border-b py-5',
+        className
+      )}
     >
       <div
         aria-live="polite"
@@ -64,14 +85,14 @@ export function JobProgressView({
         className="flex flex-wrap items-center justify-between gap-3"
       >
         <StatusBadge label={title} tone={tone} />
-        {!loadError && status ? (
+        {showProgress && status ? (
           <span className="text-sm font-medium tabular-nums text-foreground" dir="ltr">
             {value}%
           </span>
         ) : null}
       </div>
-      {!loadError ? <Progress value={value} aria-label={labels.progress} /> : null}
-      {status === 'queued' || status === 'processing' ? (
+      {showProgress ? <Progress value={value} aria-label={labels.progress} /> : null}
+      {active ? (
         <p className="text-sm text-muted-foreground">
           {estimatedRemaining ? labels.estimate(estimatedRemaining) : labels.estimateUnavailable}
         </p>
@@ -89,8 +110,8 @@ export function JobProgressView({
           {labels.retryJob}
         </Button>
       ) : null}
-      {status === 'completed' && resultUrl?.startsWith('/') && !resultUrl.startsWith('//') ? (
-        <a className={buttonVariants({ variant: 'default' })} href={resultUrl}>
+      {status === 'completed' && link ? (
+        <a className={buttonVariants({ variant: 'default' })} href={link}>
           {labels.openResult}
         </a>
       ) : null}

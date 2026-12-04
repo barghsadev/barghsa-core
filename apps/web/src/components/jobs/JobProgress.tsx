@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '@barghsa/i18n/app';
-import { JobProgressView } from '@barghsa/ui';
+import { JobProgressView, type JobProgressLabels } from '@barghsa/ui';
 import { useLocale } from '../../hooks/useLocale.js';
 import { fetchJobStatus, retryFailedJob, type JobStatus } from '../../lib/jobs.js';
 import { readWithDeadline } from '../../lib/server-query-client.js';
@@ -9,6 +9,8 @@ interface JobProgressProps {
   jobId: string;
   /** Only pass a duration supplied by the operation itself, never a guessed deadline. */
   estimatedRemaining?: string | null;
+  compact?: boolean;
+  labels?: Partial<JobProgressLabels>;
 }
 
 /** Polls the owner-scoped API without overlapping requests; stops at a terminal state. */
@@ -16,7 +18,12 @@ export function JobProgress(props: JobProgressProps) {
   return <OwnedJobProgress key={props.jobId} {...props} />;
 }
 
-function OwnedJobProgress({ jobId, estimatedRemaining }: JobProgressProps) {
+function OwnedJobProgress({
+  jobId,
+  estimatedRemaining,
+  compact = false,
+  labels,
+}: JobProgressProps) {
   const locale = useLocale();
   const [job, setJob] = useState<JobStatus | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -84,6 +91,7 @@ function OwnedJobProgress({ jobId, estimatedRemaining }: JobProgressProps) {
       progress={visibleJob?.progress_pct}
       resultUrl={visibleJob?.result_url}
       estimatedRemaining={estimatedRemaining}
+      compact={compact}
       loading={!visibleJob && !loadError}
       loadError={loadError}
       retrying={retrying}
@@ -103,6 +111,7 @@ function OwnedJobProgress({ jobId, estimatedRemaining }: JobProgressProps) {
         openResult: t('jobs.openResult', locale),
         estimateUnavailable: t('jobs.estimateUnavailable', locale),
         estimate: (remaining) => t('jobs.estimate', locale).replace('{remaining}', remaining),
+        ...labels,
       }}
     />
   );

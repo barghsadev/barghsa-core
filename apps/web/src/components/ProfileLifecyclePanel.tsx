@@ -96,6 +96,8 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
   const retryButton = useRef<HTMLButtonElement>(null);
   const closureLink = useRef<HTMLAnchorElement>(null);
   const focusClosureTicket = useRef<string | null>(null);
+  const exportLink = useRef<HTMLAnchorElement>(null);
+  const focusExportTicket = useRef<string | null>(null);
   const closureRequest = preview?.requests.find(
     (request) =>
       request.type === 'closure' && request.status !== 'resolved' && request.status !== 'closed'
@@ -178,6 +180,11 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
     if (focusClosureTicket.current === closureRequest?.ticketId) closureLink.current?.focus();
     focusClosureTicket.current = null;
   }, [submitting, pending, closureRequest?.ticketId]);
+  useEffect(() => {
+    if (submitting || pending || !focusExportTicket.current) return;
+    exportLink.current?.focus();
+    focusExportTicket.current = null;
+  }, [submitting, pending]);
   async function run(next?: Command) {
     if (busy.current || !permitted() || (next && (command.current || state !== 'ready'))) return;
     if (next) command.current = next;
@@ -240,6 +247,7 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
         throw new Error('Request not visible');
       command.current = null;
       if (captured.type === 'closure') focusClosureTicket.current = captured.ticketId;
+      else focusExportTicket.current = captured.ticketId;
       setPending(false);
       toast.success(confirmationText('recorded', locale));
     } catch {
@@ -391,6 +399,11 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
                         className="min-w-0 space-y-2 rounded-lg border bg-card p-3"
                       >
                         <a
+                          ref={
+                            item.type === 'export' && item.ticketId === focusExportTicket.current
+                              ? exportLink
+                              : undefined
+                          }
                           className="touch-action flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-sm"
                           href={`/tickets/${encodeURIComponent(item.ticketId)}`}
                         >
@@ -406,7 +419,9 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
                                 lifecycleFormText('submittedNow', locale)}
                             </time>
                           </span>
-                          <Badge>{t(`tickets.${item.status}`, locale)}</Badge>
+                          {(item.type !== 'export' || !item.exportJobId) && (
+                            <Badge>{t(`tickets.${item.status}`, locale)}</Badge>
+                          )}
                         </a>
                         {item.type === 'export' &&
                           item.exportJobId &&
@@ -416,7 +431,18 @@ function LifecyclePanel({ authorized }: { authorized: () => boolean }) {
                               {t('settings.privacy.export.expired', locale)}
                             </p>
                           ) : (
-                            <JobProgress jobId={item.exportJobId} />
+                            <JobProgress
+                              jobId={item.exportJobId}
+                              compact
+                              labels={{
+                                queued: lifecycleFormText('exportQueued', locale),
+                                processing: lifecycleFormText('exportPreparing', locale),
+                                completed: lifecycleFormText('exportReady', locale),
+                                openResult: lifecycleFormText('downloadExport', locale),
+                                unavailableResult: lifecycleFormText('exportUnavailable', locale),
+                                estimateUnavailable: lifecycleFormText('exportReturnLater', locale),
+                              }}
+                            />
                           ))}
                         {item.type === 'export' && !item.exportJobId && (
                           <Button

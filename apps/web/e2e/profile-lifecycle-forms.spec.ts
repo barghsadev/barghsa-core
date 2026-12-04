@@ -302,8 +302,11 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(success(page)).toHaveCount(0);
     await capture(page, owner, info.outputPath('export-unconfirmed.png'));
     await retry.click();
-    await expect(owner.locator(`a[href="/tickets/${ticketId}"]`)).toBeVisible();
+    await expect(owner.locator(`a[href="/tickets/${ticketId}"]`)).toBeFocused();
     await expect(owner.getByRole('progressbar')).toBeVisible();
+    await expect(
+      owner.getByText(lifecycleFormText('exportQueued', locale), { exact: true })
+    ).toBeVisible();
     expect(creates).toBe(1);
     expect(exports).toBe(3);
     await expect(success(page)).toHaveText(confirmationText('recorded', locale));
@@ -320,6 +323,7 @@ for (const locale of ['en', 'fa'] as const) {
     let exports = 0,
       statusReads = 0,
       jobRetries = 0;
+    let resultAvailable = true;
     const exportPath = `/api/tickets/lifecycle-requests/${ticketId}/export`;
     await page.route('**/api/tickets/lifecycle-preview', (route) => route.fulfill({ json: value }));
     await page.route('**/api/tickets/lifecycle-requests', (route) => {
@@ -361,7 +365,7 @@ for (const locale of ['en', 'fa'] as const) {
           type: 'profile-export',
           status: 'completed',
           progress_pct: 100,
-          result_url: exportPath,
+          result_url: resultAvailable ? exportPath : null,
         },
       });
     });
@@ -406,11 +410,32 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(owner.locator(`a[href="${exportPath}"]`)).toHaveCount(0);
       expect(statusReads).toBe(1);
       await reload.click();
-      await expect(owner.locator(`a[href="${exportPath}"]`)).toBeVisible();
+      const download = owner.getByRole('link', {
+        name: lifecycleFormText('downloadExport', locale),
+        exact: true,
+      });
+      await expect(download).toHaveAttribute('href', exportPath);
+      await expect(owner.getByRole('progressbar')).toHaveCount(0);
+      await expect(
+        owner.getByText(lifecycleFormText('exportReady', locale), { exact: true })
+      ).toBeVisible();
       expect(creates).toHaveLength(2);
       expect(exports).toBe(2);
       expect(statusReads).toBe(2);
       expect(jobRetries).toBe(0);
+      resultAvailable = false;
+      await page.reload();
+      await expect(
+        owner.getByText(lifecycleFormText('exportUnavailable', locale), { exact: true })
+      ).toBeVisible();
+      await expect(download).toHaveCount(0);
+      value.requests[0]!.exportExpiresAt = '2020-01-01T00:00:00.000Z';
+      await page.reload();
+      await expect(
+        owner.getByText(t('settings.privacy.export.expired', locale), { exact: true })
+      ).toBeVisible();
+      await expect(download).toHaveCount(0);
+      expect(statusReads).toBe(3);
     } finally {
       await Promise.all(held.map((route) => route.abort().catch(() => {})));
     }
