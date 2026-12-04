@@ -20,6 +20,7 @@ import { t } from '@barghsa/i18n/admin-ui';
 import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
 import { AgentSlotChoiceForm } from '../components/AgentSlotChoiceForm.js';
 import { AgentSlotAssignmentComparison } from '../components/AgentSlotAssignmentComparison.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
@@ -71,6 +72,7 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
     cancelValidation = useRef<(() => void) | null>(null),
     actionRef = useRef<AssignmentReview | null>(null),
     validationErrors = useRef<((fields: unknown[]) => boolean) | null>(null);
+  const verifiedReceipt = useRef(false);
   const requiredReads = useRef({ slots: 0, agents: 0 });
   const copy = (key: Parameters<typeof aiAgentFormText>[0]) => aiAgentFormText(key, locale);
   const withdraw = useCallback(() => {
@@ -213,6 +215,7 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
     ? slots.data?.find((record) => record.slotKey === workspace.slotKey)
     : undefined;
   const isEditor = workspace?.view === 'edit';
+  const currentChoice = slot ? choices[slot.slotKey] : undefined;
   const renderSlotForm = (slot: AgentSlot) => {
     const draft = choices[slot.slotKey],
       choice = draft?.id ?? slot.agent?.id ?? '';
@@ -240,6 +243,7 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
           }));
         }}
         onReset={() => resetChoice(slot.slotKey)}
+        onCancel={isEditor ? () => workspace.showAssignment() : undefined}
         begin={begin}
         current={current}
         finish={finish}
@@ -286,18 +290,42 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
   );
   return (
     <section
-      className={`mx-auto flex w-full min-w-0 flex-col py-4 md:px-8 ${isEditor ? 'max-w-3xl gap-4 sm:px-4' : 'max-w-6xl gap-6 px-4 md:py-8'}`}
+      className={`mx-auto flex w-full min-w-0 flex-col p-4 md:px-8 ${isEditor ? 'max-w-3xl gap-4' : 'max-w-6xl gap-6 md:py-8'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {isEditor && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !verifiedReceipt.current &&
+            !!currentChoice &&
+            currentChoice.id !== (slot?.agent?.id ?? '')
+          }
+          saving={() => !verifiedReceipt.current && (locked.current || !!actionRef.current)}
+        />
+      )}
       <header className="flex min-w-0 items-end justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-1">
           {workspace?.slotKey && (
-            <Link
-              {...(isEditor ? slotRoute(workspace.slotKey) : { to: '/admin/agent-slots' as const })}
-              className="mb-2 inline-flex text-sm text-primary underline-offset-4 hover:underline"
+            <nav
+              aria-label={label('title')}
+              className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-primary"
             >
-              {label(isEditor ? 'viewSlot' : 'title')}
-            </Link>
+              <Link to="/admin/agent-slots" className="underline-offset-4 hover:underline">
+                {label('title')}
+              </Link>
+              {isEditor && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    {...slotRoute(workspace.slotKey)}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {label(workspace.slotKey)}
+                  </Link>
+                </>
+              )}
+            </nav>
           )}
           <h1
             ref={heading}
@@ -305,7 +333,7 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
             tabIndex={workspace?.slotKey ? -1 : undefined}
             className="text-2xl font-semibold outline-none!"
           >
-            {label(workspace?.slotKey ?? 'title')}
+            {label(isEditor ? 'edit' : (workspace?.slotKey ?? 'title'))}
           </h1>
           {(!workspace || workspace.view === 'list') && (
             <p className="mt-1 text-sm text-muted-foreground">{label('description')}</p>
@@ -615,6 +643,7 @@ export default function AdminAgentSlotsPage({ workspace }: { workspace?: SlotWor
             }));
             if (!slots.accept(accepted)) return;
             if (workspace?.view === 'edit') {
+              verifiedReceipt.current = true;
               toast.success(label('saved'));
               workspace.showAssignment(true);
               return;

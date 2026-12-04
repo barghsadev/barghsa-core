@@ -5,7 +5,14 @@ import {
   knowledgeBase,
   knowledgeDetail,
   knowledgeGroup,
+  policyEntry,
+  policyGroup,
 } from '../src/test/knowledge-policy-fixtures';
+import {
+  assignmentAgent,
+  assignmentSlots,
+  otherAssignmentAgent,
+} from '../src/test/assignment-settings-fixtures';
 
 const modelList = '/admin/ai-models';
 const agentList = '/admin/agents';
@@ -15,6 +22,12 @@ const model = modelList + '/' + aiModel.id;
 const agent = agentList + '/' + aiAgent.id;
 const knowledge = knowledgeList + '/' + knowledgeBase.id;
 const group = knowledgeList + '/groups/' + knowledgeGroup.id;
+const policyList = '/admin/policies';
+const policyGroupList = policyList + '?kind=policy-groups';
+const policy = policyList + '/' + policyEntry.id;
+const rulesGroup = policyList + '/groups/' + policyGroup.id;
+const slotList = '/admin/agent-slots';
+const slots = assignmentSlots();
 
 export const aiCatalogueDraftRoutes = [
   {
@@ -89,20 +102,65 @@ export const aiCatalogueDraftRoutes = [
     field: '#kb-title',
     title: knowledgeGroup.title,
   },
+  {
+    id: 'policy-new',
+    path: policyList + '/new',
+    list: policyList,
+    cancel: policyList,
+    field: '#policy-title',
+    title: policyEntry.title,
+  },
+  {
+    id: 'policy-edit',
+    path: policy + '/edit',
+    list: policyList,
+    cancel: policy,
+    field: '#policy-title',
+    title: policyEntry.title,
+  },
+  {
+    id: 'policy-group-new',
+    path: policyList + '/groups/new',
+    list: policyGroupList,
+    cancel: policyGroupList,
+    field: '#policy-title',
+    title: policyGroup.title,
+  },
+  {
+    id: 'policy-group-edit',
+    path: rulesGroup + '/edit',
+    list: policyGroupList,
+    cancel: rulesGroup,
+    field: '#policy-title',
+    title: policyGroup.title,
+  },
 ] as const;
 
-export async function setupAiCatalogueDraft(page: Page, locale: 'en' | 'fa') {
+export const slotDraftRoutes = slots.map(({ slotKey }) => ({
+  id: slotKey,
+  path: `${slotList}/${slotKey}/edit`,
+  list: slotList,
+  cancel: `${slotList}/${slotKey}`,
+  field: `#slot-${slotKey}`,
+}));
+
+export async function setupAiCatalogueDraft(page: Page, locale: 'en' | 'fa', slotEditor = false) {
   await crmShell(page, locale);
   const endpoints = {
     [modelList]: [aiModel],
     [model]: aiModel,
-    [agentList]: [aiAgent],
+    [agentList]: slotEditor ? [assignmentAgent, otherAssignmentAgent] : [aiAgent],
     [agentList + '/options']: aiOptions,
     [agent]: aiDetail,
     [knowledgeList]: [knowledgeBase],
     [knowledge]: knowledgeDetail,
     '/admin/kb-groups': [knowledgeGroup],
     ['/admin/kb-groups/' + knowledgeGroup.id]: { ...knowledgeGroup, members: [] },
+    [policyList]: [policyEntry],
+    [policy]: policyEntry,
+    '/admin/policy-groups': [policyGroup],
+    ['/admin/policy-groups/' + policyGroup.id]: { ...policyGroup, members: [policyEntry] },
+    [slotList]: slots,
   };
   for (const [path, json] of Object.entries(endpoints))
     await page.route(

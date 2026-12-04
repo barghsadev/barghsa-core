@@ -48,6 +48,7 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import {
   type PolicyDraft as Draft,
@@ -259,6 +260,8 @@ function OwnedAiPoliciesPage({
     copy('unavailable')
   );
   const ownedFields = useActionFieldErrors(form.form, messages, copy('invalid'));
+  const draftDirty = form.form.formState.isDirty;
+  const verifiedReceipt = useRef(false);
   const [draftOpen, setDraftOpen] = useState(false);
   const draft = draftOpen ? form.values : null;
   const policyType = draft?.policyType;
@@ -845,10 +848,23 @@ function OwnedAiPoliciesPage({
       className={`mx-auto flex w-full min-w-0 flex-col p-4 md:px-8 ${isEditor ? 'max-w-3xl gap-4' : 'max-w-5xl gap-6 md:py-8'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {isEditor && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !verifiedReceipt.current && draftDirty}
+          saving={() =>
+            !verifiedReceipt.current &&
+            (validationBusy.current || !!actionRef.current || networkPending.current)
+          }
+        />
+      )}
       <header className="flex min-w-0 items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {!isList && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-primary">
+            <nav
+              aria-label={label(kind)}
+              className="flex flex-wrap items-center gap-2 text-sm text-primary"
+            >
               <Link
                 to="/admin/policies"
                 search={listSearch}
@@ -864,7 +880,7 @@ function OwnedAiPoliciesPage({
                   </Link>
                 </>
               )}
-            </div>
+            </nav>
           )}
           <h1
             ref={heading}
@@ -1467,8 +1483,8 @@ function OwnedAiPoliciesPage({
                       )}
                     </RecordEditorSection>
                   )}
-                  <StickyRecordEditorActions
-                    secondary={
+                  {(draftDirty || changed || uncertain || !isEditor) && (
+                    <div className="px-4 py-2 sm:px-6">
                       <Button
                         type="button"
                         variant="ghost"
@@ -1477,22 +1493,25 @@ function OwnedAiPoliciesPage({
                       >
                         {copy('reset')}
                       </Button>
+                    </div>
+                  )}
+                  <StickyRecordEditorActions
+                    secondary={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={uncertain}
+                        onClick={() => {
+                          if (workspace && workspace.view !== 'list') {
+                            if (recordId) workspace.showRecord(recordId);
+                            else workspace.showList();
+                          } else setDraft(null);
+                        }}
+                      >
+                        {label('cancel')}
+                      </Button>
                     }
                   >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={uncertain}
-                      onClick={() => {
-                        setDraft(null);
-                        if (workspace && workspace.view !== 'list') {
-                          if (recordId) workspace.showRecord(recordId);
-                          else workspace.showList();
-                        }
-                      }}
-                    >
-                      {label('cancel')}
-                    </Button>
                     <CatalogueSaveButton
                       label={label('save')}
                       pending={form.pending}
@@ -2021,6 +2040,7 @@ function OwnedAiPoliciesPage({
                 setDraft(null);
                 draftBasis.current = null;
                 if (workspace && workspace.view !== 'list' && validEntries([value])) {
+                  verifiedReceipt.current = true;
                   toast.success(label('saved'));
                   workspace.showRecord((value as Entry).id, true);
                   return;

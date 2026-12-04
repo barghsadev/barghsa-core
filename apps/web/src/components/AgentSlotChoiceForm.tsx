@@ -18,6 +18,11 @@ import {
   recordEditorField,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 export function AgentSlotChoiceForm({
   slot,
   agents,
@@ -33,6 +38,7 @@ export function AgentSlotChoiceForm({
   savedAt,
   onChange,
   onReset,
+  onCancel,
   begin,
   current,
   finish,
@@ -52,6 +58,7 @@ export function AgentSlotChoiceForm({
   savedAt?: string | undefined;
   onChange: (id: string) => void;
   onReset: () => void;
+  onCancel?: (() => void) | undefined;
   begin: (cancel: () => void) => number | null;
   current: (epoch: number) => boolean;
   finish: (epoch: number) => void;
@@ -105,16 +112,30 @@ export function AgentSlotChoiceForm({
       }
     }
   }
+  const resetButton = draft && (
+    <Button
+      type="button"
+      variant="ghost"
+      disabled={!ready || resetBlocked}
+      aria-label={`${label('reset')} ${label(slot.slotKey)}`}
+      onClick={onReset}
+    >
+      {label('reset')}
+    </Button>
+  );
+  const Actions = dedicatedEditor ? StickyRecordEditorActions : RecordEditorActions;
   return (
     <form
       noValidate
       aria-busy={form.pending || undefined}
-      className={recordEditorSurface}
+      aria-label={dedicatedEditor ? label(slot.slotKey) : undefined}
+      className={dedicatedEditor ? recordEditorFormSurface : recordEditorSurface}
+      onFocus={dedicatedEditor ? keepRecordFieldVisible : undefined}
       onSubmit={(event) => void submit(event)}
     >
       <fieldset disabled={locked} className="min-w-0">
         <legend className="sr-only">{label(slot.slotKey)}</legend>
-        <RecordEditorSection title={label('edit')}>
+        <RecordEditorSection title={dedicatedEditor ? copy('assignment') : label('edit')}>
           {stale && <p role="alert">{label('stale')}</p>}
           {missing && <p role="alert">{label('unavailable')}</p>}
           {catalogueRootMessage(form.errors) && (
@@ -196,25 +217,24 @@ export function AgentSlotChoiceForm({
             </p>
           )}
         </RecordEditorSection>
-        <RecordEditorActions>
-          {draft && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={!ready || resetBlocked}
-              aria-label={`${label('reset')} ${label(slot.slotKey)}`}
-              onClick={onReset}
-            >
-              {label('reset')}
-            </Button>
-          )}
+        {dedicatedEditor && resetButton && <div className="px-4 py-2 sm:px-6">{resetButton}</div>}
+        <Actions
+          secondary={
+            onCancel && (
+              <Button type="button" variant="ghost" disabled={blocked} onClick={onCancel}>
+                {label('cancel')}
+              </Button>
+            )
+          }
+        >
+          {!dedicatedEditor && resetButton}
           <CatalogueSaveButton
             label={label('save')}
             ariaLabel={`${label('save')} ${label(slot.slotKey)}`}
             pending={form.pending}
             disabled={!ready || blocked || stale || missing || !changed}
           />
-        </RecordEditorActions>
+        </Actions>
       </fieldset>
     </form>
   );
