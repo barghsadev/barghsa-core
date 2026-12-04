@@ -262,4 +262,83 @@ for (const locale of ['en', 'fa'] as const) {
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await dialog.screenshot({ path: testInfo.outputPath('geography-import-feedback.png') });
   });
+
+  test(`city import removes and restores pasted rows before submitting (${locale})`, async ({
+    page,
+  }) => {
+    await crmShell(page, locale);
+    const writes: unknown[] = [];
+    await page.route('**/api/admin/geography/provinces**', (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() === 'POST') {
+        writes.push(route.request().postDataJSON());
+        return route.fulfill({ json: { imported: 2 } });
+      }
+      return route.fulfill({
+        json: path.endsWith('/cities') ? { cities: [], total: 0 } : province,
+      });
+    });
+    await page.goto('/admin/geography/provinces/province-1/cities/import');
+    const form = page.getByRole('form', { name: t('importCities'), exact: true });
+    const source = form.getByLabel(t('importRows'), { exact: true });
+    const table = form.getByRole('table');
+    const rowAction = (action: 'importEditRow' | 'importRemoveRow', row: number) =>
+      table.getByRole('button', {
+        name: t(action).replace('{row}', new Intl.NumberFormat(locale).format(row)),
+        exact: true,
+      });
+    const undo = form.getByRole('button', { name: t('importUndoRemoval'), exact: true });
+    const showSource = form.getByRole('button', { name: t('importShowSource'), exact: true });
+    const first = '  کرج\t Karaj  ';
+    const duplicate = 'کرج\tKaraj';
+    const last = 'نظرآباد\tNazarabad';
+    const raw = [first, '', duplicate, last].join('\n');
+    const paste = (value: string) =>
+      source.evaluate(
+        (node: HTMLTextAreaElement, text) => {
+          node.focus();
+          node.select();
+          const clipboardData = new DataTransfer();
+          clipboardData.setData('text/plain', text);
+          node.dispatchEvent(
+            new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
+          );
+        },
+        value.replaceAll('\n', '\r\n')
+      );
+
+    await paste(first);
+    await expect(source).toBeHidden();
+    await rowAction('importRemoveRow', 1).press('Enter');
+    await expect(source).toBeFocused();
+    await expect(source).toHaveValue('');
+    await undo.press('Enter');
+    await expect(rowAction('importEditRow', 1)).toBeFocused();
+    await expect(source).toBeHidden();
+    await showSource.click();
+    await paste(raw);
+    await expect(source).toBeHidden();
+    await expect(rowAction('importEditRow', 3)).toBeFocused();
+    await expect(table).toContainText(t('importDuplicate'));
+    await rowAction('importRemoveRow', 3).press('Enter');
+    await expect(table).not.toContainText(t('importDuplicate'));
+    await expect(rowAction('importEditRow', 3)).toBeFocused();
+    await undo.press('Enter');
+    await expect(table).toContainText(t('importDuplicate'));
+    await showSource.click();
+    await expect(source).toHaveValue(raw);
+    await form.getByRole('button', { name: t('importHideSource'), exact: true }).click();
+    await rowAction('importRemoveRow', 3).click();
+    expect(writes).toEqual([]);
+    await form.getByRole('button', { name: t('importCities'), exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/geography\/provinces\/province-1$/);
+    expect(writes).toEqual([
+      {
+        cities: [
+          { nameFa: 'کرج', nameEn: 'Karaj' },
+          { nameFa: 'نظرآباد', nameEn: 'Nazarabad' },
+        ],
+      },
+    ]);
+  });
 }

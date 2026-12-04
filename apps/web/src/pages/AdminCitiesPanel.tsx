@@ -2,6 +2,7 @@ import {
   Ban as TableBanIcon,
   CheckCircle as TableCheckCircleIcon,
   Pencil as TablePencilIcon,
+  Trash2 as TableTrashIcon,
 } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import {
@@ -204,6 +205,11 @@ export function ImportCitiesDialog({
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const [sourceOpen, setSourceOpen] = useState(true);
   const [editingRow, setEditingRow] = useState<number | null>(null);
+  const [removedRow, setRemovedRow] = useState<{
+    text: string;
+    number: number;
+    sourceOpen: boolean;
+  } | null>(null);
   const native = useWizardForm<{ rows: string }>(
     async () =>
       (await import('../lib/geography-form-schemas.js')).cityImportSchema(t('importInvalid')),
@@ -266,13 +272,16 @@ export function ImportCitiesDialog({
     const input = event.currentTarget;
     if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return;
     const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
-    if (!parseCityRows(pasted)) return;
+    const rows = pasted.includes('\t') ? inspectCityRows(pasted) : null;
+    if (!rows) return;
     event.preventDefault();
-    native.form.clearErrors('rows');
-    setRejectedRows(false);
-    setError(null);
-    setText(pasted);
-    toggleSource(false);
+    setRemovedRow(null);
+    replaceSource(pasted);
+    const firstIssue = rows.find((row) => row.issue);
+    if (firstIssue) {
+      setSourceOpen(false);
+      closeRow(firstIssue.number);
+    } else toggleSource(false);
   }
   function closeRow(focusRow?: number) {
     setEditingRow(null);
@@ -301,10 +310,39 @@ export function ImportCitiesDialog({
       )
     )
       return 'importDuplicate';
-    setRejectedRows(false);
-    setText(next);
+    setRemovedRow(null);
+    replaceSource(next);
     closeRow(row.issue ? nextRows.find((candidate) => candidate.issue)?.number : row.number);
     return null;
+  }
+
+  function replaceSource(next: string) {
+    native.form.clearErrors('rows');
+    setRejectedRows(false);
+    setError(null);
+    setText(next);
+  }
+
+  function removeRow(row: CityImportRow) {
+    if (inFlight.current || editingRow !== null) return;
+    const lines = text.split('\n');
+    lines.splice(row.number - 1, 1);
+    const next = lines.join('\n');
+    const remaining = inspectCityRows(next);
+    setRemovedRow({ text, number: row.number, sourceOpen });
+    replaceSource(next);
+    const adjacent =
+      remaining?.find((candidate) => candidate.number >= row.number) ?? remaining?.at(-1);
+    if (adjacent) closeRow(adjacent.number);
+    else toggleSource(true);
+  }
+
+  function undoRemoval() {
+    if (!removedRow || inFlight.current || editingRow !== null) return;
+    replaceSource(removedRow.text);
+    setRemovedRow(null);
+    setSourceOpen(removedRow.sourceOpen);
+    closeRow(removedRow.number);
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -452,6 +490,7 @@ export function ImportCitiesDialog({
               onPaste={pasteRows}
               onChange={(event) => {
                 if (!inFlight.current && event.target.value !== text) {
+                  setRemovedRow(null);
                   setRejectedRows(false);
                   setText(event.target.value);
                 }
@@ -471,6 +510,22 @@ export function ImportCitiesDialog({
           </p>
         )}
       </div>
+      {standalone && removedRow && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2 sm:px-6">
+          <p role="status" className="text-sm text-muted-foreground">
+            {t('importRemoved').replace('{row}', number(removedRow.number))}
+          </p>
+          <Button
+            type="button"
+            variant="link"
+            className="min-h-11 px-0"
+            disabled={busy || editingRow !== null}
+            onClick={undoRemoval}
+          >
+            {t('importUndoRemoval')}
+          </Button>
+        </div>
+      )}
       {standalone && preview && (
         <div
           className={`space-y-2 px-4 py-4 sm:px-6 ${sourceOpen || error || rootError ? 'border-t' : ''}`}
@@ -513,10 +568,10 @@ export function ImportCitiesDialog({
             <table className="w-full table-fixed text-start text-sm">
               <caption className="sr-only">{t('importPreview')}</caption>
               <colgroup>
-                <col className="w-12 sm:w-16" />
+                <col className="w-11 sm:w-16" />
                 <col />
                 <col />
-                <col className="w-16" />
+                <col className="w-20 pointer-coarse:w-28" />
               </colgroup>
               <thead className="sticky top-0 z-10 bg-card shadow-[0_1px_var(--border)]">
                 <tr>
@@ -524,7 +579,7 @@ export function ImportCitiesDialog({
                     <th
                       key={column}
                       scope="col"
-                      className="p-2 text-start text-xs font-medium [overflow-wrap:anywhere] sm:text-sm"
+                      className="p-2 text-start text-xs font-medium [overflow-wrap:anywhere] first:whitespace-nowrap sm:text-sm"
                     >
                       {column}
                     </th>
@@ -565,25 +620,42 @@ export function ImportCitiesDialog({
                           </bdi>
                         </td>
                         <td data-table-actions className="py-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={busy || editingRow !== null}
-                            aria-describedby={
-                              row.issue ? `city-import-issue-${row.number}` : undefined
-                            }
-                            data-table-action-tooltip={t('importEditRow').replace(
-                              '{row}',
-                              number(row.number)
-                            )}
-                            data-city-import-line={row.number}
-                            onClick={() => setEditingRow(row.number)}
-                          >
-                            <TableActionIcon icon={TablePencilIcon}>
-                              {t('importEditRow').replace('{row}', number(row.number))}
-                            </TableActionIcon>
-                          </Button>
+                          <div className="flex justify-end">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={busy || editingRow !== null}
+                              aria-describedby={
+                                row.issue ? `city-import-issue-${row.number}` : undefined
+                              }
+                              data-table-action-tooltip={t('importEditRow').replace(
+                                '{row}',
+                                number(row.number)
+                              )}
+                              data-city-import-line={row.number}
+                              onClick={() => setEditingRow(row.number)}
+                            >
+                              <TableActionIcon icon={TablePencilIcon}>
+                                {t('importEditRow').replace('{row}', number(row.number))}
+                              </TableActionIcon>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={busy || editingRow !== null}
+                              data-table-action-tooltip={t('importRemoveRow').replace(
+                                '{row}',
+                                number(row.number)
+                              )}
+                              onClick={() => removeRow(row)}
+                            >
+                              <TableActionIcon icon={TableTrashIcon}>
+                                {t('importRemoveRow').replace('{row}', number(row.number))}
+                              </TableActionIcon>
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                       {row.issue && (
