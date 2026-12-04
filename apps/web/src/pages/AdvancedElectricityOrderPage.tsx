@@ -51,6 +51,7 @@ import { useReviewedSubmission } from '../hooks/useReviewedSubmission.js';
 import { SubmissionRecovery } from '../components/SubmissionRecovery.js';
 import { formatJalaliDateTime, parseJalaliDateTime } from '../lib/jalali-date-time.js';
 import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
+import { advancedElectricityFormText } from '../lib/advanced-electricity-form-text.js';
 import {
   ElectricityQuotePreviewError,
   electricityQuoteError,
@@ -58,6 +59,21 @@ import {
 
 type Key = 'thermal' | 'green' | 'free_market' | 'energy_saving';
 const keys: Key[] = ['thermal', 'green', 'free_market', 'energy_saving'];
+const orderable = (product: ElectricityCatalogueProduct) =>
+  product.orderable && product.status === 'active' && !!product.price;
+const hasQuantity = (quantity: string) => /[1-9]/.test(quantity);
+function hasUnavailableQuantity(
+  products: ElectricityCatalogueProduct[],
+  quantities: Record<Key, string>,
+  mandatoryGreenEnabled: boolean
+) {
+  return products.some(
+    (product) =>
+      !(mandatoryGreenEnabled && product.systemKey === 'green') &&
+      !orderable(product) &&
+      hasQuantity(quantities[product.systemKey])
+  );
+}
 // Existing links and server drafts may still refer to the former price-only stage.
 const advancePastPrice = (step: number) => (step === 3 ? 4 : step);
 export type AdvancedElectricityQuote = {
@@ -275,6 +291,7 @@ export function AdvancedElectricityOrderPage() {
   const { reset: resetDraft, retire: retireDraft, readRevision } = drafts;
   const saving = drafts.working;
   const [editingReviewedOrder, setEditingReviewedOrder] = useState(false);
+  const quantityHeading = useRef<HTMLHeadingElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const wizard = useWizardStep('/electricity/orders/new/advanced', 5, advancePastPrice);
   const { step } = wizard;
@@ -350,7 +367,14 @@ export function AdvancedElectricityOrderPage() {
   const quantitiesValid =
     keys.some((key) => /^[1-9]\d*$/.test(quantityPayload[key])) &&
     keys.every((key) => /^\d{1,19}$/.test(quantityPayload[key]));
+  const unavailableSelection = hasUnavailableQuantity(
+    products,
+    quantities,
+    options?.mandatoryGreenEnabled ?? false
+  );
   const validPeriod = !invalidPeriod(start, end, options);
+  const canPreview = validPeriod && quantitiesValid && !unavailableSelection;
+  const unavailableHint = advancedElectricityFormText('unavailableQuantityHint', locale);
   const periodMinutes =
     validPeriod && startAt && endAt
       ? Math.floor((Date.parse(endAt) - Date.parse(startAt)) / 60_000)
@@ -366,9 +390,10 @@ export function AdvancedElectricityOrderPage() {
     [profileId, startAt, endAt, quantityPayload, giftCode]
   );
   const [quoted, setQuoted] = useState<{ input: typeof previewInput; price: Quote } | null>(null);
-  const quote = quoted?.input === previewInput ? quoted.price : null;
+  const quote = !unavailableSelection && quoted?.input === previewInput ? quoted.price : null;
   const reviewedAddressAvailable = editingReviewedOrder && !!selectedAddress;
-  const reviewingDates = step === 1 && reviewedAddressAvailable && quantitiesValid;
+  const reviewingDates =
+    step === 1 && reviewedAddressAvailable && quantitiesValid && !unavailableSelection;
   const returnToReview =
     reviewedAddressAvailable && (step === 2 || (reviewingDates && !quoteError));
   const nextStep = returnToReview ? 5 : advancePastPrice(step + 1);
@@ -376,7 +401,9 @@ export function AdvancedElectricityOrderPage() {
     validPeriod &&
     ((step === 1 && nextStep !== 5) || (!!quote && quantitiesValid && !quoteError)) &&
     (nextStep !== 5 || !!selectedAddress);
-  const quoteStatus = quote ? null : quoteError ? (
+  const quoteStatus = quote ? null : unavailableSelection ? (
+    <p role="status">{unavailableHint}</p>
+  ) : quoteError ? (
     <ElectricityQuoteErrorNotice
       message={quoteError}
       onRetry={() => setQuoteVersion((version) => version + 1)}
@@ -512,11 +539,18 @@ export function AdvancedElectricityOrderPage() {
           restoredGift,
           restoredAddress,
         ]);
-        wizard.restore(
-          draft.currentStep === 5 && !addresses.some((address) => address.id === currentAddress)
-            ? 4
-            : draft.currentStep
-        );
+        const currentAddressAvailable = addresses.some((address) => address.id === currentAddress);
+        const repairQuantity =
+          draft.currentStep > 2 &&
+          hasUnavailableQuantity(products, restoredQuantities, options.mandatoryGreenEnabled);
+        if (repairQuantity) {
+          setEditingReviewedOrder(draft.currentStep === 5 && currentAddressAvailable);
+          wizard.restore(invalidPeriod(restoredStart, restoredEnd, options) ? 1 : 2);
+        } else {
+          wizard.restore(
+            draft.currentStep === 5 && !currentAddressAvailable ? 4 : draft.currentStep
+          );
+        }
         setLoadError(false);
         setLoading(false);
       })
@@ -532,12 +566,12 @@ export function AdvancedElectricityOrderPage() {
       command.current = null;
       if (generation.current === epoch) generation.current++;
     };
-  }, [profileId, options, draftAttempt, readRevision, resetDraft, retireDraft]);
+  }, [profileId, options, products, draftAttempt, readRevision, resetDraft, retireDraft]);
 
   useEffect(() => {
     setQuoted(null);
     setQuoteError('');
-    if (!profileId || blocked || !validPeriod || !quantitiesValid || !options) return;
+    if (!profileId || blocked || !canPreview || !options) return;
     const abort = new AbortController();
     const timer = window.setTimeout(() => {
       setQuoteError('');
@@ -569,16 +603,7 @@ export function AdvancedElectricityOrderPage() {
       window.clearTimeout(timer);
       abort.abort();
     };
-  }, [
-    profileId,
-    blocked,
-    validPeriod,
-    quantitiesValid,
-    options,
-    previewInput,
-    locale,
-    quoteVersion,
-  ]);
+  }, [profileId, blocked, canPreview, options, previewInput, locale, quoteVersion]);
 
   async function saveDraft(next: boolean, target = next ? nextStep : step, leave = false) {
     if (
@@ -877,7 +902,9 @@ export function AdvancedElectricityOrderPage() {
                   {t('electricity.order.total', locale)}
                   <bdi className="min-w-0 wrap-anywhere">{numbers.money(quote.totalIrR)}</bdi>
                 </p>
-              ) : validPeriod && quantitiesValid && !quoteError ? (
+              ) : unavailableSelection ? (
+                <p className="text-muted-foreground">{unavailableHint}</p>
+              ) : canPreview && !quoteError ? (
                 <p className="text-muted-foreground" aria-hidden={step === 4 || undefined}>
                   {t('electricity.order.previewLoading', locale)}
                 </p>
@@ -994,7 +1021,11 @@ export function AdvancedElectricityOrderPage() {
                 <Card size="sm">
                   <CardContent>
                     <div className="space-y-1 pb-2">
-                      <h2 className="text-base font-semibold">
+                      <h2
+                        ref={quantityHeading}
+                        tabIndex={-1}
+                        className="w-fit rounded-sm text-base font-semibold"
+                      >
                         {t('electricity.advanced.productQuantities', locale)}
                       </h2>
                       <p id="advanced-quantity-help" className="text-sm text-muted-foreground">
@@ -1006,10 +1037,9 @@ export function AdvancedElectricityOrderPage() {
                       {products.map((product) => {
                         const key = product.systemKey;
                         const locked = key === 'green' && options.mandatoryGreenEnabled;
-                        const unavailable =
-                          !product.orderable || product.status !== 'active' || !product.price;
+                        const unavailable = !orderable(product);
                         const amount = quantities[key];
-                        const showQuantity = !unavailable || (!!amount && amount !== '0');
+                        const removeUnavailable = unavailable && !locked && hasQuantity(amount);
                         const title =
                           product.title?.[locale] ?? t(`electricity.catalogue.${key}`, locale);
                         const line = quote?.lines.find((item) => item.systemKey === key);
@@ -1021,7 +1051,7 @@ export function AdvancedElectricityOrderPage() {
                             className="grid grid-cols-[minmax(0,1fr)_minmax(5.5rem,clamp(6rem,35%,9rem))] items-start gap-2 py-3 sm:gap-4"
                           >
                             <div className="min-w-0 space-y-1">
-                              {showQuantity ? (
+                              {!unavailable ? (
                                 <label
                                   htmlFor={`advanced-${key}`}
                                   className="block text-sm font-medium"
@@ -1060,7 +1090,7 @@ export function AdvancedElectricityOrderPage() {
                                 )}
                               </div>
                             </div>
-                            {showQuantity && (
+                            {!unavailable && (
                               <div className="min-w-0 space-y-1">
                                 <Input
                                   id={`advanced-${key}`}
@@ -1078,7 +1108,7 @@ export function AdvancedElectricityOrderPage() {
                                   dir="ltr"
                                   className="tabular-nums"
                                   value={locked ? (line?.quantityKwh ?? '0') : amount}
-                                  disabled={locked || unavailable}
+                                  disabled={locked}
                                   aria-readonly={locked}
                                   onChange={(event) => {
                                     const next = normalizeElectricityQuantity(event.target.value);
@@ -1091,6 +1121,32 @@ export function AdvancedElectricityOrderPage() {
                                     <bdi>{numbers.money(line.subtotalIrR)}</bdi>
                                   </p>
                                 )}
+                              </div>
+                            )}
+                            {removeUnavailable && (
+                              <div className="col-span-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md bg-muted/45 px-3 py-2">
+                                <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                                  <span className="text-muted-foreground">
+                                    {advancedElectricityFormText('savedQuantity', locale)}
+                                  </span>
+                                  <bdi dir="ltr">{numbers.irrDigits(amount)} kWh</bdi>
+                                </p>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="min-h-11"
+                                  aria-label={advancedElectricityFormText(
+                                    'removeUnavailableProduct',
+                                    locale
+                                  ).replace('{product}', title)}
+                                  onClick={() => {
+                                    quantityHeading.current?.focus();
+                                    setQuantities((current) => ({ ...current, [key]: '' }));
+                                  }}
+                                >
+                                  {advancedElectricityFormText('removeUnavailableQuantity', locale)}
+                                </Button>
                               </div>
                             )}
                           </div>
@@ -1150,12 +1206,14 @@ export function AdvancedElectricityOrderPage() {
                             </>
                           ) : (
                             <p className="text-sm text-muted-foreground">
-                              {t(
-                                validPeriod && quantitiesValid
-                                  ? 'electricity.order.previewLoading'
-                                  : 'electricity.advanced.quotePrompt',
-                                locale
-                              )}
+                              {unavailableSelection
+                                ? unavailableHint
+                                : t(
+                                    canPreview
+                                      ? 'electricity.order.previewLoading'
+                                      : 'electricity.advanced.quotePrompt',
+                                    locale
+                                  )}
                             </p>
                           )}
                         </div>

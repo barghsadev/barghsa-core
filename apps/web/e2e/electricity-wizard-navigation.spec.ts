@@ -15,6 +15,7 @@ import { checkRoutePresentation } from './route-presentation';
 import { scanCriticalMain } from './critical-accessibility';
 import { expectNoticeBelowPageHeader } from './notice-placement';
 import { addressWorkspaceText } from '../src/pages/address-workspace-text';
+import { advancedElectricityFormText } from '../src/lib/advanced-electricity-form-text';
 
 type Mode = 'simple' | 'advanced';
 type Locale = 'en' | 'fa';
@@ -103,6 +104,87 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('button', { name: t('electricity.order.saveDraft', locale), exact: true })
       .click();
     await expect.poll(() => state.saves[1]).toMatchObject({ currentStep: 1, data: saved });
+    expect(state.orders).toHaveLength(0);
+  });
+
+  test(`advanced electricity removes an unavailable product from a saved review (${locale})`, async ({
+    page,
+  }) => {
+    const state = await fixture(page, 'advanced', locale, 5);
+    (state.draft.data.quantities as Record<string, string>).green = '400';
+    await page.route('**/api/products/electricity', (route) =>
+      route.fulfill({
+        json: products.map((product) =>
+          product.systemKey === 'green'
+            ? { ...product, status: 'inactive', price: null, orderable: false }
+            : product
+        ),
+      })
+    );
+    await page.route('**/api/electricity/periods/advanced', (route) =>
+      route.fulfill({
+        json: {
+          limits: { leadTimeDays: 0, maxContractDuration: 24 },
+          mandatoryGreenEnabled: false,
+        },
+      })
+    );
+    const previews: unknown[] = [];
+    await page.route('**/api/electricity/preview/advanced', (route) => {
+      previews.push(route.request().postDataJSON());
+      return route.fallback();
+    });
+    const previousDraft = state.draft.data;
+    await page.goto(`${path('advanced')}?step=5`);
+    await expect(page).toHaveURL(/\?step=2$/);
+    const thermal = field(page, 'advanced');
+    await expect(thermal).toHaveValue('100');
+    const remove = page.getByRole('button', {
+      name: advancedElectricityFormText('removeUnavailableProduct', locale).replace(
+        '{product}',
+        products[1]!.title[locale]
+      ),
+      exact: true,
+    });
+    const review = page.getByRole('button', {
+      name: t('electricity.order.review', locale),
+      exact: true,
+    });
+    await expect(remove).toBeVisible();
+    await expect(review).toBeDisabled();
+    await expect(
+      page.getByText(`${new Intl.NumberFormat(locale).format(400)} kWh`, { exact: true })
+    ).toBeVisible();
+    expect(state.saves).toHaveLength(0);
+    await remove.press('Enter');
+    await expect(
+      page.getByRole('heading', {
+        name: t('electricity.advanced.productQuantities', locale),
+        exact: true,
+      })
+    ).toBeFocused();
+    await expect(remove).toHaveCount(0);
+    await expect(review).toBeEnabled();
+    await expect(thermal).toHaveValue('100');
+    expect(previews).toEqual([
+      expect.objectContaining({
+        startAt: previousDraft.startAt,
+        endAt: previousDraft.endAt,
+        quantities: { thermal: '100', green: '0', free_market: '0', energy_saving: '0' },
+      }),
+    ]);
+    expect(state.saves).toHaveLength(0);
+    await review.click();
+    await expect(page).toHaveURL(/\?step=5$/);
+    expect(state.saves).toEqual([
+      expect.objectContaining({
+        currentStep: 5,
+        data: {
+          ...previousDraft,
+          quantities: { thermal: '100', green: '0', free_market: '0', energy_saving: '0' },
+        },
+      }),
+    ]);
     expect(state.orders).toHaveLength(0);
   });
 }
