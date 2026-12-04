@@ -48,11 +48,12 @@ afterEach(() => {
 });
 
 it.each(['en', 'fa'] as const)(
-  'prefills the sole plan and address and requires an explicit equipment choice in %s',
+  'rechecks plan availability, prefills the sole plan and requires equipment confirmation in %s',
   async (locale) => {
     document.documentElement.lang = locale;
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     let failNextSave = false;
+    let catalogueAvailable = false;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, options?: RequestInit) => {
@@ -77,7 +78,8 @@ it.each(['en', 'fa'] as const)(
               profiles: [{ id: 'profile-1', profileType: 'INDIVIDUAL' }],
             })
           );
-        if (url === '/api/saving/plans')
+        if (url === '/api/saving/plans') {
+          if (!catalogueAvailable) return Response.json({ plans: [] });
           return new Response(
             JSON.stringify({
               plans: [
@@ -122,12 +124,20 @@ it.each(['en', 'fa'] as const)(
                       status: 'inactive',
                       stock_tracking: true,
                     },
+                    {
+                      id: 'unpriced-device',
+                      title: { fa: 'بدون قیمت', en: 'Unpriced' },
+                      description: null,
+                      price: null,
+                      status: 'active',
+                    },
                   ],
                   agreement: { versionId: 'agreement-1', title: 'Terms', body: 'Agreement body' },
                 },
               ],
             })
           );
+        }
         if (url === '/api/profiles/profile-1/addresses')
           return Response.json({
             addresses: [
@@ -156,6 +166,14 @@ it.each(['en', 'fa'] as const)(
           </QueryProvider>
         )
       );
+      const form = within(container);
+      expect(form.getByRole('status').textContent).toBe(tSaving('empty', locale));
+      expect(form.queryAllByRole('radio')).toEqual([]);
+      const retry = form.getByRole('button', { name: tSaving('checkPlanAvailability', locale) });
+      catalogueAvailable = true;
+      retry.focus();
+      await act(async () => retry.click());
+      expect(document.activeElement).toBe(form.getByRole('heading', { level: 1 }));
       expect(container.textContent).toContain(locale === 'fa' ? 'طرح خانه' : 'Home plan');
       expect(container.querySelector<HTMLInputElement>('input[value="plan-1"]')?.checked).toBe(
         true
@@ -173,6 +191,7 @@ it.each(['en', 'fa'] as const)(
         container.querySelector<HTMLInputElement>(`input[value="${id}"]`)!;
       expect(hardware('depleted-device').disabled).toBe(true);
       expect(hardware('retired-device').disabled).toBe(true);
+      expect(hardware('unpriced-device').disabled).toBe(true);
       expect(hardware('stocked-device').disabled).toBe(false);
       expect(container.querySelector('input[name="hardwareId"]:checked')).toBeNull();
       expect(hardware('depleted-device').closest('label')?.textContent).toContain(

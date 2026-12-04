@@ -21,7 +21,15 @@ import { useWizardForm } from '../hooks/useWizardForm.js';
 import { z } from 'zod';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LoadingStatus, Button, Card, CardContent, Input, Textarea } from '@barghsa/ui';
+import {
+  LoadingStatus,
+  Button,
+  Card,
+  CardContent,
+  Input,
+  Textarea,
+  buttonVariants,
+} from '@barghsa/ui';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { STREET_ADDRESS_LIMIT, validatePostalCode } from '@barghsa/shared/validation';
 import { useGeographyOptions } from '../hooks/useGeographyOptions.js';
@@ -98,6 +106,8 @@ const billIdentifierPattern = /^[0-9]{6,13}$/;
 function canChooseHardware(hardware: Product | undefined) {
   return (
     hardware?.status === 'active' &&
+    hardware.price !== null &&
+    BigInt(hardware.price) > 0n &&
     (!hardware.stock_tracking || (hardware.available_count ?? 0) > 0)
   );
 }
@@ -219,6 +229,10 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     product.title[locale] || product.title.en || product.title.fa;
   const [profileId, setProfileId] = useState<string | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const availablePlans = useMemo(() => plans.filter((plan) => plan.available), [plans]);
+  const hasAvailablePlans = availablePlans.length > 0;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const availabilityRetryButton = useRef<HTMLButtonElement>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [addressLoading, setAddressLoading] = useState(true);
@@ -434,7 +448,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   });
   const [draftSaved, setDraftSaved] = useState(false);
   const draftKey =
-    profileId && plans.length
+    profileId && hasAvailablePlans
       ? `/api/saving/orders/draft?profileId=${encodeURIComponent(profileId)}`
       : null;
   const {
@@ -472,6 +486,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   const savingDraft = protection.busy;
   const draftSaveError = protection.saveError;
   const selectedPlan = useMemo(() => plans.find((plan) => plan.id === planId), [plans, planId]);
+  const savedPlanUnavailable = !!planId && !selectedPlan?.available;
   const suggestedPlan = plans.find((plan) => plan.id === suggestedPlanId && plan.available);
   const selectedHardware = selectedPlan?.hardware.find((item) => item.id === hardwareId);
   const canConfirmHardware = canChooseHardware(selectedHardware);
@@ -521,6 +536,13 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
         }
         setProfileId(active?.type === 'INDIVIDUAL' ? active.id : null);
         setPlans(plans);
+        if (
+          active?.type === 'INDIVIDUAL' &&
+          plans.some((plan) => plan.available) &&
+          document.activeElement === availabilityRetryButton.current
+        ) {
+          heading.current?.focus();
+        }
       } catch {
         if (!controller.signal.aborted) setLoadError('intake');
       } finally {
@@ -531,7 +553,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   }, [readIntake, intakeScope, intakeAttempt]);
 
   useEffect(() => {
-    if (!profileId || !plans.length) return;
+    if (!profileId || !hasAvailablePlans) return;
     const controller = new AbortController();
     void readIntake<unknown>(
       queryKeys.profiles.list(
@@ -556,17 +578,21 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
         if (!controller.signal.aborted) setAddressLoading(false);
       });
     return () => controller.abort();
-  }, [profileId, plans.length, readIntake, intakeScope, addressAttempt]);
+  }, [profileId, hasAvailablePlans, readIntake, intakeScope, addressAttempt]);
+
+  function retryAvailability() {
+    setLoading(true);
+    setLoadError(null);
+    setIntakeAttempt((attempt) => attempt + 1);
+  }
 
   function retryIntakeRead() {
-    if (loadError === 'intake') {
-      setLoading(true);
-      setIntakeAttempt((attempt) => attempt + 1);
-    } else if (loadError === 'addresses') {
+    if (loadError === 'intake') retryAvailability();
+    else if (loadError === 'addresses') {
       setAddressLoading(true);
+      setLoadError(null);
       setAddressAttempt((attempt) => attempt + 1);
-    } else return;
-    setLoadError(null);
+    }
   }
 
   useEffect(() => {
@@ -574,7 +600,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       return;
     hydratedProfile.current = profileId;
     const saved = draft.data;
-    const availablePlans = plans.filter((item) => item.available);
     const linkedPlan = availablePlans.find((item) => item.id === preferredPlanId);
     const initialPlan = linkedPlan ?? (availablePlans.length === 1 ? availablePlans[0] : undefined);
     const initialHardwareId = onlyHardwareId(initialPlan) ?? '';
@@ -601,7 +626,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     loading,
     addressLoading,
     currentDraft,
-    plans,
+    availablePlans,
     preferredPlanId,
     wizard.restore,
     protection.markSaved,
@@ -873,8 +898,15 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     });
   }
 
+  const showAvailability = !!profileId && !hasAvailablePlans && loadError !== 'authority';
   const showWizard =
-    !loading && loadError !== 'authority' && !!profileId && !!draft && !draftLoading && !draftError;
+    !loading &&
+    !showAvailability &&
+    loadError !== 'authority' &&
+    !!profileId &&
+    !!draft &&
+    !draftLoading &&
+    !draftError;
   const commandBlocked = protection.busy || protection.completed.current || submission.unconfirmed;
   const controlsBlocked = !!loadError || commandBlocked;
   return (
@@ -907,10 +939,12 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
         <Link to="/savings" className="touch-action text-sm text-primary hover:underline">
           {copy('title')}
         </Link>
-        <h1 className="text-2xl font-semibold sm:text-3xl">{copy('orderTitle')}</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold sm:text-3xl">
+          {copy('orderTitle')}
+        </h1>
       </header>
-      {loading && <LoadingStatus>{copy('loading')}</LoadingStatus>}
-      {loadError && (
+      {loading && !showAvailability && <LoadingStatus>{copy('loading')}</LoadingStatus>}
+      {loadError && !showAvailability && (
         <div role="alert" className="space-y-2 text-destructive">
           <p>{copy(loadError === 'intake' ? 'intakeLoadError' : 'addressLoadError')}</p>
           {loadError !== 'authority' && (
@@ -930,7 +964,40 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       )}
       {draftLoading && profileId && <LoadingStatus>{copy('loading')}</LoadingStatus>}
       {!loading && !loadError && !profileId && <p role="alert">{copy('profileRequired')}</p>}
-      {!loading && !loadError && profileId && !plans.length && <p role="status">{copy('empty')}</p>}
+      {showAvailability && (
+        <Card size="sm">
+          <CardContent className="space-y-3">
+            <h2 className="text-lg font-semibold">{copy('planAvailability')}</h2>
+            <p role="status" className="text-sm text-muted-foreground">
+              {copy(loading ? 'loading' : loadError ? 'intakeLoadError' : 'empty')}
+            </p>
+            {plans.length > 0 && (
+              <ul className="divide-y rounded-lg border px-3 text-sm">
+                {plans.map((plan) => (
+                  <li key={plan.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-2">
+                    <span className="font-medium wrap-anywhere">{title(plan)}</span>
+                    <span className="text-muted-foreground">{copy('unavailable')}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                ref={availabilityRetryButton}
+                type="button"
+                disabled={loading}
+                focusableWhenDisabled
+                onClick={retryAvailability}
+              >
+                {copy('checkPlanAvailability')}
+              </Button>
+              <Link to="/tickets" className={buttonVariants({ variant: 'outline' })}>
+                {copy('availabilitySupport')}
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       {addressCommand.phase !== 'ready' && (
         <div role="alert" className="space-y-2">
           <p>{copy('addressUnconfirmed')}</p>
@@ -1138,9 +1205,21 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                         <h2 id="saving-plan-title" className="text-base font-semibold">
                           {copy('choosePlan')}
                         </h2>
+                        {savedPlanUnavailable && (
+                          <p
+                            id="saving-plan-unavailable"
+                            role="status"
+                            className="text-sm text-muted-foreground"
+                          >
+                            {copy('savedPlanUnavailable')}
+                          </p>
+                        )}
                         <div
                           role="radiogroup"
                           aria-labelledby="saving-plan-title"
+                          aria-describedby={
+                            savedPlanUnavailable ? 'saving-plan-unavailable' : undefined
+                          }
                           aria-required="true"
                           className="space-y-2"
                         >
@@ -1237,9 +1316,11 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                           ? 'unavailable'
                                           : outOfStock
                                             ? 'outOfStock'
-                                            : item.stock_tracking
-                                              ? 'inStock'
-                                              : 'stockPending'
+                                            : !canChooseHardware(item)
+                                              ? 'unavailable'
+                                              : item.stock_tracking
+                                                ? 'inStock'
+                                                : 'stockPending'
                                       )}
                                     </span>
                                   </span>
