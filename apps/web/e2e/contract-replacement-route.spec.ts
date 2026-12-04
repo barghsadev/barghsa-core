@@ -2,6 +2,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { contractText } from '@barghsa/i18n/contracts';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
 import { documentText } from '@barghsa/i18n/documents';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import { crmShell, mockActiveCustomerProfile } from './crm-shell-fixture';
 import { fullNavigation } from './navigation-fixture';
@@ -248,7 +249,19 @@ for (const staff of [false, true]) {
       ]);
       expect(nameBox!.y + nameBox!.height).toBeLessThanOrEqual(previewBox!.y);
     }
-    await editor.getByRole('button', { name: word('replace'), exact: true }).click();
+    const replace = editor.getByRole('button', { name: word('replace'), exact: true });
+    await expect(replace).toBeInViewport({ ratio: 0.98 });
+    await editor.getByRole('button', { name: word('cancel'), exact: true }).click();
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(page).toHaveURL(replacePath);
+    await expect(picker.getByText(replacement.originalName, { exact: true })).toBeVisible();
+    await replace.click();
     const review = page.getByRole('dialog');
     const contractSummary = review.getByRole('region', { name: word('contract'), exact: true });
     await expect(contractSummary.getByText(contract.contractNumber, { exact: true })).toBeVisible();

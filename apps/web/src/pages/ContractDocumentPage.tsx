@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { getRouteApi, Link, Navigate, notFound } from '@tanstack/react-router';
-import { Alert, AlertDescription, Badge, Button } from '@barghsa/ui';
+import { Alert, AlertDescription, Button } from '@barghsa/ui';
 import { contractText } from '@barghsa/i18n/contracts';
 import { documentText } from '@barghsa/i18n/documents';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
+import { ContractVersionSummary } from '../components/ContractVersionSummary.js';
 import { DocumentDetail } from '../components/DocumentDetail.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RelatedDocumentEditor } from '../components/RelatedDocumentEditor.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useLocale } from '../hooks/useLocale.js';
-import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useOwnedContractRead } from '../hooks/useOwnedContractRead.js';
 import { contractVersionPosition } from '../lib/contract-attachments.js';
 import { validContractDetail, validContractSnapshot } from '../lib/contract-detail-records.js';
@@ -118,7 +118,6 @@ function ContractDocumentRecord({
   const locale = useLocale();
   const copy = (key: string) => contractText(key, locale);
   const word = (key: string) => documentText(key, locale);
-  const numbers = useNumberFormatting(locale);
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
   const read = useOwnedContractRead(
@@ -181,32 +180,12 @@ function ContractDocumentRecord({
   const backToFile = (replacing || decision) && !!source;
   const position = source && contractVersionPosition(source.contract, versionId, staff);
   const allowReplacement = !!position && (position.isCurrent || position.isPendingAmendment);
-  const versionStatus = position?.isPendingAmendment
-    ? copy('amendmentPending')
-    : position?.isCurrent
-      ? copy('current')
-      : tContractReviewSignature('earlierContractVersion', locale);
-  const summary = source && (
-    <section
-      aria-label={word('contract')}
-      className="min-w-0 rounded-lg border px-3 py-2.5 text-sm"
-    >
-      <dl className="flex flex-wrap gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <dt className="text-xs text-muted-foreground">{copy('contractNumber')}</dt>
-          <dd className="wrap-anywhere font-medium">
-            <bdi>{source.contract.contractNumber ?? id}</bdi>
-          </dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-xs text-muted-foreground">{copy('version')}</dt>
-          <dd className="flex flex-wrap items-center gap-2 font-medium">
-            <span>{numbers.number(source.version.versionNumber)}</span>
-            <Badge variant="secondary">{versionStatus}</Badge>
-          </dd>
-        </div>
-      </dl>
-    </section>
+  const summary = source && position && (
+    <ContractVersionSummary
+      contractNumber={source.contract.contractNumber ?? id}
+      versionNumber={source.version.versionNumber}
+      position={position}
+    />
   );
   return (
     <div

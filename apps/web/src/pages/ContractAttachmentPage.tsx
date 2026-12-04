@@ -3,10 +3,10 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Alert, AlertDescription, Button, PageLoading } from '@barghsa/ui';
 import { contractText } from '@barghsa/i18n/contracts';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
+import { ContractVersionSummary } from '../components/ContractVersionSummary.js';
 import { DocumentUpload } from '../components/DocumentUpload.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useLocale } from '../hooks/useLocale.js';
-import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useOwnedContractRead } from '../hooks/useOwnedContractRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import {
@@ -54,7 +54,6 @@ function OwnedContractAttachment({
   const navigate = useNavigate();
   const locale = useLocale();
   const word = (key: string) => contractText(key, locale);
-  const numbers = useNumberFormatting(locale);
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
   const read = useOwnedContractRead(
@@ -181,21 +180,15 @@ function OwnedContractAttachment({
             contractRole: role,
           }}
           recordPage
+          draftNavigation
           recordTitle={title}
           recordHeadingRef={heading}
           recordContext={
-            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
-              <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{word('contractNumber')}</dt>
-                <dd className="wrap-anywhere font-medium">
-                  <bdi>{source.contract.contractNumber ?? contractId}</bdi>
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{word('version')}</dt>
-                <dd className="font-medium">{numbers.number(source.version.versionNumber)}</dd>
-              </div>
-            </dl>
+            <ContractVersionSummary
+              contractNumber={source.contract.contractNumber ?? contractId}
+              versionNumber={source.version.versionNumber}
+              position={contractVersionPosition(source.contract, source.version.id, staff)}
+            />
           }
           recordHelp={
             role === 'signed' && (

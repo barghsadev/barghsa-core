@@ -19,6 +19,7 @@ import { t } from '@barghsa/i18n/app';
 vi.mock('@tanstack/react-router', () => ({
   useBlocker: vi.fn(),
   useNavigate: () => async () => {},
+  useRouter: () => undefined,
   Link: ({
     children,
     to,

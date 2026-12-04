@@ -1,6 +1,9 @@
 import { test, expect } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
+import { confirmationText } from '@barghsa/i18n/confirmation';
 import { contractText } from '@barghsa/i18n/contracts';
+import { documentText } from '@barghsa/i18n/documents';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 
@@ -36,6 +39,7 @@ test('staff attachment routes verify the draft amendment and return to that same
   const word = (key: string) => contractText(key, 'fa');
   let reads = 0;
   let policyReads = 0;
+  let writes = 0;
   await page.route(`**/api${base}`, (route) =>
     route.fulfill({
       json: {
@@ -88,6 +92,10 @@ test('staff attachment routes verify the draft amendment and return to that same
   await page.route('**/api/admin/documents?*', (route) =>
     route.fulfill({ json: { documents: [], nextBefore: null } })
   );
+  await page.route('**/api/admin/documents', (route) => {
+    writes++;
+    return route.fulfill({ status: 500, json: {} });
+  });
   await page.route('**/api/upload/policy/contract', (route) => {
     policyReads++;
     return route.fulfill({ json: documentUploadPolicy('contract') });
@@ -102,14 +110,39 @@ test('staff attachment routes verify the draft amendment and return to that same
   await expect(editor.getByText(unavailable, { exact: true })).toBeVisible();
   expect(policyReads).toBe(0);
 
-  await page.goto(`${base}/upload-amendment/${proposed.id}`);
+  const uploadPath = `${base}/upload-amendment/${proposed.id}`;
+  await page.goto(uploadPath);
   await expect(editor).toContainText('EL-1405-024');
   await expect(
     editor.getByRole('heading', { name: word('uploadAmendment'), exact: true })
   ).toBeFocused();
-  await expect(editor.locator('input[type="file"]')).toBeEnabled();
+  const input = editor.locator('input[type="file"]');
+  await expect(input).toBeEnabled();
   expect(policyReads).toBe(1);
+  await input.setInputFiles({
+    name: 'proposed-delivery-terms.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7'),
+  });
+  const draft = (key: Parameters<typeof formNavigationText>[0]) => formNavigationText(key, 'fa');
+  const leave = page.getByRole('dialog', { name: draft('leaveDraftTitle'), exact: true });
+  const keep = leave.getByRole('button', { name: draft('keepEditing'), exact: true });
   await editor.getByRole('link', { name: word('backToContract'), exact: true }).click();
+  await expect(keep).toBeFocused();
+  await keep.click();
+  await expect(page).toHaveURL(uploadPath);
+  const upload = editor.getByRole('button', { name: documentText('upload', 'fa'), exact: true });
+  await expect(upload).toBeInViewport({ ratio: 0.98 });
+  await upload.click();
+  const review = page.getByRole('dialog');
+  const summary = review.getByRole('region', { name: documentText('contract', 'fa'), exact: true });
+  await expect(summary).toContainText('EL-1405-024');
+  await expect(summary).toContainText(word('amendmentPending'));
+  await expect(review.getByText('proposed-delivery-terms.pdf', { exact: true })).toBeVisible();
+  await review.getByRole('button', { name: confirmationText('cancel', 'fa'), exact: true }).click();
+  await editor.getByRole('button', { name: documentText('cancel', 'fa'), exact: true }).click();
+  await leave.getByRole('button', { name: draft('discardDraft'), exact: true }).click();
+  expect(writes).toBe(0);
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === base &&

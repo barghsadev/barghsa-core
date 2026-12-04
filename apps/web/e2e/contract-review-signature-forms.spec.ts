@@ -5,10 +5,12 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/app';
 import { contractText } from '@barghsa/i18n/contracts';
 import { feedbackText } from '@barghsa/i18n/feedback';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signature';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import {
   setupContractReviewSignatures,
   contractId,
@@ -183,6 +185,14 @@ for (const [locale, theme] of [
   }) => {
     const fixture = await setupContractReviewSignatures(page, locale, false);
     let olderFiles = false;
+    let uploadWrites = 0;
+    await page.route('**/api/upload/policy/contract', (request) =>
+      request.fulfill({ json: documentUploadPolicy('contract') })
+    );
+    await page.route('**/api/documents', (request) => {
+      uploadWrites++;
+      return request.fulfill({ status: 500, json: {} });
+    });
     const cursor = '2026-09-21T09:00:45.678Z';
     const requestedCursors: (string | null)[] = [];
     await page.route('**/api/documents?*', (route) => {
@@ -212,8 +222,25 @@ for (const [locale, theme] of [
     await expect(
       page.getByRole('heading', { name: word('uploadSigned'), exact: true })
     ).toBeVisible();
-    await page.goBack();
+    const editor = page.locator('[data-slot="contract-attachment"]');
+    const file = editor.locator('input[type=file]');
+    await expect(file).toBeEnabled();
+    await file.setInputFiles({
+      name: 'signed-draft.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7'),
+    });
+    await expect(editor.getByText('signed-draft.pdf', { exact: true })).toBeVisible();
+    await page.evaluate(() => window.history.back());
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    await leave
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await expect(empty).toBeVisible();
+    expect(uploadWrites).toBe(0);
     olderFiles = true;
     await panel(page)
       .getByRole('button', { name: word('refresh'), exact: true })

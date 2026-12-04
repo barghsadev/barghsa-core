@@ -130,7 +130,7 @@ export function RelatedDocumentEditor({
             : { businessRecordType: context.kind, businessRecordId: context.id }
         }
         recordPage
-        {...(context.kind !== 'contract' && { draftNavigation: true as const })}
+        draftNavigation
         recordTitle={title}
         recordHeadingRef={heading}
         recordContext={recordContext}
