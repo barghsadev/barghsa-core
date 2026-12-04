@@ -2,16 +2,17 @@ import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
-import { SERVICE_DUE_PERIOD_TYPES } from '@barghsa/shared/finance/browser';
+import { SERVICE_DUE_PERIOD_TYPES, isValidDefaultDueDays } from '@barghsa/shared/finance/browser';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   LoadingStatus,
   Button,
   Field,
-  FieldGroup,
   FieldLabel,
   FieldSet,
-  Input,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
   ListRefreshButton,
 } from '@barghsa/ui';
 import { tDuePeriods as t } from '@barghsa/i18n/invoice-due-periods';
@@ -20,11 +21,12 @@ import { type ServiceDuePeriodSetting, type ServiceDuePeriodType } from '@barghs
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { withCsrf } from '../lib/csrf.js';
 import { authErrorCode } from '../lib/auth-errors.js';
 import { isInvoiceUuid } from '../lib/due-at-override.js';
+import { parseDuePeriodDays } from '../lib/invoice-due-period.js';
 import { useDuePeriodForm } from '../hooks/useDeadlineForms.js';
-import { normalizeProfileDigits } from '../lib/profile-digits.js';
 import { RefundFormAlert as FormAlert } from './RefundFormFeedback.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import {
@@ -36,8 +38,6 @@ import { RecordListSkeleton } from './RecordListSkeleton.js';
 import { SettingsValueSkeleton } from './CatalogueEditorFeedback.js';
 
 const path = '/api/admin/config/invoice-due-periods';
-const validDays = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= 365;
 type Change = {
   serviceType: ServiceDuePeriodType;
   defaultDays: number;
@@ -52,7 +52,7 @@ function isSettings(value: unknown): value is ServiceDuePeriodSetting[] {
     const row = rows[0];
     return (
       rows.length === 1 &&
-      validDays(row.defaultDays) &&
+      isValidDefaultDueDays(row.defaultDays) &&
       (row.periodId === null ||
         (typeof row.periodId === 'string' && isInvoiceUuid(row.periodId))) &&
       instant(row.effectiveFrom) &&
@@ -75,10 +75,12 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
   const locale = useLocale(),
     draft = useDuePeriodForm(service ?? 'electricity');
   const time = useAccountTime(locale);
+  const numbers = useNumberFormatting(locale);
   const formatDays = (count: number) =>
-    count === 1
-      ? t('oneDayPeriod', locale)
-      : t('periodLength', locale).replace('{days}', count.toLocaleString(locale));
+    t(count === 1 ? 'oneDayPeriod' : 'periodLength', locale).replace(
+      '{days}',
+      numbers.number(count)
+    );
   const [settings, setSettings] = useState<ServiceDuePeriodSetting[] | null>(null);
   const [days, setDays] = draft.field('defaultDays');
   const [loading, setLoading] = useState(true),
@@ -114,6 +116,7 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
     return () => onLocked?.(false);
   }, [onLocked, writePending]);
   const currentPeriod = settings?.find((row) => row.serviceType === service);
+  const proposedDays = parseDuePeriodDays(days);
   useEffect(() => {
     live.current = true;
     return () => {
@@ -216,9 +219,11 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
         async (values) => {
           if (!current(owner) || values.serviceType !== service) return;
           const previous = currentPeriod;
+          const defaultDays = parseDuePeriodDays(values.defaultDays);
+          if (defaultDays === null) return;
           const change: Change = {
             serviceType: service,
-            defaultDays: Number(normalizeProfileDigits(values.defaultDays).trim()),
+            defaultDays,
             expectedPeriodId: previous.periodId,
           };
           const controller = new AbortController();
@@ -290,6 +295,49 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
       if (live.current) setSaving(false);
     }
   }
+  function comparePeriods(previous: number, proposed: number | null, effectiveSince?: string) {
+    const delta = proposed === null ? null : proposed - previous;
+    const effect =
+      delta === null
+        ? null
+        : delta === 0
+          ? t('samePeriod', locale)
+          : t(
+              delta === 1
+                ? 'longerOneDay'
+                : delta === -1
+                  ? 'shorterOneDay'
+                  : delta > 0
+                    ? 'longer'
+                    : 'shorter',
+              locale
+            ).replace('{days}', numbers.number(Math.abs(delta)));
+    return (
+      <div
+        data-testid="due-period-comparison"
+        className="@container min-w-0 overflow-hidden rounded-lg border text-sm"
+      >
+        <dl className="grid @min-[17rem]:grid-cols-2">
+          <div className="min-w-0 space-y-1 bg-muted/35 px-3 py-2.5">
+            <dt className="text-muted-foreground">{t('currentPeriod', locale)}</dt>
+            <dd className="font-semibold tabular-nums">{formatDays(previous)}</dd>
+            {effectiveSince && (
+              <dd className="text-xs text-muted-foreground">
+                {t('effectiveSince', locale)} <bdi>{effectiveSince}</bdi>
+              </dd>
+            )}
+          </div>
+          <div className="min-w-0 space-y-1 border-t bg-primary/5 px-3 py-2.5 @min-[17rem]:border-s @min-[17rem]:border-t-0">
+            <dt className="text-muted-foreground">{t('reviewedPeriod', locale)}</dt>
+            <dd data-testid="proposed-period" className="font-semibold tabular-nums">
+              {proposed === null ? '—' : formatDays(proposed)}
+            </dd>
+          </div>
+        </dl>
+        {effect && <p className="border-t px-3 py-2 text-muted-foreground">{effect}</p>}
+      </div>
+    );
+  }
   return (
     <section
       id="invoice-due-periods"
@@ -347,43 +395,30 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
       )}
       {currentPeriod && (
         <form onSubmit={save} noValidate>
-          <FieldSet disabled={locked || unavailable} className="gap-0">
+          <FieldSet disabled={locked || unavailable} className="@container gap-0">
             <div className="space-y-3 px-4 py-3.5 sm:px-6">
-              {currentPeriod && (
-                <dl className="grid gap-3 rounded-lg border bg-muted/25 p-3 text-sm sm:grid-cols-2">
-                  <div className="flex flex-wrap items-baseline gap-x-2">
-                    <dt className="text-muted-foreground">{t('currentPeriod', locale)}</dt>
-                    <dd className="text-lg font-semibold tabular-nums">
-                      {formatDays(currentPeriod.defaultDays)}
-                    </dd>
-                  </div>
-                  {currentPeriod.effectiveFrom && time.status === 'ready' && (
-                    <div className="flex flex-wrap items-baseline gap-x-2">
-                      <dt className="text-muted-foreground">{t('effectiveSince', locale)}</dt>
-                      <dd>
-                        <bdi>{time.format(currentPeriod.effectiveFrom)}</bdi>
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              )}
-              <FieldGroup>
-                <Field>
+              <div className="grid min-w-0 items-start gap-4 @min-[33rem]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                <Field className="min-w-0 gap-1.5">
                   <FieldLabel htmlFor="due-period-days">{t('days', locale)}</FieldLabel>
-                  <Input
-                    id="due-period-days"
-                    dir="ltr"
-                    className="max-w-28 tabular-nums"
-                    {...draft.bind('defaultDays')}
-                    aria-describedby={draft.errorId('defaultDays')}
-                    inputMode="numeric"
-                    value={days}
-                    maxLength={3}
-                    onChange={(event) => {
-                      setDays(event.target.value);
-                      setSaved(false);
-                    }}
-                  />
+                  <InputGroup className="max-w-36">
+                    <InputGroupInput
+                      id="due-period-days"
+                      dir="ltr"
+                      className="min-w-0 tabular-nums not-forced-colors:focus-visible:outline-none!"
+                      {...draft.bind('defaultDays')}
+                      aria-describedby={draft.errorId('defaultDays')}
+                      inputMode="numeric"
+                      value={days}
+                      maxLength={3}
+                      onChange={(event) => {
+                        setDays(event.target.value);
+                        setSaved(false);
+                      }}
+                    />
+                    <InputGroupAddon align="inline-end" aria-hidden="true">
+                      {t('unit', locale)}
+                    </InputGroupAddon>
+                  </InputGroup>
                   <p
                     id={draft.errorId('defaultDays')}
                     role={draft.errors.defaultDays ? 'alert' : undefined}
@@ -396,7 +431,14 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
                     {draft.errors.defaultDays?.message ?? t('invalid', locale)}
                   </p>
                 </Field>
-              </FieldGroup>
+                {comparePeriods(
+                  currentPeriod.defaultDays,
+                  proposedDays,
+                  currentPeriod.effectiveFrom && time.status === 'ready'
+                    ? time.format(currentPeriod.effectiveFrom)
+                    : undefined
+                )}
+              </div>
               <FormAlert message={draft.errors.root?.validation?.message} />
             </div>
             <RecordEditorActions
@@ -432,8 +474,8 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
           toastErrors={false}
           finalFocus={submitButton}
           summary={
-            <dl className="space-y-2 rounded-lg border bg-muted/25 p-3 text-sm">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="space-y-2 text-sm">
+              <dl className="flex flex-wrap items-baseline justify-between gap-2">
                 <dt className="text-muted-foreground">{t('service', locale)}</dt>
                 <dd>
                   {adminText(
@@ -441,21 +483,9 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
                     locale
                   )}
                 </dd>
-              </div>
-              {(
-                [
-                  ['currentPeriod', pending.previousDays],
-                  ['reviewedPeriod', pending.change.defaultDays],
-                ] as const
-              ).map(([label, count]) => (
-                <div key={label} className="flex flex-wrap items-baseline justify-between gap-2">
-                  <dt className="text-muted-foreground">{t(label, locale)}</dt>
-                  <dd className={label === 'reviewedPeriod' ? 'font-semibold' : undefined}>
-                    {formatDays(count)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+              </dl>
+              {comparePeriods(pending.previousDays, pending.change.defaultDays)}
+            </div>
           }
           onClose={() => setPending(null)}
           onDenied={denied}

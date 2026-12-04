@@ -1,5 +1,5 @@
 import { custom } from 'zod/mini';
-import { normalizeProfileDigits } from './profile-digits.js';
+import { parseDuePeriodDays } from './invoice-due-period.js';
 export interface DeadlineDraft {
   dueAt: string;
   reason: string;
@@ -36,8 +36,7 @@ export function duePeriodSchema(messages: { serviceType: string; defaultDays: st
         path: ['serviceType'],
         message: messages.serviceType,
       });
-    const days = normalizeProfileDigits(ctx.value.defaultDays).trim();
-    if (!/^\d{1,3}$/.test(days) || Number(days) < 1 || Number(days) > 365)
+    if (parseDuePeriodDays(ctx.value.defaultDays) === null)
       ctx.issues.push({
         code: 'custom',
         input: ctx.value,

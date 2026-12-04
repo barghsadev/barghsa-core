@@ -401,7 +401,9 @@ export default function AdminInvoiceToolsPage({
         </h1>
       </header>
       {activeSettings ? (
-        <div className={service ? 'max-w-lg' : 'max-w-2xl'}>
+        <div
+          className={service && activeSettings.section === 'reminders' ? 'max-w-lg' : 'max-w-2xl'}
+        >
           <Suspense
             fallback={
               <RecordListSkeleton

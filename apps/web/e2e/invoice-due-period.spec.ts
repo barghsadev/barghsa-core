@@ -124,16 +124,27 @@ for (const locale of ['fa', 'en'] as const)
         name: fa ? 'ذخیره مهلت پرداخت' : 'Save due period',
         exact: true,
       });
+      const comparison = panel.locator('form').getByTestId('due-period-comparison');
+      await expect(comparison).toContainText(tDuePeriods('samePeriod', locale));
+      await days.fill((6).toLocaleString(locale));
+      await expect(comparison.getByTestId('proposed-period')).toHaveText(period(6));
+      await expect(comparison).toContainText(tDuePeriods('shorterOneDay', locale));
       await days.fill('0');
+      await expect(comparison.getByTestId('proposed-period')).toHaveText('—');
       await save.click();
       await expect(panel.getByRole('alert')).toBeVisible();
       expect(attempts).toHaveLength(0);
       await days.fill(fa ? '۱۴' : '14');
+      const addedDays = tDuePeriods('longer', locale).replace('{days}', (7).toLocaleString(locale));
+      await expect(comparison.getByTestId('proposed-period')).toHaveText(period(14));
+      await expect(comparison).toContainText(addedDays);
+      expect(attempts).toHaveLength(0);
       await save.click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       await expect(dialog.getByText(period(7), { exact: true })).toBeVisible();
       await expect(dialog.getByText(period(14), { exact: true })).toBeVisible();
+      await expect(dialog.getByText(addedDays, { exact: true })).toBeVisible();
       await expect(days).toBeDisabled();
       const password = dialog.getByLabel(
         fa ? 'رمز عبور خود را تأیید کنید' : 'Confirm your password'
@@ -143,6 +154,7 @@ for (const locale of ['fa', 'en'] as const)
       await dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true }).click();
       await expect(dialog).toBeHidden();
       await expect(save).toBeFocused();
+      await expect(comparison).toContainText(tDuePeriods('samePeriod', locale));
       await expect(panel.getByRole('status')).toHaveText(
         fa ? 'مهلت پیش‌فرض پرداخت ذخیره شد.' : 'Default due period saved.'
       );

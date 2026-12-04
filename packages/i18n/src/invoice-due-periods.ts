@@ -20,7 +20,13 @@ const en = {
   currentPeriod: 'Current payment period',
   reviewedPeriod: 'New payment period',
   periodLength: '{days} days after issue',
-  oneDayPeriod: '1 day after issue',
+  oneDayPeriod: '{days} day after issue',
+  unit: 'days',
+  longer: 'New invoices get {days} more days to pay.',
+  longerOneDay: 'New invoices get one more day to pay.',
+  shorter: 'New invoices get {days} fewer days to pay.',
+  shorterOneDay: 'New invoices get one fewer day to pay.',
+  samePeriod: 'The payment window is the same.',
   effectiveSince: 'Effective since',
 };
 const fa: Record<keyof typeof en, string> = {
@@ -44,7 +50,13 @@ const fa: Record<keyof typeof en, string> = {
   currentPeriod: 'مهلت پرداخت فعلی',
   reviewedPeriod: 'مهلت پرداخت جدید',
   periodLength: '{days} روز پس از صدور',
-  oneDayPeriod: '۱ روز پس از صدور',
+  oneDayPeriod: '{days} روز پس از صدور',
+  unit: 'روز',
+  longer: 'مهلت پرداخت فاکتورهای جدید {days} روز بیشتر می‌شود.',
+  longerOneDay: 'مهلت پرداخت فاکتورهای جدید یک روز بیشتر می‌شود.',
+  shorter: 'مهلت پرداخت فاکتورهای جدید {days} روز کمتر می‌شود.',
+  shorterOneDay: 'مهلت پرداخت فاکتورهای جدید یک روز کمتر می‌شود.',
+  samePeriod: 'مهلت پرداخت یکسان است.',
   effectiveSince: 'زمان شروع اعتبار',
 };
 export function tDuePeriods(key: keyof typeof en, locale: 'fa' | 'en'): string {
