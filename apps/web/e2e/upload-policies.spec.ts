@@ -5,6 +5,85 @@ import { uploadPolicy } from '../src/test/policy-catalogue-fixtures';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/admin-ui';
 import { storagePolicyFormText } from '@barghsa/i18n/storage-policy-forms';
+
+for (const locale of ['en', 'fa'] as const) {
+  test(`upload policy URLs match the available create or edit action (${locale})`, async ({
+    page,
+  }) => {
+    await setupCatalogueForms(page, locale, locale === 'fa');
+    const limits = [
+      { category: 'document', allowedExtensions: ['.pdf', '.docx'], maxSizeBytes: 10485760 },
+      { category: 'image', allowedExtensions: ['.png', '.jpeg'], maxSizeBytes: 8388608 },
+      { category: 'video', allowedExtensions: ['.mp4', '.webm'], maxSizeBytes: 52428800 },
+    ];
+    let existing = false;
+    const writes: unknown[] = [];
+    const base = '/admin/upload-policies';
+    const label = (key: string) => t(`admin.uploadPolicies.${key}`, locale);
+    await page.route('**/api/admin/upload-policies/access', (route) =>
+      route.fulfill({ json: { canEdit: true } })
+    );
+    await page.route('**/api/admin/upload-policies/limits', (route) =>
+      route.fulfill({ json: limits })
+    );
+    await page.route(/\/api\/admin\/upload-policies(?:\?|$)/, (route) => {
+      if (route.request().method() !== 'GET') writes.push(route.request().postDataJSON());
+      const category = new URL(route.request().url()).searchParams.get('category');
+      const limit = limits.find((entry) => entry.category === category);
+      return route.fulfill({
+        json:
+          existing && limit
+            ? [{ ...uploadPolicy, category, allowedExtensions: [limit.allowedExtensions[0]] }]
+            : [],
+      });
+    });
+    await page.goto(base);
+    const catalogueReady = page.getByRole('link', {
+      name: `${label('create')} ${label('category.document')}`,
+      exact: true,
+    });
+    await expect(catalogueReady).toBeVisible();
+    const form = page.locator('main form').filter({ has: page.locator('#upload-policy-size') });
+    for (const limit of limits) {
+      const path = `${base}/${limit.category}`;
+      existing = false;
+      await page.goto(`${path}/edit`);
+      await expect(page).toHaveURL(`${path}/new`);
+      await expect(form.getByLabel(limit.allowedExtensions[1]!, { exact: true })).toBeChecked();
+      await page.goBack();
+      await expect(page).toHaveURL(base);
+      await expect(catalogueReady).toBeVisible();
+      existing = true;
+      await page.goto(`${path}/new`);
+      await expect(page).toHaveURL(`${path}/edit`);
+      await expect(form.getByLabel(limit.allowedExtensions[1]!, { exact: true })).not.toBeChecked();
+      await page.goBack();
+      await expect(page).toHaveURL(base);
+      await expect(catalogueReady).toBeVisible();
+    }
+
+    existing = false;
+    await page.goto(`${base}/document/new`);
+    const size = form.locator('#upload-policy-size');
+    await size.fill('7');
+    existing = true;
+    await page.getByRole('button', { name: t('admin.jobs.refresh', locale), exact: true }).click();
+    const reset = page.getByRole('button', {
+      name: storagePolicyFormText('reset', locale),
+      exact: true,
+    });
+    await expect(reset).toBeEnabled();
+    await expect(size).toHaveValue('7');
+    await expect(page).toHaveURL(`${base}/document/new`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(label('create'));
+    await reset.click();
+    await expect(page).toHaveURL(`${base}/document/edit`);
+    await expect(size).toHaveValue('2');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(label('edit'));
+    expect(writes).toEqual([]);
+  });
+}
+
 for (const locale of ['en', 'fa'])
   test(`upload policy editor retains an exact save across failures (${locale})`, async ({
     page,

@@ -16,21 +16,32 @@ function UploadPolicyRoute() {
   return (
     <Page
       key={`${category}/${action ?? ''}`}
-      workspace={{
-        category,
-        view: action === 'history' ? 'history' : action ? 'editor' : 'detail',
-        close: () =>
-          void navigate({
-            to: '/admin/upload-policies/$category/{-$action}',
-            params: { category, action: undefined },
-          }),
-        showVersion: (versionId) =>
-          void navigate({
-            to: '/admin/upload-policies/$category/versions/$versionId',
-            params: { category, versionId },
-            replace: true,
-          }),
-      }}
+      workspace={
+        action === 'new' || action === 'edit'
+          ? {
+              category,
+              view: 'editor',
+              action,
+              replaceEditor: (nextAction) =>
+                void navigate({
+                  to: '/admin/upload-policies/$category/{-$action}',
+                  params: { category, action: nextAction },
+                  replace: true,
+                }),
+              close: () =>
+                void navigate({
+                  to: '/admin/upload-policies/$category/{-$action}',
+                  params: { category, action: undefined },
+                }),
+              showVersion: (versionId) =>
+                void navigate({
+                  to: '/admin/upload-policies/$category/versions/$versionId',
+                  params: { category, versionId },
+                  replace: true,
+                }),
+            }
+          : { category, view: action === 'history' ? 'history' : 'detail' }
+      }
     />
   );
 }

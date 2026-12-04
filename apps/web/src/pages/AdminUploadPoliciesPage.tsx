@@ -141,10 +141,13 @@ function basis(limit: Limit, policies: UploadPolicyDto[]) {
 const collectionPath = '/api/admin/upload-policies';
 type UploadPolicyWorkspace =
   | { view: 'catalogue'; category?: never; versionId?: never }
+  | { view: 'detail' | 'history'; category: UploadPolicyCategory; versionId?: never }
   | {
-      view: 'detail' | 'editor' | 'history';
+      view: 'editor';
       category: UploadPolicyCategory;
       versionId?: never;
+      action: 'new' | 'edit';
+      replaceEditor: (action: 'new' | 'edit') => void;
       close: () => void;
       showVersion: (versionId: string) => void;
     }
@@ -395,15 +398,21 @@ export default function AdminUploadPoliciesPage({
     versionId,
   ]);
   const disabled = !canEdit || loading || error || accessLoading || accessError;
+  const currentVersion = category
+    ? policies.find((policy) => policy.status === 'current')
+    : undefined;
+  const matchingAction = currentVersion ? 'edit' : 'new';
+  const replaceEditor =
+    workspace?.view === 'editor' && workspace.action !== matchingAction
+      ? workspace.replaceEditor
+      : undefined;
   useEffect(() => {
     const limit = limits[0];
     if (view !== 'editor' || disabled || editorOpened.current || !limit) return;
     editorOpened.current = true;
-    edit(
-      limit,
-      policies.find((policy) => policy.status === 'current')
-    );
-  }, [view, limits, policies, disabled]);
+    if (replaceEditor) replaceEditor(matchingAction);
+    else edit(limit, currentVersion);
+  }, [view, limits, currentVersion, disabled, replaceEditor, matchingAction]);
   const refresh = () => {
     if (dialogBusy.current) return;
     if (validationBusy.current || uncertain) withdraw();
@@ -545,6 +554,10 @@ export default function AdminUploadPoliciesPage({
       actionRef.current
     )
       return;
+    if (replaceEditor) {
+      replaceEditor(matchingAction);
+      return;
+    }
     if (editor) {
       const limit = limits.find((item) => item.category === editor.limit.category);
       if (!limit) {
@@ -588,12 +601,9 @@ export default function AdminUploadPoliciesPage({
   const categoryLabel = category ? label(`category.${category}`) : '';
   const scopedLimit = category ? limits[0] : undefined;
   const selectedVersion = versionId ? policies[0] : undefined;
-  const currentVersion = category
-    ? policies.find((policy) => policy.status === 'current')
-    : undefined;
   const effectivePolicy = scopedLimit && effectiveLimits(scopedLimit, currentVersion);
   const title = category
-    ? `${view === 'history' ? label('history') : view === 'editor' ? label(currentVersion ? 'edit' : 'create') : view === 'version' ? label('version') : label('details')} · ${categoryLabel}`
+    ? `${view === 'history' ? label('history') : workspace?.view === 'editor' ? label(workspace.action === 'edit' ? 'edit' : 'create') : view === 'version' ? label('version') : label('details')} · ${categoryLabel}`
     : label('title');
   const versionRoute = (policy: UploadPolicyDto) => ({
     to: '/admin/upload-policies/$category/versions/$versionId' as const,
