@@ -1,5 +1,6 @@
 import { RecordListSkeleton } from './RecordListSkeleton.js';
 import { RecordDetailSkeleton } from './RecordSkeleton.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { useOwnedInvoiceReview } from '../hooks/useOwnedInvoiceReview.js';
 import { Link } from '@tanstack/react-router';
 import type { InvoiceReceiptDecision } from '../lib/invoice-receipt-decision.js';
@@ -59,6 +60,11 @@ import {
   recordEditorField,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 
 const base = '/api/admin/invoices/bank-receipts';
 
@@ -488,17 +494,18 @@ function OwnedInvoiceBankReceiptQueue({
         ? editorText.rejectTitle
         : word('detail');
   const canConfirm = Boolean(detail?.canConfirm && !detail.dualApprovalPending);
+  const RejectionActions = recordDecision ? StickyRecordEditorActions : RecordEditorActions;
   const allocationPreview = allocation && (
     <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3 text-sm sm:p-4">
       <div className="min-w-0">
         <dt className="text-muted-foreground">{word('invoiceAllocation')}</dt>
-        <dd className="wrap-anywhere font-semibold">
+        <dd className="text-base font-semibold tabular-nums wrap-anywhere">
           {numbers.money(allocation.invoiceAllocation)}
         </dd>
       </div>
       <div className="min-w-0">
         <dt className="text-muted-foreground">{word('walletCredit')}</dt>
-        <dd className="wrap-anywhere font-semibold">
+        <dd className="text-base font-semibold tabular-nums wrap-anywhere">
           {numbers.money(allocation.walletCreditAmount)}
         </dd>
       </div>
@@ -519,7 +526,7 @@ function OwnedInvoiceBankReceiptQueue({
         !allocation || !attachmentUrl || reviewState === 'loading' || rejectionBusy || !!action
       }
     >
-      {word('confirm')}
+      {recordDecision ? editorText.invoiceReceiptReviewPayment : word('confirm')}
     </Button>
   );
   const attachment = detail?.attachmentUrl && (
@@ -531,12 +538,34 @@ function OwnedInvoiceBankReceiptQueue({
       openLabel={word('attachment')}
     />
   );
+  const submission = detail && recordDecision && (
+    <StaffReceiptSubmission
+      attachment={attachment}
+      customerNote={detail.customerNote}
+      locale={locale}
+    />
+  );
   return (
     <section
       id={recordId ? 'invoice-receipt-panel' : undefined}
       className={recordDecision ? 'min-w-0 space-y-4' : 'space-y-4 rounded-xl border bg-card p-5'}
       aria-label={word('title')}
     >
+      {recordId && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !!rejection.form.getValues('reason')}
+          saving={() =>
+            commandLocked || !!actionRef.current || rejection.form.isSubmissionPending()
+          }
+          keepsDraft={({ pathname }) => {
+            const receiptPath = `/admin/invoices/receipts/${recordId}`;
+            return [receiptPath, `${receiptPath}/confirm`, `${receiptPath}/reject`].includes(
+              pathname.replace(/\/$/, '')
+            );
+          }}
+        />
+      )}
       {time.notice}
       {!recordId && (
         <>
@@ -863,42 +892,33 @@ function OwnedInvoiceBankReceiptQueue({
               recordDecision !== 'reject' ? (
                 <p className="text-sm text-muted-foreground">{word('approvalRequired')}</p>
               ) : null}
-              {recordDecision === 'reject' && (
-                <StaffReceiptSubmission
-                  attachment={attachment}
-                  customerNote={detail.customerNote}
-                  locale={locale}
-                />
-              )}
-              {recordDecision === 'confirm' && attachment && (
-                <details className="rounded-lg border bg-card">
-                  <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium">
-                    {word('attachment')}
-                  </summary>
-                  <div className="px-4 pb-3">{attachment}</div>
-                </details>
-              )}
               {canConfirm && recordDecision === 'confirm' && (
-                <div className={recordEditorSurface}>
-                  <RecordEditorSection
-                    title={editorText.invoiceReceiptAllocation}
-                    description={editorText.invoiceReceiptConfirmHint}
-                  >
-                    {allocationPreview}
+                <div className={recordEditorFormSurface}>
+                  <RecordEditorSection title={editorText.invoiceReceiptAllocation}>
+                    {allocationPreview ??
+                      (!allocationError && <LoadingStatus>{word('reviewLoading')}</LoadingStatus>)}
+                    {submission}
                     {!attachment && (
                       <p role="alert" className="text-sm">
                         {word('attachmentUnavailable')}
                       </p>
                     )}
                   </RecordEditorSection>
-                  <RecordEditorActions>{confirmButton(detail.attachmentUrl)}</RecordEditorActions>
+                  <StickyRecordEditorActions>
+                    {confirmButton(detail.attachmentUrl)}
+                  </StickyRecordEditorActions>
                 </div>
               )}
               {!recordId && canConfirm && (
                 <div className="flex justify-end">{confirmButton(detail.attachmentUrl)}</div>
               )}
               {detail.canReject && (!recordId || recordDecision === 'reject') ? (
-                <form onSubmit={rejectReceipt} noValidate className={recordEditorSurface}>
+                <form
+                  onSubmit={rejectReceipt}
+                  onFocus={recordDecision ? keepRecordFieldVisible : undefined}
+                  noValidate
+                  className={recordDecision ? recordEditorFormSurface : recordEditorSurface}
+                >
                   <RecordEditorSection title={receiptEditorMessages[locale].rejectionDetails}>
                     <div className={recordEditorField}>
                       <Label htmlFor="invoice-receipt-reason">{word('reason')}</Label>
@@ -938,8 +958,9 @@ function OwnedInvoiceBankReceiptQueue({
                         </p>
                       )}
                     </div>
+                    {submission}
                   </RecordEditorSection>
-                  <RecordEditorActions>
+                  <RejectionActions>
                     <Button
                       type="submit"
                       variant="outline"
@@ -955,14 +976,17 @@ function OwnedInvoiceBankReceiptQueue({
                       )}
                       {editorText.reviewRejection}
                     </Button>
-                  </RecordEditorActions>
+                  </RejectionActions>
                 </form>
               ) : null}
               {((recordDecision === 'confirm' && !canConfirm) ||
                 (recordDecision === 'reject' && !detail.canReject)) && (
-                <p role="status" className="rounded-lg border bg-card px-4 py-3 text-sm">
-                  {editorText.actionUnavailable}
-                </p>
+                <>
+                  {submission}
+                  <p role="status" className="rounded-lg border bg-card px-4 py-3 text-sm">
+                    {editorText.actionUnavailable}
+                  </p>
+                </>
               )}
               {reviewState === 'loading' ? (
                 <LoadingStatus>{word('reviewLoading')}</LoadingStatus>

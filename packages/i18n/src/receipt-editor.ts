@@ -94,8 +94,7 @@ export const receiptEditorMessages = {
     refreshReceipt: 'Refresh receipt details',
     fullPaymentReview: 'Full payment review',
     invoiceReceiptAllocation: 'Payment allocation',
-    invoiceReceiptConfirmHint:
-      'The invoice is linked to this receipt. Review the allocation before approving it.',
+    invoiceReceiptReviewPayment: 'Review payment',
   },
   fa: {
     applyPayment: 'تخصیص مبلغ رسید',
@@ -130,7 +129,6 @@ export const receiptEditorMessages = {
     refreshReceipt: 'تازه‌سازی جزئیات رسید',
     fullPaymentReview: 'جزئیات کامل بررسی پرداخت',
     invoiceReceiptAllocation: 'تخصیص مبلغ پرداخت',
-    invoiceReceiptConfirmHint:
-      'فاکتور به این رسید متصل است. پیش از تأیید، تخصیص مبلغ را بررسی کنید.',
+    invoiceReceiptReviewPayment: 'بازبینی پرداخت',
   },
 };

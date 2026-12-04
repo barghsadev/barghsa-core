@@ -77,7 +77,8 @@ export default function AdminInvoiceRecordPage({
   const locale = useLocale();
   const queueReturn = useLocation({ select: (location) => location.state.contractRefundQueue });
   const [commandLocked, setLocked] = useState(false);
-  useBlocker({ shouldBlockFn: () => commandLocked, enableBeforeUnload: () => commandLocked });
+  const blocksNavigation = () => entry.mode !== 'receipt' && commandLocked;
+  useBlocker({ shouldBlockFn: blocksNavigation, enableBeforeUnload: blocksNavigation });
   const heading = useRef<HTMLHeadingElement>(null);
   const invoiceId = 'invoiceId' in entry ? entry.invoiceId : undefined;
   const receiptId = entry.mode === 'receipt' ? entry.receiptId : undefined;

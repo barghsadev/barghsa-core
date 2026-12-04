@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { confirmFinancialReview } from './confirmation-fixture';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
 import { dateRangePreset } from '@barghsa/ui';
@@ -64,18 +65,39 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto(`${path}?receipts=true&queue_q=BANK-REF`);
     await expect.poll(() => Boolean(allocationRequest)).toBe(true);
     await page.getByTestId('invoice-receipt-open-reject').click();
-    await page.locator('#invoice-receipt-reason').fill('Awaiting the bank response');
+    const reason = page.locator('#invoice-receipt-reason');
+    await reason.fill('Awaiting the bank response');
+    const rejectionForm = reason.locator('xpath=ancestor::form');
+    await expect(
+      rejectionForm.getByRole('button', { name: copy.reviewRejection, exact: true })
+    ).toBeInViewport();
+    await expect(rejectionForm.getByText(copy.receiptSubmission, { exact: true })).toBeVisible();
     await page.getByTestId('invoice-receipt-back-to-review').click();
+    await page
+      .getByRole('link', {
+        name: adminText('admin.invoices.ledger.backToReceipts', locale),
+        exact: true,
+      })
+      .click();
+    const keep = page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('keepEditing', locale), exact: true });
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
     await page.getByTestId('invoice-receipt-open-reject').click();
-    await expect(page.locator('#invoice-receipt-reason')).toHaveValue('Awaiting the bank response');
+    await expect(reason).toHaveValue('Awaiting the bank response');
     await page.getByTestId('invoice-receipt-back-to-review').click();
     await page.getByTestId('invoice-receipt-open-confirm').click();
     await expect(page).toHaveURL(new RegExp(`${path}/confirm\\?`));
     expect(new URL(page.url()).searchParams.get('queue_q')).toBe('BANK-REF');
     await expect(page.getByRole('heading', { name: copy.confirmTitle, exact: true })).toBeVisible();
     await expect(page.locator('#invoice-receipt-reason')).toHaveCount(0);
-    const submit = page.getByRole('button', { name: word('confirm'), exact: true });
+    const submit = page.getByRole('button', {
+      name: copy.invoiceReceiptReviewPayment,
+      exact: true,
+    });
     await expect(submit).toBeDisabled();
+    await expect(page.getByRole('status').filter({ hasText: word('reviewLoading') })).toBeVisible();
     await allocationRequest!.fulfill({
       json: {
         receiptId,
@@ -88,6 +110,7 @@ for (const locale of ['en', 'fa'] as const) {
       },
     });
     await expect(page.getByText(word('walletCredit'), { exact: true })).toBeVisible();
+    await expect(page.getByText(word('reviewLoading'), { exact: true })).toHaveCount(0);
     await submit.click();
     await expect(page.getByRole('dialog')).toContainText(invoiceId);
     expect(writes).toEqual([]);
@@ -325,12 +348,16 @@ for (const locale of ['en', 'fa'] as const)
       await expect(
         detail.getByRole('link', { name: word('attachment'), exact: true })
       ).toHaveAttribute('href', receipt.attachmentUrl);
+      const discardDraft = page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true });
       await page
         .getByRole('link', {
           name: adminText('admin.invoices.ledger.backToReceipts', locale),
           exact: true,
         })
         .click();
+      await discardDraft.click();
       await expect(pending.getByText(receiptId, { exact: true })).toBeVisible();
       await expect(page.locator('#invoice-receipt-reason')).toHaveCount(0);
       const counts = [queueReads, detailReads, allocationReads];
@@ -545,6 +572,7 @@ for (const locale of ['en', 'fa'] as const)
           exact: true,
         })
         .click();
+      await discardDraft.click();
       const search = pending.getByRole('searchbox');
       await expect(pending.getByText(receiptId, { exact: true })).toBeVisible();
       await expect(history.getByRole('region', { name: word('detail'), exact: true })).toHaveCount(
