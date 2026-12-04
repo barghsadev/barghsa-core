@@ -52,7 +52,8 @@ export function useContractAuthoringCommand({
   current.current = { scope, coordination, onLocked, onSaved, onDenied, onFields, error, success };
   const owner = useRef<object>({}),
     alive = useRef(true),
-    claiming = useRef(false);
+    claiming = useRef(false),
+    verifiedSave = useRef(false);
   const command = useRef<Command | null>(null);
   const [action, setAction] = useState<TeamAction | null>(null),
     [preparing, setPreparing] = useState(false),
@@ -85,6 +86,7 @@ export function useContractAuthoringCommand({
       return false;
     if (current.current.coordination && !current.current.coordination.acquire(owner.current))
       return false;
+    verifiedSave.current = false;
     setFailed(false);
     claiming.current = true;
     setLocked(true);
@@ -181,6 +183,7 @@ export function useContractAuthoringCommand({
     uncertain,
     action,
     navigationBlocked: () => command.current?.attempted === true && !command.current.rejected,
+    hasVerifiedSave: () => verifiedSave.current,
     blocked: () =>
       !fresh() ||
       claiming.current ||
@@ -212,6 +215,7 @@ export function useContractAuthoringCommand({
               unknown(displayed);
               throw new Error('Unconfirmed contract save');
             }
+            verifiedSave.current = true;
             command.current = null;
             setAction(null);
             setUncertain(false);

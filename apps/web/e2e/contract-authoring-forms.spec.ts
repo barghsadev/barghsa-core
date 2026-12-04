@@ -10,6 +10,8 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/app';
 import { contractText } from '@barghsa/i18n/contracts';
 import { feedbackText } from '@barghsa/i18n/feedback';
+import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { test, expect } from './coverage-fixture';
 import {
@@ -30,6 +32,59 @@ const keyPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f
 const uuidPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 for (const locale of ['en', 'fa'] as const) {
+  for (const mode of ['new', 'edit', 'amendments/new', 'service-dates'] as const) {
+    test(`contract ${mode} asks before leaving an unsaved form (${locale})`, async ({ page }) => {
+      const fixture = await setupContractAuthoring(page, locale, true);
+      if (mode === 'amendments/new') fixture.acceptCurrent();
+      const { state } = fixture;
+      const list = '/admin/contracts';
+      const record = `${list}/${draftContractId}`;
+      const destination = mode === 'new' ? list : record;
+      const path = `${destination}/${mode}?state=Draft`;
+      const form = page.getByTestId(
+        mode === 'service-dates' ? 'contract-context-form' : 'contract-draft-form'
+      );
+      const field = form.locator(
+        mode === 'service-dates' ? 'textarea[name=changeDescription]' : 'input[name=title]'
+      );
+      const cancel = form.getByRole('link', {
+        name: confirmationText('cancel', locale),
+        exact: true,
+      });
+      const back = page.getByRole('link', {
+        name: contractText(mode === 'new' ? 'backToContracts' : 'backToContract', locale),
+        exact: true,
+      });
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      const raw =
+        locale === 'fa'
+          ? 'شرایط ارائه خدمت طبق توافق جدید بازبینی می‌شود.'
+          : 'Review the service terms for the revised agreement.';
+      const saved = mode === 'new' || mode === 'service-dates' ? '' : originalContent.title;
+      await page.goto(path);
+      await expect(field).toHaveValue(saved);
+      await field.fill(raw);
+      await cancel.click();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(page).toHaveURL(path);
+      await expect(field).toHaveValue(raw);
+      await back.click();
+      await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+      await expect(page).toHaveURL(destination + '?state=Draft');
+      await expect(form).toHaveCount(0);
+      await page.goto(path);
+      await expect(field).toHaveValue(saved);
+      await cancel.click();
+      await expect(page).toHaveURL(destination + '?state=Draft');
+      await expect(leave).toHaveCount(0);
+      expect(state.writes).toEqual([]);
+    });
+  }
+
   for (const mode of ['new', 'edit'] as const) {
     test(`contract draft ${mode} reloads the form after a failed download (${locale})`, async ({
       page,

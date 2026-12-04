@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Alert, AlertDescription, Button, PageLoading } from '@barghsa/ui';
+import { Alert, AlertDescription, Button, buttonVariants, PageLoading } from '@barghsa/ui';
 import { contractText } from '@barghsa/i18n/contracts';
+import { confirmationText } from '@barghsa/i18n/confirmation';
 import { ContractDetailLoader } from '../components/ContractDetailLoader.js';
 import { ContractDraftEditor } from '../components/ContractDraftEditor.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
@@ -95,29 +96,27 @@ export default function AdminContractRecordPage({
       </div>
     );
 
+  const backToRecord = authoring && contractId;
+  const back = backToRecord
+    ? {
+        to: '/admin/contracts/$contractId/{-$action}/{-$item}' as const,
+        params: { contractId: backToRecord, action: undefined, item: undefined },
+        search,
+      }
+    : { to: '/admin/contracts' as const, search };
+  const renderCancel = (locked: boolean) => (
+    <Link {...back} disabled={locked} className={buttonVariants({ variant: 'ghost' })}>
+      {confirmationText('cancel', locale)}
+    </Link>
+  );
   return (
     <div
       className={authoring ? 'mx-auto max-w-3xl space-y-3' : 'mx-auto max-w-5xl space-y-3'}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
-      {authoring && contractId ? (
-        <Link
-          to="/admin/contracts/$contractId/{-$action}/{-$item}"
-          params={{ contractId, action: undefined, item: undefined }}
-          search={search}
-          className="touch-action text-sm text-primary underline underline-offset-4"
-        >
-          {word('backToContract')}
-        </Link>
-      ) : (
-        <Link
-          to="/admin/contracts"
-          search={search}
-          className="touch-action text-sm text-primary underline underline-offset-4"
-        >
-          {word('backToContracts')}
-        </Link>
-      )}
+      <Link {...back} className="touch-action text-sm text-primary underline underline-offset-4">
+        {word(backToRecord ? 'backToContract' : 'backToContracts')}
+      </Link>
       {entry.mode === 'detail' ? (
         <ContractDetailLoader
           key={entry.contractId}
@@ -141,13 +140,14 @@ export default function AdminContractRecordPage({
             )}
           </h1>
           {entry.mode === 'new' ? (
-            <ContractDraftEditor recordPage onSaved={onSaved} />
+            <ContractDraftEditor recordPage onSaved={onSaved} renderCancel={renderCancel} />
           ) : (
             <ContractAuthoringSource
               key={JSON.stringify([actor, revision, entry.contractId, entry.mode])}
               contractId={entry.contractId}
               mode={entry.mode}
               onSaved={onSaved}
+              renderCancel={renderCancel}
             />
           )}
         </>
@@ -160,10 +160,12 @@ function ContractAuthoringSource({
   contractId,
   mode,
   onSaved,
+  renderCancel,
 }: {
   contractId: string;
   mode: 'edit' | 'amendment' | 'service-dates';
   onSaved: (id: string) => void;
+  renderCancel: (locked: boolean) => ReactNode;
 }) {
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
@@ -262,6 +264,7 @@ function ContractAuthoringSource({
             recordPage
             onChanged={() => onSaved(contractId)}
             onDenied={denied}
+            renderCancel={renderCancel}
           />
         </Suspense>
       </>
@@ -274,6 +277,7 @@ function ContractAuthoringSource({
       recordPage
       onSaved={onSaved}
       onDenied={denied}
+      renderCancel={renderCancel}
     />
   );
 }

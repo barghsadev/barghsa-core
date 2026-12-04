@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Alert, AlertDescription, Button, PageLoading, Textarea } from '@barghsa/ui';
 import { Form, FormControl, FormField, FormItem, FormLabel, useZodForm } from '@barghsa/ui/form';
 import { contractText } from '@barghsa/i18n/contracts';
@@ -28,7 +28,12 @@ import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { ContractInvoicePicker } from './ContractInvoicePicker.js';
 import { RecordDateTimeField } from './RecordDateTimeField.js';
 import { RecordChangeReview } from './RecordChangeReview.js';
-import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
@@ -43,6 +48,7 @@ type Props = {
   coordination?: ContractFormCoordination | undefined;
   onDenied?: (() => void) | undefined;
   recordPage?: boolean;
+  renderCancel?: ((locked: boolean) => ReactNode) | undefined;
 };
 export function ContractContextEditor(props: Props) {
   const actor = useAccountUser(),
@@ -88,6 +94,7 @@ function Editor({
   initialZone,
   time,
   recordPage,
+  renderCancel,
 }: Props & {
   initialZone: string;
   time: ReturnType<typeof useAccountTime>;
@@ -179,6 +186,7 @@ function Editor({
       values.serviceStartsAt !== isoToDatetimeLocal(context.serviceStartsAt, displayZone) ||
       values.serviceEndsAt !== isoToDatetimeLocal(context.serviceEndsAt, displayZone) ||
       values.initialInvoiceId.trim().toLowerCase() !== (context.initialInvoiceId ?? '');
+  const dirty = changed || !!values.changeDescription.trim();
   async function save(event: FormEvent) {
     event.preventDefault();
     const capturedZone = zone.current;
@@ -256,15 +264,24 @@ function Editor({
     | undefined;
   const displayDate = (value: string | null | undefined) =>
     value ? formatInTimezone(value, displayZone, locale) : word('noValue');
+  const Actions = recordPage ? StickyRecordEditorActions : RecordEditorActions;
   return (
     <>
-      {recordPage && <RecordCommandGuard blocked={command.navigationBlocked} />}
+      {recordPage && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => dirty && !command.hasVerifiedSave()}
+          saving={command.navigationBlocked}
+        />
+      )}
       <Form {...form}>
         <form
           data-testid="contract-context-form"
+          aria-label={word('editContext')}
           noValidate
           onSubmit={(event) => void save(event)}
-          className={recordEditorSurface}
+          className={recordPage ? recordEditorFormSurface : recordEditorSurface}
+          onFocus={recordPage ? keepRecordFieldVisible : undefined}
         >
           <RecordEditorSection title={copy('serviceDates')}>
             <p className="text-sm text-muted-foreground">
@@ -346,7 +363,7 @@ function Editor({
               {form.formState.errors.root && <p role="alert">{copy('validationUnavailable')}</p>}
             </RecordEditorSection>
           </div>
-          <RecordEditorActions>
+          <Actions secondary={renderCancel?.(command.locked)}>
             <Button
               type="submit"
               loading={command.preparing}
@@ -354,7 +371,7 @@ function Editor({
             >
               {word('saveContext')}
             </Button>
-          </RecordEditorActions>
+          </Actions>
         </form>
       </Form>
       {command.failed && (

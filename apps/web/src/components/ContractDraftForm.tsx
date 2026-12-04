@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { Alert, AlertDescription, Button, Input, NativeSelect, Textarea } from '@barghsa/ui';
 import {
@@ -28,7 +28,7 @@ import {
 import type { ContractFormCoordination } from '../lib/contract-review-signature-form.js';
 import { TeamActionDialog } from './TeamActionDialog.js';
 import { ContractDraftChoices } from './ContractDraftChoices.js';
-import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
 import {
   StickyRecordEditorActions,
@@ -44,6 +44,7 @@ export default function DraftForm({
   coordination,
   onLocked,
   onDenied,
+  renderCancel,
 }: {
   existing?: ExistingContractDraft | undefined;
   amendment: boolean;
@@ -52,6 +53,7 @@ export default function DraftForm({
   coordination?: ContractFormCoordination | undefined;
   onLocked?: ((locked: boolean) => void) | undefined;
   onDenied?: (() => void) | undefined;
+  renderCancel?: ((locked: boolean) => ReactNode) | undefined;
 }) {
   const locale = useLocale(),
     word = (key: string) => contractText(key, locale),
@@ -137,6 +139,7 @@ export default function DraftForm({
   }, []);
   const values = form.watch(),
     content = contractDraftContent(original, values);
+  const dirty = form.formState.isDirty;
   const changed = !existing || JSON.stringify(content) !== JSON.stringify(original);
   const draftValue = parseContractCommercialValue(content.commercialValue);
   const body = command.action?.body;
@@ -308,7 +311,13 @@ export default function DraftForm({
     );
   return (
     <>
-      {recordPage && <RecordCommandGuard blocked={command.navigationBlocked} />}
+      {recordPage && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => dirty && !command.hasVerifiedSave()}
+          saving={command.navigationBlocked}
+        />
+      )}
       <Form {...form}>
         <form
           data-testid="contract-draft-form"
@@ -505,7 +514,7 @@ export default function DraftForm({
             )}
             {form.formState.errors.root && <p role="alert">{copy('validationUnavailable')}</p>}
           </RecordEditorSection>
-          <StickyRecordEditorActions>
+          <StickyRecordEditorActions secondary={renderCancel?.(command.locked)}>
             <Button
               type="submit"
               loading={command.preparing}

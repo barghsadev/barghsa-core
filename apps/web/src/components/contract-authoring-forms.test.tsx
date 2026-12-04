@@ -332,12 +332,18 @@ it('preserves the captured UTC context body/key through timezone loading/new pre
   await render(node());
   await openManualRecordDateTime('contract-context-start');
   await openManualRecordDateTime('contract-context-end');
-  await edit(en.serviceEndsAt, '2026-11-22T03:30');
+  await edit(en.serviceEndsAt, '2026-11-22');
   await edit(en.contextReason, ' Extend ');
   await click(en.saveContext);
   const first = harness.dialog!,
     body = JSON.stringify(first.action!.body);
   expect(first.action!.successStatus).toBe(200);
+  expect(first.action!.body).toMatchObject({
+    activationContext: {
+      serviceStartsAt: context.serviceStartsAt,
+      serviceEndsAt: '2026-11-22T00:00:00.000Z',
+    },
+  });
   await act(async () => {
     first.onPendingChange?.(true);
     first.onUnconfirmed?.();
@@ -347,10 +353,8 @@ it('preserves the captured UTC context body/key through timezone loading/new pre
   harness.timeStatus = 'ready';
   harness.timezone = 'UTC';
   await render(node());
-  expect(document.getElementById('contract-context-start')).toHaveProperty(
-    'value',
-    '2026-09-22T03:30'
-  );
+  expect(document.getElementById('contract-context-start')).toHaveProperty('value', '2026-09-22');
+  expect(document.getElementById('contract-context-start-time')).toHaveProperty('value', '03:30');
   await click(tContractAuthoring('retryCaptured', 'en'));
   expect(JSON.stringify(harness.dialog!.action!.body)).toBe(body);
   await act(async () =>
@@ -392,10 +396,8 @@ it('gates context readiness and preserves unchanged raw dates through evaluation
   harness.timeStatus = 'ready';
   harness.timezone = 'UTC';
   await render(node('2026-10-05T02:00:00.000Z'));
-  expect(document.getElementById('contract-context-start')).toHaveProperty(
-    'value',
-    '2026-09-22T00:00'
-  );
+  expect(document.getElementById('contract-context-start')).toHaveProperty('value', '2026-09-22');
+  expect(document.getElementById('contract-context-start-time')).toHaveProperty('value', '00:00');
 });
 it('withdraws a current denied activation source and ignores an obsolete held scope denial', async () => {
   let finish!: (response: Response) => void;

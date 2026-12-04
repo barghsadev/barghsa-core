@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import type { ContractFormCoordination } from '../lib/contract-review-signature-form.js';
@@ -18,6 +18,7 @@ type Props = {
   onSaved: (id: string) => void;
   coordination?: ContractFormCoordination | undefined;
   onDenied?: (() => void) | undefined;
+  renderCancel?: ((locked: boolean) => ReactNode) | undefined;
 };
 export function ContractDraftEditor(props: Props) {
   const actor = useAccountUser(),
@@ -41,6 +42,7 @@ function DraftEditor({
   onSaved,
   coordination,
   onDenied,
+  renderCancel,
 }: Props) {
   const locale = useLocale(),
     word = (key: string) => contractText(key, locale);
@@ -89,6 +91,7 @@ function DraftEditor({
             recordPage={recordPage}
             coordination={coordination}
             onDenied={onDenied}
+            renderCancel={renderCancel}
             onLocked={(value) => {
               owner.current = value;
               setLocked(value);
