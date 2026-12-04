@@ -356,6 +356,18 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('option', { name: t('admin.teams.manual', locale), exact: true }).click();
     await expect(page.locator('#fallback-team-ticket-2')).toHaveCount(0);
     await save.click();
+    const review = dialog.getByTestId('assignment-review');
+    const current = review.getByRole('group', {
+      name: t('admin.teams.routingCurrent', locale),
+      exact: true,
+    });
+    const proposed = review.getByRole('group', {
+      name: t('admin.teams.routingProposed', locale),
+      exact: true,
+    });
+    await expect(current.getByRole('listitem')).toHaveCount(2);
+    await expect(proposed).toContainText(t('admin.teams.manual', locale));
+    await expect(proposed.getByRole('listitem')).toHaveCount(0);
     await confirm.click();
     await expect(dialog).toHaveCount(0);
     expect(rules.ticket).toEqual({ teamId: null, strategy: 'load' });

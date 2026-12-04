@@ -422,6 +422,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#staff-team-name')).toHaveValue('Concurrent team');
       await page.goto('/admin/staff-teams/assignment');
       const consultationToggle = page.locator('[data-rule-toggle=consultation]');
+      const save = page.getByRole('button', { name: text('saveRules'), exact: true });
+      await expect(save).toBeDisabled();
+      await expect(page.getByText(text('routingNoChanges'), { exact: true })).toBeVisible();
       await expect(consultationToggle).toContainText(text('manual'));
       await expect(page.locator('#team-consultation')).toBeHidden();
       await consultationToggle.press('Enter');
@@ -435,19 +438,13 @@ for (const locale of ['en', 'fa'] as const)
       await page.locator('#fallback-strategy-consultation-2').selectOption('expertise');
       const primaryPicker = page.locator('#team-consultation');
       const restore = page.getByRole('button', { name: text('restoreAutomatic'), exact: true });
-      const save = page.getByRole('button', { name: text('saveRules'), exact: true });
       const dialog = page.getByRole('dialog');
       await primaryPicker.click();
       await page.getByRole('option', { name: text('manual'), exact: true }).click();
       await expect(primaryPicker).toHaveAccessibleDescription(text('manualAssignmentHelp'));
       await expect(page.locator('#fallback-strategy-consultation-2')).toHaveCount(0);
-      await save.click();
-      const manualReview = dialog.getByRole('region', { name: text('consultation'), exact: true });
-      await expect(manualReview).toContainText(text('manual'));
-      await expect(manualReview.getByRole('listitem')).toHaveCount(0);
-      await dialog
-        .getByRole('button', { name: locale === 'fa' ? 'انصراف' : 'Cancel', exact: true })
-        .click();
+      await expect(save).toBeDisabled();
+      await expect(dialog).toHaveCount(0);
       await restore.press('Enter');
       await expect(primaryPicker).toBeFocused();
       await expect(primaryPicker).toHaveValue('Concurrent team');
@@ -471,15 +468,22 @@ for (const locale of ['en', 'fa'] as const)
       ).toBeFocused();
       const review = dialog.getByTestId('assignment-review');
       const consultation = review.getByRole('region', { name: text('consultation'), exact: true });
-      const priorities = consultation.getByRole('listitem');
+      await expect(review.getByRole('region')).toHaveCount(1);
+      const current = consultation.getByRole('group', {
+        name: text('routingCurrent'),
+        exact: true,
+      });
+      await expect(current).toContainText(text('manual'));
+      const proposed = consultation.getByRole('group', {
+        name: text('routingProposed'),
+        exact: true,
+      });
+      const priorities = proposed.getByRole('listitem');
       await expect(priorities).toHaveCount(2);
       await expect(priorities.nth(0)).toContainText('Concurrent team');
       await expect(priorities.nth(1)).toContainText('Fallback team');
       await expect(priorities.nth(1)).toContainText(text('expertise'));
       await expect(consultation).toContainText(text('manualFallback'));
-      await expect(review.getByRole('region', { name: text('ticket'), exact: true })).toContainText(
-        text('manual')
-      );
       expect(bodies).toEqual([]);
       await dialog
         .getByRole('button', { name: locale === 'fa' ? 'انصراف' : 'Cancel', exact: true })

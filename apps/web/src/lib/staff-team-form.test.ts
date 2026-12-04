@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { STAFF_ASSIGNMENT_WORK_TYPES } from '@barghsa/shared/admin';
+import { STAFF_ASSIGNMENT_WORK_TYPES, type StaffAssignmentRules } from '@barghsa/shared/admin';
 import {
   emptyTeamDraft,
   teamBody,
@@ -16,6 +16,7 @@ import {
   teamBasis,
   teamValues,
   routingBasis,
+  changedAssignmentWorkTypes,
 } from './staff-team-form.js';
 import {
   staffTeam,
@@ -148,6 +149,28 @@ it('accepts only complete directory, candidate and configuration reads', () => {
   ).toBe(false);
   expect(validRouting(staffRoutingRules)).toBe(true);
   expect(validRouting({ ticket: {} })).toBe(false);
+});
+it('compares effective routing while preserving automatic priority and strategy changes', () => {
+  const saved: StaffAssignmentRules = {
+    ...staffRoutingRules,
+    ticket: {
+      teamId: staffTeamId,
+      strategy: 'load',
+      fallbacks: [
+        { teamId: '33333333-3333-4333-8333-333333333333', strategy: 'expertise' },
+        { teamId: '44444444-4444-4444-8444-444444444444', strategy: 'load' },
+      ],
+    },
+  };
+  const draft = structuredClone(saved);
+  draft.consultation.strategy = 'load';
+  expect(changedAssignmentWorkTypes(saved, draft)).toEqual([]);
+  draft.ticket.fallbacks!.reverse();
+  expect(changedAssignmentWorkTypes(saved, draft)).toEqual(['ticket']);
+  draft.ticket = { ...saved.ticket, strategy: 'round_robin' };
+  expect(changedAssignmentWorkTypes(saved, draft)).toEqual(['ticket']);
+  draft.ticket = { teamId: null, strategy: 'load' };
+  expect(changedAssignmentWorkTypes(saved, draft)).toEqual(['ticket']);
 });
 it('checks team receipt identity, members, tags, lead and activity; timestamp and member ordering do not change a basis', () => {
   const body = {

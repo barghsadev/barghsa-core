@@ -3,6 +3,8 @@ import {
   validateStaffAssignmentRules,
   validateStaffTeamInput,
   toStaffAssignmentRules,
+  type StaffAssignmentChoice,
+  type StaffAssignmentRule,
   type StaffAssignmentRules,
   type StaffTeamInput,
 } from '@barghsa/shared/admin';
@@ -178,6 +180,28 @@ export function validRouting(value: unknown): value is StaffAssignmentRules {
 const setBasis = (values: string[]) => JSON.stringify([...values].sort());
 export const routingBasis = (rules: StaffAssignmentRules) =>
   JSON.stringify(toStaffAssignmentRules(rules));
+export function assignmentPath(rule: StaffAssignmentRule): StaffAssignmentChoice[] {
+  return rule.teamId
+    ? [{ teamId: rule.teamId, strategy: rule.strategy }, ...(rule.fallbacks ?? [])]
+    : [];
+}
+export function changedAssignmentWorkTypes(
+  saved: StaffAssignmentRules,
+  draft: StaffAssignmentRules
+) {
+  return STAFF_ASSIGNMENT_WORK_TYPES.filter((type) => {
+    const current = assignmentPath(saved[type]);
+    const proposed = assignmentPath(draft[type]);
+    return (
+      current.length !== proposed.length ||
+      current.some(
+        (choice, index) =>
+          choice.teamId.toLowerCase() !== proposed[index]!.teamId.toLowerCase() ||
+          choice.strategy !== proposed[index]!.strategy
+      )
+    );
+  });
+}
 export const teamBasis = (team: Team) =>
   JSON.stringify([
     team.id,

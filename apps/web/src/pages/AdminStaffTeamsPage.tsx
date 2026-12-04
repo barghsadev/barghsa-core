@@ -44,11 +44,14 @@ import {
   STAFF_ASSIGNMENT_WORK_TYPES,
   STAFF_TEAM_SKILL_TAGS_MAX,
   type StaffAssignmentRules,
-  type StaffAssignmentChoice,
   type StaffAssignmentWorkType,
 } from '@barghsa/shared/admin';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { StaffTeamSaveReview, type StaffTeamReview } from '../components/StaffTeamSaveReview.js';
+import {
+  StaffAssignmentReview,
+  type StaffAssignmentReviewRow,
+} from '../components/StaffAssignmentReview.js';
 import { staffTeamReviewText } from '../components/staff-team-review-text.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
@@ -79,6 +82,8 @@ import {
   routingValues,
   routingBody,
   routingBasis,
+  assignmentPath,
+  changedAssignmentWorkTypes,
   ruleField,
   teamInvalidFields,
   routingInvalidFields,
@@ -92,10 +97,7 @@ type TeamsMode = 'directory' | 'detail' | 'create' | 'edit' | 'assignment';
 
 type StaffTeamAction = TeamAction & {
   teamReview?: StaffTeamReview;
-  assignmentReview?: {
-    workType: StaffAssignmentWorkType;
-    teams: { name: string; strategy: StaffAssignmentChoice['strategy'] }[];
-  }[];
+  assignmentReview?: StaffAssignmentReviewRow[];
 };
 
 const specificSkills = [
@@ -651,6 +653,9 @@ export default function AdminStaffTeamsPage({
   const disabled = loading || error || denied || !!action || pending;
   const teamFieldsLocked = !!action || pending || teamStale || teamUncertain;
   const unknownMember = memberLoading ? label('loading') : unavailableMember;
+  const rulesUnchanged =
+    !!rulesSnapshot.current &&
+    changedAssignmentWorkTypes(rulesSnapshot.current, rules).length === 0;
   const live = useRef({ teamReady: false, rulesReady: false });
   live.current = {
     teamReady:
@@ -665,6 +670,7 @@ export default function AdminStaffTeamsPage({
       !teamStale &&
       !teamUncertain,
     rulesReady:
+      !!rulesSnapshot.current &&
       !loading &&
       !error &&
       !denied &&
@@ -679,6 +685,7 @@ export default function AdminStaffTeamsPage({
       actionRef.current ||
       teamForm.isPending() ||
       routingForm.isPending() ||
+      (kind === 'rules' && rulesUnchanged) ||
       !(kind === 'team' ? live.current.teamReady : live.current.rulesReady)
     )
       return;
@@ -696,23 +703,26 @@ export default function AdminStaffTeamsPage({
           )
             return;
           const team = kind === 'team' ? teamBody(value as TeamDraft) : null;
-          const body = team ?? routingBody(value as RoutingDraft);
+          const proposedRules = kind === 'rules' ? routingBody(value as RoutingDraft) : null;
+          const savedRules = rulesSnapshot.current;
           const assignmentReview =
-            kind === 'rules'
-              ? STAFF_ASSIGNMENT_WORK_TYPES.map((workType) => {
-                  const rule = (body as StaffAssignmentRules)[workType];
-                  const choices = rule.teamId ? [rule, ...(rule.fallbacks ?? [])] : [];
-                  return {
-                    workType,
-                    teams: choices.map(({ teamId, strategy }) => ({
+            proposedRules && savedRules
+              ? changedAssignmentWorkTypes(savedRules, proposedRules).map((workType) => {
+                  const namedPath = (rule: StaffAssignmentRules[StaffAssignmentWorkType]) =>
+                    assignmentPath(rule).map(({ teamId, strategy }) => ({
                       name:
                         teamSnapshot.current.find((team) => team.id === teamId)?.name ??
                         label('unavailable'),
                       strategy,
-                    })),
+                    }));
+                  return {
+                    workType,
+                    current: namedPath(savedRules[workType]),
+                    proposed: namedPath(proposedRules[workType]),
                   };
                 })
               : undefined;
+          if (kind === 'rules' && !assignmentReview?.length) return;
           const next: StaffTeamAction = {
             title: team ? staffTeamReviewText('reviewTeamTitle', locale) : label('saveRules'),
             description: label(kind === 'team' ? 'reviewTeam' : 'newWorkHelp'),
@@ -730,7 +740,7 @@ export default function AdminStaffTeamsPage({
                 : '/api/admin/config/assignment-rules',
             method: kind === 'team' && !editing ? 'POST' : 'PUT',
             ...(kind === 'team' && !editing ? { successStatus: 201 } : {}),
-            body,
+            body: team ?? proposedRules,
             responseDeadline: true,
             forbiddenMessage: label('forbidden'),
           };
@@ -1624,7 +1634,17 @@ export default function AdminStaffTeamsPage({
                     );
                   })}
                 </fieldset>
-                <StickyRecordEditorActions>
+                <StickyRecordEditorActions
+                  secondary={
+                    live.current.rulesReady &&
+                    rulesUnchanged &&
+                    !saved && (
+                      <p role="status" className="text-sm text-muted-foreground">
+                        {label('routingNoChanges')}
+                      </p>
+                    )
+                  }
+                >
                   <Button
                     type="button"
                     variant="outline"
@@ -1648,7 +1668,7 @@ export default function AdminStaffTeamsPage({
                   <CatalogueSaveButton
                     label={label(routingForm.pending ? 'working' : 'saveRules')}
                     pending={routingForm.pending}
-                    disabled={disabled || !live.current.rulesReady}
+                    disabled={disabled || !live.current.rulesReady || rulesUnchanged}
                   />
                 </StickyRecordEditorActions>
               </form>
@@ -1691,43 +1711,11 @@ export default function AdminStaffTeamsPage({
           summary={
             <div className="space-y-2">
               {action.assignmentReview && (
-                <div data-testid="assignment-review" className="divide-y rounded-lg border text-sm">
-                  {action.assignmentReview.map(({ workType, teams }) => (
-                    <section
-                      key={workType}
-                      aria-labelledby={`assignment-review-${workType}`}
-                      className="min-w-0 space-y-1.5 px-3 py-2.5"
-                    >
-                      <h3 id={`assignment-review-${workType}`} className="font-semibold">
-                        {label(workType)}
-                      </h3>
-                      {teams.length > 0 && (
-                        // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Preserve list semantics in Safari.
-                        <ol role="list" className="space-y-1.5">
-                          {teams.map(({ name, strategy }, index) => (
-                            <li key={index} className="flex min-w-0 items-baseline gap-2">
-                              <span
-                                aria-hidden="true"
-                                className="inline-grid size-5 shrink-0 place-items-center rounded bg-primary/10 text-xs tabular-nums"
-                              >
-                                {numbers.number(index + 1)}
-                              </span>
-                              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <bdi className="font-medium wrap-anywhere">{name}</bdi>
-                                <span className="text-xs text-muted-foreground">
-                                  {label(strategy)}
-                                </span>
-                              </div>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        {label(teams.length ? 'manualFallback' : 'manual')}
-                      </p>
-                    </section>
-                  ))}
-                </div>
+                <StaffAssignmentReview
+                  rows={action.assignmentReview}
+                  label={label}
+                  number={numbers.number}
+                />
               )}
               {action.teamReview && (
                 <StaffTeamSaveReview
