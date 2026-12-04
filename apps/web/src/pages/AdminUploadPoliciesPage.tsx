@@ -25,6 +25,7 @@ import {
   emptyPolicyDraft,
   mib,
   uploadSizeBytes,
+  uploadSizeInputValue,
   type UploadPolicyDraft,
 } from '../lib/storage-policy-form.js';
 import type { UploadPolicyCategory, UploadPolicyDto } from '@barghsa/shared/admin';
@@ -409,9 +410,11 @@ export default function AdminUploadPoliciesPage({
     setRecoveryReady(false);
     setAccessRevision((v) => v + 1);
   };
-  const size = (bytes: number) =>
-    `${numbers.number(bytes / mib, { maximumFractionDigits: 6 })} ${label('mib')}`;
   const bytesText = (bytes: number) => label('bytes').replace('{count}', numbers.number(bytes));
+  const size = (bytes: number) =>
+    bytes < mib
+      ? bytesText(bytes)
+      : `${numbers.number(bytes / mib, { maximumFractionDigits: 6 })} ${label('mib')}`;
   const date = (value: string | null) => (value ? time.format(value) : label('openEnded'));
   const errors = {
     UPLOAD_POLICY_INVALID_EFFECTIVE_FROM: label('scheduleConflict'),
@@ -628,7 +631,7 @@ export default function AdminUploadPoliciesPage({
         <dd className="mt-1 text-lg font-semibold">
           {Number.isSafeInteger(bytes) && bytes > 0 ? size(bytes) : '—'}
         </dd>
-        {Number.isSafeInteger(bytes) && bytes > 0 && (
+        {Number.isSafeInteger(bytes) && bytes >= mib && (
           <dd className="text-muted-foreground">{bytesText(bytes)}</dd>
         )}
       </div>
@@ -668,6 +671,7 @@ export default function AdminUploadPoliciesPage({
   );
   const EditorActions = workspace ? RecordEditorActions : DialogFooter;
   const enteredBytes = editor ? uploadSizeBytes(form.values) : null;
+  const unitChangeBlocked = enteredBytes === null && form.values.size.trim() !== '';
   const sizeUnit = form.values.sizeUnit;
   const editorSize = sizeUnit === 'mib' ? size : bytesText;
   const draftLocked = disabled || needsReset || uncertain || form.pending || !!action;
@@ -796,6 +800,7 @@ export default function AdminUploadPoliciesPage({
                   aria-describedby={[
                     form.bind('size')['aria-describedby'],
                     'upload-policy-size-ceiling',
+                    unitChangeBlocked && 'upload-policy-size-unit-help',
                     sizeUnit === 'mib' && enteredBytes !== null && 'upload-policy-size-preview',
                   ]
                     .filter(Boolean)
@@ -808,14 +813,16 @@ export default function AdminUploadPoliciesPage({
                   id="upload-policy-size-unit"
                   aria-label={text('sizeUnit')}
                   value={sizeUnit}
-                  disabled={draftLocked}
+                  disabled={draftLocked || unitChangeBlocked}
+                  aria-describedby={unitChangeBlocked ? 'upload-policy-size-unit-help' : undefined}
                   onChange={(event) => {
+                    if (unitChangeBlocked) return;
                     const unit = event.target.value === 'bytes' ? 'bytes' : 'mib';
                     form.form.setValue('sizeUnit', unit, { shouldDirty: true });
                     form.field('size')[1](
                       enteredBytes === null
                         ? form.values.size
-                        : String(unit === 'mib' ? enteredBytes / mib : enteredBytes)
+                        : uploadSizeInputValue(enteredBytes, unit)
                     );
                   }}
                 >
@@ -823,6 +830,11 @@ export default function AdminUploadPoliciesPage({
                   <option value="bytes">{text('sizeUnitBytes')}</option>
                 </NativeSelect>
               </div>
+              {unitChangeBlocked && (
+                <p id="upload-policy-size-unit-help" className="text-sm text-muted-foreground">
+                  {text('sizeUnitBlocked')}
+                </p>
+              )}
               {sizeUnit === 'mib' && enteredBytes !== null && (
                 <p id="upload-policy-size-preview" className="text-sm text-muted-foreground">
                   {text('sizeExact').replace('{count}', numbers.number(enteredBytes))}
@@ -839,13 +851,7 @@ export default function AdminUploadPoliciesPage({
                   className="text-primary"
                   disabled={draftLocked || enteredBytes === editor.limit.maxSizeBytes}
                   onClick={() =>
-                    form.field('size')[1](
-                      String(
-                        sizeUnit === 'mib'
-                          ? editor.limit.maxSizeBytes / mib
-                          : editor.limit.maxSizeBytes
-                      )
-                    )
+                    form.field('size')[1](uploadSizeInputValue(editor.limit.maxSizeBytes, sizeUnit))
                   }
                 >
                   {text('sizeUseCeiling')}

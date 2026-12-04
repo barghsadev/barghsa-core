@@ -95,6 +95,19 @@ for (const locale of ['en', 'fa'])
     );
     await unit.selectOption('bytes');
     await expect(size).toHaveValue('1572864');
+    const invalidBytes = fa ? '۱٫۵' : '1.5';
+    await size.fill(invalidBytes);
+    await expect(size).toHaveValue(invalidBytes);
+    await expect(unit).toHaveValue('bytes');
+    await expect(unit).toBeDisabled();
+    await expect(size).toHaveAccessibleDescription(
+      new RegExp(storagePolicyFormText('sizeUnitBlocked', locale))
+    );
+    await size.fill('');
+    await expect(unit).toBeEnabled();
+    await unit.selectOption('mib');
+    await expect(size).toHaveValue('');
+    await unit.selectOption('bytes');
     await form
       .getByRole('button', {
         name: storagePolicyFormText('sizeUseCeiling', fa ? 'fa' : 'en'),
@@ -104,7 +117,7 @@ for (const locale of ['en', 'fa'])
     await expect(size).toHaveValue('11010048');
     await size.fill(fa ? '۱' : '1');
     await unit.selectOption('mib');
-    await expect(size).toHaveValue(String(1 / 1048576));
+    await expect(size).toHaveValue('0.00000095367431640625');
     await unit.selectOption('bytes');
     await expect(size).toHaveValue('1');
     await size.fill(fa ? '۱۰۴۸۵۷۶' : '1048576');

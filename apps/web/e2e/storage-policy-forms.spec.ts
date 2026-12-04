@@ -166,7 +166,7 @@ for (const locale of ['en', 'fa'] as const)
         policy = (key: string) => t(`admin.uploadPolicies.${key}`, locale);
       let config = { ...initial },
         cleanup = { hours: 24, version: 3 },
-        savedPolicy = { ...uploadPolicy };
+        savedPolicy = { ...uploadPolicy, maxSizeBytes: 512 };
       const storageWrites: unknown[] = [],
         cleanupWrites: unknown[] = [],
         policyWrites: unknown[] = [];
@@ -353,7 +353,12 @@ for (const locale of ['en', 'fa'] as const)
         })
         .click();
       const size = page.locator('#upload-policy-size'),
+        unit = page.locator('#upload-policy-size-unit'),
         pdf = page.getByLabel('.pdf', { exact: true });
+      await expect(size).toHaveValue('512');
+      await expect(unit).toHaveValue('bytes');
+      await unit.selectOption('mib');
+      await expect(size).toHaveValue('0.00048828125');
       await pdf.uncheck();
       await page.getByRole('button', { name: policy('review'), exact: true }).click();
       await expect(pdf).toBeFocused();

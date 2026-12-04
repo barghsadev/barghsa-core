@@ -170,13 +170,20 @@ export const emptyPolicyDraft = (): UploadPolicyDraft => ({
   size: '',
   sizeUnit: 'mib',
 });
+export function uploadSizeInputValue(bytes: number, unit: UploadPolicyDraft['sizeUnit']): string {
+  return unit === 'bytes'
+    ? String(bytes)
+    : (bytes / mib).toFixed(20).replace(/0+$/, '').replace(/\.$/, '');
+}
 export function policyDraft(limit: UploadLimit, current?: UploadPolicyDto): UploadPolicyDraft {
+  const bytes = Math.min(current?.maxSizeBytes ?? limit.maxSizeBytes, limit.maxSizeBytes);
+  const sizeUnit = bytes < mib ? 'bytes' : 'mib';
   return {
     extensions: (current?.allowedExtensions ?? limit.allowedExtensions).filter((ext) =>
       limit.allowedExtensions.includes(ext)
     ),
-    size: String(Math.min(current?.maxSizeBytes ?? limit.maxSizeBytes, limit.maxSizeBytes) / mib),
-    sizeUnit: 'mib',
+    size: uploadSizeInputValue(bytes, sizeUnit),
+    sizeUnit,
   };
 }
 export function uploadSizeBytes({ size, sizeUnit }: Pick<UploadPolicyDraft, 'size' | 'sizeUnit'>) {
