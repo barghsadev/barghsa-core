@@ -3,6 +3,7 @@ import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
 import { smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 
 test.use({ viewport: { width: 390, height: 844 } });
 const email = {
@@ -57,6 +58,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL(/\/admin\/providers\/email\/email\/edit$/);
     await emailLabel.fill('Unsaved label');
     await apiKey.fill('temporary-secret');
+    page.once('dialog', async (dialog) => {
+      expect(dialog.type()).toBe('beforeunload');
+      await dialog.accept();
+    });
     await page.reload();
     await expect(emailLabel).toHaveValue(email.label);
     await expect(apiKey).toHaveValue('');
@@ -261,6 +266,10 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('button', { name: text('retry'), exact: true }).click();
       await expect(page.locator('form button[type=submit]')).toBeEnabled();
       await page.getByRole('link', { name: text('backToDetail'), exact: true }).click();
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+        .click();
       await expect(recipient).toHaveValue('staff@example.test');
       await edit.click();
       await page.locator('#email-provider-label').fill('Local draft');

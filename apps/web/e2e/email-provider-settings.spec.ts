@@ -2,6 +2,7 @@ import { crmShell } from './crm-shell-fixture';
 import { test, expect } from './coverage-fixture';
 import { providerFormText } from '@barghsa/i18n/provider-forms';
 import { providerText } from '@barghsa/i18n/providers';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 
 for (const locale of ['en', 'fa'] as const) {
   const text = (key: string) => providerText(`admin.providers.${key}`, locale);
@@ -186,6 +187,10 @@ for (const locale of ['en', 'fa'] as const) {
         );
       await form.locator('#email-provider-label').fill('Cancelled edit');
       await form.getByRole('button', { name: text('cancel'), exact: true }).click();
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+        .click();
       await edit();
       await expect(form.locator('#email-provider-label')).toHaveValue('Saved email');
       await form.locator('#email-provider-label').fill('Renamed email');

@@ -42,6 +42,7 @@ import {
 import { DeliveryProviderDetail } from '../components/DeliveryProviderDetail.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { DeliveryProviderTable } from '../components/DeliveryProviderTable.js';
 import { ProviderHealthMetrics } from '../components/ProviderHealthMetrics.js';
 import { ProviderAlertHistory } from '../components/ProviderAlertHistory.js';
@@ -161,6 +162,7 @@ export default function AdminEmailProvidersPage({
 
   // Editor state
   const [showEditor, setShowEditor] = useState(false);
+  const editorOpen = useRef(false);
   const [editId, setEditId] = useState<string | null>(null);
   const customPort = useRef(false);
   const address = useRef('');
@@ -194,6 +196,7 @@ export default function AdminEmailProvidersPage({
     providerFormText('validationUnavailable', uiLocale)
   );
   const form = editor.values;
+  const draftDirty = editor.form.formState.isDirty || (editId === null && transport !== 'smtp');
   const [label, setLabel] = editor.field('label');
   const generation = useRef(0);
   const fieldErrors = useActionFieldErrors(
@@ -214,6 +217,7 @@ export default function AdminEmailProvidersPage({
   const clearPrivate = useCallback(() => {
     address.current = '';
     requested.current = { key: '', restore: false };
+    editorOpen.current = false;
     setShowEditor(false);
     setEditId(null);
     setEditBasis(null);
@@ -351,6 +355,7 @@ export default function AdminEmailProvidersPage({
     editor.form.reset(emptyEmailDraft());
     setError(null);
     setNotice(null);
+    editorOpen.current = true;
     setShowEditor(true);
     if (publish) navigateEditor({ panel: 'new' });
   }
@@ -376,12 +381,14 @@ export default function AdminEmailProvidersPage({
     editor.form.reset({ ...emptyEmailDraft(), ...saved, label: p.label });
     setError(null);
     setNotice(null);
+    editorOpen.current = true;
     setShowEditor(true);
     if (publish) navigateEditor({ panel: 'edit', id: p.id });
     return true;
   }
 
   function closeEditor(publish = true, replace = false) {
+    editorOpen.current = false;
     resetRecovery();
     setShowEditor(false);
     editor.form.reset(emptyEmailDraft());
@@ -421,7 +428,10 @@ export default function AdminEmailProvidersPage({
     setTransport(next);
     generation.current++;
     // Clear write-only credentials and validation feedback when switching delivery methods.
-    editor.form.reset({ ...editor.form.getValues(), password: '', apiKey: '' });
+    editor.form.reset(
+      { ...editor.form.getValues(), password: '', apiKey: '' },
+      { keepDefaultValues: true }
+    );
   }
 
   function setField(key: keyof EmailDraft, value: string) {
@@ -934,6 +944,15 @@ export default function AdminEmailProvidersPage({
   return (
     <div className="min-w-0 space-y-6" dir={uiLocale === 'fa' ? 'rtl' : 'ltr'}>
       {time.notice}
+      {workspace && showEditor && (
+        <RecordDraftGuard
+          locale={uiLocale}
+          dirty={() => editorOpen.current && draftDirty}
+          saving={() =>
+            editorOpen.current && (editor.isPending() || protectedAction?.kind === 'save')
+          }
+        />
+      )}
       {!showingRecord && (
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -1141,15 +1160,22 @@ export default function AdminEmailProvidersPage({
               <SmtpTimeouts form={form} setField={setField} feedback={editor} />
             )}
 
-            <StickyRecordEditorActions>
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => closeEditor()}
-                disabled={busy || !!protectedAction || uncertain}
-              >
-                {providerText('admin.providers.cancel', uiLocale)}
-              </Button>
+            <StickyRecordEditorActions
+              secondary={
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={() => {
+                    if (workspace)
+                      workspace.set(editId ? { panel: 'detail', id: editId } : undefined);
+                    else closeEditor();
+                  }}
+                  disabled={busy || !!protectedAction || uncertain}
+                >
+                  {providerText('admin.providers.cancel', uiLocale)}
+                </Button>
+              }
+            >
               <CatalogueSaveButton
                 pending={editor.pending}
                 disabled={

@@ -3,10 +3,149 @@ import { setupCatalogueForms } from './catalogue-form-fixture';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
 import { providerFormText, smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
 import { emailProviderEntryText } from '@barghsa/i18n/email-provider-entry';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/admin-ui';
 import { providerSaveReviewText } from '../src/components/ProviderSaveReview';
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
+
+const providerEditors = [
+  { mode: 'new SMTP', channel: 'email', action: 'new' },
+  { mode: 'new Resend', channel: 'email', action: 'new' },
+  { mode: 'edit SMTP', channel: 'email', action: 'edit', id: 'smtp-draft' },
+  { mode: 'edit Resend', channel: 'email', action: 'edit', id: 'resend-draft' },
+  { mode: 'new SMS', channel: 'sms', action: 'new' },
+  { mode: 'edit SMS', channel: 'sms', action: 'edit', id: 'sms-draft' },
+  { mode: 'copy SMS', channel: 'sms', action: 'duplicate', id: 'sms-active' },
+] as const;
+
+for (const locale of ['en', 'fa'] as const) {
+  for (const entry of providerEditors) {
+    test(`provider ${entry.mode} confirms before discarding local changes (${locale})`, async ({
+      page,
+    }) => {
+      await setupCatalogueForms(page, locale, locale === 'fa');
+      let writes = 0;
+      const savedMail = {
+        label: 'Account email',
+        status: 'draft',
+        lastTestStatus: 'pending',
+      };
+      const smsDraft = {
+        id: 'sms-draft',
+        label: 'Account SMS',
+        transport: 'smsir',
+        status: 'draft',
+        lastTestStatus: 'pending',
+        createdAt: '2026-10-04T00:00:00Z',
+        maskedConfig: {
+          api_key: '********fixture',
+          sender: '3000',
+          template_mappings: [
+            { event_key: 'auth.otp', template_id: '42', variables: { code: 'CODE' } },
+          ],
+        },
+      };
+      await page.route('**/api/admin/email-providers', (route) => {
+        if (route.request().method() !== 'GET') writes++;
+        return route.fulfill({
+          json: [
+            {
+              ...savedMail,
+              id: 'smtp-draft',
+              transport: 'smtp',
+              maskedConfig: { from_email: 'sender@example.test', host: 'smtp.example.test' },
+            },
+            {
+              ...savedMail,
+              id: 'resend-draft',
+              transport: 'resend',
+              maskedConfig: { from_email: 'sender@example.test' },
+            },
+          ],
+        });
+      });
+      await page.route('**/api/admin/sms-providers', (route) => {
+        if (route.request().method() !== 'GET') writes++;
+        return route.fulfill({
+          json: [smsDraft, { ...smsDraft, id: 'sms-active', status: 'active' }],
+        });
+      });
+      await page.route('**/api/admin/sms-providers/template-event-keys', (route) =>
+        route.fulfill({ json: ['auth.otp'] })
+      );
+      await page.route('**/api/admin/sms-providers/template-variable-choices', (route) =>
+        route.fulfill({ json: [] })
+      );
+      await page.route(/\/api\/admin\/(email|sms)-providers\/[^/]+-draft$/, (route) => {
+        if (route.request().method() !== 'GET') writes++;
+        return route.fulfill({ status: 404, json: {} });
+      });
+
+      const list = `/admin/providers/${entry.channel}`;
+      const destination = 'id' in entry ? `${list}/${entry.id}` : list;
+      const path = `${destination}/${entry.action}`;
+      const field = page.locator(
+        entry.channel === 'email' ? '#email-provider-label' : '#sms-label'
+      );
+      const form = page.getByRole('form').filter({ has: field });
+      const cancel = form.getByRole('button', {
+        name: providerText('admin.providers.cancel', locale),
+        exact: true,
+      });
+      const back = page.getByRole('link', {
+        name: providerText(
+          entry.action === 'new' ? 'admin.providers.backToList' : 'admin.providers.backToDetail',
+          locale
+        ),
+        exact: true,
+      });
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      const discard = leave.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+      });
+      const value = locale === 'fa' ? 'اعلان‌های حساب کاربری' : 'Account update delivery';
+      const transport = form.locator('#email-provider-transport');
+
+      await page.goto(path);
+      await expect(field).toBeEnabled();
+      const initial = await field.inputValue();
+      if (entry.mode === 'new Resend') {
+        await transport.selectOption('resend');
+        await cancel.click();
+        await expect(keep).toBeFocused();
+        await keep.click();
+        await expect(transport).toHaveValue('resend');
+      }
+      await field.fill(value);
+      if (entry.mode === 'new SMTP') {
+        await form.locator('#email-provider-password').fill('fixture-password');
+        await transport.selectOption('resend');
+        await transport.selectOption('smtp');
+        await expect(form.locator('#email-provider-password')).toHaveValue('');
+      }
+      await cancel.click();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(page).toHaveURL(path);
+      await expect(field).toHaveValue(value);
+      await back.click();
+      await discard.click();
+      await expect(page).toHaveURL(destination);
+      await expect(field).toHaveCount(0);
+
+      await page.goto(path);
+      await expect(field).toHaveValue(initial);
+      await cancel.click();
+      await expect(page).toHaveURL(destination);
+      await expect(leave).toHaveCount(0);
+      expect(writes).toBe(0);
+    });
+  }
+}
 
 for (const locale of ['en', 'fa'] as const) {
   test(`SMS version copies keep mappings compact and reveal the invalid template (${locale})`, async ({

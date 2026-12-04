@@ -59,6 +59,7 @@ import {
 import { DeliveryProviderDetail } from '../components/DeliveryProviderDetail.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { DeliveryProviderTable } from '../components/DeliveryProviderTable.js';
 import { ProviderHealthMetrics } from '../components/ProviderHealthMetrics.js';
 import { ProviderAlertHistory } from '../components/ProviderAlertHistory.js';
@@ -204,6 +205,7 @@ export default function AdminSmsProvidersPage({
   const [showEditor, setShowEditor] = useState(false),
     [selected, setSelected] = useState<string | null>(null),
     [firstEvent, setFirstEvent] = useState('');
+  const editorOpen = useRef(false);
   const address = useRef('');
   const requested = useRef({ key: '', restore: false });
   const requestedPanel = workspace?.selection?.panel;
@@ -254,7 +256,9 @@ export default function AdminSmsProvidersPage({
     providerFormText('validationUnavailable', locale)
   );
   const editor = showEditor ? form.values : null;
+  const draftDirty = form.form.formState.isDirty;
   const setEditor = (value: SmsEditor | null) => {
+    editorOpen.current = value !== null;
     resetForm(value ?? editorFor());
     setShowEditor(value !== null);
   };
@@ -295,6 +299,7 @@ export default function AdminSmsProvidersPage({
   const clearPrivate = useCallback(() => {
     address.current = '';
     requested.current = { key: '', restore: false };
+    editorOpen.current = false;
     form.form.reset(editorFor());
     setShowEditor(false);
     generation.current++;
@@ -932,6 +937,15 @@ export default function AdminSmsProvidersPage({
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {time.notice}
+      {workspace && showEditor && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => editorOpen.current && draftDirty}
+          saving={() =>
+            editorOpen.current && (form.isPending() || protectedAction?.kind === 'save')
+          }
+        />
+      )}
       {protectedAction && (
         <TeamActionDialog
           action={protectedAction.action}
@@ -1546,19 +1560,23 @@ export default function AdminSmsProvidersPage({
                 {text('addMapping')}
               </Button>
             </RecordEditorSection>
-            <StickyRecordEditorActions>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setEditor(null);
-                  navigateEditor(
-                    workspace && editSource ? { panel: 'detail', id: editSource.id } : undefined
-                  );
-                }}
-              >
-                {text('cancel')}
-              </Button>
+            <StickyRecordEditorActions
+              secondary={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    if (workspace)
+                      workspace.set(
+                        editSource ? { panel: 'detail', id: editSource.id } : undefined
+                      );
+                    else setEditor(null);
+                  }}
+                >
+                  {text('cancel')}
+                </Button>
+              }
+            >
               <CatalogueSaveButton
                 pending={form.pending}
                 disabled={disabled || !eventsReady || staleEditor || uncertain}
