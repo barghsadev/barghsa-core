@@ -1,5 +1,6 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { documentText } from '@barghsa/i18n/documents';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tSolar } from '@barghsa/i18n/solar';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import { solarProfile } from '../src/test/solar-staff-fixtures.js';
@@ -177,6 +178,9 @@ test('solar site document pages keep replacement and upload bound to the same re
   await expect(submission).toBeDisabled();
   const processing = page.getByText(copy('waitForDocumentProcessing'), { exact: true });
   await expect(processing).toBeVisible();
+  const fileHeading = page.getByRole('heading', { name: copy('uploadedDocumentSet'), exact: true });
+  await expect(fileHeading).toBeVisible();
+  expect((await processing.boundingBox())!.y).toBeLessThan((await fileHeading.boundingBox())!.y);
   await expect(all).toBeDisabled();
   await expect(submission).toBeDisabled();
   await page
@@ -213,6 +217,7 @@ test('solar site document pages keep replacement and upload bound to the same re
   ).toBeVisible();
   await all.check();
   await expect(submission).toBeEnabled();
+  await expect(submission).toBeInViewport({ ratio: 0.98 });
   listUnavailable = true;
   await refresh.click();
   await expect(refresh).toBeEnabled();
@@ -239,7 +244,33 @@ test('solar site document pages keep replacement and upload bound to the same re
     .filter({ hasText: copy('documentGuidance') })
     .press('Enter');
   await expect(guidance).toBeVisible();
-  await editor.getByRole('button', { name: docs('cancel'), exact: true }).click();
+  const cancelUpload = editor.getByRole('button', { name: docs('cancel'), exact: true });
+  const leave = page.getByRole('dialog', {
+    name: formNavigationText('leaveDraftTitle', locale),
+    exact: true,
+  });
+  const keep = leave.getByRole('button', {
+    name: formNavigationText('keepEditing', locale),
+    exact: true,
+  });
+  const discard = leave.getByRole('button', {
+    name: formNavigationText('discardDraft', locale),
+    exact: true,
+  });
+  const fileInput = editor.locator('input[type=file]');
+  await fileInput.setInputFiles({
+    name: 'unsent-plan.pdf',
+    mimeType: 'application/pdf',
+    buffer: file,
+  });
+  await cancelUpload.click();
+  await expect(keep).toBeFocused();
+  await keep.press('Enter');
+  await expect(editor.getByText('unsent-plan.pdf', { exact: true })).toBeVisible();
+  await cancelUpload.click();
+  await discard.click();
+  await expect(page).toHaveURL(queue);
+  expect(uploadReceiver.uploads).toEqual([]);
   await expect(reviewSubmission).toBeEnabled();
 
   await review.getByRole('link', { name: original.originalName, exact: true }).click();
@@ -263,6 +294,9 @@ test('solar site document pages keep replacement and upload bound to the same re
     mimeType: 'application/pdf',
     buffer: file,
   });
+  await page.getByRole('link', { name: docs('backToDocument'), exact: true }).click();
+  await keep.click();
+  await expect(editor.getByText(successor.originalName, { exact: true })).toBeVisible();
   await editor.getByRole('button', { name: docs('replace'), exact: true }).click();
   const confirmation = page.getByRole('dialog');
   await expect(confirmation.getByText(postalSiteAddress.fa, { exact: true })).toBeVisible();

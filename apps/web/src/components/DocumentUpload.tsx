@@ -31,7 +31,11 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { FileUpload } from './FileUpload.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
-import { StickyRecordEditorActions, recordEditorFormSurface } from './StickyRecordEditorActions.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { isContractAttachmentRole } from '../lib/contract-attachments.js';
 import {
   readFileUploadPolicy,
@@ -70,7 +74,7 @@ interface DocumentUploadProps {
     ContractDocumentAssociation | OrderDocumentAssociation | SolarDocumentAssociation | undefined;
   imageOnly?: boolean;
   recordPage?: boolean;
-  draftNavigation?: Pick<ComponentProps<typeof RecordDraftGuard>, 'dirty' | 'keepsDraft'>;
+  draftNavigation?: true | Pick<ComponentProps<typeof RecordDraftGuard>, 'dirty' | 'keepsDraft'>;
   recordTitle?: string;
   recordContext?: ReactNode;
   recordHelp?: ReactNode;
@@ -341,6 +345,8 @@ function UploadForm({
   const inProgress = phase === 'uploading' || phase === 'confirming';
   const selected = attempt?.file ?? file;
   const blocksNavigation = () => !leaving.current && (!!action || !!attempt || busy.current);
+  const parentDraft = draftNavigation === true ? undefined : draftNavigation;
+  const hasDraft = !!file || category !== (imageOnly ? 'image' : 'document');
   const EditorActions = draftNavigation ? StickyRecordEditorActions : RecordEditorActions;
   const title = recordTitle ?? submitLabel;
   const Heading = recordPage ? 'h1' : 'h2';
@@ -409,8 +415,8 @@ function UploadForm({
       {recordPage &&
         (draftNavigation ? (
           <RecordDraftGuard
-            dirty={() => !leaving.current && (!!file || draftNavigation.dirty())}
-            keepsDraft={(next) => !file && !!draftNavigation.keepsDraft?.(next)}
+            dirty={() => !leaving.current && (hasDraft || !!parentDraft?.dirty())}
+            keepsDraft={(next) => !hasDraft && !!parentDraft?.keepsDraft?.(next)}
             saving={blocksNavigation}
             locale={locale}
           />
@@ -433,7 +439,7 @@ function UploadForm({
         {!denied && destination}
         {!denied && recordHelp}
       </header>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} onFocus={draftNavigation ? keepRecordFieldVisible : undefined}>
         <div className="space-y-4 px-4 py-4 sm:px-6">
           {!denied && replacement && (
             <dl className="space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5">

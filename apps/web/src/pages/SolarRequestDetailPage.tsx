@@ -18,6 +18,11 @@ import {
   RecordEditorSection,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { historyContextText } from '../lib/history-context.js';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -172,6 +177,7 @@ function SolarRequestDetail({
   const [documentOutcome, setDocumentOutcome] = useState<
     'reviewSent' | 'documentError' | 'documentUnconfirmed' | null
   >(null);
+  const waitingForScan = reviewFiles?.pending && documentOutcome !== 'documentUnconfirmed';
   const [sendingDocuments, setSendingDocuments] = useState(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const completionPending = useRef<AbortController | null>(null);
@@ -715,7 +721,7 @@ function SolarRequestDetail({
               </div>
               <section
                 id="solar-documents"
-                className={recordEditorSurface}
+                className={reviewDocuments ? recordEditorFormSurface : recordEditorSurface}
                 aria-label={copy(reviewDocuments ? 'reviewDocumentSet' : 'documentGuidance')}
               >
                 {!reviewDocuments && (
@@ -775,6 +781,36 @@ function SolarRequestDetail({
                         )}
                       </div>
                     )}
+                  {reviewDocuments &&
+                    reviewFiles &&
+                    (waitingForScan ||
+                      reviewFiles.more ||
+                      reviewFiles.rejected ||
+                      (reviewFiles.ready && !reviewFiles.pending)) && (
+                      <div className="space-y-1.5 rounded-lg bg-muted/40 px-3 py-2.5 text-sm">
+                        {reviewFiles.ready && !reviewFiles.pending && (
+                          <p role="status" className="font-medium">
+                            {copy('filesReadyForReview').replace(
+                              '{count}',
+                              numbers.number(reviewFiles.available)
+                            )}
+                          </p>
+                        )}
+                        {waitingForScan && (
+                          <p role="status" className="font-medium">
+                            {copy('waitForDocumentProcessing')}
+                          </p>
+                        )}
+                        {reviewFiles.more && (
+                          <p className="text-muted-foreground">
+                            {copy('reviewRemainingDocuments')}
+                          </p>
+                        )}
+                        {reviewFiles.rejected && (
+                          <p className="text-muted-foreground">{copy('rejectedFilesExcluded')}</p>
+                        )}
+                      </div>
+                    )}
                   <fieldset className="contents" disabled={documentChangeBlocked}>
                     {!reviewDocuments && siteUploadState && (
                       <p role="status" className="rounded-lg bg-muted/40 px-3 py-2 text-sm">
@@ -822,31 +858,9 @@ function SolarRequestDetail({
                       event.preventDefault();
                       void completeDocuments();
                     }}
+                    onFocus={keepRecordFieldVisible}
                   >
                     <div className="space-y-2.5 border-t px-4 py-3 sm:px-6">
-                      {reviewFiles?.pending && documentOutcome !== 'documentUnconfirmed' && (
-                        <p role="status" className="rounded-lg bg-muted/45 px-3 py-2.5 text-sm">
-                          {copy('waitForDocumentProcessing')}
-                        </p>
-                      )}
-                      {reviewFiles?.more && (
-                        <p className="text-sm text-muted-foreground">
-                          {copy('reviewRemainingDocuments')}
-                        </p>
-                      )}
-                      {reviewFiles?.rejected && (
-                        <p className="text-sm text-muted-foreground">
-                          {copy('rejectedFilesExcluded')}
-                        </p>
-                      )}
-                      {reviewFiles?.ready && !reviewFiles.pending && (
-                        <p role="status" className="text-sm font-medium">
-                          {copy('filesReadyForReview').replace(
-                            '{count}',
-                            numbers.number(reviewFiles.available)
-                          )}
-                        </p>
-                      )}
                       <label className="touch-label flex items-start gap-2 rounded-lg bg-muted/45 px-3 py-2.5 text-sm font-medium">
                         <input
                           type="checkbox"
@@ -866,7 +880,7 @@ function SolarRequestDetail({
                         </p>
                       )}
                     </div>
-                    <RecordEditorActions className="max-sm:justify-start">
+                    <StickyRecordEditorActions>
                       {documentOutcome === 'documentUnconfirmed' && (
                         <Button
                           type="button"
@@ -889,7 +903,7 @@ function SolarRequestDetail({
                       >
                         {copy('sendReview')}
                       </Button>
-                    </RecordEditorActions>
+                    </StickyRecordEditorActions>
                   </form>
                 ) : (
                   <RecordEditorActions className="max-sm:justify-start">
