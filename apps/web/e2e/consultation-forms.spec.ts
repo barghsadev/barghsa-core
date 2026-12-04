@@ -592,6 +592,10 @@ for (const [locale, theme] of settings) {
     page,
   }, info) => {
     const { state, persist, detail } = await setupConsultationForms(page, locale, theme === 'dark');
+    const brief = 'The request covers the workshop supply agreement.';
+    const response = 'The customer supplied the new meter reading.';
+    state.histories[informationRequest]![0]!.reason = brief;
+    persist(informationRequest, 'under_review', response, 'customer');
     await page.goto('/admin/consultations');
     await page.getByRole('link', { name: /Information buyer/ }).click();
     const backToRequest = page.getByRole('link', { name: copy('backToFeeRequest'), exact: true });
@@ -600,6 +604,9 @@ for (const [locale, theme] of settings) {
     const openFee = () => page.locator('a[href$="/fee"]').click();
     const reason = page.locator('#consultation-reason');
     const form = page.getByRole('form', { name: copy('reasonFormTitle'), exact: true });
+    const number = new Intl.NumberFormat(locale);
+    const count = (used: number, limit: number) =>
+      form.getByText(`${number.format(used)} / ${number.format(limit)}`, { exact: true });
     const reviewDecision = form.getByRole('button', { name: copy('reviewDecision'), exact: true });
     const fee = page.getByLabel(copy('feeIrr'), { exact: true });
     const offerScope = page.getByRole('textbox', { name: copy('scope'), exact: true });
@@ -610,10 +617,21 @@ for (const [locale, theme] of settings) {
     await deliverables.fill('  Independent fee deliverables  ');
     await backToRequest.click();
     await openDecision('request-info');
+    const messages = page.locator('details').filter({ hasText: copy('decisionCustomerMessages') });
+    const showMessages = messages.locator('summary');
+    await expect(messages.getByText(response, { exact: true })).toBeHidden();
+    await showMessages.press('Enter');
+    await expect(messages.getByText(brief, { exact: true })).toBeVisible();
+    await expect(messages.getByText(response, { exact: true })).toBeVisible();
+    await expect(
+      messages.getByText('PRIVATE_EXISTING_REQUEST_CONTEXT', { exact: true })
+    ).toHaveCount(0);
+    await showMessages.press('Enter');
     await expect(reason).toHaveAccessibleDescription(
       new RegExp(copy('decisionCustomerHistory').replace(/\.$/, ''))
     );
     await reason.fill('ر'.repeat(2001));
+    await expect(count(2001, 2000)).toBeVisible();
     await reviewDecision.click();
     await focusedError(reason);
     expect(state.staffWrites).toEqual([]);
@@ -632,6 +650,7 @@ for (const [locale, theme] of settings) {
       { id: informationRequest, path: 'request-info', body: { reason: 'ر'.repeat(2000) } },
     ]);
     await reason.fill('  Captured information request  ');
+    await expect(count('Captured information request'.length, 2000)).toBeVisible();
     await expect(reason).toHaveAccessibleDescription(
       new RegExp(copy('requestInfoExample').replace(/\.$/, ''))
     );
@@ -720,6 +739,7 @@ for (const [locale, theme] of settings) {
     await page.getByRole('link', { name: /Paid buyer/ }).click();
     await openDecision('cancel');
     await reason.fill('پ'.repeat(1001));
+    await expect(count(1001, 1000)).toBeVisible();
     await reviewDecision.click();
     await focusedError(reason);
     expect(state.paidPreviews).toEqual([]);
@@ -779,6 +799,7 @@ for (const [locale, theme] of settings) {
     await reason.fill('PRIVATE_STAFF_NEW_SCOPE_DRAFT');
     await state.detailRead!.fulfill({ json: detail(informationRequest) });
     await expect(reason).toHaveValue('PRIVATE_STAFF_NEW_SCOPE_DRAFT');
+    await expect(messages).toHaveCount(0);
     await expect(
       page.getByRole('region', { name: copy('complete'), exact: true })
     ).not.toContainText(captured.body.reason);

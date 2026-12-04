@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminConsultationsPage } from './AdminConsultationsPage.js';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
+import { tConsultationFee } from '@barghsa/i18n/consultation-fee';
 import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import {
   consultationContextRows,
@@ -221,7 +222,7 @@ it('submits a staff offer deadline in the saved account timezone', async () => {
       '2099-01-02T02:30'
     );
     await approveVisibleConfirmation();
-    await act(async () => button('Issue fee offer and invoice')?.click());
+    await act(async () => button(tConsultationFee('reviewFee', 'en'))?.click());
     await vi.waitFor(async () => {
       await act(async () => {});
       expect(document.body.textContent).toContain('Review fee offer and invoice');
@@ -395,12 +396,12 @@ it('confirms the reviewed paid-fee charge before sending the staff adjustment', 
       fill(reason!, 'Additional review');
     });
     await approveVisibleConfirmation();
-    await act(async () => button('Adjust paid fee')?.click());
+    await act(async () => button(tConsultationFee('reviewFee', 'en'))?.click());
     await vi.waitFor(async () => {
       await act(async () => {});
       expect(document.body.textContent).toContain('Review paid fee adjustment');
     });
-    expect(document.body.textContent).toContain('100,000 IRR');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toMatch(/IRR\s100,000/);
     await approveVisibleConfirmation();
     await act(async () => button('Confirm')?.click());
     expect(submitted).toHaveLength(1);

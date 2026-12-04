@@ -1,7 +1,12 @@
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { Eye as TableEyeIcon } from 'lucide-react';
-import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import {
+  RecordCharacterCount,
+  RecordEditorActions,
+  RecordEditorDisclosure,
+  recordEditorSurface,
+} from '../components/RecordEditorLayout.js';
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import { formatToman } from '@barghsa/i18n/numbers';
@@ -1402,6 +1407,7 @@ function OwnedAdminConsultationsPage({
     : [];
   const canUseDecision = !!decision && availableDecisions.includes(decision);
   const showPaidReason = decision ? decisionPaid : reasonPaid;
+  const reasonLimit = showPaidReason ? 1000 : 2000;
   const decisionReview = staffCommand.current?.kind === 'reason' ? staffCommand.current : null;
   const canEditFee =
     current?.status === 'under_review' ||
@@ -1473,8 +1479,8 @@ function OwnedAdminConsultationsPage({
           };
           return (
             <FormItem id={id} className="space-y-1 text-sm">
-              <FormLabel className="flex flex-wrap items-baseline justify-between gap-x-2">
-                {label}
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <FormLabel>{label}</FormLabel>
                 {note && (
                   <bdi
                     aria-hidden="true"
@@ -1483,7 +1489,7 @@ function OwnedAdminConsultationsPage({
                     {numbers.number(field.value.trim().length)} / {numbers.number(noteLimit)}
                   </bdi>
                 )}
-              </FormLabel>
+              </div>
               <FormControl>
                 {note ? (
                   <Textarea
@@ -2350,24 +2356,33 @@ function OwnedAdminConsultationsPage({
                       </p>
                     )}
                   {routedEditor && (customerBrief?.reason || customerResponse?.reason) && (
-                    <details className="rounded-lg border bg-card px-4 py-3">
-                      <summary className="touch-action cursor-pointer text-sm font-semibold">
-                        {copy('customerBrief')}
-                      </summary>
-                      {customerBrief?.reason && (
-                        <p dir="auto" className="mt-2 text-sm whitespace-pre-line wrap-anywhere">
-                          {customerBrief.reason}
-                        </p>
-                      )}
-                      {customerResponse?.reason && (
-                        <>
-                          <h2 className="mt-3 text-sm font-semibold">{copy('customerResponse')}</h2>
-                          <p dir="auto" className="mt-1 text-sm whitespace-pre-line wrap-anywhere">
-                            {customerResponse.reason}
-                          </p>
-                        </>
-                      )}
-                    </details>
+                    <div className={recordEditorSurface}>
+                      <RecordEditorDisclosure label={copy('decisionCustomerMessages')}>
+                        <dl className="divide-y rounded-lg border bg-card px-3">
+                          {(
+                            [
+                              ['customerResponse', customerResponse],
+                              ['customerBrief', customerBrief],
+                            ] as const
+                          ).map(
+                            ([key, message]) =>
+                              message?.reason && (
+                                <div key={key} className="space-y-1 py-2.5 text-sm">
+                                  <dt className="font-medium">{copy(key)}</dt>
+                                  <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                                    {message.reason}
+                                  </dd>
+                                  <dd className="text-xs text-muted-foreground">
+                                    <time dateTime={message.created_at}>
+                                      {time.format(message.created_at)}
+                                    </time>
+                                  </dd>
+                                </div>
+                              )
+                          )}
+                        </dl>
+                      </RecordEditorDisclosure>
+                    </div>
                   )}
                   {!routedEditor && (
                     <>
@@ -2537,12 +2552,20 @@ function OwnedAdminConsultationsPage({
                                   {copy(decisionLabel ? decisionLabel + 'Field' : 'note')}
                                 </FormLabel>
                                 {decisionLabel && (
-                                  <p
-                                    id="consultation-reason-prompt"
-                                    className="text-sm text-muted-foreground"
-                                  >
-                                    {copy(decisionLabel + 'Prompt')}
-                                  </p>
+                                  <div className="space-y-1">
+                                    <p
+                                      id="consultation-reason-prompt"
+                                      className="text-sm text-muted-foreground"
+                                    >
+                                      {copy(decisionLabel + 'Prompt')}
+                                    </p>
+                                    <p
+                                      id="consultation-reason-visibility"
+                                      className="text-xs font-medium"
+                                    >
+                                      {copy('decisionCustomerHistory')}
+                                    </p>
+                                  </div>
                                 )}
                                 <FormControl>
                                   <Textarea
@@ -2552,7 +2575,7 @@ function OwnedAdminConsultationsPage({
                                     aria-required="true"
                                     aria-describedby={
                                       decisionLabel
-                                        ? 'consultation-reason-prompt consultation-reason-example consultation-reason-visibility'
+                                        ? 'consultation-reason-prompt consultation-reason-visibility'
                                         : undefined
                                     }
                                     disabled={
@@ -2565,33 +2588,44 @@ function OwnedAdminConsultationsPage({
                                     className="max-h-56 min-h-14 resize-y"
                                   />
                                 </FormControl>
-                                {decisionLabel && (
-                                  <p
-                                    id="consultation-reason-example"
-                                    className="text-xs text-muted-foreground"
-                                  >
-                                    {copy(decisionLabel + 'Example')}
-                                  </p>
-                                )}
-                                <CompactFieldFeedback
-                                  help={
-                                    decisionLabel
-                                      ? copy(showPaidReason ? 'decisionPaidLimit' : 'decisionLimit')
-                                      : copy(showPaidReason ? 'paidReasonHelp' : 'reasonHelp')
-                                  }
-                                  validationMessage={copy(
-                                    showPaidReason ? 'paidReasonInvalid1000' : 'reasonInvalid2000'
+                                <div className="flex min-w-0 items-baseline gap-x-3">
+                                  <div className="min-w-0 flex-1">
+                                    <CompactFieldFeedback
+                                      help={
+                                        decisionLabel ? (
+                                          <>
+                                            <span className="text-xs">
+                                              {copy(decisionLabel + 'Example')}
+                                            </span>
+                                            <span className="sr-only">
+                                              {' '}
+                                              {copy(
+                                                showPaidReason
+                                                  ? 'decisionPaidLimit'
+                                                  : 'decisionLimit'
+                                              )}
+                                            </span>
+                                          </>
+                                        ) : (
+                                          copy(showPaidReason ? 'paidReasonHelp' : 'reasonHelp')
+                                        )
+                                      }
+                                      validationMessage={copy(
+                                        showPaidReason
+                                          ? 'paidReasonInvalid1000'
+                                          : 'reasonInvalid2000'
+                                      )}
+                                      invalid={!!fieldState.error?.message}
+                                    />
+                                  </div>
+                                  {decisionLabel && (
+                                    <RecordCharacterCount
+                                      length={field.value.trim().length}
+                                      maxLength={reasonLimit}
+                                      locale={locale}
+                                    />
                                   )}
-                                  invalid={!!fieldState.error?.message}
-                                />
-                                {decisionLabel && (
-                                  <p
-                                    id="consultation-reason-visibility"
-                                    className="text-xs text-muted-foreground"
-                                  >
-                                    {copy('decisionCustomerHistory')}
-                                  </p>
-                                )}
+                                </div>
                               </FormItem>
                             )}
                           />
