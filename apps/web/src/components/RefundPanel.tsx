@@ -598,8 +598,13 @@ function RefundWorkspace({
   const reasonField = draft.bind('reason');
   const amountId = fieldPrefix + '-amount';
   const normalizedAmount = normalizeIrrAmountDigits(amount);
+  const enteredAmount =
+    requestView && /^\d{1,19}$/.test(normalizedAmount) ? BigInt(normalizedAmount) : 0n;
+  const availableAmount = requestView && invoice ? BigInt(invoice.availableAmount) : 0n;
+  const remainingAmount =
+    enteredAmount > 0n && enteredAmount <= availableAmount ? availableAmount - enteredAmount : null;
   const equivalent =
-    requestView && /^\d{1,19}$/.test(normalizedAmount) && BigInt(normalizedAmount) > 0n
+    enteredAmount > 0n
       ? editorText.tomanEquivalent.replace(
           '{amount}',
           formatToman(normalizedAmount, locale, { numberStyle: numbers.numberStyle })
@@ -701,25 +706,14 @@ function RefundWorkspace({
         )}
         {!decision && targetCurrent && invoice && (
           <div className="space-y-2 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-lg bg-muted/40 px-3 py-2">
-              <dl className="min-w-0">
+            {(!requestView || !invoice.requestable) && (
+              <dl className="min-w-0 rounded-lg bg-muted/40 px-3 py-2">
                 <dt className="text-muted-foreground">{word('available')}</dt>
                 <dd className="break-words text-lg font-semibold tabular-nums">
                   {numbers.money(invoice.availableAmount)}
                 </dd>
               </dl>
-              {requestView && invoice.requestable && invoice.availableAmount !== '0' && (
-                <Button
-                  type="button"
-                  variant="link"
-                  className="w-auto px-0"
-                  disabled={unavailable}
-                  onClick={() => setAmount(invoice.availableAmount)}
-                >
-                  {editorText.useAvailable}
-                </Button>
-              )}
-            </div>
+            )}
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
               <div className="min-w-0">
                 <dt className="text-muted-foreground">{word('state')}</dt>
@@ -907,6 +901,44 @@ function RefundWorkspace({
                         message={contractText('refundAmountInvalid', locale)}
                         reserveSpace={!requestView}
                       />
+                      {requestView && (
+                        <div className="mt-1 space-y-1.5 rounded-lg bg-muted/40 px-3 py-2 text-xs">
+                          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <dl className="min-w-0">
+                              <dt className="text-muted-foreground">{word('available')}</dt>
+                              <dd className="wrap-anywhere text-sm font-semibold tabular-nums">
+                                <bdi>{numbers.money(availableAmount)}</bdi>
+                              </dd>
+                            </dl>
+                            {availableAmount > 0n && (
+                              <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                className="w-auto px-0 text-xs"
+                                disabled={unavailable || enteredAmount === availableAmount}
+                                onClick={() => {
+                                  setAmount(invoice.availableAmount);
+                                  draft.form.setFocus('amount');
+                                }}
+                              >
+                                {editorText.useAvailable}
+                              </Button>
+                            )}
+                          </div>
+                          {remainingAmount !== null && (
+                            <dl
+                              id={amountId + '-after'}
+                              className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t pt-1.5"
+                            >
+                              <dt className="text-muted-foreground">{word('availableAfter')}</dt>
+                              <dd className="wrap-anywhere min-w-0 font-medium tabular-nums">
+                                <bdi>{numbers.money(remainingAmount)}</bdi>
+                              </dd>
+                            </dl>
+                          )}
+                        </div>
+                      )}
                     </Field>
                     <Field className="min-w-0 gap-1">
                       <FieldLabel htmlFor={fieldPrefix + '-reason'}>{word('reason')}</FieldLabel>

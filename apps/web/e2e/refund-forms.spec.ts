@@ -5,6 +5,7 @@ import { contractText } from '@barghsa/i18n/contracts';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { t } from '@barghsa/i18n/app';
+import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { refundEditorMessages } from '@barghsa/i18n/refund-editor';
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
@@ -87,17 +88,28 @@ for (const locale of ['en', 'fa'] as const)
       let requested = false,
         attempt = 0,
         reviews = 0;
+      const available = 9007199254750993n;
       const attempts: unknown[] = [];
       await page.route(/\/api\/admin\/wallet-refunds\?/, (route) =>
-        route.fulfill({ json: { invoice: balance('10000'), refunds: [], nextBefore: null } })
+        route.fulfill({
+          json: { invoice: balance(String(available)), refunds: [], nextBefore: null },
+        })
       );
       await page.route('**/api/admin/wallet-refunds/review', (route) => {
         reviews++;
         const body = route.request().postDataJSON();
         expect(body).toEqual({ invoiceId, amount: '4005', reason: 'Raw request reason' });
-        return route.fulfill({
-          json: refundReviewFixture(invoiceId, 'wallet', body.amount, body.reason, '10000'),
-        });
+        const review = refundReviewFixture(
+          invoiceId,
+          'wallet',
+          body.amount,
+          body.reason,
+          String(available)
+        );
+        review.data.refund.reservedBefore = '20';
+        review.data.refund.availableBefore = String(available - 20n);
+        review.data.refund.availableAfter = String(available - 4025n);
+        return route.fulfill({ json: review });
       });
       await page.route('**/api/admin/wallet-refunds', (route) => {
         attempts.push(route.request().postDataJSON());
@@ -151,19 +163,31 @@ for (const locale of ['en', 'fa'] as const)
       const panel = page.locator('#wallet-refunds-panel'),
         amount = panel.locator('#wallet-refund-amount'),
         reason = panel.locator('#wallet-refund-reason');
+      const copy = refundEditorMessages[locale];
+      const useAvailable = panel.getByRole('button', { name: copy.useAvailable, exact: true });
+      const remaining = panel.locator('#wallet-refund-amount-after');
       await expect(amount).toBeVisible();
+      await expect(remaining).toHaveCount(0);
       await panel.getByRole('button', { name: word('request'), exact: true }).click();
       await expect(amount).toBeFocused();
       await expect(amount).toHaveAttribute('aria-describedby', /.+/);
       await expect(amount).toHaveAttribute('aria-required', 'true');
       await reason.fill('  Raw request reason  ');
-      await amount.fill((10001).toLocaleString(locale));
+      await useAvailable.press('Enter');
+      await expect(amount).toBeFocused();
+      await expect(amount).toHaveValue(String(available));
+      await expect(useAvailable).toBeDisabled();
+      await expect(remaining.getByRole('definition')).toHaveText(formatCurrencyIrr(0n, locale));
+      await amount.fill((available + 1n).toLocaleString(locale));
+      await expect(remaining).toHaveCount(0);
       await panel.getByRole('button', { name: word('request'), exact: true }).click();
       await expect(amount).toBeFocused();
       expect(reviews).toBe(0);
       const grouped = (4005).toLocaleString(locale);
       await amount.fill(grouped);
-      const copy = refundEditorMessages[locale];
+      await expect(remaining.getByRole('definition')).toHaveText(
+        formatCurrencyIrr(available - 4005n, locale)
+      );
       await expect(amount).toHaveAccessibleDescription(
         copy.tomanEquivalent.replace('{amount}', (400.5).toLocaleString(locale))
       );
@@ -175,6 +199,12 @@ for (const locale of ['en', 'fa'] as const)
       const dialog = page.getByRole('dialog'),
         confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
       await expect(dialog).toContainText(word('review'));
+      await expect(
+        dialog
+          .getByText(word('availableAfter'), { exact: true })
+          .locator('..')
+          .getByRole('definition')
+      ).toContainText(formatCurrencyIrr(available - 4025n, locale));
       await expect(amount).toBeDisabled();
       await expect(confirm).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'financial');
@@ -309,6 +339,9 @@ for (const locale of ['en', 'fa'] as const)
         decisionReason = panel.locator('#external-refund-reason-' + refundId),
         reference = panel.locator('#refund-bank-reference-' + refundId);
       await amount.fill('۴۰');
+      await expect(
+        panel.locator('#external-refund-amount-after').getByRole('definition')
+      ).toHaveText(formatCurrencyIrr(60n, locale));
       await reason.fill('  Companion request  ');
       await page.getByTestId('invoice-refund-view-requests').click();
       const backToHistory = page.getByTestId('invoice-refund-back-to-history');
