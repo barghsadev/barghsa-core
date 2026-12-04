@@ -27,6 +27,7 @@ import { TeamActionDialog } from './TeamActionDialog.js';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { ContractInvoicePicker } from './ContractInvoicePicker.js';
 import { RecordDateTimeField } from './RecordDateTimeField.js';
+import { RecordChangeReview } from './RecordChangeReview.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
 import {
   RecordEditorActions,
@@ -253,6 +254,8 @@ function Editor({
         changeDescription: string;
       }
     | undefined;
+  const displayDate = (value: string | null | undefined) =>
+    value ? formatInTimezone(value, displayZone, locale) : word('noValue');
   return (
     <>
       {recordPage && <RecordCommandGuard blocked={command.navigationBlocked} />}
@@ -378,34 +381,26 @@ function Editor({
         <TeamActionDialog
           action={command.action}
           {...command.dialog}
+          focusSummary
           summary={
             reviewed && (
-              <dl className="grid gap-2.5 rounded-lg border bg-muted/25 p-3 text-sm sm:grid-cols-2">
-                {dates.map(([name, , label]) => (
-                  <div key={name}>
-                    <dt className="text-muted-foreground">{word(label)}</dt>
-                    <dd>
-                      {reviewed.activationContext[name]
-                        ? formatInTimezone(reviewed.activationContext[name], displayZone, locale)
-                        : word('noValue')}
-                    </dd>
-                  </div>
-                ))}
-                <div className="min-w-0 sm:col-span-2">
-                  <dt className="text-muted-foreground">{copy('initialInvoice')}</dt>
-                  <dd className="wrap-anywhere">
-                    <bdi>
-                      {reviewed.activationContext.initialInvoiceId ?? copy('noLinkedInvoice')}
-                    </bdi>
-                  </dd>
-                </div>
-                <div className="min-w-0 sm:col-span-2">
-                  <dt className="text-muted-foreground">{word('contextReason')}</dt>
-                  <dd className="whitespace-pre-wrap wrap-anywhere">
-                    {reviewed.changeDescription}
-                  </dd>
-                </div>
-              </dl>
+              <RecordChangeReview
+                copy={{ saved: copy('contextSaved'), proposed: copy('contextProposed') }}
+                rows={[
+                  ...dates.map(([name, , label]) => ({
+                    label: word(label),
+                    saved: displayDate(context[name]),
+                    proposed: displayDate(reviewed.activationContext[name]),
+                  })),
+                  {
+                    label: copy('initialInvoice'),
+                    saved: context.initialInvoiceId ?? copy('noLinkedInvoice'),
+                    proposed:
+                      reviewed.activationContext.initialInvoiceId ?? copy('noLinkedInvoice'),
+                  },
+                  { label: word('contextReason'), proposed: reviewed.changeDescription },
+                ]}
+              />
             )
           }
         />

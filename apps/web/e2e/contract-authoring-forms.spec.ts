@@ -687,6 +687,15 @@ for (const [locale, theme] of [
     state.writeMode = 'held';
     state.needsStepUp = true;
     await contextSubmit.click();
+    await expect(dialog(page).getByRole('heading', { name: word('saveContext') })).toBeFocused();
+    await expect(dialog(page).getByText(invoiceId, { exact: true })).toBeVisible();
+    await expect(
+      dialog(page).getByText(authoring('noLinkedInvoice'), { exact: true })
+    ).toBeVisible();
+    await expect(dialog(page).getByText(authoring('contextSaved'), { exact: true })).toHaveCount(1);
+    await expect(dialog(page).getByText(authoring('contextProposed'), { exact: true })).toHaveCount(
+      1
+    );
     await confirm(page);
     await expect(dialog(page).locator('input[type=password]')).toBeVisible();
     await confirm(page);
@@ -705,6 +714,20 @@ for (const [locale, theme] of [
     await manualRecordDateTime(page, 'contract-context-end');
     state.heldWrite = undefined;
     await contextSubmit.click();
+    const reviewDates = await page.evaluate((locale) => {
+      const formatter = new Intl.DateTimeFormat(locale, {
+        timeZone: 'Asia/Tehran',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+      return ['2030-01-03T08:00:00Z', '2030-01-04T08:00:00Z'].map((date) =>
+        formatter.format(new Date(date))
+      );
+    }, locale);
+    for (const date of reviewDates)
+      await expect(dialog(page).getByText(date, { exact: true })).toBeVisible();
+    await expect(dialog(page).getByText(invoiceId, { exact: true })).toHaveCount(1);
+    await expect(dialog(page).getByText(authoring('contextSaved'), { exact: true })).toHaveCount(1);
     await confirm(page);
     await dialog(page).locator('form').dispatchEvent('submit');
     await expect.poll(() => !!state.heldWrite).toBe(true);
