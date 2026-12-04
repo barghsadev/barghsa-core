@@ -305,6 +305,7 @@ function OwnedNotificationsPage({
   const [channel, setChannel] = editorForm.field('channel');
   const [locale, setLocale] = editorForm.field('locale');
   const [subject, setSubject] = editorForm.field('subject');
+  const [variableTarget, setVariableTarget] = useState<'subject' | 'bodyTemplate'>('bodyTemplate');
   const subjectBeforeSms = useRef('');
   const subjectRef = useRef<HTMLInputElement>(null);
   // The event field can change modes on blur. Validate the draft rather than the transient search.
@@ -797,6 +798,7 @@ function OwnedNotificationsPage({
         LOCALE_OPTIONS.find((option) => option === filterLocale) ?? emptyNotificationDraft.locale,
     });
     setCustomEventEntry(false);
+    setVariableTarget('bodyTemplate');
     subjectBeforeSms.current = '';
     setEditorUncertain(false);
     editorGeneration.current++;
@@ -816,6 +818,7 @@ function OwnedNotificationsPage({
     setEditBasis(copy ? null : templateBasis(template));
     editorForm.form.reset(emptyNotificationDraft);
     setCustomEventEntry(false);
+    setVariableTarget('bodyTemplate');
     setEditorUncertain(false);
     editorGeneration.current++;
     resetEditorBusy();
@@ -857,6 +860,7 @@ function OwnedNotificationsPage({
     if (next === channel) return;
     setChannel(next);
     if (next === 'sms') {
+      setVariableTarget('bodyTemplate');
       subjectBeforeSms.current = subject;
       setSubject('');
       editorForm.form.clearErrors('subject');
@@ -880,24 +884,23 @@ function OwnedNotificationsPage({
     initializedRoute.current = true;
   }, [ready, record, recordEditable, view]);
 
-  /** Insert a {{variable}} placeholder at the caret position in the body. */
   function insertVariable(variable: string) {
-    const el = bodyRef.current;
-    if (!el) {
-      setBodyTemplate((prev) => `${prev}{{${variable}}}`);
-      return;
-    }
-    const start = el.selectionStart ?? bodyTemplate.length;
-    const end = el.selectionEnd ?? bodyTemplate.length;
+    const inSubject = channel !== 'sms' && variableTarget === 'subject';
+    const el = inSubject ? subjectRef.current : bodyRef.current;
+    if (!el || viewOnly || testSending) return;
+    const value = el.value;
+    const start = el.selectionStart ?? value.length;
+    const end = el.selectionEnd ?? value.length;
     const insert = `{{${variable}}}`;
-    const next = bodyTemplate.slice(0, start) + insert + bodyTemplate.slice(end);
-    setBodyTemplate(next);
+    const next = value.slice(0, start) + insert + value.slice(end);
+    const generation = editorGeneration.current;
+    if (inSubject) setSubject(next);
+    else setBodyTemplate(next);
     requestAnimationFrame(() => {
-      if (el) {
-        const pos = start + insert.length;
-        el.focus();
-        el.setSelectionRange(pos, pos);
-      }
+      if (!el.isConnected || editorGeneration.current !== generation) return;
+      const pos = start + insert.length;
+      el.focus();
+      el.setSelectionRange(pos, pos);
     });
   }
 
@@ -2274,6 +2277,9 @@ function OwnedNotificationsPage({
                                     .join(' ')}
                                   readOnly={viewOnly || testSending}
                                   value={subject}
+                                  onFocus={() => {
+                                    if (channel !== 'sms') setVariableTarget('subject');
+                                  }}
                                   onChange={(e) => setSubject(e.target.value)}
                                   className="w-full"
                                 />
@@ -2324,6 +2330,7 @@ function OwnedNotificationsPage({
                                   .join(' ')}
                                 readOnly={viewOnly || testSending}
                                 value={bodyTemplate}
+                                onFocus={() => setVariableTarget('bodyTemplate')}
                                 onChange={(e) => setBodyTemplate(e.target.value)}
                                 className={`max-h-72 resize-y ${channel === 'sms' ? 'min-h-16' : 'min-h-20'}`}
                                 rows={channel === 'sms' ? 2 : 3}
@@ -2348,15 +2355,44 @@ function OwnedNotificationsPage({
                                   aria-labelledby="notification-template-variable-reference"
                                   className="space-y-2 rounded-lg bg-muted/40 p-3"
                                 >
-                                  <h3
-                                    id="notification-template-variable-reference"
-                                    className="text-xs font-semibold"
-                                  >
-                                    {t('admin.notifications.variables', uiLocale)}
-                                  </h3>
-                                  <p className="text-xs text-muted-foreground">
-                                    {t('admin.notifications.insertHint', uiLocale)}
-                                  </p>
+                                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                                    <h3
+                                      id="notification-template-variable-reference"
+                                      className="text-xs font-semibold"
+                                    >
+                                      {t('admin.notifications.variables', uiLocale)}
+                                    </h3>
+                                    {!viewOnly && channel !== 'sms' && (
+                                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                        <Label htmlFor="notification-variable-destination">
+                                          {editorCopy('variableDestination')}
+                                        </Label>
+                                        <NativeSelect
+                                          id="notification-variable-destination"
+                                          value={variableTarget}
+                                          disabled={testSending}
+                                          className="h-9 max-w-full"
+                                          onChange={(event) =>
+                                            setVariableTarget(
+                                              event.target.value === 'subject'
+                                                ? 'subject'
+                                                : 'bodyTemplate'
+                                            )
+                                          }
+                                        >
+                                          <option value="subject">{subjectLabel(channel)}</option>
+                                          <option value="bodyTemplate">
+                                            {editorCopy('variableMessageBody')}
+                                          </option>
+                                        </NativeSelect>
+                                      </div>
+                                    )}
+                                  </div>
+                                  {!viewOnly && (
+                                    <p className="text-xs text-muted-foreground">
+                                      {t('admin.notifications.insertHint', uiLocale)}
+                                    </p>
+                                  )}
                                   <ul className="flex flex-wrap gap-2">
                                     {parsedVariables.map((v) => (
                                       <li key={v.name} className="min-w-0 max-w-full">

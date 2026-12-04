@@ -917,7 +917,8 @@ export const fa: Record<string, string> = {
   'admin.notifications.bodyHint':
     'برای متغیرها از {{variableName}} استفاده کنید. متغیرهای موجود به رویداد بستگی دارند.',
   'admin.notifications.variables': 'متغیرها',
-  'admin.notifications.insertHint': 'متغیر را به متن بکشید یا برای درج در مکان‌نما کلیک کنید',
+  'admin.notifications.insertHint':
+    'برای درج در محل مکان‌نما روی متغیر کلیک کنید یا آن را به فیلد بکشید.',
   'admin.notifications.variablesLabel': 'متغیرها (جدا با کاما)',
   'admin.notifications.variablesHint': 'نام متغیرهای مجاز که می‌توان در قالب استفاده کرد',
   'admin.notifications.variablesHintNew':
@@ -1968,7 +1969,7 @@ export const en: Record<string, string> = {
     'Use {{variableName}} for variables. The available variables depend on the event.',
   'admin.notifications.variables': 'Variables',
   'admin.notifications.insertHint':
-    'Drag a variable into the body, or click to insert at the cursor',
+    'Click a variable to insert at the cursor, or drag it into a field.',
   'admin.notifications.variablesLabel': 'Variables (comma-separated)',
   'admin.notifications.variablesHint':
     'Allow-listed variable names that can be used in the template',

@@ -174,6 +174,13 @@ for (const locale of ['en', 'fa'] as const)
       const variableName = form.locator('[data-variable-name]');
       await variableName.fill('unknown');
       await expect(bodyFeedback).toHaveCount(0);
+      await subject.fill('To customer');
+      await subject.evaluate((element) => element.setSelectionRange(3, 11));
+      await form.getByRole('button', { name: '{{unknown}}', exact: true }).press('Enter');
+      await expect(subject).toHaveValue('To {{unknown}}');
+      await expect(subject).toBeFocused();
+      await expect(body).toHaveValue('Hello {{unknown}}');
+      await subject.fill(initialSubject);
       await variableName.fill('');
       await body.fill('Local body');
       await expect(body).toHaveAccessibleDescription(text('bodyHint'));
