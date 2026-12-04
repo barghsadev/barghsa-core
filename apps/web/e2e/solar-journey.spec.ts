@@ -595,7 +595,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#solar-completion-hint time')).toHaveText('۱۱ دی ۱۳۹۸');
     }
     await checkRoutePresentation(page, info, locale);
-    await expect(next).toBeDisabled();
+    await next.click();
+    await expect(frame).toBeFocused();
+    await expect(frame).toHaveAttribute('aria-invalid', 'true');
     await frame.selectOption('steel');
     await next.click();
     const connection = page.getByRole('radiogroup', {
@@ -606,17 +608,23 @@ for (const locale of ['en', 'fa'] as const)
     const onGrid = connection.getByRole('radio', { name: solarCopy('onGrid', locale) });
     const offGrid = connection.getByRole('radio', { name: solarCopy('offGrid', locale) });
     const bill = page.getByLabel(solarCopy('billIdentifier', locale), { exact: true });
+    const reviewRequest = page.getByRole('button', {
+      name: solarCopy('reviewTitle', locale),
+      exact: true,
+    });
     await expect(onGrid).not.toBeChecked();
     await expect(offGrid).not.toBeChecked();
     await expect(bill).toHaveCount(0);
     expect(draft?.data).toMatchObject({ gridType: '' });
+    await reviewRequest.click();
+    await expect(onGrid).toBeFocused();
+    await expect(connection).toHaveAccessibleDescription(solarIntakeText('chooseGridType', locale));
     await onGrid.check();
     await expect(bill).toHaveAttribute('aria-required', 'true');
-    await bill.focus();
-    await bill.blur();
-    await expect(bill).toHaveAccessibleDescription(
-      `${solarCopy('billIdentifier', locale)}: ${solarIntakeText('billFormat', locale)}`
-    );
+    await reviewRequest.click();
+    await expect(bill).toBeFocused();
+    await expect(bill).toHaveAttribute('aria-invalid', 'true');
+    await expect(bill).toHaveAccessibleDescription(solarIntakeText('billFormat', locale));
     await bill.fill('۰۱۲۳۴-۵۶۷۸-۹۰۱۲۳');
     await bill.blur();
     await expect(bill).toHaveValue('01234567890123');
@@ -661,11 +669,10 @@ for (const locale of ['en', 'fa'] as const)
       .click();
     const agreement = page.getByLabel(solarCopy('agreement', locale));
     await expect(agreement).toHaveAttribute('aria-required', 'true');
-    const reviewRequest = page.getByRole('button', {
-      name: solarCopy('reviewTitle', locale),
-      exact: true,
-    });
-    await expect(reviewRequest).toBeDisabled();
+    await reviewRequest.click();
+    await expect(agreement).toBeFocused();
+    await expect(agreement).toHaveAttribute('aria-invalid', 'true');
+    await expect(agreement).toHaveAccessibleDescription(solarIntakeText('acceptAgreement', locale));
     await checkChoiceTarget(agreement);
     await reviewRequest.click();
     await expect(page).toHaveURL(/step=3$/);
@@ -1268,7 +1275,9 @@ for (const locale of ['en', 'fa'] as const)
           ] as const) {
             const field = page.getByLabel(tSolar(key, locale), { exact: true });
             await expect(field).toHaveValue('');
-            await expect(next).toBeDisabled();
+            await next.click();
+            await expect(field).toBeFocused();
+            await expect(field).toHaveAttribute('aria-invalid', 'true');
             await field.selectOption(value);
           }
           await expect(next).toBeEnabled();
@@ -1291,7 +1300,9 @@ for (const locale of ['en', 'fa'] as const)
           );
           const frame = page.getByLabel(tSolar('structuralFrame', locale));
           await expect(frame).toHaveValue('');
-          await expect(next).toBeDisabled();
+          await next.click();
+          await expect(frame).toBeFocused();
+          await expect(frame).toHaveAttribute('aria-invalid', 'true');
           await frame.selectOption('steel');
           if (apartments) await expect(page.locator('#solar-units')).toHaveValue(unitsDraft);
         }

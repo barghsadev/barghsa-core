@@ -701,7 +701,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(consent).toBeFocused();
     await consent.press('Space');
     await expect(consent).not.toBeChecked();
-    await expect(solarReviewButton(page, locale)).toBeDisabled();
+    await solarReviewButton(page, locale).click();
+    await expect(consent).toBeFocused();
+    await expect(consent).toHaveAccessibleDescription(solarIntakeText('acceptAgreement', locale));
     expect(state.reviews).toHaveLength(2);
     expect(state.orders).toEqual([]);
   });
@@ -1385,14 +1387,15 @@ for (const mode of ['saving', 'solar'] as const)
         mode === 'saving'
           ? savingReviewButton(page, locale)
           : button(page, 'electricity.order.next', locale);
-      await expect(next).toBeDisabled();
       if (mode === 'solar') {
         await field.fill(locale === 'fa' ? '۱۲٬۵۰٫۵' : '12,50.5');
-        await field.blur();
+        await next.click();
+        await expect(field).toBeFocused();
         await expect(field).toHaveAttribute('aria-invalid', 'true');
-        await expect(field).toHaveAccessibleDescription(
-          `${solarIntakeText('areaLabel', locale)}: ${feedback}`
-        );
+        await expect(field).toHaveAccessibleDescription(feedback);
+        await expect(page).toHaveURL(/step=1$/);
+        expect(state.reviews).toEqual([]);
+      } else {
         await expect(next).toBeDisabled();
       }
       const corrected = mode === 'saving' ? '1234567890123' : '300.25';

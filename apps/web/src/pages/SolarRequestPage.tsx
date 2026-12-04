@@ -1,6 +1,7 @@
 import { toast } from '../lib/toast-api.js';
 import { takeSavedOrderAddress } from '../lib/order-address-handoff.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { CatalogueFieldFeedback } from '../components/CatalogueEditorFeedback.js';
 import { SubmissionRecovery } from '../components/SubmissionRecovery.js';
 import { ConfirmationFields, useConfirmationGate } from '@barghsa/ui';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
@@ -242,7 +243,8 @@ export function SolarRequestPage() {
           !/^[0-9]{6,13}$/.test(normalizeProfileDigits(value.billIdentifier))
         )
           invalid('billIdentifier', solarIntakeText('billFormat', locale));
-        if (!value.agreementAccepted) invalid('agreementAccepted');
+        if (!value.agreementAccepted)
+          invalid('agreementAccepted', solarIntakeText('acceptAgreement', locale));
       }),
     {
       buildingType: 'building_apartment',
@@ -808,7 +810,13 @@ export function SolarRequestPage() {
                     { name: 'structuralFrame' as const, label: copy('structuralFrame') },
                     { name: 'buildingCompletionDate' as const, label: copy('completionDate') },
                     ...(propertyForm === 'apartment'
-                      ? [{ name: 'totalUnits' as const, label: copy('totalUnits') }]
+                      ? [
+                          {
+                            name: 'totalUnits' as const,
+                            label: copy('totalUnits'),
+                            inlineError: true,
+                          },
+                        ]
                       : []),
                   ]
                 : [
@@ -817,6 +825,7 @@ export function SolarRequestPage() {
                     {
                       name: 'usableAreaSqm' as const,
                       label: solarIntakeText('areaLabel', locale),
+                      inlineError: true,
                     },
                     { name: 'siteRelationship' as const, label: copy('relationship') },
                     {
@@ -827,11 +836,17 @@ export function SolarRequestPage() {
                   ]),
             ],
             [
-              { name: 'gridType', label: copy('gridType') },
+              { name: 'gridType', label: copy('gridType'), inlineError: true },
               ...(gridType === 'on_grid'
-                ? [{ name: 'billIdentifier' as const, label: copy('billIdentifier') }]
+                ? [
+                    {
+                      name: 'billIdentifier' as const,
+                      label: copy('billIdentifier'),
+                      inlineError: true,
+                    },
+                  ]
                 : []),
-              { name: 'agreementAccepted', label: copy('agreement') },
+              { name: 'agreementAccepted', label: copy('agreement'), inlineError: true },
             ],
             [],
           ]}
@@ -854,7 +869,7 @@ export function SolarRequestPage() {
           submitting={submitting}
           saveDisabled={protection.completed.current || submission.unconfirmed}
           backDisabled={protection.completed.current || submission.unconfirmed}
-          nextDisabled={!canNext || submission.unconfirmed}
+          nextDisabled={!hasSiteAddresses || savedSiteAddressUnavailable || submission.unconfirmed}
           submitDisabled={
             !requestConfirmation.allowed ||
             !review ||
@@ -1182,11 +1197,7 @@ export function SolarRequestPage() {
                                 dir="ltr"
                                 className="max-w-36 tabular-nums"
                                 {...fields.bind('totalUnits')}
-                                aria-describedby={
-                                  fields.form.getFieldState('totalUnits').invalid
-                                    ? fields.errorId('totalUnits')
-                                    : 'solar-units-hint'
-                                }
+                                aria-describedby={fields.errorId('totalUnits')}
                                 value={totalUnits}
                                 onChange={(e) =>
                                   setTotalUnits(normalizeProfileDigits(e.target.value))
@@ -1194,9 +1205,13 @@ export function SolarRequestPage() {
                                 required
                                 aria-required="true"
                               />
-                              <p id="solar-units-hint" className="text-xs text-muted-foreground">
-                                {solarIntakeText('unitsFormat', locale)}
-                              </p>
+                              <CatalogueFieldFeedback
+                                compact
+                                id={fields.errorId('totalUnits')}
+                                error={fields.errors.totalUnits}
+                                message={invalidField}
+                                hint={solarIntakeText('unitsFormat', locale)}
+                              />
                             </div>
                           )}
                         </>
@@ -1261,11 +1276,7 @@ export function SolarRequestPage() {
                                 dir="ltr"
                                 className="min-w-0 tabular-nums not-forced-colors:focus-visible:outline-none!"
                                 {...fields.bind('usableAreaSqm')}
-                                aria-describedby={
-                                  fields.form.getFieldState('usableAreaSqm').invalid
-                                    ? fields.errorId('usableAreaSqm')
-                                    : 'solar-area-hint'
-                                }
+                                aria-describedby={fields.errorId('usableAreaSqm')}
                                 value={usableAreaSqm}
                                 onChange={(e) =>
                                   setUsableAreaSqm(normalizeQuantity(e.target.value))
@@ -1277,9 +1288,13 @@ export function SolarRequestPage() {
                                 {solarIntakeText('areaUnit', locale)}
                               </InputGroupAddon>
                             </InputGroup>
-                            <p id="solar-area-hint" className="text-xs text-muted-foreground">
-                              {solarIntakeText('areaExample', locale)}
-                            </p>
+                            <CatalogueFieldFeedback
+                              compact
+                              id={fields.errorId('usableAreaSqm')}
+                              error={fields.errors.usableAreaSqm}
+                              message={invalidField}
+                              hint={solarIntakeText('areaExample', locale)}
+                            />
                           </div>
                           <div className="space-y-1">
                             <Label htmlFor="solar-site-relationship">{copy('relationship')}</Label>
@@ -1360,7 +1375,14 @@ export function SolarRequestPage() {
                     <fieldset
                       role="radiogroup"
                       aria-labelledby="solar-grid-type-label"
-                      aria-describedby={gridType === 'off_grid' ? 'solar-off-grid-note' : undefined}
+                      aria-invalid={fields.errors.gridType ? true : undefined}
+                      aria-describedby={
+                        fields.errors.gridType
+                          ? fields.errorId('gridType')
+                          : gridType === 'off_grid'
+                            ? 'solar-off-grid-note'
+                            : undefined
+                      }
                       aria-required="true"
                       className="grid min-w-0 gap-2 sm:grid-cols-2"
                     >
@@ -1394,6 +1416,14 @@ export function SolarRequestPage() {
                         </label>
                       ))}
                     </fieldset>
+                    {fields.errors.gridType && (
+                      <CatalogueFieldFeedback
+                        compact
+                        id={fields.errorId('gridType')}
+                        error={fields.errors.gridType}
+                        message={invalidField}
+                      />
+                    )}
                     {gridType === 'off_grid' && (
                       <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
                         <Info aria-hidden="true" className="size-4 shrink-0 text-primary" />
@@ -1409,11 +1439,7 @@ export function SolarRequestPage() {
                           pattern="[0-9]{6,13}"
                           dir="ltr"
                           {...fields.bind('billIdentifier')}
-                          aria-describedby={
-                            fields.form.getFieldState('billIdentifier').invalid
-                              ? fields.errorId('billIdentifier')
-                              : 'solar-bill-hint'
-                          }
+                          aria-describedby={fields.errorId('billIdentifier')}
                           value={billIdentifier}
                           onChange={(e) =>
                             setBillIdentifier(
@@ -1423,9 +1449,13 @@ export function SolarRequestPage() {
                           required
                           aria-required="true"
                         />
-                        <p id="solar-bill-hint" className="text-xs text-muted-foreground">
-                          {solarIntakeText('billFormat', locale)}
-                        </p>
+                        <CatalogueFieldFeedback
+                          compact
+                          id={fields.errorId('billIdentifier')}
+                          error={fields.errors.billIdentifier}
+                          message={invalidField}
+                          hint={solarIntakeText('billFormat', locale)}
+                        />
                       </div>
                     )}
                     <div className="space-y-2 border-t pt-2">
@@ -1455,6 +1485,14 @@ export function SolarRequestPage() {
                         />
                         {copy('agreement')}
                       </label>
+                      {fields.errors.agreementAccepted && (
+                        <CatalogueFieldFeedback
+                          compact
+                          id={fields.errorId('agreementAccepted')}
+                          error={fields.errors.agreementAccepted}
+                          message={invalidField}
+                        />
+                      )}
                     </div>
                   </CardContent>
                 </Card>

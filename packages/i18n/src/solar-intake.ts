@@ -23,6 +23,7 @@ const en = {
   offGridOutage:
     'Power may be available during grid outages, depending on the final system design and installed storage equipment.',
   billFormat: 'Enter or paste the 6–13 digits from your bill.',
+  acceptAgreement: 'Accept the terms to review your request.',
   acceptedTerms: 'Accepted terms',
   reviewUnavailable: 'Could not prepare the review. Try again.',
 };
@@ -52,6 +53,7 @@ const fa: Record<keyof typeof en, string> = {
   offGridOutage:
     'امکان استفاده از برق هنگام قطعی شبکه به طراحی نهایی سامانه و تجهیزات ذخیره‌سازی نصب‌شده بستگی دارد.',
   billFormat: 'شناسه ۶ تا ۱۳ رقمی قبض را وارد یا جای‌گذاری کنید.',
+  acceptAgreement: 'برای بازبینی درخواست، شرایط را بپذیرید.',
   acceptedTerms: 'شرایط پذیرفته‌شده',
   reviewUnavailable: 'آماده‌سازی بازبینی انجام نشد. دوباره تلاش کنید.',
 };
