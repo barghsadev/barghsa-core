@@ -309,7 +309,7 @@ export function AdvancedElectricityOrderPage() {
     '/api/electricity/orders/advanced',
     profileId,
     electricityOrderReceipt,
-    { addIdempotencyKey: true }
+    { addIdempotencyKey: true, readValidationFields: true }
   );
   const orderUnconfirmed = orderSubmission.unconfirmed;
   const held = orderUnconfirmed || !!drafts.recovery;
@@ -737,7 +737,14 @@ export function AdvancedElectricityOrderPage() {
       } else if (result.status === 'unconfirmed') {
         toast.error(t('electricity.order.unconfirmed', locale));
       } else if (result.status === 'rejected') {
-        toast.error(t('electricity.order.error.create', locale));
+        if (giftCode.trim() && result.fields?.includes('giftCode')) {
+          setQuoted(null);
+          setRejectedGiftInput(previewInput);
+          setQuantityGiftRecovery(true);
+          document.getElementById('advanced-gift-details')?.focus();
+        } else {
+          toast.error(t('electricity.order.error.create', locale));
+        }
       }
     } finally {
       if (command.current === token) {
@@ -781,6 +788,7 @@ export function AdvancedElectricityOrderPage() {
   const giftLabel = t('electricity.order.giftCode', locale);
   const giftEditor = (
     <CheckoutGiftCode
+      disclosureId="advanced-gift-details"
       inputId="advanced-gift"
       summary={giftLabel}
       label={giftLabel}

@@ -359,7 +359,7 @@ function OwnedSimpleElectricityOrderPage() {
     '/api/electricity/orders/simple',
     activeProfileId,
     electricityOrderReceipt,
-    { addIdempotencyKey: true }
+    { addIdempotencyKey: true, readValidationFields: true }
   );
   const orderUnconfirmed = orderSubmission.unconfirmed;
   const wizard = useWizardStep('/electricity/orders/new', 2);
@@ -1006,7 +1006,13 @@ function OwnedSimpleElectricityOrderPage() {
       } else if (result.status === 'unconfirmed') {
         toast.error(t('electricity.order.unconfirmed', locale));
       } else if (result.status === 'rejected') {
-        toast.error(t('electricity.order.error.create', locale));
+        if (appliedGiftCode && result.fields?.includes('giftCode')) {
+          setQuote(null);
+          setRejectedGiftQuote(quoteKey);
+          document.getElementById('electricity-gift-details')?.focus();
+        } else {
+          toast.error(t('electricity.order.error.create', locale));
+        }
       }
     } finally {
       if (current()) {

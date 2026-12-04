@@ -428,7 +428,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     '/api/saving/orders',
     profileId,
     (value) => uuidReference((value as { savingOrderId?: unknown } | null)?.savingOrderId),
-    { addIdempotencyKey: true }
+    { addIdempotencyKey: true, readValidationFields: true }
   );
   const hydratedProfile = useRef<string | null>(null);
   const actorId = useAccountUser();
@@ -862,6 +862,14 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           }).catch(() => {});
         } else if (result.status === 'unconfirmed') {
           toast.error(t('electricity.order.unconfirmed', locale));
+        } else if (
+          result.status === 'rejected' &&
+          appliedGiftCode &&
+          result.fields?.includes('giftCode')
+        ) {
+          setQuotePacket(null);
+          setRejectedGiftQuote(quoteKey);
+          document.getElementById('saving-gift-details')?.focus();
         } else if (result.status === 'conflict' || result.status === 'rejected') {
           if (result.status === 'conflict') {
             submission.resetPreparation();
@@ -1502,6 +1510,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                               </div>
                             )}
                             <CheckoutGiftCode
+                              disclosureId="saving-gift-details"
                               summary={copy('giftOptional')}
                               label={copy('giftCode')}
                               application={{

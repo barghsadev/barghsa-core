@@ -617,6 +617,58 @@ async function review(page: Page, mode: Mode, locale: Locale, touchControls = fa
   }
 }
 
+test('saving recovers when a gift code expires at submission', async ({ page }) => {
+  const locale = 'fa';
+  const code = 'SUMMER-10';
+  const state = await fixture(page, 'saving', locale);
+  state.draft.data = { ...state.draft.data, giftCode: code };
+  const rejected: Record<string, unknown>[] = [];
+  await page.route('**/api/saving/orders', (route) => {
+    const body = route.request().postDataJSON();
+    if (body.giftCode !== code) return route.fallback();
+    rejected.push(body);
+    return route.fulfill({
+      status: 400,
+      json: { error: { code: 'VALIDATION:INPUT:INVALID', fields: ['giftCode'] } },
+    });
+  });
+  await review(page, 'saving', locale);
+  const giftSummary = page.locator('#saving-gift-details');
+  const consent = page.getByLabel(tSaving('acceptAgreement', locale), { exact: true });
+  const staffReview = page.getByLabel(tSaving('submitForReview', locale), { exact: true });
+  const submit = page.getByRole('button', { name: tSaving('submit', locale), exact: true });
+  await giftSummary.click();
+  await page.getByRole('button', { name: tSaving('apply', locale), exact: true }).click();
+  await giftSummary.click();
+  await consent.check();
+  await staffReview.check();
+  await approveRiskConfirmation(page, locale, 'financial');
+  const savedDraftCount = state.saves.length;
+  await submit.click();
+  await expect(giftSummary).toBeFocused();
+  await expect(giftSummary).toHaveAccessibleDescription(
+    `${code} ${workspaceCopy('electricity.order.giftQuoteRejected', locale)}`
+  );
+  await expect(consent).not.toBeChecked();
+  await expect(staffReview).not.toBeChecked();
+  await expect(submit).toBeDisabled();
+  expect(rejected).toHaveLength(1);
+  expect(state.orders).toHaveLength(0);
+  const quote = page.waitForRequest('**/api/saving/orders/quote');
+  await page.getByRole('button', { name: 'پاک کردن کد', exact: true }).click();
+  expect((await quote).postDataJSON()).not.toHaveProperty('giftCode');
+  await expect(submit).toBeDisabled();
+  await consent.check();
+  await staffReview.check();
+  await approveRiskConfirmation(page, locale, 'financial');
+  await submit.click();
+  await expect(page).toHaveURL(new RegExp(`/savings/orders/${receiptId}$`));
+  expect(state.orders).toHaveLength(1);
+  expect(state.orders[0]).not.toHaveProperty('giftCode');
+  expect(state.orders[0]!.idempotencyKey).not.toBe(rejected[0]!.idempotencyKey);
+  expect(state.saves).toHaveLength(savedDraftCount);
+});
+
 for (const locale of ['en', 'fa'] as const) {
   test(`solar renews a property review directly and revisits the connection for a changed site (${locale})`, async ({
     page,

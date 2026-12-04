@@ -1071,6 +1071,52 @@ const next = (page: Page, mode: Mode, locale: Locale) =>
 const back = (page: Page, mode: Mode, locale: Locale) =>
   button(page, mode === 'simple' ? 'electricity.order.edit' : 'electricity.order.back', locale);
 
+for (const mode of ['simple', 'advanced'] as const) {
+  test(`${mode} electricity recovers when a gift code expires at submission`, async ({ page }) => {
+    const locale = 'en';
+    const code = 'SUMMER-10';
+    const state = await fixture(page, mode, locale, 5);
+    state.draft.data.giftCode = code;
+    const rejected: Record<string, unknown>[] = [];
+    await page.route(`**/api/electricity/orders/${mode}`, (route) => {
+      const body = route.request().postDataJSON();
+      if (body.giftCode !== code) return route.fallback();
+      rejected.push(body);
+      return route.fulfill({
+        status: 400,
+        json: { error: { code: 'VALIDATION:INPUT:INVALID', fields: ['giftCode'] } },
+      });
+    });
+    await page.goto(`${path(mode)}?step=5`);
+    const submit = button(page, 'electricity.order.submit', locale);
+    const giftSummary = page.locator('[data-review-section=gift] summary');
+    const acknowledge = page.getByRole('checkbox', {
+      name: confirmationText('acknowledge', locale),
+      exact: true,
+    });
+    await approveRiskConfirmation(page, locale, 'financial');
+    await submit.click();
+    await expect(giftSummary).toBeFocused();
+    await expect(giftSummary).toHaveAccessibleDescription(
+      `${code} ${t('electricity.order.giftQuoteRejected', locale)}`
+    );
+    await expect(submit).toBeDisabled();
+    await expect(acknowledge).not.toBeChecked();
+    expect(rejected).toHaveLength(1);
+    expect(state.orders).toHaveLength(0);
+    const quote = page.waitForRequest(`**/api/electricity/preview/${mode}`);
+    await page.getByRole('button', { name: 'Clear code', exact: true }).click();
+    expect((await quote).postDataJSON()).not.toHaveProperty('giftCode');
+    await expect(submit).toBeDisabled();
+    await approveRiskConfirmation(page, locale, 'financial');
+    await submit.click();
+    await expect.poll(() => state.orders.length).toBe(1);
+    expect(state.orders[0]).not.toHaveProperty('giftCode');
+    expect(state.orders[0]!.idempotencyKey).not.toBe(rejected[0]!.idempotencyKey);
+    expect(state.saves).toHaveLength(0);
+  });
+}
+
 test('simple electricity applies and clears gift codes on final review', async ({ page }) => {
   const locale = 'en';
   const state = await fixture(page, 'simple', locale, 1);
