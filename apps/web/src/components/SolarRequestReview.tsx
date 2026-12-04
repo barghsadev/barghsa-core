@@ -17,7 +17,7 @@ export function SolarRequestReview({
   data: SolarReview['data'];
   completionDate: ReactNode;
   editDisabled: boolean;
-  onEdit: (step: number) => void;
+  onEdit: (step: number, sectionId: string) => void;
 }) {
   const locale = useLocale();
   const numbers = useNumberFormatting(locale);
@@ -57,7 +57,7 @@ export function SolarRequestReview({
       : []),
   ];
   return (
-    <div className="lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:items-start lg:[&>section]:gap-3 lg:[&>section]:space-y-0 [&>section>div]:col-span-full [&>section>div>p]:rounded-lg [&>section>div>p]:border [&>section>div>p]:bg-primary/5 [&>section>div>p]:px-3 [&>section>div>p]:py-2 [&>section>div>p]:text-foreground [&_[data-review-section=agreement]]:col-span-full">
+    <div className="lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:items-start lg:[&>section]:gap-3 lg:[&>section]:space-y-0 [&>section>div]:col-span-full [&>section>div>p]:rounded-lg [&>section>div>p]:border [&>section>div>p]:bg-primary/5 [&>section>div>p]:px-3 [&>section>div>p]:py-2 [&>section>div>p]:text-foreground [&_[data-review-section=agreement]]:col-span-full [&_[data-review-section=property-details]]:col-span-full">
       <StepReviewPage
         compact
         title={copy('reviewTitle')}
@@ -83,33 +83,6 @@ export function SolarRequestReview({
                     <bdi dir="ltr">{data.siteAddressSnapshot.postal_code}</bdi>
                   </dd>
                 </dl>
-                <details className="group border-t">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-1 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                    {copy('wizardProperty')}
-                    <ChevronDownIcon
-                      aria-hidden="true"
-                      className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
-                    />
-                  </summary>
-                  <dl className="grid gap-x-4 gap-y-3 px-1 pb-2 text-sm min-[375px]:grid-cols-2">
-                    {propertyRows.map(({ label, value }) => (
-                      <div key={label} className="min-w-0">
-                        <dt className="text-muted-foreground">{label}</dt>
-                        <dd className="mt-1 font-medium wrap-anywhere">
-                          <bdi>{value}</bdi>
-                        </dd>
-                      </div>
-                    ))}
-                    {property.siteDescription && (
-                      <div className="col-span-full min-w-0">
-                        <dt className="text-muted-foreground">{copy('description')}</dt>
-                        <dd dir="auto" className="mt-1 whitespace-pre-wrap wrap-anywhere">
-                          {String(property.siteDescription)}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                </details>
               </>
             ),
           },
@@ -131,6 +104,39 @@ export function SolarRequestReview({
                   </dl>
                 )}
               </div>
+            ),
+          },
+          {
+            id: 'property-details',
+            title: copy('wizardProperty'),
+            step: 1,
+            content: (
+              <>
+                <dl className="grid gap-x-4 gap-y-3 text-sm min-[375px]:grid-cols-2 sm:grid-cols-3">
+                  {propertyRows.map(({ label, value }) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="mt-0.5 font-medium wrap-anywhere">
+                        <bdi>{value}</bdi>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {property.siteDescription && (
+                  <details className="group border-t">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-1 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                      {copy('description')}
+                      <ChevronDownIcon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                      />
+                    </summary>
+                    <p dir="auto" className="px-1 pb-2 text-sm whitespace-pre-wrap wrap-anywhere">
+                      {String(property.siteDescription)}
+                    </p>
+                  </details>
+                )}
+              </>
             ),
           },
           {

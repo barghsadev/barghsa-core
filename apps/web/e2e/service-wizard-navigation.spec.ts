@@ -618,10 +618,10 @@ for (const locale of ['en', 'fa'] as const) {
     await review(page, 'solar', locale);
     await expect(page).toHaveURL(/step=3$/);
     const reviewedSite = page.locator('[data-review-section=property]');
-    const edit = reviewedSite.getByRole('button');
     await expect(reviewedSite).toContainText(address.fullAddress);
-    await edit.click();
+    await page.locator('[data-review-section=property-details]').getByRole('button').click();
     await expect(page).toHaveURL(/step=1$/);
+    await expect(page.locator('input[name=buildingType]:checked')).toBeFocused();
     const area = page.locator('#solar-area');
     await area.fill(locale === 'fa' ? '۳۲۰' : '320');
     const refreshReview = solarReviewButton(page, locale);
@@ -655,14 +655,40 @@ for (const locale of ['en', 'fa'] as const) {
     expect(state.reviews[2]).toEqual(state.reviews[1]);
     expect(state.saves.at(-1)?.currentStep).toBe(4);
 
-    await edit.click();
+    await reviewedSite.getByRole('button').click();
     await expect(page).toHaveURL(/step=1$/);
-    await page.locator('#solar-site-address-id').selectOption(alternate.id);
+    const site = page.locator('#solar-site-address-id');
+    await expect(site).toBeFocused();
+    await site.selectOption(alternate.id);
     await expect(solarReviewButton(page, locale)).toHaveCount(0);
     await button(page, 'electricity.order.next', locale).click();
     await expect(page).toHaveURL(/step=2$/);
     await expect(page.getByRole('radiogroup', { name: tSolar('gridType', locale) })).toBeVisible();
     expect(state.reviews).toHaveLength(3);
+    expect(state.orders).toEqual([]);
+  });
+
+  test(`solar review edits focus the connection choice and consent separately (${locale})`, async ({
+    page,
+  }) => {
+    const state = await fixture(page, 'solar', locale);
+    await review(page, 'solar', locale);
+
+    await page.locator('[data-review-section=grid]').getByRole('button').press('Enter');
+    await expect(page).toHaveURL(/step=2$/);
+    await expect(page.locator('input[name=gridType]:checked')).toBeFocused();
+    const consent = page.getByLabel(tSolar('agreement', locale), { exact: true });
+    await expect(consent).toBeChecked();
+    await solarReviewButton(page, locale).click();
+    await expect(page).toHaveURL(/step=3$/);
+
+    await page.locator('[data-review-section=agreement]').getByRole('button').press('Enter');
+    await expect(page).toHaveURL(/step=2$/);
+    await expect(consent).toBeFocused();
+    await consent.press('Space');
+    await expect(consent).not.toBeChecked();
+    await expect(solarReviewButton(page, locale)).toBeDisabled();
+    expect(state.reviews).toHaveLength(2);
     expect(state.orders).toEqual([]);
   });
 }
@@ -1475,15 +1501,16 @@ for (const mode of ['saving', 'solar'] as const)
       mode === 'solar' ? '#solar-site-address-id' : 'input[name="addressId"]'
     );
     const actions = page.locator('[data-wizard-actions]');
-    await expect(actions).toHaveCSS('position', 'sticky');
     await expect(address).toBeVisible();
     if (mode === 'solar') {
+      await expect(actions).toHaveCSS('position', 'static');
       await address.evaluate((field) => {
         const scroller = field.closest('.app-content');
         if (scroller) scroller.scrollTop = scroller.scrollHeight;
       });
       await expect(address).not.toBeInViewport();
     } else {
+      await expect(actions).toHaveCSS('position', 'sticky');
       const barTop = (await actions.boundingBox())!.y;
       await address.evaluate((field, top) => {
         const scroller = field.closest('.app-content');
@@ -1675,7 +1702,7 @@ for (const locale of ['en', 'fa'] as const)
         await review(page, mode, locale, true);
         const final = 3;
         const sections = page.locator('[data-review-section]');
-        await expect(sections).toHaveCount(mode === 'saving' ? 6 : 3);
+        await expect(sections).toHaveCount(mode === 'saving' ? 6 : 4);
         await expect(sections.locator('input,select,textarea')).toHaveCount(0);
         const section = page.locator(
           `[data-review-section=${mode === 'saving' ? 'bill' : 'property'}]`
@@ -1769,9 +1796,10 @@ for (const locale of ['en', 'fa'] as const)
           await clickOrTap(solarReviewButton(page, locale));
           await expect(page).toHaveURL(/step=3$/);
           await expect(section.getByText(address.fullAddress, { exact: true })).toBeVisible();
-          const survey = section.getByText('Updated survey', { exact: true });
+          const details = page.locator('[data-review-section=property-details]');
+          const survey = details.getByText('Updated survey', { exact: true });
           await expect(survey).toBeHidden();
-          await section.getByText(tSolar('wizardProperty', locale), { exact: true }).press('Enter');
+          await details.locator('summary').press('Enter');
           await expect(survey).toBeVisible();
           expect(state.reviews).toHaveLength(2);
         }

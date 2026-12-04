@@ -79,6 +79,12 @@ export interface SolarReview {
 type BuildingType = 'building_apartment' | 'non_household';
 const gridTypes = ['on_grid', 'off_grid'] as const;
 type GridType = '' | (typeof gridTypes)[number];
+const reviewEditControls: Readonly<Partial<Record<string, string>>> = {
+  property: '#solar-site-address-id',
+  'property-details': 'input[name=buildingType]:checked',
+  grid: 'input[name=gridType]:checked',
+  agreement: 'input[name=agreementAccepted]',
+};
 const propertyForms = ['apartment', 'villa'] as const;
 const structuralFrames = ['concrete', 'steel', 'other'] as const;
 const siteCategories = ['agricultural', 'industrial'] as const;
@@ -303,6 +309,7 @@ export function SolarRequestPage() {
   const [review, setReview] = useState<SolarReview | null>(null);
   const [reviewInput, setReviewInput] = useState<Record<string, unknown> | null>(null);
   const [reviewedConnection, setReviewedConnection] = useState<string | null>(null);
+  const [reviewEdit, setReviewEdit] = useState<{ step: number; sectionId: string } | null>(null);
   const submissionKey = useRef<{ fingerprint: string; key: string } | null>(null);
   const reviewFingerprint = useRef('');
   const [draftHydrated, setDraftHydrated] = useState(false);
@@ -408,6 +415,15 @@ export function SolarRequestPage() {
     go: wizard.go,
     unconfirmed: submission.unconfirmed,
   });
+  useEffect(() => {
+    if (!reviewEdit || protection.busy) return;
+    setReviewEdit(null);
+    const selector = reviewEditControls[reviewEdit.sectionId];
+    if (reviewEdit.step !== step || !selector) return;
+    const control = document.querySelector<HTMLElement>(selector);
+    control?.focus({ preventScroll: true });
+    control?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }, [reviewEdit, step, protection.busy]);
   const fingerprint = JSON.stringify([profileId, currentDraft, agreementAccepted]);
   const connection = JSON.stringify([profileId, siteAddressId, gridType, billIdentifier]);
   const propertyValid = (value: SolarDraft) =>
@@ -825,9 +841,7 @@ export function SolarRequestPage() {
           step={step}
           compactProgress
           actionsClassName={
-            step < 3
-              ? `${wizardActionSurface} max-lg:sticky max-lg:bottom-0 max-lg:z-20 [&>button]:min-h-11`
-              : wizardActionSurface
+            step < 3 ? `${wizardActionSurface} [&>button]:min-h-11` : wizardActionSurface
           }
           steps={['wizardProperty', 'gridType', 'reviewTitle'].map(copy)}
           ariaLabel={copy('title')}
@@ -1009,7 +1023,7 @@ export function SolarRequestPage() {
                           value={type}
                           checked={buildingType === type}
                           onChange={() => setBuildingType(type)}
-                          className="mt-0.5 size-4 shrink-0 accent-primary"
+                          className="size-6 shrink-0 accent-primary"
                         />
                         <span className="min-w-0 space-y-1">
                           <span className="block text-sm font-medium">
@@ -1370,7 +1384,7 @@ export function SolarRequestPage() {
                             value={type}
                             checked={gridType === type}
                             onChange={() => setGridType(type)}
-                            className="mt-0.5 size-4 shrink-0 accent-primary"
+                            className="size-6 shrink-0 accent-primary"
                           />
                           <span className="min-w-0 space-y-1">
                             <span className="block text-sm font-medium">
@@ -1435,7 +1449,7 @@ export function SolarRequestPage() {
                       <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-muted/45 px-3 py-1.5 text-sm">
                         <input
                           type="checkbox"
-                          className="size-4 shrink-0 accent-primary"
+                          className="size-6 shrink-0 accent-primary"
                           {...fields.bind('agreementAccepted')}
                           checked={agreementAccepted}
                           onChange={(e) => setAgreementAccepted(e.target.checked)}
@@ -1464,9 +1478,11 @@ export function SolarRequestPage() {
                           ) : null
                         }
                         editDisabled={pending || protection.busy || protection.completed.current}
-                        onEdit={(target) => {
+                        onEdit={(target, sectionId) => {
                           void protection.save(target).then((saved) => {
-                            if (saved) setReviewedConnection(target === 1 ? connection : null);
+                            if (!saved) return;
+                            setReviewedConnection(target === 1 ? connection : null);
+                            setReviewEdit({ step: target, sectionId });
                           });
                         }}
                       />

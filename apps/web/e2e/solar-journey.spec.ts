@@ -673,12 +673,8 @@ for (const locale of ['en', 'fa'] as const)
       page.getByRole('heading', { name: solarCopy('reviewTitle', locale) })
     ).toBeVisible();
     await expect(page.getByText(solarCopy('reviewNoContractInvoice', locale))).toBeVisible();
-    const propertyReview = page.locator('[data-review-section=property]');
+    const propertyReview = page.locator('[data-review-section=property-details]');
     const reviewedCompletionDate = propertyReview.locator('time[datetime="2020-01-01"]');
-    await expect(reviewedCompletionDate).toBeHidden();
-    await propertyReview
-      .getByText(solarCopy('wizardProperty', locale), { exact: true })
-      .press('Enter');
     await expect(reviewedCompletionDate).toBeVisible();
     await expect(reviewedCompletionDate).toHaveText(locale === 'fa' ? '۱۱ دی ۱۳۹۸' : '2020-01-01');
     await checkRoutePresentation(page, info, locale);
@@ -1310,8 +1306,7 @@ for (const locale of ['en', 'fa'] as const)
           siteAddress.postalCode
         );
         if (buildingType === 'non_household' || apartments) {
-          const property = page.locator('[data-review-section=property]');
-          await property.locator('summary').click();
+          const property = page.locator('[data-review-section=property-details]');
           const quantity = apartments ? 100000 : 1250.5;
           await expect(property).toContainText(new Intl.NumberFormat(locale).format(quantity));
           await expect(property).toContainText(solarIntakeText('plantType', locale));
