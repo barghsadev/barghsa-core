@@ -187,6 +187,17 @@ function OwnedAdminDocumentTemplatesPage({
   const draft =
     metadataView && editing && (selected !== null || rows !== null) ? metadata.watch() : null;
   const { retainedFileIds: retained, files } = version.watch();
+  const editorHeading = useRef<HTMLHeadingElement>(null);
+  const selectedFileList = useRef<HTMLUListElement>(null);
+  const revealAddedFile = useRef(false);
+  useEffect(() => {
+    if (!revealAddedFile.current) return;
+    revealAddedFile.current = false;
+    const row = selectedFileList.current?.lastElementChild;
+    const actions = row?.closest('form')?.querySelector('.record-editor-sticky-actions');
+    if (row && actions && row.getBoundingClientRect().bottom > actions.getBoundingClientRect().top)
+      row.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }, [files.length]);
   const metadataDirty = metadata.formState.isDirty;
   const versionDirty = version.formState.isDirty || files.length > 0;
   const versionFileInput = useRef<HTMLInputElement>(null);
@@ -484,22 +495,26 @@ function OwnedAdminDocumentTemplatesPage({
     }
   }
 
-  function selectFiles(next: File[]) {
-    if (owner.current) return;
-    version.setValue('files', next, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
-  }
-
-  function removeSelectedFile(index: number) {
-    if (owner.current) return;
-    const next = files.filter((_, fileIndex) => fileIndex !== index);
+  function updateFiles(next: File[]) {
     const input = versionFileInput.current;
-    if (input) {
+    if (input && typeof DataTransfer === 'function') {
       const selection = new DataTransfer();
       for (const file of next) selection.items.add(file);
       input.files = selection.files;
     }
-    selectFiles(next);
-    input?.focus();
+    version.setValue('files', next, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
+  }
+
+  function addFiles(added: File[]) {
+    if (owner.current || !added.length) return;
+    revealAddedFile.current = true;
+    updateFiles([...version.getValues('files'), ...added]);
+  }
+
+  function removeSelectedFile(index: number) {
+    if (owner.current) return;
+    updateFiles(version.getValues('files').filter((_, fileIndex) => fileIndex !== index));
+    versionFileInput.current?.focus();
   }
 
   async function getLink(versionId: string, fileId: string) {
@@ -588,6 +603,9 @@ function OwnedAdminDocumentTemplatesPage({
     if (selected) setDetailRevision((value) => value + 1);
   }
   const taskView = view === 'new' || view === 'edit' || view === 'publish';
+  useEffect(() => {
+    editorHeading.current?.focus({ preventScroll: true });
+  }, [view, templateId]);
   const MetadataActions = taskView ? StickyRecordEditorActions : RecordEditorActions;
   const cancel = (
     <Button
@@ -630,7 +648,12 @@ function OwnedAdminDocumentTemplatesPage({
               {templateId && view !== 'detail' ? (detail?.title ?? word('open')) : word('title')}
             </Link>
           )}
-          <h1 className="text-2xl font-semibold [overflow-wrap:anywhere]" dir="auto">
+          <h1
+            ref={taskView ? editorHeading : undefined}
+            tabIndex={taskView ? -1 : undefined}
+            className="text-2xl font-semibold [overflow-wrap:anywhere] focus-visible:outline-hidden"
+            dir="auto"
+          >
             {heading}
           </h1>
           {listView && <p className="mt-1 text-sm text-muted-foreground">{word('description')}</p>}
@@ -1182,7 +1205,7 @@ function OwnedAdminDocumentTemplatesPage({
                                   onDragOver={(event) => event.preventDefault()}
                                   onDrop={(event) => {
                                     event.preventDefault();
-                                    selectFiles([...event.dataTransfer.files]);
+                                    addFiles([...event.dataTransfer.files]);
                                   }}
                                 >
                                   <div className="relative min-w-0 max-w-full rounded-lg focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 has-[:disabled]:opacity-60">
@@ -1193,7 +1216,7 @@ function OwnedAdminDocumentTemplatesPage({
                                       })}
                                     >
                                       <FileUp aria-hidden="true" className="size-4 shrink-0" />
-                                      {word(files.length ? 'changeFiles' : 'chooseFiles')}
+                                      {word(files.length ? 'addFiles' : 'chooseFiles')}
                                     </FormLabel>
                                     <FormControl>
                                       <input
@@ -1211,7 +1234,7 @@ function OwnedAdminDocumentTemplatesPage({
                                         disabled={locked}
                                         className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
                                         onChange={(event) =>
-                                          selectFiles([...(event.target.files ?? [])])
+                                          addFiles([...(event.target.files ?? [])])
                                         }
                                       />
                                     </FormControl>
@@ -1226,6 +1249,7 @@ function OwnedAdminDocumentTemplatesPage({
                                 <FormMessage />
                                 {!!files.length && (
                                   <ul
+                                    ref={selectedFileList}
                                     aria-label={word('selectedUploads')}
                                     className="divide-y rounded-lg border bg-card"
                                   >

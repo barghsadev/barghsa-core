@@ -110,6 +110,12 @@ for (const locale of ['en', 'fa'] as const) {
       const uploadName = 'Customer guide.pdf';
       await page.goto(path);
       await expect(field).toBeEnabled();
+      const heading = word(
+        mode === 'version' ? 'publishVersion' : mode === 'edit' ? 'edit' : 'add'
+      );
+      await expect(
+        page.getByRole('heading', { name: heading, level: 1, exact: true })
+      ).toBeFocused();
       const original = await field.inputValue();
       if (mode === 'version') {
         const retained = form.getByRole('checkbox').first();
@@ -482,7 +488,7 @@ for (const locale of ['en', 'fa'] as const) {
     await removeDuplicate.press('Enter');
     await expect(upload).toBeFocused();
     await expect(upload).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(upload).toHaveAccessibleName(word('changeFiles'));
+    await expect(upload).toHaveAccessibleName(word('addFiles'));
     await expect(selected.getByRole('listitem')).toHaveCount(1);
     await expect(selected).toContainText('Addendum.pdf');
     expect(
@@ -490,6 +496,20 @@ for (const locale of ['en', 'fa'] as const) {
         Array.from(input.files ?? [], (file) => file.name)
       )
     ).toEqual(['Addendum.pdf']);
+    const appendix = Buffer.from('%PDF-appendix');
+    await upload.setInputFiles({
+      name: 'Appendix.pdf',
+      mimeType: 'application/pdf',
+      buffer: appendix,
+    });
+    await expect(selected.getByRole('listitem')).toHaveCount(2);
+    await expect(selected).toContainText('Addendum.pdf');
+    await expect(selected).toContainText('Appendix.pdf');
+    expect(
+      await upload.evaluate((input: HTMLInputElement) =>
+        Array.from(input.files ?? [], (file) => file.name)
+      )
+    ).toEqual(['Addendum.pdf', 'Appendix.pdf']);
     await summary.fill('  الحاقیه قرارداد  ');
     const commands: string[] = [];
     let releaseVersion!: () => void;
@@ -508,6 +528,7 @@ for (const locale of ['en', 'fa'] as const) {
         const body = route.request().postData()!;
         commands.push(body);
         expect(body).toContain('Addendum.pdf');
+        expect(body).toContain('Appendix.pdf');
         expect(body).not.toContain('TERMS.pdf');
         expect(body).toContain(templateFile.id);
         expect(body).toContain('الحاقیه قرارداد');
@@ -541,6 +562,13 @@ for (const locale of ['en', 'fa'] as const) {
                   sizeBytes: bytes.length,
                   checksum: 'c'.repeat(64),
                 },
+                {
+                  ...templateFile,
+                  id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                  originalName: 'Appendix.pdf',
+                  sizeBytes: appendix.length,
+                  checksum: 'd'.repeat(64),
+                },
               ],
             },
             ...templateDetail.versions,
@@ -553,6 +581,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.clock.install();
     await form.getByRole('button', { name: word('publishVersion'), exact: true }).click();
     await expect(page.getByRole('dialog')).toContainText('Addendum.pdf');
+    await expect(page.getByRole('dialog')).toContainText('Appendix.pdf');
     await confirm().click();
     await page.locator('#team-step-up-password').fill('test-password');
     await confirm().click();
@@ -588,6 +617,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(summary).toHaveCount(0);
     const version = page.getByRole('region', { name: word('history'), exact: true });
     await expect(version.getByText('Addendum.pdf', { exact: true })).toBeVisible();
+    await expect(version.getByText('Appendix.pdf', { exact: true })).toBeVisible();
     await expect(version.getByText('Initial terms', { exact: true })).toHaveCount(0);
     await page.reload();
     await expect(version.getByText('Addendum.pdf', { exact: true })).toBeVisible();
