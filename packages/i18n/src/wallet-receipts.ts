@@ -135,9 +135,9 @@ const fa: Record<string, string> = {
   'admin.walletReceipts.stepUp.verifying': 'در حال تأیید…',
   'admin.walletReceipts.stepUp.failed': 'تأیید هویت ناموفق بود. رمز عبور را بررسی کنید.',
   'admin.walletReceipts.invoiceId': 'شناسه فاکتور (اختیاری)',
-  'admin.walletReceipts.invoiceIdPlaceholder': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+  'admin.walletReceipts.invoiceIdPlaceholder': 'شناسه کامل فاکتور',
   'admin.walletReceipts.invoiceIdHint':
-    'اگر رسید بابت فاکتور است، شناسه را وارد کنید. مبلغ مازاد بر مانده فاکتور به‌صورت اعتبار جداگانه به کیف پول واریز می‌شود و فاکتور بیش از مانده تسویه نمی‌شود.',
+    'برای واریز کل مبلغ به کیف پول، شناسه را خالی بگذارید. در صورت انتخاب فاکتور، مبلغ مازاد به کیف پول واریز می‌شود.',
   'admin.walletReceipts.remaining': 'مانده فاکتور',
   'admin.walletReceipts.invoiceAllocation': 'سهم فاکتور',
   'admin.walletReceipts.overpaymentCredit': 'مازاد واریزی به کیف پول',
@@ -286,9 +286,9 @@ const en: Record<string, string> = {
   'admin.walletReceipts.stepUp.verifying': 'Verifying…',
   'admin.walletReceipts.stepUp.failed': 'Verification failed. Check your password and try again.',
   'admin.walletReceipts.invoiceId': 'Invoice ID (optional)',
-  'admin.walletReceipts.invoiceIdPlaceholder': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+  'admin.walletReceipts.invoiceIdPlaceholder': 'Full invoice ID',
   'admin.walletReceipts.invoiceIdHint':
-    'If this receipt is toward an invoice, enter its ID. Amount above the invoice remaining is credited to the wallet as a separate verified credit; the invoice is never over-settled.',
+    'Leave this blank to credit the wallet only. If you enter an invoice ID, any amount above its balance goes to the wallet.',
   'admin.walletReceipts.remaining': 'Invoice remaining',
   'admin.walletReceipts.invoiceAllocation': 'Applied to invoice',
   'admin.walletReceipts.overpaymentCredit': 'Excess credited to wallet',

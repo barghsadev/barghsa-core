@@ -1042,6 +1042,18 @@ function WalletReceiptsWorkspace({
   const canOverride = Boolean(selected?.dualApproval && selected.canEmergencyOverride);
   const actionAvailable = selected?.canDecide && (recordAction !== 'emergency' || canOverride);
   const [manualInvoice, setManualInvoice] = useState(false);
+  const moveInvoiceFocus = useRef(false);
+  const { setFocus: setInvoiceFocus } = confirmation.invoice.form;
+  useLayoutEffect(() => {
+    if (!moveInvoiceFocus.current) return;
+    moveInvoiceFocus.current = false;
+    setInvoiceFocus('invoiceId');
+  }, [manualInvoice, setInvoiceFocus]);
+
+  function switchInvoiceEntry(manual: boolean) {
+    moveInvoiceFocus.current = true;
+    setManualInvoice(manual);
+  }
 
   const paymentReview = financialReview && (!recordAction || reviewReady) && (
     <BankReceiptFinancialReview
@@ -1260,7 +1272,7 @@ function WalletReceiptsWorkspace({
                     field={confirmation.invoice.bind('invoiceId')}
                     value={invoiceId}
                     onValueChange={setInvoiceId}
-                    onManualEntry={() => setManualInvoice(true)}
+                    onManualEntry={() => switchInvoiceEntry(true)}
                     disabled={controlsLocked}
                     error={invoiceError}
                   />
@@ -1275,7 +1287,7 @@ function WalletReceiptsWorkspace({
                             type="button"
                             className="px-0"
                             disabled={controlsLocked}
-                            onClick={() => setManualInvoice(false)}
+                            onClick={() => switchInvoiceEntry(false)}
                           >
                             {editorText.chooseInvoice}
                           </Button>
@@ -1290,6 +1302,7 @@ function WalletReceiptsWorkspace({
                         dir="ltr"
                         inputMode="text"
                         autoComplete="off"
+                        autoCapitalize="off"
                         spellCheck={false}
                         value={invoiceId}
                         onChange={(e) => setInvoiceId(e.target.value)}

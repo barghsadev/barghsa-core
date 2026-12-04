@@ -3,6 +3,7 @@ import { clickOrTap } from './route-presentation';
 import AxeBuilder from '@axe-core/playwright';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { tWalletReceipts as text } from '@barghsa/i18n/wallet-receipts';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
@@ -81,6 +82,24 @@ for (const locale of ['en', 'fa'] as const)
     await shell(page, locale, false, false);
     const reviewed: Array<string | null> = [];
     let writes = 0;
+    const copy = receiptEditorMessages[locale];
+    await page.route('**/api/admin/invoices/ledger?**', (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              invoiceId,
+              profileId,
+              state: 'Unpaid',
+              totalAmount: '100000',
+              paidAmount: '0',
+              createdAt: '2026-09-01T10:00:00Z',
+            },
+          ],
+          nextCursor: null,
+        },
+      })
+    );
     await page.route(`**${base}/${receiptId}/review*`, (route) => {
       const invoice = new URL(route.request().url()).searchParams.get('invoiceId');
       reviewed.push(invoice);
@@ -99,6 +118,7 @@ for (const locale of ['en', 'fa'] as const)
     const confirm = page.getByTestId('wallet-receipt-confirm');
     const invoice = page.locator('#apply-invoice-id');
     const rejection = page.locator('#reject-reason');
+    await expect(invoice).toBeFocused();
     await expect(confirm).toBeEnabled();
     const input = ` ${invoiceId.toUpperCase()} `;
     await invoice.fill(input);
@@ -116,6 +136,14 @@ for (const locale of ['en', 'fa'] as const)
       })
     );
     await expect(confirm).toBeEnabled();
+    await expect(invoice).toHaveValue(input);
+    expect(reviewed).toEqual([null, invoiceId, invoiceId]);
+    const picker = page.getByRole('combobox', { name: copy.invoiceDestination });
+    await page.getByRole('button', { name: copy.chooseInvoice, exact: true }).press('Enter');
+    await expect(picker).toBeFocused();
+    await expect(picker).toHaveValue(locale === 'fa' ? /۱۰۰٬۰۰۰/ : /100,000/);
+    await page.getByRole('button', { name: copy.useInvoiceId, exact: true }).press('Enter');
+    await expect(invoice).toBeFocused();
     await expect(invoice).toHaveValue(input);
     expect(reviewed).toEqual([null, invoiceId, invoiceId]);
     await openWalletReceiptAction(page, 'reject', clickOrTap);

@@ -146,6 +146,8 @@ export function WalletReceiptInvoicePicker({
       };
     }),
   ];
+  const normalizedValue = value.trim().toLowerCase();
+  const matchingOption = options.find(({ id }) => id.toLowerCase() === normalizedValue);
 
   return (
     <div className={recordEditorField}>
@@ -165,7 +167,7 @@ export function WalletReceiptInvoicePicker({
         id={id}
         locale={locale}
         options={options}
-        selected={value || wallet}
+        selected={matchingOption?.id ?? (normalizedValue || wallet)}
         disabled={disabled}
         required={false}
         field={{
