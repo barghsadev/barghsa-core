@@ -221,8 +221,14 @@ for (const width of [390, 1440])
         let view: ServiceWorkflowView = {
           policy: structuredClone(DEFAULT_SERVICE_WORKFLOWS),
           version: 0,
-          roles: [{ id: 'reviewer', name: 'Reviewer' }],
-          teams: [{ id: '10000000-0000-4000-8000-000000000001', name: 'Operations' }],
+          roles: [
+            { id: 'reviewer', name: 'Reviewer' },
+            { id: 'billing-reviewer', name: 'Reviewer' },
+          ],
+          teams: [
+            { id: '10000000-0000-4000-8000-000000000001', name: 'Operations' },
+            { id: '10000000-0000-4000-8000-000000000002', name: 'Operations' },
+          ],
         };
         let mismatch = false,
           denied = false;
@@ -263,22 +269,28 @@ for (const width of [390, 1440])
         await section.getByRole('checkbox', { name: text('rule'), exact: true }).check();
         await section.locator('#workflow-condition').selectOption('ticket_priority');
         await section.locator('#workflow-from').selectOption('role');
-        await expect(section.locator('#workflow-from-reference')).toHaveAttribute(
-          'aria-required',
-          'true'
-        );
+        const source = section.locator('#workflow-from-reference');
+        await expect(source).toHaveAttribute('aria-required', 'true');
         await save.click();
-        await expect(section.locator('#workflow-from-reference')).toBeFocused();
-        await expect(section.locator('#workflow-from-reference')).toHaveAccessibleDescription(
-          text('invalid')
-        );
-        await section.locator('#workflow-from-reference').selectOption('reviewer');
+        await expect(source).toBeFocused();
+        await expect(source).toHaveAccessibleDescription(text('invalid'));
+        await source.fill('rev');
+        const reviewers = page.getByRole('option', { name: 'Reviewer', exact: true });
+        await expect(reviewers).toHaveCount(2);
+        const reviewer = reviewers.filter({
+          has: page.locator('bdi').filter({ hasText: /^reviewer$/ }),
+        });
+        await expect(reviewer).toHaveAccessibleDescription('reviewer');
+        await reviewer.click();
         await section.locator('#workflow-to').selectOption('team');
-        await expect(section.locator('#workflow-to-reference')).toHaveAttribute(
-          'aria-required',
-          'true'
-        );
-        await section.locator('#workflow-to-reference').selectOption(view.teams[0]!.id);
+        const destination = section.locator('#workflow-to-reference');
+        await expect(destination).toHaveAttribute('aria-required', 'true');
+        await destination.fill('000000000001');
+        const team = page.getByRole('option', { name: 'Operations', exact: true });
+        await expect(team).toHaveCount(1);
+        await expect(team).toHaveAccessibleDescription(view.teams[0]!.id);
+        await destination.press('Enter');
+        await expect(destination).toHaveValue('Operations');
         await section.locator('#workflow-timeout-ticket_urgent').fill('۳');
         await section.locator('#workflow-timeout-ticket_urgent-unit').selectOption('hours');
         const preview = section.getByRole('region', { name: text('reviewCurrent'), exact: true });

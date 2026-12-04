@@ -2,6 +2,7 @@ import { CommandFeedback } from './CommandFeedback.js';
 import { RecordListSkeleton } from './RecordListSkeleton.js';
 import { SettingsValueSkeleton } from './CatalogueEditorFeedback.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -315,8 +316,13 @@ export function ServiceWorkflowSettings({
   }
   function audienceInput(side: 'from' | 'to') {
     if (!target || !rule) return null;
-    const a = rule[side],
-      options = a.kind === 'role' ? (state.current?.roles ?? []) : (state.current?.teams ?? []);
+    const a = rule[side];
+    const role = a.kind === 'role';
+    const options = role ? state.current?.roles : a.kind === 'team' ? state.current?.teams : null;
+    const nameCounts = new Map<string, number>();
+    for (const { name } of options ?? []) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+    const referenceId = `workflow-${side}-reference`;
+    const invalidReference = invalid && invalidField === referenceId;
     const update = (audience: WorkflowAudience) =>
       edit({ ...target, escalation: { ...rule, [side]: audience } });
     return (
@@ -343,30 +349,31 @@ export function ServiceWorkflowSettings({
         </NativeSelect>
         {(a.kind === 'role' || a.kind === 'team') && (
           <>
-            <Label className="sr-only" htmlFor={`workflow-${side}-reference`}>
+            <Label className="sr-only" htmlFor={referenceId}>
               {text(side)} · {text(a.kind)}
             </Label>
-            <NativeSelect
-              id={`workflow-${side}-reference`}
-              className="w-full"
-              value={a.id}
-              aria-invalid={(invalid && invalidField === `workflow-${side}-reference`) || undefined}
-              aria-describedby={
-                invalid && invalidField === `workflow-${side}-reference`
-                  ? 'workflow-error'
-                  : undefined
-              }
-              onChange={(e) => update({ ...a, id: e.target.value })}
-              required
-              aria-required="true"
-            >
-              <option value="">{text('choose')}</option>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </NativeSelect>
+            <CatalogueChoicePicker
+              key={a.kind}
+              id={referenceId}
+              locale={locale}
+              selected={a.id ?? ''}
+              disabled={blocked || busy}
+              options={(options ?? []).map(({ id, name }) => ({
+                id,
+                title: name,
+                searchText: id,
+                ...((nameCounts.get(name) ?? 0) > 1 && { description: id }),
+              }))}
+              labels={{
+                search: text(role ? 'searchRoles' : 'searchTeams'),
+                noMatches: text(role ? 'noMatchingRoles' : 'noMatchingTeams'),
+                empty: text(role ? 'noRoles' : 'noTeams'),
+                unavailable: text('unavailableAudience'),
+              }}
+              aria-invalid={invalidReference || undefined}
+              aria-describedby={invalidReference ? 'workflow-error' : undefined}
+              onChange={(id) => update({ ...a, id })}
+            />
           </>
         )}
       </fieldset>
