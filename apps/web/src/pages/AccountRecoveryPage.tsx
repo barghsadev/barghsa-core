@@ -1,7 +1,7 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { normalizeUsername } from '@barghsa/shared/username-normalization';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useBlocker } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import {
   Alert,
   Badge,
@@ -14,6 +14,7 @@ import {
   buttonVariants,
 } from '@barghsa/ui';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { t } from '@barghsa/i18n/recovery';
 import { staffRecoveryText } from '@barghsa/i18n/staff-recovery';
 import { staffRecoveryActionText } from '../lib/staff-recovery-action-text.js';
@@ -37,6 +38,11 @@ import {
   recordEditorGrid,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { VerificationEvidencePicker } from '../components/VerificationEvidencePicker.js';
 import { RecoveryProfileField } from '../components/RecoveryProfileField.js';
 import { normalizeProfileDigits } from '../lib/profile-digits.js';
@@ -189,10 +195,11 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
   const fileInput = useRef<HTMLInputElement | null>(null);
   const contactInput = useRef<HTMLInputElement | null>(null);
   const writePending = useRef(false);
-  useBlocker({
-    shouldBlockFn: () => inFlight.current || writePending.current,
-    enableBeforeUnload: () => inFlight.current || writePending.current,
-  });
+  const leavingAfterSave = useRef(false);
+  const hasDraft =
+    (entry.mode === 'create' && (Object.values(draft).some(Boolean) || files.length > 0)) ||
+    (section === 'review' && notes !== '') ||
+    (section === 'complete' && Object.values(notices).some(Boolean));
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -410,8 +417,26 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
       { label: text('newNotice'), value: newContact },
     ]);
   }
+  const cancel = selectedId ? (
+    <Link
+      to={recoveryCaseRoute}
+      params={{ caseId: selectedId, section: undefined }}
+      className={buttonVariants({ variant: 'ghost' })}
+    >
+      {confirmationText('cancel', locale)}
+    </Link>
+  ) : (
+    <Link to="/admin/crm/recovery" className={buttonVariants({ variant: 'ghost' })}>
+      {confirmationText('cancel', locale)}
+    </Link>
+  );
   return (
     <section className="mx-auto min-w-0 max-w-3xl space-y-3" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
+      <RecordDraftGuard
+        locale={locale}
+        dirty={() => hasDraft && !leavingAfterSave.current}
+        saving={() => inFlight.current || writePending.current}
+      />
       {section && selectedId ? (
         <Link
           to={recoveryCaseRoute}
@@ -461,7 +486,12 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
         )}
       </header>
       {entry.mode === 'create' && (
-        <form onSubmit={(event) => void create(event)} className={recordEditorSurface}>
+        <form
+          aria-label={text('newCase')}
+          className={recordEditorFormSurface}
+          onFocus={keepRecordFieldVisible}
+          onSubmit={(event) => void create(event)}
+        >
           <fieldset disabled={editorDisabled}>
             {!scope.denied && (
               <RecordEditorSection title={text('customerProfile')}>
@@ -563,11 +593,11 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                 onChange={setFiles}
               />
             </RecordEditorSection>
-            <RecordEditorActions>
+            <StickyRecordEditorActions secondary={cancel}>
               <Button type="submit" disabled={!files.length || invalidEvidence}>
                 {text('create')}
               </Button>
-            </RecordEditorActions>
+            </StickyRecordEditorActions>
           </fieldset>
         </form>
       )}
@@ -867,8 +897,9 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
         section === 'review' &&
         (canReview ? (
           <form
-            className={recordEditorSurface}
+            className={recordEditorFormSurface}
             aria-labelledby="recovery-review-notes-title"
+            onFocus={keepRecordFieldVisible}
             onSubmit={review}
           >
             <RecordEditorSection
@@ -900,12 +931,8 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                 </RecordNoteHelp>
               </div>
             </RecordEditorSection>
-            <RecordEditorActions>
-              {data.state === 'open' && (
-                <Button type="submit" value="approve" disabled={blocked || !notes.trim()}>
-                  {text('approve')}
-                </Button>
-              )}
+            <StickyRecordEditorActions>
+              {cancel}
               <Button
                 type="submit"
                 value="reject"
@@ -914,7 +941,12 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
               >
                 {text('reject')}
               </Button>
-            </RecordEditorActions>
+              {data.state === 'open' && (
+                <Button type="submit" value="approve" disabled={blocked || !notes.trim()}>
+                  {text('approve')}
+                </Button>
+              )}
+            </StickyRecordEditorActions>
           </form>
         ) : (
           <p role="status" className="text-sm text-muted-foreground">
@@ -925,8 +957,9 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
         section === 'complete' &&
         (data.state === 'applied' ? (
           <form
-            className={recordEditorSurface}
+            className={recordEditorFormSurface}
             aria-labelledby="recovery-receipts-title"
+            onFocus={keepRecordFieldVisible}
             onSubmit={complete}
           >
             <RecordEditorSection
@@ -970,14 +1003,14 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                 ))}
               </div>
             </RecordEditorSection>
-            <RecordEditorActions>
+            <StickyRecordEditorActions secondary={cancel}>
               <Button
                 type="submit"
                 disabled={blocked || !notices.oldContact.trim() || !notices.newContact.trim()}
               >
                 {text('completeCaseAction')}
               </Button>
-            </RecordEditorActions>
+            </StickyRecordEditorActions>
           </form>
         ) : (
           <p role="status" className="text-sm text-muted-foreground">
@@ -1045,9 +1078,13 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
             }
             writePending.current = false;
             setAction(null);
-            if (entry.mode === 'create') entry.openCase(result.id);
-            else if (entry.mode === 'record' && section) entry.openDetails();
-            else read.retry();
+            if (entry.mode === 'create') {
+              leavingAfterSave.current = true;
+              entry.openCase(result.id);
+            } else if (entry.mode === 'record' && section) {
+              leavingAfterSave.current = true;
+              entry.openDetails();
+            } else read.retry();
             return confirmationText('recorded', locale);
           }}
         />

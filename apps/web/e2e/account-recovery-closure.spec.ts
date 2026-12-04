@@ -7,6 +7,7 @@ import { t as authText } from '@barghsa/i18n/auth';
 import { t as appText } from '@barghsa/i18n/app';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { test, expect, type Route } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import { mockPublicAuthCsrf } from './public-auth-fixture';
@@ -322,6 +323,14 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(approve).toBeDisabled();
     await notes.fill('  Independent review  ');
     await expect(notes.locator('..').locator('bdi')).toHaveText(/^(?:22|۲۲) \/ (?:2,000|۲٬۰۰۰)$/);
+    const exit = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    const keepEditing = exit.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+    });
+    await page.getByRole('link', { name: confirmationText('cancel', locale), exact: true }).click();
+    await expect(keepEditing).toBeFocused();
+    await keepEditing.click();
+    await expect(notes).toHaveValue('  Independent review  ');
     await approve.click();
     const dialog = page.getByRole('dialog');
     const confirm = dialog.getByRole('button', {
@@ -338,7 +347,10 @@ for (const locale of ['en', 'fa'] as const) {
     await reviewLink.click();
     await expect(page.getByRole('button', { name: word('reject'), exact: true })).toBeVisible();
     await expect(approve).toHaveCount(0);
+    await notes.fill('Discard this draft');
     await page.getByRole('link', { name: word('backToRecoveryCase'), exact: true }).click();
+    await exit.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+    await expect(page).toHaveURL(casePath);
     const apply = page.getByRole('button', { name: t('auth.recovery.apply', locale), exact: true });
     await apply.click();
     await expect(dialog.getByRole('heading', { name: word('apply'), exact: true })).toBeFocused();
@@ -381,6 +393,10 @@ for (const locale of ['en', 'fa'] as const) {
     await oldNotice.fill('  old-notice-ref  ');
     await expect(complete).toBeDisabled();
     await newNotice.fill('new-notice-ref');
+    await page.getByRole('link', { name: confirmationText('cancel', locale), exact: true }).click();
+    await keepEditing.click();
+    await expect(oldNotice).toHaveValue('  old-notice-ref  ');
+    await expect(newNotice).toHaveValue('new-notice-ref');
     await complete.click();
     await expect(dialog).toContainText('old-notice-ref');
     await expect(dialog).toContainText('new-notice-ref');
@@ -529,6 +545,13 @@ for (const locale of ['en', 'fa'] as const) {
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.7\n'),
     });
+    await page.getByRole('link', { name: confirmationText('cancel', locale), exact: true }).click();
+    const exit = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    await exit.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
+    await expect(reason).toHaveValue('Identity checked');
+    await expect(
+      page.getByRole('form').getByRole('list').getByText('evidence.pdf', { exact: true })
+    ).toBeVisible();
     const create = page.getByRole('button', { name: word('create'), exact: true });
     await contact.fill('invalid contact');
     await create.click();
