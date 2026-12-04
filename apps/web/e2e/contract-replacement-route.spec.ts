@@ -250,10 +250,12 @@ for (const staff of [false, true]) {
     }
     await editor.getByRole('button', { name: word('replace'), exact: true }).click();
     const review = page.getByRole('dialog');
-    await expect(review.getByText(contract.contractNumber, { exact: true })).toBeVisible();
-    await expect(review.locator('dl').first().locator('dd').last()).toHaveText(
-      staff ? /^[3۳]$/ : /^[2۲]$/
-    );
+    const contractSummary = review.getByRole('region', { name: word('contract'), exact: true });
+    await expect(contractSummary.getByText(contract.contractNumber, { exact: true })).toBeVisible();
+    await expect(contractSummary.getByText(staff ? /^[3۳]$/ : /^[2۲]$/)).toBeVisible();
+    await expect(
+      contractSummary.getByText(copy(staff ? 'amendmentPending' : 'current'), { exact: true })
+    ).toBeVisible();
     await expect(review.getByText(replacement.originalName, { exact: true })).toBeVisible();
     await expect(review.getByText(word(role), { exact: true })).toBeVisible();
     await review

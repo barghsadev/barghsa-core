@@ -70,9 +70,13 @@ for (const staff of [false, true])
         if (route.request().method() === 'POST') reservations++;
         return route.fulfill({ json: { items: [], nextCursor: null } });
       });
-      await page.route('**/api/upload/policy/*', (route) =>
-        route.fulfill({ json: documentUploadPolicy(route.request().url().split('/').at(-1)!) })
-      );
+      let imagePolicyUnavailable = false;
+      await page.route('**/api/upload/policy/*', (route) => {
+        const category = route.request().url().split('/').at(-1)!;
+        return imagePolicyUnavailable && category === 'image'
+          ? route.fulfill({ status: 503, json: {} })
+          : route.fulfill({ json: documentUploadPolicy(category) });
+      });
       const revoked: string[] = [];
       let renders = 0;
       await page.route('**/api/upload/preview', (route) => {
@@ -145,10 +149,32 @@ for (const staff of [false, true])
       await expect(input).toHaveJSProperty('value', '');
       await expect(picker.getByText('proof.pdf', { exact: true })).toBeVisible();
       expect(reservations).toBe(0);
-      await page.locator('#document-category').selectOption('image');
-      await expect(picker.getByRole('button', { name: word('changeSelectedFile') })).toBeEnabled();
-      await expect(picker.getByRole('alert')).toContainText('.pdf');
-      await expect(picker.getByRole('alert')).not.toContainText(word('keptFileSelection'));
+      const form = page.locator('form').filter({ has: picker });
+      const submit = form.getByRole('button', { name: word('upload'), exact: true });
+      const choose = picker.getByRole('button', { name: word('changeSelectedFile'), exact: true });
+      const category = form.locator('#document-category');
+      const selected = picker.getByRole('listitem').filter({ hasText: 'proof.pdf' });
+      imagePolicyUnavailable = true;
+      await category.selectOption('image');
+      await expect(form.getByRole('alert')).toContainText(word('policyError'));
+      await expect(picker.getByText(word('policyLoading'), { exact: true })).toHaveCount(0);
+      await expect(choose).toBeDisabled();
+      await expect(submit).toBeDisabled();
+      await expect(selected).toBeVisible();
+      imagePolicyUnavailable = false;
+      await form.getByRole('button', { name: word('retry'), exact: true }).click();
+      const selectedError = selected.getByRole('alert');
+      await expect(choose).toBeEnabled();
+      await expect(selectedError).toContainText('.pdf');
+      await expect(selectedError).toContainText(word('selectedFileUnavailable'));
+      await expect(selectedError).not.toContainText(word('keptFileSelection'));
+      await expect(submit).toBeDisabled();
+      await category.selectOption('document');
+      await expect(selectedError).toHaveCount(0);
+      await expect(submit).toBeEnabled();
+      await expect(selected).toBeVisible();
+      await category.selectOption('image');
+      await expect(selectedError).toBeVisible();
       const png = Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZIUAAAAASUVORK5CYII=',
         'base64'

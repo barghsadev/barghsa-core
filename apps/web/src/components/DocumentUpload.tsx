@@ -469,6 +469,7 @@ function UploadForm({
                   setError(null);
                 }}
                 policy={policy}
+                policyUnavailable={policyError}
                 locale={locale}
                 disabled={!!attempt || !!action}
                 onAccessDenied={denyPreview}

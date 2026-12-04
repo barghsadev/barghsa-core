@@ -27,6 +27,7 @@ export function FileUpload({
   value,
   onChange,
   policy,
+  policyUnavailable = false,
   locale,
   maxFiles = 1,
   disabled = false,
@@ -36,6 +37,7 @@ export function FileUpload({
   value: readonly File[];
   onChange: (files: File[]) => void;
   policy: FileUploadPolicy | null;
+  policyUnavailable?: boolean;
   locale: Locale;
   maxFiles?: number;
   disabled?: boolean;
@@ -64,14 +66,18 @@ export function FileUpload({
         ? `${numbers.number(bytes / 1024, { maximumFractionDigits: 1 })} ${word('sizeKb')}`
         : `${numbers.number(bytes)} ${word('sizeBytes')}`;
   }
-  const requirements = policy
+  const requirements = policy?.formats.length
     ? interpolate(maxFiles === 1 ? 'singleFileRequirements' : 'fileRequirements', {
         formats: `\u2066${policy.formats.map((format) => format.extension).join(', ')}\u2069`,
         size: size(policy.maxSizeBytes),
         count: numbers.number(maxFiles),
       })
-    : word('policyLoading');
-  const selectedIssue = policy ? validateUploadFiles(value, policy, maxFiles) : null;
+    : !policy && !policyUnavailable
+      ? word('policyLoading')
+      : null;
+  const selectedIssue = policy?.formats.length
+    ? validateUploadFiles(value, policy, maxFiles)
+    : null;
   const rejectedIssue =
     rejection && rejection.policy === policy && !(disabled && progress) ? rejection.issue : null;
   const issue = selectedIssue ?? rejectedIssue;
@@ -88,6 +94,10 @@ export function FileUpload({
           : '',
       })
     : null;
+  const problemFile = selectedIssue?.file;
+  const description = [requirements && `${id}-rules`, problem && `${id}-error`]
+    .filter(Boolean)
+    .join(' ');
   function choose(files: File[]) {
     if (blocked || !policy) return;
     const next = maxFiles > 1 ? [...new Set([...value, ...files])] : files;
@@ -151,19 +161,21 @@ export function FileUpload({
           type="button"
           variant="outline"
           disabled={blocked}
-          aria-describedby={`${id}-rules${problem ? ` ${id}-error` : ''}`}
+          aria-describedby={description || undefined}
           className={recordFilePickerAction}
           onClick={() => input.current?.click()}
         >
           <Upload aria-hidden="true" className="size-4 shrink-0" />
           {word(maxFiles > 1 ? 'chooseFiles' : value.length ? 'changeSelectedFile' : 'chooseFile')}
         </Button>
-        <div className={recordFilePickerHelp}>
-          {!blocked && <p className="hidden [@media(pointer:fine)]:block">{word('dropHere')}</p>}
-          <p id={`${id}-rules`}>{requirements}</p>
-        </div>
+        {requirements && (
+          <div className={recordFilePickerHelp}>
+            {!blocked && <p className="hidden [@media(pointer:fine)]:block">{word('dropHere')}</p>}
+            <p id={`${id}-rules`}>{requirements}</p>
+          </div>
+        )}
       </div>
-      {problem && (
+      {problem && !problemFile && (
         <Alert id={`${id}-error`} variant="destructive" className="min-w-0">
           <AlertDescription className="wrap-anywhere">
             {problem}
@@ -197,6 +209,7 @@ export function FileUpload({
           onChange(files);
         }}
         renderItem={(file, _index, actions) => {
+          const invalid = file === problemFile;
           const transfer = progress?.find((item) => item.file === file);
           const percent = transfer
             ? Math.min(
@@ -205,7 +218,12 @@ export function FileUpload({
               )
             : 0;
           return (
-            <div className="min-w-0 space-y-2 rounded-lg border px-3 py-2.5">
+            <div
+              className={cn(
+                'min-w-0 space-y-2 rounded-lg border px-3 py-2.5',
+                invalid && 'border-destructive/35'
+              )}
+            >
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <div className="flex min-w-0 grow basis-52 items-center gap-2">
                   <FileText aria-hidden="true" className="size-4 shrink-0 text-primary" />
@@ -236,6 +254,15 @@ export function FileUpload({
                   </Button>
                 </div>
               </div>
+              {invalid && problem && (
+                <p
+                  id={`${id}-error`}
+                  role="alert"
+                  className="wrap-anywhere text-sm text-destructive"
+                >
+                  {problem} {word('selectedFileUnavailable')}
+                </p>
+              )}
               {previews.includes(file) && (
                 <FilePreview
                   file={file}

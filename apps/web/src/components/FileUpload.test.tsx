@@ -33,6 +33,7 @@ function Picker({
   locale = 'en',
   initial = [],
   rules = policy,
+  policyUnavailable = false,
   maxFiles = 1,
   disabled = false,
   progress,
@@ -40,6 +41,7 @@ function Picker({
   locale?: 'en' | 'fa';
   initial?: File[];
   rules?: FileUploadPolicy | null;
+  policyUnavailable?: boolean;
   maxFiles?: number;
   disabled?: boolean;
   progress?: readonly (FileUploadProgress & { file: File })[];
@@ -53,6 +55,7 @@ function Picker({
         setFiles(next);
       }}
       policy={rules}
+      policyUnavailable={policyUnavailable}
       locale={locale}
       maxFiles={maxFiles}
       disabled={disabled}
@@ -150,11 +153,19 @@ it('revalidates a retained draft when the current constraints change', async () 
   await act(async () =>
     root.render(<Picker initial={[file]} rules={{ ...policy, maxSizeBytes: 1 }} />)
   );
-  expect(host.querySelector('[role=alert]')?.textContent).toContain('1 B');
-  expect(host.querySelector('[role=alert]')?.textContent).not.toContain('.txt');
-  expect(host.querySelector('[role=alert]')?.textContent).not.toContain(
-    documentText('keptFileSelection', 'en')
-  );
+  const row = host.querySelector('[role=listitem]');
+  const alert = row?.querySelector('[role=alert]');
+  expect(alert?.textContent).toContain('1 B');
+  expect(alert?.textContent).toContain(documentText('selectedFileUnavailable', 'en'));
+  expect(alert?.textContent).not.toContain('.txt');
+  const descriptions = host.querySelector('button')?.getAttribute('aria-describedby')?.split(' ');
+  expect(descriptions).toContain(alert?.id);
+  await act(async () => root.render(<Picker initial={[file]} rules={null} policyUnavailable />));
+  expect(host.querySelector('[role=listitem]')?.textContent).toContain('proof.pdf');
+  expect(host.textContent).not.toContain(documentText('policyLoading', 'en'));
+  await act(async () => root.render(<Picker initial={[file]} rules={{ ...policy }} />));
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  expect(host.querySelector('[role=listitem]')?.textContent).toContain('proof.pdf');
   expect(changed).not.toHaveBeenCalled();
 });
 it('adds, orders and removes distinct file objects without detaching progress from duplicate names', async () => {
