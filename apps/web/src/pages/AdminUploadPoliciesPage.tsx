@@ -56,11 +56,13 @@ import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialo
 import { useLocale } from '../hooks/useLocale.js';
 import { staffQueryJson, useStaffQueryRead } from '../hooks/useStaffQueryRead.js';
 import { ServerQueryError } from '../lib/server-query-client.js';
+import { recordEditorField } from '../components/RecordEditorLayout.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import {
-  RecordEditorActions,
-  recordEditorField,
-  recordEditorSurface,
-} from '../components/RecordEditorLayout.js';
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { toast } from '../lib/toast-api.js';
 interface Limit {
   category: UploadPolicyCategory;
@@ -191,6 +193,7 @@ export default function AdminUploadPoliciesPage({
   );
   const resetPolicy = form.form.reset,
     registerPolicy = form.form.register;
+  const draftDirty = form.form.formState.isDirty;
   const extensionsRef = useCallback(
     (node: HTMLFieldSetElement | null) => {
       registerPolicy('extensions').ref(
@@ -555,6 +558,7 @@ export default function AdminUploadPoliciesPage({
     )
       return;
     if (replaceEditor) {
+      clearWork();
       replaceEditor(matchingAction);
       return;
     }
@@ -584,12 +588,15 @@ export default function AdminUploadPoliciesPage({
     setAccessRevision((value) => value + 1);
   }
   function cancelEditor() {
+    if (workspace?.view === 'editor') {
+      workspace.close();
+      return;
+    }
     withdraw();
     setEditor(null);
     limitRef.current = null;
     resetPolicy(emptyPolicyDraft());
     setNeedsReset(false);
-    if (workspace?.view === 'editor') workspace.close();
   }
   function toggleHistory(category: string) {
     setLocalHistory((values) =>
@@ -679,18 +686,35 @@ export default function AdminUploadPoliciesPage({
       </div>
     </dl>
   );
-  const EditorActions = workspace ? RecordEditorActions : DialogFooter;
   const enteredBytes = editor ? uploadSizeBytes(form.values) : null;
   const unitChangeBlocked = enteredBytes === null && form.values.size.trim() !== '';
   const sizeUnit = form.values.sizeUnit;
   const editorSize = sizeUnit === 'mib' ? size : bytesText;
   const draftLocked = disabled || needsReset || uncertain || form.pending || !!action;
+  const cancel = (
+    <Button
+      type="button"
+      variant={workspace ? 'ghost' : 'outline'}
+      onClick={cancelEditor}
+      disabled={form.pending || !!action}
+    >
+      {label('cancel')}
+    </Button>
+  );
+  const save = (
+    <CatalogueSaveButton
+      label={label(workspace ? 'review' : 'save')}
+      pending={form.pending}
+      disabled={draftLocked}
+    />
+  );
   const editorForm = editor && (
     <form
       noValidate
       aria-busy={form.pending || undefined}
       onSubmit={submit}
-      className={workspace ? recordEditorSurface : 'space-y-4'}
+      onFocus={workspace ? keepRecordFieldVisible : undefined}
+      className={workspace ? recordEditorFormSurface : 'space-y-4'}
       aria-label={title}
     >
       <div className={workspace ? '@container space-y-4 px-4 py-4 sm:px-6' : 'space-y-3'}>
@@ -877,16 +901,14 @@ export default function AdminUploadPoliciesPage({
           </div>
         </div>
       </div>
-      <EditorActions>
-        <Button type="button" variant="outline" onClick={() => cancelEditor()}>
-          {label('cancel')}
-        </Button>
-        <CatalogueSaveButton
-          label={label(workspace ? 'review' : 'save')}
-          pending={form.pending}
-          disabled={draftLocked}
-        />
-      </EditorActions>
+      {workspace ? (
+        <StickyRecordEditorActions secondary={cancel}>{save}</StickyRecordEditorActions>
+      ) : (
+        <DialogFooter>
+          {cancel}
+          {save}
+        </DialogFooter>
+      )}
     </form>
   );
   return (
@@ -895,6 +917,13 @@ export default function AdminUploadPoliciesPage({
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {time.notice}
+      {view === 'editor' && editor && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => editorOpened.current && draftDirty}
+          saving={() => editorOpened.current && (validationBusy.current || !!actionRef.current)}
+        />
+      )}
       <header className="flex flex-wrap justify-between gap-3">
         <div>
           {category && (
@@ -1354,6 +1383,7 @@ export default function AdminUploadPoliciesPage({
               )
                 throw new Error('Unmatched ending receipt');
               if (workspace?.view === 'editor' && action.path === collectionPath) {
+                clearWork();
                 toast.success(label('saved'));
                 workspace.showVersion(receipt.id);
                 return;

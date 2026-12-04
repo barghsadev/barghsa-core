@@ -1,6 +1,7 @@
 import { test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
 import { storagePolicyFormText } from '@barghsa/i18n/storage-policy-forms';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 
 for (const locale of ['en', 'fa'] as const) {
@@ -111,6 +112,10 @@ for (const locale of ['en', 'fa'] as const) {
       expect(cleanupReads).toBe(0);
       await main
         .getByRole('link', { name: t('admin.storage.cleanupTitle', locale), exact: true })
+        .click();
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale) })
         .click();
       const loading = main.getByRole('status').filter({
         hasText: storagePolicyFormText('cleanupLoading', locale),

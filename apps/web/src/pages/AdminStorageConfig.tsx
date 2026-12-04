@@ -20,6 +20,12 @@ import {
   recordEditorGrid,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -162,6 +168,8 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
   );
   const resetConfig = configForm.form.reset,
     resetCleanup = cleanupForm.form.reset;
+  const configDirty = configForm.form.formState.isDirty;
+  const cleanupDirty = cleanupForm.form.formState.isDirty;
   const [changed, setChanged] = useState({ config: false, cleanup: false });
   const [uncertain, setUncertain] = useState({ config: false, cleanup: false });
   const [recovered, setRecovered] = useState({ config: false, cleanup: false });
@@ -531,6 +539,17 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
     : config.data?.hasSecretKey && storageLocationChanged(draft, config.data)
       ? label('secretReentry')
       : label(config.data?.hasSecretKey ? 'secretStored' : 'secretMissing');
+  const editing = section === 'edit' || section === 'cleanup';
+  const Actions = editing ? StickyRecordEditorActions : RecordEditorActions;
+  const cancel = editing && (
+    <Link
+      to="/admin/storage"
+      disabled={busy || storageRecoveryBusy}
+      className={buttonVariants({ variant: 'ghost' })}
+    >
+      {confirmationText('cancel', locale)}
+    </Link>
+  );
   return (
     <section
       className={
@@ -538,6 +557,13 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
       }
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {editing && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => (section === 'edit' ? configDirty : cleanupDirty)}
+          saving={() => validationBusy.current || !!actionRef.current || recoveryBusy.current}
+        />
+      )}
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1
@@ -692,7 +718,8 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
           aria-busy={configForm.pending || undefined}
           onSubmit={(event) => void prepare('save', event)}
           onChange={() => setConnectionCheck(null)}
-          className={recordEditorSurface}
+          onFocus={editing ? keepRecordFieldVisible : undefined}
+          className={editing ? recordEditorFormSurface : recordEditorSurface}
         >
           <div className="space-y-2 border-b bg-muted/30 px-4 py-3 sm:px-6">
             <p className="text-sm font-medium">
@@ -804,7 +831,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
               )}
             </RecordEditorSection>
           </fieldset>
-          <RecordEditorActions>
+          <Actions secondary={cancel}>
             <Button
               type="button"
               variant="outline"
@@ -818,7 +845,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
               pending={configForm.pending}
               disabled={configDisabled}
             />
-          </RecordEditorActions>
+          </Actions>
         </form>
       )}
       {!scope.denied && config.data && (
@@ -892,7 +919,8 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
           aria-label={label('cleanupTitle')}
           aria-busy={cleanupForm.pending || undefined}
           onSubmit={(event) => void prepare('cleanup', event)}
-          className={recordEditorSurface}
+          onFocus={editing ? keepRecordFieldVisible : undefined}
+          className={editing ? recordEditorFormSurface : recordEditorSurface}
         >
           <div className="space-y-2 px-4 py-4 sm:px-6">
             {!section && <h2 className="font-semibold">{label('cleanupTitle')}</h2>}
@@ -938,27 +966,27 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
               />
             </fieldset>
           </div>
-          <RecordEditorActions>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-auto min-h-11 max-w-full py-2 text-center whitespace-normal"
-              aria-expanded={openRecovery === 'cleanup'}
-              aria-controls={openRecovery === 'cleanup' ? 'cleanup-recovery' : undefined}
-              disabled={busy || storageRecoveryBusy || !cleanupReady}
-              onClick={() =>
-                setOpenRecovery((visible) => (visible === 'cleanup' ? null : 'cleanup'))
-              }
-            >
-              {cleanupRecoveryLabel('recoveryTitle')}
-            </Button>
+          <Actions secondary={cancel}>
             <CatalogueSaveButton
               label={label('cleanupSave')}
               pending={cleanupForm.pending}
               disabled={cleanupDisabled}
             />
-          </RecordEditorActions>
+          </Actions>
         </form>
+      )}
+      {!scope.denied && cleanup.data && (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto min-h-11 max-w-full py-2 text-center whitespace-normal"
+          aria-expanded={openRecovery === 'cleanup'}
+          aria-controls={openRecovery === 'cleanup' ? 'cleanup-recovery' : undefined}
+          disabled={busy || storageRecoveryBusy || !cleanupReady}
+          onClick={() => setOpenRecovery((visible) => (visible === 'cleanup' ? null : 'cleanup'))}
+        >
+          {cleanupRecoveryLabel('recoveryTitle')}
+        </Button>
       )}
       {openRecovery === 'cleanup' && !scope.denied && cleanup.data && (
         <div id="cleanup-recovery">

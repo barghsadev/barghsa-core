@@ -2,6 +2,8 @@ import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { checkRoutePresentation } from './route-presentation';
 import { t } from '@barghsa/i18n/admin-ui';
+import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { storagePolicyFormText, storageRecoveryText } from '@barghsa/i18n/storage-policy-forms';
 import { policyLimit, uploadPolicy } from '../src/test/policy-catalogue-fixtures';
 import { storageSaveReviewText } from '../src/pages/storage-save-review-text';
@@ -18,6 +20,95 @@ const initial = {
   publicEndpointUrl: '',
   version: 7,
 };
+
+const storageEditors = [
+  {
+    path: '/admin/storage/edit',
+    back: '/admin/storage',
+    field: 'storage-bucket',
+    value: 'account-documents',
+  },
+  {
+    path: '/admin/storage/cleanup',
+    back: '/admin/storage',
+    field: 'storage-cleanup-hours',
+    value: '48',
+  },
+  {
+    path: '/admin/upload-policies/document/new',
+    back: '/admin/upload-policies/document',
+    field: 'upload-policy-size',
+    value: '4',
+  },
+  {
+    path: '/admin/upload-policies/document/edit',
+    back: '/admin/upload-policies/document',
+    field: 'upload-policy-size',
+    value: '4',
+  },
+] as const;
+
+for (const locale of ['en', 'fa'] as const) {
+  for (const { path, back, field, value } of storageEditors) {
+    test(`${path} confirms before leaving unsaved changes (${locale})`, async ({ page }) => {
+      await setupCatalogueForms(page, locale, locale === 'fa');
+      let writes = 0;
+      const watched = (route: import('@playwright/test').Route, json: unknown) => {
+        if (route.request().method() !== 'GET') writes++;
+        return route.fulfill({ json });
+      };
+      await page.route('**/api/admin/storage/config', (route) => watched(route, initial));
+      await page.route('**/api/admin/storage/multipart-cleanup-policy', (route) =>
+        watched(route, { hours: 24, version: 3 })
+      );
+      await page.route('**/api/admin/upload-policies/access', (route) =>
+        route.fulfill({ json: { canEdit: true } })
+      );
+      await page.route('**/api/admin/upload-policies/limits', (route) =>
+        route.fulfill({ json: [policyLimit] })
+      );
+      await page.route('**/api/admin/upload-policies?category=document', (route) =>
+        route.fulfill({ json: path.endsWith('/edit') ? [uploadPolicy] : [] })
+      );
+      await page.route('**/api/admin/upload-policies', (route) => watched(route, []));
+      const control = page.locator(`#${field}`);
+      const form = page.getByRole('form').filter({ has: control });
+      const cancel = form.getByRole(field === 'upload-policy-size' ? 'button' : 'link', {
+        name: confirmationText('cancel', locale),
+        exact: true,
+      });
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      const discard = leave.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+      });
+
+      await page.goto(path);
+      await expect(control).toBeEnabled();
+      const original = await control.inputValue();
+      await control.fill(value);
+      await expect(cancel).toBeInViewport();
+      await cancel.click();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(control).toHaveValue(value);
+      await expect(page).toHaveURL(path);
+      await page.locator(`main nav a[href="${back}"]`).first().click();
+      await discard.click();
+      await expect(page).toHaveURL(back);
+      await expect(control).toHaveCount(0);
+
+      await page.goto(path);
+      await expect(control).toHaveValue(original);
+      await cancel.click();
+      await expect(page).toHaveURL(back);
+      await expect(leave).toHaveCount(0);
+      expect(writes).toBe(0);
+    });
+  }
+}
 
 for (const locale of ['en', 'fa'] as const) {
   test(`multipart cleanup history restores a reviewed age (${locale})`, async ({ page }) => {
@@ -285,6 +376,10 @@ for (const locale of ['en', 'fa'] as const)
       expect(storageWrites[1]).toEqual(storageWrites[0]);
       await secret.fill('unsaved-companion');
       await page.getByRole('link', { name: storage('cleanupTitle'), exact: true }).click();
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+        .click();
       await expect(secret).toHaveCount(0);
       const hours = page.locator('#storage-cleanup-hours');
       await expect(hours).toHaveAttribute('aria-required', 'true');
@@ -313,6 +408,12 @@ for (const locale of ['en', 'fa'] as const)
         { hours: 48, version: 3 },
         { hours: 48, version: 3 },
       ]);
+      await page
+        .getByRole('form', { name: storage('cleanupTitle'), exact: true })
+        .getByRole('link', { name: confirmationText('cancel', locale), exact: true })
+        .click();
+      await expect(page).toHaveURL('/admin/storage');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(secret).toHaveCount(0);
       await page.route('**/api/admin/upload-policies/access', (route) =>
         route.fulfill({ json: { canEdit: true } })
@@ -384,6 +485,9 @@ for (const locale of ['en', 'fa'] as const)
       await confirm();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page).toHaveURL(`/admin/upload-policies/document/versions/${savedPolicy.id}`);
+      await expect(
+        page.getByRole('main').getByText(locale === 'fa' ? 'وضعیت' : 'Status', { exact: true })
+      ).toBeVisible();
       expect(policyWrites).toEqual([
         { category: 'document', allowedExtensions: ['.pdf'], maxSizeBytes: 1048576 },
         { category: 'document', allowedExtensions: ['.pdf'], maxSizeBytes: 1048576 },
