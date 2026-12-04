@@ -1188,6 +1188,15 @@ for (const mode of ['saving', 'solar'] as const)
           ? savingReviewButton(page, locale)
           : button(page, 'electricity.order.next', locale);
       await expect(next).toBeDisabled();
+      if (mode === 'solar') {
+        await field.fill(locale === 'fa' ? '۱۲٬۵۰٫۵' : '12,50.5');
+        await field.blur();
+        await expect(field).toHaveAttribute('aria-invalid', 'true');
+        await expect(field).toHaveAccessibleDescription(
+          `${solarIntakeText('areaLabel', locale)}: ${feedback}`
+        );
+        await expect(next).toBeDisabled();
+      }
       const corrected = mode === 'saving' ? '1234567890123' : '300.25';
       await field.fill(mode === 'solar' && locale === 'fa' ? '۳۰۰٫۲۵' : corrected);
       await expect(field).toHaveValue(corrected);

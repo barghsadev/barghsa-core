@@ -4,6 +4,7 @@ import { solarIntakeText } from '@barghsa/i18n/solar-intake';
 import { ChevronDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import type { SolarReview } from '../pages/SolarRequestPage.js';
 import { StepReviewPage } from './StepReviewPage.js';
 
@@ -19,22 +20,28 @@ export function SolarRequestReview({
   onEdit: (step: number) => void;
 }) {
   const locale = useLocale();
+  const numbers = useNumberFormatting(locale);
   const copy = (key: string) => tSolar(key, locale);
   const property = data.submission;
   const propertyRows = [
     {
-      label: copy('building'),
+      label: solarIntakeText('plantType', locale),
       value: copy(property.buildingType === 'non_household' ? 'nonHousehold' : 'building'),
     },
     ...['propertyForm', 'structuralFrame', 'siteCategory', 'installationSurface'].flatMap((key) =>
       property[key] ? [{ label: copy(key), value: copy(String(property[key])) }] : []
     ),
     ...(completionDate ? [{ label: copy('completionDate'), value: completionDate }] : []),
-    ...(property.totalUnits
-      ? [{ label: copy('totalUnits'), value: String(property.totalUnits) }]
+    ...(typeof property.totalUnits === 'number'
+      ? [{ label: copy('totalUnits'), value: numbers.number(property.totalUnits) }]
       : []),
-    ...(property.usableAreaSqm
-      ? [{ label: copy('usableArea'), value: String(property.usableAreaSqm) }]
+    ...(typeof property.usableAreaSqm === 'number'
+      ? [
+          {
+            label: solarIntakeText('areaLabel', locale),
+            value: `${numbers.number(property.usableAreaSqm)} ${solarIntakeText('areaUnit', locale)}`,
+          },
+        ]
       : []),
     ...(property.siteRelationship
       ? [

@@ -1,4 +1,5 @@
 const en = {
+  plantType: 'Solar power station type',
   choosePropertyForm: 'Choose property type',
   chooseStructuralFrame: 'Choose structural frame',
   completionDateFormat: 'Use the Gregorian calendar.',
@@ -7,7 +8,9 @@ const en = {
   completionDatePicker: 'Use calendar',
   buildingAgeUnderOne: 'Under one year old',
   unitsFormat: 'Use a whole number from 1 to 100,000.',
-  areaExample: 'Example in square metres: 250.5.',
+  areaLabel: 'Approximate usable area',
+  areaUnit: 'm²',
+  areaExample: 'Example: 1,250.5 square metres.',
   areaFormat: 'Use 0.01–1,000,000 m², with up to two decimal places.',
   chooseSiteCategory: 'Choose site type',
   chooseInstallationSurface: 'Choose surface',
@@ -25,6 +28,7 @@ const en = {
 };
 
 const fa: Record<keyof typeof en, string> = {
+  plantType: 'نوع نیروگاه خورشیدی',
   choosePropertyForm: 'انتخاب نوع ساختمان',
   chooseStructuralFrame: 'انتخاب نوع اسکلت',
   completionDateFormat: 'تاریخ میلادی را وارد کنید.',
@@ -33,7 +37,9 @@ const fa: Record<keyof typeof en, string> = {
   completionDatePicker: 'تقویم شمسی',
   buildingAgeUnderOne: 'عمر بنا کمتر از یک سال',
   unitsFormat: 'عددی صحیح بین ۱ تا ۱۰۰٬۰۰۰ وارد کنید.',
-  areaExample: 'مثال: ۲۵۰٫۵ متر مربع.',
+  areaLabel: 'مساحت مفید تقریبی',
+  areaUnit: 'مترمربع',
+  areaExample: 'مثال: ۱٬۲۵۰٫۵ متر مربع.',
   areaFormat: 'مساحت را بین ۰٫۰۱ تا ۱٬۰۰۰٬۰۰۰ متر مربع، با حداکثر دو رقم اعشار وارد کنید.',
   chooseSiteCategory: 'انتخاب نوع محل',
   chooseInstallationSurface: 'انتخاب محل نصب',

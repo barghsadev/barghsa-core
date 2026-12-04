@@ -1006,6 +1006,10 @@ for (const locale of ['en', 'fa'] as const)
       }) => {
         const retryAddressRead = existing && buildingType === 'non_household';
         const siteNotes = 'West side trees shade the site in the afternoon.';
+        const apartments = buildingType === 'building_apartment' && existing;
+        const propertyForm = apartments ? 'apartment' : 'villa';
+        const areaDraft = '1250.5';
+        const unitsDraft = '100000';
         if (retryAddressRead) await page.clock.install();
         await page.addInitScript(
           (language) => localStorage.setItem('barghsa.locale', language),
@@ -1164,7 +1168,7 @@ for (const locale of ['en', 'fa'] as const)
         }
         await page.locator(`input[value="${buildingType}"]`).check();
         if (buildingType === 'non_household') {
-          await page.locator('#solar-area').fill('250');
+          await page.locator('#solar-area').fill(locale === 'fa' ? '۱٬۲۵۰٫۵' : '1,250.5');
           const notes = page.locator('#solar-site-description');
           await expect(notes).toBeHidden();
           await page.locator('details').filter({ has: notes }).locator('summary').click();
@@ -1173,7 +1177,9 @@ for (const locale of ['en', 'fa'] as const)
             solarIntakeText('descriptionExample', locale)
           );
         } else {
-          await page.getByLabel(tSolar('propertyForm', locale)).selectOption('villa');
+          await page.getByLabel(tSolar('propertyForm', locale)).selectOption(propertyForm);
+          if (apartments)
+            await page.locator('#solar-units').fill(locale === 'fa' ? '۱۰۰٬۰۰۰' : '100,000');
           await page
             .getByRole('button', {
               name: solarIntakeText('completionDateManual', locale),
@@ -1190,13 +1196,18 @@ for (const locale of ['en', 'fa'] as const)
           buildingType,
           ...(buildingType === 'non_household'
             ? {
-                usableAreaSqm: '250',
+                usableAreaSqm: areaDraft,
                 siteDescription: siteNotes,
                 siteCategory: '',
                 installationSurface: '',
                 siteRelationship: '',
               }
-            : { propertyForm: 'villa', structuralFrame: '', buildingCompletionDate: '2020-01-01' }),
+            : {
+                propertyForm,
+                structuralFrame: '',
+                buildingCompletionDate: '2020-01-01',
+                ...(apartments ? { totalUnits: unitsDraft } : {}),
+              }),
         });
 
         await selectAddressLocation(
@@ -1220,7 +1231,9 @@ for (const locale of ['en', 'fa'] as const)
           exact: true,
         });
         if (buildingType === 'non_household') {
-          await expect(page.locator('#solar-area')).toHaveValue('250');
+          const area = page.getByLabel(solarIntakeText('areaLabel', locale), { exact: true });
+          await expect(area).toHaveValue(areaDraft);
+          await expect(area).toHaveAccessibleDescription(solarIntakeText('areaExample', locale));
           const notes = page.locator('#solar-site-description');
           const notesToggle = page.locator('details').filter({ has: notes }).locator('summary');
           await expect(notes).toBeHidden();
@@ -1228,11 +1241,12 @@ for (const locale of ['en', 'fa'] as const)
           await notesToggle.press('Enter');
           await expect(notes).toHaveValue(siteNotes);
           await expect(notes).toHaveAccessibleName(tSolar('description', locale));
-          for (const key of ['siteCategory', 'installationSurface', 'usableArea', 'relationship'])
+          for (const key of ['siteCategory', 'installationSurface', 'relationship'])
             await expect(page.getByLabel(tSolar(key, locale), { exact: true })).toHaveAttribute(
               'aria-required',
               'true'
             );
+          await expect(area).toHaveAttribute('aria-required', 'true');
           await expect(notes).not.toHaveAttribute('aria-required', 'true');
           for (const [key, value] of [
             ['siteCategory', 'industrial'],
@@ -1266,6 +1280,7 @@ for (const locale of ['en', 'fa'] as const)
           await expect(frame).toHaveValue('');
           await expect(next).toBeDisabled();
           await frame.selectOption('steel');
+          if (apartments) await expect(page.locator('#solar-units')).toHaveValue(unitsDraft);
         }
         await expect(page.getByLabel(tSolar('address', locale))).toHaveValue(siteAddress.id);
         expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
@@ -1294,6 +1309,13 @@ for (const locale of ['en', 'fa'] as const)
         await expect(page.locator('[data-review-section=property]')).toContainText(
           siteAddress.postalCode
         );
+        if (buildingType === 'non_household' || apartments) {
+          const property = page.locator('[data-review-section=property]');
+          await property.locator('summary').click();
+          const quantity = apartments ? 100000 : 1250.5;
+          await expect(property).toContainText(new Intl.NumberFormat(locale).format(quantity));
+          await expect(property).toContainText(solarIntakeText('plantType', locale));
+        }
         const submit = page.getByRole('button', { name: tSolar('submit', locale), exact: true });
         await expect(submit).toBeDisabled();
         await approveRiskConfirmation(page, locale, 'financial');
@@ -1303,16 +1325,17 @@ for (const locale of ['en', 'fa'] as const)
           buildingType,
           ...(buildingType === 'non_household'
             ? {
-                usableAreaSqm: 250,
+                usableAreaSqm: 1250.5,
                 siteDescription: siteNotes,
                 siteCategory: 'industrial',
                 installationSurface: 'rooftop',
                 siteRelationship: 'tenant',
               }
             : {
-                propertyForm: 'villa',
+                propertyForm,
                 structuralFrame: 'steel',
                 buildingCompletionDate: '2020-01-01',
+                ...(apartments ? { totalUnits: 100000 } : {}),
               }),
           siteAddressId: siteAddress.id,
           gridType: 'off_grid',

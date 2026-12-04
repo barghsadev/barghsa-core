@@ -23,6 +23,9 @@ import {
   CardContent,
   DatePicker,
   Input,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
   Label,
   NativeSelect,
   Textarea,
@@ -148,7 +151,10 @@ function normalizeQuantity(value: string) {
   return normalizeProfileDigits(value).replace(/٫/g, '.');
 }
 function quantityValue(value: string) {
-  const normalized = normalizeQuantity(value);
+  const input = normalizeQuantity(value);
+  const normalized = /^[+-]?\d{1,3}([,٬])\d{3}(?:\1\d{3})*(?:\.\d*)?$/.test(input)
+    ? input.replace(/[,٬]/g, '')
+    : input;
   return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)
     ? Number(normalized)
     : NaN;
@@ -357,10 +363,12 @@ export function SolarRequestPage() {
       propertyForm,
       structuralFrame,
       buildingCompletionDate,
-      totalUnits,
+      totalUnits: unitsValid(totalUnits) ? String(quantityValue(totalUnits)) : totalUnits,
       siteCategory,
       installationSurface,
-      usableAreaSqm,
+      usableAreaSqm: areaValid(usableAreaSqm)
+        ? String(quantityValue(usableAreaSqm))
+        : usableAreaSqm,
       siteAddressId,
       siteRelationship,
       siteDescription,
@@ -786,7 +794,10 @@ export function SolarRequestPage() {
                 : [
                     { name: 'siteCategory' as const, label: copy('siteCategory') },
                     { name: 'installationSurface' as const, label: copy('installationSurface') },
-                    { name: 'usableAreaSqm' as const, label: copy('usableArea') },
+                    {
+                      name: 'usableAreaSqm' as const,
+                      label: solarIntakeText('areaLabel', locale),
+                    },
                     { name: 'siteRelationship' as const, label: copy('relationship') },
                     {
                       name: 'siteDescription' as const,
@@ -1031,7 +1042,7 @@ export function SolarRequestPage() {
                                 id="solar-units"
                                 inputMode="numeric"
                                 dir="ltr"
-                                maxLength={6}
+                                className="max-w-36 tabular-nums"
                                 {...fields.bind('totalUnits')}
                                 aria-describedby={
                                   fields.form.getFieldState('totalUnits').invalid
@@ -1102,25 +1113,32 @@ export function SolarRequestPage() {
                             </NativeSelect>
                           </div>
                           <div className="min-w-0 space-y-1">
-                            <Label htmlFor="solar-area" className="min-[375px]:max-sm:text-xs">
-                              {copy('usableArea')}
+                            <Label htmlFor="solar-area">
+                              {solarIntakeText('areaLabel', locale)}
                             </Label>
-                            <Input
-                              id="solar-area"
-                              inputMode="decimal"
-                              dir="ltr"
-                              maxLength={20}
-                              {...fields.bind('usableAreaSqm')}
-                              aria-describedby={
-                                fields.form.getFieldState('usableAreaSqm').invalid
-                                  ? fields.errorId('usableAreaSqm')
-                                  : 'solar-area-hint'
-                              }
-                              value={usableAreaSqm}
-                              onChange={(e) => setUsableAreaSqm(normalizeQuantity(e.target.value))}
-                              required
-                              aria-required="true"
-                            />
+                            <InputGroup className="max-w-48">
+                              <InputGroupInput
+                                id="solar-area"
+                                inputMode="decimal"
+                                dir="ltr"
+                                className="min-w-0 tabular-nums not-forced-colors:focus-visible:outline-none!"
+                                {...fields.bind('usableAreaSqm')}
+                                aria-describedby={
+                                  fields.form.getFieldState('usableAreaSqm').invalid
+                                    ? fields.errorId('usableAreaSqm')
+                                    : 'solar-area-hint'
+                                }
+                                value={usableAreaSqm}
+                                onChange={(e) =>
+                                  setUsableAreaSqm(normalizeQuantity(e.target.value))
+                                }
+                                required
+                                aria-required="true"
+                              />
+                              <InputGroupAddon align="inline-end" aria-hidden="true">
+                                {solarIntakeText('areaUnit', locale)}
+                              </InputGroupAddon>
+                            </InputGroup>
                             <p id="solar-area-hint" className="text-xs text-muted-foreground">
                               {solarIntakeText('areaExample', locale)}
                             </p>
