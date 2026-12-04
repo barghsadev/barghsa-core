@@ -215,6 +215,8 @@ function CorrectionRecord({
     setRevision((value) => value + 1);
   }
   const recovering = Boolean(held && !confirmed && row && !row.resolvedAt);
+  const retryReady = recovering && held?.checked && canReview;
+  const closedWithUnmatchedOutcome = phase === 'ready' && held && row?.resolvedAt && !confirmed;
   const refreshControl = (
     <Button
       ref={refreshButton}
@@ -256,12 +258,19 @@ function CorrectionRecord({
         <Alert variant="destructive">{label('denied')}</Alert>
       )}
       <CommandFeedback message={confirmed ? label('saved') : null} />
-      {recovering && (
+      {retryReady ? (
+        <Alert variant="info" role="status">
+          {notificationFormText('correctionRecoveryOpen', locale)}
+        </Alert>
+      ) : recovering ? (
         <Alert variant="destructive">
           {earlierNote
             ? notificationFormText('correctionRecoveryChanged', locale)
             : confirmationText('unconfirmed', locale)}
         </Alert>
+      ) : null}
+      {closedWithUnmatchedOutcome && (
+        <Alert variant="warning">{notificationFormText('correctionRecoveryClosed', locale)}</Alert>
       )}
       {row && (
         <div className={showEditor ? recordEditorFormSurface : recordEditorSurface}>
@@ -365,20 +374,29 @@ function CorrectionRecord({
                   maxLength={noteLimit}
                   locale={locale}
                 >
-                  {notificationFormText('correctionNotePrompt', locale)}
+                  {notificationFormText(
+                    held && currentDraft ? 'correctionHeldNote' : 'correctionNotePrompt',
+                    locale
+                  )}
                 </RecordNoteHelp>
               </div>
-              <StickyRecordEditorActions>
-                <Link
-                  to={customerCorrectionsRoute}
-                  params={{ correctionId, action: undefined }}
-                  search={search}
-                  className={buttonVariants({ variant: 'outline' })}
-                >
-                  {confirmationText('cancel', locale)}
-                </Link>
+              <StickyRecordEditorActions
+                secondary={
+                  <Link
+                    to={customerCorrectionsRoute}
+                    params={{ correctionId, action: undefined }}
+                    search={search}
+                    className={buttonVariants({ variant: 'ghost' })}
+                  >
+                    {confirmationText('cancel', locale)}
+                  </Link>
+                }
+              >
                 <Button ref={submitButton} type="submit" disabled={!canReview || !note.trim()}>
-                  {notificationFormText('correctionReview', locale)}
+                  {notificationFormText(
+                    retryReady ? 'correctionReviewRetry' : 'correctionReview',
+                    locale
+                  )}
                 </Button>
               </StickyRecordEditorActions>
             </form>

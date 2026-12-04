@@ -206,6 +206,53 @@ for (const locale of ['en', 'fa'] as const) {
     expect(writes).toBe(0);
   });
 
+  test(`a different saved correction outcome is distinguished from the attempted submission (${locale})`, async ({
+    page,
+  }) => {
+    await crmShell(page, locale);
+    await page.route('**/api/admin/failed-notifications/access', (route) =>
+      route.fulfill({ json: { canView: true, canRetry: true } })
+    );
+    const attempted = fa ? 'با مشتری تماس گرفتم.' : 'Called the customer.';
+    const saved = fa ? 'اطلاعات تماس در پرونده به‌روز شد.' : 'Updated the contact record.';
+    let current = row;
+    let writes = 0;
+    await page.route(recordUrl, (route) => route.fulfill({ json: current }));
+    await page.route(
+      `**/api/admin/notifications/customer-corrections/${row.id}/resolve`,
+      (route) => {
+        expect(route.request().postDataJSON()).toEqual({ note: attempted });
+        writes++;
+        return route.fulfill({ json: {} });
+      }
+    );
+    await page.goto(`${correctionsPage}/${row.id}/resolve?offset=25`);
+    const panel = page.getByRole('region', { name: copy.title });
+    const outcome = panel.getByLabel(copy.note, { exact: true });
+    await outcome.fill(attempted);
+    await panel.getByRole('button', { name: copy.save, exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
+      .click();
+    await expect(panel.getByRole('alert')).toHaveText(confirmationText('unconfirmed', locale));
+    await expect(outcome).toHaveValue(attempted);
+
+    current = { ...row, resolvedAt: '2026-09-13T10:00:00Z', resolutionNote: saved };
+    await panel.getByRole('button', { name: copy.refresh, exact: true }).click();
+    await expect(panel.getByRole('alert')).toHaveText(
+      notificationFormText('correctionRecoveryClosed', locale)
+    );
+    await expect(panel.getByText(saved, { exact: true })).toBeVisible();
+    await expect(panel.getByText(attempted, { exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('form')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: copy.back, exact: true })).toHaveAttribute(
+      'href',
+      `${correctionsPage}?offset=25`
+    );
+    expect(writes).toBe(1);
+  });
+
   test(`correction completion retains notes through step-up and rejects a wrong acknowledgment (${locale})`, async ({
     page,
   }) => {
@@ -270,6 +317,9 @@ for (const locale of ['en', 'fa'] as const) {
     const panel = page.getByRole('region', { name: copy.title });
     const refresh = panel.getByRole('button', { name: copy.refresh });
     const save = panel.getByRole('button', { name: copy.save });
+    const retry = panel.getByRole('button', {
+      name: notificationFormText('correctionReviewRetry', locale),
+    });
     await panel.getByRole('link', { name: copy.resolve, exact: true }).click();
     await expect(page).toHaveURL(correctionsPage + '/' + row.id + '/resolve');
     await page.reload();
@@ -333,8 +383,17 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(outcome).toHaveValue(note);
     await expect(refresh).toBeFocused();
     await refresh.click();
-    await expect(save).toBeEnabled();
-    await save.click();
+    await expect(
+      panel
+        .getByRole('status')
+        .filter({ hasText: notificationFormText('correctionRecoveryOpen', locale) })
+    ).toBeVisible();
+    await expect(outcome).toHaveAccessibleDescription(
+      notificationFormText('correctionHeldNote', locale)
+    );
+    await expect(outcome).toHaveJSProperty('readOnly', true);
+    await expect(retry).toBeEnabled();
+    await retry.click();
     await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
     await confirm.click();
     await expect.poll(() => calls).toBe(3);
@@ -357,9 +416,9 @@ for (const locale of ['en', 'fa'] as const) {
     expect(calls).toBe(3);
     openRows = [row];
     await refresh.click();
-    await expect(save).toBeEnabled();
+    await expect(retry).toBeEnabled();
     await expect(outcome).toHaveValue(note);
-    await save.click();
+    await retry.click();
     await confirm.click();
     await expect(dialog).toHaveCount(0);
     await expect(outcome).toHaveCount(0);

@@ -16,6 +16,8 @@ const en = {
   correctionResolved: 'Completed',
   correctionMissing: 'This contact correction is unavailable.',
   correctionReview: 'Review follow-up',
+  correctionReviewRetry: 'Review and retry',
+  correctionHeldNote: 'Note from your previous submission.',
   correctionLeaveTitle: 'Leave this follow-up?',
   correctionLeaveNote: 'Leaving this page will discard the note you entered.',
   correctionLeaveUnconfirmed:
@@ -27,6 +29,9 @@ const en = {
     'The reported details changed. Check this record before writing a new note.',
   correctionRecoveryChanged:
     'The reported details changed. Refresh to check the result of your earlier submission.',
+  correctionRecoveryOpen: 'This task is still open. Review your previous note before retrying.',
+  correctionRecoveryClosed:
+    'This task is closed. We could not match your submission to the recorded outcome below.',
   correctionConflict: 'This task was completed with another outcome. Refresh the correction.',
   correctionSuppressed: 'Email to this address stays blocked after you close the task.',
   routing: 'Delivery settings',
@@ -120,6 +125,8 @@ const fa: Record<keyof typeof en, string> = {
   correctionResolved: 'انجام‌شده',
   correctionMissing: 'این پیگیری اطلاعات تماس در دسترس نیست.',
   correctionReview: 'بررسی نتیجه پیگیری',
+  correctionReviewRetry: 'بررسی و تلاش دوباره',
+  correctionHeldNote: 'یادداشت ارسال قبلی شما.',
   correctionLeaveTitle: 'از این پیگیری خارج می‌شوید؟',
   correctionLeaveNote: 'با خروج از این صفحه، یادداشت واردشده پاک می‌شود.',
   correctionLeaveUnconfirmed:
@@ -131,6 +138,10 @@ const fa: Record<keyof typeof en, string> = {
     'اطلاعات گزارش‌شده تغییر کرده است. پیش از نوشتن یادداشت جدید، این پرونده را بررسی کنید.',
   correctionRecoveryChanged:
     'اطلاعات گزارش‌شده تغییر کرده است. برای بررسی نتیجهٔ ارسال قبلی، پیگیری را تازه‌سازی کنید.',
+  correctionRecoveryOpen:
+    'این پیگیری هنوز باز است. پیش از تلاش دوباره، یادداشت قبلی را بررسی کنید.',
+  correctionRecoveryClosed:
+    'این پیگیری بسته شده است. نتیجه ارسال شما با نتیجه ثبت‌شده در پایین مطابقت ندارد.',
   correctionConflict: 'این کار قبلاً با نتیجه دیگری بسته شده است. پیگیری را تازه‌سازی کنید.',
   correctionSuppressed: 'ارسال ایمیل به این نشانی پس از بستن کار همچنان مسدود است.',
   routing: 'تنظیمات ارسال',
