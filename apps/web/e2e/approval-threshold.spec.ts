@@ -28,8 +28,9 @@ for (const locale of ['en', 'fa'] as const) {
       if (route.request().method() === 'GET')
         return route.fulfill({ json: { thresholdIrR: threshold } });
       expect(auth.verified).toBe(true);
-      writes.push(route.request().postDataJSON());
-      threshold = 250000;
+      const body = route.request().postDataJSON() as { threshold_irr: number };
+      writes.push(body);
+      threshold = body.threshold_irr;
       return route.fulfill({ json: { thresholdIrR: threshold } });
     });
     await page.goto('/admin/approval-requests');
@@ -64,12 +65,30 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(page.getByRole('dialog')).toHaveCount(0);
       expect(writes).toEqual([]);
     }
-    await field.fill('۰');
+    const turnOff = panel.getByRole('button', {
+      name: text('admin.receiptThreshold.turnOffThreshold', locale),
+    });
+    const restore = panel.getByRole('button', {
+      name: text('admin.receiptThreshold.restoreSavedAmount', locale),
+    });
+    await turnOff.press('Enter');
+    await expect(field).toHaveValue('0');
+    await expect(restore).toBeFocused();
     await expect(panel).toContainText(
       locale === 'en'
         ? 'Existing pending approvals still require a decision.'
         : 'درخواست‌های تأیید موجود همچنان به تصمیم نیاز دارند.'
     );
+    await save.click();
+    await expect(page.getByRole('dialog')).toContainText(
+      text('admin.receiptThreshold.disabled', locale)
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(writes).toEqual([]);
+    await restore.press('Enter');
+    await expect(field).toHaveValue('100000');
+    await expect(turnOff).toBeFocused();
     await field.fill(locale === 'en' ? '250,000' : '۲۵۰٬۰۰۰');
     await expect(panel.locator('#receipt-threshold-value')).toContainText(
       locale === 'en' ? '250,000' : '۲۵۰٬۰۰۰'
@@ -96,6 +115,26 @@ for (const locale of ['en', 'fa'] as const) {
     const saved = locale === 'en' ? 'Threshold saved.' : 'آستانه ذخیره شد.';
     await expect(panel.getByRole('status').filter({ hasText: saved })).toHaveText(saved);
     expect(writes).toEqual([{ threshold_irr: 250000 }]);
+
+    auth.verified = false;
+    await turnOff.click();
+    await save.click();
+    await expect(dialog).toContainText(text('admin.receiptThreshold.disabled', locale));
+    expect(writes).toEqual([{ threshold_irr: 250000 }]);
+    await expect(
+      dialog.getByRole('button', { name: adminText('admin.stepUp.send', locale), exact: true })
+    ).toBeDisabled();
+    await dialog
+      .getByLabel(confirmationText('typePhrase', locale), { exact: true })
+      .fill(confirmationText('phrase', locale));
+    await completeOtp(dialog, locale);
+    await expect(dialog).toHaveCount(0);
+    await expect(field).toHaveValue('0');
+    await expect(turnOff).toBeDisabled();
+    await expect(
+      panel.getByText(text('admin.receiptThreshold.offForNewTransactions', locale), { exact: true })
+    ).toBeVisible();
+    expect(writes).toEqual([{ threshold_irr: 250000 }, { threshold_irr: 0 }]);
   });
 }
 test('threshold load failure assumes no value and can retry; denied permission hides editing', async ({
@@ -120,6 +159,8 @@ test('threshold load failure assumes no value and can retry; denied permission h
   state = 'valid';
   await page.getByRole('button', { name: 'Retry loading threshold' }).click();
   await expect(page.getByLabel('Threshold (IRR)')).toHaveValue('0');
+  await expect(page.getByText('Off for new transactions', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn off threshold' })).toBeDisabled();
   state = 'forbidden';
   const denied = page.waitForResponse(
     (response) =>

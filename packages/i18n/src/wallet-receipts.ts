@@ -53,6 +53,9 @@ const fa: Record<string, string> = {
   'admin.receiptThreshold.label': 'آستانه (ریال)',
   'admin.receiptThreshold.current': 'آستانه فعلی',
   'admin.receiptThreshold.proposed': 'آستانه پیشنهادی',
+  'admin.receiptThreshold.turnOffThreshold': 'غیرفعال کردن آستانه',
+  'admin.receiptThreshold.restoreSavedAmount': 'بازگرداندن مبلغ ذخیره‌شده',
+  'admin.receiptThreshold.offForNewTransactions': 'برای تراکنش‌های جدید غیرفعال است',
   'admin.receiptThreshold.proposedEffect':
     'تراکنش‌های مشمول از این مبلغ به بالا به تأیید نفر دوم نیاز دارند.',
   'admin.receiptThreshold.reloadValue': 'تازه‌سازی آستانه',
@@ -201,6 +204,9 @@ const en: Record<string, string> = {
   'admin.receiptThreshold.label': 'Threshold (IRR)',
   'admin.receiptThreshold.current': 'Current threshold',
   'admin.receiptThreshold.proposed': 'Proposed threshold',
+  'admin.receiptThreshold.turnOffThreshold': 'Turn off threshold',
+  'admin.receiptThreshold.restoreSavedAmount': 'Restore saved amount',
+  'admin.receiptThreshold.offForNewTransactions': 'Off for new transactions',
   'admin.receiptThreshold.proposedEffect':
     'Eligible transactions at or above this amount will require a second approver.',
   'admin.receiptThreshold.reloadValue': 'Reload current value',

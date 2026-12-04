@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tWalletReceipts as t } from '@barghsa/i18n/wallet-receipts';
 import { tWalletLimit } from '@barghsa/i18n/wallet-limit';
-import { Alert, Input, Label, ListRefreshButton, LoadingStatus } from '@barghsa/ui';
+import { Alert, Button, Input, Label, ListRefreshButton, LoadingStatus } from '@barghsa/ui';
 import { useLocale } from '../hooks/useLocale.js';
 import { useCatalogueEditor } from '../hooks/useCatalogueEditor.js';
 import type { FinancialLimitViewProps } from '../pages/AdminFinancialLimitPage.js';
@@ -65,6 +65,8 @@ export default function DualApprovalThresholdPanel({
     body = editor.action?.body;
   const current = editor.resource.data;
   const thresholdBinding = editor.bind('thresholdIrR');
+  const restoring = value === 0 && Boolean(current?.thresholdIrR);
+  const currentDetail = current?.thresholdIrR === 0 ? label('offForNewTransactions') : undefined;
   const proposed = (body as { threshold_irr?: number } | undefined)?.threshold_irr ?? null;
   const effect = (amount: number) => ({
     text: label(amount === 0 ? 'disabled' : 'proposedEffect'),
@@ -154,7 +156,23 @@ export default function DualApprovalThresholdPanel({
           <fieldset disabled={editor.disabled} className="@container m-0 min-w-0 border-0 p-0">
             <div className="grid items-start gap-3 px-4 py-4 sm:px-6 @min-[32rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className={recordEditorField}>
-                <Label htmlFor="receipt-threshold">{label('label')}</Label>
+                <div className="flex flex-wrap items-center justify-between gap-x-2">
+                  <Label htmlFor="receipt-threshold">{label('label')}</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary aria-disabled:opacity-50"
+                    disabled={value === 0 && !restoring}
+                    focusableWhenDisabled
+                    onClick={() => setRaw(restoring ? String(current.thresholdIrR) : '0')}
+                  >
+                    {label(restoring ? 'restoreSavedAmount' : 'turnOffThreshold')}
+                  </Button>
+                </div>
+                <span className="sr-only" aria-live="polite">
+                  {value === 0 ? label('disabled') : ''}
+                </span>
                 <Input
                   id="receipt-threshold"
                   {...thresholdBinding}
@@ -183,6 +201,7 @@ export default function DualApprovalThresholdPanel({
                 current={current.thresholdIrR}
                 proposed={value}
                 currentLabel={label('current')}
+                {...(currentDetail ? { currentDetail } : {})}
                 proposedLabel={label('proposed')}
                 proposedId="receipt-threshold-value"
                 effect={draftEffect}
@@ -241,6 +260,7 @@ export default function DualApprovalThresholdPanel({
                   current={current.thresholdIrR}
                   proposed={proposed}
                   currentLabel={label('current')}
+                  {...(currentDetail ? { currentDetail } : {})}
                   proposedLabel={label('proposed')}
                   effect={proposed === null ? undefined : effect(proposed)}
                 />
