@@ -63,6 +63,7 @@ import {
   FormLabel,
   FormItem,
   FormControl,
+  FormDescription,
   FormMessage,
   FormSubmit,
   useZodForm,
@@ -177,7 +178,13 @@ export default function AdminGiftCodesPage({
     [localEditor, setEditor] = useState<string | null>(null);
   const [action, setAction] = useState<GiftReview | null>(null),
     [saved, setSaved] = useState(false);
+  const [alternateAmounts, setAlternateAmounts] = useState<
+    Partial<Record<Draft['discountType'], Pick<Draft, 'value' | 'cap'>>>
+  >({});
+  const [hiddenProfileIds, setHiddenProfileIds] = useState<string[]>([]);
   const draft = editing ? form.watch() : null;
+  const alternate =
+    draft && alternateAmounts[draft.discountType === 'fixed_irr' ? 'percentage' : 'fixed_irr'];
   const locked = validating || !!action || uncertain;
   const usageLimits = useRef<HTMLDetailsElement>(null);
   const errorFocus = useRef<keyof Draft | null>(null);
@@ -189,6 +196,8 @@ export default function AdminGiftCodesPage({
   }, [locked]);
   function setDraft(value: Draft | null) {
     form.reset(value ?? draftFrom(undefined, preference.timezone));
+    setAlternateAmounts({});
+    setHiddenProfileIds([]);
     setEditing(value !== null);
   }
   function updateDraft(value: Draft) {
@@ -200,6 +209,29 @@ export default function AdminGiftCodesPage({
           shouldValidate: !!(form.formState.errors[name] || form.formState.touchedFields[name]),
         });
     }
+  }
+  function changeDiscountType(discountType: Draft['discountType']) {
+    if (!draft || locked || owner.current || draft.discountType === discountType) return;
+    setAlternateAmounts((amounts) => ({
+      ...amounts,
+      [draft.discountType]: { value: draft.value, cap: draft.cap },
+    }));
+    form.clearErrors(['value', 'cap']);
+    updateDraft({
+      ...draft,
+      discountType,
+      ...(alternateAmounts[discountType] ?? { value: '', cap: '' }),
+    });
+  }
+  function changeEligibility(eligibility: Draft['eligibility']) {
+    if (!draft || locked || owner.current || draft.eligibility === eligibility) return;
+    if (eligibility === 'public') setHiddenProfileIds(draft.profileIds);
+    form.clearErrors('profileIds');
+    updateDraft({
+      ...draft,
+      eligibility,
+      profileIds: eligibility === 'profile' ? hiddenProfileIds : [],
+    });
   }
   function group(name: keyof Draft, children: ReactNode, groupLabel?: string) {
     return (
@@ -284,6 +316,8 @@ export default function AdminGiftCodesPage({
     knownProfiles.current = new Map();
     setEditorScope(editor);
     setEditing(false);
+    setAlternateAmounts({});
+    setHiddenProfileIds([]);
     setDraftBasis(null);
     setAction(null);
     owner.current = null;
@@ -851,6 +885,7 @@ export default function AdminGiftCodesPage({
                             name="code"
                             id="gift-code"
                             label={label('code')}
+                            itemClassName="max-sm:col-span-full"
                             description={
                               <>
                                 {label('codeHelp')}{' '}
@@ -870,7 +905,7 @@ export default function AdminGiftCodesPage({
                             control={form.control}
                             name="discountType"
                             render={({ field }) => (
-                              <FormItem id="gift-type">
+                              <FormItem id="gift-type" className="max-sm:col-span-full">
                                 <FormLabel>{label('type')}</FormLabel>
                                 <FormControl>
                                   <NativeSelect
@@ -883,19 +918,19 @@ export default function AdminGiftCodesPage({
                                     className="w-full"
                                     value={draft.discountType}
                                     onChange={(event) =>
-                                      updateDraft({
-                                        ...draft,
-                                        discountType: event.target.value as Draft['discountType'],
-                                        value: '',
-                                        cap: '',
-                                      })
+                                      changeDiscountType(
+                                        event.target.value as Draft['discountType']
+                                      )
                                     }
                                   >
                                     <option value="fixed_irr">{label('fixed')}</option>
                                     <option value="percentage">{label('percentage')}</option>
                                   </NativeSelect>
                                 </FormControl>
-                                <FormMessage reserveSpace />
+                                {(alternate?.value || alternate?.cap) && (
+                                  <FormDescription>{label('discountDraftHelp')}</FormDescription>
+                                )}
+                                <FormMessage />
                               </FormItem>
                             )}
                           />
@@ -975,18 +1010,23 @@ export default function AdminGiftCodesPage({
                                   className="w-full"
                                   value={draft.eligibility}
                                   onChange={(event) =>
-                                    updateDraft({
-                                      ...draft,
-                                      eligibility: event.target.value as Draft['eligibility'],
-                                      profileIds: [],
-                                    })
+                                    changeEligibility(event.target.value as Draft['eligibility'])
                                   }
                                 >
                                   <option value="public">{label('public')}</option>
                                   <option value="profile">{label('restricted')}</option>
                                 </NativeSelect>
                               </FormControl>
-                              <FormMessage reserveSpace />
+                              {draft.eligibility === 'public' && (
+                                <FormDescription>
+                                  {label(
+                                    hiddenProfileIds.length
+                                      ? 'eligibilityPublicDraft'
+                                      : 'eligibilityPublicHelp'
+                                  )}
+                                </FormDescription>
+                              )}
+                              <FormMessage />
                             </FormItem>
                           )}
                         />

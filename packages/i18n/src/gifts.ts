@@ -34,6 +34,7 @@ const fa: Record<string, string> = {
   'admin.gifts.exhausted': 'ظرفیت تکمیل شده',
   'admin.gifts.missing': 'کد تخفیف یافت نشد.',
   'admin.gifts.fixed': 'مبلغ ثابت',
+  'admin.gifts.discountDraftHelp': 'با انتخاب دوباره نوع دیگر، مبلغ پیش‌نویس آن بازیابی می‌شود.',
   'admin.gifts.percentage': 'درصدی',
   'admin.gifts.saved': 'تغییرات ذخیره شد.',
   'admin.gifts.invalidField': 'مقدار معتبر برای این فیلد وارد کنید.',
@@ -66,6 +67,10 @@ const fa: Record<string, string> = {
   'admin.gifts.capSubtotal': 'جمع اقلام مجاز برای رسیدن به سقف تخفیف',
   'admin.gifts.eligibility': 'افراد مجاز',
   'admin.gifts.public': 'عمومی',
+  'admin.gifts.eligibilityPublicHelp':
+    'هر پروفایلی که شرایط استفاده را داشته باشد می‌تواند از این کد استفاده کند.',
+  'admin.gifts.eligibilityPublicDraft':
+    'هر پروفایل واجد شرایط می‌تواند از این کد استفاده کند. برای بازگرداندن انتخاب‌های پیش‌نویس، «پروفایل‌های منتخب» را دوباره انتخاب کنید.',
   'admin.gifts.restricted': 'پروفایل‌های منتخب',
   'admin.gifts.profiles': 'پروفایل‌های مجاز',
   'admin.gifts.searchProfiles': 'جست‌وجوی نام پروفایل',
@@ -190,6 +195,8 @@ const en: Record<string, string> = {
   'admin.gifts.exhausted': 'Usage limit reached',
   'admin.gifts.missing': 'This gift code could not be found.',
   'admin.gifts.fixed': 'Fixed amount',
+  'admin.gifts.discountDraftHelp':
+    'Switch back to restore the draft amount for the other discount type.',
   'admin.gifts.percentage': 'Percentage',
   'admin.gifts.saved': 'Changes saved.',
   'admin.gifts.invalidField': 'Enter a valid value for this field.',
@@ -225,6 +232,10 @@ const en: Record<string, string> = {
   'admin.gifts.capSubtotal': 'Eligible subtotal needed to reach the cap',
   'admin.gifts.eligibility': 'Eligibility',
   'admin.gifts.public': 'Public',
+  'admin.gifts.eligibilityPublicHelp':
+    'Any profile that meets the other requirements can redeem this code.',
+  'admin.gifts.eligibilityPublicDraft':
+    'Any eligible profile can redeem this code. Switch back to Selected profiles to restore your draft selection.',
   'admin.gifts.restricted': 'Selected profiles',
   'admin.gifts.profiles': 'Eligible profiles',
   'admin.gifts.searchProfiles': 'Search profile name',

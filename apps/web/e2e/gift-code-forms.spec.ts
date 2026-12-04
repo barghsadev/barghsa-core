@@ -248,13 +248,27 @@ for (const locale of ['en', 'fa'] as const) {
       expect(writes).toHaveLength(0);
     }
     await code.fill('  exact  ');
-    await value.fill('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳');
+    const exactIrr = '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳';
+    await value.fill(exactIrr);
+    const type = form.locator('#gift-type');
+    await type.selectOption('percentage');
+    await value.fill('25');
+    await form.locator('#gift-cap').fill('500000');
+    await type.selectOption('fixed_irr');
+    await expect(type).toHaveAccessibleDescription(word('discountDraftHelp'));
+    await expect(value).toHaveValue(exactIrr);
     await expect(value).toHaveAccessibleDescription(
       word('tomanEquivalent').replace(
         '{amount}',
         locale === 'fa' ? '۹۰۰٬۷۱۹٬۹۲۵٬۴۷۴٬۰۹۹٫۳' : '900,719,925,474,099.3'
       )
     );
+    const eligibility = form.locator('#gift-eligibility');
+    await eligibility.selectOption('profile');
+    await form.getByRole('checkbox', { name: /Customer One/ }).check();
+    await eligibility.selectOption('public');
+    await expect(eligibility).toHaveAccessibleDescription(word('eligibilityPublicDraft'));
+    await expect(form.getByRole('checkbox', { name: /Customer One/ })).toHaveCount(0);
     await usageSummary.press('Enter');
     for (const limit of ['gift-totalLimit', 'gift-perProfileLimit']) {
       await expect(form.locator(`#${limit}`)).toHaveAccessibleDescription(word('usageHelp'));
@@ -317,6 +331,7 @@ for (const locale of ['en', 'fa'] as const) {
       locale === 'fa' ? '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳' : '9,007,199,254,740,993'
     );
     await expect(review.getByText(word('immediate'), { exact: true })).toBeVisible();
+    await expect(review).not.toContainText('Customer One');
     await expect(
       review.getByRole('region', { name: word('reviewSchedule'), exact: true })
     ).toContainText(word('noRestoration'));
@@ -339,7 +354,11 @@ for (const locale of ['en', 'fa'] as const) {
     expect(writes).toHaveLength(1);
     expect(writes[0]).toMatchObject({
       code: 'EXACT',
+      discountType: 'fixed_irr',
       discountValue: '9007199254740993',
+      maxCapIrr: null,
+      eligibility: 'public',
+      profileIds: [],
       totalLimit: 2,
       minOrderAmount: '0',
       restoreOnCancel: false,
@@ -348,8 +367,16 @@ for (const locale of ['en', 'fa'] as const) {
     release();
     await expect(page.getByText(word('saved'), { exact: true })).toBeVisible();
     await expect(form).toHaveCount(0);
-    await expect(page.getByRole('link', { name: word('edit'), exact: true })).toBeEnabled();
+    const edit = page.getByRole('link', { name: word('edit'), exact: true });
+    await expect(edit).toBeEnabled();
     await inspect(page, locale, info, 'creation');
+    await edit.click();
+    await type.selectOption('percentage');
+    await expect(value).toHaveValue('');
+    await expect(form.locator('#gift-cap')).toHaveValue('');
+    await eligibility.selectOption('profile');
+    await expect(form.getByRole('checkbox', { name: /Customer One/ })).not.toBeChecked();
+    expect(writes).toHaveLength(1);
   });
   test(`gift editing rejects percentage rounding and preserves an unconfirmed draft (${locale})`, async ({
     page,
@@ -369,9 +396,11 @@ for (const locale of ['en', 'fa'] as const) {
     const usageSummary = form.getByRole('region', { name: word('usageLimits') }).locator('summary');
     await expect(usageSummary).toContainText(word('perProfileLimit'));
     await expect(perProfileLimit).toBeHidden();
-    await page.locator('#gift-type').selectOption('percentage');
     const value = page.locator('#gift-value'),
       cap = page.locator('#gift-cap');
+    const initialAmount = await value.inputValue();
+    const type = form.locator('#gift-type');
+    await type.selectOption('percentage');
     await expect(cap).toHaveAttribute('aria-required', 'true');
     await value.fill('1.005');
     await cap.fill('1,005');
@@ -388,13 +417,22 @@ for (const locale of ['en', 'fa'] as const) {
     await value.fill('۱۲٫۳۴');
     await expect(form.getByText(word('capSubtotal'))).toBeVisible();
     await cap.fill('9,007,199,254,740,993');
-    await page.locator('#gift-eligibility').selectOption('profile');
+    await type.selectOption('fixed_irr');
+    await expect(value).toHaveValue(initialAmount);
+    await type.selectOption('percentage');
+    await expect(value).toHaveValue('۱۲٫۳۴');
+    await expect(cap).toHaveValue('9,007,199,254,740,993');
+    const eligibility = form.locator('#gift-eligibility');
+    await eligibility.selectOption('profile');
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     const profiles = page.locator('#gift-profileIds');
     await expect(profiles).toHaveAttribute('aria-invalid', 'true');
     await expect(profiles).toBeFocused();
     await form.getByRole('checkbox', { name: /Customer One/ }).check();
     await expect(profiles).not.toHaveAttribute('aria-invalid', 'true');
+    await eligibility.selectOption('public');
+    await eligibility.selectOption('profile');
+    await expect(form.getByRole('checkbox', { name: /Customer One/ })).toBeChecked();
     await form.getByRole('radio', { name: word('noExpiry'), exact: true }).check();
     const restoration = form.getByRole('region', { name: word('restorationPolicy'), exact: true });
     const paid = restoration.getByRole('radio', { name: word('restorePaid'), exact: true });
