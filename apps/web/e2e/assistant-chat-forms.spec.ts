@@ -2,10 +2,17 @@ import AxeBuilder from '@axe-core/playwright';
 import { t as appText } from '@barghsa/i18n/app';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { assistantChatFormText } from '@barghsa/i18n/assistant-chat-forms';
-import { test, expect, type Page } from './coverage-fixture';
+import { test, expect, type Locator, type Page } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { mockOppositeNumerals } from './number-preference-fixture';
 const id = '01900000-0000-7000-8000-000000000001';
+const duplicateId = '01900000-0000-7000-8000-000000000002';
+async function selectTestAgent(chat: Locator) {
+  const agent = chat.locator('#test-chat-agent');
+  await agent.fill(id);
+  await agent.press('Enter');
+  await expect(agent).toHaveValue('Agent');
+}
 const answer = {
   reply: 'Verified guide answer',
   sources: [{ kbId: id, title: 'Guide', documentTitle: 'Guide.txt', excerpt: 'Published excerpt' }],
@@ -43,6 +50,14 @@ async function setup(page: Page, kind: 'customer' | 'admin', locale: 'fa' | 'en'
       route.fulfill({
         json: [
           { id, title: 'Agent', description: '', modelId: id, modelTitle: 'Model', enabled: true },
+          {
+            id: duplicateId,
+            title: 'Agent',
+            description: '',
+            modelId: id,
+            modelTitle: 'Model',
+            enabled: true,
+          },
         ],
       })
     );
@@ -157,7 +172,17 @@ for (const kind of ['customer', 'admin'] as const)
       await expect(first).toHaveAttribute('aria-invalid', 'true');
       expect(sent).toHaveLength(0);
       if (kind === 'admin') {
-        await first.selectOption(id);
+        await input.fill('Unsent test prompt');
+        await first.fill('agent');
+        await expect(page.getByRole('option', { name: 'Agent', exact: true })).toHaveCount(2);
+        await first.fill(id);
+        await expect(
+          page.getByRole('option', { name: 'Agent', exact: true })
+        ).toHaveAccessibleDescription(id);
+        await first.press('Enter');
+        await expect(first).toHaveValue('Agent');
+        await expect(input).toHaveValue('Unsent test prompt');
+        await input.fill('');
         await chat
           .getByRole('button', { name: copy('messageExample'), exact: true })
           .press('Enter');
@@ -204,6 +229,7 @@ for (const kind of ['customer', 'admin'] as const)
       expect(sent).toHaveLength(3);
       expect(sent[2]).toEqual(sent[1]);
       if (kind === 'admin') {
+        expect(sent[1]).toMatchObject({ agentId: id });
         await chat.getByText(label('metadata'), { exact: true }).click();
         await expect(chat).toContainText(`${digits(9)} / ${digits(5)}`);
         await expect(chat).toContainText(copy('milliseconds').replace('{count}', digits(12)));
@@ -256,7 +282,7 @@ for (const kind of ['customer', 'admin'] as const)
       await page.goto(path);
       const chat = page.getByRole('region', { name: label('title'), exact: true }),
         input = chat.locator(inputSelector);
-      if (kind === 'admin') await chat.locator('#test-chat-agent').selectOption(id);
+      if (kind === 'admin') await selectTestAgent(chat);
       await input.fill('Preserved limited question');
       await page.clock.install();
       await chat.getByRole('button', { name: label('send'), exact: true }).click();
@@ -332,7 +358,7 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await page.goto('/admin/agents');
     const chat = page.getByRole('region', { name: label('title'), exact: true });
-    await chat.locator('#test-chat-agent').selectOption(id);
+    await selectTestAgent(chat);
     const send = async () => {
       await chat.locator('#test-chat-message').fill('Metadata question');
       await chat.getByRole('button', { name: label('send'), exact: true }).click();
@@ -405,7 +431,7 @@ for (const kind of ['customer', 'admin'] as const)
       );
       await page.goto(kind === 'admin' ? '/admin/agents' : '/ai');
       const chat = page.getByRole('region', { name: label('title'), exact: true });
-      if (kind === 'admin') await chat.locator('#test-chat-agent').selectOption(id);
+      if (kind === 'admin') await selectTestAgent(chat);
       else {
         const prompts = chat.getByRole('group', { name: appText('assistant.suggestions', locale) });
         await expect(prompts).toBeVisible();

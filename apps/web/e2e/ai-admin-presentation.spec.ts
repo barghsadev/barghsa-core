@@ -63,10 +63,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(count).toHaveText(locale === 'fa' ? '۱' : '1');
       await checkRoutePresentation(page, info, locale);
       if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+        await expect(page.locator('#test-chat-agent')).toHaveAttribute('role', 'combobox');
+        await expect(page.locator('#test-chat-slot')).toHaveCSS('appearance', 'auto');
         for (const id of ['test-chat-agent', 'test-chat-slot']) {
           const select = page.locator('#' + id);
           await expect(select).toBeVisible();
-          await expect(select).toHaveCSS('appearance', 'auto');
           const { width, height } = (await select.boundingBox())!;
           expect(width).toBeGreaterThanOrEqual(44);
           expect(height).toBeGreaterThanOrEqual(44);

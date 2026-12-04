@@ -1,6 +1,7 @@
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { t } from '@barghsa/i18n/app';
 import { AdminAgentTestChat } from './AdminAgentTestChat.js';
@@ -42,19 +43,19 @@ const result = {
   remainingQuota: 9,
 };
 
-it('admin: lists inactive agent drafts while refusing a forged inference selection', async () => {
+it('admin: shows inactive agents while blocking selection and inference', async () => {
   const fetcher = vi.fn();
   vi.stubGlobal('fetch', fetcher);
   await mount('admin', 'profile-1', false);
-  const select = host.querySelector<HTMLSelectElement>('#test-chat-agent')!;
-  const option = select.querySelector<HTMLOptionElement>(`option[value="${id}"]`)!;
-  expect(option.textContent).toBe('Agent');
-  expect(option.disabled).toBe(true);
-  await fill(select, id);
+  await openAgentPicker();
+  const option = screen.getByRole('option', { name: /^Agent$/ });
+  expect(option.getAttribute('aria-disabled')).toBe('true');
+  await act(async () => fireEvent.click(option));
+  expect(agentPicker().value).toBe('');
   await fill(input(), 'Guide question');
   await submit();
   await settled();
-  expect(select.getAttribute('aria-invalid')).toBe('true');
+  expect(agentPicker().getAttribute('aria-invalid')).toBe('true');
   expect(fetcher).not.toHaveBeenCalled();
 });
 let host: HTMLDivElement, root: Root;
@@ -79,6 +80,18 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 const input = () => host.querySelector<HTMLTextAreaElement>('textarea')!;
+const agentPicker = () => host.querySelector<HTMLInputElement>('#test-chat-agent')!;
+async function openAgentPicker() {
+  await act(async () => {
+    const picker = agentPicker();
+    picker.focus();
+    fireEvent.keyDown(picker, { key: 'ArrowDown' });
+  });
+}
+async function selectAgent() {
+  await openAgentPicker();
+  await act(async () => fireEvent.click(screen.getByRole('option', { name: /^Agent$/ })));
+}
 function button(text: string) {
   if (text === 'Retry' && host.querySelector('#knowledge-question'))
     text = t('assistant.retry', 'en');
@@ -88,18 +101,8 @@ function button(text: string) {
   expect(node, text).toBeDefined();
   return node!;
 }
-async function fill(node: HTMLTextAreaElement | HTMLSelectElement, value: string) {
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(
-      node instanceof HTMLSelectElement
-        ? HTMLSelectElement.prototype
-        : HTMLTextAreaElement.prototype,
-      'value'
-    )!.set!.call(node, value);
-    node.dispatchEvent(
-      new Event(node instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })
-    );
-  });
+async function fill(node: HTMLTextAreaElement, value: string) {
+  await act(async () => fireEvent.input(node, { target: { value } }));
 }
 async function submit(times = 1) {
   const form = input().closest('form')!;
@@ -146,7 +149,7 @@ async function mount(
 }
 async function prepare(kind: 'customer' | 'admin', message = '  Draft question  ') {
   await mount(kind);
-  if (kind === 'admin') await fill(host.querySelector<HTMLSelectElement>('#test-chat-agent')!, id);
+  if (kind === 'admin') await selectAgent();
   await fill(input(), message);
 }
 for (const kind of ['customer', 'admin'] as const) {
@@ -194,12 +197,11 @@ for (const kind of ['customer', 'admin'] as const) {
     await mount(kind);
     await submit();
     await settled();
-    const field =
-      kind === 'admin' ? host.querySelector<HTMLSelectElement>('#test-chat-agent')! : input();
+    const field = kind === 'admin' ? agentPicker() : input();
     await vi.waitFor(() => expect(document.activeElement).toBe(field));
     expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(request).not.toHaveBeenCalled();
-    if (kind === 'admin') await fill(field as HTMLSelectElement, id);
+    if (kind === 'admin') await selectAgent();
     const max = kind === 'admin' ? 4000 : 1000;
     await fill(input(), 'x'.repeat(max + 1));
     await submit();

@@ -18,6 +18,7 @@ import { ResponseMetadataPanel } from './ResponseMetadataPanel.js';
 import { ChatInput, ChatMessage, ChatPromptSuggestions } from './AssistantChatComponents.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { CatalogueFieldFeedback, catalogueRootMessage } from './CatalogueEditorFeedback.js';
+import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 
 interface AgentOption {
   id: string;
@@ -285,6 +286,10 @@ export function AdminAgentTestChat({
   const canRetry = pending !== null && !busy;
   const messageError = feedback('message');
   const example = copy('messageExample');
+  const agentBinding = bind('agentId');
+  const agentNameCounts = new Map<string, number>();
+  for (const agent of agents)
+    agentNameCounts.set(agent.title, (agentNameCounts.get(agent.title) ?? 0) + 1);
   function updateMessage(value: string) {
     setServerFields((fields) => fields.filter((field) => field !== 'message'));
     form.field('message')[1](value);
@@ -325,28 +330,41 @@ export function AdminAgentTestChat({
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
           <div className="min-w-0 space-y-1.5">
             <Label htmlFor="test-chat-agent">{label('agent')}</Label>
-            <NativeSelect
+            <CatalogueChoicePicker
               id="test-chat-agent"
-              {...bind('agentId')}
-              aria-required="true"
-              onBlur={() => {
-                if (!form.isPending() && !controller.current) form.bind('agentId').onBlur();
+              locale={locale}
+              field={{
+                ...agentBinding,
+                onBlur: () => {
+                  if (!form.isPending() && !controller.current) agentBinding.onBlur();
+                },
               }}
-              className={testChatSelect}
-              value={agentId}
+              options={agents.map((agent) => ({
+                id: agent.id,
+                title: agent.title,
+                searchText: agent.id,
+                disabled: !agent.enabled,
+                ...((agentNameCounts.get(agent.title) ?? 0) > 1 && { description: agent.id }),
+                detail: agent.enabled ? undefined : label('inactiveAgent'),
+              }))}
+              selected={agentId}
+              clearLabel={label('clearAgent')}
+              labels={{
+                search: label('searchAgents'),
+                noMatches: label('noMatchingAgents'),
+                empty: label('noAgents'),
+                unavailable: label('chooseAgent'),
+              }}
               disabled={locked}
-              onChange={(event) => {
+              onChange={(id) => {
+                if (id === agentId) return;
+                const unsent =
+                  !turns.length && captured.current === null ? form.form.getValues('message') : '';
                 clear();
-                form.field('agentId')[1](event.target.value);
+                form.field('agentId')[1](id);
+                if (unsent) form.field('message')[1](unsent);
               }}
-            >
-              <option value="">{label('chooseAgent')}</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id} disabled={!agent.enabled}>
-                  {agent.title}
-                </option>
-              ))}
-            </NativeSelect>
+            />
             <CatalogueFieldFeedback
               compact
               id={form.errorId('agentId')}
