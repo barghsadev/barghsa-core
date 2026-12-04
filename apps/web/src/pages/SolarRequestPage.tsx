@@ -2,8 +2,7 @@ import { toast } from '../lib/toast-api.js';
 import { takeSavedOrderAddress } from '../lib/order-address-handoff.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { SubmissionRecovery } from '../components/SubmissionRecovery.js';
-import { ConfirmationFields } from '@barghsa/ui';
-import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
+import { ConfirmationFields, useConfirmationGate } from '@barghsa/ui';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { commercialFetch as fetch } from '../lib/commercial-fetch.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
@@ -14,7 +13,7 @@ import { getProfileContextRevision, useProfileContextRevision } from '../lib/pro
 import { SolarRequestReview } from '../components/SolarRequestReview.js';
 import { RecordDescriptionDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDownIcon, Info, PlusIcon } from 'lucide-react';
+import { ChevronDownIcon, Info, PlusIcon, RefreshCw } from 'lucide-react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
   LoadingStatus,
@@ -643,11 +642,9 @@ export function SolarRequestPage() {
       }
     });
   }
-  const financialGate = useRiskConfirmation(
-    JSON.stringify([review?.hash, fingerprint]),
-    locale,
-    'financial'
-  );
+  const requestConfirmation = useConfirmationGate(JSON.stringify([review?.hash, fingerprint]), {
+    acknowledgement: copy('reviewAcknowledgement'),
+  });
   async function sendRequest(input?: object) {
     await protection.run(async (current, alive) => {
       setSubmitting(true);
@@ -677,7 +674,7 @@ export function SolarRequestPage() {
   }
   async function confirmSubmission() {
     if (
-      !financialGate.allowed ||
+      !requestConfirmation.allowed ||
       submission.unconfirmed ||
       !review ||
       !reviewInput ||
@@ -859,7 +856,7 @@ export function SolarRequestPage() {
           backDisabled={protection.completed.current || submission.unconfirmed}
           nextDisabled={!canNext || submission.unconfirmed}
           submitDisabled={
-            !financialGate.allowed ||
+            !requestConfirmation.allowed ||
             !review ||
             !agreementAccepted ||
             protection.completed.current ||
@@ -1487,12 +1484,11 @@ export function SolarRequestPage() {
                         }}
                       />
                     )}
-                    <div className="rounded-lg border p-3 [&_button]:self-start">
-                      <OrderWalletBalance
-                        profileId={profileId}
-                        scopeKey={review?.hash ?? fingerprint}
-                      />
-                    </div>
+                    <OrderWalletBalance
+                      compactRefreshIcon={<RefreshCw aria-hidden="true" />}
+                      profileId={profileId}
+                      scopeKey={review?.hash ?? fingerprint}
+                    />
                     {submitError && <p role="alert">{copy('submitError')}</p>}
                   </CardContent>
                 </Card>
@@ -1500,7 +1496,9 @@ export function SolarRequestPage() {
               {reviewError && step !== 3 && (
                 <p role="alert">{solarIntakeText('reviewUnavailable', locale)}</p>
               )}
-              {step === 3 && <ConfirmationFields gate={financialGate} disabled={submitting} />}
+              {step === 3 && (
+                <ConfirmationFields gate={requestConfirmation} disabled={submitting} />
+              )}
             </fieldset>
           )}
         </ValidatedFormWizard>

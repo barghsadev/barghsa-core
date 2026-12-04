@@ -1,4 +1,4 @@
-import { approveRiskConfirmation } from './confirmation-fixture';
+import { approveRiskConfirmation, approveSolarRequestReview } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Locator, type Page } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
@@ -689,6 +689,39 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(consent).not.toBeChecked();
     await expect(solarReviewButton(page, locale)).toBeDisabled();
     expect(state.reviews).toHaveLength(2);
+    expect(state.orders).toEqual([]);
+  });
+
+  test(`solar keeps staff review available when the wallet read fails (${locale})`, async ({
+    page,
+  }) => {
+    const state = await fixture(page, 'solar', locale);
+    const reads: string[] = [];
+    await page.route(`**/api/wallet/${profileId}`, (route) => {
+      reads.push(route.request().method());
+      return route.fulfill(
+        reads.length === 1 ? { status: 503 } : { json: { balance: '2500000', currency: 'IRR' } }
+      );
+    });
+    await review(page, 'solar', locale);
+    await expect(page.getByText(tSolar('reviewNoContractInvoice', locale))).toBeVisible();
+    const balance = page.getByTestId('order-wallet-balance');
+    await expect(balance.getByRole('status')).toHaveText(
+      workspaceCopy('wallet.funding.unavailable', locale)
+    );
+    await expect(balance.getByRole('link')).toHaveCount(0);
+    const submit = page.getByRole('button', { name: tSolar('submit', locale), exact: true });
+    await expect(submit).toBeDisabled();
+    await approveSolarRequestReview(page, locale);
+    await expect(submit).toBeEnabled();
+    await balance
+      .getByRole('button', { name: workspaceCopy('wallet.funding.refresh', locale) })
+      .press('Enter');
+    await expect(balance.getByRole('status')).toContainText(
+      new Intl.NumberFormat(locale).format(2500000)
+    );
+    await expect(submit).toBeEnabled();
+    expect(reads).toEqual(['GET', 'GET']);
     expect(state.orders).toEqual([]);
   });
 }
@@ -1434,7 +1467,8 @@ for (const mode of ['saving', 'solar'] as const)
         name: mode === 'saving' ? tSaving('submit', locale) : tSolar('submit', locale),
         exact: true,
       });
-      await approveRiskConfirmation(page, locale, 'financial');
+      if (mode === 'solar') await approveSolarRequestReview(page, locale);
+      else await approveRiskConfirmation(page, locale, 'financial');
       state.invalidOrder = true;
       await submit.click();
       const main = page.getByRole('main');
@@ -1603,7 +1637,8 @@ for (const mode of ['saving', 'solar'] as const)
   test(`${mode} protects browser Back while the final command is pending`, async ({ page }) => {
     const state = await fixture(page, mode, 'en');
     await review(page, mode, 'en');
-    await approveRiskConfirmation(page, 'en', 'financial');
+    if (mode === 'solar') await approveSolarRequestReview(page, 'en');
+    else await approveRiskConfirmation(page, 'en', 'financial');
     let finish!: () => void;
     state.orderGate = new Promise<void>((resolve) => {
       finish = resolve;
@@ -1645,7 +1680,7 @@ test('solar keeps departure blocked while its authoritative review is pending', 
   await dialogButton(page, 'electricity.order.unsaved.stay', 'en').click();
   finish();
   await expect(page).toHaveURL(/step=3$/);
-  await approveRiskConfirmation(page, 'en', 'financial');
+  await approveSolarRequestReview(page, 'en');
   await expect(
     page.getByRole('button', { name: tSolar('submit', 'en'), exact: true })
   ).toBeEnabled();

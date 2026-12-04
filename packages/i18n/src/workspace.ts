@@ -748,6 +748,7 @@ export const fa: I18nDictionary = {
   'wallet.funding.balance': 'موجودی قابل استفاده کیف پول',
   'wallet.funding.refresh': 'دریافت موجودی به‌روز',
   'wallet.funding.loading': 'در حال دریافت موجودی کیف پول…',
+  'wallet.funding.unavailable': 'موجودی کیف پول در دسترس نیست.',
   'wallet.funding.denied': 'دسترسی فعلی اجازه مشاهده موجودی کیف پول را نمی‌دهد.',
   'wallet.funding.customerMethods':
     'مشتری می‌تواند کیف پول همین پروفایل را آنلاین یا با ثبت رسید واریز بانکی شارژ کند.',
@@ -1535,6 +1536,7 @@ export const englishMessages = {
   'wallet.funding.balance': 'Available wallet balance',
   'wallet.funding.refresh': 'Refresh balance',
   'wallet.funding.loading': 'Loading wallet balance…',
+  'wallet.funding.unavailable': 'Wallet balance is unavailable.',
   'wallet.funding.denied': 'Current access does not allow viewing this wallet balance.',
   'wallet.funding.customerMethods':
     'The customer can fund this profile wallet online or submit a bank deposit receipt.',

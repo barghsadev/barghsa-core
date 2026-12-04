@@ -1,9 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { tSolar } from '@barghsa/i18n/solar';
 import { checkChoiceTarget } from './route-presentation';
 
 export const checkFinancialAcknowledgement = (control: Locator) =>
   checkChoiceTarget(control, control.locator('..').locator('label'));
+
+export function approveSolarRequestReview(page: Page, locale: 'en' | 'fa') {
+  return page.getByRole('checkbox', { name: tSolar('reviewAcknowledgement', locale) }).check();
+}
 
 export async function approveRiskConfirmation(
   page: Page,

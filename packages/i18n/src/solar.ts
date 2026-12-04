@@ -195,7 +195,8 @@ const en: Record<string, string> = {
   reviewCancel: 'Edit request',
   reviewTermsVersion: 'Terms version',
   reviewNoContractInvoice:
-    'Submitting this request creates no contract or invoice. Staff will review it first.',
+    'Staff will review your request first. Contract and billing steps come later if it proceeds.',
+  reviewAcknowledgement: 'I have checked the request details and am ready to send them for review.',
   submit: 'Submit request',
   submitting: 'Submitting…',
   loadError: 'Could not load your profile or addresses.',
@@ -607,7 +608,8 @@ const fa: Record<string, string> = {
   reviewCancel: 'ویرایش درخواست',
   reviewTermsVersion: 'نسخه شرایط',
   reviewNoContractInvoice:
-    'با ثبت این درخواست، قرارداد یا صورتحساب ایجاد نمی‌شود. کارشناسان ابتدا آن را بررسی می‌کنند.',
+    'کارشناسان ابتدا درخواست شما را بررسی می‌کنند. در صورت ادامهٔ فرایند، قرارداد و صورتحساب در مراحل بعد صادر می‌شوند.',
+  reviewAcknowledgement: 'مشخصات درخواست را تأیید می‌کنم و آن را برای کارشناسان می‌فرستم.',
   submit: 'ثبت درخواست',
   submitting: 'در حال ثبت…',
   loadError: 'اطلاعات پروفایل یا نشانی‌ها بارگذاری نشد.',

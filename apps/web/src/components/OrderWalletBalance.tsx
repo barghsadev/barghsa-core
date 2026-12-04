@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { t } from '@barghsa/i18n/workspace';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -17,6 +17,7 @@ export function OrderWalletBalance({
   scopeKey = '',
   staff = false,
   checkout,
+  compactRefreshIcon,
 }: {
   profileId: string;
   total?: string;
@@ -24,6 +25,7 @@ export function OrderWalletBalance({
   invoiceId?: string | null;
   scopeKey?: string;
   staff?: boolean;
+  compactRefreshIcon?: ReactNode;
   checkout?: {
     label: string;
     balanceField: 'balance' | 'availableBalance';
@@ -101,6 +103,17 @@ export function OrderWalletBalance({
       : query.isSuccess
         ? query.data
         : { balance: null, denied: false };
+  const balanceLabel = checkout?.label ?? t('wallet.funding.balance', locale);
+  const refreshLabel = t('wallet.funding.refresh', locale);
+  const summary = Boolean(compactRefreshIcon) && total === undefined;
+  const balance = current?.balance == null ? null : numbers.money(current.balance);
+  const notice = !current
+    ? 'wallet.funding.loading'
+    : current.denied
+      ? 'wallet.funding.denied'
+      : summary
+        ? 'wallet.funding.unavailable'
+        : 'wallet.funding.unknown';
   let remaining = '0';
   try {
     const amount =
@@ -112,18 +125,30 @@ export function OrderWalletBalance({
     /* Invalid monetary facts never create a funding amount. */
   }
   return (
-    <div data-testid="order-wallet-balance" className="flex flex-col gap-2 text-sm">
+    <div
+      data-testid="order-wallet-balance"
+      className={
+        summary
+          ? 'flex items-center justify-between gap-2 rounded-lg border bg-muted/25 py-1 ps-3 pe-1 text-sm wrap-anywhere'
+          : 'flex flex-col gap-2 text-sm'
+      }
+    >
       <p role="status">
-        {checkout?.label ?? t('wallet.funding.balance', locale)}:{' '}
-        {current?.balance === null || !current
-          ? (checkout?.unavailable ?? '—')
-          : numbers.money(current.balance)}
+        {summary && balance === null ? (
+          t(notice, locale)
+        ) : (
+          <>
+            {balanceLabel}: {balance ?? checkout?.unavailable ?? '—'}
+          </>
+        )}
       </p>
-      {!current ? (
-        <p aria-live="polite">{t('wallet.funding.loading', locale)}</p>
-      ) : current.balance === null && (current.denied || remaining === '0') ? (
-        <p>{t(current.denied ? 'wallet.funding.denied' : 'wallet.funding.unknown', locale)}</p>
-      ) : null}
+      {!summary &&
+        (current ? (
+          current.balance === null &&
+          (current.denied || remaining === '0') && <p>{t(notice, locale)}</p>
+        ) : (
+          <p aria-live="polite">{t(notice, locale)}</p>
+        ))}
       {remaining !== '0' && current && !current.denied ? (
         <WalletFundingPrompt
           balance={current.balance}
@@ -134,12 +159,15 @@ export function OrderWalletBalance({
       ) : null}
       <Button
         type="button"
-        variant="outline"
-        size="sm"
+        variant={summary ? 'ghost' : 'outline'}
+        size={summary ? 'icon' : 'sm'}
+        className={summary ? 'size-11 shrink-0 text-muted-foreground' : undefined}
+        aria-label={summary ? refreshLabel : undefined}
+        title={summary ? refreshLabel : undefined}
         disabled={!current}
         onClick={() => setRevision((value) => value + 1)}
       >
-        {t('wallet.funding.refresh', locale)}
+        {summary ? compactRefreshIcon : refreshLabel}
       </Button>
     </div>
   );
