@@ -14,6 +14,7 @@ import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { LoadingStatus, Button, Card, CardContent, DateTimePicker, Input } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/app';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
+import { isValidContractDuration, isValidLeadTimeDays } from '@barghsa/shared/admin';
 import { toast } from '../lib/toast-api.js';
 import { AdvancedElectricityReview } from '../components/AdvancedElectricityReview.js';
 import {
@@ -85,6 +86,7 @@ export type AdvancedElectricityQuote = {
   totalIrR: string;
 };
 type Quote = AdvancedElectricityQuote;
+type DeliveryLimits = { leadTimeDays: number; maxContractDuration: number };
 type Draft = {
   currentStep: number;
   data: {
@@ -102,6 +104,7 @@ const emptyQuantities: Record<Key, string> = {
   energy_saving: '',
 };
 const LeaveDialog = lazy(() => import('../components/WizardLeaveDialog.js'));
+const dayMs = 86_400_000;
 const iranCivil = new Intl.DateTimeFormat('en-US-u-ca-gregory', {
   timeZone: 'Asia/Tehran',
   year: 'numeric',
@@ -122,15 +125,16 @@ function civilDay(date: Date): number {
 function invalidPeriod(
   start: string,
   end: string,
-  options: { limits: { leadTimeDays: number; maxContractDuration: number } } | null
+  options: { limits: DeliveryLimits } | null,
+  now = new Date()
 ): 'start' | 'end' | undefined {
   const startAt = parseJalaliDateTime(start),
     endAt = parseJalaliDateTime(end);
   if (
     !options ||
     !startAt ||
-    new Date(startAt) < new Date() ||
-    civilDay(new Date(startAt)) < civilDay(new Date()) + options.limits.leadTimeDays * 86_400_000
+    new Date(startAt) < now ||
+    civilDay(new Date(startAt)) < civilDay(now) + options.limits.leadTimeDays * dayMs
   )
     return 'start';
   if (!endAt || new Date(endAt) <= new Date(startAt)) return 'end';
@@ -144,6 +148,20 @@ function invalidPeriod(
   )
     return 'end';
   return undefined;
+}
+
+function suggestedDeliveryPeriod(limits: DeliveryLimits, now: Date) {
+  const firstDay = civilDay(now) + Math.max(1, limits.leadTimeDays) * dayMs;
+  const midnight = (offset: number) => {
+    // UTC noon identifies the Tehran calendar date even when local midnight is on the prior UTC day.
+    const date = new Date(firstDay + offset * dayMs + dayMs / 2);
+    return `${formatJalaliDateTime(date).slice(0, 10)}T00:00`;
+  };
+  const start = midnight(0);
+  const thirtyDays = midnight(30);
+  // A four-week period fits even when the configured maximum is one short Jalali month.
+  const end = invalidPeriod(start, thirtyDays, { limits }, now) ? midnight(28) : thirtyDays;
+  return { start, end };
 }
 
 export function JalaliTimeInput({
@@ -185,7 +203,7 @@ export function AdvancedElectricityOrderPage() {
   const [products, setProducts] = useState<ElectricityCatalogueProduct[]>([]);
   const [addresses, setAddresses] = useState<IntakeAddress[]>([]);
   const [options, setOptions] = useState<{
-    limits: { leadTimeDays: number; maxContractDuration: number };
+    limits: DeliveryLimits;
     mandatoryGreenEnabled: boolean;
   } | null>(null);
   const fields = useWizardForm(
@@ -235,8 +253,8 @@ export function AdvancedElectricityOrderPage() {
         }
       }),
     () => ({
-      start: formatJalaliDateTime(new Date(Date.now() + 86_400_000)),
-      end: formatJalaliDateTime(new Date(Date.now() + 31 * 86_400_000)),
+      start: '',
+      end: '',
       quantities: emptyQuantities,
       addressId: '',
       giftCode: '',
@@ -388,7 +406,8 @@ export function AdvancedElectricityOrderPage() {
         if (
           !status.activeProfileId ||
           !isElectricityCatalogue(items) ||
-          typeof limits?.limits?.maxContractDuration !== 'number'
+          !isValidContractDuration(limits?.limits?.maxContractDuration) ||
+          !isValidLeadTimeDays(limits?.limits?.leadTimeDays)
         )
           throw new Error('Invalid data');
         if (abort.signal.aborted) return;
@@ -416,7 +435,7 @@ export function AdvancedElectricityOrderPage() {
   }, [bootstrapAttempt]);
 
   useEffect(() => {
-    if (!profileId) return;
+    if (!profileId || !options) return;
     const epoch = ++generation.current;
     const abort = new AbortController();
     wizard.reset();
@@ -471,12 +490,13 @@ export function AdvancedElectricityOrderPage() {
         readRevision(draft);
         setAddresses(addresses);
         const restoredAddress = draft.data?.addressId ?? defaultIntakeAddressId(addresses);
+        const suggested = suggestedDeliveryPeriod(options.limits, new Date());
         const restoredStart = draft.data?.startAt
           ? formatJalaliDateTime(new Date(draft.data.startAt))
-          : start;
+          : suggested.start;
         const restoredEnd = draft.data?.endAt
           ? formatJalaliDateTime(new Date(draft.data.endAt))
-          : end;
+          : suggested.end;
         const restoredQuantities = { ...emptyQuantities, ...draft.data?.quantities };
         const restoredGift = draft.data?.giftCode ?? '';
         const currentAddress = takeSavedOrderAddress(profileId, addresses) ?? restoredAddress;
@@ -512,7 +532,7 @@ export function AdvancedElectricityOrderPage() {
       command.current = null;
       if (generation.current === epoch) generation.current++;
     };
-  }, [profileId, draftAttempt, readRevision, resetDraft, retireDraft]);
+  }, [profileId, options, draftAttempt, readRevision, resetDraft, retireDraft]);
 
   useEffect(() => {
     setQuoted(null);
@@ -905,6 +925,9 @@ export function AdvancedElectricityOrderPage() {
             {step === 1 && (
               <Card size="sm" className="mb-3">
                 <CardContent className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    {t('electricity.advanced.deliveryTimeZone', locale)}
+                  </p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <JalaliTimeInput
                       id="advanced-start"

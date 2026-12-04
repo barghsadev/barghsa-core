@@ -55,6 +55,58 @@ const path = (mode: Mode) =>
 const field = (page: Page, mode: Mode) =>
   page.locator(mode === 'simple' ? '#electricity-kwh' : '#advanced-thermal');
 
+for (const locale of ['en', 'fa'] as const) {
+  test(`fresh advanced electricity can continue with permitted delivery dates (${locale})`, async ({
+    page,
+  }) => {
+    const state = await fixture(page, 'advanced', locale, 1);
+    // The Tehran date is March 2 even though UTC still shows March 1.
+    await page.clock.setFixedTime(new Date('2026-03-01T21:01:00.000Z'));
+    await page.route('**/api/electricity/periods/advanced', (route) =>
+      route.fulfill({
+        json: {
+          limits: { leadTimeDays: 7, maxContractDuration: 1 },
+          mandatoryGreenEnabled: false,
+        },
+      })
+    );
+    state.draftDiscarded = true;
+    await page.goto(path('advanced'));
+    const invalid = page.getByText(t('electricity.advanced.invalidPeriod', locale), {
+      exact: true,
+    });
+    const next = page.getByRole('button', {
+      name: t('electricity.order.next', locale),
+      exact: true,
+    });
+    await expect(next).toBeEnabled();
+    await expect(invalid).toHaveCount(0);
+    expect(state.saves).toHaveLength(0);
+    await next.click();
+    await expect(field(page, 'advanced')).toBeVisible();
+    expect(state.saves[0]).toMatchObject({
+      currentStep: 2,
+      data: { startAt: '2026-03-08T20:30:00.000Z', endAt: '2026-04-05T20:30:00.000Z' },
+    });
+
+    const saved = {
+      startAt: '2026-03-03T14:41:00.000Z',
+      endAt: '2026-04-02T14:41:00.000Z',
+      quantities: { thermal: '100' },
+    };
+    state.draft = { currentStep: 1, data: saved };
+    await page.goto(path('advanced'));
+    await expect(invalid).toBeVisible();
+    await expect(next).toBeDisabled();
+    expect(state.saves).toHaveLength(1);
+    await page
+      .getByRole('button', { name: t('electricity.order.saveDraft', locale), exact: true })
+      .click();
+    await expect.poll(() => state.saves[1]).toMatchObject({ currentStep: 1, data: saved });
+    expect(state.orders).toHaveLength(0);
+  });
+}
+
 for (const [mode, locale] of [
   ['simple', 'fa'],
   ['advanced', 'en'],
