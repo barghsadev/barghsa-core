@@ -2,6 +2,7 @@ import { verifyClippedContrast } from './clipped-contrast';
 import { t as crmText } from '@barghsa/i18n/crm';
 import { tCorrectionForm } from '@barghsa/i18n/crm-correction-forms';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
@@ -222,6 +223,17 @@ for (const [locale, darkMode] of [
     await expect(picker).not.toHaveAccessibleDescription(
       new RegExp(crmText('crm.corrections.invalidFiles', locale))
     );
+    await page.getByRole('link', { name: confirmationText('cancel', locale), exact: true }).click();
+    const exit = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    const keepEditing = exit.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+    });
+    await expect(keepEditing).toBeFocused();
+    await keepEditing.click();
+    await expect(value).toHaveValue(typedValue);
+    await expect(page.locator('#correction-reason')).toHaveValue('Document checked');
+    await expect(page.getByRole('button', { name: /evidence\.pdf/ })).toBeVisible();
+    expect(uploads).toBe(0);
     await value.fill(company ? '۱۰۱۲۳۴۵۶۷۸۱' : locale === 'fa' ? '۰۰۱۲۳۴۵۶۸۷' : ' Before ');
     await expect(value).toHaveAttribute('aria-invalid', 'true');
     await expect(value).toHaveAccessibleDescription(
@@ -548,10 +560,28 @@ for (const [locale, darkMode] of [
     await expect(approve).toBeFocused();
     await expect(approve).toBeChecked();
     await expect(approve).toHaveAttribute('required', '');
+    const canUnload = () =>
+      page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+    expect(await canUnload()).toBe(true);
     const reject = page.locator('input[name="case-decision"][value="Rejected"]');
     await page.keyboard.press('ArrowDown');
     await expect(reject).toBeChecked();
     await expect(page.locator('#case-notes')).toHaveAttribute('aria-required', 'true');
+    expect(await canUnload()).toBe(false);
+    const cancel = page.getByRole('link', {
+      name: confirmationText('cancel', locale),
+      exact: true,
+    });
+    await cancel.focus();
+    await page.keyboard.press('Enter');
+    const exit = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    const keepEditing = exit.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+    });
+    await expect(keepEditing).toBeFocused();
+    await keepEditing.click();
+    await expect(reject).toBeChecked();
+    await reject.focus();
     await page.keyboard.press('ArrowUp');
     await expect(approve).toBeChecked();
     await page.keyboard.press('Tab');
@@ -570,6 +600,10 @@ for (const [locale, darkMode] of [
     if (locale === 'fa' && !darkMode && testInfo.project.name === 'chromium') {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
+      const context = await page.getByRole('article').boundingBox();
+      const decisionForm = await page.locator('form:has(#case-notes)').boundingBox();
+      expect(Math.abs(context!.y - decisionForm!.y)).toBeLessThan(3);
+      expect(decisionForm!.x + decisionForm!.width).toBeLessThan(context!.x);
       await page.screenshot({
         scale: 'css',
         path: '/tmp/barghsa-form-review/crm-review-route-desktop-after.png',
@@ -577,6 +611,9 @@ for (const [locale, darkMode] of [
       await page.setViewportSize({ width: 390, height: 844 });
     }
     await page.keyboard.press('Tab');
+    if (await cancel.evaluate((element) => document.activeElement === element)) {
+      await page.keyboard.press('Tab');
+    }
     await expect(review).toBeFocused();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');

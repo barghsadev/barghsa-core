@@ -5,6 +5,7 @@ import { t } from '@barghsa/i18n/crm';
 import { tCorrectionForm } from '@barghsa/i18n/crm-correction-forms';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { validateLegalNationalIdentifier, validateNationalId } from '@barghsa/shared/validation';
@@ -21,13 +22,16 @@ import {
   buttonVariants,
 } from '@barghsa/ui';
 import {
-  RecordEditorActions,
   RecordEditorSection,
   RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
-  recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { VerificationEvidencePicker } from '../components/VerificationEvidencePicker.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { RecordChangeReview } from '../components/RecordChangeReview.js';
@@ -209,9 +213,27 @@ export default function CrmCorrectionsPage({
     />
   );
 }
-function CorrectionNavigationGuard({ locked }: { locked: boolean }) {
-  useBlocker({ shouldBlockFn: () => locked, enableBeforeUnload: () => locked });
-  return null;
+function CorrectionNavigationGuard({
+  locked,
+  dirty,
+  locale,
+}: {
+  locked: boolean;
+  dirty: boolean;
+  locale: 'en' | 'fa';
+}) {
+  useBlocker({
+    shouldBlockFn: ({ current, next }) => locked && current.pathname === next.pathname,
+    enableBeforeUnload: false,
+  });
+  return (
+    <RecordDraftGuard
+      locale={locale}
+      dirty={() => dirty}
+      saving={() => locked}
+      draftSearchKeys={['profileId', 'fieldName']}
+    />
+  );
 }
 function Corrections({
   profileId,
@@ -782,15 +804,46 @@ function Corrections({
   useEffect(() => {
     if (caseId || creating) heading.current?.focus({ preventScroll: true });
   }, [caseId, creating]);
+  const hasDraft =
+    (creating && (value !== '' || reason !== '' || files.length > 0)) ||
+    (reviewing && (notes !== '' || (choices.includes(decision) && decision !== choices[0])));
+  const cancel =
+    creating && profileId ? (
+      <Link
+        to="/admin/crm/profiles/$profileId"
+        params={{ profileId }}
+        className={buttonVariants({ variant: 'ghost' })}
+      >
+        {confirmationText('cancel', locale)}
+      </Link>
+    ) : caseId && reviewing && detail ? (
+      <Link
+        to={correctionRoute}
+        params={{ caseId, section: undefined }}
+        search={recordSearch ?? {}}
+        state={{ crmCorrectionProfileId: detail.profileId }}
+        className={buttonVariants({ variant: 'ghost' })}
+      >
+        {confirmationText('cancel', locale)}
+      </Link>
+    ) : undefined;
   return (
     <section
       data-testid="crm-corrections-workspace"
-      className={caseId || creating ? 'mx-auto max-w-3xl space-y-3' : 'mx-auto max-w-5xl space-y-5'}
+      className={
+        reviewing
+          ? '@container mx-auto max-w-5xl space-y-3'
+          : caseId || creating
+            ? 'mx-auto max-w-3xl space-y-3'
+            : 'mx-auto max-w-5xl space-y-5'
+      }
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {(caseId || creating) && (
         <CorrectionNavigationGuard
           locked={busy || !!action || !!reviewRecovery || !!creationRecovery}
+          dirty={hasDraft}
+          locale={locale}
         />
       )}
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -904,7 +957,12 @@ function Corrections({
             <LoadingStatus>{t('crm.profile.loading', locale)}</LoadingStatus>
           )}
           {profileId && profileType && canCreate && (
-            <form onSubmit={(event) => void create(event)} className={recordEditorSurface}>
+            <form
+              aria-label={t('crm.corrections.request', locale)}
+              className={recordEditorFormSurface}
+              onFocus={keepRecordFieldVisible}
+              onSubmit={(event) => void create(event)}
+            >
               <fieldset disabled={busy || !!action || !!creationRecovery}>
                 <RecordEditorSection
                   title={tCorrectionForm('crm.corrections.changeDetails', locale)}
@@ -990,7 +1048,7 @@ function Corrections({
                       onChange={(event) => setReason(event.target.value)}
                       rows={2}
                       dir="auto"
-                      className="min-h-14 resize-y"
+                      className="min-h-14 max-h-44 resize-y"
                     />
                     <RecordNoteHelp
                       id="correction-reason-help"
@@ -1021,7 +1079,7 @@ function Corrections({
                     }}
                   />
                 </RecordEditorSection>
-                <RecordEditorActions>
+                <StickyRecordEditorActions secondary={cancel}>
                   <Button
                     ref={createButton}
                     type="submit"
@@ -1029,7 +1087,7 @@ function Corrections({
                   >
                     {t(busy ? 'crm.corrections.uploading' : 'crm.corrections.upload', locale)}
                   </Button>
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </fieldset>
               {creationRecovery && !action && (
                 <div className="space-y-2 px-4 py-3 sm:px-6">
@@ -1269,199 +1327,214 @@ function Corrections({
             </div>
           )}
           {detail && (
-            <article className="space-y-4 rounded-xl border bg-card text-card-foreground p-4 break-words sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">
-                  {t(`crm.corrections.${detail.fieldName}`, locale)}
-                </h2>
-                {caseId && (
-                  <StatusBadge
-                    state={detail.status}
-                    label={t(`crm.corrections.${detail.status}`, locale)}
-                  />
-                )}
-              </div>
-              {caseId && (
-                <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 sm:p-4">
-                  <div className="min-w-0">
-                    <dt className="text-sm text-muted-foreground">
-                      {t('crm.corrections.currentValue', locale)}
-                    </dt>
-                    <dd className="mt-1 wrap-anywhere">
-                      <bdi>{detail.currentValue ?? '—'}</bdi>
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-sm text-muted-foreground">
-                      {t('crm.corrections.newValue', locale)}
-                    </dt>
-                    <dd className="mt-1 wrap-anywhere font-semibold">
-                      <bdi>{detail.requestedValue}</bdi>
-                    </dd>
-                  </div>
-                </dl>
-              )}
-              <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                {[
-                  ...(!reviewing
-                    ? [
-                        ['profile', detail.profileId],
-                        ['creator', detail.createdBy],
-                        ['assignee', detail.assignedName ?? t('tickets.unassigned', locale)],
-                      ]
-                    : []),
-                  ...(!caseId
-                    ? [
-                        ['currentValue', detail.currentValue ?? '—'],
-                        ['newValue', detail.requestedValue],
-                        ['status', t(`crm.corrections.${detail.status}`, locale)],
-                      ]
-                    : []),
-                  ...(caseId && !reviewing && detail.createdAt
-                    ? [['createdAt', time.format(detail.createdAt)]]
-                    : []),
-                  ['reason', detail.reason],
-                ].map(([key, value]) => (
-                  <div key={key}>
-                    <dt className="text-sm text-muted-foreground">
-                      {t(`crm.corrections.${key}`, locale)}
-                    </dt>
-                    <dd className="whitespace-pre-wrap">
-                      {caseId && key === 'profile' ? (
-                        <Link
-                          to="/admin/crm/profiles/$profileId"
-                          params={{ profileId: detail.profileId }}
-                          className="touch-action break-all text-primary underline underline-offset-4"
-                        >
-                          <bdi>{value}</bdi>
-                        </Link>
-                      ) : (
-                        <bdi>{value}</bdi>
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {evidence.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {evidence.map((url, index) => (
-                    <a
-                      key={url}
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonVariants({ variant: 'outline' })}
-                    >
-                      {t('crm.corrections.evidence', locale)} {index + 1}
-                    </a>
-                  ))}
-                </div>
-              )}
-              {!hasEvidence && <p role="status">{t('crm.corrections.legacy', locale)}</p>}
-              {detail.reviewerNotes && <p>{detail.reviewerNotes}</p>}
-              {reviewer?.userId === detail.createdBy && <p>{t('crm.corrections.self', locale)}</p>}
-              {reviewing && !canReview && reviewer?.userId !== detail.createdBy && (
-                <p role="status">{tCorrectionForm('crm.corrections.reviewUnavailable', locale)}</p>
-              )}
-              {caseId && !reviewing && canReview && (
-                <Link
-                  to={correctionRoute}
-                  params={{ caseId, section: 'review' }}
-                  search={recordSearch ?? {}}
-                  state={{ crmCorrectionProfileId: detail.profileId }}
-                  className={buttonVariants()}
-                  disabled={detailRead.loading || detailRead.error}
-                >
-                  {t('crm.corrections.details', locale)}
-                </Link>
-              )}
-            </article>
-          )}
-          {canReview && (reviewing || !caseId) && (
-            <form
-              className={recordEditorSurface}
-              aria-labelledby="case-review-heading"
-              onSubmit={submitReview}
+            <div
+              className={
+                reviewing && canReview
+                  ? 'grid min-w-0 items-start gap-3 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]'
+                  : 'space-y-3'
+              }
             >
-              <RecordEditorSection
-                anchorId="case-review-heading"
-                title={tCorrectionForm('crm.corrections.decision', locale)}
-              >
-                <fieldset id="case-decision" disabled={busy || !!action}>
-                  <legend className="sr-only">
-                    {tCorrectionForm('crm.corrections.decision', locale)}
-                  </legend>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {choices.map((value) => (
-                      <label
-                        key={value}
-                        className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm hover:bg-muted/35 has-checked:border-primary has-checked:bg-primary/5"
+              <article className="min-w-0 space-y-4 rounded-xl border bg-card p-4 text-card-foreground wrap-anywhere sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-lg font-semibold">
+                    {t(`crm.corrections.${detail.fieldName}`, locale)}
+                  </h2>
+                  {caseId && (
+                    <StatusBadge
+                      state={detail.status}
+                      label={t(`crm.corrections.${detail.status}`, locale)}
+                    />
+                  )}
+                </div>
+                {caseId && (
+                  <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 sm:p-4">
+                    <div className="min-w-0">
+                      <dt className="text-sm text-muted-foreground">
+                        {t('crm.corrections.currentValue', locale)}
+                      </dt>
+                      <dd className="mt-1 wrap-anywhere">
+                        <bdi>{detail.currentValue ?? '—'}</bdi>
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-sm text-muted-foreground">
+                        {t('crm.corrections.newValue', locale)}
+                      </dt>
+                      <dd className="mt-1 wrap-anywhere font-semibold">
+                        <bdi>{detail.requestedValue}</bdi>
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+                <dl
+                  className={reviewing ? 'space-y-3 text-sm' : 'grid gap-3 text-sm sm:grid-cols-2'}
+                >
+                  {[
+                    ...(!reviewing
+                      ? [
+                          ['profile', detail.profileId],
+                          ['creator', detail.createdBy],
+                          ['assignee', detail.assignedName ?? t('tickets.unassigned', locale)],
+                        ]
+                      : []),
+                    ...(!caseId
+                      ? [
+                          ['currentValue', detail.currentValue ?? '—'],
+                          ['newValue', detail.requestedValue],
+                          ['status', t(`crm.corrections.${detail.status}`, locale)],
+                        ]
+                      : []),
+                    ...(caseId && !reviewing && detail.createdAt
+                      ? [['createdAt', time.format(detail.createdAt)]]
+                      : []),
+                    ['reason', detail.reason],
+                  ].map(([key, value]) => (
+                    <div key={key}>
+                      <dt className="text-sm text-muted-foreground">
+                        {t(`crm.corrections.${key}`, locale)}
+                      </dt>
+                      <dd className="whitespace-pre-wrap">
+                        {caseId && key === 'profile' ? (
+                          <Link
+                            to="/admin/crm/profiles/$profileId"
+                            params={{ profileId: detail.profileId }}
+                            className="touch-action break-all text-primary underline underline-offset-4"
+                          >
+                            <bdi>{value}</bdi>
+                          </Link>
+                        ) : (
+                          <bdi>{value}</bdi>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {evidence.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {evidence.map((url, index) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonVariants({ variant: 'outline' })}
                       >
-                        <input
-                          type="radio"
-                          name="case-decision"
-                          value={value}
-                          checked={decision === value}
-                          onChange={() => setDecision(value)}
-                          tabIndex={decision === value ? 0 : -1}
-                          required
-                          className="mt-0.5 size-4 shrink-0 accent-primary"
-                        />
-                        <span>
-                          <span className="block font-medium">
-                            {tCorrectionForm(`crm.corrections.decision.${value}`, locale)}
-                          </span>
-                          <span className="block text-xs text-muted-foreground">
-                            {tCorrectionForm(`crm.corrections.decisionHelp.${value}`, locale)}
-                          </span>
-                        </span>
-                      </label>
+                        {t('crm.corrections.evidence', locale)} {index + 1}
+                      </a>
                     ))}
                   </div>
-                </fieldset>
-                <div className={recordEditorField}>
-                  <Label htmlFor="case-notes">
-                    {tCorrectionForm(
-                      decision === 'Rejected'
-                        ? 'crm.corrections.rejectionNote'
-                        : 'crm.corrections.optionalNote',
-                      locale
-                    )}
-                  </Label>
-                  <Textarea
-                    disabled={busy || !!action}
-                    id="case-notes"
-                    aria-required={decision === 'Rejected' || undefined}
-                    aria-describedby="case-notes-help"
-                    required={decision === 'Rejected'}
-                    maxLength={noteLimit}
-                    value={notes}
-                    onChange={(event) => setNotes(event.target.value)}
-                    rows={2}
-                    dir="auto"
-                    className="min-h-14 resize-y"
-                  />
-                  <RecordNoteHelp
-                    id="case-notes-help"
-                    length={notes.length}
-                    maxLength={noteLimit}
-                    locale={locale}
+                )}
+                {!hasEvidence && <p role="status">{t('crm.corrections.legacy', locale)}</p>}
+                {detail.reviewerNotes && <p>{detail.reviewerNotes}</p>}
+                {reviewer?.userId === detail.createdBy && (
+                  <p>{t('crm.corrections.self', locale)}</p>
+                )}
+                {reviewing && !canReview && reviewer?.userId !== detail.createdBy && (
+                  <p role="status">
+                    {tCorrectionForm('crm.corrections.reviewUnavailable', locale)}
+                  </p>
+                )}
+                {caseId && !reviewing && canReview && (
+                  <Link
+                    to={correctionRoute}
+                    params={{ caseId, section: 'review' }}
+                    search={recordSearch ?? {}}
+                    state={{ crmCorrectionProfileId: detail.profileId }}
+                    className={buttonVariants()}
+                    disabled={detailRead.loading || detailRead.error}
                   >
-                    {tCorrectionForm(
-                      decision === 'Rejected'
-                        ? 'crm.corrections.rejectionExample'
-                        : 'crm.corrections.noteExample',
-                      locale
-                    )}
-                  </RecordNoteHelp>
-                </div>
-              </RecordEditorSection>
-              <RecordEditorActions>
-                <Button type="submit" ref={reviewButton} disabled={reviewBlocked}>
-                  {t('crm.corrections.save', locale)}
-                </Button>
-              </RecordEditorActions>
-            </form>
+                    {t('crm.corrections.details', locale)}
+                  </Link>
+                )}
+              </article>
+              {canReview && (reviewing || !caseId) && (
+                <form
+                  className={recordEditorFormSurface}
+                  aria-labelledby="case-review-heading"
+                  onFocus={keepRecordFieldVisible}
+                  onSubmit={submitReview}
+                >
+                  <RecordEditorSection
+                    anchorId="case-review-heading"
+                    title={tCorrectionForm('crm.corrections.decision', locale)}
+                  >
+                    <fieldset id="case-decision" disabled={busy || !!action}>
+                      <legend className="sr-only">
+                        {tCorrectionForm('crm.corrections.decision', locale)}
+                      </legend>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {choices.map((value) => (
+                          <label
+                            key={value}
+                            className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm hover:bg-muted/35 has-checked:border-primary has-checked:bg-primary/5"
+                          >
+                            <input
+                              type="radio"
+                              name="case-decision"
+                              value={value}
+                              checked={decision === value}
+                              onChange={() => setDecision(value)}
+                              tabIndex={decision === value ? 0 : -1}
+                              required
+                              className="mt-0.5 size-4 shrink-0 accent-primary"
+                            />
+                            <span>
+                              <span className="block font-medium">
+                                {tCorrectionForm(`crm.corrections.decision.${value}`, locale)}
+                              </span>
+                              <span className="block text-xs text-muted-foreground">
+                                {tCorrectionForm(`crm.corrections.decisionHelp.${value}`, locale)}
+                              </span>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <div className={recordEditorField}>
+                      <Label htmlFor="case-notes">
+                        {tCorrectionForm(
+                          decision === 'Rejected'
+                            ? 'crm.corrections.rejectionNote'
+                            : 'crm.corrections.optionalNote',
+                          locale
+                        )}
+                      </Label>
+                      <Textarea
+                        disabled={busy || !!action}
+                        id="case-notes"
+                        aria-required={decision === 'Rejected' || undefined}
+                        aria-describedby="case-notes-help"
+                        required={decision === 'Rejected'}
+                        maxLength={noteLimit}
+                        value={notes}
+                        onChange={(event) => setNotes(event.target.value)}
+                        rows={2}
+                        dir="auto"
+                        className="min-h-14 max-h-44 resize-y"
+                      />
+                      <RecordNoteHelp
+                        id="case-notes-help"
+                        length={notes.length}
+                        maxLength={noteLimit}
+                        locale={locale}
+                      >
+                        {tCorrectionForm(
+                          decision === 'Rejected'
+                            ? 'crm.corrections.rejectionExample'
+                            : 'crm.corrections.noteExample',
+                          locale
+                        )}
+                      </RecordNoteHelp>
+                    </div>
+                  </RecordEditorSection>
+                  <StickyRecordEditorActions secondary={cancel}>
+                    <Button type="submit" ref={reviewButton} disabled={reviewBlocked}>
+                      {t('crm.corrections.save', locale)}
+                    </Button>
+                  </StickyRecordEditorActions>
+                </form>
+              )}
+            </div>
           )}
         </>
       )}
@@ -1624,8 +1697,10 @@ function Corrections({
             )
               throw new Error('Invalid correction acknowledgement');
             completionFocus.current = action.expected.id ? 'review' : 'create';
-            if (action.expected.id) clearReview();
-            else {
+            if (action.expected.id) {
+              clearReview();
+              setDecision(choices[0] ?? 'Under Review');
+            } else {
               clearCreation();
               if (creating) setCreatedCaseId(result.id);
             }
