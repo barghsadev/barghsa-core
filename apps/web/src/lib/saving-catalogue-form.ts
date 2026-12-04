@@ -4,6 +4,7 @@ export interface AgreementDraft {
   title: string;
   body: string;
 }
+export const agreementFieldLimits = { title: 300, body: 50_000 } as const;
 export const agreementDefaults: AgreementDraft = { title: '', body: '' };
 export interface Agreement extends AgreementDraft {
   id: string;
@@ -24,10 +25,10 @@ export function validAgreement(value: unknown): value is Agreement {
     uuid(value.plan_id) &&
     typeof value.title === 'string' &&
     !!value.title.trim() &&
-    value.title.length <= 300 &&
+    value.title.length <= agreementFieldLimits.title &&
     typeof value.body === 'string' &&
     !!value.body.trim() &&
-    value.body.length <= 50_000 &&
+    value.body.length <= agreementFieldLimits.body &&
     ['draft', 'active', 'superseded'].includes(String(value.status)) &&
     (value.status === 'draft'
       ? value.effective_from === null

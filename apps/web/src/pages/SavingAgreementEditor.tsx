@@ -2,13 +2,15 @@ import {
   RecordEditorActions,
   RecordEditorDisclosure,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { SavingAgreementTerms } from '../components/SavingAgreementTerms.js';
-import { useCallback, type ReactNode } from 'react';
+import { RecordChangeReview } from '../components/RecordChangeReview.js';
+import { lazy, Suspense, useCallback, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { tCatalogue } from '@barghsa/i18n/catalogue';
 import {
@@ -26,6 +28,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useCatalogueEditor, type CatalogueEditorProps } from '../hooks/useCatalogueEditor.js';
 import {
   agreementDefaults,
+  agreementFieldLimits,
   agreementValues,
   agreementBasis,
   validAgreementConfig,
@@ -35,14 +38,18 @@ import {
 } from '../lib/saving-catalogue-form.js';
 import { record } from '../lib/catalogue-form.js';
 
+const TextChangesReview = lazy(() => import('../components/TextChangesReview.js'));
+
 function AgreementComparison({
   active,
   proposed,
   label,
+  showChanges = false,
 }: {
   active: AgreementDraft | undefined;
   proposed: AgreementDraft;
   label: (key: string) => string;
+  showChanges?: boolean;
 }) {
   const titleChanged = active?.title !== proposed.title;
   const bodyChanged = active?.body !== proposed.body;
@@ -53,9 +60,8 @@ function AgreementComparison({
     : bodyChanged
       ? 'agreementTextChanged'
       : 'agreementUnchanged';
-  return (
-    <div className="@container min-w-0 space-y-2">
-      {active && <p className="text-sm text-muted-foreground">{label(difference)}</p>}
+  const versions = (
+    <div className="@container min-w-0">
       <div className={active ? 'grid min-w-0 gap-2 @min-[32rem]:grid-cols-2' : undefined}>
         {active && (
           <section
@@ -86,6 +92,41 @@ function AgreementComparison({
           )}
         </section>
       </div>
+    </div>
+  );
+  return (
+    <div className="min-w-0 space-y-2">
+      {active && <p className="text-sm text-muted-foreground">{label(difference)}</p>}
+      {showChanges && active ? (
+        <>
+          <RecordChangeReview
+            rows={[
+              { label: label('agreementTitle'), saved: active.title, proposed: proposed.title },
+            ]}
+            copy={{ saved: label('activeAgreement'), proposed: label('draftAgreement') }}
+          />
+          {bodyChanged && (
+            <Suspense fallback={<LoadingStatus>{label('loading')}</LoadingStatus>}>
+              <TextChangesReview
+                current={active.body}
+                proposed={proposed.body}
+                copy={{
+                  heading: label('agreementChangedText'),
+                  legend: label('agreementChangeLegend'),
+                  unchanged: label('agreementTermsUnchanged'),
+                  tooLarge: label('agreementLargeComparison'),
+                }}
+                scrollable
+              />
+            </Suspense>
+          )}
+          <RecordEditorDisclosure label={label('agreementFullVersions')}>
+            {versions}
+          </RecordEditorDisclosure>
+        </>
+      ) : (
+        versions
+      )}
     </div>
   );
 }
@@ -127,7 +168,7 @@ export function SavingAgreementEditor({
     label,
     schema: async () => {
       const { agreementFormSchema } = await import('../lib/catalogue-form-schemas.js');
-      return agreementFormSchema(messages);
+      return agreementFormSchema(messages, agreementFieldLimits);
     },
   });
   const rootError = editor.errors.root?.validation?.message ?? editor.errors.root?.message;
@@ -255,9 +296,14 @@ export function SavingAgreementEditor({
                       value={title}
                       onChange={(event) => setTitle(event.target.value)}
                     />
-                    <p id="saving-agreement-title-help" className="text-xs text-muted-foreground">
+                    <RecordNoteHelp
+                      id="saving-agreement-title-help"
+                      length={title.trim().length}
+                      maxLength={agreementFieldLimits.title}
+                      locale={locale}
+                    >
                       {label('agreementTitleExample')}
-                    </p>
+                    </RecordNoteHelp>
                     {(inline || editor.errors.title) && editor.feedback('title')}
                   </div>
                   <div className={recordEditorField}>
@@ -278,9 +324,14 @@ export function SavingAgreementEditor({
                       className="min-h-20 max-h-72 resize-y"
                       onChange={(event) => setBody(event.target.value)}
                     />
-                    <p id="saving-agreement-body-help" className="text-xs text-muted-foreground">
+                    <RecordNoteHelp
+                      id="saving-agreement-body-help"
+                      length={body.trim().length}
+                      maxLength={agreementFieldLimits.body}
+                      locale={locale}
+                    >
                       {label('agreementBodyHelp')} {label('agreementBodyExample')}
-                    </p>
+                    </RecordNoteHelp>
                     {(inline || editor.errors.body) && editor.feedback('body')}
                   </div>
                 </RecordEditorSection>
@@ -352,7 +403,7 @@ export function SavingAgreementEditor({
                   <p className="text-sm text-muted-foreground">
                     {label('agreementActivationHelp')}
                   </p>
-                  <AgreementComparison active={active} proposed={draft} label={label} />
+                  <AgreementComparison active={active} proposed={draft} label={label} showChanges />
                 </div>
               ) : (
                 <p className="font-medium wrap-anywhere">
@@ -399,6 +450,7 @@ export function SavingAgreementEditor({
       {editor.action && (
         <TeamActionDialog
           action={editor.action}
+          focusSummary={!!activation}
           toastErrors={inline}
           confirmationDisabled={!editor.ready || editor.uncertain}
           onClose={editor.close}
@@ -407,12 +459,18 @@ export function SavingAgreementEditor({
           onUnconfirmed={editor.onUnconfirmed}
           {...(activation ? {} : { onValidationError: editor.onValidationError })}
           summary={
-            <div className="space-y-2 rounded-md border p-3 [&_section]:max-h-48">
-              <SavingAgreementTerms
-                title={String(summary?.title ?? '')}
-                body={String(summary?.body ?? '')}
-                bodyLabel={label('agreementBody')}
-              />
+            <div className="space-y-2">
+              {activation && draft ? (
+                <AgreementComparison active={active} proposed={draft} label={label} showChanges />
+              ) : (
+                <div className="rounded-md border p-3 [&_section]:max-h-48">
+                  <SavingAgreementTerms
+                    title={String(summary?.title ?? '')}
+                    body={String(summary?.body ?? '')}
+                    bodyLabel={label('agreementBody')}
+                  />
+                </div>
+              )}
               {editor.uncertain && <Alert variant="destructive">{label('unverifiedSaving')}</Alert>}
             </div>
           }

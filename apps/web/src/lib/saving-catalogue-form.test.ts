@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { agreementFormSchema, inventoryFormSchema } from './catalogue-form-schemas.js';
 import {
+  agreementFieldLimits,
   inventoryInteger,
   matchesAgreementReceipt,
   matchesInventoryReceipt,
@@ -21,7 +22,7 @@ it.each(['', '1e3', '1.0', '-1', '1000001', '9007199254740993'])(
   (raw) => expect(inventoryInteger(raw, 0, 1_000_000)).toBeNull()
 );
 it('validates trimmed agreement lengths and both owned field paths', () => {
-  const schema = agreementFormSchema({ title: 'title', body: 'body' });
+  const schema = agreementFormSchema({ title: 'title', body: 'body' }, agreementFieldLimits);
   expect(
     schema.safeParse({ title: ' ' + 'a'.repeat(300) + ' ', body: ' ' + 'b'.repeat(50_000) + ' ' })
       .success

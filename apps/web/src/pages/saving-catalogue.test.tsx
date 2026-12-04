@@ -12,7 +12,10 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }));
 vi.mock('../hooks/useNumberFormatting.js', () => ({
-  useNumberFormatting: () => ({ money: (value: string) => `${value} IRR` }),
+  useNumberFormatting: (locale: 'en' | 'fa' = 'en') => ({
+    money: (value: string) => `${value} IRR`,
+    number: (value: number) => new Intl.NumberFormat(locale).format(value),
+  }),
 }));
 vi.mock('../components/TeamActionDialog.js', () => ({
   TeamActionDialog: ({ action }: { action: { path: string } }) => <p>{action.path}</p>,

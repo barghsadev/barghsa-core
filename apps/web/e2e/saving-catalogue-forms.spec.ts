@@ -488,6 +488,14 @@ test('saving activation reviews the persisted draft, rejects an incorrect versio
     `/admin/catalogue/saving_plan/${id}/configuration/activate-agreement`
   );
   await expect(form).toHaveCount(0);
+  const activation = page.getByRole('main');
+  const activationChanges = activation.getByRole('region', { name: 'Changed text', exact: true });
+  await expect(activationChanges.locator('del')).toHaveText(active.body);
+  await expect(activationChanges.locator('ins')).toHaveText(savingAgreement.body);
+  await expect(
+    activation.getByRole('region', { name: 'Active agreement', exact: true })
+  ).toBeHidden();
+  await activation.getByText('Read both agreements', { exact: true }).press('Enter');
   await expect(page.getByRole('region', { name: 'Active agreement', exact: true })).toContainText(
     active.body
   );
@@ -497,7 +505,12 @@ test('saving activation reviews the persisted draft, rejects an incorrect versio
   await expect(page.getByText('The title and terms have changed.')).toBeVisible();
   await page.getByRole('button', { name: 'Activate agreement', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText(savingAgreement.body);
+  await expect(
+    dialog.getByRole('heading', { name: 'Activate agreement', exact: true })
+  ).toBeFocused();
+  const confirmedChanges = dialog.getByRole('region', { name: 'Changed text', exact: true });
+  await expect(confirmedChanges.locator('del')).toHaveText(active.body);
+  await expect(confirmedChanges.locator('ins')).toHaveText(savingAgreement.body);
   await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();

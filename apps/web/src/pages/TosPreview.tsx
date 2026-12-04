@@ -1,6 +1,6 @@
-import { Fragment, useMemo, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import TosContent from '../components/TosContent.js';
-import { diffLines } from 'diff';
+import TextChangesReview from '../components/TextChangesReview.js';
 import { ChevronDownIcon } from 'lucide-react';
 import type { adminTosText } from './admin-tos-text.js';
 
@@ -19,11 +19,6 @@ export default function TosPreview({
 }) {
   useEffect(onReady, [onReady]);
   const [fullVersionsOpen, setFullVersionsOpen] = useState(false);
-  const changes = useMemo(
-    () => (current ? diffLines(current, proposed, { timeout: 50, maxEditLength: 2000 }) : null),
-    [current, proposed]
-  );
-  const changed = changes && changes.some((change) => change.added || change.removed);
   const versions = [
     ...(current ? [{ title: text.currentVersion, content: current }] : []),
     { title: text.proposedVersion, content: proposed },
@@ -52,58 +47,17 @@ export default function TosPreview({
 
   return (
     <div className="space-y-3">
-      <section
-        aria-label={text.textChanges}
-        className="min-w-0 space-y-2 rounded-lg border bg-muted/25 px-3 py-2.5"
-      >
-        <h2 className="text-sm font-semibold">{text.textChanges}</h2>
-        {changes && changed ? (
-          <>
-            <p className="text-xs text-muted-foreground">{text.changeLegend}</p>
-            <pre
-              dir={language === 'fa' ? 'rtl' : 'ltr'}
-              lang={language}
-              className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed"
-            >
-              {changes.map((change, index) => {
-                if (change.added)
-                  return (
-                    <ins key={index} className="bg-success-soft text-success">
-                      {change.value}
-                    </ins>
-                  );
-                if (change.removed)
-                  return (
-                    <del key={index} className="bg-danger-soft text-destructive">
-                      {change.value}
-                    </del>
-                  );
-                const lines = change.value.match(/[^\n]*\n|[^\n]+$/g) ?? [];
-                const leading = index > 0 ? lines.slice(0, 2) : [];
-                const trailing =
-                  index < changes.length - 1
-                    ? lines.slice(Math.max(leading.length, lines.length - 2))
-                    : [];
-                return (
-                  <Fragment key={index}>
-                    {leading.join('')}
-                    {lines.length > leading.length + trailing.length && (
-                      <span className="block text-muted-foreground" aria-hidden="true">
-                        …
-                      </span>
-                    )}
-                    {trailing.join('')}
-                  </Fragment>
-                );
-              })}
-            </pre>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {changes ? text.sameTranslation : text.largeComparison}
-          </p>
-        )}
-      </section>
+      <TextChangesReview
+        current={current}
+        proposed={proposed}
+        language={language}
+        copy={{
+          heading: text.textChanges,
+          legend: text.changeLegend,
+          unchanged: text.sameTranslation,
+          tooLarge: text.largeComparison,
+        }}
+      />
       <details
         onToggle={(event) => setFullVersionsOpen(event.currentTarget.open)}
         className="group rounded-lg border bg-card"

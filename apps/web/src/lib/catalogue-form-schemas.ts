@@ -96,11 +96,14 @@ export function integerSettingsSchema<Draft extends Record<string, string>>(
   });
 }
 
-export function agreementFormSchema(messages: Record<keyof AgreementDraft, string>) {
+export function agreementFormSchema(
+  messages: Record<keyof AgreementDraft, string>,
+  limits: Readonly<Record<keyof AgreementDraft, number>>
+) {
   return custom<AgreementDraft>().check((ctx) => {
     for (const field of ['title', 'body'] as const) {
       const value = ctx.value[field].trim();
-      if (!value || value.length > (field === 'title' ? 300 : 50_000))
+      if (!value || value.length > limits[field])
         ctx.issues.push({
           code: 'custom',
           input: ctx.value,
