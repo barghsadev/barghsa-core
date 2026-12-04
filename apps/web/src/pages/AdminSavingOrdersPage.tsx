@@ -13,6 +13,11 @@ import {
   RecordEditorDisclosure,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { SavingFulfillmentSite } from '../components/SavingFulfillmentSite.js';
 import { SavingTextCount } from '../components/SavingTextCount.js';
 import { SavingFulfillmentHistory } from '../components/SavingFulfillmentProgress.js';
@@ -43,12 +48,13 @@ import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tSavingChange } from '@barghsa/i18n/saving-change';
 import type {
-  SavingOperationDraft,
+  SavingOperationEditorDraft,
   SavingOperationReview,
 } from '../lib/saving-staff-operation-form.js';
 import {
   savingOrderEditor,
   savingOperationPath,
+  savingOperationRoute,
   savingOperations,
   type SavingOperationRoute,
   type SavingOrderEditor,
@@ -377,7 +383,30 @@ export default function AdminSavingOrdersPage({
 
   const [note, setNote] = useState('');
   const [handover, setHandover] = useState('');
-  const operationDrafts = useRef<Partial<Record<SavingOperationRoute, SavingOperationDraft>>>({});
+  const operationDrafts = useRef<Partial<Record<SavingOperationRoute, SavingOperationEditorDraft>>>(
+    {}
+  );
+  function hasOrderDraft() {
+    const address = addressDraft.current?.value;
+    if (address?.addressId || address?.reason) return true;
+    if (
+      Array.from(hardwareDrafts.current.values()).some(
+        ({ value }) => !!(value.hardwareProductId || value.reason)
+      )
+    )
+      return true;
+    return Object.entries(operationDrafts.current).some(([route, draft]) => {
+      const stage = savingOperationRoute(route);
+      const editable =
+        stage === 'reject'
+          ? detail?.status === 'awaiting_staff_review'
+          : stage &&
+            detail?.stages.some(
+              (item) => item.stage === savingOperations[stage] && item.status === 'in_progress'
+            );
+      return editable && !!(draft.note || draft.handover || draft.skipHandover);
+    });
+  }
   const [revision, setRevision] = useState(0);
   const [listRevision, setListRevision] = useState(0);
   const [detailRevision, setDetailRevision] = useState(0);
@@ -745,11 +774,7 @@ export default function AdminSavingOrdersPage({
           <RecordDraftGuard
             locale={locale}
             saving={recordNavigationLocked}
-            dirty={() =>
-              Array.from(hardwareDrafts.current.values()).some(
-                ({ value }) => !!(value.hardwareProductId || value.reason)
-              )
-            }
+            dirty={hasOrderDraft}
             keepsDraft={({ pathname }) => {
               const orderPath = `/admin/saving-orders/${recordId}`;
               const path = pathname.replace(/\/$/, '');
@@ -1572,6 +1597,14 @@ function PaidSavingAddressForm({
   const applyFields = useActionFieldErrors(form, messages, copy('staffReviewError'));
   const active = () =>
     mounted.current && currentScope.current === scope && !privateWithdrawn.current;
+  function rememberDraft(field: keyof SavingAddressDraft, value: string) {
+    if (!dedicated || !active()) return;
+    draftCache.current = {
+      baseScope,
+      scope,
+      value: { ...form.getValues(), [field]: value },
+    };
+  }
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -1807,13 +1840,15 @@ function PaidSavingAddressForm({
   }
   const frozen = !!captured.current || pending.current || uncertain;
   const command = captured.current;
+  const EditorActions = dedicated ? StickyRecordEditorActions : RecordEditorActions;
   return (
     <div className="space-y-3" data-testid="saving-staff-address-form">
       <Form {...form}>
         <form
           noValidate
-          className={recordEditorSurface}
+          className={dedicated ? recordEditorFormSurface : recordEditorSurface}
           aria-label={copy('staffAmendAddress')}
+          onFocus={dedicated ? keepRecordFieldVisible : undefined}
           onSubmit={(event) => {
             event.preventDefault();
             prepare();
@@ -1850,7 +1885,10 @@ function PaidSavingAddressForm({
                         selected={field.value}
                         disabled={frozen}
                         unavailable={messages.addressId}
-                        onChange={field.onChange}
+                        onChange={(value) => {
+                          rememberDraft('addressId', value);
+                          field.onChange(value);
+                        }}
                       />
                     </FormControl>
                     <CompactFieldFeedback
@@ -1877,6 +1915,10 @@ function PaidSavingAddressForm({
                     {dedicated ? (
                       <Textarea
                         {...field}
+                        onChange={(event) => {
+                          rememberDraft('reason', event.target.value);
+                          field.onChange(event);
+                        }}
                         onBlur={undefined}
                         dir="auto"
                         rows={2}
@@ -1909,17 +1951,19 @@ function PaidSavingAddressForm({
                 </FormItem>
               )}
             />
-            <p className="text-sm text-muted-foreground">{copy('staffAmendAddressHelp')}</p>
+            <p className="text-sm text-muted-foreground">
+              {dedicated ? formCopy('staffAddressOutcome') : copy('staffAmendAddressHelp')}
+            </p>
             {error && <p role="alert">{copy('staffReviewError')}</p>}
             {form.formState.errors.root?.validation && (
               <p role="alert">{formCopy('validationUnavailable')}</p>
             )}
           </div>
-          <RecordEditorActions>
+          <EditorActions>
             <Button type="submit" disabled={frozen || busy || blocked()} loading={busy}>
               {dedicated ? formCopy('staffReviewAddressChange') : copy('staffAmendAddress')}
             </Button>
-          </RecordEditorActions>
+          </EditorActions>
           {busy && (
             <p className="sr-only" role="status">
               {formCopy('staffChecking')}

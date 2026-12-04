@@ -13,6 +13,7 @@ export {
 
 export type SavingOperationStage = SavingFulfillmentStageReview['data']['stage'];
 export type SavingOperationDraft = { note: string; handover: string };
+export type SavingOperationEditorDraft = SavingOperationDraft & { skipHandover?: boolean };
 export type SavingOperationIntent =
   | { kind: 'decision'; action: 'approve' | 'reject' }
   | { kind: 'stage'; stage: SavingOperationStage; action: 'complete' | 'skip' };

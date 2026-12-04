@@ -41,6 +41,7 @@ export const en: Record<string, string> = {
   staffAddressReasonPrompt:
     'Describe the correction, such as a building number or a different installation site.',
   staffReasonHelp: 'Explain the address change in at most 1,000 characters.',
+  staffAddressOutcome: 'The amendment records the replacement address for installation.',
   staffChecking: 'Checking address change…',
   staffUncertain:
     'The address change could not be confirmed. Retry the captured amendment before editing.',
@@ -89,6 +90,7 @@ export const fa: Record<string, string> = {
   staffChooseAddress: 'نشانی را انتخاب کنید',
   staffAddressReasonPrompt: 'اصلاح نشانی را توضیح دهید، مثلاً پلاک یا محل نصب جدید.',
   staffReasonHelp: 'دلیل تغییر نشانی را در حداکثر ۱٬۰۰۰ نویسه بنویسید.',
+  staffAddressOutcome: 'نشانی جایگزین برای نصب در اصلاحیه سفارش ثبت می‌شود.',
   staffChecking: 'در حال بررسی تغییر نشانی…',
   staffUncertain: 'تغییر نشانی تأیید نشد. پیش از ویرایش، همان اصلاح ثبت‌شده را دوباره ارسال کنید.',
   staffRetryCaptured: 'ارسال دوباره اصلاح نشانی ثبت‌شده',

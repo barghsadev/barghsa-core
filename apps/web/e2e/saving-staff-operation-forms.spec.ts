@@ -7,6 +7,7 @@ import { t } from '@barghsa/i18n/app';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tSavingOperations } from '@barghsa/i18n/saving-operations';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { test, expect } from './coverage-fixture';
 import { checkRoutePresentation } from './route-presentation';
@@ -72,7 +73,14 @@ for (const [locale, theme] of [
   const refresh = (page: Page) =>
     page.getByRole('button', { name: copy('staffRefresh'), exact: true }).first();
   const action = (page: Page, key: string) =>
-    form(page).getByRole('button', { name: copy(key), exact: true });
+    form(page).getByRole('button', {
+      name: key === 'staffReject' ? formCopy('reviewRejection') : copy(key),
+      exact: true,
+    });
+  const backToQueue = (page: Page) =>
+    page.getByRole('link', { name: copy('staffBackToQueue'), exact: true });
+  const draftPrompt = (page: Page) =>
+    page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true });
   const stageReview = (page: Page, stage: string) =>
     form(page).getByRole('button', { name: formCopy(`${stage}Review`), exact: true });
   const noteCount = (field: Locator) => field.locator('..').locator('[data-reason-count]');
@@ -289,6 +297,19 @@ for (const [locale, theme] of [
     const omit = handoverOutcome.getByRole('radio', { name: formCopy('skipHandover') });
     await expect(record).toBeChecked();
     if (intent === 'skip') {
+      await omit.check();
+      await backToSavingOrder(page, locale).click();
+      await backToQueue(page).click();
+      const keep = draftPrompt(page).getByRole('button', {
+        name: formNavigationText('keepEditing', locale),
+        exact: true,
+      });
+      await expect(keep).toBeFocused();
+      await keep.press('Enter');
+      await savingOperationLink(page, 'equipment-handover').click();
+      await expect(omit).toBeChecked();
+      await expect(handover).toHaveCount(0);
+      await record.check();
       const earlierDraft = 'x'.repeat(1001);
       await handover.fill(earlierDraft);
       await omit.check();
@@ -452,12 +473,14 @@ for (const [locale, theme] of [
     await stageReview(page, 'process_completion').click();
     await expect.poll(() => !!state.heldPreview).toBe(true);
     const old = state.heldPreview;
-    await page.evaluate((id) => {
-      const url = new URL(location.href);
-      url.pathname = `/admin/saving-orders/${id}/product-delivery`;
-      window.history.pushState({}, '', url);
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }, otherSavingChangeOrder);
+    await backToSavingOrder(page, locale).click();
+    await backToQueue(page).click();
+    await draftPrompt(page)
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    const otherOrder = `/admin/saving-orders/${otherSavingChangeOrder}`;
+    await page.locator(`main a[href="${otherOrder}"], main a[href^="${otherOrder}?"]`).click();
+    await savingOperationLink(page, 'product-delivery').click();
     await expect(form(page)).toBeVisible();
     await expect(note).toHaveValue('');
     await old!

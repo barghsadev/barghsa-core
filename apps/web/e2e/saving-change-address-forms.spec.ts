@@ -107,6 +107,19 @@ for (const [locale, theme] of [
     const refresh = page.getByRole('button', { name: copy('staffRefresh'), exact: true }).first();
     await chooseAddress(page, address, replacementAddressLabel);
     await reason.fill('  Confirmed installation address  ');
+    await expect(preview).toBeInViewport();
+    await backToSavingOrder(page, locale).click();
+    await page
+      .getByRole('link', { name: tSavingStaffReview('staffBackToQueue', locale), exact: true })
+      .click();
+    const keep = page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('keepEditing', locale), exact: true });
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await edit.click();
+    await expect(address).toHaveValue(replacementAddressLabel);
+    await expect(reason).toHaveValue('  Confirmed installation address  ');
     await preview.click();
     await expect.poll(() => !!state.staffReviewRoute).toBe(true);
     const stale = state.staffReviewRoute!;

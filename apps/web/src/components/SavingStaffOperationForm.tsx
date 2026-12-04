@@ -5,8 +5,14 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Alert, Button, Textarea, buttonVariants } from '@barghsa/ui';
 import { Link } from '@tanstack/react-router';
+import { ChevronDown } from 'lucide-react';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { SavingTextCount } from './SavingTextCount.js';
 import { SavingFulfillmentSite } from './SavingFulfillmentSite.js';
 import {
@@ -32,6 +38,7 @@ import {
   publicSavingOperationError,
   definitiveSavingOperationRejection,
   type SavingOperationDraft,
+  type SavingOperationEditorDraft,
   type SavingOperationIntent,
   type SavingOperationReview,
   type SavingOperationSource,
@@ -89,8 +96,8 @@ function OwnedSavingStaffOperationForm({
   workflow?:
     | { orderId: string; search: SavingQueueFilters; operation?: SavingOperationRoute | undefined }
     | undefined;
-  draft: SavingOperationDraft;
-  onDraft: (draft: SavingOperationDraft) => void;
+  draft: SavingOperationEditorDraft;
+  onDraft: (draft: SavingOperationEditorDraft) => void;
   owner: RefObject<SavingHardwareOwner | null>;
   scope: string;
   currentScope: RefObject<string>;
@@ -127,7 +134,7 @@ function OwnedSavingStaffOperationForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [uncertain, setUncertain] = useState(false);
-  const [skipHandover, setSkipHandover] = useState(false);
+  const [skipHandover, setSkipHandover] = useState(draft.skipHandover === true);
   const messages = {
     note: formCopy(
       order.status === 'awaiting_staff_review' ? 'reasonInvalid' : 'explanationInvalid'
@@ -148,7 +155,10 @@ function OwnedSavingStaffOperationForm({
           ? schemas.savingOperationSchema(currentIntent, messages)
           : schemas.inactiveSavingOperationSchema;
       },
-      { defaultValues: draft, validationUnavailableMessage: formCopy('validationUnavailable') }
+      {
+        defaultValues: { note: draft.note, handover: draft.handover },
+        validationUnavailableMessage: formCopy('validationUnavailable'),
+      }
     );
   const applyFields = useActionFieldErrors(form, messages, copy('staffReviewError'));
   const active = () =>
@@ -168,9 +178,9 @@ function OwnedSavingStaffOperationForm({
     if (!workflow) return;
     if (operationOwner.current) release();
     intent.current = initialIntent(order, operation);
-    setSkipHandover(false);
+    setSkipHandover(draft.skipHandover === true);
     setError(false);
-    form.reset(draft);
+    form.reset({ note: draft.note, handover: draft.handover });
   }, [routeOperation]);
   function release() {
     ++request.current;
@@ -434,6 +444,7 @@ function OwnedSavingStaffOperationForm({
       ? copy(activeStages[0]!.stage)
       : copy('staffFulfillmentLane');
   const ProgressFrame = workflow ? 'details' : 'section';
+  const EditorActions = operation ? StickyRecordEditorActions : RecordEditorActions;
   const command = captured.current;
   const openOperation = (entry: SavingOperationRoute, label: string) =>
     workflow && (
@@ -499,6 +510,7 @@ function OwnedSavingStaffOperationForm({
             routeOperation ? copy(operation === 'reject' ? 'staffReject' : operation!) : undefined
           }
           noValidate
+          onFocus={operation ? keepRecordFieldVisible : undefined}
           onSubmit={(event) => {
             event.preventDefault();
             if (showEditor)
@@ -510,7 +522,7 @@ function OwnedSavingStaffOperationForm({
           }}
         >
           {showEditor && (
-            <div className={recordEditorSurface}>
+            <div className={operation ? recordEditorFormSurface : recordEditorSurface}>
               {!workflow && (
                 <header className="border-b bg-muted/25 px-4 py-3">
                   <h3 className="font-semibold">{actionTitle}</h3>
@@ -533,7 +545,11 @@ function OwnedSavingStaffOperationForm({
                             type="radio"
                             name="handover-outcome"
                             checked={skipHandover === (option === 'skipHandover')}
-                            onChange={() => setSkipHandover(option === 'skipHandover')}
+                            onChange={() => {
+                              const skip = option === 'skipHandover';
+                              setSkipHandover(skip);
+                              onDraft({ ...form.getValues(), skipHandover: skip });
+                            }}
                             className="shrink-0 accent-primary"
                           />
                           {formCopy(option)}
@@ -596,7 +612,11 @@ function OwnedSavingStaffOperationForm({
                             onChange={(event) => {
                               if (frozen || !active()) return;
                               field.onChange(event);
-                              onDraft({ ...form.getValues(), note: event.target.value });
+                              onDraft({
+                                ...form.getValues(),
+                                note: event.target.value,
+                                skipHandover,
+                              });
                             }}
                           />
                         </FormControl>
@@ -641,7 +661,11 @@ function OwnedSavingStaffOperationForm({
                               onChange={(event) => {
                                 if (frozen || !active()) return;
                                 field.onChange(event);
-                                onDraft({ ...form.getValues(), handover: event.target.value });
+                                onDraft({
+                                  ...form.getValues(),
+                                  handover: event.target.value,
+                                  skipHandover,
+                                });
                               }}
                             />
                           </FormControl>
@@ -678,7 +702,7 @@ function OwnedSavingStaffOperationForm({
                 })}
               </div>
               {reviewingForm && (
-                <RecordEditorActions>
+                <EditorActions>
                   {!workflow && (
                     <Button
                       type="button"
@@ -694,14 +718,14 @@ function OwnedSavingStaffOperationForm({
                     disabled={blocked}
                     onClick={() => prepare({ kind: 'decision', action: 'reject' })}
                   >
-                    {copy('staffReject')}
+                    {operation === 'reject' ? formCopy('reviewRejection') : copy('staffReject')}
                   </Button>
-                </RecordEditorActions>
+                </EditorActions>
               )}
               {activeStages.map((stage) => {
                 const blockedByStage = prerequisites(stage.stage).length > 0;
                 return (
-                  <RecordEditorActions key={stage.stage}>
+                  <EditorActions key={stage.stage}>
                     {activeStages.length > 1 && (
                       <strong className="text-sm">{copy(stage.stage)}</strong>
                     )}
@@ -713,7 +737,7 @@ function OwnedSavingStaffOperationForm({
                       chooseHandover ? handoverAction : 'complete',
                       blockedByStage
                     )}
-                  </RecordEditorActions>
+                  </EditorActions>
                 );
               })}
             </div>
@@ -728,10 +752,14 @@ function OwnedSavingStaffOperationForm({
             <p role="alert">{formCopy('validationUnavailable')}</p>
           )}
           {progress.length > 0 && (
-            <ProgressFrame className="space-y-2" aria-label={formCopy('stageProgress')}>
+            <ProgressFrame className="group space-y-2" aria-label={formCopy('stageProgress')}>
               {workflow ? (
-                <summary className="touch-action cursor-pointer rounded-lg border bg-card px-4 py-2 text-sm font-medium">
+                <summary className="touch-action flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                   {formCopy('stageProgress')}
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                  />
                 </summary>
               ) : (
                 <h3 className="text-sm font-medium">{formCopy('stageProgress')}</h3>
