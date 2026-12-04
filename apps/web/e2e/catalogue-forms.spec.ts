@@ -27,6 +27,63 @@ async function reads(page: Page) {
 }
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`hardware creation validates a positive price before confirming (${locale})`, async ({
+    page,
+  }) => {
+    await setup(page, locale, locale === 'fa');
+    const label = (key: string) => tCatalogue(key, locale);
+    const title = { fa: 'حسگر جریان سه‌فاز', en: 'Three-phase current sensor' };
+    const writes: unknown[] = [];
+    let product = catalogueDetail('hardware', hardwareId);
+    await page.route(`**${base}`, (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: [product] });
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      product = { ...product, ...body };
+      return route.fulfill({ status: 201, json: product });
+    });
+    await page.route(`**${base}/${hardwareId}`, (route) => route.fulfill({ json: product }));
+    await page.route(`**${base}/${hardwareId}/rule-references`, (route) =>
+      route.fulfill({ json: catalogueReferences })
+    );
+    await page.goto('/admin/catalogue/hardware/new');
+    await page.locator('#catalogue-titleFa').fill(title.fa);
+    await page.locator('#catalogue-titleEn').fill(title.en);
+    const price = page.getByLabel(label('initialHardwarePrice'), { exact: true });
+    const save = page.getByRole('button', { name: label('save'), exact: true });
+    const dialog = page.getByRole('dialog');
+    await expect(price).toHaveAttribute('required', '');
+    for (const invalid of ['', locale === 'fa' ? '۰۰۰' : '000']) {
+      await price.fill(invalid);
+      await save.click();
+      await expect(price).toBeFocused();
+      await expect(price).toHaveAccessibleDescription(label('invalidHardwarePrice'));
+      await expect(price).toHaveValue(invalid);
+      await expect(dialog).toHaveCount(0);
+      expect(writes).toEqual([]);
+    }
+    await price.fill(locale === 'fa' ? '۱٬۲۵۰٬۰۰۰' : '1,250,000');
+    await save.click();
+    const review = dialog.getByTestId('catalogue-save-review');
+    await expect(review).toContainText(label('initialHardwarePrice'));
+    await expect(review).toContainText(locale === 'fa' ? '۱۲۵٬۰۰۰' : '125,000');
+    expect(writes).toEqual([]);
+    await dialog
+      .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(`/admin/catalogue/hardware/${hardwareId}`);
+    expect(writes).toEqual([
+      {
+        title,
+        description: { fa: '', en: '' },
+        categories: [],
+        type: 'hardware',
+        price: '1250000',
+        status: 'inactive',
+      },
+    ]);
+  });
+
   test(`catalogue creation reviews product text, category, price and inactive status (${locale})`, async ({
     page,
   }) => {

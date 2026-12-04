@@ -148,8 +148,15 @@ export function productFormSchema(
       if (!ctx.value[field].trim() || ctx.value[field].trim().length > 300) issue(field);
     for (const field of ['descriptionFa', 'descriptionEn'] as const)
       if (ctx.value[field].length > 4000) issue(field);
-    if (context.isNew && ctx.value.price.trim() && integer(ctx.value.price) === null)
-      issue('price');
+    if (context.isNew) {
+      const price = integer(ctx.value.price);
+      if (
+        context.type === 'hardware'
+          ? price === null || price === '0'
+          : ctx.value.price.trim() && price === null
+      )
+        issue('price');
+    }
     if (
       ctx.value.categories.length > 10 ||
       new Set(ctx.value.categories).size !== ctx.value.categories.length ||

@@ -172,11 +172,13 @@ export default function AdminCataloguePage({
       </>
     );
   }
-  function priceHint(raw: string, optional = false) {
+  function priceHint(raw: string, rule: 'required' | 'optional' | 'positive' = 'required') {
     const amount = cataloguePrice(raw);
+    if (rule === 'positive' && (amount === null || amount === '0'))
+      return label('invalidHardwarePrice');
     if (amount !== null)
       return <bdi className="wrap-anywhere tabular-nums">{priceDisplay(amount)}</bdi>;
-    return optional && !raw.trim() ? label('unset') : label('invalidPrice');
+    return rule === 'optional' && !raw.trim() ? label('unset') : label('invalidPrice');
   }
   const listView = !view || view === 'list';
   const productFormView = !view || view === 'new' || view === 'edit';
@@ -191,6 +193,8 @@ export default function AdminCataloguePage({
   const address = useRef(requestedId ?? null);
   const [editor, setEditor] = useState<string | null>(requestedId ?? null),
     [detail, setDetail] = useState<Detail | null>(null);
+  const requiresInitialPrice = type === 'hardware' && editor === 'new';
+  const initialPriceLabel = requiresInitialPrice ? 'initialHardwarePrice' : 'initialPrice';
   const openPriceVersion = detail?.priceHistory.find((version) => version.effectiveUntil === null);
   const systemRequiresLegalProfile =
     type === 'consultation' && requiresLegalConsultationProfile([], detail?.systemKey);
@@ -222,7 +226,7 @@ export default function AdminCataloguePage({
     titleEn: label('invalidTitleEn'),
     descriptionFa: label('invalidDescription'),
     descriptionEn: label('invalidDescription'),
-    price: label('invalidPrice'),
+    price: label(requiresInitialPrice ? 'invalidHardwarePrice' : 'invalidPrice'),
     categories: label('invalidCategories'),
     hardwareIds: label('invalidHardware'),
     configureLimits: label('invalidLimits'),
@@ -963,7 +967,7 @@ export default function AdminCataloguePage({
             }
           }
           if (editor === 'new')
-            review.rows.push({ label: 'initialPrice', value: priceDisplay(initialPrice) });
+            review.rows.push({ label: initialPriceLabel, value: priceDisplay(initialPrice) });
           commandKind.current = 'product';
           propose(
             `${base}${editor === 'new' ? '' : `/${editor}`}`,
@@ -1600,10 +1604,10 @@ export default function AdminCataloguePage({
                             </RecordEditorSection>
                           )}
                           {editor === 'new' && (
-                            <RecordEditorSection title={label('priceEditor')}>
+                            <RecordEditorSection title={label('pricing')}>
                               <div className={`max-w-sm ${recordEditorField}`}>
                                 <Label htmlFor="catalogue-initial-price">
-                                  {label('initialPrice')}
+                                  {label(initialPriceLabel)}
                                 </Label>
                                 <Input
                                   id="catalogue-initial-price"
@@ -1611,12 +1615,19 @@ export default function AdminCataloguePage({
                                   aria-describedby={productForm.errorId('price')}
                                   dir="ltr"
                                   inputMode="numeric"
+                                  required={requiresInitialPrice}
                                   value={draft.price}
                                   onChange={(event) =>
                                     setDraft({ ...draft, price: event.target.value })
                                   }
                                 />
-                                {feedback('price', priceHint(draft.price, true))}
+                                {feedback(
+                                  'price',
+                                  priceHint(
+                                    draft.price,
+                                    requiresInitialPrice ? 'positive' : 'optional'
+                                  )
+                                )}
                               </div>
                               <p className="text-sm text-muted-foreground">
                                 {label('launchStatus')}

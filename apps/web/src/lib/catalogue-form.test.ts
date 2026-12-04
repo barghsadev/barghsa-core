@@ -61,6 +61,25 @@ it('validates bilingual title limits and descriptions without changing the raw d
     ]);
   expect(draft.price).toBe(' ۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳ ');
 });
+it('requires a positive initial hardware price without changing optional prices or edits', () => {
+  const hardware = { ...context, type: 'hardware' as const };
+  const create = productFormSchema(hardware, messages, cataloguePrice);
+  for (const price of ['', '۰۰۰', '0', '-1', '1.5']) {
+    const result = create.safeParse({ ...draft, price });
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(result.error.issues.map((issue) => issue.path)).toEqual([['price']]);
+  }
+  expect(create.safeParse({ ...draft, price: '۱٬۲۵۰٬۰۰۰' }).success).toBe(true);
+  expect(
+    productFormSchema({ ...hardware, isNew: false }, messages, cataloguePrice).safeParse({
+      ...draft,
+      price: '',
+    }).success
+  ).toBe(true);
+  const optional = productFormSchema(context, messages, cataloguePrice);
+  for (const price of ['', '۰']) expect(optional.safeParse({ ...draft, price }).success).toBe(true);
+});
 it.each([[], [hardwareId, hardwareId], ['withdrawn']].map((hardwareIds) => ({ hardwareIds })))(
   'requires unique available hardware selections (%j)',
   ({ hardwareIds }) => {
