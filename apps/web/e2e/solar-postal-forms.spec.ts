@@ -43,6 +43,56 @@ async function inspectForm(page: Page, scope: Locator, selector: string) {
 
 for (const [locale, theme] of settings) {
   const copy = (key: string) => tSolar(key, locale);
+  test(`customer can enter, keep and reset shipment details (${locale}, ${theme})`, async ({
+    page,
+  }) => {
+    const { state, firstSolar } = await setupSolarPostalForms(page, locale, theme === 'dark', true);
+    const record = `/solar/requests/${firstSolar}`;
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto(`${record}/shipment`);
+    const form = page.getByRole('group', { name: copy('postalShipment'), exact: true });
+    const courier = form.getByLabel(copy('postalCourier'), { exact: true });
+    const tracking = form.getByLabel(copy('postalTracking'), { exact: true });
+    const back = page.getByRole('link', { name: copy('backToSolarRequest'), exact: true });
+    const save = form.getByRole('button', { name: copy('postalSubmit'), exact: true });
+    const reset = form.getByRole('button', { name: copy('postalResetDetails'), exact: true });
+    await page
+      .getByRole('button', { name: copy('postalEnterShipmentDetails'), exact: true })
+      .click();
+    await expect(courier).toBeFocused();
+    await courier.fill('  Unsent Express Post  ');
+    await tracking.fill('  IR-1405-024  ');
+    await expect(save).toBeInViewport({ ratio: 0.98 });
+    await back.click();
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = leave.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await expect(courier).toHaveValue('  Unsent Express Post  ');
+    await expect(tracking).toHaveValue('  IR-1405-024  ');
+
+    state.parcels[firstSolar]!.courier = 'Latest saved courier';
+    state.parcels[firstSolar]!.tracking_number = 'SAVED-TRACKING';
+    const reads = state.customerReads.length;
+    await page.getByRole('button', { name: copy('postalTrackingReload'), exact: true }).click();
+    await expect.poll(() => state.customerReads.length).toBeGreaterThan(reads);
+    await expect(courier).toHaveValue('  Unsent Express Post  ');
+    await reset.click();
+    await expect(courier).toBeFocused();
+    await expect(courier).toHaveValue('Latest saved courier');
+    await expect(tracking).toHaveValue('SAVED-TRACKING');
+    await expect(reset).toHaveCount(0);
+    await back.click();
+    await expect(page).toHaveURL(record);
+    expect(state.shipmentWrites).toEqual([]);
+  });
+
   test(`solar postal receipt images announce loading, failure and an empty retry (${locale}, ${theme})`, async ({
     page,
   }, info) => {

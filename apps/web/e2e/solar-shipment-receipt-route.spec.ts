@@ -1,5 +1,6 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { documentText } from '@barghsa/i18n/documents';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tSolar } from '@barghsa/i18n/solar';
 import { documentUploadPolicy } from '../src/test/document-list-fixtures.js';
 import { solarPostal, solarProfile } from '../src/test/solar-staff-fixtures.js';
@@ -214,6 +215,27 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(picker).toBeEnabled();
     await expect(editor.getByText(copy('postalReceiptUploadHelp'), { exact: true })).toBeVisible();
     const uploadImage = editor.getByRole('button', { name: docs('uploadImage'), exact: true });
+    await expect(uploadImage).toBeDisabled();
+    await picker.setInputFiles({ name: fileName, mimeType: 'image/png', buffer: pdfPreviewImage });
+    await editor.getByRole('link', { name: copy('postalBackToShipment'), exact: true }).click();
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    await leave
+      .getByRole('button', { name: formNavigationText('keepEditing', locale), exact: true })
+      .click();
+    await expect(editor.getByText(fileName, { exact: true })).toBeVisible();
+    await expect(uploadImage).toBeEnabled();
+    await editor.getByRole('button', { name: docs('cancel'), exact: true }).click();
+    await leave
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(base);
+    await expect(courier).toHaveValue('پست پیشتاز');
+    await expect(tracking).toHaveValue('IR-1405-024');
+    expect(uploadReceiver.uploads).toEqual([]);
+    await upload.click();
     await expect(uploadImage).toBeDisabled();
     await picker.setInputFiles({ name: fileName, mimeType: 'image/png', buffer: pdfPreviewImage });
     await uploadImage.click();

@@ -1,5 +1,5 @@
 import { readWithDeadline } from '../lib/server-query-client.js';
-import { Upload } from 'lucide-react';
+import { ArrowDown, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -32,7 +32,12 @@ import {
 import { RecordDetailSkeleton } from './RecordSkeleton.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { Form, FormControl, FormField, FormItem, FormLabel, useZodForm } from '@barghsa/ui/form';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -78,6 +83,19 @@ interface State {
   postal: Postal | null;
   guidance: Guidance;
 }
+type ShipmentDraftNavigation = Pick<
+  ComponentProps<typeof RecordDraftGuard>,
+  'dirty' | 'keepsDraft'
+>;
+
+function savedShipment(postal: Postal | null): ShipmentDraft {
+  return {
+    courier: postal?.courier ?? '',
+    trackingNumber: postal?.tracking_number ?? '',
+    sendDate: postal?.send_date?.slice(0, 10) ?? '',
+    receiptImageId: postal?.receipt_image_id ?? '',
+  };
+}
 
 function ShipmentCalendar({
   'aria-invalid': invalid,
@@ -112,7 +130,7 @@ function OwnedSolarPostalPanel({
   profileId: string;
   receiptView?: 'shipment' | 'upload';
   siteAddress?: string | null;
-  editorHeader?: (blocked: () => boolean, disabled: boolean) => ReactNode;
+  editorHeader?: (disabled: boolean) => ReactNode;
 }) {
   const client = useQueryClient();
   const reader = useId();
@@ -262,13 +280,13 @@ function OwnedSolarPostalPanel({
       setUnconfirmed(false);
       setError(false);
       form.reset(emptyShipment);
-    } else if (!pending && !dirty.current && editedAtRead === editGeneration.current) {
-      form.reset({
-        courier: value.postal?.courier ?? '',
-        trackingNumber: value.postal?.tracking_number ?? '',
-        sendDate: value.postal?.send_date?.slice(0, 10) ?? '',
-        receiptImageId: value.postal?.receipt_image_id ?? '',
-      });
+    } else if (!pending) {
+      form.reset(
+        savedShipment(value.postal),
+        dirty.current || editedAtRead !== editGeneration.current
+          ? { keepValues: true, keepErrors: true, keepTouched: true }
+          : undefined
+      );
     }
   }
   useEffect(() => {
@@ -463,6 +481,13 @@ function OwnedSolarPostalPanel({
     locale,
     showForm && !uploadingReceipt && selectableImages.length > 0
   );
+  const draftNavigation: ShipmentDraftNavigation = {
+    dirty: () => dirty.current,
+    keepsDraft: (next) =>
+      (next.routeId === '/_app/solar/requests/$requestId_/shipment' ||
+        next.routeId === '/_app/solar/requests/$requestId_/shipment/upload-receipt') &&
+      next.params.requestId === requestId,
+  };
 
   if (uploadingReceipt)
     return (
@@ -470,6 +495,7 @@ function OwnedSolarPostalPanel({
         requestId={requestId}
         profileId={profileId}
         siteAddress={siteAddress}
+        draftNavigation={draftNavigation}
         available={editable && !unconfirmed && !sending}
         loading={!visible && !loadError}
         loadError={loadError}
@@ -490,9 +516,12 @@ function OwnedSolarPostalPanel({
     );
   return (
     <>
-      {editorHeader?.(() => form.isSubmissionPending(), sending)}
+      {receiptView && (
+        <RecordDraftGuard {...draftNavigation} saving={form.isSubmissionPending} locale={locale} />
+      )}
+      {editorHeader?.(sending)}
       <section className="min-w-0 space-y-3" aria-label={copy('postalStage')}>
-        <header className="flex items-center justify-between gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
             <h2 className="text-base font-semibold">{copy('postalStage')}</h2>
             {visible && (
@@ -503,13 +532,28 @@ function OwnedSolarPostalPanel({
               </div>
             )}
           </div>
-          <ListRefreshButton
-            label={copy('postalTrackingReload')}
-            disabled={sending}
-            onClick={() => {
-              if (!form.isSubmissionPending()) setRevision((value) => value + 1);
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-1">
+            {receiptView && editable && !unconfirmed && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 text-primary"
+                disabled={sending}
+                onClick={() => form.setFocus('courier')}
+              >
+                {copy('postalEnterShipmentDetails')}
+                <ArrowDown aria-hidden />
+              </Button>
+            )}
+            <ListRefreshButton
+              label={copy('postalTrackingReload')}
+              disabled={sending}
+              onClick={() => {
+                if (!form.isSubmissionPending()) setRevision((value) => value + 1);
+              }}
+            />
+          </div>
         </header>
         {!visible && !loadError && <RecordDetailSkeleton label={copy('loading')} />}
         {visible && (
@@ -593,7 +637,12 @@ function OwnedSolarPostalPanel({
         {showForm && (
           <Form {...form}>
             <div className="space-y-3" role="group" aria-label={copy('postalShipment')}>
-              <form className={recordEditorSurface} onSubmit={submit} noValidate>
+              <form
+                className={recordEditorFormSurface}
+                onSubmit={submit}
+                onFocus={keepRecordFieldVisible}
+                noValidate
+              >
                 <div className="border-b bg-muted/25 px-4 py-3 sm:px-5">
                   <h3 className="text-sm font-semibold">{copy('postalShipment')}</h3>
                 </div>
@@ -797,11 +846,27 @@ function OwnedSolarPostalPanel({
                     </Alert>
                   )}
                 </div>
-                <RecordEditorActions className="max-sm:justify-start">
+                <StickyRecordEditorActions>
+                  {dirty.current && !unconfirmed && visible && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={sending}
+                      onClick={() => {
+                        if (form.isSubmissionPending() || pendingShipment.current) return;
+                        ++editGeneration.current;
+                        form.reset(savedShipment(visible.postal));
+                        setError(false);
+                        requestAnimationFrame(() => form.setFocus('courier'));
+                      }}
+                    >
+                      {copy('postalResetDetails')}
+                    </Button>
+                  )}
                   <Button type="submit" loading={sending} disabled={unconfirmed}>
                     {copy('postalSubmit')}
                   </Button>
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </form>
             </div>
           </Form>
@@ -823,6 +888,7 @@ function ShipmentReceiptEditor({
   requestId,
   profileId,
   siteAddress,
+  draftNavigation,
   available,
   loading,
   loadError,
@@ -832,6 +898,7 @@ function ShipmentReceiptEditor({
   requestId: string;
   profileId: string;
   siteAddress: string | null | undefined;
+  draftNavigation: ShipmentDraftNavigation;
   available: boolean;
   loading: boolean;
   loadError: boolean;
@@ -867,6 +934,7 @@ function ShipmentReceiptEditor({
           profileId={profileId}
           replacement={null}
           imageOnly
+          draftNavigation={draftNavigation}
           association={{ businessRecordType: 'solar_request', businessRecordId: requestId }}
           recordPage
           recordTitle={title}
@@ -892,6 +960,7 @@ function ShipmentReceiptEditor({
         />
       ) : (
         <>
+          <RecordDraftGuard {...draftNavigation} saving={() => false} locale={locale} />
           <h1
             ref={heading}
             data-slot="editor-heading"

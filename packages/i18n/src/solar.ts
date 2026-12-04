@@ -318,6 +318,8 @@ const en: Record<string, string> = {
   postalReceiptUploadHelp:
     'Your shipment details stay in the form. If the image is ready, it will be selected when you return.',
   postalSubmit: 'Record shipment',
+  postalEnterShipmentDetails: 'Enter shipment details',
+  postalResetDetails: 'Reset details',
   postalError: 'Postal details could not be updated. Please try again.',
   postal_waiting_for_shipment: 'Waiting for shipment',
   postal_shipped: 'Shipped, awaiting staff confirmation',
@@ -732,6 +734,8 @@ const fa: Record<string, string> = {
   postalReceiptUploadHelp:
     'اطلاعات ارسال در فرم می‌ماند. اگر تصویر آماده باشد، هنگام بازگشت به فرم انتخاب می‌شود.',
   postalSubmit: 'ثبت اطلاعات ارسال',
+  postalEnterShipmentDetails: 'ورود اطلاعات ارسال',
+  postalResetDetails: 'بازنشانی جزئیات',
   postalError: 'اطلاعات ارسال پستی به‌روزرسانی نشد. دوباره تلاش کنید.',
   postal_waiting_for_shipment: 'در انتظار ارسال',
   postal_shipped: 'ارسال شده، در انتظار تأیید کارشناس',

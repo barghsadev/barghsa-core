@@ -628,12 +628,7 @@ function SolarRequestDetail({
               profileId={request.profile_id}
               receiptView={receiptEditor ? 'upload' : 'shipment'}
               siteAddress={request.site_address}
-              editorHeader={(blocked, disabled) => (
-                <>
-                  <RecordCommandGuard blocked={blocked} />
-                  {editorHeader(disabled)}
-                </>
-              )}
+              editorHeader={editorHeader}
             />
           ) : (
             <p role="status" className="rounded-xl border bg-card px-4 py-3 text-sm">

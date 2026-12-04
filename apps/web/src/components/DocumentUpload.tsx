@@ -2,6 +2,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { toast } from '../lib/toast-api.js';
 import { useOwnedDocumentRead } from '../hooks/useOwnedDocumentRead.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import {
   useCallback,
@@ -9,6 +10,7 @@ import {
   useId,
   useRef,
   useState,
+  type ComponentProps,
   type FormEvent,
   type ReactNode,
   type RefObject,
@@ -29,6 +31,7 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { FileUpload } from './FileUpload.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { StickyRecordEditorActions, recordEditorFormSurface } from './StickyRecordEditorActions.js';
 import { isContractAttachmentRole } from '../lib/contract-attachments.js';
 import {
   readFileUploadPolicy,
@@ -67,6 +70,7 @@ interface DocumentUploadProps {
     ContractDocumentAssociation | OrderDocumentAssociation | SolarDocumentAssociation | undefined;
   imageOnly?: boolean;
   recordPage?: boolean;
+  draftNavigation?: Pick<ComponentProps<typeof RecordDraftGuard>, 'dirty' | 'keepsDraft'>;
   recordTitle?: string;
   recordContext?: ReactNode;
   recordHelp?: ReactNode;
@@ -102,6 +106,7 @@ function UploadForm({
   association,
   imageOnly = false,
   recordPage = false,
+  draftNavigation,
   recordTitle,
   recordContext,
   recordHelp,
@@ -323,6 +328,10 @@ function UploadForm({
     setPhase('paused');
   }
   function close() {
+    if (draftNavigation && !attempt && !action && !busy.current) {
+      onClose();
+      return;
+    }
     leaving.current = true;
     mounted.current = false;
     controller.current?.abort();
@@ -331,6 +340,8 @@ function UploadForm({
   }
   const inProgress = phase === 'uploading' || phase === 'confirming';
   const selected = attempt?.file ?? file;
+  const blocksNavigation = () => !leaving.current && (!!action || !!attempt || busy.current);
+  const EditorActions = draftNavigation ? StickyRecordEditorActions : RecordEditorActions;
   const title = recordTitle ?? submitLabel;
   const Heading = recordPage ? 'h1' : 'h2';
   const destination =
@@ -391,12 +402,21 @@ function UploadForm({
           (!replacement || document.supersedesDocumentId === replacement.id);
   }
   return (
-    <section className={recordEditorSurface} aria-labelledby={headingId}>
-      {recordPage && (
-        <RecordCommandGuard
-          blocked={() => !leaving.current && (!!action || !!attempt || busy.current)}
-        />
-      )}
+    <section
+      className={draftNavigation ? recordEditorFormSurface : recordEditorSurface}
+      aria-labelledby={headingId}
+    >
+      {recordPage &&
+        (draftNavigation ? (
+          <RecordDraftGuard
+            dirty={() => !leaving.current && (!!file || draftNavigation.dirty())}
+            keepsDraft={(next) => !file && !!draftNavigation.keepsDraft?.(next)}
+            saving={blocksNavigation}
+            locale={locale}
+          />
+        ) : (
+          <RecordCommandGuard blocked={blocksNavigation} />
+        ))}
       <header className="space-y-1 border-b px-4 py-4 sm:px-6">
         <Heading
           id={headingId}
@@ -486,7 +506,7 @@ function UploadForm({
             </>
           )}
         </div>
-        <RecordEditorActions
+        <EditorActions
           secondary={
             <Button type="button" variant="ghost" onClick={close}>
               {word(attempt ? 'closeUpload' : 'cancel')}
@@ -513,7 +533,7 @@ function UploadForm({
               {word(phase === 'paused' ? 'resumeUpload' : 'retryUpload')}
             </Button>
           )}
-        </RecordEditorActions>
+        </EditorActions>
       </form>
       {action && (
         <TeamActionDialog
