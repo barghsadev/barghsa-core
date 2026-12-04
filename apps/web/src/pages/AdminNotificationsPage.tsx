@@ -2441,8 +2441,19 @@ function OwnedNotificationsPage({
                                   </ul>
                                 </section>
                               )}
-                              {feedback('bodyTemplate')}
+                              {editorForm.errors.bodyTemplate && feedback('bodyTemplate')}
                             </div>
+                          </RecordEditorSection>
+                          <RecordEditorSection title={editorCopy('declaredVariables')}>
+                            <NotificationVariableFields
+                              locale={uiLocale}
+                              rows={variableRows}
+                              onChange={setVariableRows}
+                              onBlur={editorForm.bind('variables').onBlur}
+                              fieldRef={variableFieldsRef}
+                              disabled={viewOnly || testSending}
+                              error={editorForm.errors.variables?.message}
+                            />
                           </RecordEditorSection>
                         </div>
                         <RecordEditorSection title={label('preview')}>
@@ -2498,17 +2509,6 @@ function OwnedNotificationsPage({
                           </div>
                         </RecordEditorSection>
                       </div>
-                      <RecordEditorSection title={editorCopy('declaredVariables')}>
-                        <NotificationVariableFields
-                          locale={uiLocale}
-                          rows={variableRows}
-                          onChange={setVariableRows}
-                          onBlur={editorForm.bind('variables').onBlur}
-                          fieldRef={variableFieldsRef}
-                          disabled={viewOnly || testSending}
-                          error={editorForm.errors.variables?.message}
-                        />
-                      </RecordEditorSection>
                     </div>
                   </fieldset>
                   {(stale || editorUncertain) && (

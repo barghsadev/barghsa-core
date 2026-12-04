@@ -151,8 +151,13 @@ for (const locale of ['en', 'fa'] as const) {
     const variables = editor.getByRole('region', {
       name: notificationFormText('declaredVariables', locale),
     });
+    const message = editor.getByRole('region', {
+      name: notificationFormText('messageContent', locale),
+    });
     await expect(preview.getByText('Notice for user.name', { exact: true })).toBeVisible();
-    expect((await preview.boundingBox())!.y).toBeLessThan((await variables.boundingBox())!.y);
+    const variablesTop = (await variables.boundingBox())!.y;
+    expect((await message.boundingBox())!.y).toBeLessThan(variablesTop);
+    expect((await preview.boundingBox())!.y).toBeGreaterThan(variablesTop);
     await expect(editor).toContainText(t('admin.notifications.insertHint', locale));
     await expect(editor.getByText(notificationFormText('draftSaveHelp', locale))).toBeVisible();
     await channel.selectOption('sms');
