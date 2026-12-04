@@ -47,11 +47,11 @@ it('keeps a restored preview through pending and failed reads, then validates ag
     await act(async () => root.render(<Harness templates={[]} ready={false} />));
     expect(updates).toEqual([]);
     await act(async () => root.render(<Harness templates={[row]} ready={true} />));
-    expect(host.querySelector<HTMLSelectElement>('#tpl-preview-version')?.value).toBe('draft-v3');
+    expect(host.querySelector<HTMLInputElement>('#tpl-preview-version')?.value).toBe('v3 · Draft');
     await act(async () => root.render(<Harness templates={[]} ready={false} />));
     expect(updates).toEqual([]);
     await act(async () => root.render(<Harness templates={[row]} ready={true} />));
-    expect(host.querySelector<HTMLSelectElement>('#tpl-preview-version')?.value).toBe('draft-v3');
+    expect(host.querySelector<HTMLInputElement>('#tpl-preview-version')?.value).toBe('v3 · Draft');
     expect(updates).toEqual([]);
     await act(async () => root.render(<Harness templates={[]} ready={true} />));
     expect(updates).toEqual([{}]);

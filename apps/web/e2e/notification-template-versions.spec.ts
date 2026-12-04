@@ -78,14 +78,26 @@ for (const locale of ['en', 'fa'] as const) {
     const version = page.locator('#tpl-preview-version');
     const body = page.locator('pre');
     const title = page.getByText('Notice for user.name', { exact: true });
+    const versionLabel = (number: number, status: string) =>
+      `v${new Intl.NumberFormat(locale).format(number)} · ${t(`admin.notifications.${status}`, locale)}`;
     await expect(body).toHaveText('Active user.name');
     await expect(title).toBeVisible();
-    await expect(version).toHaveValue('active-v2');
-    await version.selectOption('draft-v3');
+    await expect(version).toHaveValue(versionLabel(2, 'active'));
+    await version.fill(locale === 'fa' ? 'invoice overdue' : 'سررسید فاکتور');
+    const versionOption = page.getByRole('option', { name: versionLabel(1, 'draft'), exact: true });
+    await expect(versionOption).toHaveAccessibleDescription(
+      new RegExp(notificationEventTitle('payment.invoice_overdue', locale))
+    );
+    await expect(body).toHaveText('Active user.name');
+    await version.press('Enter');
+    await expect(page).toHaveURL(/preview_version=other-v1/);
+    await expect(body).toHaveText('Other user.name');
+    await version.click();
+    await page.getByRole('option', { name: versionLabel(3, 'draft'), exact: true }).click();
     await expect(body).toHaveText('Draft user.name');
-    await expect(version).toHaveValue('draft-v3');
+    await expect(version).toHaveValue(versionLabel(3, 'draft'));
     await page.locator('#tpl-preview-channel').selectOption('sms');
-    await expect(version).toHaveValue('sms-v1');
+    await expect(version).toHaveValue(versionLabel(1, 'draft'));
     await expect(body).toHaveText('SMS user.name');
     await expect(title).toHaveCount(0);
     await page.locator('#tpl-preview-channel').selectOption('in_app');
@@ -97,7 +109,7 @@ for (const locale of ['en', 'fa'] as const) {
     });
     await expect(overdue).toHaveAccessibleDescription('payment.invoice_overdue');
     await expect(body).toHaveText('Active user.name');
-    await expect(version).toHaveValue('active-v2');
+    await expect(version).toHaveValue(versionLabel(2, 'active'));
     await event.press('Escape');
     await expect(event).toHaveValue('');
     await event.fill('payment.invoice_overdue');
@@ -105,7 +117,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL(/preview_event=payment.invoice_overdue/);
     await expect(event).toHaveValue(notificationEventTitle('payment.invoice_overdue', locale));
     await page.locator('#tpl-preview-locale').selectOption(locale);
-    await expect(version).toHaveValue('other-v1');
+    await expect(version).toHaveValue(versionLabel(1, 'draft'));
     await expect(body).toHaveText('Other user.name');
     await expect(title).toBeVisible();
     await expect(body).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
@@ -121,7 +133,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page
       .getByRole('combobox', { name: t('admin.notifications.allStatus', locale), exact: true })
       .selectOption('archived');
-    await expect(version).toHaveValue('archived-v1');
+    await expect(version).toHaveValue(versionLabel(1, 'archived'));
     await expect(body).toHaveText('Archived user.name');
   });
 }

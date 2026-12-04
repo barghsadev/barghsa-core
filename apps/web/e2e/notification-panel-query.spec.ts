@@ -114,43 +114,49 @@ for (const locale of ['en', 'fa'] as const)
       failed = false;
       await catalogue.getByRole('button', { name: word('retry'), exact: true }).click();
       const version = page.locator('#tpl-preview-version');
-      await expect(version).toHaveValue('draft-v3');
+      const versionLabel = (number: number, status: string) =>
+        `v${new Intl.NumberFormat(locale).format(number)} · ${word(status)}`;
+      const selectVersion = async (number: number, status: string) => {
+        await version.click();
+        await page.getByRole('option', { name: versionLabel(number, status), exact: true }).click();
+      };
+      await expect(version).toHaveValue(versionLabel(3, 'draft'));
       await expect(page.locator('pre').first()).toHaveText('Draft preview');
       expect(queueReads).toHaveLength(0);
       expect(Object.fromEntries(catalogueReads.at(-1)!.searchParams)).toEqual({ locale });
-      await version.selectOption('active-v2');
+      await selectVersion(2, 'active');
       await expect.poll(() => params(page).get('preview_version')).toBe('active-v2');
       await page.reload();
-      await expect(version).toHaveValue('active-v2');
+      await expect(version).toHaveValue(versionLabel(2, 'active'));
       await expect(page.locator('pre').first()).toHaveText('Active preview');
       await page.goBack();
-      await expect(version).toHaveValue('draft-v3');
+      await expect(version).toHaveValue(versionLabel(3, 'draft'));
       await page.goForward();
-      await expect(version).toHaveValue('active-v2');
+      await expect(version).toHaveValue(versionLabel(2, 'active'));
       expect(params(page).get('failed_severity')).toBe('critical');
       expect(params(page).get('failed_page')).toBe('3');
       await page.locator('#tpl-preview-channel').selectOption('in_app');
       await expect.poll(() => params(page).has('preview_version')).toBe(false);
       expect(params(page).get('failed_severity')).toBe('critical');
       expect(params(page).get('locale')).toBe(locale);
-      await version.selectOption('draft-v3');
+      await selectVersion(3, 'draft');
       await expect.poll(() => params(page).get('preview_version')).toBe('draft-v3');
       await expandListFilters(page, locale);
       await catalogue
         .getByRole('combobox', { name: word('allStatus'), exact: true })
         .selectOption('archived');
-      await expect(version).toHaveValue('archived-v1');
+      await expect(version).toHaveValue(versionLabel(1, 'archived'));
       await expect.poll(() => params(page).get('status')).toBe('archived');
       await expect.poll(() => params(page).has('preview_version')).toBe(false);
       await page.goBack();
       await expect.poll(() => catalogueReads.at(-1)?.searchParams.has('status')).toBe(false);
-      await expect(version).toHaveValue('draft-v3');
+      await expect(version).toHaveValue(versionLabel(3, 'draft'));
       await page.locator('#tpl-preview-locale').selectOption(locale);
       await expect.poll(() => params(page).get('preview_locale')).toBe(locale);
-      await page.locator('#tpl-preview-version').selectOption('draft-v3');
+      await selectVersion(3, 'draft');
       await expect.poll(() => params(page).get('preview_version')).toBe('draft-v3');
       await page.reload();
-      await expect(version).toHaveValue('draft-v3');
+      await expect(version).toHaveValue(versionLabel(3, 'draft'));
       await expect(page.locator('#tpl-preview-event')).toHaveValue('fixture.versions');
       await expect(page.locator('#tpl-preview-locale')).toHaveValue(locale);
       if (locale === 'fa' && info.project.name === 'mobile-safari') {

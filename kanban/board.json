@@ -42429,7 +42429,7 @@
             1700405308231318,
             3738593792087090,
             1934139767980978,
-            3675270920521969,
+            362157056331716,
             2823065839664869,
             3720653626596300,
             3374147318275605,
@@ -66954,7 +66954,7 @@
             1700405308231318,
             3738593792087090,
             1934139767980978,
-            3675270920521969,
+            362157056331716,
             2823065839664869,
             3720653626596300,
             3916037765450083,
@@ -69937,9 +69937,9 @@
             548833335494145,
             2149879321653080,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             2654215761345303,
-            3675270920521969,
+            362157056331716,
             3730462870030456,
             3867666453884340,
             1071181731171441,
@@ -69972,7 +69972,7 @@
             152126131143441,
             980321058470239,
             2852843487486202,
-            3336329043987935,
+            1548312968400373,
             1945297477966745,
             3346181497812269,
             524197468558169
@@ -78673,7 +78673,7 @@
             3334263933466081,
             1143121826810494,
             628601054584763,
-            3336329043987935,
+            1548312968400373,
             1212323920962655,
             3691095789549690
           ],
@@ -79111,9 +79111,9 @@
             548833335494145,
             2149879321653080,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             2654215761345303,
-            3675270920521969,
+            362157056331716,
             3730462870030456,
             3867666453884340,
             1071181731171441,
@@ -79148,7 +79148,7 @@
             2950194915416006,
             3732143388648968,
             913448972299500,
-            3336329043987935
+            1548312968400373
           ],
           "checks": [
             1533624757005900,
@@ -79618,9 +79618,9 @@
             548833335494145,
             2149879321653080,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             2654215761345303,
-            3675270920521969,
+            362157056331716,
             3730462870030456,
             3867666453884340,
             1071181731171441,
@@ -80284,9 +80284,9 @@
             548833335494145,
             2149879321653080,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             2654215761345303,
-            3675270920521969,
+            362157056331716,
             3730462870030456,
             3867666453884340,
             1071181731171441,
@@ -80321,7 +80321,9 @@
             2950194915416006,
             3732143388648968,
             913448972299500,
-            3336329043987935
+            1548312968400373,
+            1358098993346670,
+            1972795952354372
           ],
           "checks": [
             1533624757005900,
@@ -80363,7 +80365,8 @@
             2527091788839100,
             19172716772988,
             308536157517416,
-            1977406411875286
+            1977406411875286,
+            2604602394117251
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/template-catalogue-current-acceptance",
@@ -80792,9 +80795,9 @@
             548833335494145,
             2149879321653080,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             2654215761345303,
-            3675270920521969,
+            362157056331716,
             3730462870030456,
             3867666453884340,
             1071181731171441,
@@ -80824,7 +80827,7 @@
             1006234264454423,
             876734561838477,
             1945297477966745,
-            3336329043987935,
+            1548312968400373,
             4296113638649609,
             3346181497812269,
             2950194915416006,
@@ -81300,9 +81303,9 @@
             548833335494145,
             2149879321653080,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             2654215761345303,
-            3675270920521969,
+            362157056331716,
             3730462870030456,
             3867666453884340,
             1071181731171441,
@@ -88036,7 +88039,7 @@
             876734561838477,
             1945297477966745,
             2534830252174994,
-            3336329043987935
+            1548312968400373
           ],
           "checks": [
             3319060580963466,
@@ -434754,7 +434757,7 @@
             2333873690201361,
             14423413059343,
             891519471064760,
-            3675270920521969,
+            362157056331716,
             3177434316163521,
             248578337971085,
             4219193169924397,
@@ -436278,7 +436281,7 @@
             2846066745367743,
             3782653259398639,
             3477948771225756,
-            3675270920521969,
+            362157056331716,
             1708648219236635,
             1486129064993406,
             2823065839664869,
@@ -439891,7 +439894,7 @@
             2846066745367743,
             3782653259398639,
             3477948771225756,
-            3675270920521969,
+            362157056331716,
             1708648219236635,
             1486129064993406,
             2823065839664869,
@@ -490958,7 +490961,7 @@
             3486838156047677,
             1716152707909306,
             4323704847933153,
-            3608469588239709,
+            1358098993346670,
             1143121826810494,
             1290720111415862,
             315801395080800,
@@ -575311,14 +575314,14 @@
             2149879321653080,
             677927170051926,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             2654215761345303,
-            3675270920521969,
+            362157056331716,
             4276700609722784,
             628601054584763,
             2852843487486202,
             524197468558169,
-            3336329043987935
+            1548312968400373
           ],
           "checks": [
             359877811282361,
@@ -586504,7 +586507,7 @@
             3614424411650445,
             2149879321653080,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             1510160416404184,
             4391148899141656,
             3002661980939931,
@@ -586555,7 +586558,7 @@
             3236392016726608,
             2501620495476909,
             3477948771225756,
-            3675270920521969,
+            362157056331716,
             1243540234534975,
             1155005692474219,
             3261357889059016,
@@ -588623,7 +588626,7 @@
             3614424411650445,
             2149879321653080,
             1143121826810494,
-            2909951538710292,
+            2243356523613979,
             1510160416404184,
             4391148899141656,
             3002661980939931,
@@ -588670,7 +588673,7 @@
             173271958991699,
             961410353341220,
             3477948771225756,
-            3675270920521969,
+            362157056331716,
             1243540234534975,
             1155005692474219,
             3261357889059016,
@@ -591492,7 +591495,7 @@
             3477948771225756,
             263626369367639,
             891519471064760,
-            3675270920521969,
+            362157056331716,
             1950795568405193,
             3177434316163521,
             65925720294772,
@@ -591729,7 +591732,7 @@
             1299142812681441,
             786414635856393,
             2686485987759667,
-            3336329043987935,
+            1548312968400373,
             4359934297007974,
             885542642111026,
             4269419342894386,
@@ -806568,6 +806571,7 @@
       "2781650321829296": "The template editor preserves the unmodified draft during subject feedback and allows preview and publication repair without truncation. Reviewed 30 before-and-after captures and 15 live preview checks across English desktop and Farsi phone widths. Passed 49 production browser cases, 32 web unit and component tests, and 212 route and interaction budgets.",
       "308536157517416": "The template editor uses the shared template validator to identify missing declarations and malformed placeholders beside the subject or message field before a save attempt. Feedback is associated with its field and the declaration action focuses the existing variable controls. Saving and publishing keep their existing validation and payloads. Passed 68 notification browser cases, 64 web unit tests and 221 gzip budgets. Compared eight captures and checked Persian and English at 320 pixels.",
       "1977406411875286": "Notification preview searches available events by Persian name, English name and key. Search drafts leave the displayed template and URL untouched. Selecting or clearing an event synchronizes the channel, language and version filters with the rendered sample. The separate catalogue query is available in Filters. Passed 62 Chromium and mobile Safari cases including editor, catalogue URL and preview isolation, 43 web unit tests and 223 gzip budgets. Reviewed eight captures and checked both languages at 320 pixels.",
+      "2604602394117251": "The notification version picker distinguishes shared version numbers by event, channel and language, searches either event language, and updates the existing selection query only on selection. The rendered preview names the localized event. Passed 68 Chromium and mobile Safari cases covering exact version selection, browser history, filtering, branded preview, publication review and test-delivery recovery. The 30 unit cases and 223 route and interaction budgets passed. Reviewed Persian and English before and after screenshots and checked 320-pixel layouts and accessibility.",
       "4269898298986656": "The verified-contact error and format guidance stay linked to the owned test-send field through direct and step-up destination denials. StageShow compares the eight affected form states at Farsi 320 and 390 pixels and English 1280 pixels. Passed 24 viewport checks, six direct preview fixtures, 31 Chromium cases, 77 web unit tests, 17 locale tests and all 212 bundle budgets.",
       "954041778127330": "Test delivery retains over-limit recipient text, blocks the attempted send locally, and offers an inline template refresh after an uncertain result. The refresh preserves the recipient and keyboard focus without resending. Reviewed 30 before-and-after captures and 15 live preview checks across English desktop and Farsi phone widths. Passed 49 production browser cases, 32 web unit and component tests, and 212 route and interaction budgets.",
       "2637794961790746": "Category enum/lookup and per-profile/channel preferences have required fields, default-off state, timestamps and uniqueness. Current production migration0081 restores the original0030 schema/seed.10 schema checks and13 current real-HTTP cases support migrated persistence.",
@@ -813882,9 +813886,9 @@
         "path": "apps/web/src/components/ReminderOffsetTogglePanel.tsx",
         "sha256": "58a4afbb596cdce2c8efc18cae45081b941ead0f505f420f3c82a61d13f7cad4"
       },
-      "3675270920521969": {
+      "362157056331716": {
         "path": "apps/web/src/components/TemplatePreviewPanel.tsx",
-        "sha256": "93f64946b4bf4840533979f8692df0a965f597fec7c1c847dacd1f20ea254f50"
+        "sha256": "fd139bf9f51a705114f6a41c1f105cf62188940d3f6a16549372bfd5f6885794"
       },
       "2823065839664869": {
         "path": "apps/web/src/components/WalletBalanceCard.tsx",
@@ -815318,9 +815322,9 @@
         "path": "apps/web/e2e/notification-template-recovery.spec.ts",
         "sha256": "773a083b61d84d30c1bd5e90f252c8a59df821f493bc09c21d8e68229cdd3ad4"
       },
-      "2909951538710292": {
+      "2243356523613979": {
         "path": "apps/web/e2e/notification-template-versions.spec.ts",
-        "sha256": "076793e798bee236b7a090cd8d649592959af2164862a9894f395dfcb4e668cb"
+        "sha256": "cd7b2aa9aaf3b458896ecf45eff0041030b25f6d01deab50404742244f9afa39"
       },
       "3730462870030456": {
         "path": "apps/web/src/lib/content-catalogues.ts",
@@ -815362,9 +815366,9 @@
         "path": "apps/web/src/pages/notification-forms.test.tsx",
         "sha256": "7262e306c855fd461d7ef6df15e580208ebc609ffcd98d41bc33871a283026f5"
       },
-      "3336329043987935": {
+      "1548312968400373": {
         "path": "packages/i18n/src/notification-forms.ts",
-        "sha256": "d1c4c6b52e2044e28ca1f91afda9fec4c0f6001b5d2bed7efcbdfb1abf891e09"
+        "sha256": "55692f0e17c88c4988aebb725116a52a913840846081c45fd89c3f98b18b73b7"
       },
       "524197468558169": {
         "path": "apps/web/src/components/NotificationVariableFields.tsx",
@@ -815849,6 +815853,14 @@
       "3691095789549690": {
         "path": "packages/i18n/src/workspace-admin-messages.ts",
         "sha256": "934f586ec4229c499929067e9074a61f8ef21790867f611f1daa02cdce44ce45"
+      },
+      "1358098993346670": {
+        "path": "apps/web/e2e/notification-panel-query.spec.ts",
+        "sha256": "ce2972e6a71cc69291d9ad208eca4022e8fc6e3164aa260faaae72f409b21ea8"
+      },
+      "1972795952354372": {
+        "path": "apps/web/src/components/TemplatePreviewPanel.test.tsx",
+        "sha256": "0de3c9d4f2dec70a8ce4317562afc7dd141891ef40aa82d9db39c68a757a70e0"
       },
       "3511788155924835": {
         "path": "packages/db/src/schema/notification-preferences.test.ts",
@@ -824525,10 +824537,6 @@
       "571955149077850": {
         "path": "apps/web/e2e/electricity-orphan-financial.spec.ts",
         "sha256": "9f517ac1cbde046f0f62e2c949ca36eb9906313a159a1f92d66daebe666f52ff"
-      },
-      "3608469588239709": {
-        "path": "apps/web/e2e/notification-panel-query.spec.ts",
-        "sha256": "496f02d21f7997ae6ecb5a09da79e053a41274b684dc40bf4fde5c745fef9efc"
       },
       "911816710926152": {
         "path": "apps/web/e2e/operational-command-review.spec.ts",

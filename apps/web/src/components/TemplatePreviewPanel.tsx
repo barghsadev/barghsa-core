@@ -90,6 +90,9 @@ export default function TemplatePreviewPanel({
     in_app: t('admin.notifications.channelInApp', uiLocale),
   };
   const statusLabel = (value: string) => t(`admin.notifications.${value}`, uiLocale);
+  const versionLabel = (template: NotificationTemplateForPreview) =>
+    `v${numbers.number(template.version)} · ${statusLabel(template.status)}`;
+  const eventTitle = (key: string) => notificationEventTitle(key, uiLocale);
   // Selection state (filters)
   const [localEvent, setEventKey] = useState<string>('');
   const [localChannel, setChannel] = useState<TemplateChannel | ''>('');
@@ -207,22 +210,20 @@ export default function TemplatePreviewPanel({
 
   return (
     <div className={publication ? 'min-w-0' : recordEditorSurface}>
-      <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-6">
-        <div>
-          <h2 className="text-lg font-semibold">
+      <div className="space-y-1 px-4 pt-4 sm:px-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="min-w-0 text-lg font-semibold">
             {notificationFormText(exact ? 'sampleTitle' : 'selectVersion', uiLocale)}
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {exact
-              ? notificationFormText('sampleHelp', uiLocale)
-              : t('admin.notifications.preview.description', uiLocale)}
-          </p>
+          {!exact && (eventKey || channel || locale || versionId) && (
+            <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={reset}>
+              {t('admin.notifications.preview.reset', uiLocale)}
+            </Button>
+          )}
         </div>
-        {!exact && (eventKey || channel || locale || versionId) && (
-          <Button type="button" variant="ghost" size="sm" onClick={reset}>
-            {t('admin.notifications.preview.reset', uiLocale)}
-          </Button>
-        )}
+        <p className="text-sm text-muted-foreground">
+          {notificationFormText('sampleHelp', uiLocale)}
+        </p>
       </div>
 
       {loading && templates.length === 0 ? (
@@ -244,7 +245,7 @@ export default function TemplatePreviewPanel({
                   clearLabel={t('admin.notifications.allEvents', uiLocale)}
                   options={eventKeys
                     .map((key) => {
-                      const title = notificationEventTitle(key, uiLocale);
+                      const title = eventTitle(key);
                       return {
                         id: key,
                         title,
@@ -309,21 +310,31 @@ export default function TemplatePreviewPanel({
                 <Label htmlFor="tpl-preview-version">
                   {t('admin.notifications.preview.version', uiLocale)}
                 </Label>
-                <NativeSelect
+                <CatalogueChoicePicker
                   id="tpl-preview-version"
-                  value={selected?.id ?? ''}
-                  onChange={(e) => update({ version: e.target.value })}
-                  className="w-full"
-                  disabled={versions.length === 0}
-                >
-                  {versions.length === 0 && <option value="">—</option>}
-                  {versions.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      v{numbers.number(v.version)} · {statusLabel(v.status)}
-                      {v.isActive ? ' ✓' : ''}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  locale={uiLocale}
+                  selected={selected?.id ?? ''}
+                  required={false}
+                  disabled={!!loading || versions.length === 0}
+                  options={versions.map((v) => {
+                    const event = eventTitle(v.eventKey);
+                    const detail = `${channelLabels[v.channel]} · ${LOCALE_LABELS[v.locale]}`;
+                    return {
+                      id: v.id,
+                      title: versionLabel(v),
+                      description: event,
+                      detail,
+                      searchText: `${event} ${v.eventKey} ${detail} ${notificationEventTitle(v.eventKey, uiLocale === 'fa' ? 'en' : 'fa')}`,
+                    };
+                  })}
+                  labels={{
+                    search: notificationFormText('searchVersions', uiLocale),
+                    noMatches: notificationFormText('noMatchingVersions', uiLocale),
+                    empty: t('admin.notifications.preview.empty', uiLocale),
+                    unavailable: t('admin.notifications.preview.empty', uiLocale),
+                  }}
+                  onChange={(version) => update({ version })}
+                />
               </div>
             </div>
           )}
@@ -339,8 +350,8 @@ export default function TemplatePreviewPanel({
               {!publication && (
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <p>
-                    <bdi className="[overflow-wrap:anywhere]">{selected.eventKey}</bdi> ·{' '}
-                    {channelLabels[selected.channel]} · {LOCALE_LABELS[selected.locale]} · v
+                    <bdi className="[overflow-wrap:anywhere]">{eventTitle(selected.eventKey)}</bdi>{' '}
+                    · {channelLabels[selected.channel]} · {LOCALE_LABELS[selected.locale]} · v
                     {numbers.number(selected.version)}
                   </p>
                   <Badge variant="outline">{statusLabel(selected.status)}</Badge>
