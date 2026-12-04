@@ -29,6 +29,7 @@ import {
   Label,
   NativeSelect,
   Textarea,
+  buttonVariants,
   datePickerCalendarDate,
 } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/app';
@@ -285,6 +286,7 @@ export function SolarRequestPage() {
   const hasSiteAddresses = addresses.length > 0;
   const searchableSiteAddresses = addresses.length >= savedAddressSearchThreshold;
   const savedSiteAddressUnavailable = Boolean(siteAddressId && !selectedSiteAddress);
+  const addSiteAddress = useRef<HTMLAnchorElement>(null);
   const siteAddressField = fields.bind('siteAddressId');
   const [siteRelationship, setSiteRelationship] = fields.field('siteRelationship');
   const [siteDescription, setSiteDescription] = fields.field('siteDescription');
@@ -304,6 +306,11 @@ export function SolarRequestPage() {
   const submissionKey = useRef<{ fingerprint: string; key: string } | null>(null);
   const reviewFingerprint = useRef('');
   const [draftHydrated, setDraftHydrated] = useState(false);
+  useEffect(() => {
+    if (step === 1 && draftHydrated && savedSiteAddressUnavailable) {
+      (document.getElementById('solar-site-address-id') ?? addSiteAddress.current)?.focus();
+    }
+  }, [step, draftHydrated, savedSiteAddressUnavailable]);
   const [draftSaveError, setDraftSaveError] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const draftKey = profileId
@@ -780,8 +787,8 @@ export function SolarRequestPage() {
           onInvalidStep={(target) => wizard.go(target, step)}
           fields={[
             [
-              { name: 'buildingType', label: copy('instruction') },
               { name: 'siteAddressId', label: copy('address') },
+              { name: 'buildingType', label: copy('instruction') },
               ...(buildingType === 'building_apartment'
                 ? [
                     { name: 'propertyForm' as const, label: copy('propertyForm') },
@@ -862,6 +869,126 @@ export function SolarRequestPage() {
             >
               {step === 1 && (
                 <>
+                  <Card size="sm">
+                    <CardContent className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2">
+                        {hasSiteAddresses ? (
+                          <Label htmlFor="solar-site-address-id">{copy('address')}</Label>
+                        ) : (
+                          <p className="text-sm font-medium">{copy('address')}</p>
+                        )}
+                        <Link
+                          ref={addSiteAddress}
+                          className={
+                            hasSiteAddresses
+                              ? 'inline-flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-primary hover:underline'
+                              : buttonVariants({ className: 'min-h-11' })
+                          }
+                          aria-describedby={
+                            !hasSiteAddresses ? 'solar-site-address-recovery' : undefined
+                          }
+                          to="/settings/addresses/new"
+                          search={{ returnTo: '/solar/requests/new' }}
+                          aria-disabled={protection.busy}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            if (!protection.busy) void leaveForAddress();
+                          }}
+                        >
+                          <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+                          {copy('addAddress')}
+                        </Link>
+                      </div>
+                      {(savedSiteAddressUnavailable || !hasSiteAddresses) && (
+                        <p
+                          id="solar-site-address-recovery"
+                          role="status"
+                          className="rounded-md border bg-muted/35 px-3 py-2 text-sm text-muted-foreground"
+                        >
+                          {savedSiteAddressUnavailable && (
+                            <span className="block">
+                              {solarIntakeText('savedAddressUnavailable', locale)}
+                            </span>
+                          )}
+                          {!hasSiteAddresses && (
+                            <span className="block">{copy('noAddresses')}</span>
+                          )}
+                        </p>
+                      )}
+                      {searchableSiteAddresses ? (
+                        <SavedServiceAddressPicker
+                          id="solar-site-address-id"
+                          label={copy('address')}
+                          addresses={addresses}
+                          selected={siteAddressId}
+                          disabled={
+                            pending ||
+                            protection.busy ||
+                            protection.completed.current ||
+                            submission.unconfirmed
+                          }
+                          field={siteAddressField}
+                          locale={locale}
+                          invalid={savedSiteAddressUnavailable || siteAddressField['aria-invalid']}
+                          unavailableNoticeId={
+                            savedSiteAddressUnavailable ? 'solar-site-address-recovery' : undefined
+                          }
+                          onChange={setSiteAddressId}
+                        />
+                      ) : (
+                        hasSiteAddresses && (
+                          <NativeSelect
+                            id="solar-site-address-id"
+                            className="w-full"
+                            {...siteAddressField}
+                            value={selectedSiteAddress?.id ?? ''}
+                            onChange={(e) => setSiteAddressId(e.target.value)}
+                            required
+                            aria-required="true"
+                            aria-invalid={
+                              savedSiteAddressUnavailable || siteAddressField['aria-invalid']
+                            }
+                            aria-describedby={
+                              [
+                                siteAddressField['aria-describedby'],
+                                savedSiteAddressUnavailable && 'solar-site-address-recovery',
+                                selectedSiteAddress && 'solar-site-address-postal',
+                              ]
+                                .filter(Boolean)
+                                .join(' ') || undefined
+                            }
+                          >
+                            <option value="">
+                              {solarIntakeText('chooseSavedAddress', locale)}
+                            </option>
+                            {addresses.map((address) => (
+                              <option key={address.id} value={address.id}>
+                                {`${address.fullAddress} · \u2066${address.postalCode}\u2069`}
+                              </option>
+                            ))}
+                          </NativeSelect>
+                        )
+                      )}
+                      {selectedSiteAddress && !searchableSiteAddresses && (
+                        <p
+                          id="solar-site-address-postal"
+                          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+                        >
+                          <span>
+                            {t('electricity.order.postalCode', locale)}{' '}
+                            <bdi dir="ltr" className="font-medium text-foreground">
+                              {selectedSiteAddress.postalCode}
+                            </bdi>
+                          </span>
+                          {selectedSiteAddress.mainAddress && (
+                            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+                              {t('electricity.order.mainAddress', locale)}
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
                   <fieldset
                     role="radiogroup"
                     aria-labelledby="solar-building-type-label"
@@ -1212,120 +1339,6 @@ export function SolarRequestPage() {
                           </RecordDescriptionDisclosure>
                         </>
                       )}
-                      <div className="col-span-full min-w-0 space-y-1 border-t pt-2">
-                        <div className="flex flex-wrap items-center justify-between gap-x-2">
-                          {hasSiteAddresses ? (
-                            <Label htmlFor="solar-site-address-id">{copy('address')}</Label>
-                          ) : (
-                            <p className="text-sm font-medium">{copy('address')}</p>
-                          )}
-                          <Link
-                            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-primary hover:underline"
-                            to="/settings/addresses/new"
-                            search={{ returnTo: '/solar/requests/new' }}
-                            aria-disabled={protection.busy}
-                            onClick={(event) => {
-                              event.preventDefault();
-                              if (!protection.busy) void leaveForAddress();
-                            }}
-                          >
-                            <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
-                            {copy('addAddress')}
-                          </Link>
-                        </div>
-                        {(savedSiteAddressUnavailable || !hasSiteAddresses) && (
-                          <p
-                            id="solar-site-address-recovery"
-                            role="status"
-                            className="rounded-md border bg-muted/35 px-3 py-2 text-sm text-muted-foreground"
-                          >
-                            {savedSiteAddressUnavailable && (
-                              <span className="block">
-                                {solarIntakeText('savedAddressUnavailable', locale)}
-                              </span>
-                            )}
-                            {!hasSiteAddresses && (
-                              <span className="block">{copy('noAddresses')}</span>
-                            )}
-                          </p>
-                        )}
-                        {searchableSiteAddresses ? (
-                          <SavedServiceAddressPicker
-                            id="solar-site-address-id"
-                            label={copy('address')}
-                            addresses={addresses}
-                            selected={siteAddressId}
-                            disabled={
-                              pending ||
-                              protection.busy ||
-                              protection.completed.current ||
-                              submission.unconfirmed
-                            }
-                            field={siteAddressField}
-                            locale={locale}
-                            invalid={
-                              savedSiteAddressUnavailable || siteAddressField['aria-invalid']
-                            }
-                            unavailableNoticeId={
-                              savedSiteAddressUnavailable
-                                ? 'solar-site-address-recovery'
-                                : undefined
-                            }
-                            onChange={setSiteAddressId}
-                          />
-                        ) : (
-                          hasSiteAddresses && (
-                            <NativeSelect
-                              id="solar-site-address-id"
-                              className="w-full"
-                              {...siteAddressField}
-                              value={selectedSiteAddress?.id ?? ''}
-                              onChange={(e) => setSiteAddressId(e.target.value)}
-                              required
-                              aria-required="true"
-                              aria-invalid={
-                                savedSiteAddressUnavailable || siteAddressField['aria-invalid']
-                              }
-                              aria-describedby={
-                                [
-                                  siteAddressField['aria-describedby'],
-                                  savedSiteAddressUnavailable && 'solar-site-address-recovery',
-                                  selectedSiteAddress && 'solar-site-address-postal',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ') || undefined
-                              }
-                            >
-                              <option value="">
-                                {solarIntakeText('chooseSavedAddress', locale)}
-                              </option>
-                              {addresses.map((address) => (
-                                <option key={address.id} value={address.id}>
-                                  {`${address.fullAddress} · \u2066${address.postalCode}\u2069`}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                          )
-                        )}
-                        {selectedSiteAddress && !searchableSiteAddresses && (
-                          <p
-                            id="solar-site-address-postal"
-                            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
-                          >
-                            <span>
-                              {t('electricity.order.postalCode', locale)}{' '}
-                              <bdi dir="ltr" className="font-medium text-foreground">
-                                {selectedSiteAddress.postalCode}
-                              </bdi>
-                            </span>
-                            {selectedSiteAddress.mainAddress && (
-                              <span className="rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
-                                {t('electricity.order.mainAddress', locale)}
-                              </span>
-                            )}
-                          </p>
-                        )}
-                      </div>
                     </CardContent>
                   </Card>
                 </>

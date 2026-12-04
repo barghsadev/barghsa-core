@@ -348,6 +348,7 @@ for (const mode of ['saving', 'solar'] as const)
           ? workspaceCopy('electricity.order.savedAddressUnavailable', locale)
           : solarIntakeText('savedAddressUnavailable', locale)
       );
+      if (mode === 'solar') await expect(picker).toBeFocused();
       await expect(next).toBeDisabled();
       await picker.fill('missing address');
       await expect(
@@ -1063,6 +1064,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(picker).toHaveAccessibleDescription(
       solarIntakeText('savedAddressUnavailable', locale)
     );
+    await expect(picker).toBeFocused();
+    await expect(picker).toBeInViewport();
     await expect(input(page, 'solar', locale)).toHaveValue(saved.usableAreaSqm);
     await expect(next).toBeDisabled();
     expect(state.saves).toEqual([]);
@@ -1083,6 +1086,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(picker).toHaveCount(0);
     const addAddress = page.getByRole('link', { name: tSolar('addAddress', locale), exact: true });
     await expect(addAddress).toHaveAttribute('href', /\/settings\/addresses\/new/);
+    await expect(addAddress).toBeFocused();
+    await expect(addAddress).toBeInViewport();
     await expect(next).toBeDisabled();
     expect(state.saves).toHaveLength(saveCount);
     await addAddress.click();
@@ -1368,7 +1373,7 @@ for (const mode of ['saving', 'solar'] as const)
     page,
   }) => {
     const locale = 'fa';
-    await page.setViewportSize({ width: 390, height: 568 });
+    await page.setViewportSize({ width: 390, height: mode === 'solar' ? 500 : 568 });
     await fixture(page, mode, locale);
     await open(page, mode, locale);
     if (mode === 'solar') {
