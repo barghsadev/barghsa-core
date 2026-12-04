@@ -7,6 +7,11 @@ import {
   RecordEditorDisclosure,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
 import { formatToman } from '@barghsa/i18n/numbers';
@@ -18,7 +23,7 @@ import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { historyContextText } from '../lib/history-context.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { t as appText } from '@barghsa/i18n/app';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useSearch } from '@tanstack/react-router';
@@ -72,7 +77,7 @@ import type { ConsultationPaidResolutionReview } from '@barghsa/shared/finance';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { offerInputFromInstant } from '../lib/consultation-offer-time.js';
-import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
+import type { TeamAction } from '../components/TeamActionDialog.js';
 import { withCsrf } from '../lib/csrf.js';
 import { staffOrderId } from '../lib/staff-order-list-query.js';
 import type { ConsultationFilters, ConsultationListQuery } from '../lib/support-list-query.js';
@@ -88,6 +93,11 @@ import { toast } from '../lib/toast-api.js';
 const ConsultationTeamPicker = lazy(() => import('../components/ConsultationTeamPicker.js'));
 const ConsultationFeeReviewSummary = lazy(
   () => import('../components/ConsultationFeeReviewSummary.js')
+);
+const TeamActionDialog = lazy(() =>
+  import('../components/TeamActionDialog.js').then((module) => ({
+    default: module.TeamActionDialog,
+  }))
 );
 
 interface RequestRow {
@@ -393,6 +403,7 @@ function OwnedAdminConsultationsPage({
   const showDetail = !!requestId || !recordSearch;
   const routedEditor = feeEditor || !!decision;
   const decisionLabel = decision ? reasonLabels[decision] : null;
+  const ReasonActions = decision ? StickyRecordEditorActions : RecordEditorActions;
   const pageSearch = useSearch({ strict: false });
   const initialAssignment =
     'assignment' in pageSearch && typeof pageSearch.assignment === 'string'
@@ -493,6 +504,7 @@ function OwnedAdminConsultationsPage({
   const otherReasons = useRef(new Map<ConsultationDecision, string>());
   const [recordedDecision, setRecordedDecision] = useState<ConsultationDecision | null>(null);
   const { getValues: getReason, reset: resetReason } = reasonForm;
+  const decisionNote = decision ? reasonForm.watch('reason') : '';
   useEffect(() => {
     if (!decision || displayedReason.current === decision) return;
     if (displayedReason.current)
@@ -685,6 +697,16 @@ function OwnedAdminConsultationsPage({
       (!!decision && (!!actionRef.current || reasonForm.isSubmissionPending())) ||
       (reasonPaidRef.current && preparingRef.current)
     );
+  }
+  function hasDecisionDraft(option: ConsultationDecision) {
+    return !!(option === displayedReason.current
+      ? getReason('reason')
+      : otherReasons.current.get(option));
+  }
+  function resetDecisionNote() {
+    if (busy()) return;
+    resetReason({ reason: '' });
+    requestAnimationFrame(() => reasonForm.setFocus('reason'));
   }
   function clearAction() {
     actionRef.current = null;
@@ -1570,7 +1592,16 @@ function OwnedAdminConsultationsPage({
     >
       {requestId && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <RecordCommandGuard blocked={navigationBlocked} />
+          <RecordDraftGuard
+            dirty={() => consultationDecisions.some(hasDecisionDraft)}
+            saving={navigationBlocked}
+            keepsDraft={(next) =>
+              next.pathname.startsWith('/admin/consultations/') &&
+              'requestId' in next.params &&
+              next.params.requestId === requestId
+            }
+            locale={locale}
+          />
           <Link
             to={routedEditor ? '/admin/consultations/$requestId' : '/admin/consultations'}
             params={routedEditor ? { requestId } : {}}
@@ -2485,6 +2516,11 @@ function OwnedAdminConsultationsPage({
                                 disabled={editorLocked || unconfirmed}
                               >
                                 {copy(reasonLabels[option])}
+                                {hasDecisionDraft(option) && (
+                                  <span className="text-xs font-normal text-muted-foreground">
+                                    {copy('decisionDraft')}
+                                  </span>
+                                )}
                               </Link>
                             ))}
                           </div>
@@ -2503,7 +2539,8 @@ function OwnedAdminConsultationsPage({
                     <Form {...reasonForm}>
                       <form
                         aria-label={copy('reasonFormTitle')}
-                        className={recordEditorSurface}
+                        className={decision ? recordEditorFormSurface : recordEditorSurface}
+                        onFocus={decision ? keepRecordFieldVisible : undefined}
                         onSubmit={(event) => {
                           event.preventDefault();
                           if (decision && decisionLabel && canUseDecision)
@@ -2561,8 +2598,12 @@ function OwnedAdminConsultationsPage({
                                     </p>
                                     <p
                                       id="consultation-reason-visibility"
-                                      className="text-xs font-medium"
+                                      className="flex items-start gap-2 rounded-md bg-muted/50 px-2.5 py-2 text-xs font-medium"
                                     >
+                                      <TableEyeIcon
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0"
+                                      />
                                       {copy('decisionCustomerHistory')}
                                     </p>
                                   </div>
@@ -2618,7 +2659,7 @@ function OwnedAdminConsultationsPage({
                                       invalid={!!fieldState.error?.message}
                                     />
                                   </div>
-                                  {decisionLabel && (
+                                  {decisionLabel && field.value.trim().length > 0 && (
                                     <RecordCharacterCount
                                       length={field.value.trim().length}
                                       maxLength={reasonLimit}
@@ -2635,7 +2676,14 @@ function OwnedAdminConsultationsPage({
                             </p>
                           )}
                         </div>
-                        <RecordEditorActions className={decision ? '' : 'max-sm:justify-start'}>
+                        <ReasonActions
+                          {...(!decision ? { className: 'max-sm:justify-start' } : {})}
+                        >
+                          {decisionNote && !editorLocked && !unconfirmed && (
+                            <Button type="button" variant="ghost" onClick={resetDecisionNote}>
+                              {copy('resetDecisionNote')}
+                            </Button>
+                          )}
                           {decisionLabel ? (
                             <Button
                               type="submit"
@@ -2666,7 +2714,7 @@ function OwnedAdminConsultationsPage({
                               </Button>
                             ))
                           )}
-                        </RecordEditorActions>
+                        </ReasonActions>
                       </form>
                     </Form>
                   )}

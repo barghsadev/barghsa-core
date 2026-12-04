@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { tConsultationBrief } from '@barghsa/i18n/consultation-intake';
 import { tConsultationServiceSearch } from '@barghsa/i18n/consultation-service-search';
@@ -54,6 +55,56 @@ async function closeSettledDialog(dialog: Locator, locale: 'en' | 'fa') {
 }
 
 for (const [locale, theme] of settings) {
+  test(`consultation decisions keep independent notes until staff leave the request (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupConsultationForms(page, locale, theme === 'dark');
+    await page.setViewportSize({ width: 320, height: 760 });
+    const queue = '/admin/consultations';
+    const record = queue + '/' + informationRequest;
+    const filter = '?assignment=mine';
+    const copy = (key: string) => tStaffConsultation(key, locale);
+    const workspace = page.locator('[data-slot="consultation-workspace"]');
+    const back = (key: string) => workspace.getByRole('link', { name: copy(key), exact: true });
+    const action = (intent: string) => workspace.locator(`a[href*="/decisions/${intent}"]`);
+    const reason = workspace.locator('#consultation-reason');
+    const dialog = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const note = 'Please confirm the current meter reading.';
+    await page.goto(`${record}/decisions/request-info${filter}`);
+    await reason.fill(note);
+    await back('backToFeeRequest').click();
+    await expect(page).toHaveURL(record + filter);
+    await expect(action('request-info')).toContainText(copy('decisionDraft'));
+    await action('reject').click();
+    await expect(reason).toHaveValue('');
+    await reason.fill('This service is outside the agreed scope.');
+    await workspace.getByRole('button', { name: copy('resetDecisionNote'), exact: true }).click();
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveValue('');
+    await back('backToFeeRequest').click();
+    await expect(action('reject')).not.toContainText(copy('decisionDraft'));
+    await back('backToStaffRequests').click();
+    const keep = dialog.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await action('request-info').click();
+    await expect(reason).toHaveValue(note);
+    await back('backToFeeRequest').click();
+    await back('backToStaffRequests').click();
+    await dialog
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(queue + filter);
+    await expect(dialog).toHaveCount(0);
+    expect(state.staffWrites).toEqual([]);
+    expect(state.paidPreviews).toEqual([]);
+  });
   const copy = (key: string) => tStaffConsultation(key, locale);
   const briefCopy = (key: Parameters<typeof tConsultationBrief>[0]) =>
     tConsultationBrief(key, locale);
@@ -760,6 +811,10 @@ for (const [locale, theme] of settings) {
     await backToRequest.click();
 
     await page.getByRole('link', { name: copy('backToStaffRequests'), exact: true }).click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await page.getByRole('link', { name: /Unpaid buyer/ }).click();
     await openDecision('cancel');
     await reason.fill('  Captured unpaid cancellation  ');

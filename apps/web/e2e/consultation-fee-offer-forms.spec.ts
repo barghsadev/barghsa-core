@@ -7,6 +7,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/app';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tConsultationFee } from '@barghsa/i18n/consultation-fee';
 import { test, expect } from './coverage-fixture';
 import {
@@ -296,6 +297,10 @@ for (const [locale, theme] of [
 
     await page.clock.fastForward(6_000);
     await page.getByRole('link', { name: copy('backToStaffRequests'), exact: true }).click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await activateLink(page.getByRole('link', { name: /Replacement consultation buyer/ }));
     await expect(page).toHaveURL(new RegExp(`/admin/consultations/${unpaidRequest}([?].*)?$`));
     await openRejection(page);

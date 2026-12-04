@@ -619,9 +619,11 @@ it('blocks fee preparation through a held or failed timezone read and enables it
       expect(button(view.container, tConsultationFee('reviewFee', 'en')).disabled).toBe(false)
     );
     await openManualRecordDateTime('consultation-valid-until');
-    expect(view.field('valid-until').value).toBe('2099-01-01T12:30');
+    expect(view.field('valid-until').value).toBe('2099-01-01');
+    expect(view.field('valid-until-time').value).toBe('12:30');
     await view.submit();
     await view.dialog();
+    expect(view.previews()[0]!.body.validUntil).toBe('2099-01-01T12:30:27.123Z');
   } finally {
     await view.close();
   }

@@ -37,6 +37,8 @@ const messages: Record<'en' | 'fa', Record<string, string>> = {
     decisionOutcome: 'After confirmation',
     decisionCustomerMessages: 'Customer messages',
     decisionCustomerHistory: 'The customer can read this note in the request history.',
+    decisionDraft: 'Draft',
+    resetDecisionNote: 'Reset note',
     requestInfoField: 'Information to request',
     requestInfoPrompt: 'Tell the customer which details or documents to send.',
     requestInfoExample:
@@ -93,6 +95,8 @@ const messages: Record<'en' | 'fa', Record<string, string>> = {
     decisionOutcome: 'پس از تأیید',
     decisionCustomerMessages: 'پیام‌های مشتری',
     decisionCustomerHistory: 'مشتری می‌تواند این یادداشت را در تاریخچه درخواست ببیند.',
+    decisionDraft: 'پیش‌نویس',
+    resetDecisionNote: 'بازنشانی یادداشت',
     requestInfoField: 'اطلاعات موردنیاز',
     requestInfoPrompt: 'مشخص کنید مشتری چه اطلاعات یا مدارکی باید بفرستد.',
     requestInfoExample: 'مثلاً «لطفاً تصویر آخرین قبض برق و نشانی محل مصرف را ارسال کنید.»',
