@@ -3,6 +3,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { feedbackText } from '@barghsa/i18n/feedback';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/app';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import {
@@ -287,6 +288,53 @@ async function setup(
       invoiceReviewProfile = id;
     },
   };
+}
+
+for (const [locale, kind] of [
+  ['fa', 'wallet'],
+  ['en', 'invoice'],
+] as const) {
+  test(`${kind} receipt keeps its draft when leaving is cancelled (${locale})`, async ({
+    page,
+  }) => {
+    const { form, prefix, uploads, submissions } = await setup(page, locale, kind);
+    const back = page.getByRole('link', {
+      name:
+        kind === 'wallet'
+          ? t('wallet.page.backToWallet', locale)
+          : invoiceReceiptPageMessages[locale].back,
+      exact: true,
+    });
+    const leave = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+    const file = form.getByTestId(`${prefix}-file`);
+    await back.click();
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await expect(leave).toHaveCount(0);
+    await expect(form.getByTestId(`${prefix}-amount`)).toHaveValue(amount);
+    await expect(form.getByTestId(`${prefix}-payer-ref`)).toHaveValue('  TRACK-123  ');
+    expect(await file.evaluate((input: HTMLInputElement) => input.files?.[0]?.name)).toBe(pdf.name);
+    expect(uploads).toHaveLength(0);
+    if (kind === 'invoice') {
+      await form.getByTestId(`${prefix}-submit`).click();
+      await expect(page.getByRole('dialog')).toContainText('TRACK-123');
+      await page.evaluate(() => history.back());
+      await expect(leave).toBeVisible();
+      await keep.click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(form.getByTestId(`${prefix}-amount`)).toHaveValue(amount);
+      expect(await file.evaluate((input: HTMLInputElement) => input.files?.[0]?.name)).toBe(
+        pdf.name
+      );
+      expect(uploads).toHaveLength(1);
+    }
+    await back.click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+    await expect(page).toHaveURL(kind === 'wallet' ? /\/wallet$/ : `/invoices/${invoiceId}`);
+    await expect(form).toHaveCount(0);
+    expect(submissions).toHaveLength(0);
+  });
 }
 
 async function confirmReceipt(page: Page, locale: 'en' | 'fa', payerReference = 'TRACK-123') {

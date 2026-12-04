@@ -5,6 +5,7 @@ import { openHistoryFilters, applyHistoryFilters } from './history-filter-reset'
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './coverage-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { scanCriticalDialog } from './critical-accessibility';
 import { formatCurrencyIrr, formatToman } from '@barghsa/i18n/numbers';
 import { ErrorCodes } from '@barghsa/shared/errors';
@@ -130,6 +131,13 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(amount).toHaveAttribute('aria-describedby', /top-up-amount-preview/);
     await expect(page.getByTestId('wallet-receipt-form')).toHaveCount(0);
     await back.click();
+    const leave = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await expect(amount).toHaveValue('12501');
+    await back.click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
     await bank.click();
     await expect(page).toHaveURL(/\/wallet\/top-up\/bank-receipt\?history_q=receipt$/);
     await expect(page.getByTestId('wallet-receipt-form')).toBeVisible();

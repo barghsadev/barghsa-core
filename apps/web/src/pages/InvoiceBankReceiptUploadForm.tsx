@@ -3,7 +3,7 @@ import { Alert, AlertDescription, Button, LoadingStatus } from '@barghsa/ui';
 import { CustomerReceiptFields } from '../components/CustomerReceiptFields.js';
 import { InvoiceReceiptAllocation } from '../components/InvoiceReceiptAllocation.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
 import { useCommandFeedback } from '../hooks/useCommandFeedback.js';
 import { useReceiptForm } from '../hooks/useReceiptForm.js';
@@ -230,6 +230,7 @@ function InvoiceReceiptForm({
   }
 
   const busy = submitting || draft.form.formState.isSubmitting;
+  const dirty = draft.form.formState.isDirty;
   const locked = busy || !!review;
   const commandError =
     error === 'unconfirmed'
@@ -242,7 +243,12 @@ function InvoiceReceiptForm({
   return (
     <>
       {recordPage && (
-        <RecordCommandGuard blocked={() => pending.current || draft.form.isSubmissionPending()} />
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => dirty || !!draft.form.getValues('file')}
+          saving={() => pending.current || draft.form.isSubmissionPending()}
+          onLeaveAttempt={() => setReview(null)}
+        />
       )}
       <form
         noValidate

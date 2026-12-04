@@ -7,6 +7,7 @@ import { tContractReviewSignature } from '@barghsa/i18n/contract-review-signatur
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tWalletPaymentReturn as returnCopy } from '@barghsa/i18n/wallet-payment-return';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
+import type { Dialog } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
 import { electricityPaymentReview } from './electricity-payment-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
@@ -869,8 +870,19 @@ for (const locale of ['en', 'fa'] as const)
     await expect(startTopUp).toBeDisabled();
     expect(topUpStarts).toBe(0);
     await approveRiskConfirmation(page, locale, 'financial');
-    await startTopUp.click();
-    await expect(page).toHaveURL(gatewayUrl);
+    const gatewayDialogs: string[] = [];
+    const recordGatewayDialog = async (dialog: Dialog) => {
+      gatewayDialogs.push(dialog.type());
+      await dialog.accept();
+    };
+    page.on('dialog', recordGatewayDialog);
+    try {
+      await startTopUp.click();
+      await expect(page).toHaveURL(gatewayUrl);
+    } finally {
+      page.off('dialog', recordGatewayDialog);
+    }
+    expect(gatewayDialogs).toEqual([]);
     await page.getByRole('link', { name: 'Return to merchant', exact: true }).click();
     const paymentReturn = page.getByTestId('payment-return');
     await expect(paymentReturn).toBeVisible();

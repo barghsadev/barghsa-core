@@ -24,6 +24,7 @@ import {
 } from '@barghsa/ui';
 import { CustomerReceiptFields } from '../components/CustomerReceiptFields.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
 import { useReceiptForm } from '../hooks/useReceiptForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -35,7 +36,7 @@ import type { WalletPaymentReturn } from '../components/OnlinePaymentReturnPanel
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { t, type Locale } from '@barghsa/i18n/workspace';
-import { Link, useBlocker } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import type { OnlineTopUpReview } from '@barghsa/shared/finance';
 import type { BankReceiptTopUpReview } from '@barghsa/shared/finance';
 import {
@@ -118,11 +119,6 @@ export function WalletPage(props: WalletPageProps = {}) {
     <CustomerWalletPage key={JSON.stringify([actor, revision, props.topUpMethod])} {...props} />
   );
 }
-function WalletMovementGuard({ locked }: { locked: boolean }) {
-  useBlocker({ shouldBlockFn: () => locked, enableBeforeUnload: false });
-  return null;
-}
-
 function CustomerWalletPage({
   paymentReturn,
   returnInvoiceId,
@@ -306,6 +302,7 @@ function CustomerWalletPage({
       if (returnInvoiceId && result.transactionId)
         rememberWalletInvoiceReturn(result.transactionId, returnInvoiceId);
       setOnlineReview(null);
+      online.form.reset({ amount: '' });
       window.location.assign(result.redirectUrl);
     } catch {
       if (current()) {
@@ -482,6 +479,7 @@ function CustomerWalletPage({
 
   const onlineBusy = submitting || online.form.formState.isSubmitting;
   const receiptBusy = receiptSubmitting || receipt.form.formState.isSubmitting;
+  const receiptDirty = receipt.form.formState.isDirty;
   const onlineLocked = onlineBusy || !!onlineReview;
   const receiptLocked = receiptBusy || !!receiptReview;
   const advertisedLimit = advertisedOnlineTopUpLimit(wallet);
@@ -519,7 +517,27 @@ function CustomerWalletPage({
       dir={isRtl ? 'rtl' : 'ltr'}
       data-testid="wallet-page"
     >
-      {topUpMethod && <WalletMovementGuard locked={onlineBusy || receiptBusy} />}
+      {topUpMethod && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            topUpMethod === 'online'
+              ? !!online.form.getValues('amount')
+              : receiptDirty || !!receipt.form.getValues('file')
+          }
+          saving={() =>
+            onlinePending.current ||
+            receiptPending.current ||
+            online.form.isSubmissionPending() ||
+            receipt.form.isSubmissionPending()
+          }
+          warnOnUnloadWhileSaving={false}
+          onLeaveAttempt={() => {
+            setOnlineReview(null);
+            setReceiptReview(null);
+          }}
+        />
+      )}
       <header className="space-y-2">
         {topUpMethod && (
           <Link

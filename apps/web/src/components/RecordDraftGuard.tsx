@@ -11,6 +11,7 @@ type RecordDraftGuardProps = {
   keepsDraft?: (next: Parameters<ShouldBlockFn>[0]['next']) => boolean;
   draftSearchKeys?: readonly string[];
   onLeaveAttempt?: () => void;
+  warnOnUnloadWhileSaving?: boolean;
 };
 
 export function RecordDraftGuard(props: RecordDraftGuardProps) {
@@ -25,6 +26,7 @@ function RoutedDraftGuard({
   keepsDraft,
   draftSearchKeys,
   onLeaveAttempt,
+  warnOnUnloadWhileSaving = true,
 }: RecordDraftGuardProps) {
   const unsaved = () => dirty() && !saving();
   const blocker = useBlocker({
@@ -42,7 +44,7 @@ function RoutedDraftGuard({
 
   return (
     <>
-      <RecordCommandGuard blocked={saving} />
+      <RecordCommandGuard blocked={saving} warnOnUnload={warnOnUnloadWhileSaving} />
       {blocker.status === 'blocked' && (
         <RecordDraftPrompt locale={locale} onKeep={blocker.reset} onDiscard={blocker.proceed} />
       )}
