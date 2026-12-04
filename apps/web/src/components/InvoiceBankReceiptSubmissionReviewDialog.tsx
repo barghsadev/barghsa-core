@@ -1,5 +1,6 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { FinancialConfirmDialog, FinancialReviewSummary } from '@barghsa/ui';
+import type { ReactNode } from 'react';
 import type { InvoiceBankReceiptSubmissionReview } from '@barghsa/shared/finance';
 import { t } from '@barghsa/i18n/workspace';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
@@ -7,12 +8,14 @@ import { ReceiptDepositDate } from './ReceiptDepositDate.js';
 
 export default function InvoiceBankReceiptSubmissionReviewDialog({
   review,
+  allocation,
   locale,
   loading,
   onCancel,
   onConfirm,
 }: {
   review: InvoiceBankReceiptSubmissionReview;
+  allocation: ReactNode;
   locale: 'fa' | 'en';
   loading: boolean;
   onCancel: () => void;
@@ -33,6 +36,7 @@ export default function InvoiceBankReceiptSubmissionReviewDialog({
       cancelLabel={t('invoices.details.receiptReviewCancel', locale)}
       loading={loading}
     >
+      {allocation}
       <FinancialReviewSummary
         compact
         totalFirst
@@ -105,7 +109,6 @@ export default function InvoiceBankReceiptSubmissionReviewDialog({
           label: t('invoices.details.receiptAmountLabel', locale),
           value: numbers.reviewMoney(review.data.amountIrR),
         }}
-        notice={<p>{t('invoices.details.receiptReviewSettlementRule', locale)}</p>}
       />
     </FinancialConfirmDialog>
   );

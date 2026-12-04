@@ -14,7 +14,12 @@ import {
   BANK_RECEIPT_TOPUP_CHANNEL,
   BANK_RECEIPT_SETTLEABLE_INVOICE_STATES,
 } from './bank-receipt-fields.js';
+import { receiptAllocationErrors } from './receipt-allocation.js';
 export { BANK_RECEIPT_SETTLEABLE_INVOICE_STATES } from './bank-receipt-fields.js';
+export {
+  allocateReceiptAgainstInvoice,
+  type ReceiptAgainstInvoiceAllocation,
+} from './receipt-allocation.js';
 
 export type BankReceiptSettleableInvoiceState =
   (typeof BANK_RECEIPT_SETTLEABLE_INVOICE_STATES)[number];
@@ -41,8 +46,7 @@ export type BankReceiptInvoiceLinkAllowedState =
 export const BANK_RECEIPT_OVERPAYMENT_CREDIT_DESCRIPTION = 'Bank receipt overpayment wallet credit';
 
 export const BANK_RECEIPT_OVERPAYMENT_ERRORS = {
-  BAD_RECEIPT_AMOUNT: () => 'Receipt amount must be a positive integer IRR value',
-  BAD_REMAINING: () => 'Invoice remaining must be a non-negative integer IRR value',
+  ...receiptAllocationErrors,
   BAD_INVOICE_ID: () => 'invoiceId must be a UUID when applying a receipt to an invoice',
   PROFILE_MISMATCH: () => 'Invoice does not belong to this wallet profile',
   CANNOT_OVERSETTLE: () => 'Invoice remaining changed; the receipt would over-settle the invoice',
@@ -51,12 +55,6 @@ export const BANK_RECEIPT_OVERPAYMENT_ERRORS = {
 } as const;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export interface ReceiptAgainstInvoiceAllocation {
-  invoiceAllocation: bigint;
-  walletCreditAmount: bigint;
-  isOverpayment: boolean;
-}
 
 export interface BankReceiptOverpaymentSnapshot {
   invoiceId: string;
@@ -126,32 +124,6 @@ export function invoiceStateAfterBankReceiptAllocation(input: {
   totalAmount: bigint;
 }): 'Paid' | 'PartiallyFunded' {
   return input.paidAmount >= input.totalAmount ? 'Paid' : 'PartiallyFunded';
-}
-
-/**
- * Split a confirmed receipt into invoice settlement vs wallet excess.
- *
- * `invoiceAllocation = min(receiptAmount, remaining)`
- * `walletCreditAmount = receiptAmount - invoiceAllocation`
- */
-export function allocateReceiptAgainstInvoice(input: {
-  receiptAmount: bigint;
-  remaining: bigint;
-}): ReceiptAgainstInvoiceAllocation {
-  if (input.receiptAmount <= 0n) {
-    throw new RangeError(BANK_RECEIPT_OVERPAYMENT_ERRORS.BAD_RECEIPT_AMOUNT());
-  }
-  if (input.remaining < 0n) {
-    throw new RangeError(BANK_RECEIPT_OVERPAYMENT_ERRORS.BAD_REMAINING());
-  }
-  const invoiceAllocation =
-    input.receiptAmount < input.remaining ? input.receiptAmount : input.remaining;
-  const walletCreditAmount = input.receiptAmount - invoiceAllocation;
-  return {
-    invoiceAllocation,
-    walletCreditAmount,
-    isOverpayment: walletCreditAmount > 0n,
-  };
 }
 
 /**

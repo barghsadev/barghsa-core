@@ -330,6 +330,16 @@
         "default": "./dist/cjs/finance/invoices.js"
       }
     },
+    "./finance/receipt-allocation": {
+      "import": {
+        "types": "./dist/finance/receipt-allocation.d.ts",
+        "default": "./dist/finance/receipt-allocation.js"
+      },
+      "require": {
+        "types": "./dist/cjs/finance/receipt-allocation.d.ts",
+        "default": "./dist/cjs/finance/receipt-allocation.js"
+      }
+    },
     "./pagination": {
       "import": {
         "types": "./dist/pagination/index.d.ts",

@@ -26,6 +26,7 @@ import type { useReceiptForm } from '../hooks/useReceiptForm.js';
 import type { ReceiptFormValues } from '../lib/customer-finance-form-schemas.js';
 import { normalizeIrrAmountDigits } from '../lib/invoice-bank-receipt-fields.js';
 import { normalizeIrrAmountField } from '../lib/irr-amount-field.js';
+import { InvoiceReceiptAllocation } from './InvoiceReceiptAllocation.js';
 import { RecordNoteHelp } from './RecordEditorLayout.js';
 
 type ReceiptField = keyof ReceiptFormValues;
@@ -361,6 +362,14 @@ export function CustomerReceiptFields({
         >
           {textInput('amount', 'amount', label('receiptAmountLabel'))}
           {textInput('paymentDate', 'date', label('receiptDateLabel'))}
+          {amountIrR !== null && remainingIrR !== null && (
+            <InvoiceReceiptAllocation
+              amount={amountIrR}
+              remaining={remainingIrR}
+              locale={locale}
+              className="col-span-full"
+            />
+          )}
           {textInput('payerReference', 'payer-ref', copy.bankReference)}
           {textInput('bankName', 'bank-name', t('invoices.details.receiptBankNameLabel', locale))}
           <div className="col-span-full min-w-0 space-y-1">

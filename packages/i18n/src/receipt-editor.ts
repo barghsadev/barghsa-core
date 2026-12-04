@@ -42,6 +42,23 @@ export const receiptUploadMessages = {
   },
 };
 
+export const invoiceReceiptAllocationMessages = {
+  en: {
+    title: 'Estimated after approval',
+    applied: 'Applied to invoice',
+    remaining: 'Invoice balance left',
+    wallet: 'Wallet credit',
+    note: 'Finance applies the receipt using the invoice balance at approval.',
+  },
+  fa: {
+    title: 'برآورد پس از تأیید',
+    applied: 'سهم فاکتور',
+    remaining: 'مانده فاکتور',
+    wallet: 'واریز به کیف پول',
+    note: 'مبلغ رسید بر اساس مانده فاکتور در زمان تأیید مالی تخصیص می‌یابد.',
+  },
+};
+
 export const receiptEditorMessages = {
   en: {
     applyPayment: 'Allocate the payment',

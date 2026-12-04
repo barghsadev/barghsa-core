@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription, Button, LoadingStatus } from '@barghsa/ui';
 import { CustomerReceiptFields } from '../components/CustomerReceiptFields.js';
+import { InvoiceReceiptAllocation } from '../components/InvoiceReceiptAllocation.js';
 import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
@@ -342,6 +343,15 @@ function InvoiceReceiptForm({
         >
           <InvoiceBankReceiptSubmissionReviewDialog
             review={review}
+            allocation={
+              <InvoiceReceiptAllocation
+                amount={BigInt(review.data.amountIrR)}
+                remaining={BigInt(review.data.invoiceRemainingIrR)}
+                locale={locale}
+                heading="h3"
+                note={t('invoices.details.receiptReviewSettlementRule', locale)}
+              />
+            }
             locale={locale}
             loading={busy}
             onCancel={() => setReview(null)}

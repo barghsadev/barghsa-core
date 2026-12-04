@@ -4,8 +4,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { feedbackText } from '@barghsa/i18n/feedback';
 import { t } from '@barghsa/i18n/app';
-import { formatNumber } from '@barghsa/i18n/numbers';
-import { invoiceReceiptPageMessages, receiptUploadMessages } from '@barghsa/i18n/receipt-editor';
+import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
+import {
+  invoiceReceiptAllocationMessages,
+  invoiceReceiptPageMessages,
+  receiptUploadMessages,
+} from '@barghsa/i18n/receipt-editor';
 import { test, expect, type Page } from './coverage-fixture';
 import { selectCalendarDate } from './record-date-time-fixture';
 import { pdfPreviewFixture, pdfPreviewImage } from './upload-fixture';
@@ -175,10 +179,12 @@ async function setup(
           data: {
             invoiceId,
             profileId: invoiceReviewProfile,
-            invoiceState: 'Unpaid',
-            invoiceTotalIrR: amount,
-            invoicePaidIrR: '0',
-            invoiceRemainingIrR: amount,
+            invoiceState: invoice.state,
+            invoiceTotalIrR: invoice.totalAmount,
+            invoicePaidIrR: invoice.paidAmount,
+            invoiceRemainingIrR: (
+              BigInt(invoice.totalAmount) - BigInt(invoice.paidAmount)
+            ).toString(),
             amountIrR: body.amount,
             paymentDate: body.paymentDate,
             payerReference: body.payerReference,
@@ -588,6 +594,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByTestId('invoice-receipt-form')).toBeVisible();
     await expect(page.locator('#invoice-payment-summary')).toHaveCount(0);
     const transferAmount = page.getByTestId('invoice-receipt-amount');
+    const copy = invoiceReceiptAllocationMessages[locale];
+    const allocation = page.getByRole('region', { name: copy.title, exact: true });
+    await expect(allocation).toHaveCount(0);
     const fullBalance = page.getByRole('button', {
       name: receiptUploadMessages[locale].useInvoiceBalance,
       exact: true,
@@ -600,9 +609,20 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(transferAmount).toBeFocused();
     await expect(transferAmount).toHaveValue('9999999999999981');
     await expect(fullBalance).toBeDisabled();
+    await expect(
+      allocation.getByText(copy.remaining, { exact: true }).locator('..').getByRole('definition')
+    ).toHaveText(formatCurrencyIrr(0, locale));
+    await expect(allocation.getByText(copy.wallet, { exact: true })).toHaveCount(0);
     await transferAmount.fill(locale === 'fa' ? '۱۲٬۳۴۵' : '12,345');
     await expect(transferAmount).toHaveValue('12345');
     await expect(fullBalance).toBeEnabled();
+    await expect(
+      allocation.getByText(copy.remaining, { exact: true }).locator('..').getByRole('definition')
+    ).toHaveText(formatCurrencyIrr(9999999999987636n, locale));
+    await transferAmount.fill(amount);
+    await expect(
+      allocation.getByText(copy.wallet, { exact: true }).locator('..').getByRole('definition')
+    ).toHaveText(formatCurrencyIrr(20, locale));
     expect(uploads).toEqual([]);
     expect(submissions).toEqual([]);
     const date = page.locator('#invoice-receipt-date');
@@ -694,7 +714,7 @@ for (const locale of ['en', 'fa'] as const) {
     page,
   }, info) => {
     await page.clock.install();
-    const { endpoint, uploads, submissions, setInvoiceReviewProfile } = await setup(
+    const { endpoint, invoice, uploads, submissions, setInvoiceReviewProfile } = await setup(
       page,
       locale,
       'invoice'
@@ -728,8 +748,15 @@ for (const locale of ['en', 'fa'] as const) {
     expect(submissions).toEqual([]);
 
     setInvoiceReviewProfile(profileId);
+    invoice.state = 'PartiallyFunded';
+    invoice.paidAmount = '20000';
     await submit.click();
     await expect(dialog).toBeVisible();
+    const copy = invoiceReceiptAllocationMessages[locale];
+    const reviewAllocation = dialog.getByRole('region', { name: copy.title, exact: true });
+    await expect(
+      reviewAllocation.getByText(copy.wallet, { exact: true }).locator('..').getByRole('definition')
+    ).toHaveText(formatCurrencyIrr(20000, locale));
     expect(reviews).toEqual([reviews[0], reviews[0], reviews[0]]);
     expect(uploads).toHaveLength(1);
     expect(submissions).toEqual([]);
@@ -901,7 +928,14 @@ for (const locale of ['en', 'fa'] as const)
             name: t(`${bankReceiptPrefix}.receiptReviewTitle`, locale),
           })
         ).toBeFocused();
-        const receiptAmount = dialog.locator('dt').first();
+        const summary =
+          kind === 'invoice'
+            ? dialog.getByRole('region', {
+                name: t('invoices.details.receiptReviewSummary', locale),
+                exact: true,
+              })
+            : dialog;
+        const receiptAmount = summary.locator('dt').first();
         await expect(receiptAmount).toHaveText(
           t(`${bankReceiptPrefix}.receiptAmountLabel`, locale)
         );
