@@ -1,4 +1,5 @@
 import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { CatalogueFieldFeedback } from '../components/CatalogueEditorFeedback.js';
 import { takeSavedOrderAddress } from '../lib/order-address-handoff.js';
 import { electricityDraftPath } from '../lib/electricity-draft.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
@@ -26,7 +27,10 @@ import {
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { toast } from '../lib/toast-api.js';
 import { t } from '@barghsa/i18n/workspace';
-import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
+import {
+  isPositiveElectricityQuantity,
+  normalizeElectricityQuantity,
+} from '../lib/electricity-quantity.js';
 import { MapPinIcon, PlusIcon, CheckIcon, HomeIcon, PackageIcon } from 'lucide-react';
 import {
   SkeletonText,
@@ -189,13 +193,17 @@ function periodChoiceDate(option: PeriodOption, locale: 'fa' | 'en') {
   return format.formatRange(start, end);
 }
 
-function quantityValid(value: string, product?: Product) {
-  return (
-    /^[1-9]\d*$/.test(value) &&
-    (!product ||
-      ((product.limits.minKwh === '0' || BigInt(value) >= BigInt(product.limits.minKwh)) &&
-        (product.limits.maxKwh === '0' || BigInt(value) <= BigInt(product.limits.maxKwh))))
-  );
+function getQuantityIssue(value: string, product?: Product) {
+  if (!value) return { key: 'quantityRequired' } as const;
+  if (!isPositiveElectricityQuantity(value)) return { key: 'quantityFormat' } as const;
+  if (!product) return undefined;
+  const quantity = BigInt(value);
+  const { minKwh, maxKwh } = product.limits;
+  if (minKwh !== '0' && quantity < BigInt(minKwh))
+    return { key: 'quantityBelowMinimum', limit: minKwh } as const;
+  if (maxKwh !== '0' && quantity > BigInt(maxKwh))
+    return { key: 'quantityAboveMaximum', limit: maxKwh } as const;
+  return undefined;
 }
 
 // ─── Page Component ────────────────────────────────────────────────────
@@ -222,6 +230,10 @@ function OwnedSimpleElectricityOrderPage() {
   const time = useAccountTime(locale);
   const navigate = useNavigate();
   const numbers = useNumberFormatting(locale);
+  const quantityMessage = (issue: NonNullable<ReturnType<typeof getQuantityIssue>>) => {
+    const message = simpleElectricityOrderText(issue.key, locale);
+    return 'limit' in issue ? message.replace('{limit}', numbers.irrDigits(issue.limit)) : message;
+  };
 
   // Profile & verification
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
@@ -260,16 +272,15 @@ function OwnedSimpleElectricityOrderPage() {
         addressTouched: z.boolean(),
       })
       .superRefine((value, context) => {
-        if (
-          !quantityValid(
-            value.totalKwh,
-            products.find((product) => product.id === value.selectedProductId)
-          )
-        )
+        const issue = getQuantityIssue(
+          value.totalKwh,
+          products.find((product) => product.id === value.selectedProductId)
+        );
+        if (issue)
           context.addIssue({
             code: 'custom',
             path: ['totalKwh'],
-            message: t('electricity.order.quantityInvalid', locale),
+            message: quantityMessage(issue),
           });
         if (value.giftCode.trim() !== value.appliedGiftCode)
           context.addIssue({
@@ -743,14 +754,10 @@ function OwnedSimpleElectricityOrderPage() {
 
   useEffect(() => {
     const selected = products.find((item) => item.id === selectedProductId);
-    const validQuantity =
-      /^[1-9]\d*$/.test(totalKwh) &&
-      !!selected &&
-      (selected.limits.minKwh === '0' || BigInt(totalKwh) >= BigInt(selected.limits.minKwh)) &&
-      (selected.limits.maxKwh === '0' || BigInt(totalKwh) <= BigInt(selected.limits.maxKwh));
     if (
       !activeProfileId ||
-      !validQuantity ||
+      !selected ||
+      getQuantityIssue(totalKwh, selected) ||
       !periodOptions.some((option) => option.key === period)
     ) {
       setQuote(null);
@@ -863,7 +870,17 @@ function OwnedSimpleElectricityOrderPage() {
     jalali: simpleElectricityOrderText('jalaliCalendar', locale),
     gregorian: simpleElectricityOrderText('gregorianCalendar', locale),
   };
-  const quantityError = totalKwh !== '' && !quantityValid(totalKwh, selectedProduct);
+  const quantityIssue = getQuantityIssue(totalKwh, selectedProduct);
+  const quantityBinding = fields.bind('totalKwh');
+  const visibleQuantityIssue =
+    quantityIssue && (totalKwh !== '' || quantityBinding['aria-invalid'])
+      ? quantityIssue
+      : undefined;
+  const quantityCannotSave = quantityIssue?.key === 'quantityFormat';
+  const quantityLimit =
+    visibleQuantityIssue && 'limit' in visibleQuantityIssue
+      ? visibleQuantityIssue.limit
+      : undefined;
 
   const saveDraft = async (advance: boolean, target = advance ? step + 1 : step, leave = false) => {
     if (held) return false;
@@ -873,6 +890,7 @@ function OwnedSimpleElectricityOrderPage() {
       completed.current ||
       draftLoading ||
       draftError ||
+      quantityCannotSave ||
       !activeProfileId ||
       target < 1 ||
       target > 2
@@ -926,6 +944,10 @@ function OwnedSimpleElectricityOrderPage() {
   async function openNewAddress() {
     if (openingAddress.current || held || draftLoading || draftError || drafts.active.current)
       return;
+    if (quantityCannotSave) {
+      fields.form.setFocus('totalKwh');
+      return;
+    }
     openingAddress.current = true;
     try {
       if (hasUnsavedChanges() && !(await saveDraft(false))) return;
@@ -1253,8 +1275,14 @@ function OwnedSimpleElectricityOrderPage() {
           submitting ? 'electricity.order.submitting' : 'electricity.order.savingDraft',
           locale
         )}
-        saveDisabled={held || draftLoading || draftError}
-        errorMessage={orderUnconfirmed ? t('electricity.order.unconfirmed', locale) : undefined}
+        saveDisabled={held || draftLoading || draftError || quantityCannotSave}
+        errorMessage={
+          orderUnconfirmed
+            ? t('electricity.order.unconfirmed', locale)
+            : quantityCannotSave
+              ? simpleElectricityOrderText('correctQuantityBeforeSaving', locale)
+              : undefined
+        }
         onSave={() => saveDraft(false, step, true)}
         onStay={() => blocker.reset()}
         recovery={draftRecovery}
@@ -1391,7 +1419,11 @@ function OwnedSimpleElectricityOrderPage() {
             [
               { name: 'selectedProductId', label: t('electricity.order.selectProduct', locale) },
               { name: 'period', label: t('electricity.order.period.selection', locale) },
-              { name: 'totalKwh', label: t('electricity.order.quantity', locale) },
+              {
+                name: 'totalKwh',
+                label: t('electricity.order.quantity', locale),
+                inlineError: true,
+              },
               { name: 'selectedAddressId', label: t('electricity.order.selectAddress', locale) },
               ...(step === 1 ? [{ name: 'giftCode' as const, label: giftLabel }] : []),
             ],
@@ -1400,6 +1432,7 @@ function OwnedSimpleElectricityOrderPage() {
           steps={[t('electricity.order.step2', locale), t('electricity.order.review', locale)]}
           step={step}
           hideProgress
+          keepInputFocusOnAdvance={step === 1}
           actionsInContent={step === 1}
           actionsClassName={
             step === 1
@@ -1423,7 +1456,9 @@ function OwnedSimpleElectricityOrderPage() {
           saving={savingDraft}
           submitting={submitting}
           backDisabled={held}
-          saveDisabled={held || draftLoading || draftError || quantityError || completed.current}
+          saveDisabled={
+            held || draftLoading || draftError || quantityCannotSave || completed.current
+          }
           nextDisabled={
             held ||
             draftLoading ||
@@ -1431,11 +1466,8 @@ function OwnedSimpleElectricityOrderPage() {
             completed.current ||
             !selectedProduct ||
             !selectedPeriod ||
-            !totalKwh ||
-            quantityError ||
-            !quote ||
-            quoting ||
-            !!quoteError ||
+            loadingPeriods ||
+            (!quantityIssue && (!quote || quoting || !!quoteError)) ||
             giftCode.trim() !== appliedGiftCode ||
             loadingAddresses ||
             addressError ||
@@ -1604,7 +1636,7 @@ function OwnedSimpleElectricityOrderPage() {
                               id="electricity-kwh"
                               dir="ltr"
                               className="text-start"
-                              {...fields.bind('totalKwh')}
+                              {...quantityBinding}
                               aria-required="true"
                               type="text"
                               inputMode="numeric"
@@ -1614,47 +1646,58 @@ function OwnedSimpleElectricityOrderPage() {
                               onChange={(event) =>
                                 setTotalKwh(normalizeElectricityQuantity(event.target.value))
                               }
-                              aria-describedby={[
-                                'electricity-kwh-hint',
-                                quantityError
+                              aria-describedby={
+                                visibleQuantityIssue
                                   ? 'electricity-kwh-error'
-                                  : fields.form.getFieldState('totalKwh').invalid
-                                    ? fields.errorId('totalKwh')
-                                    : undefined,
-                              ]
-                                .filter(Boolean)
-                                .join(' ')}
-                              aria-invalid={
-                                quantityError || fields.form.getFieldState('totalKwh').invalid
+                                  : 'electricity-kwh-hint'
                               }
+                              aria-invalid={visibleQuantityIssue ? true : undefined}
                             />
-                            <p
-                              id="electricity-kwh-hint"
-                              className="mt-1 text-xs text-muted-foreground"
-                            >
-                              {simpleElectricityOrderText('quantityHint', locale)}{' '}
-                              {selectedProduct && (
-                                <bdi dir="ltr" className="whitespace-nowrap">
-                                  {numbers.irrDigits(
-                                    selectedProduct.limits.minKwh === '0'
-                                      ? '1'
-                                      : selectedProduct.limits.minKwh
-                                  )}
-                                  –
-                                  {selectedProduct.limits.maxKwh === '0'
-                                    ? '∞'
-                                    : numbers.irrDigits(selectedProduct.limits.maxKwh)}{' '}
-                                  kWh
-                                </bdi>
-                              )}
-                            </p>
-                            {quantityError && (
+                            {visibleQuantityIssue ? (
+                              <div className="mt-1">
+                                <CatalogueFieldFeedback
+                                  compact
+                                  id="electricity-kwh-error"
+                                  error={{}}
+                                  message={quantityMessage(visibleQuantityIssue)}
+                                />
+                                {quantityLimit && (
+                                  <Button
+                                    type="button"
+                                    variant="link"
+                                    className="h-auto min-h-11 whitespace-normal px-0 text-start"
+                                    onClick={() => {
+                                      setTotalKwh(quantityLimit);
+                                      fields.form.setFocus('totalKwh');
+                                    }}
+                                  >
+                                    {simpleElectricityOrderText('useQuantityLimit', locale).replace(
+                                      '{limit}',
+                                      numbers.irrDigits(quantityLimit)
+                                    )}
+                                  </Button>
+                                )}
+                              </div>
+                            ) : (
                               <p
-                                id="electricity-kwh-error"
-                                role="alert"
-                                className="mt-1 text-sm text-destructive"
+                                id="electricity-kwh-hint"
+                                className="mt-1 text-xs text-muted-foreground"
                               >
-                                {t('electricity.order.quantityInvalid', locale)}
+                                {simpleElectricityOrderText('quantityHint', locale)}{' '}
+                                {selectedProduct && (
+                                  <bdi dir="ltr" className="whitespace-nowrap">
+                                    {numbers.irrDigits(
+                                      selectedProduct.limits.minKwh === '0'
+                                        ? '1'
+                                        : selectedProduct.limits.minKwh
+                                    )}
+                                    –
+                                    {selectedProduct.limits.maxKwh === '0'
+                                      ? '∞'
+                                      : numbers.irrDigits(selectedProduct.limits.maxKwh)}{' '}
+                                    kWh
+                                  </bdi>
+                                )}
                               </p>
                             )}
                           </div>
@@ -1915,7 +1958,12 @@ function OwnedSimpleElectricityOrderPage() {
                                 </p>
                               ) : (
                                 <p className="text-sm text-muted-foreground">
-                                  {simpleElectricityOrderText('quotePrompt', locale)}
+                                  {simpleElectricityOrderText(
+                                    visibleQuantityIssue
+                                      ? 'correctQuantityForQuote'
+                                      : 'quotePrompt',
+                                    locale
+                                  )}
                                 </p>
                               ))}
                           </div>

@@ -1446,24 +1446,37 @@ for (const locale of ['en', 'fa'] as const)
       page,
     }) => {
       const state = await fixture(page, mode, locale);
+      if (mode === 'simple') {
+        await page.route('**/api/products/electricity', (route) =>
+          route.fulfill({
+            json: products.map((product) =>
+              product.simpleOrderable
+                ? { ...product, limits: { minKwh: '100', maxKwh: '2500' } }
+                : product
+            ),
+          })
+        );
+      }
       await page.goto(`${path(mode)}?step=2`);
       const quantity = field(page, mode);
       const quantityMessage =
         mode === 'simple'
-          ? t('electricity.order.quantityInvalid', locale)
+          ? simpleElectricityOrderText('quantityRequired', locale)
           : advancedElectricityFormText('quantityBundleRequired', locale);
       await expect(quantity).toHaveValue('100');
       if (mode === 'simple') await expect(quantity).toHaveAttribute('aria-required', 'true');
       else await expect(quantity).not.toHaveAttribute('aria-required', 'true');
-      await quantity.fill('0');
       if (mode === 'simple') {
+        await quantity.clear();
+        await next(page, mode, locale).click();
+        await expect(quantity).toBeFocused();
         await expect(quantity).toHaveAttribute('aria-invalid', 'true');
         await expect(quantity).toHaveAttribute('aria-describedby', /electricity-kwh-error/);
-        await expect(page.locator('#electricity-kwh-error')).toHaveText(
-          t('electricity.order.quantityInvalid', locale)
-        );
+        await expect(page.locator('#electricity-kwh-error')).toHaveText(quantityMessage);
+      } else {
+        await quantity.fill('0');
+        await quantity.blur();
       }
-      await quantity.blur();
       await expect(quantity).toHaveAttribute('aria-invalid', 'true');
       const errorId = await quantity.getAttribute('aria-describedby');
       expect(errorId).toBeTruthy();
@@ -1476,10 +1489,47 @@ for (const locale of ['en', 'fa'] as const)
         )
       ).toBe(true);
       if (mode === 'simple') {
-        await expect(next(page, mode, locale)).toBeDisabled();
+        expect(state.saves).toHaveLength(0);
+        for (const [value, limit, key] of [
+          ['99', '100', 'quantityBelowMinimum'],
+          ['2501', '2500', 'quantityAboveMaximum'],
+        ] as const) {
+          await quantity.fill(value);
+          const limitLabel = new Intl.NumberFormat(locale).format(Number(limit));
+          await expect(quantity).toHaveAccessibleDescription(
+            simpleElectricityOrderText(key, locale).replace('{limit}', limitLabel)
+          );
+          await page
+            .getByRole('button', {
+              name: simpleElectricityOrderText('useQuantityLimit', locale).replace(
+                '{limit}',
+                limitLabel
+              ),
+              exact: true,
+            })
+            .click();
+          await expect(quantity).toBeFocused();
+          await expect(quantity).toHaveValue(limit);
+          await expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
+        }
         await quantity.fill(locale === 'fa' ? '۱۲٬۵' : '12,5');
         await expect(quantity).toHaveValue(locale === 'fa' ? '12٬5' : '12,5');
-        await expect(next(page, mode, locale)).toBeDisabled();
+        await expect(quantity).toHaveAccessibleDescription(
+          simpleElectricityOrderText('quantityFormat', locale)
+        );
+        await expect(button(page, 'electricity.order.saveDraft', locale)).toBeDisabled();
+        await next(page, mode, locale).click();
+        await expect(quantity).toBeFocused();
+        await expect(page).toHaveURL(/step=1$/);
+        await leave(page, locale);
+        const actions = controls(page, locale);
+        await expect(actions.dialog.getByRole('alert')).toHaveText(
+          simpleElectricityOrderText('correctQuantityBeforeSaving', locale)
+        );
+        await expect(actions.save).toBeDisabled();
+        await actions.stay.click();
+        expect(state.saves).toHaveLength(0);
+        expect(state.orders).toHaveLength(0);
       } else {
         await next(page, mode, locale).click();
         await expect(quantity).toBeFocused();
