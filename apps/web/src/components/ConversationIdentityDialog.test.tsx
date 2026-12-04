@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { t } from '@barghsa/i18n/conversation-identity';
 import { ConversationIdentityDialog } from './ConversationIdentityDialog.js';
+import { conversationPhotoText } from './conversation-photo-text.js';
 const { upload } = vi.hoisted(() => ({ upload: vi.fn() }));
 vi.mock('../lib/branding-logo-upload.js', async (original) => ({
   ...(await original<object>()),
@@ -201,17 +202,22 @@ it('rejects unsafe photo selection and directional-control names without a write
   vi.stubGlobal('fetch', request);
   await render();
   await choose(new File(['svg'], 'photo.svg', { type: 'image/svg+xml' }));
-  expect(document.body.textContent).toContain(t('conversationIdentity.photoError', 'en'));
   const photo = [...document.body.querySelectorAll('button')].find(
     (button) => button.textContent === t('conversationIdentity.choosePhoto', 'en')
   )!;
   const photoError = document.body.querySelector('[role=alert]')!;
+  expect(photoError.textContent).toContain(conversationPhotoText.en.photoHelp);
   expect(photoError.id).not.toBe('');
   expect(photo.getAttribute('aria-describedby')?.split(' ')).toContain(photoError.id);
+  await submit();
+  expect(document.activeElement).toBe(photo);
+  expect(request).toHaveBeenCalledTimes(1);
   await name('Name\u202ereversed');
   await submit();
   expect(document.body.textContent).toContain(t('conversationIdentity.nameError', 'en'));
-  const nameError = document.body.querySelector('[role=alert]')!;
+  const nameError = [...document.body.querySelectorAll('[role=alert]')].find(
+    (element) => element.textContent === t('conversationIdentity.nameError', 'en')
+  )!;
   expect(nameInput().getAttribute('aria-invalid')).toBe('true');
   expect(nameInput().getAttribute('aria-describedby')?.split(' ')).toContain(nameError.id);
   expect(document.activeElement).toBe(nameInput());

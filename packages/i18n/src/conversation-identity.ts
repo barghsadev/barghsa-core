@@ -17,8 +17,6 @@ export const fa = {
   'conversationIdentity.description':
     'نام و تصویر اختیاری‌اند و در گفتگوهای پشتیبانی به دیگران نمایش داده می‌شوند.',
   'conversationIdentity.name': 'نام نمایشی',
-  'conversationIdentity.nameHelp': 'حداکثر ۸۰ نویسه. خالی بگذارید تا فقط نقش شما نمایش داده شود.',
-  'conversationIdentity.photoHelp': 'یک تصویر PNG، JPG یا WebP، حداکثر ۲ مگابایت.',
   'conversationIdentity.remove': 'حذف تصویر',
   'conversationIdentity.discardPhoto': 'لغو انتخاب',
   'conversationIdentity.undoPhotoRemoval': 'بازگرداندن تصویر',
@@ -46,7 +44,6 @@ export const fa = {
     'اطلاعات در جای دیگری تغییر کرده است. تغییرات خود را بررسی کنید و دوباره ذخیره کنید.',
   'conversationIdentity.denied': 'دسترسی شما تغییر کرده است. دوباره وارد حساب شوید.',
   'conversationIdentity.nameError': 'نام معتبر با حداکثر ۸۰ نویسه وارد کنید.',
-  'conversationIdentity.photoError': 'یک تصویر PNG، JPG یا WebP با حداکثر ۲ مگابایت انتخاب کنید.',
 };
 export const en = {
   'conversationIdentity.paymentActivity': 'Show name in payment receipt history',
@@ -65,8 +62,6 @@ export const en = {
   'conversationIdentity.description':
     'Choose how others see you in support conversations. Name and photo are optional.',
   'conversationIdentity.name': 'Display name',
-  'conversationIdentity.nameHelp': 'Up to 80 characters. Leave blank to show only your role.',
-  'conversationIdentity.photoHelp': 'One PNG, JPG or WebP image, up to 2 MB.',
   'conversationIdentity.remove': 'Remove photo',
   'conversationIdentity.discardPhoto': 'Discard selection',
   'conversationIdentity.undoPhotoRemoval': 'Undo removal',
@@ -94,7 +89,6 @@ export const en = {
     'Your details changed elsewhere. Check your changes and save again.',
   'conversationIdentity.denied': 'Your access changed. Sign in again.',
   'conversationIdentity.nameError': 'Enter a valid name with up to 80 characters.',
-  'conversationIdentity.photoError': 'Choose one PNG, JPG or WebP image up to 2 MB.',
 };
 export function t(key: string, locale: Locale = 'fa') {
   return lookup(locale === 'fa' ? fa : en, key) ?? key;

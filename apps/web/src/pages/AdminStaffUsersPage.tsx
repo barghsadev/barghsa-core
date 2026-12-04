@@ -866,25 +866,19 @@ export default function AdminStaffUsersPage({
       )}
     </h2>
   );
-  const staffUsername = (staff: Staff) => (
-    <>
-      <TextCell value={staff.username} />
-    </>
-  );
+  const staffUsername = (staff: Staff) => <TextCell value={staff.username} />;
   const staffRoles = (staff: Staff) => (
-    <>
-      <div className="flex flex-wrap gap-1">
-        {staff.isAdmin && (
-          <span className="rounded bg-muted px-2 py-1">{label('administrator')}</span>
-        )}
-        {staff.roles.map((role) => (
-          <span key={role.roleId} className="rounded bg-muted px-2 py-1">
-            {roleText(role, 'name')}
-          </span>
-        ))}
-        {!staff.isAdmin && !staff.roles.length && label('noRoles')}
-      </div>
-    </>
+    <div className="flex flex-wrap gap-1">
+      {staff.isAdmin && (
+        <span className="rounded bg-muted px-2 py-1">{label('administrator')}</span>
+      )}
+      {staff.roles.map((role) => (
+        <span key={role.roleId} className="rounded bg-muted px-2 py-1">
+          {roleText(role, 'name')}
+        </span>
+      ))}
+      {!staff.isAdmin && !staff.roles.length && label('noRoles')}
+    </div>
   );
   const staffStatus = (staff: Staff) => (
     <>
@@ -904,18 +898,15 @@ export default function AdminStaffUsersPage({
       )}
     </>
   );
-  const staffLastLogin = (staff: Staff) => (
-    <>
-      {staff.lastLoginAt ? (
-        <DateCell
-          value={staff.lastLoginAt}
-          format={(value) => time.format(new Date(value).toISOString())}
-        />
-      ) : (
-        label('never')
-      )}
-    </>
-  );
+  const staffLastLogin = (staff: Staff) =>
+    staff.lastLoginAt ? (
+      <DateCell
+        value={staff.lastLoginAt}
+        format={(value) => time.format(new Date(value).toISOString())}
+      />
+    ) : (
+      label('never')
+    );
   const staffActions = (staff: Staff) => {
     if (!access?.canView) return null;
     return (

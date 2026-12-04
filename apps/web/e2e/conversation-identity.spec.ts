@@ -3,6 +3,7 @@ import { test, expect, type Page } from './coverage-fixture';
 import { t } from '@barghsa/i18n/app';
 import { t as identityText } from '@barghsa/i18n/conversation-identity';
 import { shellText } from '@barghsa/i18n/shell';
+import { conversationPhotoText } from '../src/components/conversation-photo-text';
 const ticketId = '22222222-2222-4222-8222-222222222222';
 const uploadKey = 'uploads/image/33333333-3333-4333-8333-333333333333.png';
 const image = Buffer.from(
@@ -229,14 +230,34 @@ for (const staff of [false, true])
       await editor.getByRole('checkbox', { name: copy('paymentActivity'), exact: true }).check();
       const picker = page.waitForEvent('filechooser');
       const browse = editor.getByRole('button', { name: copy('choosePhoto'), exact: true });
-      await expect(browse).toHaveAccessibleDescription(copy('photoHelp'));
+      await expect(browse).toHaveAccessibleDescription(conversationPhotoText[locale].photoHelp);
       await browse.focus();
       await page.keyboard.press('Enter');
       await (await picker).setFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: image });
       await expect(preview.locator('img')).toHaveAttribute('src', /^blob:/);
       expect(uploads).toBe(0);
       expect(writes).toBe(0);
-      await editor.getByRole('button', { name: copy('saveAction'), exact: true }).click();
+      const save = editor.getByRole('button', { name: copy('saveAction'), exact: true });
+      await editor.locator('input[type=file]').setInputFiles({
+        name: 'replacement.svg',
+        mimeType: 'image/svg+xml',
+        buffer: Buffer.from('<svg/>'),
+      });
+      await expect(editor.getByRole('alert')).toContainText('replacement.svg');
+      await expect(editor.getByRole('alert')).toContainText(
+        conversationPhotoText[locale].photoHelp
+      );
+      await save.click();
+      await expect(browse).toBeFocused();
+      expect(writes).toBe(0);
+      expect(uploads).toBe(0);
+      await editor
+        .getByRole('button', { name: conversationPhotoText[locale].keepPhotoChoice, exact: true })
+        .click();
+      await expect(browse).toBeFocused();
+      await expect(editor.getByRole('alert')).toHaveCount(0);
+      await expect(editor.getByRole('status')).toHaveText('portrait.png');
+      await save.click();
       await expect(editor.getByRole('alert')).toHaveText(copy('save'));
       await expect(editor).toContainText('portrait.png');
       await expect(
@@ -281,16 +302,24 @@ for (const staff of [false, true])
         again.getByRole('checkbox', { name: copy('paymentActivity'), exact: true })
       ).toBeChecked();
       await again.locator('input[type=file]').setInputFiles({
+        name: 'replacement.svg',
+        mimeType: 'image/svg+xml',
+        buffer: Buffer.from('<svg/>'),
+      });
+      await expect(again.getByRole('alert')).toContainText('replacement.svg');
+      await again.locator('input[type=file]').setInputFiles({
         name: 'replacement.png',
         mimeType: 'image/png',
         buffer: image,
       });
       await expect(again.locator('img')).toHaveAttribute('src', /^blob:/);
+      await expect(again.getByRole('alert')).toHaveCount(0);
       await again.getByRole('button', { name: copy('discardPhoto'), exact: true }).click();
       await expect(again.locator('img')).toHaveAttribute('src', /test-conversation-avatar/);
       expect(uploads).toBe(1);
       await again.getByLabel(copy('name'), { exact: true }).fill('');
       await expect(savedPreview.getByText(role, { exact: true })).toBeVisible();
+      await expect(savedPreview.locator('img')).toHaveAttribute('src', /test-conversation-avatar/);
       await expect(savedPreview.getByText(chosenName, { exact: true })).toHaveCount(0);
       await expect(
         again.getByRole('checkbox', { name: copy('paymentActivity'), exact: true })
@@ -407,10 +436,15 @@ for (const staff of [false, true])
         mimeType: 'image/svg+xml',
         buffer: Buffer.from('<svg/>'),
       });
-      await expect(editor.getByRole('alert')).toHaveText(copy('photoError'));
+      await expect(editor.getByRole('alert')).toContainText(
+        conversationPhotoText[locale].photoHelp
+      );
       await expect(
         editor.getByRole('button', { name: copy('choosePhoto'), exact: true })
-      ).toHaveAccessibleDescription(`${copy('photoHelp')} ${copy('photoError')}`);
+      ).toHaveAccessibleDescription(`unsafe.svg ${conversationPhotoText[locale].photoHelp}`);
+      await editor
+        .getByRole('button', { name: conversationPhotoText[locale].keepPhotoChoice, exact: true })
+        .click();
       await editor.getByRole('button', { name: copy('saveAction'), exact: true }).click();
       await expect(editor.getByRole('alert')).toHaveText(copy('conflict'));
       await expect(page.locator('[data-sonner-toast][data-type=error]')).toContainText(

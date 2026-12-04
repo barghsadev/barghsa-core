@@ -11,7 +11,7 @@ import {
   DialogTitle,
   Label,
 } from '@barghsa/ui';
-import { ImagePlus, Trash2, Undo2, X } from 'lucide-react';
+import { ImagePlus } from 'lucide-react';
 import { t, type Locale } from '@barghsa/i18n/conversation-identity';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { sendToast, toast } from '../lib/toast-api.js';
@@ -19,6 +19,7 @@ import { withCsrf } from '../lib/csrf.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { isConversationPhoto, uploadConversationPhoto } from '../lib/branding-logo-upload.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { conversationPhotoText } from './conversation-photo-text.js';
 
 type Identity = {
   displayName: string | null;
@@ -94,6 +95,7 @@ export function ConversationIdentityDialog({
   const [shareInActivity, setShareInActivity] = useState(false);
   const [shareInPaymentActivity, setShareInPaymentActivity] = useState(false);
   const [photo, setPhoto] = useState<{ file: File; preview: string | null } | null>(null);
+  const [rejectedPhoto, setRejectedPhoto] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [pending, setPending] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState<IdentityCommand | null>(null);
@@ -141,6 +143,7 @@ export function ConversationIdentityDialog({
       setShareInActivity(false);
       setShareInPaymentActivity(false);
       setPhoto(null);
+      setRejectedPhoto(null);
       setRemovePhoto(false);
       uploaded.current = null;
       setIdentity(null);
@@ -189,6 +192,10 @@ export function ConversationIdentityDialog({
     ) {
       setError('nameError');
       nameInput.current?.focus();
+      return;
+    }
+    if (rejectedPhoto !== null) {
+      choosePhoto.current?.focus();
       return;
     }
     submitting.current = true;
@@ -258,7 +265,15 @@ export function ConversationIdentityDialog({
     }
   }
   const text = (key: string) => t(`conversationIdentity.${key}`, locale);
+  const photoCopy = conversationPhotoText[locale];
   const savedPhoto = identity?.avatarUrl;
+  const photoAction = file
+    ? 'discardPhoto'
+    : removePhoto
+      ? 'undoPhotoRemoval'
+      : identity?.avatarUploadKey
+        ? 'remove'
+        : null;
   const avatar = photo
     ? photo.preview
     : !removePhoto && savedPhoto && /^https?:\/\//i.test(savedPhoto)
@@ -272,6 +287,12 @@ export function ConversationIdentityDialog({
   const onPage = presentation === 'page';
   const direction = locale === 'fa' ? 'rtl' : 'ltr';
   const errorId = `${id}-error`;
+  const photoHelpId = `${id}-photo-help`;
+  const showPhotoError = rejectedPhoto !== null;
+  function keepPhotoChoice() {
+    setRejectedPhoto(null);
+    choosePhoto.current?.focus();
+  }
   const notice = error && (
     <p id={errorId} role="alert" className="text-sm text-destructive">
       {text(error)}
@@ -339,7 +360,7 @@ export function ConversationIdentityDialog({
             }}
           />
           <p id={`${id}-name-help`} className="text-xs text-muted-foreground">
-            {text('nameHelp')}
+            {photoCopy.nameHelp}
           </p>
           {error === 'nameError' && notice}
         </div>
@@ -379,9 +400,10 @@ export function ConversationIdentityDialog({
               event.target.value = '';
               if (!selected) return;
               if (!isConversationPhoto(selected)) {
-                setError('photoError');
+                setRejectedPhoto(selected.name);
                 return;
               }
+              setRejectedPhoto(null);
               setError(null);
               setPhoto({
                 file: selected,
@@ -398,62 +420,56 @@ export function ConversationIdentityDialog({
               variant="outline"
               size="sm"
               disabled={locked}
-              aria-describedby={`${id}-photo-help${error === 'photoError' ? ` ${errorId}` : ''}`}
+              aria-describedby={photoHelpId}
               onClick={() => photoInput.current?.click()}
             >
               <ImagePlus aria-hidden="true" />
               {text('choosePhoto')}
             </Button>
-            {file ? (
+            {photoAction && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 disabled={locked}
                 onClick={() => {
-                  setPhoto(null);
-                  uploaded.current = null;
-                  if (error === 'photoError') setError(null);
-                  choosePhoto.current?.focus();
+                  if (file) {
+                    setPhoto(null);
+                    uploaded.current = null;
+                  } else setRemovePhoto(!removePhoto);
+                  keepPhotoChoice();
                 }}
               >
-                <X aria-hidden="true" />
-                {text('discardPhoto')}
+                {text(photoAction)}
               </Button>
-            ) : removePhoto ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={locked}
-                onClick={() => {
-                  setRemovePhoto(false);
-                  choosePhoto.current?.focus();
-                }}
-              >
-                <Undo2 aria-hidden="true" />
-                {text('undoPhotoRemoval')}
-              </Button>
-            ) : identity.avatarUploadKey ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={locked}
-                onClick={() => {
-                  setRemovePhoto(true);
-                  choosePhoto.current?.focus();
-                }}
-              >
-                <Trash2 aria-hidden="true" />
-                {text('remove')}
-              </Button>
-            ) : null}
+            )}
           </div>
-          <p id={`${id}-photo-help`} className="text-xs text-muted-foreground">
-            {text('photoHelp')}
-          </p>
-          {error === 'photoError' && notice}
+          <div className={showPhotoError ? 'space-y-2 rounded-md bg-destructive/5 p-3' : undefined}>
+            <p
+              key={String(showPhotoError)}
+              id={photoHelpId}
+              role={showPhotoError ? 'alert' : undefined}
+              className={
+                showPhotoError ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'
+              }
+            >
+              {showPhotoError && (
+                <bdi className="block font-medium wrap-anywhere">{rejectedPhoto}</bdi>
+              )}
+              {photoCopy.photoHelp}
+            </p>
+            {showPhotoError && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={locked}
+                onClick={keepPhotoChoice}
+              >
+                {photoCopy.keepPhotoChoice}
+              </Button>
+            )}
+          </div>
         </div>
 
         <fieldset disabled={locked || !hasName} className="min-w-0 space-y-2">
@@ -492,7 +508,7 @@ export function ConversationIdentityDialog({
             })}
           </div>
         </fieldset>
-        {error !== 'nameError' && error !== 'photoError' && notice}
+        {error !== 'nameError' && notice}
       </div>
       <RecordEditorActions className="shrink-0">
         <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
