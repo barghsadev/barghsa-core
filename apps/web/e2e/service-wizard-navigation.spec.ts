@@ -1213,6 +1213,9 @@ for (const locale of ['en', 'fa'] as const) {
     await page.route(`**/api/profiles/${profileId}/addresses`, (route) =>
       route.fulfill({ json: { addresses: savedAddresses } })
     );
+    await page.route(`**/api/profiles/${profileId}/addresses/access`, (route) =>
+      route.fulfill({ json: { profileId, canEdit: true } })
+    );
     const recovery = page.getByText(solarIntakeText('savedAddressUnavailable', locale), {
       exact: true,
     });
@@ -1254,6 +1257,34 @@ for (const locale of ['en', 'fa'] as const) {
     expect(state.saves).toHaveLength(saveCount);
     await addAddress.click();
     await expect(page).toHaveURL(/\/settings\/addresses\/new\?/);
+    expect(state.saves.at(-1)).toMatchObject({ data: saved });
+    const checkoutWrites = state.saves.length;
+    const backToRequest = page.getByRole('main').getByRole('link', {
+      name: t('settings.addresses.returnToSolarRequest', locale),
+      exact: true,
+    });
+    await expect(backToRequest).toHaveAttribute('href', path('solar'));
+    const street = page.locator('#addresses-field-3');
+    await street.fill('Unfinished installation address');
+    const cancelAddress = page.getByRole('button', {
+      name: t('settings.addresses.form.cancel', locale),
+      exact: true,
+    });
+    await cancelAddress.click();
+    const leaveAddress = page.getByRole('dialog', {
+      name: addressWorkspaceText('leaveTitle', locale),
+    });
+    await leaveAddress
+      .getByRole('button', { name: addressWorkspaceText('keepEditing', locale) })
+      .click();
+    await expect(street).toHaveValue('Unfinished installation address');
+    await cancelAddress.click();
+    await leaveAddress
+      .getByRole('button', { name: addressWorkspaceText('discardAddressChanges', locale) })
+      .click();
+    await expect(page).toHaveURL(/\/solar\/requests\/new\?step=1$/);
+    await expect(recovery).toBeVisible();
+    expect(state.saves).toHaveLength(checkoutWrites);
     expect(state.saves.at(-1)).toMatchObject({ data: saved });
   });
 }

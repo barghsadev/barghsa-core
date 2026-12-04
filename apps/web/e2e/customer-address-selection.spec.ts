@@ -5,6 +5,7 @@ import { t } from '@barghsa/i18n/app';
 import { t as crmText } from '@barghsa/i18n/crm';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { addressesText } from '@barghsa/i18n/addresses';
+import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 import { selectAddressLocation } from './address-location-fixture';
 import { pasteOverlongStreet, streetCount } from './street-address-fixture';
 
@@ -444,6 +445,22 @@ for (const locale of ['en', 'fa'] as const)
       if (operation === 'edit') {
         await expect(full).toHaveValue('Saved address');
         await expect(postal).toHaveValue('1234567890');
+        await full.fill('Unsaved address edit');
+        await editor
+          .getByRole('button', { name: t('settings.addresses.form.cancel', locale) })
+          .click();
+        const leave = page.getByRole('dialog', {
+          name: addressWorkspaceText('leaveTitle', locale),
+        });
+        await leave
+          .getByRole('button', { name: addressWorkspaceText('discardAddressChanges', locale) })
+          .click();
+        await expect(page).toHaveURL(`/settings/addresses/${addressId}`);
+        expect(state.writes).toHaveLength(0);
+        await page
+          .getByRole('link', { name: t('settings.addresses.edit', locale), exact: true })
+          .click();
+        await expect(full).toHaveValue('Saved address');
       }
       await selectAddressLocation(page, province, locale === 'fa' ? 'فارس' : 'Fars');
       await expect(city).toHaveValue('');

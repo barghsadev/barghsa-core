@@ -15,7 +15,14 @@ import { STREET_ADDRESS_LIMIT, validatePostalCode } from '@barghsa/shared/valida
 import { t } from '@barghsa/i18n/app';
 import { addressesText } from '@barghsa/i18n/addresses';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
-import { MapPinIcon, PlusIcon, PencilIcon, Trash2Icon, StarIcon } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  MapPinIcon,
+  PlusIcon,
+  PencilIcon,
+  Trash2Icon,
+  StarIcon,
+} from 'lucide-react';
 import {
   Button,
   buttonVariants,
@@ -80,11 +87,12 @@ export function AddressWorkspace({
     select: (location) => location.state.savingAddressResume,
   });
   const returnState = savingOrder && savingAddressResume ? { savingAddressResume } : undefined;
-  const returnLabel = simpleOrder
-    ? 'returnToSimpleOrder'
-    : savingOrder
-      ? 'returnToSavingOrder'
-      : null;
+  const returnLabels: Record<AddressReturn, string> = {
+    '/electricity/orders/new': addressWorkspaceText('returnToSimpleOrder', locale),
+    '/electricity/orders/new/advanced': t('settings.addresses.returnToAdvancedOrder', locale),
+    '/savings/orders/new': addressWorkspaceText('returnToSavingOrder', locale),
+    '/solar/requests/new': t('settings.addresses.returnToSolarRequest', locale),
+  };
   const leavingForm = useRef(false);
   const openList = () => navigate({ to: '/settings/addresses', search: { returnTo } });
   const openRecord = (id: string) =>
@@ -102,13 +110,11 @@ export function AddressWorkspace({
     }
   };
   const cancelForm = () =>
-    void leaveForm(() =>
-      addressId
-        ? openRecord(addressId)
-        : returnTo
-          ? navigate({ to: returnTo, search: returnStep, state: returnState })
-          : openList()
-    );
+    void (addressId
+      ? openRecord(addressId)
+      : returnTo
+        ? navigate({ to: returnTo, search: returnStep, state: returnState })
+        : openList());
   const editor = useSavedAddressSettingsEditor(
     locale,
     view,
@@ -291,14 +297,15 @@ export function AddressWorkspace({
         }
       }}
     >
-      {view.kind === 'new' && returnTo && returnLabel ? (
+      {returnAfterSave ? (
         <Link
-          to={returnTo}
+          to={returnAfterSave}
           search={returnStep}
           state={returnState}
-          className="touch-action text-sm text-primary underline underline-offset-4"
+          className="touch-action inline-flex min-h-9 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
-          {addressWorkspaceText(returnLabel, locale)}
+          <ArrowLeftIcon aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" />
+          {returnLabels[returnAfterSave]}
         </Link>
       ) : (
         view.kind !== 'list' && (
@@ -368,14 +375,7 @@ export function AddressWorkspace({
           to={returnTo}
           className="touch-action text-sm text-primary underline underline-offset-4"
         >
-          {returnLabel
-            ? addressWorkspaceText(returnLabel, locale)
-            : t(
-                returnTo === '/solar/requests/new'
-                  ? 'settings.addresses.returnToSolarRequest'
-                  : 'settings.addresses.returnToAdvancedOrder',
-                locale
-              )}
+          {returnLabels[returnTo]}
         </Link>
       )}
       {blocker.status === 'blocked' && (

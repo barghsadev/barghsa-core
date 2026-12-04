@@ -836,6 +836,20 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await page.locator('#addresses-field-3').fill(added.fullAddress);
     await page.locator('#addresses-field-4').fill(added.postalCode);
+    const backToOrder = page.getByRole('main').getByRole('link', {
+      name: t('settings.addresses.returnToAdvancedOrder', locale),
+      exact: true,
+    });
+    await expect(backToOrder).toHaveAttribute('href', path('advanced'));
+    await backToOrder.click();
+    const leaveAddress = page.getByRole('dialog', {
+      name: addressWorkspaceText('leaveTitle', locale),
+    });
+    await leaveAddress
+      .getByRole('button', { name: addressWorkspaceText('keepEditing', locale) })
+      .click();
+    await expect(page.locator('#addresses-field-3')).toHaveValue(added.fullAddress);
+    expect(created).toBe(false);
     await page
       .getByRole('button', { name: addressWorkspaceText('saveAndReturn', locale), exact: true })
       .click();
