@@ -4,15 +4,18 @@ import type { BankReceiptTopUpReview } from '@barghsa/shared/finance';
 import { t } from '@barghsa/i18n/workspace';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { ReceiptDepositDate } from './ReceiptDepositDate.js';
+import type { ReactNode } from 'react';
 
 export default function BankReceiptTopUpReviewDialog({
   review,
+  destination,
   locale,
   loading,
   onCancel,
   onConfirm,
 }: {
   review: BankReceiptTopUpReview;
+  destination: ReactNode;
   locale: 'fa' | 'en';
   loading: boolean;
   onCancel: () => void;
@@ -38,6 +41,11 @@ export default function BankReceiptTopUpReviewDialog({
         totalFirst
         title={t('wallet.page.reviewSummary', locale)}
         rows={[
+          {
+            id: 'destination',
+            label: t('wallet.page.reviewDestination', locale),
+            value: destination,
+          },
           {
             id: 'date',
             label: t('wallet.page.receiptDateLabel', locale),
@@ -75,11 +83,6 @@ export default function BankReceiptTopUpReviewDialog({
                 },
               ]
             : []),
-          {
-            id: 'destination',
-            label: t('wallet.page.reviewDestination', locale),
-            value: review.data.profileId,
-          },
         ]}
         total={{
           label: t('wallet.page.receiptAmountLabel', locale),

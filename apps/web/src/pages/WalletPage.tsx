@@ -1,5 +1,9 @@
 import { useOwnedFinancialRead } from '../hooks/useOwnedFinancialRead.js';
-import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
+import {
+  getProfileContextRevision,
+  useProfileContextRevision,
+  useWorkspaceActiveProfile,
+} from '../lib/profile-context.js';
 import { queryKeys } from '../lib/query-keys.js';
 import {
   useWalletBalance,
@@ -26,6 +30,7 @@ import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import type { ListQueryBinding } from '../hooks/useListQuery.js';
 import { TransactionList } from '../components/WalletTransactionList.js';
 import { Currency } from '../components/Currency.js';
+import { profileName } from '../components/ProfileIdentity.js';
 import type { WalletPaymentReturn } from '../components/OnlinePaymentReturnPanel.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -133,6 +138,7 @@ function CustomerWalletPage({
     if (topUpMethod) heading.current?.focus({ preventScroll: true });
   }, [topUpMethod]);
   const locale = useLocale();
+  const activeProfile = useWorkspaceActiveProfile();
   const walletText = (key: string) => t(`wallet.page.${key}`, locale);
   const maintenance = useMaintenance('wallet_topup');
   const numbers = useNumberFormatting(locale);
@@ -155,6 +161,25 @@ function CustomerWalletPage({
     setOnlineReview(null);
     setReceiptReview(null);
   });
+  const walletName =
+    activeProfile && activeProfile.id === profileId ? profileName(activeProfile, locale) : null;
+  const showWalletName = Boolean(topUpMethod && walletName);
+  function reviewDestination(id: string) {
+    if (!walletName || id !== profileId)
+      return (
+        <bdi dir="ltr" className="wrap-anywhere">
+          {id}
+        </bdi>
+      );
+    return (
+      <>
+        <bdi className="block wrap-anywhere">{walletName}</bdi>
+        <bdi dir="ltr" className="block wrap-anywhere text-xs text-muted-foreground">
+          {id}
+        </bdi>
+      </>
+    );
+  }
   const readFinancial = useOwnedFinancialRead(actor, profileRevision, JSON.stringify([profileId]));
   const online = useDraftForm<{ amount: string }>(
     async () => {
@@ -555,20 +580,40 @@ function CustomerWalletPage({
         >
           {wallet && (
             <section
+              data-testid="wallet-funding-context"
               className={
                 topUpMethod
                   ? 'flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border bg-muted/35 px-4 py-3'
                   : 'flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border bg-card px-4 py-4 sm:px-6'
               }
             >
-              <p className="text-sm text-muted-foreground">{walletText('currentBalance')}</p>
-              <p className="min-w-0 text-base font-semibold" data-testid="wallet-balance">
-                {wallet.currency === 'IRR' ? (
-                  <Currency amount={wallet.balance} showToman locale={locale} />
-                ) : (
-                  `${numbers.irrDigits(wallet.balance)} ${wallet.currency}`
-                )}
-              </p>
+              {showWalletName && (
+                <div className="min-w-0 flex-1 basis-36 space-y-0.5">
+                  <p className="text-sm text-muted-foreground">{walletText('reviewDestination')}</p>
+                  <p className="font-semibold wrap-anywhere">
+                    <bdi>{walletName}</bdi>
+                  </p>
+                </div>
+              )}
+              <div
+                className={
+                  showWalletName
+                    ? 'min-w-0 space-y-0.5'
+                    : 'flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1'
+                }
+              >
+                <p className="text-sm text-muted-foreground">{walletText('currentBalance')}</p>
+                <p
+                  className="min-w-0 text-base font-semibold wrap-anywhere"
+                  data-testid="wallet-balance"
+                >
+                  {wallet.currency === 'IRR' ? (
+                    <Currency amount={wallet.balance} showToman locale={locale} />
+                  ) : (
+                    `${numbers.irrDigits(wallet.balance)} ${wallet.currency}`
+                  )}
+                </p>
+              </div>
             </section>
           )}
 
@@ -772,6 +817,7 @@ function CustomerWalletPage({
             <Suspense fallback={reviewLoading}>
               <OnlineTopUpReviewDialog
                 review={onlineReview}
+                destination={reviewDestination(onlineReview.data.profileId)}
                 locale={locale}
                 loading={onlineBusy}
                 onCancel={() => setOnlineReview(null)}
@@ -784,6 +830,7 @@ function CustomerWalletPage({
             <Suspense fallback={reviewLoading}>
               <BankReceiptTopUpReviewDialog
                 review={receiptReview}
+                destination={reviewDestination(receiptReview.data.profileId)}
                 locale={locale}
                 loading={receiptBusy}
                 onCancel={() => setReceiptReview(null)}

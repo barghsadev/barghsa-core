@@ -3,15 +3,18 @@ import { FinancialConfirmDialog, FinancialReviewSummary } from '@barghsa/ui';
 import type { OnlineTopUpReview } from '@barghsa/shared/finance';
 import { t } from '@barghsa/i18n/workspace';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
+import type { ReactNode } from 'react';
 
 export default function OnlineTopUpReviewDialog({
   review,
+  destination,
   locale,
   loading,
   onCancel,
   onConfirm,
 }: {
   review: OnlineTopUpReview;
+  destination: ReactNode;
   locale: 'fa' | 'en';
   loading: boolean;
   onCancel: () => void;
@@ -32,12 +35,14 @@ export default function OnlineTopUpReviewDialog({
       loading={loading}
     >
       <FinancialReviewSummary
+        compact
+        totalFirst
         title={t('wallet.page.reviewSummary', locale)}
         rows={[
           {
             id: 'destination',
             label: t('wallet.page.reviewDestination', locale),
-            value: review.data.profileId,
+            value: destination,
           },
           {
             id: 'source',

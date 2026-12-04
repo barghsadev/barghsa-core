@@ -16,6 +16,8 @@ import { pdfPreviewFixture, pdfPreviewImage } from './upload-fixture';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
 const invoiceId = '22222222-2222-4222-8222-222222222222';
+const walletNames = { en: 'Receipt account', fa: 'حساب رسید نمونه' };
+const otherWalletName = 'Other profile';
 const amount = '10000000000000001';
 const pdf = {
   name: 'receipt.pdf',
@@ -71,7 +73,28 @@ async function setup(
   await page.route('**/api/profiles', (route) =>
     route.fulfill({
       json: {
-        profiles: [{ id: profileId, profileType: 'INDIVIDUAL', title: 'Receipt account' }],
+        profiles: [
+          {
+            id: '44444444-4444-4444-8444-444444444444',
+            profileType: 'INDIVIDUAL',
+            title: otherWalletName,
+            status: 'ACTIVE',
+            isDefault: false,
+            firstName: null,
+            lastName: null,
+            nationalId: null,
+          },
+          {
+            id: profileId,
+            profileType: 'INDIVIDUAL',
+            title: walletNames[locale],
+            status: 'ACTIVE',
+            isDefault: true,
+            firstName: null,
+            lastName: null,
+            nationalId: null,
+          },
+        ],
         activeProfileId: profileId,
         hasDefault: true,
       },
@@ -520,6 +543,12 @@ for (const kind of ['wallet', 'invoice'] as const) {
       expect(uploads).toHaveLength(0);
       await page.getByTestId(`${prefix}-file`).setInputFiles(pdf);
       await page.getByTestId(`${prefix}-submit`).click();
+      if (kind === 'wallet') {
+        const destination = page.getByRole('dialog');
+        await expect(destination.getByText(walletNames[locale], { exact: true })).toBeVisible();
+        await expect(destination.getByText(profileId, { exact: true })).toBeVisible();
+        await expect(destination.getByText(otherWalletName, { exact: true })).toHaveCount(0);
+      }
       await confirmReceipt(page, locale);
       await expect(page.getByTestId(`${prefix}-success`)).toBeVisible();
       expect(submissions).toHaveLength(1);
@@ -1039,6 +1068,7 @@ for (const locale of ['en', 'fa'] as const)
         return route.fulfill({ status: 502, json: {} });
       });
       await page.goto('/wallet/top-up/online');
+      await expect(page.getByTestId('wallet-funding-context')).toContainText(walletNames[locale]);
       const input = page.getByTestId('wallet-amount'),
         submit = page.getByTestId('wallet-submit');
       await input.fill('1e3');
@@ -1062,6 +1092,9 @@ for (const locale of ['en', 'fa'] as const)
       await input.fill('250');
       await submit.click();
       const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText(walletNames[locale], { exact: true })).toBeVisible();
+      await expect(dialog.getByText(profileId, { exact: true })).toBeVisible();
+      await expect(dialog.getByText(otherWalletName, { exact: true })).toHaveCount(0);
       await expect(dialog).toHaveCSS('opacity', '1');
       const confirm = dialog.getByRole('button', {
         name: /تأیید و رفتن به درگاه|Confirm and open gateway/,
