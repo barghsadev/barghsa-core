@@ -48,6 +48,7 @@ const fa = {
   'admin.templates.fileEmptyError': 'فایل خالی است. یک فایل متنی دارای محتوا انتخاب کنید.',
   'admin.templates.fileSizeError': 'حجم فایل از ۱۰ مگابایت بیشتر است. فایل کوچک‌تری انتخاب کنید.',
   'admin.templates.fileTypeError': 'این نوع فایل پشتیبانی نمی‌شود. یک فایل متنی UTF-8 انتخاب کنید.',
+  'admin.templates.keptFileSelection': 'فایلی که پیش‌تر انتخاب کردید همچنان آماده بارگذاری است.',
   'admin.templates.fileReadError':
     'خواندن فایل به‌صورت متن UTF-8 ممکن نبود. فایل دیگری انتخاب کنید.',
   'admin.templates.removeFile': 'برداشتن فایل انتخاب‌شده',
@@ -125,6 +126,7 @@ const en: Record<keyof typeof fa, string> = {
   'admin.templates.fileEmptyError': 'This file is empty. Choose a text file with content.',
   'admin.templates.fileSizeError': 'This file exceeds 10 MB. Choose a smaller file.',
   'admin.templates.fileTypeError': 'This file type is unsupported. Choose a UTF-8 text file.',
+  'admin.templates.keptFileSelection': 'Your earlier selection is still ready to upload.',
   'admin.templates.fileReadError':
     'This file could not be read as UTF-8 text. Choose another file.',
   'admin.templates.removeFile': 'Remove selected file',

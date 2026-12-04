@@ -227,6 +227,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     workGeneration = useRef(0),
     fileInput = useRef<HTMLInputElement>(null),
     chooseFileButton = useRef<HTMLButtonElement>(null);
+  const fileFeedback = useRef<HTMLDivElement>(null);
   const actionRef = useRef<TeamAction | null>(null),
     acceptedDetail = useRef<ContractTemplateDetailDto | null>(null);
   const acceptedRows = useRef<ContractTemplateDto[] | null>(null);
@@ -505,10 +506,6 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
     }
   }
   async function readFile(file: File | undefined) {
-    const generation = ++fileGeneration.current;
-    setUpload(null);
-    setFileError(null);
-    setReading(false);
     if (
       !file ||
       scope.denied ||
@@ -520,6 +517,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       selected === 'new'
     )
       return;
+    const generation = ++fileGeneration.current;
+    setFileError(null);
     const reason =
       file.size === 0
         ? 'fileEmptyError'
@@ -530,6 +529,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
             : null;
     if (reason) {
       setFileError({ name: file.name, reason });
+      setReading(false);
       return;
     }
     setReading(true);
@@ -559,6 +559,14 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       if (generation === fileGeneration.current) setReading(false);
     }
   }
+  function removeFile() {
+    if (validationBusy.current || actionRef.current) return;
+    fileGeneration.current++;
+    setUpload(null);
+    setFileError(null);
+    setReading(false);
+    chooseFileButton.current?.focus();
+  }
   const completionGeneration = workGeneration.current;
   const metadataReview = action?.metadataReview;
   const versionReview = action?.versionReview;
@@ -572,6 +580,17 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
           ? label('upload')
           : (detail?.name ?? label('title'));
   const taskView = view === 'new' || view === 'edit' || view === 'upload';
+  useEffect(() => {
+    if (taskView) listHeading.current?.focus({ preventScroll: true });
+  }, [taskView, view, templateId]);
+  useEffect(() => {
+    const feedback = fileFeedback.current;
+    if (!taskView || reading || !feedback) return;
+    const actions = feedback.closest('form')?.querySelector('.record-editor-sticky-actions');
+    if (actions && feedback.getBoundingClientRect().bottom > actions.getBoundingClientRect().top) {
+      feedback.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  }, [fileError, reading, taskView, upload]);
   const Actions = taskView ? StickyRecordEditorActions : RecordEditorActions;
   const cancel = (
     <Button
@@ -1016,7 +1035,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         type="button"
                         variant="outline"
                         className={recordFilePickerAction}
-                        aria-invalid={fileError ? true : undefined}
+                        aria-invalid={!!fileError && !upload ? true : undefined}
                         aria-describedby={
                           fileError
                             ? 'template-file-help template-file-error'
@@ -1048,6 +1067,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                     </div>
                     {fileError && (
                       <div
+                        ref={upload ? undefined : fileFeedback}
                         id="template-file-error"
                         role="alert"
                         className="min-w-0 space-y-0.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive wrap-anywhere"
@@ -1056,12 +1076,16 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                           <bdi>{fileError.name}</bdi>
                         </p>
                         <p>{label(fileError.reason)}</p>
+                        {upload && <p className="text-foreground">{label('keptFileSelection')}</p>}
                       </div>
                     )}
                     {reading && <p role="status">{label('reading')}</p>}
                     {upload && (
                       <div className="space-y-2">
-                        <div className="flex min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm">
+                        <div
+                          ref={fileFeedback}
+                          className="flex min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm"
+                        >
                           <FileText
                             aria-hidden="true"
                             className="size-4 shrink-0 text-muted-foreground"
@@ -1084,10 +1108,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                             aria-label={label('removeFile')}
                             title={label('removeFile')}
                             disabled={!!action || editor.pending || uncertain || needsReset}
-                            onClick={() => {
-                              void readFile(undefined);
-                              chooseFileButton.current?.focus();
-                            }}
+                            onClick={removeFile}
                           >
                             <X aria-hidden="true" />
                           </Button>

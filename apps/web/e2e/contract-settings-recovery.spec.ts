@@ -139,6 +139,25 @@ for (const [locale, darkMode] of [
     await expect(source).toHaveText('{{customer}}');
     await toggle.press('Enter');
     await expect(source).toBeHidden();
+    await page.locator('#template-file').setInputFiles({
+      name: 'invalid-replacement.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF'),
+    });
+    const rejection = upload.getByRole('alert');
+    await expect(rejection).toContainText('invalid-replacement.pdf');
+    await expect(rejection).toContainText(word('keptFileSelection'));
+    await expect(change).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(upload.getByText('terms.txt', { exact: true })).toBeVisible();
+    const submit = upload.getByRole('button', { name: word('upload'), exact: true });
+    await expect(submit).toBeEnabled();
+    await expect(submit).toBeInViewport({ ratio: 0.98 });
+    await submit.click();
+    const review = page.getByRole('dialog');
+    await expect(review).toContainText('terms.txt');
+    await expect(review).not.toContainText('invalid-replacement.pdf');
+    await review.getByRole('button', { name: appText('team.cancel', locale), exact: true }).click();
+    await expect(review).toHaveCount(0);
     const attemptsBefore = detailReads;
     await inspect(page, `template-${darkMode ? 'dark' : 'light'}`, locale, info.project.name);
     failDetail = true;
@@ -151,11 +170,19 @@ for (const [locale, darkMode] of [
     await expect(page.getByRole('button', { name: word('upload'), exact: true })).toBeEnabled();
     expect(listReads).toBe(listBefore);
     expect(detailReads).toBe(attemptsBefore + 2);
+    await page.locator('#template-file').setInputFiles({
+      name: 'updated-terms.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Updated contract for {{customer}}'),
+    });
+    await expect(upload.getByText('updated-terms.txt', { exact: true })).toBeVisible();
+    await expect(upload.getByText('terms.txt', { exact: true })).toHaveCount(0);
+    await expect(rejection).toHaveCount(0);
     const remove = upload.getByRole('button', { name: word('removeFile'), exact: true });
     await remove.focus();
     await remove.press('Enter');
     await expect(picker).toBeFocused();
-    await expect(upload.getByText('terms.txt', { exact: true })).toHaveCount(0);
+    await expect(upload.getByText('updated-terms.txt', { exact: true })).toHaveCount(0);
     await expect(upload.getByRole('button', { name: word('upload'), exact: true })).toBeDisabled();
   });
   test(`template confirmation preserves prepared version and rejects changed history (${locale}, dark=${darkMode})`, async ({

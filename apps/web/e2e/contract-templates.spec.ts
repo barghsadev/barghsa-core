@@ -53,6 +53,14 @@ for (const locale of ['en', 'fa'] as const) {
       const filename = 'Service agreement.txt';
       await page.goto(path);
       await expect(field).toBeEnabled();
+      const heading = mode === 'new' ? 'add' : mode === 'edit' ? 'editor' : 'upload';
+      await expect(
+        page.getByRole('heading', {
+          name: contractTemplatesText(`admin.templates.${heading}`, locale),
+          level: 1,
+          exact: true,
+        })
+      ).toBeFocused();
       const original = await field.inputValue();
       if (mode === 'version') {
         await field.setInputFiles({
