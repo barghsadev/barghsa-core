@@ -37,7 +37,6 @@ import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import { DocumentLegalHolds, type DocumentHoldPage } from './DocumentLegalHolds.js';
 import { DocumentStatusBadge } from './DocumentStatusBadge.js';
-import { FilePreview } from './FilePreview.js';
 import {
   documentBase,
   DocumentRequestError,
@@ -376,8 +375,15 @@ function OwnedDocumentDetail({
   const previewContent = (
     <>
       {previewError && <p role="alert">{word('previewUnavailable')}</p>}
-      {preview && document && (
-        <FilePreview imageUrl={preview} name={document.originalName} locale={locale} />
+      {preview && document && !previewError && (
+        <img
+          src={preview}
+          alt={`${word('preview')}: ${document.originalName}`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="max-h-48 max-w-full rounded-md border object-contain"
+          onError={() => setPreviewError(true)}
+        />
       )}
     </>
   );

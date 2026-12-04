@@ -24,6 +24,7 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { adminControlsText } from '@barghsa/i18n/admin-controls';
 import { useLocale } from '../hooks/useLocale.js';
@@ -127,6 +128,8 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
   );
   const resetTerms = editor.form.reset;
   const applyFieldErrors = useActionFieldErrors(editor.form, messages, formText('invalid'));
+  const draftDirty = editor.form.formState.isDirty;
+  const verifiedReceipt = useRef(false);
   const [uncertainSave, setUncertainSave] = useState(false);
 
   const historyRequest = useRef(0);
@@ -640,8 +643,10 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
       if (!current()) return;
       setShowEditor(false);
       toast.success(confirmationText('recorded', locale));
-      if (changeAddress) changeAddress({ viewing: body.id }, true);
-      else {
+      if (changeAddress) {
+        verifiedReceipt.current = true;
+        changeAddress({ viewing: body.id }, true);
+      } else {
         navigateEditor(null, true);
         await fetchVersions();
       }
@@ -777,8 +782,10 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
       ]);
       setPublishVersion(null);
       toast.success(confirmationText('recorded', locale));
-      if (changeAddress) changeAddress({ viewing: result.id }, true);
-      else await fetchVersions();
+      if (changeAddress) {
+        verifiedReceipt.current = true;
+        changeAddress({ viewing: result.id }, true);
+      } else await fetchVersions();
     } catch (err) {
       if (current()) {
         if (!(err instanceof TosUiError) || err.key === 'unconfirmedWrite') {
@@ -871,6 +878,9 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
     params: { versionId: id, action },
   });
   const activeVersion = versions.find((version) => version.isActive);
+  const editorVersion = versions.find(
+    (version) => version.id === (requestedPublish ?? requestedEdit)
+  );
   const versionDetails = viewVersion && (
     <div className="space-y-5">
       <dl className="grid gap-4 rounded-xl border bg-muted/30 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -938,16 +948,41 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
       className={recordRoute ? 'mx-auto w-full max-w-4xl space-y-4' : 'space-y-6'}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {(requestedEdit || requestedPublish) && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !verifiedReceipt.current &&
+            (requestedPublish ? !!publishVersion && changeType !== 'minor' : draftDirty)
+          }
+          saving={() =>
+            !verifiedReceipt.current && (saveInFlight.current || publishInFlight.current)
+          }
+        />
+      )}
       {time.notice}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-2">
           {recordRoute && (
-            <Link
-              to="/admin/tos"
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            <nav
+              aria-label={text.history}
+              className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm text-primary"
             >
-              {text.history}
-            </Link>
+              <Link to="/admin/tos" className="underline-offset-4 hover:underline">
+                {text.history}
+              </Link>
+              {editorVersion && (
+                <span className="inline-flex min-w-0 items-baseline gap-2">
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    {...openRecord(editorVersion.id)}
+                    className="min-w-0 wrap-anywhere underline-offset-4 hover:underline"
+                  >
+                    <bdi>{editorVersion.versionId}</bdi>
+                  </Link>
+                </span>
+              )}
+            </nav>
           )}
           <h1
             ref={heading}
@@ -1292,19 +1327,21 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                       </Button>
                     )}
                   </div>
-                  <StickyRecordEditorActions>
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        resetEditor();
-                        if (changeAddress && editId) changeAddress({ viewing: editId });
-                        else navigateEditor(null);
-                      }}
-                      disabled={saving}
-                      variant="outline"
-                    >
-                      {text.cancel}
-                    </Button>
+                  <StickyRecordEditorActions
+                    secondary={
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          if (changeAddress) changeAddress(editId ? { viewing: editId } : {});
+                          else resetEditor();
+                        }}
+                        disabled={saving}
+                        variant="ghost"
+                      >
+                        {text.cancel}
+                      </Button>
+                    }
+                  >
                     <CatalogueSaveButton
                       pending={saving}
                       label={saving ? text.saving : editId ? text.updateDraft : text.createDraft}
@@ -1421,19 +1458,24 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                       />
                     </Suspense>
                   </div>
-                  <StickyRecordEditorActions>
-                    <Button
-                      disabled={publishing}
-                      onClick={() => {
-                        setPublishVersion(null);
-                        if (changeAddress) changeAddress({ viewing: publishVersion.id });
-                        else void fetchVersions();
-                      }}
-                      type="button"
-                      variant="outline"
-                    >
-                      {text.cancel}
-                    </Button>
+                  <StickyRecordEditorActions
+                    secondary={
+                      <Button
+                        disabled={publishing}
+                        onClick={() => {
+                          if (changeAddress) changeAddress({ viewing: publishVersion.id });
+                          else {
+                            setPublishVersion(null);
+                            void fetchVersions();
+                          }
+                        }}
+                        type="button"
+                        variant="ghost"
+                      >
+                        {text.cancel}
+                      </Button>
+                    }
+                  >
                     <Button
                       onClick={handlePublish}
                       disabled={publishing || !historyReady || loading || !previewReady}

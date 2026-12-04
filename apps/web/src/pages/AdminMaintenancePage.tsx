@@ -36,6 +36,12 @@ import {
   recordEditorGrid,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from '../components/StickyRecordEditorActions.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { tWorkspace } from '@barghsa/i18n/workspace-admin';
@@ -84,6 +90,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
   const [uncertain, setUncertain] = useState(false);
   const [previewLanguage, setPreviewLanguage] = useState<'fa' | 'en' | null>(null);
   const owned = useRef(false);
+  const verifiedReceipt = useRef(false);
   const initializedEditor = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const reading = useRef(true);
@@ -119,6 +126,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
     }
   );
   const draft = form.watch();
+  const draftDirty = form.formState.isDirty;
   const noticeExample = draft.publishReason ? 'reasonExample' : 'privateExample';
   const noticeLanguage = previewLanguage ?? locale;
   const noticeDirection = noticeLanguage === 'fa' ? 'rtl' : 'ltr';
@@ -399,23 +407,62 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
     </li>
   );
   const currentSetting = capability ? settings[0] : undefined;
+  const isEditor = workspace?.view === 'editor';
+  const Actions = isEditor ? StickyRecordEditorActions : RecordEditorActions;
+  const cancel = (
+    <Button
+      type="button"
+      variant={isEditor ? 'ghost' : 'outline'}
+      disabled={locked}
+      onClick={() => {
+        if (isEditor) workspace.showDetail();
+        else clearPrivate();
+      }}
+    >
+      {confirmationText('cancel', locale)}
+    </Button>
+  );
   const proposedDeadline =
     selected && draft.active ? maintenanceDeadline(draft.deadline, draftZone) : null;
 
   return (
     <section
-      className={`min-w-0 space-y-4 ${workspace?.view === 'editor' ? 'mx-auto w-full max-w-3xl' : ''}`}
+      className={`min-w-0 space-y-4 ${isEditor ? 'mx-auto w-full max-w-3xl' : ''}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {isEditor && canWrite && state !== 'denied' && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !verifiedReceipt.current &&
+            !!selected &&
+            (draftDirty ||
+              !!recoveryDraft ||
+              uncertain ||
+              !!(otherNotice.current?.fa || otherNotice.current?.en))
+          }
+          saving={() => !verifiedReceipt.current && !uncertain && owned.current}
+        />
+      )}
       <header className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 space-y-1">
           {capability && (
-            <Link
-              to="/admin/maintenance"
-              className="mb-2 inline-flex text-sm text-primary hover:underline"
+            <nav
+              aria-label={copy('adminTitle')}
+              className="flex flex-wrap items-baseline gap-x-2 text-sm text-primary"
             >
-              {copy('adminTitle')}
-            </Link>
+              <Link to="/admin/maintenance" className="underline-offset-4 hover:underline">
+                {copy('adminTitle')}
+              </Link>
+              {isEditor && canWrite && (
+                <span className="inline-flex items-baseline gap-2">
+                  <span aria-hidden="true">/</span>
+                  <Link {...routeFor(capability)} className="underline-offset-4 hover:underline">
+                    {copy('viewSetting')}
+                  </Link>
+                </span>
+              )}
+            </nav>
           )}
           <h1
             ref={heading}
@@ -424,7 +471,9 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
           >
             {capability ? copy(capability) : copy('adminTitle')}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{copy('adminDescription')}</p>
+          {!capability && (
+            <p className="text-sm text-muted-foreground">{copy('adminDescription')}</p>
+          )}
         </div>
         <ListRefreshButton
           label={copy('refresh')}
@@ -572,7 +621,8 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                 event.stopPropagation();
               }
             }}
-            className={recordEditorSurface}
+            className={isEditor ? recordEditorFormSurface : recordEditorSurface}
+            onFocus={isEditor ? keepRecordFieldVisible : undefined}
           >
             <RecordEditorSection
               title={copy(workspace ? 'editSetting' : selected.capability)}
@@ -886,22 +936,12 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                   {form.formState.errors.root.validation.message}
                 </p>
               )}
-              <RecordEditorActions>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={locked}
-                  onClick={() => {
-                    clearPrivate();
-                    if (workspace?.view === 'editor') workspace.showDetail();
-                  }}
-                >
-                  {confirmationText('cancel', locale)}
-                </Button>
+              <Actions secondary={isEditor ? cancel : undefined}>
+                {!isEditor && cancel}
                 <FormSubmit loading={validating} disabled={locked || !canEdit}>
                   {copy(recoveryDraft ? 'activateRecovery' : 'save')}
                 </FormSubmit>
-              </RecordEditorActions>
+              </Actions>
             </fieldset>
           </form>
         </Form>
@@ -979,6 +1019,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
               throw new Error('Unconfirmed maintenance receipt');
             clearPrivate();
             if (workspace?.view === 'editor') {
+              verifiedReceipt.current = true;
               toast.success(copy('saved'));
               workspace.showDetail(true);
               return;
