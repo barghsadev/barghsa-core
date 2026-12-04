@@ -62,6 +62,8 @@ const fa = {
   'admin.providers.test.title': 'ایمیل آزمایشی',
   'admin.providers.test.run': 'ارسال ایمیل آزمایشی',
   'admin.providers.test.running': 'در حال ارسال…',
+  'admin.providers.test.confirmDelivery':
+    'یک ایمیل آزمایشی از طریق «{provider}» به {recipient} ارسال می‌شود.',
   'admin.providers.test.recipient': 'ایمیل تأییدشده شما',
   'admin.providers.test.recipientHint':
     'نشانی ایمیل تأییدشده حساب خود را با قالبی مانند name@example.com وارد کنید.',
@@ -170,6 +172,7 @@ const en: Record<keyof typeof fa, string> = {
   'admin.providers.test.title': 'Test email',
   'admin.providers.test.run': 'Send test email',
   'admin.providers.test.running': 'Sending…',
+  'admin.providers.test.confirmDelivery': 'Send one test email to {recipient} using {provider}.',
   'admin.providers.test.recipient': 'Your verified email',
   'admin.providers.test.recipientInvalid': 'Enter a complete email address with a domain.',
   'admin.providers.test.recipientHint':
@@ -279,9 +282,11 @@ const smsEn = {
   testRecipient: 'Your verified mobile number with country code',
   testRecipientHint: 'Start with + and the country code, as in +989XXXXXXXXX.',
   test: 'Send test messages',
-  testMappingSamples: 'Preview sample messages',
+  testMappingSamples: 'Review send order and sample values',
   testNotice:
     'Send {count} test messages, one per saved mapping. The selected event goes first. The test stops at the first failure.',
+  testConfirmDelivery:
+    'Send up to {count} test messages to {recipient}, starting with {event}. Sending stops at the first failure.',
   saved: 'Draft saved.',
   passed: 'All mappings passed the self-test.',
   failed: 'Test failed. Check the saved mappings and your verified mobile number.',
@@ -373,9 +378,11 @@ const smsFa: Record<keyof typeof smsEn, string> = {
   testRecipient: 'شماره موبایل تأییدشده شما با کد کشور',
   testRecipientHint: 'شماره را با علامت + و کد کشور بنویسید، مانند ‎+989XXXXXXXXX',
   test: 'ارسال پیامک‌های آزمایشی',
-  testMappingSamples: 'مشاهده نمونه پیامک‌ها',
+  testMappingSamples: 'بررسی ترتیب ارسال و مقادیر نمونه',
   testNotice:
     '{count} پیامک آزمایشی ارسال می‌شود، برای هر نگاشت یک پیامک. پیامک رویداد انتخاب‌شده اول ارسال می‌شود. آزمایش با اولین خطا متوقف می‌شود.',
+  testConfirmDelivery:
+    'حداکثر {count} پیامک آزمایشی به {recipient} ارسال می‌شود. ارسال با رویداد «{event}» شروع می‌شود و با اولین خطا متوقف می‌شود.',
   saved: 'پیش‌نویس ذخیره شد.',
   passed: 'آزمایش همه نگاشت‌ها موفق بود.',
   failed: 'آزمایش ناموفق بود. نگاشت‌های ذخیره‌شده و شماره موبایل تأییدشده خود را بررسی کنید.',

@@ -395,6 +395,11 @@ for (const operation of ['test-connection', 'activate', 'disable', 'rollback'] a
       await confirmProviderChange(page, 'en', isMobile);
     }
     const dialog = page.getByRole('dialog');
+    if (operation === 'test-connection') {
+      await expect(dialog).toContainText('staff@example.test');
+      await expect(dialog).toContainText(provider.label);
+      expect(attempts).toHaveLength(1);
+    }
     await startProviderOtp(page, 'en', isMobile);
     await dialog.locator('input[autocomplete=one-time-code]').fill('123456');
     await press(dialog.getByRole('button', { name: t('admin.stepUp.verify', 'en'), exact: true }));

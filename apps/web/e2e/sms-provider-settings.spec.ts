@@ -524,8 +524,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(preview.getByRole('heading', { level: 3 }).first()).toContainText(
       locale === 'fa' ? 'ایجاد صورتحساب' : 'Invoice created'
     );
-    await expect(preview).toContainText('INVOICE_CODE');
-    await expect(preview).toContainText('test-code');
+    const orderedTests = preview.getByRole('list', { name: text('testMappingSamples') });
+    await expect(orderedTests.getByRole('listitem').first()).toContainText('INVOICE_CODE');
+    await expect(orderedTests.getByRole('listitem').nth(1)).toContainText('test-code');
     await press(sampleToggle);
     const sendTest = preview.getByRole('button', { name: text('test'), exact: true });
     const recipient = preview.getByLabel(text('testRecipient'), { exact: true });
@@ -541,6 +542,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(recipient).toHaveValue(enteredRecipient);
     await recipient.press('Enter');
     const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('+989121234567');
+    await expect(dialog).toContainText(smsProviderEventLabel('invoice.created', locale));
     await startProviderOtp(page, locale, isMobile);
     await dialog.locator('input[autocomplete=one-time-code]').fill('000000');
     await press(dialog.locator('button[type=submit]'));
@@ -549,16 +552,22 @@ for (const locale of ['en', 'fa'] as const) {
     await dialog.locator('input[autocomplete=one-time-code]').fill('123456');
     await press(dialog.locator('button[type=submit]'));
     await expect(dialog).toHaveCount(0);
-    await expect(panel.getByRole('alert')).toContainText(text('failed'));
+    await expect(preview.getByRole('alert')).toContainText(text('failed'));
     await press(backToDetail);
     await expect(panel.getByRole('button', { name: text('activate'), exact: true })).toBeDisabled();
     await press(previewLink);
     await pickSmsEvent(page, page.locator('#sms-test-event'), 'invoice.created', locale);
     await preview.getByLabel(text('testRecipient'), { exact: true }).fill('+989121234567');
     await press(preview.getByRole('button', { name: text('test'), exact: true }));
-    await expect(panel.getByRole('status').filter({ hasText: text('passed') })).toHaveText(
-      text('passed')
-    );
+    const outcome = preview.getByRole('status').filter({ hasText: text('passed') });
+    await expect(outcome).toHaveText(text('passed'));
+    await pickSmsEvent(page, page.locator('#sms-test-event'), 'auth.otp', locale);
+    await expect(outcome).toHaveCount(0);
+    await pickSmsEvent(page, page.locator('#sms-test-event'), 'invoice.created', locale);
+    await expect(outcome).toBeVisible();
+    await recipient.fill('+989121234568');
+    await expect(outcome).toHaveCount(0);
+    expect(tests).toBe(2);
     await press(backToDetail);
     const activate = panel.getByRole('button', { name: text('activate'), exact: true });
     const refresh = panel.getByRole('button', { name: text('refresh'), exact: true });

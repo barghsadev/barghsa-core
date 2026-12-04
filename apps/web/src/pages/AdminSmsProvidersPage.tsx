@@ -213,6 +213,13 @@ export default function AdminSmsProvidersPage({
     value: string;
     blurred: boolean;
   } | null>(null);
+  const [testOutcome, setTestOutcome] = useState<{
+    basis: string;
+    recipient: string;
+    firstEvent: string;
+    passed: boolean;
+  } | null>(null);
+  const testButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null),
     [notice, setNotice] = useState<string | null>(null);
   const [protectedAction, setProtectedAction] = useState<{
@@ -298,6 +305,7 @@ export default function AdminSmsProvidersPage({
     setSelected(null);
     setFirstEvent('');
     setTestContact(null);
+    setTestOutcome(null);
     protectedDispatched.current = false;
     setProtectedAction(null);
     setError(null);
@@ -437,15 +445,28 @@ export default function AdminSmsProvidersPage({
   const recipientDraft = testContact?.basis === testContactBasis ? testContact : null;
   const testRecipient = recipientDraft?.value ?? '';
   const normalizedRecipient = normalizeProfileDigits(testRecipient.trim());
+  const displayedTestOutcome =
+    testOutcome?.basis === testContactBasis &&
+    testOutcome.recipient === normalizedRecipient &&
+    testOutcome.firstEvent === firstEvent
+      ? testOutcome
+      : null;
   const validTestRecipient = /^\+?[1-9][0-9]{9,14}$/.test(normalizedRecipient);
   const invalidTestRecipient =
     !!recipientDraft?.blurred && !!normalizedRecipient && !validTestRecipient;
   const testMappings = [...(testProvider?.config.template_mappings ?? [])].sort(
     (a, b) => Number(b.event_key === firstEvent) - Number(a.event_key === firstEvent)
   );
+  const canTest =
+    !disabled &&
+    eventsReady &&
+    testProvider?.status === 'draft' &&
+    validTestRecipient &&
+    testMappings.some((mapping) => mapping.event_key === firstEvent);
 
   async function mutate(
-    action: Pick<TeamAction, 'path' | 'method' | 'body'>,
+    action: Pick<TeamAction, 'path' | 'method' | 'body'> &
+      Partial<Pick<TeamAction, 'title' | 'description'>>,
     accept: (result: unknown) => Promise<void>,
     kind: 'save' | 'test',
     describeReview?: () => readonly ProviderSaveReviewRow[]
@@ -481,10 +502,10 @@ export default function AdminSmsProvidersPage({
           kind,
           action: {
             ...e.action,
-            title: text(describeReview ? 'save' : 'title'),
-            description: describeReview
-              ? providerSaveReviewText[locale].description
-              : text('confirm'),
+            title: action.title ?? text(describeReview ? 'save' : 'title'),
+            description:
+              action.description ??
+              (describeReview ? providerSaveReviewText[locale].description : text('confirm')),
             requiresOtp: true,
             responseDeadline: true,
           },
@@ -632,22 +653,22 @@ export default function AdminSmsProvidersPage({
     });
   }
   async function test() {
-    if (
-      disabled ||
-      !eventsReady ||
-      !testProvider ||
-      testProvider.status !== 'draft' ||
-      !validTestRecipient ||
-      !testMappings.length ||
-      !testMappings.some((m) => m.event_key === firstEvent)
-    )
-      return;
+    if (!canTest || !testProvider) return;
     const id = testProvider.id;
+    const destination = normalizedRecipient.startsWith('+')
+      ? normalizedRecipient
+      : `+${normalizedRecipient}`;
+    setTestOutcome(null);
     await mutate(
       {
         path: `/${encodeURIComponent(id)}/test-connection`,
         method: 'POST',
         body: { eventKey: firstEvent, recipient: normalizedRecipient },
+        title: text('test'),
+        description: text('testConfirmDelivery')
+          .replace('{recipient}', `\u2066${destination}\u2069`)
+          .replace('{count}', number(testMappings.length))
+          .replace('{event}', () => firstEventLabel),
       },
       async (result) => {
         let saved: SmsProvider;
@@ -665,8 +686,12 @@ export default function AdminSmsProvidersPage({
           (outcome.ok && outcome.error !== null)
         )
           throw new ProviderRequestError(false, [], true);
-        if (outcome.ok) setNotice(text('passed'));
-        else setError(text('failed'));
+        setTestOutcome({
+          basis: testContactBasis,
+          recipient: normalizedRecipient,
+          firstEvent,
+          passed: outcome.ok,
+        });
         await refresh();
       },
       'test'
@@ -706,6 +731,7 @@ export default function AdminSmsProvidersPage({
   function openPreview(row: SmsProvider, publish = true) {
     setSelected(row.id);
     setFirstEvent(row.config.template_mappings[0]?.event_key ?? '');
+    setTestOutcome(null);
     setNotice(null);
     setError(null);
     if (publish) navigateEditor({ panel: 'preview', id: row.id });
@@ -934,7 +960,9 @@ export default function AdminSmsProvidersPage({
           }}
           onDenied={scope.deny}
           finalFocus={() =>
-            document.querySelector<HTMLButtonElement>('[data-slot="list-page"] button')
+            protectedAction.kind === 'test'
+              ? testButton.current
+              : document.querySelector<HTMLButtonElement>('[data-slot="list-page"] button')
           }
           confirmationDisabled={
             !!command.pending ||
@@ -1622,15 +1650,28 @@ export default function AdminSmsProvidersPage({
             </div>
             {testMappings.length > 0 && (
               <RecordEditorDisclosure label={text('testMappingSamples')}>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {testMappings.map((m) => (
-                    <div
+                {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- Preserve list semantics in Safari. */}
+                <ol
+                  role="list"
+                  aria-label={text('testMappingSamples')}
+                  className="grid gap-2 sm:grid-cols-2"
+                >
+                  {testMappings.map((m, index) => (
+                    <li
                       key={`${m.event_key}:${m.locale ?? '*'}`}
                       className="space-y-2 rounded-lg border bg-muted/35 p-3"
                     >
-                      <h3 className="text-sm font-medium [overflow-wrap:anywhere]">
-                        {smsProviderEventLabel(m.event_key, locale)}
-                      </h3>
+                      <div className="flex min-w-0 items-baseline gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                        >
+                          {number(index + 1)}
+                        </span>
+                        <h3 className="text-sm font-medium [overflow-wrap:anywhere]">
+                          {smsProviderEventLabel(m.event_key, locale)}
+                        </h3>
+                      </div>
                       <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                         {text('template')} <bdi dir="ltr">{m.template_id}</bdi> ·{' '}
                         {text(
@@ -1653,22 +1694,28 @@ export default function AdminSmsProvidersPage({
                           </div>
                         ))}
                       </dl>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ol>
               </RecordEditorDisclosure>
             )}
-            <RecordEditorActions>
-              <Button
-                type="submit"
-                disabled={
-                  disabled ||
-                  !eventsReady ||
-                  testProvider.status !== 'draft' ||
-                  !testMappings.length ||
-                  !validTestRecipient
-                }
-              >
+            <RecordEditorActions
+              secondary={
+                displayedTestOutcome && (
+                  <p
+                    role={displayedTestOutcome.passed ? 'status' : 'alert'}
+                    className={
+                      displayedTestOutcome.passed
+                        ? 'text-sm text-success'
+                        : 'text-sm text-destructive'
+                    }
+                  >
+                    {text(displayedTestOutcome.passed ? 'passed' : 'failed')}
+                  </p>
+                )
+              }
+            >
+              <Button ref={testButton} type="submit" disabled={!canTest}>
                 {text('test')}
               </Button>
             </RecordEditorActions>

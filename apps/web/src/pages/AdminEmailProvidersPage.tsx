@@ -689,7 +689,13 @@ export default function AdminEmailProvidersPage({
         command.mark(kind);
         return;
       }
-      if (offerStepUp(err, title, p.label, accept, kind)) return;
+      const description =
+        operation === 'test'
+          ? providerText('admin.providers.test.confirmDelivery', uiLocale)
+              .replace('{recipient}', `\u2066${recipient}\u2069`)
+              .replace('{provider}', () => p.label)
+          : p.label;
+      if (offerStepUp(err, title, description, accept, kind)) return;
       if (operation === 'test') {
         setResult({ ok: false, error: providerText('admin.providers.error.test', uiLocale) });
       } else setError(providerText(`admin.providers.error.${operation}`, uiLocale));
