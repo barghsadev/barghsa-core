@@ -1,4 +1,9 @@
-import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  fillManualRecordDateTime,
+  manualRecordDateTime,
+  selectRecordDateTime,
+} from './record-date-time-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
@@ -224,9 +229,9 @@ for (const [locale, theme] of [
     if (locale === 'fa') {
       await selectRecordDateTime(page, 'price-effective', '2026-10-09T12:00', locale);
       await manualRecordDateTime(page, 'price-effective');
-      await expect(date).toHaveValue('2026-10-09T12:00');
+      await expectManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     } else {
-      await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-09T12:00');
+      await fillManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     }
     const draftReason = 'Draft <script> tariff\nApplies to the remaining delivery period.';
     await reason.fill(`  ${draftReason}  `);
@@ -263,7 +268,7 @@ for (const [locale, theme] of [
     await review.click();
     await focusedError(reason);
     await expect(percentage).toHaveValue(' 10.25 ');
-    await expect(date).toHaveValue('2026-10-09T12:00');
+    await expectManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     await expect(reason).toHaveValue(`  ${draftReason}  `);
     await expect(basis).toHaveValue('  Contract clause 7  ');
     const effectiveFrom = '2026-10-09T08:30:00.000Z';
@@ -280,12 +285,12 @@ for (const [locale, theme] of [
       .locator('..')
       .screenshot({ path: info.outputPath(`price-proposal-${locale}-${theme}.png`) });
     state.reviewMode = 'conflict';
-    await date.fill('2026-10-13T12:00');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-13T12:00');
     await review.click();
     await expect(page.getByRole('alert')).toContainText(copy('reviewError'));
     await expect(date).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(date).toHaveValue('2026-10-13T12:00');
-    await date.fill('2026-10-09T12:00');
+    await expectManualRecordDateTime(page, 'price-effective', '2026-10-13T12:00');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     state.reviewMode = 'held';
     await review.click();
     await expect.poll(() => !!state.previewRoute).toBe(true);
@@ -404,7 +409,7 @@ for (const [locale, theme] of [
     await expect(reason).toHaveValue('');
     // A negative percentage publishes a credit. Finalize must use that actual calculation digest.
     await percentage.fill(' -10.25 ');
-    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-09T12:00');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     await reason.fill('  Credit tariff  ');
     await basis.fill('  Contract clause 7  ');
     state.nextAdjustmentId = creditAdjustmentId;
@@ -475,7 +480,7 @@ for (const [locale, theme] of [
       exact: true,
     });
     await page.locator('#price-percent').fill('10.25');
-    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-09T12:00');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     const reason = page.locator('#price-reason');
     await reason.fill('Tariff reviewed');
     await page.locator('#price-basis').fill('Contract clause 7');
@@ -517,7 +522,7 @@ for (const [locale, theme] of [
     const form = page.getByTestId('electricity-price-proposal-form');
     const review = form.getByRole('button', { name: copy('reviewProposal'), exact: true });
     await page.locator('#price-percent').fill('10.25');
-    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-09T12:00');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     const reason = page.locator('#price-reason');
     await reason.fill('  Tariff reviewed  ');
     await page.locator('#price-basis').fill('Contract clause 7');

@@ -9,7 +9,11 @@ import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { tConsultationFee } from '@barghsa/i18n/consultation-fee';
 import { test, expect } from './coverage-fixture';
-import { manualRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  fillManualRecordDateTime,
+  manualRecordDateTime,
+} from './record-date-time-fixture';
 import {
   setupConsultationFeeOffers,
   informationRequest,
@@ -23,6 +27,8 @@ import {
 
 const commandKey = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const generatedId = /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const activateLink = (link: Locator) =>
+  test.info().project.use.hasTouch ? link.tap() : link.click();
 async function focusedError(field: Locator) {
   await expect(field).toBeFocused();
   await expect(field).toHaveAttribute('aria-invalid', 'true');
@@ -100,12 +106,12 @@ for (const [locale, theme] of [
     page.getByRole('link', { name: copy('backToFeeRequest'), exact: true });
   async function openFee(page: Page) {
     const path = new URL(page.url()).pathname.replace(/\/$/, '') + '/fee';
-    await page.locator(`a[href="${path}"], a[href^="${path}?"]`).click();
+    await activateLink(page.locator(`a[href="${path}"], a[href^="${path}?"]`));
     await expect(page).toHaveURL(new RegExp(path + '([?].*)?$'));
     await expect(form(page)).toBeVisible();
     await manualRecordDateTime(page, 'consultation-valid-until');
   }
-  const openRejection = (page: Page) => page.locator('a[href*="/decisions/reject"]').click();
+  const openRejection = (page: Page) => activateLink(page.locator('a[href*="/decisions/reject"]'));
   async function fillStaffReason(page: Page, draft: string) {
     await openRejection(page);
     await staffReason(page).fill(draft);
@@ -151,7 +157,7 @@ for (const [locale, theme] of [
     await fee(page).fill('0');
     await scope.fill('  Supply assessment  ');
     await deliverables.fill('  Written energy report  ');
-    await deadline(page).fill('2030-03-01T12:17');
+    await fillManualRecordDateTime(page, 'consultation-valid-until', '2030-03-01T12:17');
     await submit(page).click();
     await expect(submit(page)).toBeDisabled();
     await form(page).dispatchEvent('submit');
@@ -182,11 +188,11 @@ for (const [locale, theme] of [
     await submit(page).click();
     await focusedError(deliverables);
     await deliverables.fill('  Written energy report  ');
-    await deadline(page).fill('2000-01-01T12:30');
+    await fillManualRecordDateTime(page, 'consultation-valid-until', '2000-01-01T12:30');
     await submit(page).click();
     await focusedError(deadline(page));
     expect(state.previews).toEqual([]);
-    await deadline(page).fill('2030-03-01T12:17');
+    await fillManualRecordDateTime(page, 'consultation-valid-until', '2030-03-01T12:17');
     state.previewMode = 'owned';
     state.ownedFields = ['fee'];
     await submit(page).click();
@@ -290,14 +296,15 @@ for (const [locale, theme] of [
 
     await page.clock.fastForward(6_000);
     await page.getByRole('link', { name: copy('backToStaffRequests'), exact: true }).click();
-    await page.getByRole('link', { name: /Replacement consultation buyer/ }).click();
+    await activateLink(page.getByRole('link', { name: /Replacement consultation buyer/ }));
+    await expect(page).toHaveURL(new RegExp(`/admin/consultations/${unpaidRequest}([?].*)?$`));
     await openRejection(page);
     await expect(staffReason(page)).toHaveValue('');
     await staffReason(page).fill('  Keep the replacement decision draft  ');
     await backToRequest(page).click();
     await openFee(page);
     await expect(fee(page)).toHaveAccessibleName(formCopy('revisedFee'));
-    await expect(deadline(page)).toHaveValue('2030-01-01T12:30');
+    await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30');
     await fee(page).fill('550000');
     await reason(page).fill('x'.repeat(2001));
     await submit(page).click();
@@ -308,7 +315,7 @@ for (const [locale, theme] of [
     await submit(page).click();
     await focusedError(reason(page));
     await expect(reason(page)).toHaveValue('  Clarified work and replacement invoice  ');
-    await expect(deadline(page)).toHaveValue('2030-01-01T12:30');
+    await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30');
     await inspect(page, form(page), '[data-testid="consultation-fee-form"]', submit(page));
     await fieldCapture(
       reason(page),
@@ -409,7 +416,7 @@ for (const [locale, theme] of [
     await expect(form(page)).toHaveAccessibleName(copy('adjustPaidFee'));
     await expect(fee(page)).toHaveAccessibleName(formCopy('revisedFee'));
     await expect(submit(page)).toHaveText(formCopy('reviewFee'));
-    await expect(deadline(page)).toHaveValue('2030-01-01T12:30');
+    await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30');
     await submit(page).click();
     await focusedError(fee(page));
     await fee(page).fill('700000');
@@ -425,7 +432,7 @@ for (const [locale, theme] of [
     await submit(page).click();
     await focusedError(reason(page));
     await expect(fee(page)).toHaveValue('700000');
-    await expect(deadline(page)).toHaveValue('2030-01-01T12:30');
+    await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30');
     await expect(form(page)).not.toContainText('PRIVATE_FEE_SERVER_TEXT');
     await inspect(page, form(page), '[data-testid="consultation-fee-form"]', submit(page));
     await fieldCapture(
@@ -491,7 +498,7 @@ for (const [locale, theme] of [
     await expect.poll(() => !!state.heldTimezone).toBe(true);
     await expect(retry(page)).toBeEnabled();
     await expect(deadline(page)).toBeDisabled();
-    await expect(deadline(page)).toHaveValue('2030-01-01T12:30');
+    await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30');
     await state.heldTimezone!.fulfill({ json: { timezone: state.timezone } });
     state.holdTimezone = false;
     await refresh(page).dispatchEvent('click');
@@ -506,7 +513,7 @@ for (const [locale, theme] of [
     await expect(form(page)).toHaveAccessibleName(copy('adjustPaidFee'));
     await expect(fee(page)).toHaveValue('700000');
     await manualRecordDateTime(page, 'consultation-valid-until');
-    await expect(deadline(page)).toHaveValue('2030-01-01T23:00');
+    await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-01-01T23:00');
     await expect(reason(page)).toHaveValue('');
     await checkStaffReason(page, '  Independent paid consultation decision  ');
     expect(state.writes.map((call) => call.raw)).toEqual(Array(3).fill(charge.raw));

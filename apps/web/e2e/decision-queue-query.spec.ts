@@ -1,3 +1,8 @@
+import {
+  expectManualRecordDateTime,
+  fillManualRecordDateTime,
+  manualRecordDateTime,
+} from './record-date-time-fixture';
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
@@ -164,6 +169,12 @@ for (const locale of ['en', 'fa'] as const)
         r.fulfill({ json: { timezone: 'America/Los_Angeles' } })
       );
       const word = (key: string) => t(`admin.reconciliation.${key}`, locale);
+      const filterToggle = page.getByRole('button', { name: word('filters'), exact: true });
+      const openFilters = async () => {
+        await expect(filterToggle).toBeVisible();
+        if ((await filterToggle.getAttribute('aria-expanded')) === 'false')
+          await filterToggle.click();
+      };
       let fail = true,
         denied = false;
       const reads: URL[] = [],
@@ -199,7 +210,9 @@ for (const locale of ['en', 'fa'] as const)
       });
       await page.goto(`/admin/reconciliation?${query}`);
       await expect(page.getByRole('link', { name: 'Exception 25', exact: true })).toBeVisible();
-      await expect(page.locator('#rex-from')).toHaveValue('2026-09-01T00:00');
+      await openFilters();
+      await manualRecordDateTime(page, 'rex-from');
+      await expectManualRecordDateTime(page, 'rex-from', '2026-09-01T00:00');
       expect(Object.fromEntries(reads.at(-1)!.searchParams)).toEqual({
         status: 'open',
         severity: 'high',
@@ -222,8 +235,10 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.getByRole('link', { name: 'Exception 50', exact: true })).toBeVisible();
       expect(reads.at(-1)!.search).toBe(failed);
       await page.reload();
+      await openFilters();
       await expect(page.locator('#rex-severity')).toHaveValue('high');
-      await expect(page.locator('#rex-from')).toHaveValue('2026-09-01T00:00');
+      await manualRecordDateTime(page, 'rex-from');
+      await expectManualRecordDateTime(page, 'rex-from', '2026-09-01T00:00');
       await page.getByRole('button', { name: word('apply'), exact: true }).click();
       await expect(page.getByRole('link', { name: 'Exception 0', exact: true })).toBeVisible();
       expect(params(page).has('page')).toBe(false);
@@ -232,10 +247,11 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.getByRole('link', { name: 'Exception 50', exact: true })).toBeVisible();
       await page.goForward();
       await expect(page.getByRole('link', { name: 'Exception 0', exact: true })).toBeVisible();
+      await openFilters();
       await page.locator('#rex-status').selectOption('');
       await page.locator('#rex-severity').selectOption('');
-      await page.locator('#rex-from').fill('');
-      await page.locator('#rex-before').fill('');
+      await fillManualRecordDateTime(page, 'rex-from', '');
+      await fillManualRecordDateTime(page, 'rex-before', '');
       await page.getByRole('button', { name: word('apply'), exact: true }).click();
       await expect.poll(() => params(page).get('status')).toBe('all');
       await expect(page.getByRole('link', { name: 'Exception 0', exact: true })).toBeVisible();
@@ -246,7 +262,9 @@ for (const locale of ['en', 'fa'] as const)
           offset: '0',
         });
       await page.goBack();
-      await expect(page.locator('#rex-from')).toHaveValue('2026-09-01T00:00');
+      await openFilters();
+      await manualRecordDateTime(page, 'rex-from');
+      await expectManualRecordDateTime(page, 'rex-from', '2026-09-01T00:00');
       await expect(page.getByRole('link', { name: 'Exception 0', exact: true })).toBeVisible();
       await inspect(page, locale, info.project.name, 'reconciliation', dark);
       await page.getByRole('link', { name: 'Exception 0', exact: true }).click();

@@ -8,7 +8,11 @@ import { t } from '@barghsa/i18n/app';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
 import { tConsultationResolution } from '@barghsa/i18n/consultation-resolution';
 import { test, expect } from './coverage-fixture';
-import { manualRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  fillManualRecordDateTime,
+  manualRecordDateTime,
+} from './record-date-time-fixture';
 import {
   setupConsultationPaidResolution,
   closureRequest,
@@ -128,7 +132,7 @@ for (const [locale, theme] of [
       await expect(page.locator('#consultation-valid-until')).toBeEnabled();
       await page.locator('#consultation-fee').fill('680000');
       await page.locator('#consultation-offer-reason').fill('  Independent fee adjustment draft  ');
-      await page.locator('#consultation-valid-until').fill('2030-02-01T12:00');
+      await fillManualRecordDateTime(page, 'consultation-valid-until', '2030-02-01T12:00');
     });
   }
   async function preservedCompanions(page: Page, reopen?: string) {
@@ -140,7 +144,7 @@ for (const [locale, theme] of [
       await expect(page.locator('#consultation-offer-reason')).toHaveValue(
         '  Independent fee adjustment draft  '
       );
-      await expect(page.locator('#consultation-valid-until')).toHaveValue('2030-02-01T12:00');
+      await expectManualRecordDateTime(page, 'consultation-valid-until', '2030-02-01T12:00');
     });
     if (reopen) {
       await openDecision(page, reopen);

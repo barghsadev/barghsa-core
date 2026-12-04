@@ -1,4 +1,4 @@
-import { manualRecordDateTime } from './record-date-time-fixture';
+import { fillManualRecordDateTime } from './record-date-time-fixture';
 import { test, expect, type Page } from './coverage-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import type { Route } from '@playwright/test';
@@ -142,7 +142,7 @@ for (const locale of ['en', 'fa'] as const) {
     status = 200;
     await list.getByRole('button', { name: copy('retry'), exact: true }).click();
     await page.locator('#price-percent').fill('10');
-    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-06T12:00');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-06T12:00');
     await page.locator('#price-reason').fill('Tariff draft');
     await page.locator('#price-basis').fill('Clause draft');
     status = 503;
@@ -184,7 +184,7 @@ for (const locale of ['en', 'fa'] as const) {
     version = priceState.versionId;
     await page.goto(`/admin/electricity-price-adjustments/${changeContractId}/new`);
     await page.locator('#price-percent').fill('10');
-    await (await manualRecordDateTime(page, 'price-effective')).fill('2026-10-06T12:00');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-06T12:00');
     await page.locator('#price-reason').fill('Tariff draft');
     await page.locator('#price-basis').fill('Clause draft');
     await list.getByRole('button', { name: copy('reviewProposal'), exact: true }).click();
@@ -239,9 +239,11 @@ for (const locale of ['en', 'fa'] as const) {
       return route.fulfill({ status: 503, json: {} });
     });
     await page.goto(`/admin/electricity-increases/${increaseRow.requestId}/approve`);
-    await (
-      await manualRecordDateTime(page, `increase-effective-${increaseRow.requestId}`)
-    ).fill('2026-10-06T12:00');
+    await fillManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRow.requestId}`,
+      '2026-10-06T12:00'
+    );
     await page.locator(`#increase-approval-reason-${increaseRow.requestId}`).fill(reason);
     await page.getByRole('button', { name: copy('previewApproval'), exact: true }).click();
     const dialog = page.getByRole('dialog');

@@ -1,4 +1,8 @@
-import { manualRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  fillManualRecordDateTime,
+  manualRecordDateTime,
+} from './record-date-time-fixture';
 import { productionManifest } from './production-manifest';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
@@ -369,7 +373,11 @@ for (const [locale, theme] of [
     await page.goto(`/admin/electricity-increases/${increaseRequestId}/approve`);
     const approveForm = page.getByTestId('electricity-increase-approve-form').first();
     const date = await manualRecordDateTime(page, `increase-effective-${increaseRequestId}`);
-    await date.fill('2026-10-13T12:00');
+    await fillManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-13T12:00'
+    );
     await page.locator(`#increase-approval-reason-${increaseRequestId}`).fill('Capacity reviewed');
     const approve = approveForm.getByRole('button', {
       name: staffText('previewApproval'),
@@ -391,7 +399,11 @@ for (const [locale, theme] of [
     });
     await expect(retry).toBeEnabled({ timeout: 2_000 });
     await expect(dialog).toHaveCount(0);
-    await expect(date).toHaveValue('2026-10-13T12:00');
+    await expectManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-13T12:00'
+    );
     await expect(approve).toBeDisabled();
     expect(state.decisionWrites).toEqual([captured]);
     await stale.fulfill({ status: 403, json: { error: 'AUTHZ:FORBIDDEN' } }).catch(() => {});
@@ -435,7 +447,11 @@ for (const [locale, theme] of [
     await expect(approvalReason).toHaveAccessibleDescription(
       `${editorText('approvalReasonUse', locale)} ${editorText('approvalExample', locale)}`
     );
-    await date.fill('2026-10-13T12:00');
+    await fillManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-13T12:00'
+    );
     const approve = approveForm.getByRole('button', {
       name: staffText('previewApproval'),
       exact: true,
@@ -444,7 +460,11 @@ for (const [locale, theme] of [
     await expect(page.getByRole('alert')).toContainText(staffText('reviewError'));
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(date).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(date).toHaveValue('2026-10-13T12:00');
+    await expectManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-13T12:00'
+    );
     expect(state.decisionPreviews).toHaveLength(1);
     expect(state.decisionPreviews[0]!.body).toEqual({
       effectiveFrom: '2026-10-13T08:30:00.000Z',
@@ -459,18 +479,30 @@ for (const [locale, theme] of [
 
     // Editing during a read-only preview fences its old result and keeps the new date.
     state.decisionMode = 'held';
-    await date.fill('2026-10-09T12:00');
+    await fillManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-09T12:00'
+    );
     await approve.click();
     await expect.poll(() => !!state.decisionRoute).toBe(true);
     const staleRoute = state.decisionRoute!;
     const stalePreview = state.decisionPreviews.at(-1)!;
-    await date.fill('2026-10-10T12:00');
+    await fillManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-10T12:00'
+    );
     await staleRoute.fulfill({
       json: increaseDecisionReview(state.rows[0]!, 'approve', stalePreview.body),
     });
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(approve).toBeEnabled();
-    await expect(date).toHaveValue('2026-10-10T12:00');
+    await expectManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-10T12:00'
+    );
     state.decisionRoute = undefined;
     await approve.click();
     await expect.poll(() => !!state.decisionRoute).toBe(true);
@@ -516,13 +548,21 @@ for (const [locale, theme] of [
       exact: true,
     });
     await expect(retry).toBeEnabled();
-    await expect(date).toHaveValue('2026-10-10T12:00');
+    await expectManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-10T12:00'
+    );
     const refresh = page.getByRole('button', { name: staffText('refresh'), exact: true });
     await expect(refresh).toBeDisabled();
     const back = page.getByRole('link', { name: staffText('backToRequest'), exact: true });
     await expect(back).toHaveAttribute('aria-disabled', 'true');
     await back.dispatchEvent('click');
-    await expect(date).toHaveValue('2026-10-10T12:00');
+    await expectManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-10T12:00'
+    );
     state.decisionWriteMode = 'success';
     await retry.click();
     dialog = page.getByRole('dialog');

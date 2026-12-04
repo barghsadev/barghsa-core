@@ -1,4 +1,8 @@
-import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  manualRecordDateTime,
+  selectRecordDateTime,
+} from './record-date-time-fixture';
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
@@ -653,8 +657,8 @@ for (const [locale, theme] of [
     await expect(reason).toHaveAttribute('aria-required', 'true');
     for (const optional of [start, end, invoice])
       await expect(optional).not.toHaveAttribute('aria-required', 'true');
-    await expect(start).toHaveValue('2030-01-02T11:30');
-    await expect(end).toHaveValue('2030-01-03T11:30');
+    await expectManualRecordDateTime(page, 'contract-context-start', '2030-01-02T11:30');
+    await expectManualRecordDateTime(page, 'contract-context-end', '2030-01-03T11:30');
     await expect(invoice).toHaveAccessibleName(tContractAuthoring('initialInvoice', locale));
     await invoice.click();
     const alternative = page.getByRole('option', { name: /000000000017/ });
@@ -705,8 +709,8 @@ for (const [locale, theme] of [
     ]);
     await expect(dialog(page)).toHaveCount(0);
     await focusedError(invoice);
-    await expect(start).toHaveValue('2030-01-02T11:30');
-    await expect(end).toHaveValue('2030-01-03T11:30');
+    await expectManualRecordDateTime(page, 'contract-context-start', '2030-01-02T11:30');
+    await expectManualRecordDateTime(page, 'contract-context-end', '2030-01-03T11:30');
     await expect(reason).toHaveValue('  Keep the original seconds  ');
     await invoice.fill(invoiceId.toUpperCase());
     await page.locator('button[aria-controls="date-time-entry-contract-context-end"]').click();
@@ -761,8 +765,8 @@ for (const [locale, theme] of [
     expect(await (await preference).json()).toEqual({ timezone: 'UTC' });
     // Captured wall-clock fields remain explicitly labelled with their original zone until confirmed.
     await expect(contextForm(page)).toContainText('Asia/Tehran');
-    await expect(start).toHaveValue('2030-01-02T11:30');
-    await expect(end).toHaveValue('2030-01-04T11:30');
+    await expectManualRecordDateTime(page, 'contract-context-start', '2030-01-02T11:30');
+    await expectManualRecordDateTime(page, 'contract-context-end', '2030-01-04T11:30');
     await expect(contextRetry(page)).toBeEnabled();
     await lockedWorkspace(page, state.reads);
     expect(state.reads).toHaveLength(reads);
@@ -790,8 +794,8 @@ for (const [locale, theme] of [
     await expect(contextForm(page)).toContainText('UTC');
     await manualRecordDateTime(page, 'contract-context-start');
     await manualRecordDateTime(page, 'contract-context-end');
-    await expect(start).toHaveValue('2030-01-02T08:00');
-    await expect(end).toHaveValue('2030-01-04T08:00');
+    await expectManualRecordDateTime(page, 'contract-context-start', '2030-01-02T08:00');
+    await expectManualRecordDateTime(page, 'contract-context-end', '2030-01-04T08:00');
     await page.getByRole('link', { name: word('backToContract'), exact: true }).click();
     await expect(page).not.toHaveURL(/\/service-dates$/);
     const baseVersion = state.currentVersionId;

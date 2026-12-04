@@ -218,8 +218,11 @@ it('submits a staff offer deadline in the saved account timezone', async () => {
       expect(button(accountTimeInputText('manual', 'en'))).toBeDefined();
     });
     await act(async () => button(accountTimeInputText('manual', 'en'))?.click());
-    expect(container.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.value).toBe(
-      '2099-01-02T02:30'
+    expect(container.querySelector<HTMLInputElement>('#consultation-valid-until')?.value).toBe(
+      '2099-01-02'
+    );
+    expect(container.querySelector<HTMLInputElement>('#consultation-valid-until-time')?.value).toBe(
+      '02:30'
     );
     await approveVisibleConfirmation();
     await act(async () => button(tConsultationFee('reviewFee', 'en'))?.click());

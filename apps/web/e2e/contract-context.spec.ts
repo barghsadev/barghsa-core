@@ -1,6 +1,10 @@
 import { fullNavigation } from './navigation-fixture';
 import { shellText } from '@barghsa/i18n/shell';
-import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  manualRecordDateTime,
+  selectRecordDateTime,
+} from './record-date-time-fixture';
 import { test, expect } from './coverage-fixture';
 import { en, fa } from '../../../packages/i18n/src/contracts';
 import { t } from '../../../packages/i18n/src/app';
@@ -202,8 +206,8 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(
         page.getByRole('heading', { name: words.editContext, exact: true })
       ).toBeFocused();
-      const start = await manualRecordDateTime(page, 'contract-context-start');
-      await expect(start).toHaveValue('2026-09-22T03:30');
+      await manualRecordDateTime(page, 'contract-context-start');
+      await expectManualRecordDateTime(page, 'contract-context-start', '2026-09-22T03:30');
       const editor = page.getByTestId('contract-context-form');
       const invoice = editor.getByRole('combobox', { name: copy('initialInvoice'), exact: true });
       const chooseInvoice = async (name: string | RegExp) => {

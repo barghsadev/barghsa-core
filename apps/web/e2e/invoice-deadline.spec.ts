@@ -1,4 +1,9 @@
-import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  fillManualRecordDateTime,
+  manualRecordDateTime,
+  selectRecordDateTime,
+} from './record-date-time-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { tWorkspace as workspaceText } from '@barghsa/i18n/workspace-admin';
@@ -118,11 +123,23 @@ for (const locale of ['fa', 'en'] as const)
         { locale, newDeadline }
       );
       await expect(preview).toHaveText(localDeadline);
-      const dateField = await manualRecordDateTime(page, 'due-at');
-      await expect(dateField).toHaveValue('2026-09-25T12:30');
-      await dateField.fill('2026-08-31T12:30');
+      await timeField.fill('');
       await expect(preview).toHaveCount(0);
-      await dateField.fill('2026-09-25T12:30');
+      const dateField = await manualRecordDateTime(page, 'due-at');
+      await expect(dateField).toBeFocused();
+      await expectManualRecordDateTime(page, 'due-at', '2026-09-25T');
+      await timeField.fill('12:30');
+      await expectManualRecordDateTime(page, 'due-at', '2026-09-25T12:30');
+      await expect(preview).toHaveAttribute('datetime', newDeadline);
+      await dateField.fill('');
+      await page.locator('button[aria-controls="date-time-entry-due-at"]').click();
+      await expect(timeField).toHaveValue('12:30');
+      await manualRecordDateTime(page, 'due-at');
+      await expectManualRecordDateTime(page, 'due-at', 'T12:30');
+      await expect(preview).toHaveCount(0);
+      await fillManualRecordDateTime(page, 'due-at', '2026-08-31T12:30');
+      await expect(preview).toHaveCount(0);
+      await fillManualRecordDateTime(page, 'due-at', '2026-09-25T12:30');
       const reason = fa ? 'تمدید مهلت به درخواست مشتری' : 'Customer requested more time';
       const reasonField = panel.locator('#override-reason');
       await reasonField.fill(reason);

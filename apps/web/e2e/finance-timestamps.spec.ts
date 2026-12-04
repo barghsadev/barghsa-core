@@ -1,4 +1,8 @@
-import { manualRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  fillManualRecordDateTime,
+  manualRecordDateTime,
+} from './record-date-time-fixture';
 import { fullNavigation } from './navigation-fixture';
 import { t } from '../../../packages/i18n/src/admin-ui';
 import { formatBrowserDate } from './browser-date';
@@ -193,18 +197,18 @@ for (const locale of ['en', 'fa']) {
     const input = await manualRecordDateTime(page, 'due-at');
     const form = page.locator('form').filter({ has: input });
     const save = form.locator('button[type=submit]');
-    await expect(input).toHaveValue('2026-11-01T01:30');
+    await expectManualRecordDateTime(page, 'due-at', '2026-11-01T01:30');
     await page.locator('#override-reason').fill('Customer requested corrected deadline');
     await save.click();
     await expect(input).toBeFocused();
     expect(writes).toHaveLength(0);
-    await input.fill('2026-03-08T02:30');
+    await fillManualRecordDateTime(page, 'due-at', '2026-03-08T02:30');
     await save.click();
     await expect(
       page.getByRole('alert').filter({ hasText: t('admin.invoices.error.dueAt', locale) })
     ).toBeVisible();
     expect(writes).toHaveLength(0);
-    await input.fill('2026-11-02T10:15');
+    await fillManualRecordDateTime(page, 'due-at', '2026-11-02T10:15');
     await save.click();
     await expect.poll(() => writes.length).toBe(1);
     expect(writes[0]!.dueAt).toBe('2026-11-02T18:15:00.000Z');
@@ -215,7 +219,7 @@ for (const locale of ['en', 'fa']) {
     await expect(form.getByRole('alert')).toBeVisible();
     await load.click();
     await expect(input).toBeEnabled();
-    await expect(input).toHaveValue('2026-11-03T03:15');
+    await expectManualRecordDateTime(page, 'due-at', '2026-11-03T03:15');
     expect(writes).toHaveLength(1);
   });
 }

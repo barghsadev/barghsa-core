@@ -7,6 +7,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Input, Label, ListRefreshButton, Textarea } from '@barghsa/ui';
+import { FormField } from '@barghsa/ui/form';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import { t as appText } from '@barghsa/i18n/workspace';
 import type { InvoiceDueAtOverrideSnapshot } from '@barghsa/shared/finance';
@@ -560,26 +561,36 @@ function OwnedInvoiceDueAtPanel({
                           *
                         </span>
                       </Label>
-                      <RecordDateTimeField
-                        id="due-at"
-                        {...draft.bind('dueAt')}
-                        label={t('admin.invoices.overrideDue', locale)}
-                        locale={locale}
-                        timezone={dueTimezone}
-                        aria-required="true"
-                        disabled={!canEditTime || locked || loading || unavailable}
-                        value={dueLocal}
-                        onChange={(value) => {
-                          setDueLocal(value);
-                          setSaved(false);
-                        }}
-                        aria-describedby={[
-                          'due-at-timezone',
-                          draft.errors.dueAt ? draft.errorId('dueAt') : null,
-                          'due-at-preview',
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
+                      <FormField
+                        control={draft.form.control}
+                        name="dueAt"
+                        render={({ field, fieldState }) => (
+                          <RecordDateTimeField
+                            {...field}
+                            id="due-at"
+                            label={t('admin.invoices.overrideDue', locale)}
+                            locale={locale}
+                            timezone={dueTimezone}
+                            aria-required="true"
+                            aria-invalid={fieldState.invalid || undefined}
+                            disabled={!canEditTime || locked || loading || unavailable}
+                            onChange={(value) => {
+                              setDueLocal(value);
+                              setSaved(false);
+                            }}
+                            onBlur={() => {
+                              if (!draft.isPending() && fieldState.error?.type !== 'server')
+                                field.onBlur();
+                            }}
+                            aria-describedby={[
+                              'due-at-timezone',
+                              fieldState.invalid ? draft.errorId('dueAt') : null,
+                              'due-at-preview',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                          />
+                        )}
                       />
                       <p id="due-at-timezone" className="text-sm text-muted-foreground">
                         {t('admin.invoices.accountTimezone', locale)} · <bdi>{dueTimezone}</bdi>

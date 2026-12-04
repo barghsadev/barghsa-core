@@ -1,6 +1,6 @@
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
-import { manualRecordDateTime } from './record-date-time-fixture';
+import { fillManualRecordDateTime, manualRecordDateTime } from './record-date-time-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import AxeBuilder from '@axe-core/playwright';
@@ -169,20 +169,20 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('button', { name: s.word('filters'), exact: true }).click();
     const from = await manualRecordDateTime(page, 'rex-from');
     const before = await manualRecordDateTime(page, 'rex-before');
-    await from.fill('2026-03-08T02:30');
-    await before.fill('2026-03-08T04:30');
+    await fillManualRecordDateTime(page, 'rex-from', '2026-03-08T02:30');
+    await fillManualRecordDateTime(page, 'rex-before', '2026-03-08T04:30');
     const count = s.queries.length;
     await page.getByRole('button', { name: s.word('apply'), exact: true }).click();
     await expect(from).toBeFocused();
     await expect(from).toHaveAttribute('aria-invalid', 'true');
     expect(s.queries).toHaveLength(count);
-    await from.fill('2026-09-03T00:00');
-    await before.fill('2026-09-01T00:00');
+    await fillManualRecordDateTime(page, 'rex-from', '2026-09-03T00:00');
+    await fillManualRecordDateTime(page, 'rex-before', '2026-09-01T00:00');
     await page.getByRole('button', { name: s.word('apply'), exact: true }).click();
     await expect(before).toHaveAttribute('aria-invalid', 'true');
     expect(s.queries).toHaveLength(count);
-    await from.fill('2026-09-01T00:00');
-    await before.fill('2026-09-03T00:00');
+    await fillManualRecordDateTime(page, 'rex-from', '2026-09-01T00:00');
+    await fillManualRecordDateTime(page, 'rex-before', '2026-09-03T00:00');
     await page.getByRole('button', { name: s.word('apply'), exact: true }).click();
     await expect
       .poll(() => new URLSearchParams(s.queries.at(-1)).get('createdFrom'))

@@ -3,10 +3,23 @@ import { expect, type Page } from '@playwright/test';
 export async function manualRecordDateTime(page: Page, id: string) {
   const control = page.locator(`#${id}`);
   await expect(control).toBeEnabled();
-  if ((await control.getAttribute('type')) !== 'datetime-local')
+  if ((await control.getAttribute('type')) !== 'date')
     await page.locator(`button[aria-controls="date-time-entry-${id}"]`).click();
-  await expect(control).toHaveAttribute('type', 'datetime-local');
+  await expect(control).toHaveAttribute('type', 'date');
   return control;
+}
+
+export async function fillManualRecordDateTime(page: Page, id: string, value: string) {
+  const [day = '', clock = ''] = value.split('T');
+  const date = await manualRecordDateTime(page, id);
+  await date.fill(day);
+  await page.locator(`#${id}-time`).fill(clock);
+}
+
+export async function expectManualRecordDateTime(page: Page, id: string, value: string) {
+  const [day = '', clock = ''] = value.split('T');
+  await expect(page.locator(`input[type="date"]#${id}`)).toHaveValue(day);
+  await expect(page.locator(`#${id}-time`)).toHaveValue(clock);
 }
 
 export async function selectRecordDateTime(

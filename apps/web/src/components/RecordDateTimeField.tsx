@@ -56,24 +56,28 @@ export function RecordDateTimeField({
 
   return (
     <div className="min-w-0">
-      <div id={entryId}>
+      <div
+        id={entryId}
+        className="grid max-w-md grid-cols-[minmax(0,1.65fr)_minmax(6rem,1fr)] gap-2"
+      >
         {manual ? (
           <Input
             {...feedback}
             id={id}
             name={name}
             ref={ref}
-            type="datetime-local"
+            type="date"
             dir="ltr"
             lang="en"
-            className="min-h-11 w-full min-w-0 max-w-md"
-            value={value}
+            aria-label={label}
+            className="h-full min-h-11 w-full min-w-0"
+            value={day}
             onBlur={onBlur}
             disabled={unavailable}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) => update(event.target.value, clock)}
           />
         ) : (
-          <div className="grid max-w-md grid-cols-[minmax(0,1.65fr)_minmax(6rem,1fr)] gap-2">
+          <>
             <DatePicker
               id={id}
               label={label}
@@ -99,24 +103,24 @@ export function RecordDateTimeField({
                   update(isoToDatetimeLocal(selection.toISOString(), timezone).slice(0, 10), clock);
               }}
             />
-            <RecordTimeInput
-              {...feedback}
-              id={`${id}-time`}
-              locale={locale}
-              aria-label={`${label} · ${word(locale === 'fa' ? 'time24' : 'time')}`}
-              className="h-full min-h-11 w-full min-w-0"
-              disabled={unavailable}
-              value={clock}
-              onBlur={onBlur}
-              onChange={(clock) => update(day, clock)}
-            />
             {date && timezone && (
               <span className="sr-only" id={`${id}-selected-date`}>
                 {formatInTimezone(date, timezone, locale, { dateStyle: 'long' })}
               </span>
             )}
-          </div>
+          </>
         )}
+        <RecordTimeInput
+          {...feedback}
+          id={`${id}-time`}
+          locale={locale}
+          aria-label={`${label} · ${word(locale === 'fa' ? 'time24' : 'time')}`}
+          className="h-full min-h-11 w-full min-w-0"
+          disabled={unavailable}
+          value={clock}
+          onBlur={onBlur}
+          onChange={(clock) => update(day, clock)}
+        />
       </div>
       <div className="flex flex-wrap gap-x-3">
         <Button

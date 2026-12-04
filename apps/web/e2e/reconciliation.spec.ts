@@ -1,5 +1,5 @@
 import { formatBrowserDate } from './browser-date';
-import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
+import { fillManualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
 import { test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
 for (const locale of ['en', 'fa'] as const)
@@ -105,8 +105,8 @@ for (const locale of ['en', 'fa'] as const)
     await expect(filters).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#rex-from')).toHaveAttribute('aria-haspopup', 'dialog');
     await expect(page.locator('#rex-before')).toHaveAttribute('aria-haspopup', 'dialog');
-    await (await manualRecordDateTime(page, 'rex-from')).fill('2026-03-08T02:30');
-    await (await manualRecordDateTime(page, 'rex-before')).fill('2026-03-08T04:30');
+    await fillManualRecordDateTime(page, 'rex-from', '2026-03-08T02:30');
+    await fillManualRecordDateTime(page, 'rex-before', '2026-03-08T04:30');
     await page
       .getByRole('button', { name: fa ? 'اعمال فیلترها' : 'Apply filters', exact: true })
       .click();

@@ -1,4 +1,8 @@
-import { manualRecordDateTime, selectRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  manualRecordDateTime,
+  selectRecordDateTime,
+} from './record-date-time-fixture';
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { setupCatalogueForms } from './catalogue-form-fixture';
@@ -218,10 +222,10 @@ for (const locale of ['en', 'fa'] as const)
           const approvalReason = page.locator(`#increase-approval-reason-${increaseRequestId}`);
           await expect(approveForm).toContainText('Asia/Tehran');
           await selectRecordDateTime(page, dateId, '2026-10-10T12:00', locale);
-          const date = await manualRecordDateTime(page, dateId);
+          await manualRecordDateTime(page, dateId);
           await approvalReason.fill('  Capacity reviewed  ');
           await page.setViewportSize({ width: 1280, height: 900 });
-          await expect(date).toHaveValue('2026-10-10T12:00');
+          await expectManualRecordDateTime(page, dateId, '2026-10-10T12:00');
           await expect(approvalReason).toHaveValue('  Capacity reviewed  ');
           await expect(reason).toHaveCount(0);
           await expect(page.getByTestId('electricity-increase-approve-form')).toHaveCount(1);
@@ -240,7 +244,7 @@ for (const locale of ['en', 'fa'] as const)
           await expect(dialog).toContainText(await accountDate('2026-10-10T08:30:00.000Z'));
           await page.setViewportSize({ width: 390, height: 844 });
           await expect(dialog).toBeVisible();
-          await expect(date).toHaveValue('2026-10-10T12:00');
+          await expectManualRecordDateTime(page, dateId, '2026-10-10T12:00');
           expect(previews).toHaveLength(1);
           await dialog
             .getByRole('button', { name: appText('team.cancel', locale), exact: true })

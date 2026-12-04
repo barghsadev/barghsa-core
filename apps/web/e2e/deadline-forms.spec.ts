@@ -1,4 +1,8 @@
-import { manualRecordDateTime } from './record-date-time-fixture';
+import {
+  expectManualRecordDateTime,
+  fillManualRecordDateTime,
+  manualRecordDateTime,
+} from './record-date-time-fixture';
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
@@ -314,13 +318,13 @@ for (const locale of ['fa', 'en'] as const)
       const deadline = page.locator('#invoice-deadline-panel');
       const due = await manualRecordDateTime(page, 'due-at'),
         reason = deadline.locator('#override-reason');
-      await expect(due).toHaveValue('2026-09-12T13:30');
+      await expectManualRecordDateTime(page, 'due-at', '2026-09-12T13:30');
       await reason.fill(' raw reason ');
       const submit = deadline.getByRole('button', { name: text('submit'), exact: true });
       await submit.click();
       await expect(due).toBeFocused();
       expect(deadlineWrites).toBe(0);
-      await due.fill('2026-09-20T13:30');
+      await fillManualRecordDateTime(page, 'due-at', '2026-09-20T13:30');
       await submit.click();
       await expect(reason).toBeFocused();
       await expect(reason).toHaveAttribute('aria-invalid', 'true');
@@ -420,7 +424,7 @@ for (const locale of ['fa', 'en'] as const)
       await page.goto(`/admin/invoices/${invoiceId}/deadline`);
       await expect(page.locator('html')).toHaveClass(darkMode ? /dark/ : /^(?!.*dark)/);
       const deadline = page.locator('#invoice-deadline-panel');
-      await (await manualRecordDateTime(page, 'due-at')).fill('2026-09-20T13:30');
+      await fillManualRecordDateTime(page, 'due-at', '2026-09-20T13:30');
       await deadline.locator('#override-reason').fill(' raw reason ');
       await deadline
         .getByRole('button', { name: t('admin.invoices.submit', locale), exact: true })
@@ -560,7 +564,7 @@ test('invoice deadline keeps the edit locked until the selected invoice is reloa
   const load = panel.getByRole('button', { name: t('admin.invoices.load', locale), exact: true });
   const save = panel.getByRole('button', { name: t('admin.invoices.submit', locale), exact: true });
   const reason = panel.locator('#override-reason');
-  await (await manualRecordDateTime(page, 'due-at')).fill('2026-09-20T13:30');
+  await fillManualRecordDateTime(page, 'due-at', '2026-09-20T13:30');
   await reason.fill(' New deadline ');
   await save.click();
   await expect.poll(() => commands.length).toBe(1);
@@ -800,7 +804,7 @@ for (const locale of ['fa', 'en'] as const)
     });
     await page.goto(`/admin/invoices/${invoiceId}/deadline`);
     const deadline = page.locator('#invoice-deadline-panel');
-    await (await manualRecordDateTime(page, 'due-at')).fill('2026-09-20T13:30');
+    await fillManualRecordDateTime(page, 'due-at', '2026-09-20T13:30');
     await deadline.locator('#override-reason').fill(' kept reason ');
     await deadline
       .getByRole('button', { name: t('admin.invoices.submit', locale), exact: true })
