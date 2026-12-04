@@ -277,6 +277,7 @@ function ConsultationWorkspace({
   } | null>(null);
   const [intakeUnconfirmed, setIntakeUnconfirmed] = useState(false);
   const [briefRecovery, setBriefRecovery] = useState<'check' | 'reenter' | null>(null);
+  const checkButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     ++generation.current;
     restoredOffering.current = false;
@@ -296,6 +297,11 @@ function ConsultationWorkspace({
     },
     []
   );
+  useEffect(() => {
+    if (pendingIntake.current?.profileId !== profile?.id) return;
+    if (briefRecovery === 'check') checkButton.current?.focus();
+    if (briefRecovery === 'reenter') document.getElementById('consultation-reentry')?.focus();
+  }, [briefRecovery, profile?.id]);
 
   const [profileRevision, setProfileRevision] = useState(0);
   const [productsRevision, setProductsRevision] = useState(0);
@@ -466,6 +472,28 @@ function ConsultationWorkspace({
     return () => controller.abort();
   }, [isIntake, profile, productsRevision]);
   useEffect(() => {
+    if (!pendingKey || !profile || pendingIntake.current) return;
+    try {
+      const stored = sessionStorage.getItem(pendingKey);
+      if (!stored) return;
+      const value = JSON.parse(stored) as { productId?: unknown; submissionKey?: unknown };
+      const productId = uuidReference(value.productId);
+      const key = uuidReference(value.submissionKey);
+      pendingIntake.current = {
+        profileId: profile.id,
+        productId,
+        submissionKey: key,
+        brief: undefined,
+      };
+      submissionKey.current = key;
+      intake.reset({ ...emptyConsultationIntake, productId, confirm: true });
+      setIntakeUnconfirmed(true);
+      setBriefRecovery('check');
+    } catch {
+      writeIntakeSession(pendingKey, null);
+    }
+  }, [pendingKey, profile]);
+  useEffect(() => {
     if (
       !offeringKey ||
       !pendingKey ||
@@ -490,28 +518,6 @@ function ConsultationWorkspace({
     if (restoredOffering.current) return;
     restoredOffering.current = true;
     try {
-      const pending = sessionStorage.getItem(pendingKey);
-      if (pending) {
-        const value = JSON.parse(pending) as {
-          productId?: unknown;
-          submissionKey?: unknown;
-          hasBrief?: boolean;
-        };
-        const productId = uuidReference(value.productId);
-        const key = uuidReference(value.submissionKey);
-        pendingIntake.current = {
-          profileId: profile.id,
-          productId,
-          submissionKey: key,
-          brief: undefined,
-        };
-        submissionKey.current = key;
-        intake.reset({ ...emptyConsultationIntake, productId, confirm: true });
-        setBriefRecovery(value.hasBrief === true ? 'check' : null);
-        setIntakeUnconfirmed(true);
-        setSubmitError(true);
-        return;
-      }
       const saved = sessionStorage.getItem(offeringKey);
       if (saved) {
         if (products.some(({ id }) => id === saved)) {
@@ -606,10 +612,70 @@ function ConsultationWorkspace({
     return () => controller.abort();
   }, [isIntake, profile, before, requestRevision, historyScope, acceptPage, clear]);
 
+  function openRecordedRequest(requestId: string) {
+    pendingIntake.current = null;
+    setIntakeUnconfirmed(false);
+    setBriefRecovery(null);
+    writeIntakeSession(pendingKey, null);
+    writeIntakeSession(offeringKey, null);
+    toast.success(confirmationText('recorded', locale), { id: reader });
+    void navigate({ to: '/consultations/$requestId', params: { requestId } });
+  }
+
+  async function checkSubmission() {
+    const pending = pendingIntake.current;
+    if (
+      !pending ||
+      pending.profileId !== profile?.id ||
+      !currentContext() ||
+      briefRecovery !== 'check' ||
+      intakeTransport.current ||
+      submitting
+    )
+      return;
+    const capturedGeneration = generation.current;
+    const transport = new AbortController();
+    const ownsCheck = () => currentContext() && capturedGeneration === generation.current;
+    intakeTransport.current = transport;
+    setSubmitting(true);
+    setSubmitError(false);
+    let completed = false;
+    try {
+      const query = new URLSearchParams({
+        profileId: pending.profileId,
+        productId: pending.productId,
+      });
+      const receipt: unknown = await readWithDeadline(transport.signal, async (signal) => {
+        const response = await fetch(
+          `/api/consultations/requests/submissions/${pending.submissionKey}?${query}`,
+          {
+            credentials: 'include',
+            cache: 'no-store',
+            signal,
+          }
+        );
+        if (!response.ok) throw new Error('Receipt unavailable');
+        return (await response.json())?.receipt;
+      });
+      if (!ownsCheck()) return;
+      if (receipt === null) setBriefRecovery('reenter');
+      else if (consultationIntakeReceipt(receipt)) {
+        completed = true;
+        openRecordedRequest(receipt.requestId);
+      } else throw new Error('Invalid receipt');
+    } catch {
+      if (ownsCheck()) setSubmitError(true);
+    } finally {
+      if (intakeTransport.current === transport) intakeTransport.current = null;
+      if (ownsCheck() && !completed) setSubmitting(false);
+    }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     if (
       !currentContext() ||
       !profile ||
+      briefRecovery === 'check' ||
       productsLoading ||
       productsError ||
       productsDenied ||
@@ -633,11 +699,10 @@ function ConsultationWorkspace({
         intake.getValues('productId') !== draft.productId ||
         intake.getValues('brief') !== draft.brief ||
         intake.getValues('confirm') !== draft.confirm ||
-        (!pendingIntake.current &&
+        ((!pendingIntake.current || briefRecovery === 'reenter') &&
           !catalogue.current.products.some((product) => product.id === draft.productId))
       )
         return;
-      const checkingReceipt = briefRecovery === 'check';
       const body = {
         profileId: capturedProfile,
         productId: pendingIntake.current?.productId ?? draft.productId,
@@ -647,18 +712,16 @@ function ConsultationWorkspace({
             ? pendingIntake.current.brief
             : draft.brief.trim() || undefined,
       };
-      if (!checkingReceipt) {
-        pendingIntake.current = body;
-        setBriefRecovery(null);
-        writeIntakeSession(
-          pendingKey,
-          JSON.stringify({
-            productId: body.productId,
-            submissionKey: body.submissionKey,
-            hasBrief: body.brief ? true : undefined,
-          })
-        );
-      }
+      pendingIntake.current = body;
+      setBriefRecovery(null);
+      writeIntakeSession(
+        pendingKey,
+        JSON.stringify({
+          productId: body.productId,
+          submissionKey: body.submissionKey,
+          hasBrief: body.brief ? true : undefined,
+        })
+      );
       const transport = new AbortController();
       intakeTransport.current = transport;
       setSubmitting(true);
@@ -666,47 +729,26 @@ function ConsultationWorkspace({
       let completed = false;
       try {
         const { response, result } = await readWithDeadline(transport.signal, async (signal) => {
-          const query = new URLSearchParams({
-            profileId: body.profileId,
-            productId: body.productId,
+          const response = await fetch('/api/consultations/requests', {
+            method: 'POST',
+            credentials: 'include',
+            headers: withCsrf({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(body),
+            signal,
           });
-          const response = checkingReceipt
-            ? await fetch(
-                `/api/consultations/requests/submissions/${body.submissionKey}?${query}`,
-                {
-                  credentials: 'include',
-                  cache: 'no-store',
-                  signal,
-                }
-              )
-            : await fetch('/api/consultations/requests', {
-                method: 'POST',
-                credentials: 'include',
-                headers: withCsrf({ 'Content-Type': 'application/json' }),
-                body: JSON.stringify(body),
-                signal,
-              });
           return { response, result: await response.json().catch(() => null) };
         });
         if (!currentContext() || capturedGeneration !== generation.current) return;
         if (!response.ok) {
-          if (!checkingReceipt && response.status === 409) {
-            writeIntakeSession(
-              pendingKey,
-              JSON.stringify({
-                productId: body.productId,
-                submissionKey: body.submissionKey,
-                hasBrief: true,
-              })
-            );
+          if (response.status === 409) {
             setBriefRecovery('check');
-            throw new Error('receipt');
+            setIntakeUnconfirmed(true);
+            return;
           }
           if (
             response.status === 400 &&
             result?.error?.code === ErrorCodes.VALIDATION_INPUT_INVALID.code &&
             Array.isArray(result.error.fields) &&
-            !checkingReceipt &&
             intakeFields(result.error.fields)
           ) {
             pendingIntake.current = null;
@@ -719,7 +761,7 @@ function ConsultationWorkspace({
             setProducts([]);
             setProductsDenied(true);
           }
-          if (!checkingReceipt && definitiveConsultationRejection(response.status, result)) {
+          if (definitiveConsultationRejection(response.status, result)) {
             pendingIntake.current = null;
             writeIntakeSession(pendingKey, null);
             setIntakeUnconfirmed(false);
@@ -729,24 +771,9 @@ function ConsultationWorkspace({
           }
           throw new Error('submit');
         }
-        const receipt = checkingReceipt ? result?.receipt : result;
-        if (checkingReceipt && receipt === null) {
-          setBriefRecovery('reenter');
-          setSubmitError(false);
-          return;
-        }
-        if (!consultationIntakeReceipt(receipt)) throw new Error('receipt');
-        pendingIntake.current = null;
-        setIntakeUnconfirmed(false);
-        setBriefRecovery(null);
-        writeIntakeSession(pendingKey, null);
-        writeIntakeSession(offeringKey, null);
+        if (!consultationIntakeReceipt(result)) throw new Error('receipt');
         completed = true;
-        toast.success(confirmationText('recorded', locale), { id: reader });
-        void navigate({
-          to: '/consultations/$requestId',
-          params: { requestId: receipt.requestId },
-        });
+        openRecordedRequest(result.requestId);
       } catch {
         if (currentContext() && capturedGeneration === generation.current) {
           setSubmitError(true);
@@ -853,6 +880,9 @@ function ConsultationWorkspace({
       )
     : products;
   const selectedService = products.find(({ id }) => id === selectedProductId);
+  const reentryUnavailable =
+    briefRecovery === 'reenter' &&
+    (productsDenied || (!productsLoading && !productsError && !selectedService));
   const pinnedService = matches.some(({ id }) => id === selectedProductId)
     ? undefined
     : selectedService;
@@ -911,7 +941,36 @@ function ConsultationWorkspace({
       {!loading && !loadError && !profile && <p role="alert">{copy('profileRequired')}</p>}
       {!loading && !loadError && profile && (
         <>
-          {isIntake && (
+          {isIntake && briefRecovery === 'check' && (
+            <section
+              aria-label={copy('intakeForm')}
+              role="group"
+              className="space-y-3 rounded-xl border bg-card p-3 sm:p-4"
+            >
+              <h2 className="text-base font-semibold">{briefCopy('pendingTitle')}</h2>
+              <p className="text-sm text-muted-foreground">{briefCopy('checkHelp')}</p>
+              <p className="text-xs text-muted-foreground">
+                {copy('profile')} <bdi className="font-medium text-foreground">{profileName}</bdi>
+              </p>
+              {submitError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {briefCopy('checkFailed')}
+                </p>
+              )}
+              <Button
+                ref={checkButton}
+                type="button"
+                className="min-h-11"
+                loading={submitting}
+                disabled={submitting}
+                focusableWhenDisabled
+                onClick={() => void checkSubmission()}
+              >
+                {briefCopy('check')}
+              </Button>
+            </section>
+          )}
+          {isIntake && briefRecovery !== 'check' && (
             <Form {...intake}>
               <div role="group" aria-label={copy('intakeForm')}>
                 <form onSubmit={submit} noValidate className="min-w-0 rounded-xl border bg-card">
@@ -923,6 +982,16 @@ function ConsultationWorkspace({
                         <Alert variant="destructive">
                           <AlertDescription>{copy('validationUnavailable')}</AlertDescription>
                         </Alert>
+                      )}
+                      {reentryUnavailable && (
+                        <p
+                          id="consultation-reentry"
+                          tabIndex={-1}
+                          role="status"
+                          className="text-sm text-muted-foreground"
+                        >
+                          {briefCopy('reentryUnavailable')}
+                        </p>
                       )}
                       <FormField
                         control={intake.control}
@@ -1082,12 +1151,12 @@ function ConsultationWorkspace({
                     </div>
                     {showIntakeDetails && (
                       <div className="min-w-0 space-y-3 border-t p-3 sm:p-4 lg:border-s lg:border-t-0">
-                        {briefRecovery === 'reenter' && (
-                          <Alert>
+                        {briefRecovery === 'reenter' && !reentryUnavailable && (
+                          <Alert id="consultation-reentry" tabIndex={-1}>
                             <AlertDescription>{briefCopy('reenter')}</AlertDescription>
                           </Alert>
                         )}
-                        {briefRecovery !== 'check' && (
+                        {!reentryUnavailable && (
                           <RecordDescriptionDisclosure
                             title={briefCopy('label')}
                             value={brief}
@@ -1176,9 +1245,7 @@ function ConsultationWorkspace({
                         {submitError && (
                           <Alert variant="destructive">
                             <AlertDescription>
-                              {briefRecovery === 'check'
-                                ? briefCopy('checkHelp')
-                                : copy(intakeUnconfirmed ? 'intakeUnconfirmed' : 'submitError')}
+                              {copy(intakeUnconfirmed ? 'intakeUnconfirmed' : 'submitError')}
                             </AlertDescription>
                           </Alert>
                         )}
@@ -1195,11 +1262,12 @@ function ConsultationWorkspace({
                           productsLoading ||
                           productsError ||
                           productsDenied ||
+                          reentryUnavailable ||
                           submitting ||
                           intake.formState.isSubmitting
                         }
                       >
-                        {briefRecovery === 'check' ? briefCopy('check') : copy('request')}
+                        {copy('request')}
                       </Button>
                     </RecordEditorActions>
                   )}

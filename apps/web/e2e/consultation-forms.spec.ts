@@ -327,18 +327,30 @@ for (const [locale, theme] of settings) {
       expect(url.searchParams.get('profileId')).toBe(captured.profileId);
       expect(url.searchParams.get('productId')).toBe(captured.productId);
       expect(route.request().postData()).toBeNull();
+      if (receiptReads === 1) {
+        await route.fulfill({ status: 503, json: {} });
+        return;
+      }
       await route.fulfill({
         json: { receipt: { requestId: createdRequest, status: 'submitted' } },
       });
     });
     expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(brief);
+    let catalogueOutage = true;
+    await page.route('**/api/consultations/products?*', (route) =>
+      catalogueOutage ? route.fulfill({ status: 503, json: {} }) : route.fallback()
+    );
     await page.reload();
+    const check = group.getByRole('button', { name: briefCopy('check'), exact: true });
     await expect(group).toContainText(briefCopy('checkHelp'));
-    await expect(submit).toHaveAccessibleName(briefCopy('check'));
+    await expect(check).toBeFocused();
     await expect(description).toHaveCount(0);
-    await expect(product).toBeDisabled();
-    await expect(confirmation).toBeDisabled();
-    await submit.click();
+    await expect(product).toHaveCount(0);
+    await expect(confirmation).toHaveCount(0);
+    await check.press('Enter');
+    await expect(group.getByRole('alert')).toHaveText(briefCopy('checkFailed'));
+    await expect(check).toBeFocused();
+    await check.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/consultations/${createdRequest}$`));
     await expect(errorToast(copy('intakeUnconfirmed'))).toHaveCount(0);
     await expect(
@@ -347,12 +359,13 @@ for (const [locale, theme] of settings) {
       })
     ).toBeVisible();
     expect(state.intakeWrites.slice(beforeDuplicate - 1)).toEqual([captured, captured]);
-    expect(receiptReads).toBe(1);
+    expect(receiptReads).toBe(2);
     await expect(page.getByRole('region', { name: briefCopy('submittedBrief') })).toContainText(
       brief
     );
     await expect(page.getByText(copy('noFee'), { exact: true })).toBeVisible();
 
+    catalogueOutage = false;
     await page.goto('/consultations/new');
     await expect(product).toBeVisible();
     await product.check();
@@ -364,6 +377,54 @@ for (const [locale, theme] of settings) {
     await expect(group).not.toContainText('Assess your supply.');
     await expect(group).not.toContainText('ارزیابی تأمین انرژی.');
     expect(state.intakeWrites).toHaveLength(beforeDuplicate + 1);
+  });
+
+  test(`consultation keeps the original request after a receipt check finds no record (${locale}, ${theme})`, async ({
+    page,
+  }) => {
+    const { state } = await setupConsultationForms(page, locale, theme === 'dark', true);
+    const products = state.products;
+    state.products = [];
+    state.intakeMode = 'success';
+    const submissionKey = '73000000-0000-4000-8000-000000000012';
+    await page.addInitScript(
+      ({ profileId, ...receipt }) => {
+        const key = `barghsa.consultation-offering:${JSON.stringify(['consultation-customer', profileId])}:submission`;
+        sessionStorage.setItem(key, JSON.stringify(receipt));
+      },
+      { profileId: consultationProfile, productId: consultationProduct, submissionKey }
+    );
+    await page.route('**/api/consultations/requests/submissions/*?*', (route) => {
+      expect(route.request().method()).toBe('GET');
+      expect(route.request().postData()).toBeNull();
+      return route.fulfill({ json: { receipt: null } });
+    });
+    await page.goto('/consultations/new');
+    const group = page.getByRole('group', { name: copy('intakeForm'), exact: true });
+    await group.getByRole('button', { name: briefCopy('check'), exact: true }).click();
+    await expect(group).toContainText(briefCopy('reentryUnavailable'));
+    await expect(group.locator('#consultation-reentry')).toBeFocused();
+    const submit = group.getByRole('button', { name: copy('request'), exact: true });
+    await expect(submit).toBeDisabled();
+    await group.locator('form').dispatchEvent('submit');
+    expect(state.intakeWrites).toEqual([]);
+    products.push(alternateProduct);
+    state.products = products;
+    await group.getByRole('button', { name: copy('refreshProducts'), exact: true }).click();
+    await expect(group).toContainText(briefCopy('reenter'));
+    const description = group.locator('#consultation-brief');
+    const brief = locale === 'fa' ? 'مصرف برق کارگاه' : 'Workshop electricity use';
+    await description.fill(brief);
+    await submit.click();
+    await expect(page).toHaveURL(new RegExp(`/consultations/${createdRequest}$`));
+    expect(state.intakeWrites).toEqual([
+      {
+        productId: consultationProduct,
+        profileId: consultationProfile,
+        submissionKey,
+        brief,
+      },
+    ]);
   });
 
   test(`consultation information preserves raw drafts and requires saved-history recovery (${locale}, ${theme})`, async ({

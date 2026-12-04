@@ -9,9 +9,13 @@ const briefCopy = {
     afterSubmission:
       'Staff review your request and send a fee offer for you to accept before paying.',
     invalid: 'Enter up to 2,000 characters.',
+    pendingTitle: 'Request status is unconfirmed',
     check: 'Check submission',
     checkHelp: 'Check whether your request was recorded so you can open it or finish sending it.',
+    checkFailed: 'Could not check the submission. Try again or open your requests.',
     reenter: 'No receipt was found. Re-enter the description or leave it blank, then submit again.',
+    reentryUnavailable:
+      'No receipt was found and the original service is unavailable. Open your requests to check its status.',
   },
   fa: {
     singleService: 'این تنها خدمت مشاوره در دسترس برای پروفایل شماست.',
@@ -23,10 +27,14 @@ const briefCopy = {
     afterSubmission:
       'کارشناس درخواست را بررسی می‌کند. پرداخت پس از پذیرش پیشنهاد هزینه انجام می‌شود.',
     invalid: 'حداکثر ۲٬۰۰۰ نویسه وارد کنید.',
+    pendingTitle: 'وضعیت ثبت درخواست هنوز مشخص نیست',
     check: 'بررسی ثبت درخواست',
     checkHelp: 'وضعیت ثبت درخواست را بررسی کنید تا بتوانید آن را باز کنید یا ارسال را کامل کنید.',
+    checkFailed: 'بررسی وضعیت ثبت انجام نشد. دوباره تلاش کنید یا درخواست‌هایتان را باز کنید.',
     reenter:
       'رسید ثبت درخواست پیدا نشد. توضیحات را دوباره وارد کنید یا خالی بگذارید و دوباره ارسال کنید.',
+    reentryUnavailable:
+      'رسید ثبت درخواست پیدا نشد و خدمت اولیه در دسترس نیست. برای پیگیری، درخواست‌هایتان را باز کنید.',
   },
 } as const;
 
