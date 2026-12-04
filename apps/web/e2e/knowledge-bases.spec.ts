@@ -511,6 +511,9 @@ for (const locale of ['en', 'fa']) {
           exact: true,
         })
         .click();
+      await page
+        .getByRole('tab', { name: knowledgePolicyFormText('newUploadShort', fa ? 'fa' : 'en') })
+        .click();
       const fileInput = page.getByLabel(knowledgePolicyFormText('chooseFile', fa ? 'fa' : 'en'), {
         exact: true,
       });

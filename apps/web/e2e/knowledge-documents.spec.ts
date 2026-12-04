@@ -5,6 +5,7 @@ import { cookieResponse } from './cookie-response';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { knowledgeBase, policyEntry, policyGroup } from '../src/test/knowledge-policy-fixtures';
 import AxeBuilder from '@axe-core/playwright';
 test.use({ viewport: { width: 390, height: 844 } });
@@ -135,11 +136,13 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#kb-file')).toHaveCount(0);
       await page.goForward();
       await expect(page).toHaveURL(`${documentsPath}/new`);
-      const methods = page.getByRole('navigation', { name: copy('attachmentMethods') });
-      await methods.getByRole('link', { name: copy('newUploadShort') }).press('Enter');
-      await expect(page.locator('#kb-new-document-upload')).toBeFocused();
-      await methods.getByRole('link', { name: copy('fileLibrary') }).press('Enter');
-      await expect(page.locator('#kb-library-documents')).toBeFocused();
+      const methods = page.getByRole('tablist', { name: copy('attachmentMethods') });
+      const uploadMethod = methods.getByRole('tab', { name: copy('newUploadShort') });
+      await uploadMethod.press('Enter');
+      await expect(page.locator('#kb-new-document-upload')).toBeVisible();
+      await expect(page.locator('#kb-library-documents')).toBeHidden();
+      await methods.getByRole('tab', { name: copy('fileLibrary') }).press('Enter');
+      await expect(page.locator('#kb-library-documents')).toBeVisible();
       const selected = page.locator('#kb-file'),
         search = page.locator('#kb-file-search'),
         file = page.locator('#kb-new-document');
@@ -223,6 +226,7 @@ for (const locale of ['en', 'fa'] as const)
       await expect(button(`${label('detach')} Guide.txt`)).toHaveCount(0);
       await page.getByRole('link', { name: label('documents'), exact: true }).click();
       await addDocument.click();
+      await uploadMethod.click();
       await button(label('upload')).click();
       await expect(file).toBeFocused();
       await expect(file).toHaveAttribute('aria-invalid', 'true');
@@ -314,3 +318,73 @@ for (const locale of ['en', 'fa'] as const)
         (await new AxeBuilder({ page }).include('main[data-area=admin]').analyze()).violations
       ).toEqual([]);
     });
+
+for (const locale of ['en', 'fa'] as const) {
+  test(`attachment methods preserve pending files and confirm leaving (${locale})`, async ({
+    page,
+  }) => {
+    await setupCatalogueForms(page, locale, false);
+    const kb = { ...knowledgeBase, sourceType: 'document', sourceConfig: {}, documents: [] };
+    const available = { storageKey: 'uploads/document/guide.txt', fileName: 'Guide.txt' };
+    const documents = `/admin/knowledge-bases/${kb.id}/documents`;
+    const editor = `${documents}/new`;
+    await page.route(`**/api/admin/knowledge-bases/${kb.id}`, (route) =>
+      route.fulfill({ json: kb })
+    );
+    await page.route('**/api/admin/knowledge-bases/documents/available?**', (route) =>
+      route.fulfill({ json: [available] })
+    );
+    let writes = 0;
+    page.on('request', (request) => {
+      if (
+        request.method() !== 'GET' &&
+        /\/api\/(upload|admin\/knowledge-bases)\//.test(request.url())
+      )
+        writes++;
+    });
+    const copy = (key: Parameters<typeof knowledgePolicyFormText>[0]) =>
+      knowledgePolicyFormText(key, locale);
+    const methods = page.getByRole('tablist', { name: copy('attachmentMethods') });
+    const library = methods.getByRole('tab', { name: copy('fileLibrary') });
+    const upload = methods.getByRole('tab', { name: copy('newUploadShort') });
+    const picker = page.locator('#kb-file');
+    const file = page.locator('#kb-new-document');
+    const confirmation = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+    });
+    const keep = confirmation.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+    });
+    const discard = confirmation.getByRole('button', {
+      name: formNavigationText('discardDraft', locale),
+    });
+
+    await page.goto(editor);
+    await expect(library).toHaveAttribute('aria-selected', 'true');
+    await picker.fill(available.fileName);
+    await page.getByRole('option', { name: available.fileName, exact: true }).click();
+    await upload.click();
+    await file.setInputFiles({
+      name: 'New-guide.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Sample guide'),
+    });
+    await library.click();
+    await expect(picker).toHaveValue(available.fileName);
+    await page.getByRole('link', { name: t('admin.kb.cancel', locale), exact: true }).click();
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(page).toHaveURL(editor);
+    await upload.click();
+    await expect(page.locator('#kb-upload-selection')).toHaveText('New-guide.txt');
+    await page.getByRole('link', { name: copy('backToDocuments'), exact: true }).click();
+    await discard.click();
+    await expect(page).toHaveURL(documents);
+    await expect(file).toHaveCount(0);
+    await page.goto(editor);
+    await expect(picker).toBeEmpty();
+    await upload.click();
+    await expect(file).toBeEmpty();
+    expect(writes).toBe(0);
+  });
+}

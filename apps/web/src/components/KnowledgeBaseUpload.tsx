@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { Alert, buttonVariants, cn } from '@barghsa/ui';
 import { FileText, PaperclipIcon } from 'lucide-react';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
@@ -21,16 +29,28 @@ import {
   recordFilePickerHelp,
 } from './RecordEditorLayout.js';
 import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
+import {
   KNOWLEDGE_DOCUMENT_ACCEPT,
   KnowledgeUploadDenied,
   uploadKnowledgeDocument,
   validKnowledgeDocument,
 } from '../lib/knowledge-base-upload.js';
 
+export interface KnowledgeUploadDraft {
+  dirty: () => boolean;
+  saving: () => boolean;
+}
+
 interface Props {
   headingLevel?: 2 | 3;
   disabled?: boolean;
   attachedKeys?: string[];
+  cancel?: ReactNode;
+  draftRef?: Ref<KnowledgeUploadDraft>;
   onDenied?: (status: 401 | 403) => void;
   onAttach: (document: AvailableKnowledgeDocument, owner: RelationOwner) => void;
 }
@@ -51,6 +71,16 @@ export function KnowledgeBaseUpload(props: Props) {
     copy('unavailable')
   );
   const fields = useActionFieldErrors(form.form, messages, copy('invalid'));
+  const { getValues } = form.form;
+  const { isPending } = form;
+  useImperativeHandle(
+    props.draftRef,
+    () => ({
+      dirty: () => !!getValues('file')?.length,
+      saving: isPending,
+    }),
+    [getValues, isPending]
+  );
   const [key, setKey] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const request = useRef<AbortController | null>(null),
@@ -118,16 +148,21 @@ export function KnowledgeBaseUpload(props: Props) {
   const selectedFile = form.values.file?.[0];
   const fileAction = copy(selectedFile ? 'changeFile' : 'chooseFile');
   const Heading = props.headingLevel === 3 ? 'h3' : 'h2';
+  const Actions = props.cancel ? StickyRecordEditorActions : RecordEditorActions;
   return (
     <form
       id="kb-new-document-upload"
       data-slot="knowledge-document-method"
       tabIndex={-1}
       noValidate
-      className={recordEditorSurface + ' flex scroll-mt-4 flex-col'}
+      className={
+        (props.cancel ? recordEditorFormSurface : recordEditorSurface) +
+        ' flex scroll-mt-4 flex-col'
+      }
       aria-label={label('upload')}
       aria-busy={form.pending}
       onSubmit={(event) => void submit(event)}
+      onFocus={props.cancel ? keepRecordFieldVisible : undefined}
     >
       <header className="space-y-1 border-b bg-muted/30 px-4 py-3">
         <Heading className="text-base font-semibold">{copy('newUpload')}</Heading>
@@ -209,7 +244,7 @@ export function KnowledgeBaseUpload(props: Props) {
           </p>
         )}
       </div>
-      <RecordEditorActions>
+      <Actions secondary={props.cancel}>
         <CatalogueSaveButton
           label={label(key ? 'attachUploaded' : 'upload')}
           pending={form.pending}
@@ -217,7 +252,7 @@ export function KnowledgeBaseUpload(props: Props) {
             !!props.disabled || form.pending || (!!key && !!props.attachedKeys?.includes(key))
           }
         />
-      </RecordEditorActions>
+      </Actions>
     </form>
   );
 }

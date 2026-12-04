@@ -11,25 +11,25 @@ function KnowledgeDocumentRoute() {
   const navigate = Route.useNavigate();
   if (!isCatalogueRecordId(recordId) || !isCatalogueRecordId(documentId) || recordId === 'new')
     throw notFound();
-  return (
-    <AdminAiSections section="/admin/knowledge-bases">
-      <Page
-        key={`${recordId}/${documentId}`}
-        workspace={{
-          view: documentId === 'new' ? 'add-document' : 'document',
-          recordId,
-          ...(documentId === 'new' ? {} : { documentId }),
-          showRecord: (id, replace = false) =>
-            void navigate({
-              to: '/admin/knowledge-bases/$recordId/{-$action}',
-              params: { recordId: id, action: undefined },
-              replace,
-            }),
-          showList: (replace = false) => void navigate({ to: '/admin/knowledge-bases', replace }),
-        }}
-      />
-    </AdminAiSections>
+  const adding = documentId === 'new';
+  const page = (
+    <Page
+      key={`${recordId}/${documentId}`}
+      workspace={{
+        view: adding ? 'add-document' : 'document',
+        recordId,
+        ...(adding ? {} : { documentId }),
+        showRecord: (id, replace = false) =>
+          void navigate({
+            to: '/admin/knowledge-bases/$recordId/{-$action}',
+            params: { recordId: id, action: undefined },
+            replace,
+          }),
+        showList: (replace = false) => void navigate({ to: '/admin/knowledge-bases', replace }),
+      }}
+    />
   );
+  return adding ? page : <AdminAiSections section="/admin/knowledge-bases">{page}</AdminAiSections>;
 }
 
 export const Route = createFileRoute('/admin/knowledge-bases_/$recordId/documents/$documentId')({

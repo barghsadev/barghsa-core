@@ -1017,7 +1017,7 @@ function OwnedKnowledgeBasesPage({
   );
   return (
     <div
-      className={`mx-auto flex w-full min-w-0 flex-col p-4 md:px-8 ${isEditor ? 'max-w-3xl gap-4' : 'max-w-5xl gap-6 md:py-8'}`}
+      className={`mx-auto flex w-full min-w-0 flex-col p-4 md:px-8 ${isEditor || isAddDocument ? 'max-w-3xl gap-4' : 'max-w-5xl gap-6 md:py-8'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {isEditor && !scope.denied && (
@@ -1035,7 +1035,7 @@ function OwnedKnowledgeBasesPage({
           {!isList && (
             <nav
               aria-label={label(kind)}
-              className="flex flex-wrap items-center gap-2 text-sm text-primary"
+              className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm text-primary"
             >
               <Link
                 to="/admin/knowledge-bases"
@@ -1045,12 +1045,27 @@ function OwnedKnowledgeBasesPage({
                 {label(kind)}
               </Link>
               {detail && view !== 'detail' && (
-                <>
+                <span className="inline-flex min-w-0 items-baseline gap-2">
                   <span aria-hidden="true">/</span>
-                  <Link {...linkTo(detail.id)} className="underline-offset-4 hover:underline">
+                  <Link
+                    {...linkTo(detail.id)}
+                    className="min-w-0 wrap-anywhere underline-offset-4 hover:underline"
+                  >
                     <bdi>{detail.title}</bdi>
                   </Link>
-                </>
+                </span>
+              )}
+              {isAddDocument && detail && (
+                <span className="inline-flex items-baseline gap-2">
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    {...linkTo(detail.id, 'documents')}
+                    aria-label={copy('backToDocuments')}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {label('documents')}
+                  </Link>
+                </span>
               )}
             </nav>
           )}
@@ -1710,19 +1725,19 @@ function OwnedKnowledgeBasesPage({
                 {!workspace && (
                   <h2 className="break-words text-xl font-semibold">{detail.title}</h2>
                 )}
-                {workspace && (
+                {workspace && !isAddDocument && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {view !== 'detail' && !isAddDocument && (
+                    {view !== 'detail' && (
                       <Link {...linkTo(detail.id)} className={listAction}>
                         {label('overview')}
                       </Link>
                     )}
                     {kind === 'knowledge-bases' && view !== 'documents' && (
                       <Link {...linkTo(detail.id, 'documents')} className={listAction}>
-                        {isAddDocument ? copy('backToDocuments') : label('documents')}
+                        {label('documents')}
                       </Link>
                     )}
-                    {kind === 'knowledge-bases' && view !== 'ingestion' && !isAddDocument && (
+                    {kind === 'knowledge-bases' && view !== 'ingestion' && (
                       <Link {...linkTo(detail.id, 'ingestion')} className={listAction}>
                         {label('ingestion')}
                       </Link>
@@ -2082,6 +2097,20 @@ function OwnedKnowledgeBasesPage({
                                   operationUncertain
                                 }
                                 onDenied={scope.deny}
+                                cancel={
+                                  isAddDocument && (
+                                    <Link
+                                      {...linkTo(detail.id, 'documents')}
+                                      className={buttonVariants({
+                                        variant: 'ghost',
+                                        className: 'min-h-11',
+                                      })}
+                                    >
+                                      {label('cancel')}
+                                    </Link>
+                                  )
+                                }
+                                saving={() => !!actionRef.current || networkPending.current}
                                 onAttach={(
                                   (target, version, basis) =>
                                   ({ storageKey, fileName }, owner) => {
