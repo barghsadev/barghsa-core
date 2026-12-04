@@ -71,8 +71,14 @@ for (const locale of ['en', 'fa'] as const) {
     const englishName = provinceForm.getByLabel(word('nameEn'), { exact: true });
     await page.getByRole('link', { name: word('edit'), exact: true }).click();
     await expect(page).toHaveURL('/admin/geography/provinces/p1/edit');
+    await englishName.click();
     await englishName.fill('Local province name');
-    await page.reload();
+    const confirmUnload = page.waitForEvent('dialog');
+    const reload = page.reload();
+    const browserPrompt = await confirmUnload;
+    expect(browserPrompt.type()).toBe('beforeunload');
+    await browserPrompt.accept();
+    await reload;
     await expect(englishName).toHaveValue(province.nameEn);
     await page.goBack();
     await expect(provinceForm).toHaveCount(0);
@@ -85,6 +91,8 @@ for (const locale of ['en', 'fa'] as const) {
     const cityForm = page.getByRole('form', { name: word('editCity'), exact: true });
     await expect(cityForm.getByLabel(word('nameEn'), { exact: true })).toHaveValue(city.nameEn);
     const provinceName = locale === 'fa' ? province.nameFa : province.nameEn;
+    const cityName = locale === 'fa' ? city.nameFa : city.nameEn;
+    await expect(page.locator('[data-slot=geography-edited-location]')).toHaveText(cityName);
     const parent = cityForm.locator('dl').filter({ hasText: provinceName });
     await expect(parent.getByText(word('active'), { exact: true })).toBeVisible();
     await expect(cityForm.getByText(word('inactiveProvinceAddressHelp'))).toHaveCount(0);
@@ -100,6 +108,8 @@ for (const locale of ['en', 'fa'] as const) {
       '/api/admin/geography/provinces/p1/cities/c1',
     ]);
     await cityForm.getByRole('button', { name: word('cancel'), exact: true }).click();
+    const leave = page.getByRole('dialog', { name: word('leaveDraftTitle') });
+    await leave.getByRole('button', { name: word('discardDraft') }).click();
     await expect(page).toHaveURL('/admin/geography/provinces/p1/cities/c1');
     await expect(cityForm).toHaveCount(0);
     await page
@@ -115,7 +125,16 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(availability.getByText(word('addressUnavailable'), { exact: true })).toBeVisible();
     await expect(availability.getByText(word('inactiveProvinceAddressHelp'))).toBeVisible();
     await expect(createCity.getByText(word('createActiveStatus'), { exact: true })).toBeVisible();
-    await page.goto('/admin/geography/provinces/p1/cities/c1/edit');
+    const cityDraft = createCity.getByLabel(word('nameEn'), { exact: true });
+    await cityDraft.fill('Local city name');
+    const cancel = createCity.getByRole('button', { name: word('cancel'), exact: true });
+    await cancel.click();
+    await leave.getByRole('button', { name: word('keepEditing') }).click();
+    await expect(cityDraft).toHaveValue('Local city name');
+    await cancel.click();
+    await leave.getByRole('button', { name: word('discardDraft') }).click();
+    await expect(page).toHaveURL('/admin/geography/provinces/p1');
+    await cityWorkspace.getByRole('link', { name: word('edit'), exact: true }).click();
     await expect(cityForm.getByRole('radio', { name: word('active'), exact: true })).toBeChecked();
     await expect(availability.getByText(word('addressUnavailable'), { exact: true })).toBeVisible();
     await expect(availability.getByText(word('inactiveProvinceAddressHelp'))).toBeVisible();

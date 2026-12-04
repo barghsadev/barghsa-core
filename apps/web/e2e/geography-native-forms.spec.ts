@@ -66,6 +66,10 @@ for (const locale of ['en', 'fa'] as const) {
       await expect.poll(() => writes.length).toBe(1);
       await expect(nameEn).toBeDisabled();
       await expect(dialog.getByRole('button', { name: t('cancel'), exact: true })).toBeDisabled();
+      const breadcrumb = page.getByRole('navigation', { name: t('title'), exact: true });
+      await breadcrumb.getByRole('link', { name: t('title'), exact: true }).click();
+      await expect(page).toHaveURL('/admin/geography/provinces/new');
+      await expect(page.getByRole('dialog', { name: t('leaveDraftTitle') })).toHaveCount(0);
       expect(writes[0]).toEqual({ method: 'POST', body: { nameFa: 'تهران', nameEn: 'Tehran' } });
     } finally {
       release();
@@ -80,7 +84,15 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(dialog).not.toContainText('private server detail');
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await dialog.screenshot({ path: testInfo.outputPath('geography-name-feedback.png') });
-    await dialog.getByRole('button', { name: t('cancel'), exact: true }).click();
+    const cancel = dialog.getByRole('button', { name: t('cancel'), exact: true });
+    const leave = page.getByRole('dialog', { name: t('leaveDraftTitle') });
+    await cancel.click();
+    const keepEditing = leave.getByRole('button', { name: t('keepEditing') });
+    await expect(keepEditing).toBeFocused();
+    await keepEditing.click();
+    await expect(nameEn).toHaveValue('  Tehran  ');
+    await cancel.click();
+    await leave.getByRole('button', { name: t('discardDraft') }).click();
     await expect(add).toBeVisible();
     await page
       .locator('table:visible tbody tr, ol[role=list]:visible > li')
@@ -265,6 +277,14 @@ for (const locale of ['en', 'fa'] as const) {
     ).toBe(true);
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await dialog.screenshot({ path: testInfo.outputPath('geography-import-feedback.png') });
+    const leave = page.getByRole('dialog', { name: t('leaveDraftTitle') });
+    await page.evaluate(() => window.history.back());
+    await leave.getByRole('button', { name: t('keepEditing') }).click();
+    await expect(rows).toHaveValue(editedDraft);
+    await dialog.getByRole('button', { name: t('cancel'), exact: true }).click();
+    await leave.getByRole('button', { name: t('discardDraft') }).click();
+    await expect(page).toHaveURL('/admin/geography/provinces/province-1');
+    expect(writes).toHaveLength(1);
   });
 
   test(`city import removes and restores pasted rows before submitting (${locale})`, async ({

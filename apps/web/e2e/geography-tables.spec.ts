@@ -84,6 +84,8 @@ for (const locale of ['en', 'fa'] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(name).toHaveValue('  Retained city  ');
     await form.getByRole('button', { name: t('cancel'), exact: true }).click();
+    const leave = page.getByRole('dialog', { name: t('leaveDraftTitle') });
+    await leave.getByRole('button', { name: t('discardDraft') }).click();
     await expect(page).toHaveURL('/admin/geography/provinces/p1/cities/c1');
     await page
       .getByRole('main')
@@ -101,6 +103,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(rows).toHaveValue(draft);
     await importForm.getByRole('button', { name: t('cancel'), exact: true }).click();
+    await leave.getByRole('button', { name: t('discardDraft') }).click();
     expect(writes).toBe(0);
     await expect(cityCard).toBeVisible();
     expect(cityReads).toBe(3);

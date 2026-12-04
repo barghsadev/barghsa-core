@@ -47,6 +47,7 @@ import {
   type Province,
 } from '../lib/geography-api.js';
 import { GeographyRecordTable } from '../components/GeographyRecordTable.js';
+import { GeographyDraftGuard } from '../components/GeographyDraftGuard.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { GeographyDialog, type GeographyModal } from './AdminGeographyDialog.js';
 import { useCatalogueScope } from '../hooks/useCatalogueResource.js';
@@ -230,7 +231,8 @@ export function ImportCitiesDialog({
   const invalidFocus = useRef(false);
   const [error, setError] = useState<GeographyTextKey | null>(null);
   const mounted = useRef(false),
-    inFlight = useRef(false);
+    inFlight = useRef(false),
+    completed = useRef(false);
   const latest = useRef({ readReady, provinceId: province.id, locale, generation: 0 });
   if (
     latest.current.readReady !== readReady ||
@@ -364,7 +366,10 @@ export function ImportCitiesDialog({
       const cities = parseCityRows(native.form.getValues('rows'));
       if (!cities) return;
       await importCities(province.id, cities);
-      if (mounted.current && latest.current.provinceId === province.id) onSaved();
+      if (mounted.current && latest.current.provinceId === province.id) {
+        completed.current = true;
+        onSaved();
+      }
     } catch (cause) {
       if (!mounted.current || latest.current.provinceId !== province.id) return;
       if (cause instanceof GeographyRequestError && cause.code === 'denied') {
@@ -684,7 +689,18 @@ export function ImportCitiesDialog({
       )}
     </form>
   );
-  if (standalone) return form;
+  if (standalone)
+    return (
+      <>
+        <GeographyDraftGuard
+          dirty={native.form.formState.isDirty || removedRow !== null}
+          locale={locale}
+          inFlight={inFlight}
+          completed={completed}
+        />
+        {form}
+      </>
+    );
   return (
     <Dialog
       open

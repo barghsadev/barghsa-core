@@ -212,7 +212,7 @@ export default function AdminGeographyRecordPage({
         </nav>
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
-            {record && !creating && accessible && (
+            {record && !creating && !edit && accessible && (
               <p className="text-sm text-muted-foreground">{detailTitle}</p>
             )}
             <h1
@@ -224,6 +224,14 @@ export default function AdminGeographyRecordPage({
             >
               {title}
             </h1>
+            {record && edit && accessible && (
+              <p
+                data-slot="geography-edited-location"
+                className="text-sm text-muted-foreground wrap-anywhere"
+              >
+                <bdi>{localizedName(record)}</bdi>
+              </p>
+            )}
           </div>
           {record &&
             ready &&

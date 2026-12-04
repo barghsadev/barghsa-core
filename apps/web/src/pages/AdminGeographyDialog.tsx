@@ -26,6 +26,7 @@ import {
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
 import { recordEditorField, recordEditorGrid } from '../components/RecordEditorLayout.js';
+import { GeographyDraftGuard } from '../components/GeographyDraftGuard.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -133,7 +134,8 @@ export function GeographyDialog({
   const invalidFocus = useRef<keyof GeographyDraft | null>(null);
   const [error, setError] = useState<GeographyTextKey | null>(null);
   const mounted = useRef(false),
-    inFlight = useRef(false);
+    inFlight = useRef(false),
+    completed = useRef(false);
   const latest = useRef({ readReady, modal, provinceId, locale, generation: 0 });
   if (
     latest.current.readReady !== readReady ||
@@ -223,8 +225,10 @@ export function GeographyDialog({
         mounted.current &&
         latest.current.modal === modal &&
         latest.current.provinceId === provinceId
-      )
+      ) {
+        completed.current = true;
         onSaved(saved);
+      }
     } catch (cause) {
       if (
         !mounted.current ||
@@ -501,7 +505,18 @@ export function GeographyDialog({
       )}
     </form>
   );
-  if (standalone) return form;
+  if (standalone)
+    return (
+      <>
+        <GeographyDraftGuard
+          dirty={native.form.formState.isDirty}
+          locale={locale}
+          inFlight={inFlight}
+          completed={completed}
+        />
+        {form}
+      </>
+    );
   return (
     <Dialog
       open
