@@ -305,9 +305,6 @@ export const fa: I18nDictionary = {
   'onboarding.journey.creating': 'در حال ساخت پروفایل\u200cها…',
   'onboarding.journey.error':
     'تنظیم پروفایل بارگذاری یا ذخیره نشد. دوباره تلاش کنید تا وضعیت ذخیره\u200cشده بررسی شود.',
-  'onboarding.journey.summaryHelp':
-    'پروفایل\u200cهای زیر ساخته شدند. پروفایلی را که می\u200cخواهید داشبورد با آن باز شود انتخاب کنید.',
-  'onboarding.journey.defaultHelp': 'داشبورد با کدام پروفایل باز شود؟',
   'onboarding.journey.finishError':
     'انتخاب پروفایل ذخیره نشد یا وضعیت آن تغییر کرده است. دوباره تلاش کنید یا به تنظیم پروفایل برگردید.',
   'onboarding.journey.finishing': 'در حال ذخیره انتخاب…',
@@ -1238,9 +1235,6 @@ export const englishMessages = {
   'onboarding.journey.creating': 'Creating profiles…',
   'onboarding.journey.error':
     'We could not load or save your setup. Retry to check the saved progress.',
-  'onboarding.journey.summaryHelp':
-    'These profiles have been created. Choose the profile you want to open in the dashboard.',
-  'onboarding.journey.defaultHelp': 'Which profile should open in the dashboard?',
   'onboarding.journey.finishError':
     'Your profile choice was not saved or its status changed. Retry or return to profile setup.',
   'onboarding.journey.finishing': 'Saving your choice…',

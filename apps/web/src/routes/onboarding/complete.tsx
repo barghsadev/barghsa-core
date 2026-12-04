@@ -13,8 +13,10 @@ import { refreshProfileContext } from '../../lib/profile-context.js';
 import { onboardingReturn } from '../../lib/auth-return.js';
 import { createFileRoute, useRouter, useSearch } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/app';
+import { t as draftText } from '@barghsa/i18n/onboarding-drafts';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { Badge, Button, Skeleton } from '@barghsa/ui';
+import { wizardChoiceCard, wizardChoiceRadio } from '../../components/FormWizard.js';
 import './complete.css';
 
 export const Route = createFileRoute('/onboarding/complete')({
@@ -206,52 +208,86 @@ function Completion({ profileId, journeyId }: { profileId?: string; journeyId?: 
     }
   }
   const profiles: OnboardingJourneyProfile[] = journey?.profiles ?? (profile ? [profile] : []);
+  const choosing = !!journey && !journey.completed && profiles.length > 1;
+  const summary = !journey
+    ? t('onboarding.complete.subtitle', locale)
+    : draftText(
+        journey.completed
+          ? 'savedChoiceHelp'
+          : choosing
+            ? 'profileChoiceHelp'
+            : 'singleProfileHelp',
+        locale
+      );
   const reviewedProfiles = (
     <ul className="space-y-2">
-      {profiles.map((p) => (
-        <li key={p.id}>
-          <dl
-            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border p-4 text-start ${journey && selected === p.id ? 'border-primary bg-primary/5' : 'bg-card'}`}
-            aria-label={t('onboarding.wizard.review', locale)}
-          >
-            <div className="col-span-full">
-              <dt className="sr-only">{t('onboarding.wizard.profileName', locale)}</dt>
-              <dd className="min-w-0 text-base font-semibold">
-                {journey ? (
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md focus-within:ring-2 focus-within:ring-ring">
-                    <input
-                      type="radio"
-                      name="dashboard-profile"
-                      checked={selected === p.id}
-                      onChange={() => {
-                        setSelected(p.id);
-                        setFinishError(null);
-                      }}
-                      className="size-4 shrink-0 accent-primary"
-                    />
+      {profiles.map((p) => {
+        const type = t(`settings.profile.profileType.${p.profileType}`, locale);
+        const status = t(`onboarding.wizard.${p.status}`, locale);
+        const savedChoice = journey?.completed && journey.selectedProfileId === p.id;
+        const nameId = `completion-name-${p.id}`;
+        const typeId = `completion-type-${p.id}`;
+        const statusId = `completion-status-${p.id}`;
+        return (
+          <li key={p.id}>
+            {choosing ? (
+              <label className={`${wizardChoiceCard} focus-within:ring-2 focus-within:ring-ring`}>
+                <input
+                  type="radio"
+                  name="dashboard-profile"
+                  aria-labelledby={nameId}
+                  aria-describedby={`${typeId} ${statusId}`}
+                  checked={selected === p.id}
+                  onChange={() => {
+                    setSelected(p.id);
+                    setFinishError(null);
+                  }}
+                  className={wizardChoiceRadio}
+                />
+                <span className="min-w-0 space-y-1.5">
+                  <bdi id={nameId} className="block wrap-anywhere font-semibold">
+                    {p.name}
+                  </bdi>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    <span id={typeId} className="text-muted-foreground">
+                      {type}
+                    </span>
+                    <Badge id={statusId} variant="secondary">
+                      {status}
+                    </Badge>
+                  </span>
+                </span>
+              </label>
+            ) : (
+              <dl
+                className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2.5 text-start ${savedChoice ? 'border-primary bg-primary/5' : 'bg-card'}`}
+                aria-label={t('onboarding.wizard.review', locale)}
+              >
+                <div className="col-span-full">
+                  <dt className="sr-only">{t('onboarding.wizard.profileName', locale)}</dt>
+                  <dd className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
                     <bdi className="wrap-anywhere">{p.name}</bdi>
-                  </label>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <bdi className="wrap-anywhere">{p.name}</bdi>
-                    {p.isDefault && <Badge>{t('onboarding.wizard.default', locale)}</Badge>}
-                  </div>
-                )}
-              </dd>
-            </div>
-            <div className={`text-sm text-muted-foreground ${journey ? 'ps-6' : ''}`}>
-              <dt className="sr-only">{t('onboarding.wizard.profileType', locale)}</dt>
-              <dd>{t(`settings.profile.profileType.${p.profileType}`, locale)}</dd>
-            </div>
-            <div>
-              <dt className="sr-only">{t('onboarding.wizard.status', locale)}</dt>
-              <dd>
-                <Badge>{t(`onboarding.wizard.${p.status}`, locale)}</Badge>
-              </dd>
-            </div>
-          </dl>
-        </li>
-      ))}
+                    {savedChoice && <Badge>{draftText('savedChoice', locale)}</Badge>}
+                    {!journey && p.isDefault && (
+                      <Badge>{t('onboarding.wizard.default', locale)}</Badge>
+                    )}
+                  </dd>
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  <dt className="sr-only">{t('onboarding.wizard.profileType', locale)}</dt>
+                  <dd>{type}</dd>
+                </div>
+                <div>
+                  <dt className="sr-only">{t('onboarding.wizard.status', locale)}</dt>
+                  <dd>
+                    <Badge variant="secondary">{status}</Badge>
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
   return (
@@ -273,23 +309,22 @@ function Completion({ profileId, journeyId }: { profileId?: string; journeyId?: 
         </h1>
         {status === 'complete' ? (
           <>
-            <p className="text-sm text-muted-foreground">
-              {t(
-                journey ? 'onboarding.journey.summaryHelp' : 'onboarding.complete.subtitle',
-                locale
-              )}
-            </p>
+            <p className="text-sm text-muted-foreground">{summary}</p>
             {journey ? (
               <>
-                <fieldset
-                  disabled={submitting || journey.completed || finishError === 'unconfirmed'}
-                  className="min-w-0 text-start"
-                >
-                  <legend className="mb-2 text-sm font-semibold">
-                    {t('onboarding.journey.defaultHelp', locale)}
-                  </legend>
-                  {reviewedProfiles}
-                </fieldset>
+                {choosing ? (
+                  <fieldset
+                    disabled={submitting || finishError === 'unconfirmed'}
+                    className="min-w-0 text-start"
+                  >
+                    <legend className="mb-2 text-sm font-semibold">
+                      {draftText('chooseProfile', locale)}
+                    </legend>
+                    {reviewedProfiles}
+                  </fieldset>
+                ) : (
+                  reviewedProfiles
+                )}
                 {finishError && (
                   <p role="alert" className="text-sm text-destructive">
                     {finishError === 'unconfirmed'

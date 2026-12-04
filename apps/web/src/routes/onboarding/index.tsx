@@ -188,7 +188,10 @@ function OnboardingContent({
                           <span className="block font-medium">
                             {t(`onboarding.profile.${key}`, locale)}
                           </span>
-                          <span className="block text-sm leading-snug text-muted-foreground">
+                          <span
+                            id={`onboarding-${key}-help`}
+                            className="block text-sm leading-snug text-muted-foreground"
+                          >
                             {t(`onboarding.type.${key}Hint`, locale)}
                           </span>
                         </span>
@@ -196,6 +199,7 @@ function OnboardingContent({
                           type="checkbox"
                           className="size-4 shrink-0 accent-primary"
                           aria-label={t(`onboarding.profile.${key}`, locale)}
+                          aria-describedby={`onboarding-${key}-help`}
                           checked={selected.includes(type)}
                           onChange={() => {
                             requestId.current = null;
@@ -212,6 +216,11 @@ function OnboardingContent({
                     );
                   })}
                 </div>
+                {selected.length === 2 && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {draftText('personalFirst', locale)}
+                  </p>
+                )}
               </fieldset>
             </div>
             <RecordEditorActions>

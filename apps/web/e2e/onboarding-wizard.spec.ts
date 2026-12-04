@@ -1765,12 +1765,16 @@ for (const locale of ['en', 'fa'] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     const state = await combinedFixture(page, locale);
     await page.goto('/onboarding');
-    await page
-      .getByRole('checkbox', { name: locale === 'fa' ? 'حقوقی' : 'Legal Entity', exact: true })
-      .check();
+    const companyType = page.getByRole('checkbox', {
+      name: locale === 'fa' ? 'حقوقی' : 'Legal Entity',
+      exact: true,
+    });
+    await expect(companyType).toHaveAccessibleDescription(t('onboarding.type.legalHint', locale));
+    await companyType.check();
     await page
       .getByRole('checkbox', { name: locale === 'fa' ? 'حقیقی' : 'Individual', exact: true })
       .check();
+    await expect(page.getByText(draftText('personalFirst', locale))).toBeVisible();
     expect(
       (await new AxeBuilder({ page }).include('main, .container').analyze()).violations
     ).toEqual([]);
@@ -1797,11 +1801,12 @@ for (const locale of ['en', 'fa'] as const) {
     await next(page, locale);
     await next(page, locale);
     await submit(page, locale);
-    await expect(page.locator('dl[aria-label]')).toHaveCount(2);
-    await expect(page.locator('dl[aria-label]').first()).toContainText('Person Owner');
-    await expect(page.locator('dl[aria-label]').last()).toContainText('Saved Company');
-    await expect(page.locator('dl[aria-label]').last()).toContainText(
-      locale === 'fa' ? 'تأیید شده' : 'Verified'
+    await expect(page.getByRole('radio')).toHaveCount(2);
+    await expect(page.getByRole('radio', { name: 'Person Owner', exact: true })).toBeVisible();
+    const companyProfile = page.getByRole('radio', { name: 'Saved Company', exact: true });
+    const legalLabel = t('settings.profile.profileType.LEGAL', locale);
+    await expect(companyProfile).toHaveAccessibleDescription(
+      `${legalLabel} ${t('onboarding.wizard.VERIFIED', locale)}`
     );
     const heading = page.getByRole('heading', {
       name: t('onboarding.complete.title', locale),
@@ -1860,7 +1865,12 @@ for (const locale of ['en', 'fa'] as const) {
     await dismissMessages(page, locale);
     await expect(page.getByRole('radio', { name: 'Person Owner', exact: true })).toBeChecked();
     expect(state.finishes).toHaveLength(0);
-    await page.getByRole('radio', { name: 'Saved Company', exact: true }).check();
+    await clickOrTap(
+      page
+        .getByRole('group', { name: draftText('chooseProfile', locale), exact: true })
+        .getByText(legalLabel, { exact: true })
+    );
+    await expect(companyProfile).toBeChecked();
     expect((await new AxeBuilder({ page }).include('.container').analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
@@ -1939,7 +1949,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.reload();
     await resume.click();
     await expect(page).toHaveURL(new RegExp(`/onboarding/complete\\?journeyId=${journeyId}$`));
-    await expect(page.locator('dl[aria-label]')).toHaveCount(2);
+    await expect(page.getByRole('radio')).toHaveCount(2);
     expect(state.finishes).toHaveLength(0);
   });
   test(`setup read failure blocks creation and app routes require at least one profile (${locale})`, async ({
@@ -2277,13 +2287,42 @@ for (const locale of ['fa', 'en'] as const) {
     await page
       .getByRole('button', { name: confirmationText('checkStatus', locale), exact: true })
       .click();
-    await expect(company).toBeChecked();
-    await expect(person).toBeDisabled();
+    const saved = page.locator('dl[aria-label]').filter({ hasText: 'Saved Company' });
+    await expect(saved.getByText(draftText('savedChoice', locale))).toBeVisible();
+    await expect(page.getByRole('radio')).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
     await done.click();
     await expect(page).toHaveURL(/\/app$/);
     expect(state.finishes).toHaveLength(1);
     expect(state.active).toBe(profileId);
+  });
+
+  test(`a single-profile setup finishes with the displayed profile (${locale})`, async ({
+    page,
+  }) => {
+    const state = await combinedFixture(page, locale);
+    state.personalDone = true;
+    const receipt = state.receipt();
+    const journey = { ...receipt, profiles: [receipt.profiles[0]] };
+    await page.route(`**/api/onboarding/journeys/${journeyId}`, (route) =>
+      route.fulfill({ json: journey })
+    );
+    await page.route(`**/api/onboarding/journeys/${journeyId}/finish`, (route) => {
+      state.finishes.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: { ...journey, completed: true, selectedProfileId: profileId },
+      });
+    });
+    await page.goto(`/onboarding/complete?journeyId=${journeyId}`);
+    await expect(page.getByText(draftText('singleProfileHelp', locale))).toBeVisible();
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(page.locator('dl[aria-label]')).toContainText('Person Owner');
+    expect(state.finishes).toEqual([]);
+    await page
+      .getByRole('button', { name: t('onboarding.journey.done', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/app$/);
+    expect(state.finishes).toEqual([{ selectedProfileId: profileId }]);
   });
 
   test(`missing or conflicting completion targets return to setup without a write (${locale})`, async ({
@@ -2406,12 +2445,12 @@ for (const locale of ['fa', 'en'] as const) {
       await page
         .getByRole('button', { name: t('onboarding.draft.retry', locale), exact: true })
         .click();
-      await expect(page.locator('dl[aria-label]')).toHaveCount(2);
+      await expect(page.getByRole('radio')).toHaveCount(2);
       expect(reads).toBe(2);
     } finally {
       release();
     }
-    await expect(page.locator('dl[aria-label]')).toHaveCount(2);
+    await expect(page.getByRole('radio')).toHaveCount(2);
     expect(state.finishes).toHaveLength(0);
     expect(state.starts).toHaveLength(0);
   });

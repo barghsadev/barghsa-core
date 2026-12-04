@@ -24,6 +24,12 @@ export const fa = {
   legalDuplicate: 'این شناسه ملی قبلاً ثبت شده است',
   legalSaved: 'پروفایل حقوقی با موفقیت ذخیره شد',
   copyRepresentativeAddress: 'استفاده از نشانی نماینده',
+  personalFirst: 'ابتدا پروفایل شخصی و سپس پروفایل شرکتی را تکمیل می‌کنید.',
+  profileChoiceHelp: 'بعداً می‌توانید پروفایل را از فضای کار تغییر دهید.',
+  chooseProfile: 'می‌خواهید ابتدا از کدام پروفایل استفاده کنید؟',
+  singleProfileHelp: 'با ادامه، همین پروفایل انتخاب می‌شود.',
+  savedChoiceHelp: 'انتخاب پروفایل برای این راه‌اندازی ذخیره شد.',
+  savedChoice: 'انتخاب ذخیره‌شده',
 };
 export const en: Record<keyof typeof fa, string> = {
   title: 'Unfinished profiles',
@@ -49,6 +55,12 @@ export const en: Record<keyof typeof fa, string> = {
   legalDuplicate: 'This national identifier is already registered',
   legalSaved: 'Legal profile saved successfully',
   copyRepresentativeAddress: 'Use representative’s address',
+  personalFirst: 'You’ll set up your personal profile first, then your company profile.',
+  profileChoiceHelp: 'You can switch profiles later from your workspace.',
+  chooseProfile: 'Which profile do you want to use first?',
+  singleProfileHelp: 'This profile will be selected when you continue.',
+  savedChoiceHelp: 'Your profile choice for this setup was saved.',
+  savedChoice: 'Saved choice',
 };
 export function t(key: keyof typeof fa, locale: Locale = 'fa') {
   return lookup(locale === 'fa' ? fa : en, key) ?? key;
