@@ -309,7 +309,10 @@ function RegisterPage() {
                           className="mt-0.5"
                         />
                       </FormControl>
-                      <div id="tos-label" className="text-sm font-normal leading-relaxed">
+                      <FormLabel
+                        id="tos-label"
+                        className="min-w-0 flex-1 cursor-pointer font-normal leading-relaxed peer-data-disabled:cursor-default"
+                      >
                         {t('auth.register.tosPrefix', locale)}{' '}
                         <a
                           ref={termsTrigger}
@@ -342,8 +345,8 @@ function RegisterPage() {
                         >
                           {t('auth.register.tosLinkText', locale)}
                         </a>{' '}
-                        {t('auth.register.tosSuffix', locale)}
-                      </div>
+                        <span>{t('auth.register.tosSuffix', locale)}</span>
+                      </FormLabel>
                     </div>
                     <FormMessage />
                     {!terms && !tosError && termsLoading}

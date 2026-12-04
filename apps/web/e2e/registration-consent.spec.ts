@@ -56,7 +56,9 @@ test('registration shows and submits the same terms version', async ({
     await terms.close();
     await expect(page).toHaveURL(/\/register$/);
   }
-  await page.getByRole('checkbox').click();
+  const consent = page.getByRole('checkbox');
+  await expect(consent).not.toBeChecked();
+  await consent.click();
   const request = page.waitForRequest('**/api/auth/register');
   await page.locator('button[type="submit"]').click();
   expect((await request).postDataJSON().tosVersionId).toBe(id);
@@ -150,6 +152,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(loading).toBeVisible();
     await expect(consent).toBeDisabled();
     await expect(submit).toBeDisabled();
+    await page
+      .getByText(t('auth.register.tosSuffix', locale), { exact: true })
+      .evaluate((label: HTMLElement) => label.click());
+    await expect(consent).not.toBeChecked();
     if (locale === 'fa')
       await page
         .getByRole('main')

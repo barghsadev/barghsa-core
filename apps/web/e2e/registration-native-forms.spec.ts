@@ -128,7 +128,17 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByRole('checkbox')).toBeFocused();
     expect(state.writes).toHaveLength(0);
     await capture(page, info.outputPath(`registration-consent-invalid-${locale}.png`));
-    await page.getByRole('checkbox').check();
+    const consent = page.getByRole('checkbox');
+    await page.getByText(t('auth.register.tosSuffix', locale), { exact: true }).click();
+    await expect(consent).toBeChecked();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(state.writes).toHaveLength(0);
+    await expect(
+      page.getByRole('button', {
+        name: locale === 'fa' ? 'ارسال کد تأیید' : 'Send verification code',
+        exact: true,
+      })
+    ).toBeEnabled();
     await page.locator('form').evaluate((form: HTMLFormElement) => {
       form.requestSubmit();
       form.requestSubmit();
