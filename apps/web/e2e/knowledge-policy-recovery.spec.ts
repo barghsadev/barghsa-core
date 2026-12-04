@@ -151,6 +151,9 @@ for (const locale of ['en', 'fa'] as const) {
     expect(listReads).toBe(1);
     await page.getByRole('link', { name: k('documents'), exact: true }).click();
     await page
+      .getByRole('link', { name: knowledgePolicyFormText('addDocument', locale), exact: true })
+      .click();
+    await page
       .locator('summary')
       .filter({ hasText: knowledgePolicyFormText('searchLibrary', locale) })
       .click();

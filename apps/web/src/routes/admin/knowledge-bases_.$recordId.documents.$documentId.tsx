@@ -16,9 +16,9 @@ function KnowledgeDocumentRoute() {
       <Page
         key={`${recordId}/${documentId}`}
         workspace={{
-          view: 'document',
+          view: documentId === 'new' ? 'add-document' : 'document',
           recordId,
-          documentId,
+          ...(documentId === 'new' ? {} : { documentId }),
           showRecord: (id, replace = false) =>
             void navigate({
               to: '/admin/knowledge-bases/$recordId/{-$action}',

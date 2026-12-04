@@ -115,6 +115,26 @@ for (const locale of ['en', 'fa'] as const)
       await page.goto('/admin/knowledge-bases');
       await page.getByRole('link', { name: `${label('open')} ${kb.title}`, exact: true }).click();
       await page.getByRole('link', { name: label('documents'), exact: true }).click();
+      const documentsPath = `/admin/knowledge-bases/${kb.id}/documents`;
+      const addDocument = page.getByRole('link', { name: copy('addDocument'), exact: true });
+      const backToDocuments = page.getByRole('link', {
+        name: copy('backToDocuments'),
+        exact: true,
+      });
+      await expect(page).toHaveURL(documentsPath);
+      await expect(page.locator('#kb-new-document')).toHaveCount(0);
+      expect(libraryReads).toBe(0);
+      await addDocument.click();
+      await expect(page).toHaveURL(`${documentsPath}/new`);
+      await expect(
+        page.getByRole('heading', { level: 1, name: copy('addDocument') })
+      ).toBeFocused();
+      await expect(page.locator('#kb-attached-title')).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL(documentsPath);
+      await expect(page.locator('#kb-file')).toHaveCount(0);
+      await page.goForward();
+      await expect(page).toHaveURL(`${documentsPath}/new`);
       const methods = page.getByRole('navigation', { name: copy('attachmentMethods') });
       await methods.getByRole('link', { name: copy('newUploadShort') }).press('Enter');
       await expect(page.locator('#kb-new-document-upload')).toBeFocused();
@@ -187,8 +207,13 @@ for (const locale of ['en', 'fa'] as const)
       await dialog.locator('input[type=password]').fill('Document-password-123!');
       await dialog.locator('button[type=submit]').click();
       await expect(dialog).toHaveCount(0);
-      await expect(button(`${label('detach')} Guide.txt`)).toBeVisible();
       await expect(selected).toHaveValue('');
+      await backToDocuments.click();
+      await expect(button(`${label('detach')} Guide.txt`)).toBeVisible();
+      await page.getByRole('link', { name: guide.fileName, exact: true }).click();
+      await expect(page).toHaveURL(`${documentsPath}/${guide.id}`);
+      await expect(page.getByRole('heading', { level: 1, name: guide.fileName })).toBeVisible();
+      await expect(page.locator('#kb-new-document')).toHaveCount(0);
       await button(`${label('detach')} Guide.txt`).click();
       await expect(dialog).toContainText(guide.fileName);
       await expect(dialog).toContainText(kb.title);
@@ -196,6 +221,8 @@ for (const locale of ['en', 'fa'] as const)
       await approveRiskConfirmation(page, locale, 'destructive');
       await page.getByRole('dialog').locator('button[type=submit]').click();
       await expect(button(`${label('detach')} Guide.txt`)).toHaveCount(0);
+      await page.getByRole('link', { name: label('documents'), exact: true }).click();
+      await addDocument.click();
       await button(label('upload')).click();
       await expect(file).toBeFocused();
       await expect(file).toHaveAttribute('aria-invalid', 'true');
@@ -246,11 +273,19 @@ for (const locale of ['en', 'fa'] as const)
       await expect(button(copy('reset'))).toBeEnabled();
       await button(copy('reset')).click();
       await expect(file).toBeEmpty();
+      await backToDocuments.click();
       await expect(button(`${label('detach')} ${uploaded.fileName}`)).toBeVisible();
       expect(puts).toBe(1);
+      await addDocument.click();
+      await page
+        .locator('#kb-library-documents summary')
+        .filter({ hasText: copy('searchLibrary') })
+        .click();
+      await expect(selected).toBeEnabled();
       denied = true;
       await button(label('search')).click();
       await expect(page.locator('#kb-file')).toHaveCount(0);
+      await expect(file).toHaveCount(0);
       await expect(page.locator('main[data-area=admin]')).not.toContainText(uploaded.fileName);
       await page.route('**/api/admin/policies', (route) =>
         route.fulfill({ json: [{ ...policyEntry, priority: 123 }] })

@@ -932,7 +932,9 @@ function OwnedKnowledgeBasesPage({
   const hasIndexSource =
     !!detail && (detail.sourceType !== 'document' || !!detail.documents?.length);
   const queryRows = queryResult?.id === detail?.id ? queryResult?.rows : undefined;
-  const showDocuments = !workspace || view === 'documents' || view === 'document';
+  const isAddDocument = view === 'add-document';
+  const acceptsDocuments = detail?.sourceType !== 'url' && detail?.sourceType !== 'api';
+  const showDocuments = !workspace || view === 'documents' || view === 'document' || isAddDocument;
   const showDetail = !workspace || (view !== 'list' && view !== 'edit' && view !== 'create');
   const doc = workspace?.documentId
     ? detail?.documents?.find((item) => item.id === workspace.documentId)
@@ -966,6 +968,7 @@ function OwnedKnowledgeBasesPage({
     isEditor ||
     view === 'documents' ||
     view === 'document' ||
+    isAddDocument ||
     view === 'ingestion' ||
     (view === 'detail' && kind === 'kb-groups');
   const reviewedIndex = action?.indexReview;
@@ -1045,19 +1048,21 @@ function OwnedKnowledgeBasesPage({
               ? copy(kind === 'knowledge-bases' ? 'editKnowledge' : 'editGroup')
               : view === 'document'
                 ? (doc?.fileName ?? label('documentDetails'))
-                : view === 'documents'
-                  ? label('documents')
-                  : view === 'ingestion'
-                    ? label('ingestion')
-                    : detail && !isList
-                      ? detail.title
-                      : label(
-                          view === 'create'
-                            ? kind === 'knowledge-bases'
-                              ? 'addKb'
-                              : 'addGroup'
-                            : 'title'
-                        )}
+                : isAddDocument
+                  ? copy('addDocument')
+                  : view === 'documents'
+                    ? label('documents')
+                    : view === 'ingestion'
+                      ? label('ingestion')
+                      : detail && !isList
+                        ? detail.title
+                        : label(
+                            view === 'create'
+                              ? kind === 'knowledge-bases'
+                                ? 'addKb'
+                                : 'addGroup'
+                              : 'title'
+                          )}
           </h1>
         </div>
         {hasInlineRefresh && (
@@ -1682,7 +1687,7 @@ function OwnedKnowledgeBasesPage({
               <section
                 aria-label={detail.title}
                 className={
-                  view === 'documents' || view === 'ingestion'
+                  view === 'documents' || view === 'ingestion' || isAddDocument
                     ? 'flex min-w-0 flex-col gap-4'
                     : 'flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6'
                 }
@@ -1692,17 +1697,17 @@ function OwnedKnowledgeBasesPage({
                 )}
                 {workspace && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {view !== 'detail' && (
+                    {view !== 'detail' && !isAddDocument && (
                       <Link {...linkTo(detail.id)} className={listAction}>
                         {label('overview')}
                       </Link>
                     )}
                     {kind === 'knowledge-bases' && view !== 'documents' && (
                       <Link {...linkTo(detail.id, 'documents')} className={listAction}>
-                        {label('documents')}
+                        {isAddDocument ? copy('backToDocuments') : label('documents')}
                       </Link>
                     )}
-                    {kind === 'knowledge-bases' && view !== 'ingestion' && (
+                    {kind === 'knowledge-bases' && view !== 'ingestion' && !isAddDocument && (
                       <Link {...linkTo(detail.id, 'ingestion')} className={listAction}>
                         {label('ingestion')}
                       </Link>
@@ -1740,7 +1745,7 @@ function OwnedKnowledgeBasesPage({
                   </p>
                 )}
 
-                {kind === 'knowledge-bases' && (!index || !workspace) && (
+                {kind === 'knowledge-bases' && !isAddDocument && (!index || !workspace) && (
                   <div className="flex flex-wrap items-center gap-3">
                     <Badge variant="outline">
                       {label('contentState')} · {label(`state${detail.contentState ?? 'empty'}`)}
@@ -1941,6 +1946,15 @@ function OwnedKnowledgeBasesPage({
                   </div>
                 )}
                 {operationRecovery}
+                {isAddDocument &&
+                  acceptsDocuments &&
+                  detail.audience &&
+                  detail.audience !== 'admin' && (
+                    <Alert variant="warning">
+                      <span className="font-medium">{label(`audience${detail.audience}`)}. </span>
+                      {label('audienceWarning')}
+                    </Alert>
+                  )}
                 {kind === 'kb-groups' ? (
                   <>
                     <CatalogueRelationEditor
@@ -2035,117 +2049,132 @@ function OwnedKnowledgeBasesPage({
                     <>
                       {view !== 'document' && (
                         <>
-                          {detail.sourceType === 'url' || detail.sourceType === 'api' ? (
+                          {!acceptsDocuments ? (
                             <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
                               {copy('documentSource')}
                             </p>
                           ) : (
-                            <KnowledgeBaseDocumentPicker
-                              key={detail.id}
-                              headingLevel={workspace ? 2 : 3}
-                              attachedKeys={detail.documents?.map((doc) => doc.storageKey) ?? []}
-                              disabled={
-                                detailDisabled ||
-                                !!action ||
-                                pending ||
-                                form.pending ||
-                                operationUncertain
-                              }
-                              onDenied={scope.deny}
-                              onAttach={(
-                                (target, version, basis) =>
-                                ({ storageKey, fileName }, owner) => {
-                                  const current = work.current;
-                                  if (
-                                    version !== selectionGeneration.current ||
-                                    target !== current.selected ||
-                                    !current.detail ||
-                                    basis !== retrievalBasis(current.detail) ||
-                                    current.detailDisabled ||
-                                    actionRef.current ||
-                                    networkPending.current ||
-                                    operationUncertain
-                                  )
-                                    return;
-                                  documentCapture.current = {
-                                    kbId: target,
-                                    storageKey,
-                                    fileName,
-                                    baseTitle: current.detail.title,
-                                    expected: 'present',
-                                    choicesRequired: false,
-                                    owner,
-                                  };
-                                  propose(
-                                    `/api/admin/knowledge-bases/${target}/documents`,
-                                    'POST',
-                                    label('attach'),
-                                    detail.audience && detail.audience !== 'admin'
-                                      ? `${label('confirmAttach')} ${label('audienceWarning')}`
-                                      : label('confirmAttach'),
-                                    { storageKey }
-                                  );
+                            (!workspace || isAddDocument) && (
+                              <KnowledgeBaseDocumentPicker
+                                key={detail.id}
+                                headingLevel={workspace ? 2 : 3}
+                                attachedKeys={detail.documents?.map((doc) => doc.storageKey) ?? []}
+                                disabled={
+                                  detailDisabled ||
+                                  !!action ||
+                                  pending ||
+                                  form.pending ||
+                                  operationUncertain
                                 }
-                              )(detail.id, selectionGeneration.current, retrievalBasis(detail))}
-                            />
+                                onDenied={scope.deny}
+                                onAttach={(
+                                  (target, version, basis) =>
+                                  ({ storageKey, fileName }, owner) => {
+                                    const current = work.current;
+                                    if (
+                                      version !== selectionGeneration.current ||
+                                      target !== current.selected ||
+                                      !current.detail ||
+                                      basis !== retrievalBasis(current.detail) ||
+                                      current.detailDisabled ||
+                                      actionRef.current ||
+                                      networkPending.current ||
+                                      operationUncertain
+                                    )
+                                      return;
+                                    documentCapture.current = {
+                                      kbId: target,
+                                      storageKey,
+                                      fileName,
+                                      baseTitle: current.detail.title,
+                                      expected: 'present',
+                                      choicesRequired: false,
+                                      owner,
+                                    };
+                                    propose(
+                                      `/api/admin/knowledge-bases/${target}/documents`,
+                                      'POST',
+                                      label('attach'),
+                                      detail.audience && detail.audience !== 'admin'
+                                        ? `${label('confirmAttach')} ${label('audienceWarning')}`
+                                        : label('confirmAttach'),
+                                      { storageKey }
+                                    );
+                                  }
+                                )(detail.id, selectionGeneration.current, retrievalBasis(detail))}
+                              />
+                            )
                           )}
 
-                          <section
-                            className={recordEditorSurface}
-                            aria-labelledby="kb-attached-title"
-                          >
-                            <DocumentHeading
-                              id="kb-attached-title"
-                              className="border-b bg-muted/30 px-4 py-3 text-base font-semibold"
+                          {!isAddDocument && (
+                            <section
+                              className={recordEditorSurface}
+                              aria-labelledby="kb-attached-title"
                             >
-                              {copy('attachedDocuments')}
-                            </DocumentHeading>
-                            {!detail.documents?.length && (
-                              <p className="px-4 py-3 text-sm text-muted-foreground">
-                                {label('noDocuments')}
-                              </p>
-                            )}
-                            {!!detail.documents?.length && (
-                              <ul className="divide-y">
-                                {detail.documents?.map((doc) => (
-                                  <li
-                                    key={doc.id}
-                                    className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2"
+                              <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-3">
+                                <DocumentHeading
+                                  id="kb-attached-title"
+                                  className="text-base font-semibold"
+                                >
+                                  {copy('attachedDocuments')}
+                                </DocumentHeading>
+                                {view === 'documents' && acceptsDocuments && !detailDisabled && (
+                                  <Link
+                                    to="/admin/knowledge-bases/$recordId/documents/$documentId"
+                                    params={{ recordId: detail.id, documentId: 'new' }}
+                                    className={buttonVariants({ size: 'sm' })}
                                   >
-                                    {workspace ? (
-                                      <Link
-                                        to="/admin/knowledge-bases/$recordId/documents/$documentId"
-                                        params={{ recordId: detail.id, documentId: doc.id }}
-                                        className="inline-flex min-h-11 min-w-0 items-center text-sm font-medium text-primary underline-offset-4 [overflow-wrap:anywhere] hover:underline"
-                                      >
-                                        <bdi>{doc.fileName}</bdi>
-                                      </Link>
-                                    ) : (
-                                      <span className="break-words">{doc.fileName}</span>
-                                    )}
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <Badge variant="secondary">
-                                        {statusLabel(doc.processingStatus)}
-                                      </Badge>
-                                      <Button
-                                        variant="ghost"
-                                        disabled={
-                                          detailDisabled ||
-                                          !!action ||
-                                          pending ||
-                                          operationUncertain
-                                        }
-                                        aria-label={`${label('detach')} ${doc.fileName}`}
-                                        onClick={() => removeDocument(detail, doc)}
-                                      >
-                                        {label('detach')}
-                                      </Button>
-                                    </div>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </section>
+                                    {copy('addDocument')}
+                                  </Link>
+                                )}
+                              </header>
+                              {!detail.documents?.length && (
+                                <p className="px-4 py-3 text-sm text-muted-foreground">
+                                  {label('noDocuments')}
+                                </p>
+                              )}
+                              {!!detail.documents?.length && (
+                                <ul className="divide-y">
+                                  {detail.documents?.map((doc) => (
+                                    <li
+                                      key={doc.id}
+                                      className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2"
+                                    >
+                                      {workspace ? (
+                                        <Link
+                                          to="/admin/knowledge-bases/$recordId/documents/$documentId"
+                                          params={{ recordId: detail.id, documentId: doc.id }}
+                                          className="inline-flex min-h-11 min-w-0 items-center text-sm font-medium text-primary underline-offset-4 [overflow-wrap:anywhere] hover:underline"
+                                        >
+                                          <bdi>{doc.fileName}</bdi>
+                                        </Link>
+                                      ) : (
+                                        <span className="break-words">{doc.fileName}</span>
+                                      )}
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <Badge variant="secondary">
+                                          {statusLabel(doc.processingStatus)}
+                                        </Badge>
+                                        <Button
+                                          variant="ghost"
+                                          disabled={
+                                            detailDisabled ||
+                                            !!action ||
+                                            pending ||
+                                            operationUncertain
+                                          }
+                                          aria-label={`${label('detach')} ${doc.fileName}`}
+                                          onClick={() => removeDocument(detail, doc)}
+                                        >
+                                          {label('detach')}
+                                        </Button>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </section>
+                          )}
                         </>
                       )}
                       {view === 'document' &&

@@ -1,5 +1,5 @@
 export type CatalogueRecordView =
-  'list' | 'create' | 'detail' | 'edit' | 'documents' | 'ingestion' | 'document';
+  'list' | 'create' | 'detail' | 'edit' | 'documents' | 'ingestion' | 'document' | 'add-document';
 
 export type CatalogueRecordWorkspace =
   | { view: 'list'; recordId?: never; documentId?: never }

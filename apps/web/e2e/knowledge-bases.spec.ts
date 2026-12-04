@@ -322,6 +322,15 @@ for (const locale of ['en', 'fa'])
       .getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true })
       .click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page
+      .getByRole('link', {
+        name: knowledgePolicyFormText('addDocument', fa ? 'fa' : 'en'),
+        exact: true,
+      })
+      .click();
+    await expect(page.getByRole('alert')).toContainText(
+      fa ? 'بخش‌های این پایگاه دانش' : 'passages from this base'
+    );
     await page.getByLabel(fa ? 'انتخاب سند' : 'Choose a document', { exact: true }).click();
     await page.getByRole('option', { name: 'Guide.pdf', exact: true }).click();
     await page
@@ -335,6 +344,12 @@ for (const locale of ['en', 'fa'])
       .getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true })
       .click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page
+      .getByRole('link', {
+        name: knowledgePolicyFormText('backToDocuments', fa ? 'fa' : 'en'),
+        exact: true,
+      })
+      .click();
     await expect(page.getByText('Guide.pdf', { exact: true })).toBeVisible();
     await page.goto('/admin/knowledge-bases?kind=kb-groups');
     await page
@@ -477,6 +492,12 @@ for (const locale of ['en', 'fa']) {
         .getByRole('link', { name: `${fa ? 'باز کردن' : 'Open'} Operations`, exact: true })
         .click();
       await page.getByRole('link', { name: fa ? 'اسناد' : 'Documents', exact: true }).click();
+      await page
+        .getByRole('link', {
+          name: knowledgePolicyFormText('addDocument', fa ? 'fa' : 'en'),
+          exact: true,
+        })
+        .click();
       const fileInput = page.getByLabel(knowledgePolicyFormText('chooseFile', fa ? 'fa' : 'en'), {
         exact: true,
       });
@@ -514,6 +535,12 @@ for (const locale of ['en', 'fa']) {
       await dialog.locator('input[type="password"]').fill('correct');
       await confirm.click();
       await expect(dialog).toHaveCount(0);
+      await page
+        .getByRole('link', {
+          name: knowledgePolicyFormText('backToDocuments', fa ? 'fa' : 'en'),
+          exact: true,
+        })
+        .click();
       await expect(page.getByText('new-guide.pdf', { exact: true })).toBeVisible();
       expect(attachments).toBe(2);
       expect(puts).toBe(2);
