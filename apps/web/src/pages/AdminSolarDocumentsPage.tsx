@@ -6,6 +6,7 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { Link } from '@tanstack/react-router';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Eye } from 'lucide-react';
 import {
   LoadingStatus,
   Alert,
@@ -1328,26 +1329,36 @@ function OwnedAdminSolarDocumentsPage({
                   <p className="wrap-anywhere font-medium" dir="auto">
                     {file?.file_name ?? detail.request.profile_name ?? detail.request.id}
                   </p>
-                  <p className="wrap-anywhere text-sm text-muted-foreground">
-                    {file
-                      ? documentText(file.state, locale)
-                      : copy(`status_${detail.request.status}`)}
-                    {file && detail.request.profile_name && (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                    {file ? (
                       <>
-                        {' '}
-                        · <bdi>{detail.request.profile_name}</bdi>
+                        <StatusBadge
+                          state={file.staff_status}
+                          label={
+                            ['Available', 'SubmittedForReview'].includes(file.state)
+                              ? copy(`documentReview_${file.staff_status}`)
+                              : documentText(file.state, locale)
+                          }
+                        />
+                        {detail.request.profile_name && (
+                          <bdi className="wrap-anywhere">{detail.request.profile_name}</bdi>
+                        )}
                       </>
+                    ) : (
+                      <span>{copy(`status_${detail.request.status}`)}</span>
                     )}
-                  </p>
+                  </div>
                 </div>
                 {file && (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
+                    className="h-auto min-h-11 max-w-full gap-2 whitespace-normal text-primary"
                     disabled={documentLocked}
                     onClick={() => setPreview(file.document_id)}
                   >
+                    <Eye aria-hidden="true" />
                     {copy('preview')}
                   </Button>
                 )}
@@ -1355,8 +1366,16 @@ function OwnedAdminSolarDocumentsPage({
               {(operation === 'request-additional' || operation === 'advance-postal') && (
                 <SolarSetDecisionDocuments detail={detail} locale={locale} />
               )}
+              {!noteIntent && canExecute && !decisionRecorded && (
+                <div className="space-y-1 border-s-2 border-primary/40 ps-3 text-sm">
+                  <p className="font-medium">{tSolarStaffRecord('decisionOutcome', locale)}</p>
+                  <p className="text-muted-foreground">
+                    {tSolarStaffRecord(decision.help, locale)}
+                  </p>
+                </div>
+              )}
             </RecordEditorSection>
-            <div className="min-w-0 space-y-2.5 px-4 py-3 sm:px-6">
+            <div className="min-w-0 space-y-2.5 px-4 py-3 empty:hidden sm:px-6">
               {recoveryNotice}
               {unmatchedRecovery === selected && (
                 <p role="alert">{copy('documentDecisionNotFound')}</p>
@@ -1371,9 +1390,11 @@ function OwnedAdminSolarDocumentsPage({
                 </p>
               ) : (
                 <>
-                  <p className="text-sm text-muted-foreground">
-                    {tSolarStaffRecord(decision.help, locale)}
-                  </p>
+                  {noteIntent && (
+                    <p className="text-sm text-muted-foreground">
+                      {tSolarStaffRecord(decision.help, locale)}
+                    </p>
+                  )}
                   {documentForm.formState.errors.root && (
                     <Alert variant="destructive">
                       <AlertDescription>{copy('documentValidationUnavailable')}</AlertDescription>

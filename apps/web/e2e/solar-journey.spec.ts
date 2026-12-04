@@ -811,7 +811,22 @@ for (const locale of ['en', 'fa'] as const)
     await page.getByRole('link', { name: /site-plan\.pdf.*Buyer/ }).click();
     await page.getByRole('link', { name: solarCopy('approve', locale) }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/solar-requests/${requestId}/approve/`));
-    await page.locator('main form button[type="submit"]').click();
+    const decisionForm = page.locator('main form');
+    const reviewDecision = async (outcome: Parameters<typeof tSolarStaffRecord>[0]) => {
+      await expect(
+        decisionForm.getByText(tSolarStaffRecord('decisionOutcome', locale), { exact: true })
+      ).toBeVisible();
+      await expect(
+        decisionForm.getByText(tSolarStaffRecord(outcome, locale), { exact: true })
+      ).toBeVisible();
+      await decisionForm
+        .getByRole('button', { name: tSolarStaffRecord('reviewDecision', locale), exact: true })
+        .click();
+    };
+    await expect(
+      decisionForm.getByText(solarCopy('documentReview_pending', locale), { exact: true })
+    ).toBeVisible();
+    await reviewDecision('approveFileHelp');
     await page
       .getByRole('dialog')
       .getByRole('button', { name: appCopy('team.confirm', locale) })
@@ -822,7 +837,7 @@ for (const locale of ['en', 'fa'] as const)
       .click();
     await page.getByRole('link', { name: solarCopy('advancePostal', locale) }).click();
     await expect(page).toHaveURL(`/admin/solar-requests/${requestId}/advance-postal`);
-    await page.locator('main form button[type="submit"]').click();
+    await reviewDecision('advanceDocumentsHelp');
     await expect(
       page.getByRole('dialog').getByText(solarCopy('documentSetReviewTitle', locale))
     ).toBeVisible();
@@ -883,7 +898,9 @@ for (const locale of ['en', 'fa'] as const)
     await page
       .getByRole('link', { name: solarCopy('postal_confirm-received', locale), exact: true })
       .click();
-    await page.locator('main form button[type=submit]').click();
+    await expect(decisionForm.getByText('TRACK-123', { exact: true })).toBeVisible();
+    await expect(decisionForm.getByText('Post office', { exact: true })).toBeVisible();
+    await reviewDecision('confirmReceiptHelp');
     await expect(
       page.getByRole('dialog').getByText(solarCopy('postalReviewTitle', locale))
     ).toBeVisible();
@@ -916,7 +933,7 @@ for (const locale of ['en', 'fa'] as const)
     await page
       .getByRole('link', { name: solarCopy('solarStartFinalReview', locale), exact: true })
       .click();
-    await page.locator('main form button[type=submit]').click();
+    await reviewDecision('startFinalReviewHelp');
     await confirm.click();
     await page
       .getByRole('link', { name: tSolarStaffRecord('backToShipmentReview', locale), exact: true })
@@ -928,7 +945,7 @@ for (const locale of ['en', 'fa'] as const)
     await page
       .getByRole('link', { name: solarCopy('solarFinalApprove', locale), exact: true })
       .click();
-    await page.locator('main form button[type=submit]').click();
+    await reviewDecision('finalApprovalHelp');
     await expect(page.getByRole('dialog')).toContainText('TRACK-123');
     await confirm.click();
     await page

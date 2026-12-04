@@ -1103,19 +1103,46 @@ function AdminSolarPostalWorkspace({
             className={recordEditorFormSurface}
           >
             <RecordEditorSection title={tSolarStaffRecord('shipmentContext', locale)}>
-              <div className="space-y-1 rounded-lg bg-muted/50 p-3">
+              <div className="space-y-2.5 rounded-lg bg-muted/50 p-3">
                 <p className="wrap-anywhere font-medium" dir="auto">
                   {row.profile_name}
                 </p>
-                <p className="text-sm text-muted-foreground">
-                  {requestStatusLabel}
-                  {shipmentStatusLabel !== requestStatusLabel && <> · {shipmentStatusLabel}</>}
-                </p>
-                {row.tracking_number && (
-                  <p className="wrap-anywhere text-sm text-muted-foreground">
-                    {copy('postalTracking')} <bdi>{row.tracking_number}</bdi>
-                  </p>
-                )}
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-sm sm:grid-cols-3">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">
+                      {copy('solarFinalCurrentStatus')}
+                    </dt>
+                    <dd>{requestStatusLabel}</dd>
+                  </div>
+                  {shipmentStatusLabel !== requestStatusLabel && (
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{copy('postalStatus')}</dt>
+                      <dd>{shipmentStatusLabel}</dd>
+                    </div>
+                  )}
+                  {row.tracking_number && (
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{copy('postalTracking')}</dt>
+                      <dd className="wrap-anywhere">
+                        <bdi dir="ltr">{row.tracking_number}</bdi>
+                      </dd>
+                    </div>
+                  )}
+                  {decisionEditor === 'confirm-received' && row.courier && (
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{copy('postalCourier')}</dt>
+                      <dd className="wrap-anywhere">
+                        <bdi>{row.courier}</bdi>
+                      </dd>
+                    </div>
+                  )}
+                  {decisionEditor === 'confirm-received' && row.send_date && (
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{copy('postalSendDate')}</dt>
+                      <dd>{postalCalendarDate(row.send_date, locale)}</dd>
+                    </div>
+                  )}
+                </dl>
               </div>
               {canDecide && row.receipt_image_id && (
                 <SolarPostalReceiptPreview
@@ -1126,13 +1153,23 @@ function AdminSolarPostalWorkspace({
                   disabled={editorLocked || decisionUnconfirmed}
                 />
               )}
-            </RecordEditorSection>
-            <div className="min-w-0 space-y-2.5 px-4 py-3 sm:px-6">
-              {canDecide ? (
-                <>
-                  <p className="text-sm text-muted-foreground">
+              {!reason && canDecide && (
+                <div className="space-y-1 border-s-2 border-primary/40 ps-3 text-sm">
+                  <p className="font-medium">{tSolarStaffRecord('decisionOutcome', locale)}</p>
+                  <p className="text-muted-foreground">
                     {tSolarStaffRecord(decision.help, locale)}
                   </p>
+                </div>
+              )}
+            </RecordEditorSection>
+            <div className="min-w-0 space-y-2.5 px-4 py-3 empty:hidden sm:px-6">
+              {canDecide ? (
+                <>
+                  {reason && (
+                    <p className="text-sm text-muted-foreground">
+                      {tSolarStaffRecord(decision.help, locale)}
+                    </p>
+                  )}
                   {reasonValidationError}
                   {reason &&
                     reasonField(

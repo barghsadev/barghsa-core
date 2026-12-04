@@ -21,7 +21,7 @@ const messages = {
     fileDecision: 'File under review',
     requestDecision: 'Request under review',
     decisionUnavailable: 'This decision is unavailable for the current request or file.',
-    approveFileHelp: 'Confirm that this file meets the document requirements.',
+    approveFileHelp: 'This file will be marked approved in the request’s document list.',
     rejectFileHelp: 'Tell the customer what is wrong with this file and how to correct it.',
     rejectFileLabel: 'Reason for rejection',
     rejectFileExample: 'For example, the roof dimensions are unreadable. Upload a clearer plan.',
@@ -31,6 +31,7 @@ const messages = {
     moreRequestedDocuments: 'More requested documents',
     advanceDocumentsHelp:
       'The customer will receive instructions for mailing the original documents.',
+    decisionOutcome: 'After confirmation',
     reviewDecision: 'Review decision',
     clearNote: 'Clear note',
     customerInstructions: 'Instructions for the customer',
@@ -70,7 +71,8 @@ const messages = {
     markNotReceivedHelp:
       'Return the request to the mailing stage and tell the customer what to do next.',
     startFinalReviewHelp: 'Move the request into final review now that the originals have arrived.',
-    finalApprovalHelp: 'Record the approval. Contract creation is a separate step.',
+    finalApprovalHelp:
+      'The request will be approved. You can then create its contract from shipment review.',
     finalRejectionHelp: 'Tell the customer why the request did not pass final review.',
     closeWithoutContractHelp:
       'Close this request before a contract is created. Record why it is being closed.',
@@ -125,7 +127,7 @@ const messages = {
     fileDecision: 'فایل در حال بررسی',
     requestDecision: 'درخواست در حال بررسی',
     decisionUnavailable: 'این تصمیم برای وضعیت فعلی درخواست یا فایل در دسترس نیست.',
-    approveFileHelp: 'تأیید کنید که این فایل شرایط مدارک موردنیاز را دارد.',
+    approveFileHelp: 'این فایل در فهرست مدارک درخواست با وضعیت تأییدشده نمایش داده می‌شود.',
     rejectFileHelp: 'به مشتری بگویید مشکل این فایل چیست و چگونه آن را برطرف کند.',
     rejectFileLabel: 'دلیل رد فایل',
     rejectFileExample: 'مثلاً ابعاد سقف خوانا نیست. لطفاً نقشه واضح‌تری بارگذاری کنید.',
@@ -134,6 +136,7 @@ const messages = {
     noAdditionalDocuments: 'هنوز مدرک تکمیلی درخواست نشده است.',
     moreRequestedDocuments: 'مدارک درخواستی بیشتر',
     advanceDocumentsHelp: 'راهنمای ارسال اصل مدارک از طریق پست برای مشتری فرستاده می‌شود.',
+    decisionOutcome: 'پس از تأیید',
     reviewDecision: 'بازبینی تصمیم',
     clearNote: 'پاک کردن یادداشت',
     customerInstructions: 'راهنمای مشتری',
@@ -171,7 +174,8 @@ const messages = {
     markNotReceivedHelp:
       'درخواست به مرحله ارسال پستی برمی‌گردد. به مشتری بگویید چه کاری انجام دهد.',
     startFinalReviewHelp: 'اکنون که اصل مدارک رسیده‌اند، درخواست را به مرحله بررسی نهایی ببرید.',
-    finalApprovalHelp: 'تأیید درخواست را ثبت کنید. ایجاد قرارداد در مرحله جداگانه انجام می‌شود.',
+    finalApprovalHelp:
+      'درخواست تأیید می‌شود و سپس می‌توانید از صفحه بررسی مرسوله قرارداد را ایجاد کنید.',
     finalRejectionHelp: 'به مشتری بگویید چرا درخواست در بررسی نهایی رد شده است.',
     closeWithoutContractHelp: 'درخواست را پیش از ایجاد قرارداد ببندید و دلیل بستن آن را ثبت کنید.',
     incompleteReason: 'مدارک ناقص یا مفقود',

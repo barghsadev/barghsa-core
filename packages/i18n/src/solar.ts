@@ -288,7 +288,7 @@ const en: Record<string, string> = {
   reject: 'Reject file',
   reason: 'Reason',
   requestAdditional: 'Request another file',
-  advancePostal: 'Documents sufficient — advance to postal stage',
+  advancePostal: 'Move to postal submission',
   documentSetReviewTitle: 'Review document-stage decision',
   documentSetReviewChanged: 'The document set changed. Review it again before confirming.',
   documentDecisionUnconfirmed:
@@ -704,7 +704,7 @@ const fa: Record<string, string> = {
   reject: 'رد فایل',
   reason: 'دلیل',
   requestAdditional: 'درخواست مدرک دیگر',
-  advancePostal: 'مدارک کافی است — انتقال به مرحله پستی',
+  advancePostal: 'انتقال به مرحله ارسال پستی',
   documentSetReviewTitle: 'بازبینی تصمیم مرحله مدارک',
   documentSetReviewChanged: 'مجموعه مدارک تغییر کرده است. پیش از تأیید دوباره آن را بررسی کنید.',
   documentDecisionUnconfirmed:
