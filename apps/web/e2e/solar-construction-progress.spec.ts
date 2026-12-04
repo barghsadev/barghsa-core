@@ -1,4 +1,5 @@
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { fullNavigation } from './navigation-fixture';
 import { checkpointBrowserCoverage, test, expect, type Page, type Route } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
@@ -132,7 +133,7 @@ for (const locale of ['en', 'fa'] as const) {
       const number = new Intl.NumberFormat(locale);
       await note.fill(entry);
       await expect(note).toHaveAccessibleDescription(
-        `${tSolarStaffRecord(examples[index]!, locale)} ${number.format(entry.length)}/${number.format(1000)} ${copy('progressNoteHelp')}`
+        `${copy('progressNoteHelp')} ${tSolarStaffRecord(examples[index]!, locale)} ${number.format(entry.length)}/${number.format(1000)}`
       );
       await page.getByRole('button', { name: copy('constructionReview'), exact: true }).click();
       const dialog = page.getByRole('dialog');
@@ -410,11 +411,19 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     await backToProgress.click();
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    await expect(leave).toBeVisible();
+    await cancelled;
+    await leave
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await back.click();
     await page.getByRole('link', { name: /702/ }).click();
     await openEditor.click();
     await expect(page.getByLabel(copy('constructionNote'), { exact: true })).toHaveValue('');
-    await cancelled;
     releasePreview();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     holdDetail = true;

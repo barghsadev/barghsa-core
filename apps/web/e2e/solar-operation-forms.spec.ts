@@ -1,4 +1,5 @@
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { feedbackText } from '@barghsa/i18n/feedback';
 import { productionManifest } from './production-manifest';
 import type { Locator, Page } from '@playwright/test';
@@ -255,6 +256,30 @@ for (const [locale, theme] of [
     const note = page.locator('#solar-construction-note');
     const review = page.getByRole('button', { name: copy('constructionReview'), exact: true });
     const reload = page.locator('#solar-construction-recovery-reload');
+    const draft = '  The mounting team started work.\nThe roof is clear.  ';
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    await note.fill(draft);
+    await backToRecord.click();
+    const keep = leave.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await expect(keep).toBeFocused();
+    await keep.press('Enter');
+    await expect(note).toHaveValue(draft);
+    const clear = form.getByRole('button', {
+      name: tSolarStaffRecord('clearNote', locale),
+      exact: true,
+    });
+    await clear.click();
+    await expect(note).toHaveValue('');
+    await expect(note).toBeFocused();
+    await expect(clear).toHaveCount(0);
+    expect(state.progressPreviews).toEqual([]);
+    expect(state.progressWrites).toEqual([]);
     await note.fill('ک'.repeat(1001));
     await expect(note.locator('..').locator('[data-reason-count]')).toHaveText(
       locale === 'en' ? '1,001/1,000' : '۱٬۰۰۱/۱٬۰۰۰'
@@ -388,6 +413,9 @@ for (const [locale, theme] of [
     const late = state.progressPreviews.at(-1)!;
     const lateSnapshot = structuredClone(state.progress);
     await backToRecord.click();
+    await leave
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await page
       .getByRole('link', { name: tSolarStaffRecord('backToConstruction', locale), exact: true })
       .click();

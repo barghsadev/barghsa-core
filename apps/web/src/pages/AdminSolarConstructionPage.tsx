@@ -21,7 +21,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -55,11 +54,14 @@ import { SolarUpdateTextCount } from '../components/SolarUpdateTextCount.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import {
-  RecordEditorActions,
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
+import {
   RecordEditorDisclosure,
   RecordEditorSection,
   recordEditorField,
-  recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
@@ -379,114 +381,121 @@ function OwnedAdminSolarConstructionPage({
     const token = generation.current;
     const capturedProgress = progress;
     const rawNote = form.getValues('note');
-    void form.handleSubmit(async (draft) => {
-      if (
-        !mounted.current ||
-        token !== generation.current ||
-        currentScope.current !== scope ||
-        form.getValues('note') !== rawNote ||
-        draft.note !== rawNote
-      )
-        return;
-      const captured = captureProgress(capturedProgress, draft.note, crypto.randomUUID());
-      if (!captured) return;
-      preparingRef.current = true;
-      setPreparing(true);
-      setSaveError(false);
-      const previewController = new AbortController();
-      previewAbort.current = previewController;
-      try {
-        const { response, result } = await readWithDeadline(
-          previewController.signal,
-          async (signal) => {
-            const response = await fetch(
-              `/api/admin/solar/construction/${encodeURIComponent(captured.requestId)}/review`,
-              {
-                signal,
-                method: 'POST',
-                credentials: 'include',
-                headers: withCsrf({ 'Content-Type': 'application/json' }),
-                body: JSON.stringify(captured.command),
-              }
-            );
-            const result: unknown = [401, 403, 404].includes(response.status)
-              ? null
-              : await response.json().catch(() => null);
-            return { response, result };
-          }
-        );
+    const previewController = new AbortController();
+    previewAbort.current = previewController;
+    void form
+      .handleSubmit(async (draft) => {
         if (
+          previewController.signal.aborted ||
           !mounted.current ||
-          generation.current !== token ||
+          token !== generation.current ||
           currentScope.current !== scope ||
-          form.getValues('note') !== rawNote
+          form.getValues('note') !== rawNote ||
+          draft.note !== rawNote
         )
           return;
-        if ([401, 403, 404].includes(response.status)) {
-          deny();
-          return;
-        }
-        if (response.status === 400 && result && typeof result === 'object') {
-          const error = (result as { error?: { code?: string; fields?: unknown[] } }).error;
+        const captured = captureProgress(capturedProgress, draft.note, crypto.randomUUID());
+        if (!captured) return;
+        preparingRef.current = true;
+        setPreparing(true);
+        setSaveError(false);
+        try {
+          const { response, result } = await readWithDeadline(
+            previewController.signal,
+            async (signal) => {
+              const response = await fetch(
+                `/api/admin/solar/construction/${encodeURIComponent(captured.requestId)}/review`,
+                {
+                  signal,
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: withCsrf({ 'Content-Type': 'application/json' }),
+                  body: JSON.stringify(captured.command),
+                }
+              );
+              const result: unknown = [401, 403, 404].includes(response.status)
+                ? null
+                : await response.json().catch(() => null);
+              return { response, result };
+            }
+          );
           if (
-            error?.code === ErrorCodes.VALIDATION_INPUT_INVALID.code &&
-            Array.isArray(error.fields) &&
-            noteFields(error.fields)
+            previewController.signal.aborted ||
+            !mounted.current ||
+            generation.current !== token ||
+            currentScope.current !== scope ||
+            form.getValues('note') !== rawNote
           )
             return;
+          if ([401, 403, 404].includes(response.status)) {
+            deny();
+            return;
+          }
+          if (response.status === 400 && result && typeof result === 'object') {
+            const error = (result as { error?: { code?: string; fields?: unknown[] } }).error;
+            if (
+              error?.code === ErrorCodes.VALIDATION_INPUT_INVALID.code &&
+              Array.isArray(error.fields) &&
+              noteFields(error.fields)
+            )
+              return;
+          }
+          if (!response.ok) throw new Error('review');
+          const hash = progressReviewHash(result, captured);
+          if (!hash) throw new Error('review');
+          const command: ReviewedProgress = {
+            captured,
+            generation: token,
+            attempted: false,
+            rejected: false,
+            unconfirmed: false,
+            action: {
+              title: copy('constructionReviewTitle'),
+              description: copy('constructionReviewDescription'),
+              path: `/api/admin/solar/construction/${encodeURIComponent(captured.requestId)}`,
+              method: 'POST',
+              responseDeadline: true,
+              successStatus: 200,
+              body: { ...captured.command, expectedReviewHash: hash },
+              conflictMessage: copy('constructionConflict'),
+              errorMessages: Object.fromEntries(
+                [
+                  ErrorCodes.VALIDATION_INPUT_INVALID.code,
+                  ErrorCodes.CONFLICT_STATE.code,
+                  ErrorCodes.CONFLICT_VERSION.code,
+                  ErrorCodes.NOT_FOUND_RESOURCE.code,
+                ].map((code) => [
+                  code,
+                  (value: unknown) => {
+                    if (code === ErrorCodes.NOT_FOUND_RESOURCE.code && live(command)) {
+                      deny();
+                      return copy('staffQueueForbidden');
+                    }
+                    if (live(command) && definitiveProgressRejection(value))
+                      command.rejected = true;
+                    return code.startsWith('CONFLICT:')
+                      ? copy('constructionConflict')
+                      : copy('constructionSaveError');
+                  },
+                ])
+              ),
+            },
+          };
+          reviewed.current = command;
+          setAction(command.action);
+        } catch {
+          if (!previewController.signal.aborted && mounted.current && generation.current === token)
+            setSaveError(true);
+        } finally {
+          if (mounted.current && generation.current === token) {
+            preparingRef.current = false;
+            setPreparing(false);
+          }
         }
-        if (!response.ok) throw new Error('review');
-        const hash = progressReviewHash(result, captured);
-        if (!hash) throw new Error('review');
-        const command: ReviewedProgress = {
-          captured,
-          generation: token,
-          attempted: false,
-          rejected: false,
-          unconfirmed: false,
-          action: {
-            title: copy('constructionReviewTitle'),
-            description: copy('constructionReviewDescription'),
-            path: `/api/admin/solar/construction/${encodeURIComponent(captured.requestId)}`,
-            method: 'POST',
-            responseDeadline: true,
-            successStatus: 200,
-            body: { ...captured.command, expectedReviewHash: hash },
-            conflictMessage: copy('constructionConflict'),
-            errorMessages: Object.fromEntries(
-              [
-                ErrorCodes.VALIDATION_INPUT_INVALID.code,
-                ErrorCodes.CONFLICT_STATE.code,
-                ErrorCodes.CONFLICT_VERSION.code,
-                ErrorCodes.NOT_FOUND_RESOURCE.code,
-              ].map((code) => [
-                code,
-                (value: unknown) => {
-                  if (code === ErrorCodes.NOT_FOUND_RESOURCE.code && live(command)) {
-                    deny();
-                    return copy('staffQueueForbidden');
-                  }
-                  if (live(command) && definitiveProgressRejection(value)) command.rejected = true;
-                  return code.startsWith('CONFLICT:')
-                    ? copy('constructionConflict')
-                    : copy('constructionSaveError');
-                },
-              ])
-            ),
-          },
-        };
-        reviewed.current = command;
-        setAction(command.action);
-      } catch {
-        if (mounted.current && generation.current === token) setSaveError(true);
-      } finally {
+      })(event)
+      .finally(() => {
         if (previewAbort.current === previewController) previewAbort.current = null;
-        if (mounted.current && generation.current === token) {
-          preparingRef.current = false;
-          setPreparing(false);
-        }
-      }
-    })(event);
+      });
   }
   // Route changes immediately hide old details even before their fetch cleanup runs.
   const visible = progressScope === scope && progress?.requestId === selected ? progress : null;
@@ -505,6 +514,13 @@ function OwnedAdminSolarConstructionPage({
       : null;
   const lastMilestone = visible?.events.at(-1);
   const locked = preparing || pending || form.formState.isSubmitting || !!action || uncertain;
+  const noteError = form.formState.errors.note;
+  const focusNote = form.setFocus;
+  useEffect(() => {
+    if (!milestoneEditor || locked || !noteError) return;
+    const frame = requestAnimationFrame(() => focusNote('note'));
+    return () => cancelAnimationFrame(frame);
+  }, [milestoneEditor, locked, noteError, focusNote]);
   const queueRow =
     'flex w-full min-w-0 flex-col items-start gap-3 rounded-xl border bg-card p-4 text-start hover:border-primary';
   function constructionQueueLabel(row: Row) {
@@ -537,7 +553,7 @@ function OwnedAdminSolarConstructionPage({
   const navigationBlocked = () =>
     pendingRef.current ||
     uncertainRef.current ||
-    (reviewed.current?.attempted === true && !!action);
+    (!!reviewed.current && (!!milestoneEditor || (reviewed.current.attempted && !!action)));
   const reloadProgress = (
     <Button
       id="solar-construction-reload"
@@ -570,6 +586,14 @@ function OwnedAdminSolarConstructionPage({
           search={queueSearch ?? {}}
           reference={selected && <bdi dir="ltr">{selected}</bdi>}
           blocked={navigationBlocked}
+          draft={
+            milestoneEditor
+              ? {
+                  dirty: () => !recordedMilestone && !!form.getValues('note'),
+                  onLeaveAttempt: () => previewAbort.current?.abort(),
+                }
+              : undefined
+          }
           {...(milestoneEditor && { headingText: tSolarStaffRecord('recordMilestone', locale) })}
           action={milestoneEditor && visible && !recordedMilestone ? reloadProgress : undefined}
           backLink={
@@ -780,10 +804,16 @@ function OwnedAdminSolarConstructionPage({
           <form
             aria-label={copy('constructionReviewTitle')}
             noValidate
-            className={recordEditorSurface}
+            className={recordEditorFormSurface}
             onSubmit={review}
+            onFocus={keepRecordFieldVisible}
           >
-            <RecordEditorSection title={copy(`construction_${editingStage}`)}>
+            <RecordEditorSection
+              title={copy(`construction_${editingStage}`)}
+              description={
+                <span id="construction-note-description">{copy('progressNoteHelp')}</span>
+              }
+            >
               {form.formState.errors.root && (
                 <Alert variant="destructive">
                   <AlertDescription>{copy('progressValidationUnavailable')}</AlertDescription>
@@ -795,22 +825,24 @@ function OwnedAdminSolarConstructionPage({
                 render={({ field }) => (
                   <FormItem id="solar-construction-note" className={recordEditorField}>
                     <FormLabel>{copy('constructionNote')}</FormLabel>
-                    <p id="construction-note-example" className="text-sm text-muted-foreground">
-                      {tSolarStaffRecord(milestoneExamples[editingStage], locale)}
-                    </p>
                     <FormControl>
                       <Textarea
                         {...field}
                         dir="auto"
                         aria-required="true"
-                        aria-describedby="construction-note-example construction-note-count"
+                        aria-describedby="construction-note-description construction-note-example construction-note-count"
                         disabled={locked}
                         rows={2}
                         className="min-h-14 max-h-36 resize-y"
                       />
                     </FormControl>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <FormDescription>{copy('progressNoteHelp')}</FormDescription>
+                      <p
+                        id="construction-note-example"
+                        className="min-w-0 grow basis-40 text-xs text-muted-foreground"
+                      >
+                        {tSolarStaffRecord(milestoneExamples[editingStage], locale)}
+                      </p>
                       <SolarUpdateTextCount
                         id="construction-note-count"
                         value={field.value}
@@ -844,7 +876,22 @@ function OwnedAdminSolarConstructionPage({
                 </div>
               </RecordEditorDisclosure>
             )}
-            <RecordEditorActions>
+            <StickyRecordEditorActions>
+              {form.formState.isDirty && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={locked}
+                  onClick={() => {
+                    if (busy() || uncertainRef.current) return;
+                    form.reset({ note: '' });
+                    setSaveError(false);
+                    requestAnimationFrame(() => form.setFocus('note'));
+                  }}
+                >
+                  {tSolarStaffRecord('clearNote', locale)}
+                </Button>
+              )}
               <Button
                 type="submit"
                 loading={preparing || form.formState.isSubmitting}
@@ -852,7 +899,7 @@ function OwnedAdminSolarConstructionPage({
               >
                 {copy('constructionReview')}
               </Button>
-            </RecordEditorActions>
+            </StickyRecordEditorActions>
           </form>
         </Form>
       )}

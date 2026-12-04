@@ -11,7 +11,7 @@ const en: Record<string, string> = {
   postalTrackingUnconfirmed:
     'The tracking update could not be confirmed. Your draft is still here. Reload to verify it or retry the same reviewed update.',
   postalTrackingRetry: 'Retry reviewed tracking update',
-  progressNoteHelp: 'Saving this update notifies the customer.',
+  progressNoteHelp: 'Confirming sets the date automatically and notifies the customer.',
   progressNoteInvalid: 'Enter a customer-visible note of 1–1,000 characters.',
   progressActionUnconfirmed:
     'The construction update could not be confirmed. Your draft is still here. Reload to verify it before preparing another update.',
@@ -424,7 +424,7 @@ const fa: Record<string, string> = {
   postalTrackingUnconfirmed:
     'ذخیره اطلاعات پیگیری تأیید نشد. پیش‌نویس شما حفظ شده است. برای بررسی دوباره بارگذاری کنید یا همان تغییر بررسی‌شده را دوباره ارسال کنید.',
   postalTrackingRetry: 'ارسال دوباره تغییر پیگیری بررسی‌شده',
-  progressNoteHelp: 'با ثبت این گزارش، مشتری اعلان دریافت می‌کند.',
+  progressNoteHelp: 'با تأیید، تاریخ ثبت به‌صورت خودکار درج و برای مشتری اعلان ارسال می‌شود.',
   progressNoteInvalid: 'توضیح قابل نمایش به مشتری با ۱ تا ۱٬۰۰۰ نویسه وارد کنید.',
   progressActionUnconfirmed:
     'ثبت پیشرفت ساخت تأیید نشد. پیش‌نویس شما حفظ شده است. پیش از آماده‌سازی تغییر دیگر، دوباره بارگذاری کنید تا نتیجه بررسی شود.',
