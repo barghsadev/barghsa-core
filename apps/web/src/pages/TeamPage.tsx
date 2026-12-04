@@ -435,6 +435,7 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
 type MemberAction = TeamAction & {
   memberUserId?: string;
   roleReview?: { member: Entry; added: Role[]; removed: string[]; retained: Role[] };
+  transferReview?: { organization: string; recipient: Entry };
   successMessage?: string;
   onConfirmed?: () => void;
   onValidationError?: (fields: unknown[]) => boolean;
@@ -486,6 +487,7 @@ function TeamMembers({
   } | null>(null);
   const [ownershipStep, setOwnershipStep] = useState<'verify' | 'select' | 'confirm' | null>(null);
   const [transferUnconfirmed, setTransferUnconfirmed] = useState(false);
+  const [transferDispatched, setTransferDispatched] = useState(false);
   const [recipientId, setRecipientId] = useState('');
   const transferTrigger = useRef<HTMLButtonElement>(null);
   const focusRecipient = useCallback((input: HTMLElement | null) => input?.focus(), []);
@@ -565,6 +567,7 @@ function TeamMembers({
     setDetail(null);
     setOwnershipStep(null);
     setTransferUnconfirmed(false);
+    setTransferDispatched(false);
     setAction(null);
     setMemberPending(false);
     setMemberRecovery(null);
@@ -1000,6 +1003,8 @@ function TeamMembers({
     restoreTransferFocus.current = true;
     setOwnershipStep(null);
     setTransferUnconfirmed(false);
+    setTransferDispatched(false);
+    setMemberPending(false);
     setAction(null);
   };
 
@@ -1634,15 +1639,62 @@ function TeamMembers({
           focusConfirmation
           onDenied={denyTeam}
           confirmationDisabled={ownershipLocked}
+          onPendingChange={setMemberPending}
+          onCommandDispatch={(dispatched) => {
+            if (dispatched) setTransferDispatched(true);
+          }}
           onUnconfirmed={() => {
             if (ownershipStep !== 'confirm') return;
             setTransferUnconfirmed(true);
             refreshTransfers();
           }}
           summary={
-            <Button variant="outline" disabled={loading} onClick={resource.retry}>
-              {word('refreshMembers')}
-            </Button>
+            action?.transferReview ? (
+              <div
+                data-testid="ownership-transfer-review"
+                className="space-y-3 rounded-lg border bg-muted/25 p-3 text-sm"
+              >
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <dl className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">
+                      {word('transferOrganization')}
+                    </dt>
+                    <dd className="font-medium wrap-anywhere">
+                      <bdi>{action.transferReview.organization}</bdi>
+                    </dd>
+                  </dl>
+                  <ListRefreshButton
+                    label={word('refreshMembers')}
+                    refreshing={loading}
+                    disabled={memberPending}
+                    onClick={reloadMembers}
+                  />
+                </div>
+                <dl className="space-y-1.5 border-t pt-3">
+                  <dt className="text-xs text-muted-foreground">{word('transferRecipient')}</dt>
+                  <dd className="flex flex-wrap items-center justify-between gap-2">
+                    <TeamIdentity entry={action.transferReview.recipient} />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-11 text-primary"
+                      disabled={ownershipLocked || memberPending || transferDispatched}
+                      onClick={() => {
+                        setAction(null);
+                        setOwnershipStep('select');
+                      }}
+                    >
+                      {word('changeTransferRecipient')}
+                    </Button>
+                  </dd>
+                </dl>
+              </div>
+            ) : (
+              <Button variant="outline" disabled={loading || memberPending} onClick={reloadMembers}>
+                {word('refreshMembers')}
+              </Button>
+            )
           }
           {...(ownershipStep === 'confirm' && action
             ? { action }
@@ -1659,13 +1711,15 @@ function TeamMembers({
                         setOwnershipStep('confirm');
                         openAction({
                           risk: 'destructive',
-                          title: word('transfer'),
-                          description: word('transferWarning').replace('{name}', () =>
-                            teamMemberLabel(selectedOwner, word('unnamed'))
-                          ),
+                          title: word('reviewTransfer'),
+                          description: word('transferWarning'),
                           path: `${base}/transfer-ownership`,
                           method: 'POST',
                           successStatus: 201,
+                          transferReview: {
+                            organization: team.profileName,
+                            recipient: selectedOwner,
+                          },
                           body: { newOwnerUserId: recipientId },
                           successMessage: word('transferSent').replace('{name}', () =>
                             teamMemberName(selectedOwner, word('unnamed'))

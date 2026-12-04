@@ -1153,6 +1153,10 @@ test('an unconfirmed ownership transfer waits for the current outgoing transfer'
   const heldRead = new Promise<void>((resolve) => {
     releaseRead = resolve;
   });
+  let releaseResponse!: () => void;
+  const heldResponse = new Promise<void>((resolve) => {
+    releaseResponse = resolve;
+  });
   await page.route('**/api/profiles/ownership-transfers', async (route) => {
     transferReads++;
     if (transfers) await heldRead;
@@ -1172,9 +1176,10 @@ test('an unconfirmed ownership transfer waits for the current outgoing transfer'
       },
     });
   });
-  await page.route(`**/api/profiles/${profileId}/transfer-ownership`, (route) => {
+  await page.route(`**/api/profiles/${profileId}/transfer-ownership`, async (route) => {
     transfers++;
     expect(route.request().postDataJSON()).toEqual({ newOwnerUserId: 'member' });
+    await heldResponse;
     return route.fulfill({ status: 201, json: { id: 'invalid-transfer-id' } });
   });
   await page.goto('/settings/team');
@@ -1183,16 +1188,24 @@ test('an unconfirmed ownership transfer waits for the current outgoing transfer'
   await chooseOwner(page);
   const dialog = page.getByRole('dialog');
   const confirm = dialog.getByRole('button', { name: 'Confirm', exact: true });
+  const change = dialog.getByRole('button', {
+    name: teamText('team.changeTransferRecipient', 'en'),
+  });
   await authorizeAction(page);
   await confirm.click();
   try {
+    await expect.poll(() => transfers).toBe(1);
+    await expect(change).toBeDisabled();
+    releaseResponse();
     await expect(dialog.getByRole('alert')).toBeVisible();
     await expect(confirm).toBeDisabled();
+    await expect(change).toBeDisabled();
     await expect(page.getByText(/transfer request sent to/i)).toHaveCount(0);
     await expect.poll(() => transferReads).toBeGreaterThan(1);
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(trigger).toBeDisabled();
   } finally {
+    releaseResponse();
     releaseRead();
   }
   await expect(trigger).toBeDisabled();
@@ -1305,9 +1318,37 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(dialog).toContainText(recipientName);
     await expect(dialog).toContainText(namedMemberContact);
     await expect(dialog).not.toContainText('o***@example.test');
+    const review = dialog.getByTestId('ownership-transfer-review');
+    await expect(review).toContainText('Example company');
+    await expect(dialog).toContainText(teamText('team.transferWarning', locale));
+    const change = review.getByRole('button', {
+      name: teamText('team.changeTransferRecipient', locale),
+    });
+    await authorizeAction(page, locale);
+    await change.click();
+    await expect(picker).toBeFocused();
+    await expect(picker).toHaveValue(recipientName);
+    await expect(password).toHaveCount(0);
+    await picker.fill('o***');
+    await expect(matches).toHaveAccessibleDescription('o***@example.test');
+    await matches.click();
+    await next.click();
+    await expect(review).toContainText('o***@example.test');
+    await expect(review).not.toContainText(namedMemberContact);
+    await expect(confirm).toBeDisabled();
+    await change.click();
+    await picker.fill('long-department');
+    await matches.click();
+    await next.click();
+    await expect(review).toContainText(namedMemberContact);
+    await expect(confirm).toBeDisabled();
+    expect(verifies).toBe(2);
     expect(
       await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)
     ).toBeLessThanOrEqual(1);
+    expect(
+      (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations
+    ).toEqual([]);
     await expect(password).toHaveCount(0);
     expect(attempts).toHaveLength(0);
     await authorizeAction(page, locale);

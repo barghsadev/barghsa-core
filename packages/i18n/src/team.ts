@@ -133,8 +133,10 @@ const fa: Record<string, string> = {
   'team.remove': 'حذف عضو',
   'team.removeWarning': 'دسترسی این عضو بلافاصله حذف می‌شود. سوابق فعالیت او حفظ می‌شود.',
   'team.transfer': 'انتقال مالکیت',
-  'team.transferWarning':
-    'درخواست انتقال مالکیت برای {name} ارسال شود؟ تا زمان پذیرش، مالک باقی می‌مانید.',
+  'team.transferWarning': 'تا زمانی که گیرنده درخواست را بپذیرد، مالک باقی می‌مانید.',
+  'team.transferOrganization': 'سازمان',
+  'team.transferRecipient': 'گیرنده درخواست',
+  'team.changeTransferRecipient': 'تغییر گیرنده',
   'team.transferSent': 'درخواست انتقال مالکیت برای {name} ارسال شد. گیرنده باید آن را بپذیرد.',
   'team.transferVerify': 'برای انتخاب مالک جدید، رمز عبور خود را تأیید کنید.',
   'team.selectOwner': 'انتخاب مالک جدید',
@@ -288,8 +290,10 @@ const en: Record<string, string> = {
   'team.removeWarning':
     'This member immediately loses access. Their historical activity is preserved.',
   'team.transfer': 'Transfer ownership',
-  'team.transferWarning':
-    'Send an ownership request to {name}? You remain the owner until they accept.',
+  'team.transferWarning': 'You remain the owner until the recipient accepts the request.',
+  'team.transferOrganization': 'Organization',
+  'team.transferRecipient': 'Request recipient',
+  'team.changeTransferRecipient': 'Change recipient',
   'team.transferSent': 'Transfer request sent to {name}. They must accept.',
   'team.transferVerify': 'Confirm your password to choose a new owner.',
   'team.selectOwner': 'Select the new owner',
