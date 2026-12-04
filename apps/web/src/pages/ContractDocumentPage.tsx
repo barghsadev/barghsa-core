@@ -232,7 +232,7 @@ function ContractDocumentRecord({
               related={routed}
               allowReplacement={allowReplacement}
               decision={decision}
-              decisionDraftGuard={staff && decision ? RecordDraftGuard : undefined}
+              draftGuard={staff && decision ? RecordDraftGuard : undefined}
               decisionRecordContext={decision ? summary : undefined}
             />
           </>

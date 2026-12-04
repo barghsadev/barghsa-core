@@ -5,6 +5,7 @@ import type { Locator, Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { documentRetentionText } from '@barghsa/i18n/document-retention';
 import { documentTemplateText } from '@barghsa/i18n/document-templates';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import {
   documentProfileId,
@@ -657,6 +658,13 @@ for (const locale of ['en', 'fa'] as const) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await clickOrTap(page.getByRole('link', { name: word('backToDocument'), exact: true }));
+    const discard = page
+      .getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true });
+    await clickOrTap(discard);
 
     const holds = page.getByRole('region', { name: word('legalHolds'), exact: true });
     await expect(holds.getByRole('link', { name: word('newHold'), exact: true })).toHaveAttribute(
@@ -701,6 +709,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await clickOrTap(page.getByRole('link', { name: word('backToHolds'), exact: true }));
+    await clickOrTap(discard);
     await clickOrTap(holds.getByRole('link', { name: word('releaseHold'), exact: true }));
     expect(new URL(page.url()).pathname).toBe(
       `/admin/documents/${documentRow.id}/holds/release/${documentCursor}`
@@ -796,6 +805,11 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(holds).not.toContainText('UNRELATED-HOLD');
     await expect(holds.locator('form')).toHaveCount(0);
     const back = page.getByRole('link', { name: word('backToHolds'), exact: true });
+    const cancel = holds.getByRole('link', { name: word('cancel'), exact: true });
+    const draft = (key: Parameters<typeof formNavigationText>[0]) =>
+      formNavigationText(key, locale);
+    const leave = page.getByRole('dialog', { name: draft('leaveDraftTitle'), exact: true });
+    const keep = leave.getByRole('button', { name: draft('keepEditing'), exact: true });
     await clickOrTap(back);
     const start = holds.getByRole('link', { name: word('newHold'), exact: true });
     await clickOrTap(start);
@@ -834,6 +848,15 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(time).toBeHidden();
     await clickOrTap(expiry);
     await expect(time).toHaveValue('07:45');
+    await clickOrTap(cancel);
+    await expect(keep).toBeFocused();
+    await clickOrTap(keep);
+    await expect(page).toHaveURL(`${root}/new`);
+    await expect(scope).toBeChecked();
+    await expect(expiry).toBeChecked();
+    await expect(time).toHaveValue('07:45');
+    await expect(reasonField).toHaveValue(reason);
+    await expect(review).toBeInViewport({ ratio: 0.98 });
     await clickOrTap(review);
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(reason);
@@ -849,6 +872,17 @@ for (const locale of ['en', 'fa'] as const) {
     const releaseNote = holds.getByRole('textbox', { name: word('releaseNote'), exact: true });
     await releaseNote.fill(note);
     await expect(releaseNote).toHaveAccessibleDescription(word('releaseExample'));
+    await clickOrTap(back);
+    await expect(keep).toBeFocused();
+    await clickOrTap(keep);
+    await expect(releaseNote).toHaveValue(note);
+    await clickOrTap(cancel);
+    await clickOrTap(leave.getByRole('button', { name: draft('discardDraft'), exact: true }));
+    await expect(page).toHaveURL(root);
+    expect(writes).toHaveLength(1);
+    await clickOrTap(holds.getByRole('link', { name: word('releaseHold'), exact: true }));
+    await expect(releaseNote).toHaveValue('');
+    await releaseNote.fill(note);
     await clickOrTap(holds.getByRole('button', { name: word('reviewRelease'), exact: true }));
     await expect(dialog).toContainText(note);
     await expect(dialog).toContainText(documentRow.profileId);

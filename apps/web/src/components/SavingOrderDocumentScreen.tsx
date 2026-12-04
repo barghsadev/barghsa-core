@@ -94,9 +94,7 @@ export default function SavingOrderDocumentScreen({
           allowReplacement={writable}
           related={context}
           decision={entry.mode === 'decision' ? entry.decision : undefined}
-          decisionDraftGuard={
-            context.staff && entry.mode === 'decision' ? RecordDraftGuard : undefined
-          }
+          draftGuard={context.staff && entry.mode === 'decision' ? RecordDraftGuard : undefined}
           decisionRecordContext={orderContext}
         />
       ) : writable ? (

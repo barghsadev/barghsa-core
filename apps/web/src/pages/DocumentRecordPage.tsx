@@ -160,7 +160,9 @@ export default function DocumentRecordPage({
           showRetention={staff}
           holdPage={entry.mode === 'holds' ? entry.page : undefined}
           decision={entry.mode === 'decision' ? entry.decision : undefined}
-          decisionDraftGuard={staff && entry.mode === 'decision' ? RecordDraftGuard : undefined}
+          draftGuard={
+            staff && (entry.mode === 'decision' || holdEditor) ? RecordDraftGuard : undefined
+          }
           recordSearch={search}
         />
       ) : entry.mode === 'replace' ? (

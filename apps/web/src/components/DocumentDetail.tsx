@@ -107,7 +107,7 @@ function OwnedDocumentDetail({
   showRetention = false,
   holdPage,
   decision,
-  decisionDraftGuard: DecisionDraftGuard,
+  draftGuard: DraftGuard,
   decisionRecordContext,
   recordSearch,
 }: {
@@ -126,7 +126,7 @@ function OwnedDocumentDetail({
   showRetention?: boolean;
   holdPage?: DocumentHoldPage | undefined;
   decision?: DocumentAction | undefined;
-  decisionDraftGuard?: typeof RecordDraftGuard | undefined;
+  draftGuard?: typeof RecordDraftGuard | undefined;
   decisionRecordContext?: ReactNode;
   recordSearch?: Record<string, unknown>;
 }) {
@@ -165,7 +165,7 @@ function OwnedDocumentDetail({
   const [downloadError, setDownloadError] = useState(false);
   const recordHeading = useRef<HTMLHeadingElement>(null);
   const recordPage = !!(recordSearch || related);
-  const draftReview = !!DecisionDraftGuard && staff && !!decision;
+  const draftReview = !!DraftGuard && staff && !!decision;
   const blocksNavigation = () => needsRead || (inlineDecision ? decisionPending : !!action);
   useEffect(() => {
     if (recordPage) recordHeading.current?.focus({ preventScroll: true });
@@ -477,7 +477,7 @@ function OwnedDocumentDetail({
     >
       {recordPage &&
         (draftReview ? (
-          <DecisionDraftGuard
+          <DraftGuard
             dirty={() => !!reason.trim() && !recordedState}
             saving={blocksNavigation}
             locale={locale}
@@ -554,6 +554,7 @@ function OwnedDocumentDetail({
           document={document}
           heading="h2"
           location={{ page: holdPage, search: recordSearch }}
+          draftGuard={DraftGuard}
         />
       ) : decision ? (
         recordedState ? (

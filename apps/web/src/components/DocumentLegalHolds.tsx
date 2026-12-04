@@ -23,6 +23,7 @@ import { type BusinessDocument } from '../lib/documents.js';
 import { staffOrderId } from '../lib/staff-order-list-query.js';
 import type { TeamAction } from './TeamActionDialog.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
+import type { RecordDraftGuard } from './RecordDraftGuard.js';
 import type { HoldExpiryFields } from './LegalHoldExpiryDatePicker.js';
 import {
   RecordEditorActions,
@@ -30,6 +31,11 @@ import {
   RecordNoteHelp,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 
 export type DocumentHoldPage = 'history' | 'new' | { releaseId: string };
 type HoldLocation = { page: 'summary' | DocumentHoldPage; search: Record<string, unknown> };
@@ -95,10 +101,12 @@ function OwnedDocumentLegalHolds({
   document,
   heading: Heading = 'h3',
   location,
+  draftGuard: DraftGuard,
 }: {
   document: BusinessDocument;
   heading?: 'h2' | 'h3';
   location?: HoldLocation | undefined;
+  draftGuard?: typeof RecordDraftGuard | undefined;
 }) {
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
@@ -264,9 +272,29 @@ function OwnedDocumentLegalHolds({
     action,
     holdId,
   });
+  const EditorActions = editor ? StickyRecordEditorActions : RecordEditorActions;
+  const surface = editor ? recordEditorFormSurface : recordEditorSurface;
+  const revealField = editor ? keepRecordFieldVisible : undefined;
+  const cancel =
+    editor && location ? (
+      <Link
+        to={holdsRoute}
+        params={holdLink()}
+        search={location.search}
+        className={buttonVariants({ variant: 'ghost' })}
+      >
+        {word('cancel')}
+      </Link>
+    ) : null;
   const releaseForm = (hold: Hold) =>
     releaseDraft?.holdId === hold.id && (
-      <form noValidate onSubmit={(event) => release(event, hold)} className={recordEditorSurface}>
+      <form
+        aria-label={word('releaseSettings')}
+        noValidate
+        onSubmit={(event) => release(event, hold)}
+        onFocus={revealField}
+        className={surface}
+      >
         <RecordEditorSection title={word('releaseSettings')} description={word('releaseEffect')}>
           <Field className="max-w-prose gap-1.5" data-invalid={releaseDraft.invalid || undefined}>
             <FieldLabel htmlFor="hold-release-note">{word('releaseNote')}</FieldLabel>
@@ -310,7 +338,7 @@ function OwnedDocumentLegalHolds({
             )}
           </Field>
         </RecordEditorSection>
-        <RecordEditorActions>
+        <EditorActions secondary={cancel}>
           {!page && (
             <Button type="button" variant="ghost" onClick={() => setReleaseDraft(null)}>
               {word('cancel')}
@@ -319,11 +347,17 @@ function OwnedDocumentLegalHolds({
           <Button type="submit" variant="destructive" className="min-h-11">
             {word(page ? 'reviewRelease' : 'releaseHold')}
           </Button>
-        </RecordEditorActions>
+        </EditorActions>
       </form>
     );
   const createForm = (
-    <form noValidate onSubmit={create} className={recordEditorSurface}>
+    <form
+      aria-label={word('holdSettings')}
+      noValidate
+      onSubmit={create}
+      onFocus={revealField}
+      className={surface}
+    >
       <RecordEditorSection title={word('holdSettings')} description={word('holdEffect')}>
         <div className="min-w-0 space-y-3">
           <fieldset className="m-0 min-w-0 border-0 p-0">
@@ -448,11 +482,11 @@ function OwnedDocumentLegalHolds({
           </Field>
         </div>
       </RecordEditorSection>
-      <RecordEditorActions>
+      <EditorActions secondary={cancel}>
         <Button type="submit" className="min-h-11">
           {word(page ? 'reviewHold' : 'createHold')}
         </Button>
-      </RecordEditorActions>
+      </EditorActions>
     </form>
   );
 
@@ -463,7 +497,21 @@ function OwnedDocumentLegalHolds({
       }
       aria-label={word('legalHolds')}
     >
-      {editor && <RecordCommandGuard blocked={() => !!action} />}
+      {editor &&
+        (DraftGuard ? (
+          <DraftGuard
+            locale={locale}
+            dirty={() =>
+              !!canManage &&
+              (page === 'new'
+                ? !!reason.trim() || scope !== 'document' || expiryEnabled
+                : !!releaseDraft?.note.trim())
+            }
+            saving={() => !!action}
+          />
+        ) : (
+          <RecordCommandGuard blocked={() => !!action} />
+        ))}
       {!editor && (
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
