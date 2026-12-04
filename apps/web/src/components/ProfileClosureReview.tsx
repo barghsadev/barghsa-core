@@ -1,6 +1,6 @@
 import { sendToast, toast } from '../lib/toast-api.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Badge, Button, Input, LoadingStatus } from '@barghsa/ui';
 import { Archive, CircleCheck, TriangleAlert } from 'lucide-react';
 import {
@@ -31,8 +31,12 @@ import {
   RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
-  recordEditorSurface,
 } from './RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 interface Props {
   ticketId: string;
   locale: 'fa' | 'en';
@@ -40,6 +44,7 @@ interface Props {
   coordination?: TicketCoordination | undefined;
   disabled?: boolean;
   dedicated?: boolean;
+  returnAction?: ReactNode;
 }
 export function ProfileClosureReview(props: Props) {
   const actor = useAccountUser(),
@@ -61,6 +66,7 @@ function ClosureReview({
   coordination,
   disabled = false,
   dedicated = false,
+  returnAction,
   authorized,
 }: Props & { authorized: () => boolean }) {
   const [preview, setPreview] = useState<ClosurePreview | null>(null);
@@ -290,7 +296,11 @@ function ClosureReview({
     if (!pending || inFlight.current || !permitted() || coordination?.isLocked('closure')) return;
     const password = form.getValues('password');
     if (!password) {
-      setError('unknown');
+      form.setError(
+        'password',
+        { type: 'required', message: copy('passwordRequired') },
+        { shouldFocus: true }
+      );
       return;
     }
     inFlight.current = true;
@@ -304,7 +314,7 @@ function ClosureReview({
   return (
     <section
       data-slot="profile-closure-review"
-      className={recordEditorSurface}
+      className={recordEditorFormSurface}
       aria-label={label('review')}
     >
       <fieldset disabled={locked} className="contents">
@@ -332,32 +342,20 @@ function ClosureReview({
             </Button>
           )}
         </header>
-        {(loading || error || pending) && (
+        {(loading || (error && !pending)) && (
           <div className="space-y-2 px-4 pt-3 pb-2">
             {loading && <LoadingStatus>{t('settings.privacy.loading', locale)}</LoadingStatus>}
-            {error && (
+            {error && !pending && (
               <p
                 role="alert"
                 className="rounded-md bg-danger-soft px-3 py-2 text-sm text-destructive"
               >
-                {error === 'unknown'
-                  ? copy('uncertain')
-                  : error === 'changed'
-                    ? copy('changed')
-                    : error === 'read'
-                      ? t('settings.privacy.error', locale)
-                      : label('failure')}
+                {error === 'changed'
+                  ? copy('changed')
+                  : error === 'read'
+                    ? t('settings.privacy.error', locale)
+                    : label('failure')}
               </p>
-            )}
-            {pending && (
-              <Button
-                type="button"
-                data-ticket-command-retry
-                disabled={busy || !permitted()}
-                onClick={() => void retry()}
-              >
-                {copy('retry')}
-              </Button>
             )}
           </div>
         )}
@@ -456,12 +454,13 @@ function ClosureReview({
                 <p className="text-muted-foreground">{label('noExport')}</p>
               )}
             </div>
-            {!preview.completedAt && preview.eligible && error !== 'changed' && (
+            {!preview.completedAt && preview.eligible && error !== 'changed' ? (
               <Form {...form}>
                 <form
                   key={preview.previewVersion}
                   ref={feedback.element}
                   onSubmit={execute}
+                  onFocus={keepRecordFieldVisible}
                   noValidate
                   className="border-t"
                   aria-busy={busy}
@@ -470,6 +469,14 @@ function ClosureReview({
                     title={copy('confirmationTitle')}
                     description={copy('confirmationHelp')}
                   >
+                    {pending && (
+                      <p
+                        role="alert"
+                        className="rounded-md bg-danger-soft px-3 py-2 text-sm text-destructive"
+                      >
+                        {copy('uncertain')}
+                      </p>
+                    )}
                     <FormField
                       control={form.control}
                       name="confirmed"
@@ -515,20 +522,35 @@ function ClosureReview({
                       )}
                     />
                   </RecordEditorSection>
-                  <RecordEditorActions>
-                    <Button
-                      type="submit"
-                      variant="destructive"
-                      className="h-auto min-h-11 min-w-0 whitespace-normal"
-                      loading={busy && !pending}
-                      disabled={busy || !!pending}
-                    >
-                      {label('execute')}
-                    </Button>
-                  </RecordEditorActions>
+                  <StickyRecordEditorActions>
+                    {!pending && returnAction}
+                    {pending ? (
+                      <Button
+                        type="button"
+                        data-ticket-command-retry
+                        disabled={busy || !permitted()}
+                        loading={busy}
+                        onClick={() => void retry()}
+                      >
+                        {copy('retry')}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="submit"
+                        variant="destructive"
+                        className="h-auto min-h-11 min-w-0 whitespace-normal"
+                        loading={busy}
+                        disabled={busy}
+                      >
+                        {label('execute')}
+                      </Button>
+                    )}
+                  </StickyRecordEditorActions>
                 </form>
               </Form>
-            )}
+            ) : returnAction ? (
+              <RecordEditorActions className="rounded-b-xl">{returnAction}</RecordEditorActions>
+            ) : null}
           </>
         )}
       </fieldset>

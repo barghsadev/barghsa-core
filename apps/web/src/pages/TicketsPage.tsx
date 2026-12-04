@@ -1104,6 +1104,17 @@ function Tickets({ staff, queries, recordSearch, entry }: TicketsProps & { staff
             coordination={command.coordination}
             disabled={busy}
             dedicated
+            returnAction={
+              <Link
+                to="/admin/tickets/$ticketId/{-$section}"
+                params={{ ticketId: detail.id, section: undefined }}
+                search={recordSearch ?? {}}
+                disabled={busy}
+                className={buttonVariants({ variant: 'ghost' })}
+              >
+                {lifecycleFormText('backToTicket', locale)}
+              </Link>
+            }
             onCompleted={() => void refreshSelected(detail.id)}
           />
         ) : (

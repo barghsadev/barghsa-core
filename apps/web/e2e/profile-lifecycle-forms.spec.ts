@@ -49,6 +49,39 @@ async function quality(page: Page, slot: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 for (const locale of ['en', 'fa'] as const) {
+  test(`staff can leave an untouched or filled closure review without submitting (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    const { state } = await setupTicketForms(page, locale, true);
+    const ticket = `/admin/tickets/${ticketId}`;
+    const search = '?status=active';
+    await page.goto(`${ticket}/closure${search}`);
+    const panel = page.locator('[data-slot=profile-closure-review]');
+    const back = panel.getByRole('link', {
+      name: lifecycleFormText('backToTicket', locale),
+      exact: true,
+    });
+    const password = panel.locator('input[type=password]');
+    const consent = panel.getByRole('checkbox');
+    await expect(back).toHaveAttribute('href', ticket + search);
+    await back.click();
+    await expect(page).toHaveURL(ticket + search);
+    await expect(panel).toHaveCount(0);
+
+    await page.goBack();
+    await consent.check();
+    await password.fill(rawPassword);
+    await back.click();
+    await expect(page).toHaveURL(ticket + search);
+    await expect(panel).toHaveCount(0);
+    await page.goBack();
+    await expect(consent).not.toBeChecked();
+    await expect(password).toHaveValue('');
+    expect(state.stepUpWrites).toBe(0);
+    expect(state.closureWrites).toBe(0);
+  });
+
   test(`lifecycle ${locale}: complete blockers and original customer request retry`, async ({
     page,
   }, info) => {
@@ -587,22 +620,38 @@ for (const locale of ['en', 'fa'] as const) {
     expect(writes).toHaveLength(1);
     await quality(page, 'profile-closure-review');
     await capture(page, owner, info.outputPath('closure-unconfirmed.png'));
-    await owner
-      .getByRole('button', { name: lifecycleFormText('retry', locale), exact: true })
-      .click();
-    await expect(owner.locator('input[type=password]')).toHaveAttribute('aria-invalid', 'true');
+    await expect(
+      owner.getByRole('link', { name: lifecycleFormText('backToTicket', locale), exact: true })
+    ).toHaveCount(0);
+    await expect(
+      owner.getByRole('button', { name: t('tickets.closure.execute', locale), exact: true })
+    ).toHaveCount(0);
+    const retry = owner
+      .locator('form')
+      .getByRole('button', { name: lifecycleFormText('retry', locale), exact: true });
+    const password = owner.locator('input[type=password]');
+    await password.fill('');
+    await retry.click();
+    await expect(password).toBeFocused();
+    await expect(password).toHaveAccessibleDescription(
+      lifecycleFormText('passwordRequired', locale)
+    );
+    expect(stepUps).toBe(1);
+    await password.fill(rawPassword);
+    await retry.click();
+    await expect(password).toHaveAttribute('aria-invalid', 'true');
     expect(writes).toHaveLength(1);
-    await owner.locator('input[type=password]').fill(correctedPassword);
-    await owner
-      .getByRole('button', { name: lifecycleFormText('retry', locale), exact: true })
-      .click();
+    await password.fill(correctedPassword);
+    await retry.click();
     await expect.poll(() => writes.length).toBe(2);
     await expect(
       owner.getByRole('status').filter({ hasText: lifecycleFormText('completedReview', locale) })
     ).toBeVisible();
     await expect(owner.locator('input[type=password]')).toHaveCount(0);
     await capture(page, owner, info.outputPath('closure-confirmed.png'));
-    await back.click();
+    await owner
+      .getByRole('link', { name: lifecycleFormText('backToTicket', locale), exact: true })
+      .click();
     await expect(
       page.locator('article').getByText(t('tickets.closed', locale), { exact: true })
     ).toBeVisible();
