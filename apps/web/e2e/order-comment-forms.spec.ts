@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { t as staffText } from '@barghsa/i18n/admin-ui';
 import { tOrderComments } from '@barghsa/i18n/order-comments';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tSaving } from '@barghsa/i18n/saving';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
@@ -60,13 +61,91 @@ for (const [locale, theme] of [
 ] as const) {
   const copy = (name: string) => t(`electricity.comments.${name}`, locale);
   const common = (name: string) => tOrderComments(name, locale);
+  for (const staff of [false, true]) {
+    test(`${staff ? 'staff' : 'customer'} can keep and discard order drafts (${locale})`, async ({
+      page,
+    }) => {
+      const { state } = await setupOrderCommentForms(page, locale, staff);
+      await page.setViewportSize({ width: 320, height: 740 });
+      const queue = staff ? '/admin/electricity-orders' : '/electricity/orders';
+      await page.goto(`${queue}/${electricityOrder}`);
+      await page.getByTestId('order-discussion').scrollIntoViewIfNeeded();
+      const form = page.getByTestId('order-comment-form');
+      const body = form.locator('textarea');
+      const reset = form.getByRole('button', { name: common('resetChanges'), exact: true });
+      const back = page.locator('main').getByRole('link', {
+        name: staff
+          ? staffText('admin.electricityOrders.backToQueue', locale)
+          : t('electricity.order.detail.back', locale),
+        exact: true,
+      });
+      const draft = 'Check the meter and scheduling notes.';
+      const internal = form.getByRole('radio', { name: copy('internal'), exact: true });
+      const publicReply = form.getByRole('radio', { name: copy('public'), exact: true });
+      if (staff) await internal.check();
+      await body.fill(draft);
+      if (staff) {
+        await publicReply.check();
+        await expect(body).toHaveValue('');
+        await expect(form.getByRole('status')).toHaveText(
+          common('otherDraft').replace('{audience}', copy('internal'))
+        );
+      }
+      await back.click();
+      const dialog = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      const keep = dialog.getByRole('button', {
+        name: formNavigationText('keepEditing', locale),
+        exact: true,
+      });
+      await expect(keep).toBeFocused();
+      await keep.press('Enter');
+      if (staff) {
+        const publicMessage = 'We will confirm a start date soon.';
+        await body.fill(publicMessage);
+        state.writeMode = 'success';
+        await form.getByRole('button', { name: copy('sendComment'), exact: true }).click();
+        const review = page.getByRole('dialog', { name: copy('sendComment'), exact: true });
+        await expect(review).toContainText(publicMessage);
+        await expect(review).not.toContainText(draft);
+        await review.locator('button[type=submit]').click();
+        await expect(review).toHaveCount(0);
+        await expect(publicReply).toBeChecked();
+        await expect(body).toHaveValue('');
+        expect(state.writes.map(({ body }) => [body.visibility, body.body])).toEqual([
+          ['public', publicMessage],
+        ]);
+        await internal.check();
+      }
+      await expect(body).toHaveValue(draft);
+      await reset.click();
+      await expect(body).toBeFocused();
+      await expect(body).toHaveValue('');
+      await expect(reset).toHaveCount(0);
+      await body.fill('Another draft');
+      await back.click();
+      await dialog
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
+      await expect(page).toHaveURL(new RegExp(queue + '(?:\\?|$)'));
+      await expect(form).toHaveCount(0);
+      expect(state.writes).toHaveLength(staff ? 1 : 0);
+    });
+  }
+
   test(`customer electricity comments preserve paging and exact receipts (${locale}, ${theme})`, async ({
     page,
   }, info) => {
     const { state, persist } = await setupOrderCommentForms(page, locale, false);
     const release = await holdSchema(page);
     const manifest = await productionManifest();
-    const discussionChunk = manifest['src/components/SavingOrderComments.tsx'].file;
+    const discussionChunks = Object.values(manifest).filter(
+      (entry) => entry.isDynamicEntry && entry.name === 'SavingOrderComments'
+    );
+    expect(discussionChunks).toHaveLength(1);
+    const discussionChunk = discussionChunks[0]!.file;
     const discussionLoads: string[] = [];
     page.on('request', (request) => {
       if (new URL(request.url()).pathname.endsWith(`/${discussionChunk}`))

@@ -1,7 +1,16 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../lib/query-keys.js';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { RefreshCw, Send } from 'lucide-react';
 import { LoadingStatus, Button, Textarea } from '@barghsa/ui';
 import {
@@ -18,8 +27,15 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { tSaving } from '@barghsa/i18n/saving';
 import { t } from '@barghsa/i18n/app';
 import { tOrderComments } from '@barghsa/i18n/order-comments';
-import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import type { TeamAction } from './TeamActionDialog.js';
 import { MessageAudience } from './MessageAudience.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
+import { RecordCharacterCount } from './RecordEditorLayout.js';
+import {
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from './StickyRecordEditorActions.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
@@ -27,6 +43,7 @@ import { readAsyncResponse } from '../hooks/useAsyncData.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import {
   commentUuid,
+  orderCommentBodyLimit,
   parseCommentPage,
   prependCommentPage,
   matchedCommentReceipt,
@@ -56,6 +73,10 @@ interface CapturedComment {
   rejected: boolean;
 }
 const emptyDraft: CommentDraft = { body: '', visibility: '' };
+type Audience = 'public' | 'internal';
+const TeamActionDialog = lazy(() =>
+  import('./TeamActionDialog.js').then((module) => ({ default: module.TeamActionDialog }))
+);
 function OrderComments(props: CommentProps & { kind: CommentKind }) {
   const actor = useAccountUser();
   const profileRevision = useProfileContextRevision();
@@ -117,6 +138,7 @@ function CommentWorkspace({
   const pending = useRef(false);
   const denied = useRef(false);
   const captured = useRef<CapturedComment | null>(null);
+  const inactiveBodies = useRef<Record<Audience, string>>({ public: '', internal: '' });
   const acceptedComments = useRef<OrderComment[]>([]);
   const [comments, setComments] = useState<OrderComment[]>([]);
   const [before, setBefore] = useState<string | null>(null);
@@ -151,6 +173,7 @@ function CommentWorkspace({
     { defaultValues: emptyDraft, validationUnavailableMessage: formCopy('validationUnavailable') }
   );
   const audience = staffVisibility ? form.watch('visibility') : 'public';
+  const otherAudience = audience === 'internal' ? 'public' : 'internal';
   const bodyGuidance = formCopy(
     audience === 'internal'
       ? 'staffInternalPrompt'
@@ -166,6 +189,24 @@ function CommentWorkspace({
   const active = () => mounted.current && currentScope.current === scope;
   const locked = () =>
     preparing.current || pending.current || !!captured.current || form.isSubmissionPending();
+  function selectAudience(next: Audience) {
+    const previous = form.getValues('visibility');
+    if (locked() || previous === next) return;
+    if (previous === 'public' || previous === 'internal') {
+      inactiveBodies.current[previous] = form.getValues('body');
+      form.setValue('body', inactiveBodies.current[next]);
+      inactiveBodies.current[next] = '';
+      form.clearErrors('body');
+    }
+    form.setValue('visibility', next);
+    form.clearErrors('visibility');
+  }
+  function resetMessage() {
+    if (locked()) return;
+    form.setValue('body', '');
+    form.clearErrors('body');
+    form.setFocus('body');
+  }
   function release() {
     ++generation.current;
     captured.current = null;
@@ -184,6 +225,7 @@ function CommentWorkspace({
     acceptedComments.current = [];
     setComments([]);
     setBefore(null);
+    inactiveBodies.current = { public: '', internal: '' };
     form.reset(emptyDraft);
     setLoading(false);
     setError(reason);
@@ -410,6 +452,17 @@ function CommentWorkspace({
       aria-label={copy('comments')}
       data-testid="order-comments"
     >
+      <RecordDraftGuard
+        dirty={() =>
+          Boolean(
+            form.getValues('body') ||
+            inactiveBodies.current.public ||
+            inactiveBodies.current.internal
+          )
+        }
+        saving={() => pending.current}
+        locale={locale}
+      />
       <header className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">{copy('comments')}</h2>
         {error !== 'forbidden' && (
@@ -458,50 +511,64 @@ function CommentWorkspace({
           <form
             noValidate
             data-testid="order-comment-form"
-            className="space-y-2 rounded-xl border bg-muted/20 p-3 sm:p-4"
+            className={recordEditorFormSurface}
+            onFocus={keepRecordFieldVisible}
             onSubmit={(event) => {
               event.preventDefault();
               send();
             }}
           >
-            <div className="space-y-3">
-              {fixedAudience && (
-                <p id="saving-comment-audience" className="text-sm text-muted-foreground">
-                  {formCopy('staffPublicVisibility')}
-                </p>
-              )}
-              {staffVisibility && (
-                <FormField
-                  control={form.control}
-                  name="visibility"
-                  render={({ field }) => (
-                    <FormItem id="electricity-comment-visibility">
-                      <FormControl>
-                        <MessageAudience
-                          {...field}
-                          required
-                          disabled={frozen}
-                          legend={copy('visibility')}
-                          publicLabel={copy('public')}
-                          internalLabel={copy('internal')}
-                          showLegend
-                        />
-                      </FormControl>
-                      <FormDescription className="text-xs" aria-live="polite">
-                        {formCopy(
-                          audience === 'public' ? 'staffPublicVisibility' : 'visibilityHelp'
+            {(fixedAudience || staffVisibility) && (
+              <div className="border-b bg-muted/25 px-4 py-3 sm:px-6">
+                {fixedAudience && (
+                  <p id="saving-comment-audience" className="text-sm text-muted-foreground">
+                    {formCopy('staffPublicVisibility')}
+                  </p>
+                )}
+                {staffVisibility && (
+                  <FormField
+                    control={form.control}
+                    name="visibility"
+                    render={({ field }) => (
+                      <FormItem id="electricity-comment-visibility">
+                        <FormControl>
+                          <MessageAudience
+                            {...field}
+                            onChange={selectAudience}
+                            required
+                            disabled={frozen}
+                            legend={copy('visibility')}
+                            publicLabel={copy('public')}
+                            internalLabel={copy('internal')}
+                            showLegend
+                          />
+                        </FormControl>
+                        <FormDescription className="text-xs" aria-live="polite">
+                          {formCopy(
+                            audience === 'public' ? 'staffPublicVisibility' : 'visibilityHelp'
+                          )}
+                        </FormDescription>
+                        <FormMessage className="text-xs" />
+                        {inactiveBodies.current[otherAudience] && (
+                          <p role="status" className="text-xs text-muted-foreground">
+                            {formCopy('otherDraft').replace('{audience}', copy(otherAudience))}
+                          </p>
                         )}
-                      </FormDescription>
-                      <FormMessage className="text-xs" />
-                    </FormItem>
-                  )}
-                />
-              )}
-              <FormField
-                control={form.control}
-                name="body"
-                render={({ field }) => (
-                  <FormItem id={`${kind}-comment-${staff ? 'staff' : 'customer'}`}>
+                      </FormItem>
+                    )}
+                  />
+                )}
+              </div>
+            )}
+            <FormField
+              control={form.control}
+              name="body"
+              render={({ field }) => (
+                <>
+                  <FormItem
+                    id={`${kind}-comment-${staff ? 'staff' : 'customer'}`}
+                    className="px-4 py-3 sm:px-6"
+                  >
                     <FormLabel>{copy('writeComment')}</FormLabel>
                     <FormControl>
                       <Textarea
@@ -514,39 +581,58 @@ function CommentWorkspace({
                         className="max-h-40 min-h-14 resize-none overflow-y-auto bg-background"
                       />
                     </FormControl>
-                    <FormDescription className="text-xs">
-                      {bodyGuidance} {formCopy('bodyHelp')}
-                    </FormDescription>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <FormDescription className="min-w-0 grow basis-36 text-xs">
+                        {bodyGuidance} <span className="sr-only">{formCopy('bodyHelp')}</span>
+                      </FormDescription>
+                      {field.value.trim().length > 0 && (
+                        <RecordCharacterCount
+                          length={field.value.trim().length}
+                          maxLength={orderCommentBodyLimit}
+                          locale={locale}
+                        />
+                      )}
+                    </div>
                     <FormMessage className="text-xs" />
+                    {form.formState.errors.root?.validation && (
+                      <p role="alert">{formCopy('validationUnavailable')}</p>
+                    )}
                   </FormItem>
-                )}
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {busy && (
-                <p role="status" className="me-auto text-xs text-muted-foreground">
-                  {formCopy('checking')}
-                </p>
+                  <StickyRecordEditorActions>
+                    {busy && (
+                      <p role="status" className="me-auto text-xs text-muted-foreground">
+                        {formCopy('checking')}
+                      </p>
+                    )}
+                    {field.value && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={frozen || busy}
+                        onClick={resetMessage}
+                      >
+                        {formCopy('resetChanges')}
+                      </Button>
+                    )}
+                    <Button
+                      type="submit"
+                      disabled={loading || !!error || frozen || busy}
+                      aria-busy={busy || undefined}
+                    >
+                      {busy ? (
+                        <span
+                          aria-hidden="true"
+                          className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
+                        />
+                      ) : (
+                        <Send className="rtl:-scale-x-100" aria-hidden="true" />
+                      )}
+                      {copy('sendComment')}
+                    </Button>
+                  </StickyRecordEditorActions>
+                </>
               )}
-              <Button
-                type="submit"
-                disabled={loading || !!error || frozen || busy}
-                aria-busy={busy || undefined}
-              >
-                {busy ? (
-                  <span
-                    aria-hidden="true"
-                    className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
-                  />
-                ) : (
-                  <Send className="rtl:-scale-x-100" aria-hidden="true" />
-                )}
-                {copy('sendComment')}
-              </Button>
-            </div>
-            {form.formState.errors.root?.validation && (
-              <p role="alert">{formCopy('validationUnavailable')}</p>
-            )}
+            />
           </form>
         </Form>
       )}
@@ -605,69 +691,78 @@ function CommentWorkspace({
         <p className="text-sm text-muted-foreground">{copy('noComments')}</p>
       )}
       {action && command && live(command, action) && (
-        <TeamActionDialog
-          action={action}
-          summary={
-            <div className="space-y-2 rounded-lg border bg-muted/25 p-3">
-              {staffVisibility && (
-                <p className="text-sm">
-                  <span className="text-muted-foreground">{copy('visibility')}</span>{' '}
-                  <strong>{copy(command.visibility)}</strong>
-                </p>
-              )}
-              {fixedAudience && (
-                <p className="text-sm text-muted-foreground">{formCopy('staffPublicVisibility')}</p>
-              )}
-              <div
-                role="region"
-                aria-label={copy('writeComment')}
-                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to review long messages.
-                tabIndex={0}
-                className="max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere text-sm"
-              >
-                {command.body}
+        <Suspense fallback={<LoadingStatus>{formCopy('checking')}</LoadingStatus>}>
+          <TeamActionDialog
+            action={action}
+            summary={
+              <div className="space-y-2 rounded-lg border bg-muted/25 p-3">
+                {staffVisibility && (
+                  <p className="text-sm">
+                    <span className="text-muted-foreground">{copy('visibility')}</span>{' '}
+                    <strong>{copy(command.visibility)}</strong>
+                  </p>
+                )}
+                {fixedAudience && (
+                  <p className="text-sm text-muted-foreground">
+                    {formCopy('staffPublicVisibility')}
+                  </p>
+                )}
+                <div
+                  role="region"
+                  aria-label={copy('writeComment')}
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to review long messages.
+                  tabIndex={0}
+                  className="max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere text-sm"
+                >
+                  {command.body}
+                </div>
               </div>
-            </div>
-          }
-          onClose={() => close(command, action)}
-          onValidationError={() => false}
-          onDenied={() => {
-            if (live(command, action)) withdraw('forbidden');
-          }}
-          onUnconfirmed={() => unconfirmed(command, action)}
-          onPendingChange={(value) => {
-            if (!live(command, action)) return;
-            pending.current = value;
-            if (value) {
-              ++readGeneration.current;
-              readAbort.current?.abort();
-              reading.current = false;
-              setLoading(false);
-              command.attempted = true;
             }
-          }}
-          onSuccess={async (value) => {
-            if (!live(command, action)) return;
-            if (
-              !matchedCommentReceipt(value, {
-                kind,
-                orderId,
-                actor,
-                staff,
-                body: command.body,
-                visibility: command.visibility,
-              })
-            ) {
-              unconfirmed(command, action);
-              return;
-            }
-            release();
-            form.reset(emptyDraft);
-            setCursor(null);
-            setRevision((value) => value + 1);
-            return confirmationText('recorded', locale);
-          }}
-        />
+            onClose={() => close(command, action)}
+            onValidationError={() => false}
+            onDenied={() => {
+              if (live(command, action)) withdraw('forbidden');
+            }}
+            onUnconfirmed={() => unconfirmed(command, action)}
+            onPendingChange={(value) => {
+              if (!live(command, action)) return;
+              pending.current = value;
+              if (value) {
+                ++readGeneration.current;
+                readAbort.current?.abort();
+                reading.current = false;
+                setLoading(false);
+                command.attempted = true;
+              }
+            }}
+            onSuccess={async (value) => {
+              if (!live(command, action)) return;
+              if (
+                !matchedCommentReceipt(value, {
+                  kind,
+                  orderId,
+                  actor,
+                  staff,
+                  body: command.body,
+                  visibility: command.visibility,
+                })
+              ) {
+                unconfirmed(command, action);
+                return;
+              }
+              release();
+              const other = command.visibility === 'internal' ? 'public' : 'internal';
+              form.reset(
+                inactiveBodies.current[other]
+                  ? { ...emptyDraft, visibility: command.visibility }
+                  : emptyDraft
+              );
+              setCursor(null);
+              setRevision((value) => value + 1);
+              return confirmationText('recorded', locale);
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );

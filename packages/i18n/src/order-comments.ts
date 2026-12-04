@@ -3,6 +3,8 @@ import type { Locale } from './app.js';
 export const en: Record<string, string> = {
   bodyInvalid: 'Enter a message of 1 to 10,000 characters.',
   bodyHelp: 'Up to 10,000 characters.',
+  resetChanges: 'Reset changes',
+  otherDraft: 'Draft kept for {audience}',
   bodyPrompt: 'Ask a question or share an update about this order.',
   electricityCustomerPrompt: 'For example, “Can you confirm the delivery date?”',
   savingCustomerPrompt: 'For example, “Has the installation date been confirmed?”',
@@ -27,6 +29,8 @@ export const en: Record<string, string> = {
 export const fa: Record<string, string> = {
   bodyInvalid: 'پیام باید بین ۱ تا ۱۰٬۰۰۰ نویسه باشد.',
   bodyHelp: 'حداکثر ۱۰٬۰۰۰ نویسه.',
+  resetChanges: 'بازنشانی تغییرات',
+  otherDraft: 'پیش‌نویس برای «{audience}» نگه داشته شد',
   bodyPrompt: 'درباره این سفارش بپرسید یا اطلاعات تازه‌ای بنویسید.',
   electricityCustomerPrompt: 'مثلاً «لطفاً تاریخ تحویل را تأیید کنید.»',
   savingCustomerPrompt: 'مثلاً «آیا تاریخ نصب مشخص شده است؟»',

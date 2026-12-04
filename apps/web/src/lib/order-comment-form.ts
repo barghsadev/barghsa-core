@@ -2,6 +2,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 
 export type CommentKind = 'saving' | 'electricity';
 export type CommentDraft = { body: string; visibility: string };
+export const orderCommentBodyLimit = 10_000;
 export interface OrderComment {
   id: string;
   orderId: string;
@@ -44,7 +45,7 @@ export function parseOrderComment(
     typeof value.body !== 'string' ||
     value.body !== value.body.trim() ||
     value.body.length < 1 ||
-    value.body.length > 10_000 ||
+    value.body.length > orderCommentBodyLimit ||
     !instant(value.createdAt) ||
     (kind === 'electricity'
       ? value.visibility !== 'public' && (!staff || value.visibility !== 'internal')

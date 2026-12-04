@@ -1,5 +1,5 @@
 import { z } from 'zod/mini';
-import type { CommentDraft } from './order-comment-form.js';
+import { orderCommentBodyLimit, type CommentDraft } from './order-comment-form.js';
 
 export const inactiveCommentSchema = z.custom<CommentDraft>();
 export function commentFormSchema(
@@ -18,7 +18,7 @@ export function commentFormSchema(
     if (
       typeof values?.body !== 'string' ||
       !values.body.trim() ||
-      values.body.trim().length > 10_000
+      values.body.trim().length > orderCommentBodyLimit
     )
       invalid('body');
     if (staffVisibility && !['public', 'internal'].includes(values?.visibility))

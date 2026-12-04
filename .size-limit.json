@@ -196,7 +196,7 @@
   {
     "name": "Order discussion on demand",
     "phase": "interaction",
-    "entries": ["src/components/SavingOrderComments.tsx"],
+    "entries": ["chunk:SavingOrderComments"],
     "limitKB": 140
   },
   {
