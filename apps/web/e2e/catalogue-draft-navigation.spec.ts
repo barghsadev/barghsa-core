@@ -46,6 +46,24 @@ const cases = [
     saved: '30',
     draft: '45',
   },
+  {
+    overview: '/admin/wallet-receipts/settings',
+    edit: '/admin/wallet-receipts/settings/edit',
+    field: '#online-top-up-limit',
+    saved: '2000000000',
+    draft: '250005',
+    equivalent: ' ۲٬۰۰۰٬۰۰۰٬۰۰۰ ',
+    preview: '#online-top-up-limit-toman',
+  },
+  {
+    overview: '/admin/approval-requests/thresholds',
+    edit: '/admin/approval-requests/thresholds/edit',
+    field: '#receipt-threshold',
+    saved: '100000',
+    draft: '250005',
+    equivalent: ' ۱۰۰٬۰۰۰ ',
+    preview: '#receipt-threshold-value',
+  },
 ];
 
 const settings = {
@@ -55,6 +73,8 @@ const settings = {
   'electricity-contract-template': templateSetting,
   'contract-electricity-limits': electricityLimits,
   'operational-retention': { version: 1, policy: defaultOperationalRetention, canEdit: true },
+  'wallet-top-up-limit': { limitIrR: 2_000_000_000, version: 0 },
+  'dual-approval-threshold': { thresholdIrR: 100_000 },
 };
 
 for (const locale of ['en', 'fa'] as const) {
@@ -73,13 +93,30 @@ for (const locale of ['en', 'fa'] as const) {
       const field = page.locator(item.field);
       await expect(field).toBeEnabled();
       await expect(field).toHaveValue(item.saved);
+      const back = page
+        .locator(`${item.preview ? 'main form' : 'main'} a[href="${item.overview}"]`)
+        .first();
+      if (item.equivalent) {
+        const proposed = page.locator(item.preview);
+        const review = page.locator(`main form:has(${item.field}) button[type=submit]`);
+        await expect(review).toBeDisabled();
+        await expect(proposed).toHaveCount(0);
+        await field.fill(item.equivalent);
+        await expect(review).toBeDisabled();
+        await expect(proposed).toHaveCount(0);
+        await field.evaluate((input: HTMLInputElement) => input.form?.requestSubmit());
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await back.click();
+        await expect(page).toHaveURL(item.overview);
+        await editor.click();
+        await expect(field).toHaveValue(item.saved);
+      }
       if (item.choice) {
         await field.click();
         await page.getByRole('option', { name: item.draft, exact: true }).click();
       } else {
         await field.fill(item.draft);
       }
-      const back = page.locator(`main a[href="${item.overview}"]`).first();
       const dialog = page.getByRole('dialog', {
         name: formNavigationText('leaveDraftTitle', locale),
       });

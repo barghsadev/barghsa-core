@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { Alert, buttonVariants } from '@barghsa/ui';
+import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tWorkspace } from '@barghsa/i18n/workspace-admin';
 import { tWalletLimit } from '@barghsa/i18n/wallet-limit';
 import { tWalletReceipts } from '@barghsa/i18n/wallet-receipts';
@@ -28,6 +29,7 @@ const settings = {
 type View = 'overview' | 'edit' | 'history';
 export interface FinancialLimitViewProps extends CatalogueEditorProps {
   view?: View;
+  cancel?: ReactNode;
   overviewActions?: (ready: boolean) => ReactNode;
 }
 
@@ -80,7 +82,11 @@ export default function AdminFinancialLimitPage({
             {label('title')}
           </Link>
         )}
-        <h1 ref={heading} tabIndex={-1} className="w-fit text-2xl font-semibold">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="w-fit text-2xl font-semibold focus-visible:shadow-none! focus-visible:outline-hidden!"
+        >
           {label(view === 'edit' ? 'editTitle' : view === 'history' ? 'recoveryTitle' : 'title')}
         </h1>
       </header>
@@ -90,6 +96,19 @@ export default function AdminFinancialLimitPage({
         <Suspense fallback={<SettingsValueSkeleton label={label('loading')} count={1} />}>
           <Panel
             view={view}
+            cancel={
+              view === 'edit' && (
+                <Link
+                  to={route}
+                  params={{ view: undefined }}
+                  search={search}
+                  disabled={locked}
+                  className={buttonVariants({ variant: 'ghost' })}
+                >
+                  {confirmationText('cancel', locale)}
+                </Link>
+              )
+            }
             onBusyChange={setLocked}
             onDenied={() => {
               setLocked(false);

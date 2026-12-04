@@ -9,6 +9,7 @@ import type { FinancialLimitViewProps } from '../pages/AdminFinancialLimitPage.j
 import { TeamActionDialog } from './TeamActionDialog.js';
 import { Currency } from './Currency.js';
 import { FinancialLimitComparison } from './FinancialLimitComparison.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import {
   CatalogueEditorStatus,
@@ -32,6 +33,7 @@ const path = '/api/admin/config/wallet-top-up-limit';
 
 export default function WalletTopUpLimitConfigPanel({
   view = 'edit',
+  cancel,
   overviewActions,
   ...props
 }: FinancialLimitViewProps = {}) {
@@ -65,16 +67,20 @@ export default function WalletTopUpLimitConfigPanel({
     error = catalogueRootMessage(editor.errors),
     body = editor.action?.body;
   const current = editor.resource.data;
+  const unchanged = value === current?.limitIrR;
+  const draftAmount = unchanged ? null : value;
   const binding = editor.bind('limitIrR');
   const proposed = (body as { limit_irr?: number } | undefined)?.limit_irr ?? null;
   const effect = (amount: number) => ({
     text: label(amount === 0 ? 'blocked' : 'proposedEffect'),
     warning: amount === 0,
   });
-  const draftEffect =
-    value !== null && (value === 0 || value !== current?.limitIrR)
-      ? { ...effect(value), id: 'online-top-up-limit-effect' }
-      : undefined;
+  const previewEffect =
+    draftAmount !== null
+      ? effect(draftAmount)
+      : current?.limitIrR === 0
+        ? { text: label('blockedCurrent'), warning: true }
+        : undefined;
   if (editor.denied) return null;
   return (
     <section
@@ -83,6 +89,13 @@ export default function WalletTopUpLimitConfigPanel({
       aria-labelledby="wallet-top-up-limit-heading"
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {view === 'edit' && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !unchanged && editor.navigation.dirty()}
+          saving={editor.navigation.saving}
+        />
+      )}
       <div className="space-y-3 px-4 py-4 sm:px-6">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
@@ -149,7 +162,9 @@ export default function WalletTopUpLimitConfigPanel({
           aria-label={label('title')}
           aria-busy={editor.pending || undefined}
           className="border-t"
-          onSubmit={(event) =>
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (unchanged) return;
             void editor.submit(event, (draft) => ({
               ...(limitAmount(draft.limitIrR) === 0 ? { risk: 'destructive' as const } : {}),
               title: label('save'),
@@ -158,8 +173,8 @@ export default function WalletTopUpLimitConfigPanel({
               method: 'PUT',
               body: { limit_irr: limitAmount(draft.limitIrR), expected_version: current.version },
               conflictMessage: label('conflict'),
-            }))
-          }
+            }));
+          }}
         >
           <fieldset disabled={editor.disabled} className="@container m-0 min-w-0 border-0 p-0">
             <div className="grid items-start gap-3 px-4 py-4 sm:px-6 @min-[32rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -177,9 +192,10 @@ export default function WalletTopUpLimitConfigPanel({
                   onChange={(event) => setRaw(event.target.value)}
                   aria-describedby={[
                     'online-top-up-limit-help',
-                    'online-top-up-limit-toman',
+                    unchanged && 'online-top-up-limit-saved-amount',
+                    draftAmount !== null && 'online-top-up-limit-toman',
                     'online-top-up-limit-warning',
-                    draftEffect?.id,
+                    previewEffect && 'online-top-up-limit-effect',
                     binding['aria-describedby'],
                   ]
                     .filter(Boolean)
@@ -192,7 +208,7 @@ export default function WalletTopUpLimitConfigPanel({
               </div>
               <FinancialLimitComparison
                 current={current.limitIrR}
-                proposed={value}
+                proposed={draftAmount}
                 currentLabel={label('current')}
                 proposedLabel={label('proposed')}
                 currentDetail={label('version').replace(
@@ -200,16 +216,17 @@ export default function WalletTopUpLimitConfigPanel({
                   numbers.number(current.version)
                 )}
                 currentTestId="wallet-top-up-limit-current"
+                currentId="online-top-up-limit-saved-amount"
                 proposedId="online-top-up-limit-toman"
-                effect={draftEffect}
+                effect={previewEffect && { ...previewEffect, id: 'online-top-up-limit-effect' }}
               />
             </div>
-            <RecordEditorActions>
+            <RecordEditorActions secondary={cancel}>
               <CatalogueSaveButton
                 testId="wallet-top-up-limit-save"
                 label={label(editor.pending ? 'working' : 'review')}
                 pending={editor.pending}
-                disabled={editor.disabled}
+                disabled={editor.disabled || unchanged}
               />
             </RecordEditorActions>
           </fieldset>
@@ -263,8 +280,7 @@ export default function WalletTopUpLimitConfigPanel({
           }
           onSuccess={async (result) => {
             if (!editor.verifyReceipt(matchesWalletLimitReceipt(result, body))) return;
-            editor.resource.accept(result as WalletLimitSetting);
-            editor.complete();
+            editor.complete(result as WalletLimitSetting);
             editor.resource.retry();
             return confirmationText('recorded', locale);
           }}

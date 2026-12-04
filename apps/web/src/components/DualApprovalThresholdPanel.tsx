@@ -9,6 +9,7 @@ import type { FinancialLimitViewProps } from '../pages/AdminFinancialLimitPage.j
 import { TeamActionDialog } from './TeamActionDialog.js';
 import { Currency } from './Currency.js';
 import { FinancialLimitComparison } from './FinancialLimitComparison.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   RecordEditorActions,
   recordEditorField,
@@ -35,6 +36,7 @@ const DualApprovalThresholdRecovery = lazy(() => import('./DualApprovalThreshold
 const path = '/api/admin/config/dual-approval-threshold';
 export default function DualApprovalThresholdPanel({
   view = 'edit',
+  cancel,
   overviewActions,
   ...props
 }: FinancialLimitViewProps = {}) {
@@ -64,6 +66,8 @@ export default function DualApprovalThresholdPanel({
     error = catalogueRootMessage(editor.errors),
     body = editor.action?.body;
   const current = editor.resource.data;
+  const unchanged = value === current?.thresholdIrR;
+  const draftAmount = unchanged ? null : value;
   const thresholdBinding = editor.bind('thresholdIrR');
   const restoring = value === 0 && Boolean(current?.thresholdIrR);
   const currentDetail = current?.thresholdIrR === 0 ? label('offForNewTransactions') : undefined;
@@ -73,9 +77,7 @@ export default function DualApprovalThresholdPanel({
     warning: amount === 0,
   });
   const draftEffect =
-    value !== null && (value === 0 || value !== current?.thresholdIrR)
-      ? { ...effect(value), id: 'receipt-threshold-effect' }
-      : undefined;
+    draftAmount !== null ? { ...effect(draftAmount), id: 'receipt-threshold-effect' } : undefined;
   if (editor.denied) return null;
   return (
     <section
@@ -83,6 +85,13 @@ export default function DualApprovalThresholdPanel({
       className={recordEditorSurface}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {view === 'edit' && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !unchanged && editor.navigation.dirty()}
+          saving={editor.navigation.saving}
+        />
+      )}
       <div className="space-y-2 px-4 py-4 sm:px-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
@@ -141,7 +150,9 @@ export default function DualApprovalThresholdPanel({
           aria-label={label('title')}
           aria-busy={editor.pending || undefined}
           className="border-t"
-          onSubmit={(event) =>
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (unchanged) return;
             void editor.submit(event, (draft) => ({
               ...(limitAmount(draft.thresholdIrR) === 0 ? { risk: 'destructive' as const } : {}),
               title: label('save'),
@@ -150,8 +161,8 @@ export default function DualApprovalThresholdPanel({
               method: 'PUT',
               body: { threshold_irr: limitAmount(draft.thresholdIrR) },
               requiresOtp: true,
-            }))
-          }
+            }));
+          }}
         >
           <fieldset disabled={editor.disabled} className="@container m-0 min-w-0 border-0 p-0">
             <div className="grid items-start gap-3 px-4 py-4 sm:px-6 @min-[32rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -185,7 +196,8 @@ export default function DualApprovalThresholdPanel({
                   aria-describedby={[
                     'receipt-threshold-amount-help',
                     'receipt-threshold-hint',
-                    'receipt-threshold-value',
+                    unchanged && 'receipt-threshold-saved-amount',
+                    draftAmount !== null && 'receipt-threshold-value',
                     draftEffect?.id,
                     thresholdBinding['aria-describedby'],
                   ]
@@ -199,15 +211,16 @@ export default function DualApprovalThresholdPanel({
               </div>
               <FinancialLimitComparison
                 current={current.thresholdIrR}
-                proposed={value}
+                proposed={draftAmount}
                 currentLabel={label('current')}
                 {...(currentDetail ? { currentDetail } : {})}
+                currentId="receipt-threshold-saved-amount"
                 proposedLabel={label('proposed')}
                 proposedId="receipt-threshold-value"
                 effect={draftEffect}
               />
             </div>
-            <RecordEditorActions>
+            <RecordEditorActions secondary={cancel}>
               <CatalogueSaveButton
                 label={
                   editor.pending
@@ -215,7 +228,7 @@ export default function DualApprovalThresholdPanel({
                     : tWalletLimit('admin.walletLimit.review', locale)
                 }
                 pending={editor.pending}
-                disabled={editor.disabled}
+                disabled={editor.disabled || unchanged}
               />
             </RecordEditorActions>
           </fieldset>
@@ -270,8 +283,7 @@ export default function DualApprovalThresholdPanel({
           }
           onSuccess={async (result) => {
             if (!editor.verifyReceipt(matchesThresholdReceipt(result, body))) return;
-            editor.resource.accept(result as ThresholdSetting);
-            editor.complete();
+            editor.complete(result as ThresholdSetting);
             editor.resource.retry();
             return confirmationText('recorded', locale);
           }}
