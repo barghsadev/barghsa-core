@@ -28,8 +28,10 @@ const fa: Record<string, string> = {
   'team.retryActivity': 'تلاش مجدد برای فعالیت‌ها',
   'team.refreshActivity': 'بازخوانی فعالیت‌ها',
   'team.moreActivity': 'فعالیت‌های قدیمی‌تر',
-  'team.rolesTargetWarning':
-    'نقش‌های {name} با این نقش‌ها جایگزین شوند: {roles}. نشست‌های فعلی عضو بسته می‌شوند.',
+  'team.rolesTargetWarning': 'با ذخیرهٔ تغییرات، نشست‌های فعلی این عضو پایان می‌یابند.',
+  'team.rolesAdded': 'نقش‌های افزوده',
+  'team.rolesRemoved': 'نقش‌های حذف‌شده',
+  'team.rolesRetained': 'نقش‌های حفظ‌شده',
   'team.removeTargetWarning':
     'دسترسی {name} فوراً قطع می‌شود و نشست‌های فعلی او بسته می‌شوند. تاریخچه فعالیت حفظ می‌شود.',
   'team.withdrawTargetWarning':
@@ -182,8 +184,10 @@ const en: Record<string, string> = {
   'team.retryActivity': 'Retry activity',
   'team.refreshActivity': 'Refresh activity',
   'team.moreActivity': 'Older activity',
-  'team.rolesTargetWarning':
-    'Replace {name}’s roles with: {roles}. The member’s current sessions will end.',
+  'team.rolesTargetWarning': 'Saving these changes will end this member’s current sessions.',
+  'team.rolesAdded': 'Roles to add',
+  'team.rolesRemoved': 'Roles to remove',
+  'team.rolesRetained': 'Roles to keep',
   'team.removeTargetWarning':
     '{name} immediately loses access and their current sessions end. Historical activity is preserved.',
   'team.withdrawTargetWarning':

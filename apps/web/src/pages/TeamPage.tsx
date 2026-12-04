@@ -434,6 +434,7 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
 }
 type MemberAction = TeamAction & {
   memberUserId?: string;
+  roleReview?: { member: Entry; added: Role[]; removed: string[]; retained: Role[] };
   successMessage?: string;
   onConfirmed?: () => void;
   onValidationError?: (fields: unknown[]) => boolean;
@@ -943,24 +944,30 @@ function TeamMembers({
   };
   const saveMember = (
     userId: string,
-    entry: Entry,
     roles: Role[],
     onConfirmed: () => void,
     onValidationError: (fields: unknown[]) => boolean
-  ) =>
+  ) => {
+    const member = members.get(userId);
+    if (!member) return;
     openAction({
       risk: 'destructive',
       title: word('saveRoles'),
-      description: word('rolesTargetWarning')
-        .replace('{name}', teamMemberLabel(entry, word('unnamed')))
-        .replace('{roles}', roles.map((role) => word(role)).join('، ')),
+      description: word('rolesTargetWarning'),
       path: `${base}/agents/${encodeURIComponent(userId)}/roles`,
       method: 'PUT',
       memberUserId: userId,
+      roleReview: {
+        member: member.entry,
+        added: roles.filter((role) => !member.roles.includes(role)),
+        removed: member.roles.filter((role) => !roles.some((selected) => selected === role)),
+        retained: roles.filter((role) => member.roles.includes(role)),
+      },
       body: { roles },
       onConfirmed,
       onValidationError,
     });
+  };
   const removeMember = (userId: string, entry: Entry) =>
     openAction({
       title: word('remove'),
@@ -1406,13 +1413,7 @@ function TeamMembers({
                                 setDetail({ type: 'agent', id: userId });
                               }}
                               onSave={(roles, onConfirmed, onValidationError) =>
-                                saveMember(
-                                  userId,
-                                  member.entry,
-                                  roles,
-                                  onConfirmed,
-                                  onValidationError
-                                )
+                                saveMember(userId, roles, onConfirmed, onValidationError)
                               }
                               onRemove={() => removeMember(userId, member.entry)}
                             />
@@ -1509,7 +1510,7 @@ function TeamMembers({
           canCommand={ready}
           onClose={closeDetail}
           onSave={(roles, onConfirmed, onValidationError) =>
-            saveMember(detail.id, detailedEntry, roles, onConfirmed, onValidationError)
+            saveMember(detail.id, roles, onConfirmed, onValidationError)
           }
           onRemove={() => removeMember(detail.id, detailedEntry)}
           onWithdraw={() => withdraw(detailedEntry)}
@@ -1567,9 +1568,55 @@ function TeamMembers({
           confirmationDisabled={!ready || staleReview}
           summary={
             <div className="space-y-2">
-              <Button variant="outline" disabled={loading || memberPending} onClick={reloadMembers}>
-                {word('refreshMembers')}
-              </Button>
+              {action.roleReview ? (
+                <div
+                  data-testid="member-role-review"
+                  className="space-y-3 rounded-lg border bg-muted/25 p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <TeamIdentity entry={action.roleReview.member} />
+                    <ListRefreshButton
+                      label={word('refreshMembers')}
+                      refreshing={loading}
+                      disabled={memberPending}
+                      onClick={reloadMembers}
+                    />
+                  </div>
+                  <dl className="divide-y border-t">
+                    {(
+                      [
+                        ['rolesAdded', action.roleReview.added, 'success'],
+                        ['rolesRemoved', action.roleReview.removed, 'destructive'],
+                        ['rolesRetained', action.roleReview.retained, 'secondary'],
+                      ] as const
+                    )
+                      .filter(([, roles]) => roles.length)
+                      .map(([label, roles, variant]) => (
+                        <div
+                          key={label}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2 last:pb-0"
+                        >
+                          <dt className="text-sm">{word(label)}</dt>
+                          <dd className="flex flex-wrap gap-1">
+                            {roles.map((role) => (
+                              <Badge key={role} variant={variant}>
+                                {word(role)}
+                              </Badge>
+                            ))}
+                          </dd>
+                        </div>
+                      ))}
+                  </dl>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  disabled={loading || memberPending}
+                  onClick={reloadMembers}
+                >
+                  {word('refreshMembers')}
+                </Button>
+              )}
               {memberRecovery && resource.error && <p role="alert">{word('loadError')}</p>}
             </div>
           }

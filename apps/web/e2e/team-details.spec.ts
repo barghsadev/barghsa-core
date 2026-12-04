@@ -3,6 +3,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { teamCatalogue, teamProfiles } from '../src/test/team-catalogue-fixtures';
+import { t as teamText } from '@barghsa/i18n/team';
 test.use({ viewport: { width: 390, height: 844 } });
 for (const locale of ['en', 'fa'] as const)
   for (const theme of ['light', 'dark'] as const) {
@@ -55,6 +56,8 @@ for (const locale of ['en', 'fa'] as const)
       const team = teamCatalogue();
       team.agents[0]!.name = fa ? 'عضو نمونه' : 'Example Member';
       team.agents[1]!.message = '<script>Plain invitation note</script>';
+      const legalMembership = { ...team.agents[0]!, id: 'legal-row', role: 'Legal' };
+      team.agents.push(legalMembership);
       await page.route('**/api/profiles/*/agents', (route) => route.fulfill({ json: team }));
       let fail = true;
       const cursors: string[] = [];
@@ -89,6 +92,7 @@ for (const locale of ['en', 'fa'] as const)
         commands++;
         const body = route.request().postDataJSON() as { roles: string[] };
         expect(body.roles).toEqual(['Manager', 'Finance']);
+        team.agents = team.agents.filter((entry) => entry.id !== legalMembership.id);
         team.agents.push({ ...team.agents[0]!, id: 'finance-row', role: 'Finance' });
         return route.fulfill({ json: { roles: body.roles, sessionRevoked: false } });
       });
@@ -139,6 +143,11 @@ for (const locale of ['en', 'fa'] as const)
       await finance.focus();
       await page.keyboard.press('Space');
       await expect(finance).toBeChecked();
+      const legal = main.getByRole('checkbox', {
+        name: teamText('team.Legal', locale),
+        exact: true,
+      });
+      await legal.uncheck();
       const save = main.getByRole('button', {
         name: fa ? 'ذخیره نقش‌ها' : 'Save roles',
         exact: true,
@@ -146,11 +155,47 @@ for (const locale of ['en', 'fa'] as const)
       await save.click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toContainText('m***@example.test');
+      const review = dialog.getByTestId('member-role-review');
+      for (const [key, role] of [
+        ['rolesAdded', 'Finance'],
+        ['rolesRemoved', 'Legal'],
+        ['rolesRetained', 'Manager'],
+      ]) {
+        await expect(
+          review
+            .getByText(teamText(`team.${key}`, locale), { exact: true })
+            .locator('..')
+            .locator('dd')
+        ).toHaveText(teamText(`team.${role}`, locale));
+      }
+      await expect(dialog).toContainText(teamText('team.rolesTargetWarning', locale));
+      expect(
+        (await new AxeBuilder({ page }).include('[data-slot="dialog-content"]').analyze())
+          .violations
+      ).toEqual([]);
+      const confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+      const refresh = review.getByRole('button', { name: teamText('team.refreshMembers', locale) });
+      await approveRiskConfirmation(page, locale, 'destructive');
+      await expect(confirm).toBeEnabled();
+      team.agents = team.agents.filter((entry) => entry.id !== legalMembership.id);
+      await refresh.click();
+      await expect(dialog).toHaveCount(0);
+      await expect(
+        main.getByText(teamText('team.staleRoles', locale), { exact: true })
+      ).toBeVisible();
+      await expect(save).toBeDisabled();
+      team.agents.push(legalMembership);
+      await main
+        .getByRole('region', { name: edit, exact: true })
+        .getByRole('button', { name: teamText('team.refreshMembers', locale), exact: true })
+        .click();
+      await expect(save).toBeEnabled();
       expect(commands).toBe(0);
+      await save.click();
       await dialog.getByRole('button', { name: fa ? 'انصراف' : 'Cancel', exact: true }).click();
       await expect(finance).toBeChecked();
+      await expect(legal).not.toBeChecked();
       await save.click();
-      const confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
       await expect(confirm).toBeDisabled();
       expect(commands).toBe(0);
       await approveRiskConfirmation(page, locale, 'destructive');
