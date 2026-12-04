@@ -93,7 +93,7 @@ for (const locale of ['en', 'fa'] as const)
         title: 'templateRecoveryTitle',
         region: 'contract-template-recovery',
         field: '#electricity-contract-template',
-        before: templateId,
+        before: 'Supply agreement',
         after: '',
         config: { versionId: null },
         apply: () => {
@@ -438,10 +438,17 @@ for (const locale of ['en', 'fa'] as const)
         .click();
       await expect(template).toHaveCount(0);
       await main.getByRole('link', { name: label('editTemplate'), exact: true }).click();
-      await expect(
-        template.locator('option').filter({ hasText: 'Retired agreement' })
-      ).toBeDisabled();
-      await template.selectOption(templateId);
+      await template.fill('retired ۲');
+      const retired = page.getByRole('option', { name: 'Retired agreement', exact: true });
+      await expect(retired).toBeDisabled();
+      await expect(retired).toHaveAccessibleDescription(new RegExp(label('templateInactive')));
+      await template.press('Escape');
+      await expect(template).toHaveValue('');
+      await template.fill('supply v1');
+      const agreement = page.getByRole('option', { name: 'Supply agreement', exact: true });
+      await expect(agreement).toHaveCount(1);
+      await template.press('Enter');
+      await expect(template).toHaveValue('Supply agreement');
       await saveTemplate.click();
       await expect(dialog).toContainText('Supply agreement');
       await confirm.click();
@@ -449,17 +456,25 @@ for (const locale of ['en', 'fa'] as const)
       await expect(dialog).toContainText(label('unverified'));
       await cancel.click();
       await expect(saveTemplate).toBeDisabled();
-      await expect(template).toHaveValue(templateId);
+      await expect(template).toHaveValue('Supply agreement');
       await page.getByRole('button', { name: label('refresh'), exact: true }).click();
       await expect(saveTemplate).toBeEnabled();
       templatePhase = 'success';
       await saveTemplate.click();
       await confirm.click();
       await expect(dialog).toHaveCount(0);
-      await expect(template).toHaveValue(templateId);
+      await expect(template).toHaveValue('Supply agreement');
       expect(selected).toBe(templateId);
       await page.reload();
-      await expect(template).toHaveValue(templateId);
+      await expect(template).toHaveValue('Supply agreement');
+      await main.getByRole('button', { name: label('templateClear'), exact: true }).click();
+      await expect(template).toHaveValue('');
+      await saveTemplate.click();
+      await expect(dialog).toContainText(label('templateNone'));
+      await cancel.click();
+      expect(selected).toBe(templateId);
+      await page.reload();
+      await expect(template).toHaveValue('Supply agreement');
       expect(
         (await new AxeBuilder({ page }).include('main[data-area=admin]').analyze()).violations
       ).toEqual([]);

@@ -9,7 +9,6 @@ import {
   Input,
   Label,
   ListRefreshButton,
-  NativeSelect,
   buttonVariants,
 } from '@barghsa/ui';
 import {
@@ -26,6 +25,7 @@ import {
 import type { GreenElectricityConfig } from '@barghsa/shared/finance';
 import { RouteNotFound } from '../components/RouteErrorBoundary.js';
 import { TeamActionDialog } from '../components/TeamActionDialog.js';
+import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useCatalogueEditor, type CatalogueEditorProps } from '../hooks/useCatalogueEditor.js';
@@ -721,16 +721,17 @@ function TemplateEditor({
     selected = record(body)
       ? setting?.options.find((option) => option.id === body.versionId)
       : null,
-    current = setting?.options.find((option) => option.id === setting.selectedVersionId);
+    current = setting?.options.find((option) => option.id === setting.selectedVersionId),
+    draftChoice = setting?.options.find((option) => option.id === versionId);
+  const versionDetail = (option: TemplateSetting['options'][number]) =>
+    [
+      `${label('templateVersion')} ${numbers.number(option.versionNumber)}`,
+      ...(!option.active ? [label('templateInactive')] : []),
+      ...(!option.supported ? [label('templateUnsupported')] : []),
+    ].join(' · ');
   const optionLabel = (option: TemplateSetting['options'][number] | null | undefined) =>
-    option
-      ? [
-          option.name,
-          `${label('templateVersion')} ${numbers.number(option.versionNumber)}`,
-          ...(!option.active ? [label('templateInactive')] : []),
-          ...(!option.supported ? [label('templateUnsupported')] : []),
-        ].join(' · ')
-      : label('templateNone');
+    option ? `${option.name} · ${versionDetail(option)}` : label('templateNone');
+  const draftBinding = editor.bind('versionId');
   return (
     <section aria-label={label('templateTitle')} className="space-y-3">
       {showHeading && <h2 className="text-lg font-semibold">{label('templateTitle')}</h2>}
@@ -794,25 +795,39 @@ function TemplateEditor({
             </dl>
             <div className={recordEditorField}>
               <Label htmlFor="electricity-contract-template">{label('templateLabel')}</Label>
-              <NativeSelect
+              <CatalogueChoicePicker
                 id="electricity-contract-template"
-                {...editor.bind('versionId')}
-                aria-describedby={`electricity-template-help ${editor.bind('versionId')['aria-describedby'] ?? ''}`.trim()}
-                className="w-full"
-                value={versionId ?? ''}
-                onChange={(event) => setVersionId(event.target.value || null)}
-              >
-                <option value="">{label('templateNone')}</option>
-                {setting.options.map((option) => (
-                  <option
-                    key={option.id}
-                    value={option.id}
-                    disabled={!option.active || !option.supported}
-                  >
-                    {optionLabel(option)}
-                  </option>
-                ))}
-              </NativeSelect>
+                locale={locale}
+                selected={versionId ?? ''}
+                required={false}
+                disabled={editor.disabled}
+                clearLabel={label('templateClear')}
+                field={draftBinding}
+                aria-describedby={[
+                  'electricity-template-version',
+                  'electricity-template-help',
+                  draftBinding['aria-describedby'],
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                options={setting.options.map((option) => ({
+                  id: option.id,
+                  title: option.name || option.id,
+                  detail: versionDetail(option),
+                  searchText: `${option.id} ${option.versionNumber} v${option.versionNumber}`,
+                  disabled: !option.active || !option.supported,
+                }))}
+                labels={{
+                  search: label('templateSearch'),
+                  noMatches: label('templateNoMatches'),
+                  empty: label('templateNone'),
+                  unavailable: label('invalidTemplate'),
+                }}
+                onChange={(id) => setVersionId(id || null)}
+              />
+              <p id="electricity-template-version" className="text-xs text-muted-foreground">
+                {draftChoice ? versionDetail(draftChoice) : label('templateNone')}
+              </p>
               <p
                 id="electricity-template-help"
                 className="text-xs text-muted-foreground [overflow-wrap:anywhere]"

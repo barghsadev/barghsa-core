@@ -1,6 +1,11 @@
 import { QueryProvider } from '../test/query-provider.js';
 import { act, useEffect, type ComponentProps } from 'react';
-import { render as renderWithTestingLibrary, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render as renderWithTestingLibrary,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import AdminElectricityRulesPage from './AdminElectricityRulesPage.js';
 import type { TeamActionDialog } from '../components/TeamActionDialog.js';
@@ -49,17 +54,24 @@ function button(host: HTMLElement, name: string) {
   return within(host).getByRole<HTMLButtonElement>('button', { name });
 }
 function field(host: ParentNode, kind: Kind) {
-  return host.querySelector<HTMLInputElement | HTMLSelectElement>(`#${fields[kind]}`)!;
+  return host.querySelector<HTMLInputElement>(`#${fields[kind]}`)!;
 }
-function fill(host: ParentNode, kind: Kind, value: string) {
-  const el = field(host, kind);
-  Object.getOwnPropertyDescriptor(
-    el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype,
-    'value'
-  )!.set!.call(el, value);
-  el.dispatchEvent(
-    new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })
+function fill(host: ParentNode, kind: Exclude<Kind, 'template'>, value: string) {
+  fireEvent.input(field(host, kind), { target: { value } });
+}
+async function selectTemplate(host: ParentNode) {
+  const input = field(host, 'template');
+  await act(async () => {
+    input.focus();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+  });
+  await act(async () =>
+    fireEvent.click(screen.getByRole('option', { name: /^Supply agreement$/ }))
   );
+}
+async function enterValidValue(host: ParentNode, kind: Kind) {
+  if (kind === 'template') await selectTemplate(host);
+  else await act(async () => fill(host, kind, kind === 'rules' ? ' ۱۷۵۰ ' : ' ١٤ '));
 }
 async function flush(assert: () => void) {
   await vi.waitFor(async () => {
@@ -256,13 +268,7 @@ it.each(['rules', 'retention', 'template'] as const)(
       await flush(() => expect(document.activeElement).toBe(field(view.host, kind)));
       expect(field(view.host, kind).getAttribute('aria-invalid')).toBe('true');
       expect(dialog).toBeNull();
-      await act(async () =>
-        fill(
-          view.host,
-          kind,
-          kind === 'rules' ? ' ۱۷۵۰ ' : kind === 'retention' ? ' ١٤ ' : templateId
-        )
-      );
+      await enterValidValue(view.host, kind);
       await submit(view.host, kind);
       expect(dialog!.action.body).toMatchObject(
         kind === 'rules'
@@ -300,13 +306,7 @@ it.each(['rules', 'retention', 'template'] as const)(
   async (kind) => {
     const view = await mount();
     try {
-      await act(async () =>
-        fill(
-          view.host,
-          kind,
-          kind === 'rules' ? ' ۱۷۵۰ ' : kind === 'retention' ? ' ١٤ ' : templateId
-        )
-      );
+      await enterValidValue(view.host, kind);
       await submit(view.host, kind);
       await act(async () => {
         await expect(dialog!.onSuccess({})).rejects.toThrow('acknowledgement');
@@ -317,7 +317,7 @@ it.each(['rules', 'retention', 'template'] as const)(
       await act(async () => button(view.host, 'Refresh').click());
       await flush(() => expect(button(view.host, buttons[kind]).disabled).toBe(false));
       expect(field(view.host, kind).value).toBe(
-        kind === 'rules' ? ' ۱۷۵۰ ' : kind === 'retention' ? ' ١٤ ' : templateId
+        kind === 'rules' ? ' ۱۷۵۰ ' : kind === 'retention' ? ' ١٤ ' : 'Supply agreement'
       );
     } finally {
       await view.close();
@@ -335,8 +335,8 @@ it('one failed settings read keeps drafts and leaves the other editors usable', 
     await act(async () => {
       fill(view.host, 'rules', '1750');
       fill(view.host, 'retention', ' ۱۴ ');
-      fill(view.host, 'template', templateId);
     });
+    await selectTemplate(view.host);
     failed = true;
     await act(async () => button(view.host, 'Refresh').click());
     await flush(() => expect(button(view.host, buttons.retention).disabled).toBe(true));
@@ -378,8 +378,8 @@ it('denial in one editor removes every private draft and stale callbacks cannot 
     await act(async () => {
       fill(view.host, 'rules', '1750');
       fill(view.host, 'retention', '14');
-      fill(view.host, 'template', templateId);
     });
+    await selectTemplate(view.host);
     await submit(view.host, 'retention');
     const old = dialog!;
     await act(async () => old.onDenied?.());
