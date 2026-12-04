@@ -1,10 +1,15 @@
-export type TeamSection = 'members' | 'invitations' | 'roles' | 'invite' | 'transfers';
+export type TeamSection = 'members' | 'invitations' | 'roles' | 'invite' | 'transfers' | 'transfer';
 export type TeamRecordSection = 'members' | 'invitations';
 export type TeamWorkspace = {
   section: TeamSection;
   recordId?: string | undefined;
   edit?: boolean | undefined;
-  navigate: (section: TeamSection, recordId?: string, edit?: boolean, replace?: boolean) => void;
+  navigate: (
+    section: Exclude<TeamSection, 'transfer'>,
+    recordId?: string,
+    edit?: boolean,
+    replace?: boolean
+  ) => void;
 };
 
 export function teamRecordLink(section: TeamRecordSection, recordId: string, edit = false) {

@@ -5,6 +5,8 @@ import { TeamRoute } from './team.js';
 
 function TeamRecordRoute() {
   const { section, recordId, action } = Route.useParams();
+  if (section === 'transfers' && recordId === 'new' && !action)
+    return <TeamRoute section="transfer" />;
   if (
     (section !== 'members' && section !== 'invitations') ||
     !/^[a-z0-9_-]{1,100}$/i.test(recordId) ||

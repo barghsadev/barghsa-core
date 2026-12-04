@@ -105,7 +105,19 @@ async function shell(
   );
 }
 
+function ownershipEditor(page: Page, locale: string) {
+  return page.getByRole('form', { name: teamText('team.selectOwner', locale), exact: true });
+}
+
+function verifyOwnershipTrigger(page: Page, locale: string) {
+  return page.getByRole('button', {
+    name: teamText('team.beginTransferVerification', locale),
+    exact: true,
+  });
+}
+
 async function chooseOwner(page: Page, locale = 'en') {
+  await verifyOwnershipTrigger(page, locale).click();
   const dialog = page.getByRole('dialog');
   await dialog
     .getByLabel(locale === 'fa' ? 'رمز عبور خود را تأیید کنید' : 'Confirm your password')
@@ -113,11 +125,12 @@ async function chooseOwner(page: Page, locale = 'en') {
   await dialog
     .getByRole('button', { name: locale === 'fa' ? 'تأیید' : 'Confirm', exact: true })
     .click();
-  const recipient = dialog.getByLabel(locale === 'fa' ? 'مالک جدید' : 'New owner');
+  const editor = ownershipEditor(page, locale);
+  const recipient = editor.getByLabel(locale === 'fa' ? 'مالک جدید' : 'New owner');
   await expect(recipient).toHaveAttribute('aria-required', 'true');
   await recipient.fill('m***@example.test');
   await page.getByRole('option', { name: 'm***@example.test', exact: true }).click();
-  await dialog
+  await editor
     .getByRole('button', { name: teamText('team.reviewTransfer', locale), exact: true })
     .click();
 }
@@ -863,11 +876,15 @@ test('manager cannot initiate transfer and cancelling removal sends no request',
   });
   await page.goto('/settings/team/members/member');
   await expect(page.getByRole('button', { name: 'Remove member' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Transfer ownership' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Transfer ownership' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Remove member' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(deletes).toBe(0);
+  await page.goto('/settings/team/transfers/new');
+  await expect(verifyOwnershipTrigger(page, 'en')).toBeDisabled();
+  await expect(ownershipEditor(page, 'en')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('incoming ownership is visible and acceptance sends the bound transfer then signs out', async ({
@@ -1138,7 +1155,12 @@ for (const action of [
           ? '/settings/team/transfers'
           : '/settings/team';
     await page.goto(path);
-    await page.getByRole('button', { name: action.label, exact: true }).click();
+    await page
+      .getByRole(action.suffix === 'transfer-ownership' ? 'link' : 'button', {
+        name: action.label,
+        exact: true,
+      })
+      .click();
     expect(requests).toBe(0);
     if (action.suffix === 'transfer-ownership') await chooseOwner(page);
     if (action.suffix === 'ownership-cancel' || action.suffix === 'ownership-decline') {
@@ -1207,8 +1229,8 @@ test('an unconfirmed ownership transfer waits for the current outgoing transfer'
     return route.fulfill({ status: 201, json: { id: 'invalid-transfer-id' } });
   });
   await page.goto('/settings/team');
-  const trigger = page.getByRole('button', { name: 'Transfer ownership', exact: true });
-  await trigger.click();
+  await page.getByRole('link', { name: 'Transfer ownership', exact: true }).click();
+  const trigger = verifyOwnershipTrigger(page, 'en');
   await chooseOwner(page);
   const dialog = page.getByRole('dialog');
   const confirm = dialog.getByRole('button', { name: 'Confirm', exact: true });
@@ -1235,7 +1257,7 @@ test('an unconfirmed ownership transfer waits for the current outgoing transfer'
   await expect(trigger).toBeDisabled();
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'Ownership requests', exact: true })
+    .getByRole('link', { name: 'Back to ownership requests', exact: true })
     .click();
   await expect(page.getByRole('button', { name: 'Cancel transfer', exact: true })).toBeVisible();
   expect(transfers).toBe(1);
@@ -1279,8 +1301,15 @@ for (const locale of ['en', 'fa'] as const) {
       ? 'درخواست انتقال مالکیت برای نماینده نمونه ارسال شد. گیرنده باید آن را بپذیرد.'
       : 'Transfer request sent to Example Agent. They must accept.';
     await page
-      .getByRole('button', { name: fa ? 'انتقال مالکیت' : 'Transfer ownership', exact: true })
+      .getByRole('link', { name: fa ? 'انتقال مالکیت' : 'Transfer ownership', exact: true })
       .click();
+    await expect(page).toHaveURL(/\/settings\/team\/transfers\/new$/);
+    await page.reload();
+    await expect(ownershipEditor(page, locale)).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(verifies).toBe(0);
+    expect(attempts).toHaveLength(0);
+    await verifyOwnershipTrigger(page, locale).click();
     const dialog = page.getByRole('dialog'),
       password = dialog.getByLabel(fa ? 'رمز عبور خود را تأیید کنید' : 'Confirm your password');
     const confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
@@ -1293,11 +1322,12 @@ for (const locale of ['en', 'fa'] as const) {
     expect(attempts).toHaveLength(0);
     await password.fill('Team-password-123!');
     await confirm.click();
-    const picker = dialog.getByLabel(fa ? 'مالک جدید' : 'New owner');
+    const editor = ownershipEditor(page, locale);
+    const picker = editor.getByLabel(fa ? 'مالک جدید' : 'New owner');
     await expect(picker).toBeFocused();
     await expect(picker).toHaveAttribute('aria-required', 'true');
     await expect(picker).toHaveValue('');
-    const next = dialog.getByRole('button', {
+    const next = editor.getByRole('button', {
       name: teamText('team.reviewTransfer', locale),
       exact: true,
     });
@@ -1322,7 +1352,7 @@ for (const locale of ['en', 'fa'] as const) {
     await picker.press('Escape');
     await expect(picker).toHaveAttribute('aria-expanded', 'false');
     await expect(picker).toHaveValue(recipientName);
-    await expect(dialog.getByText(namedMemberContact, { exact: true })).toBeVisible();
+    await expect(editor.getByText(namedMemberContact, { exact: true })).toBeVisible();
     for (const dark of [false, true]) {
       await page.evaluate(async (value) => {
         document.documentElement.classList.toggle('dark', value);
@@ -1334,10 +1364,16 @@ for (const locale of ['en', 'fa'] as const) {
         );
       }, dark);
       expect(
-        (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations
+        (
+          await new AxeBuilder({ page })
+            .include('form[aria-labelledby="ownership-selection-title"]')
+            .analyze()
+        ).violations
       ).toEqual([]);
     }
-    await expect(dialog).toHaveAttribute('dir', fa ? 'rtl' : 'ltr');
+    expect(await editor.evaluate((node) => getComputedStyle(node).direction)).toBe(
+      fa ? 'rtl' : 'ltr'
+    );
     await next.click();
     await expect(dialog).toContainText(recipientName);
     await expect(dialog).toContainText(namedMemberContact);
@@ -1391,14 +1427,15 @@ for (const locale of ['en', 'fa'] as const) {
       page.locator('[data-sonner-toast]').getByText(success, { exact: true })
     ).toBeVisible();
     await expect(
-      page.getByRole('button', { name: fa ? 'انتقال مالکیت' : 'Transfer ownership', exact: true })
+      page.getByRole('main').getByRole('status').filter({ hasText: success })
     ).toBeFocused();
+    await expect(verifyOwnershipTrigger(page, locale)).toHaveCount(0);
     expect(attempts).toEqual(Array.from({ length: 3 }, () => ({ newOwnerUserId: 'member' })));
     expect(verifies).toBe(3);
     expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(
       'Team-password-123!'
     );
-    await expect(page).toHaveURL(/\/settings\/team$/);
+    await expect(page).toHaveURL(/\/settings\/team\/transfers\/new$/);
     for (const dark of [false, true]) {
       await page.evaluate(async (value) => {
         document.documentElement.classList.toggle('dark', value);
@@ -1428,28 +1465,27 @@ for (const locale of ['en', 'fa'] as const) {
       return route.fulfill({ status: 201, json: { id: transferId } });
     });
     await page.goto('/settings/team');
-    const start = page.getByRole('button', {
-      name: fa ? 'انتقال مالکیت' : 'Transfer ownership',
-      exact: true,
-    });
+    await page.getByRole('link', { name: teamText('team.transfer', locale), exact: true }).click();
+    const start = verifyOwnershipTrigger(page, locale);
     await start.click();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(start).toBeFocused();
     expect(verifies).toBe(0);
     await start.click();
-    let dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog');
     await dialog
       .getByLabel(fa ? 'رمز عبور خود را تأیید کنید' : 'Confirm your password')
       .fill('Team-password-123!');
     await dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true }).click();
-    await expect(dialog.getByRole('combobox')).toBeVisible();
-    await page.keyboard.press('Escape');
+    const editor = ownershipEditor(page, locale);
+    await expect(editor.getByRole('combobox')).toBeVisible();
+    await editor
+      .getByRole('button', { name: teamText('team.cancel', locale), exact: true })
+      .click();
     await expect(dialog).toHaveCount(0);
     await expect(start).toBeFocused();
-    await start.click();
     await chooseOwner(page, locale);
-    dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: fa ? 'انصراف' : 'Cancel', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(start).toBeFocused();

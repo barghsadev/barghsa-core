@@ -63,6 +63,7 @@ import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialo
 import { AgentDetailDialog } from '../components/AgentDetailDialog.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { RecordEditorActions, RecordNoteHelp } from '../components/RecordEditorLayout.js';
+import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -136,9 +137,11 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
   const profiles = useCatalogueResource(scope, '/api/profiles', validTeamProfiles);
   const showTransfers = !workspace || workspace.section === 'transfers';
   const invitePage = workspace?.section === 'invite';
-  const editing = invitePage || workspace?.edit;
+  const transferPage = workspace?.section === 'transfer';
+  const editing = invitePage || transferPage || workspace?.edit;
   const tabClass = editing ? 'min-h-11 px-2.5 sm:px-3' : 'min-h-11';
-  const needTransfers = showTransfers || (workspace?.section === 'members' && !workspace.recordId);
+  const needTransfers =
+    showTransfers || transferPage || (workspace?.section === 'members' && !workspace.recordId);
   const checkSessionAfterAcceptance = useCallback(() => {
     if (decisionRecovery?.decision === 'accept') window.location.assign('/login');
   }, [decisionRecovery]);
@@ -190,7 +193,7 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
     <div
       className={cn(
         'mx-auto min-w-0 rounded-lg bg-background p-4 text-foreground',
-        invitePage ? 'max-w-2xl' : 'max-w-4xl',
+        invitePage || transferPage ? 'max-w-2xl' : 'max-w-4xl',
         editing ? 'space-y-3' : 'space-y-6'
       )}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
@@ -207,8 +210,17 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
               {word('backToInvitations')}
             </Link>
           )}
+          {transferPage && (
+            <Link
+              to="/settings/team/$section"
+              params={{ section: 'transfers' }}
+              className="inline-flex min-h-10 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {word('backToTransfers')}
+            </Link>
+          )}
           <h1 className="text-3xl leading-snug font-semibold">
-            {word(invitePage ? 'invite' : 'title')}
+            {word(invitePage ? 'invite' : transferPage ? 'transfer' : 'title')}
           </h1>
           {workspace && active?.profileType === 'LEGAL' && active.title && (
             <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
@@ -216,9 +228,9 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
             </p>
           )}
         </div>
-        {workspace?.section !== 'transfers' && profileRefresh}
+        {workspace?.section !== 'transfers' && (!transferPage || !profileReady) && profileRefresh}
       </header>
-      {workspace && !invitePage && (
+      {workspace && !invitePage && !transferPage && (
         <nav
           aria-label={word('title')}
           className={cn(
@@ -258,6 +270,7 @@ function TeamCatalogue({ workspace }: { workspace?: TeamWorkspace | undefined })
         </nav>
       )}
       {!showTransfers &&
+        !transferPage &&
         transfers.data?.transfers.some((item) => item.direction === 'incoming') && (
           <Alert>
             <AlertDescription>
@@ -510,6 +523,7 @@ function TeamMembers({
       }
     : localDetail;
   const routedInvite = section === 'invite';
+  const routedTransfer = section === 'transfer';
   const showMembers = !workspace || (section === 'members' && !routedId);
   const showInvitations = !workspace || (section === 'invitations' && !routedId);
   const rosterLabel = !workspace ? 'members' : showInvitations ? 'invitations' : 'membersOnly';
@@ -582,6 +596,7 @@ function TeamMembers({
   const restoreInviteFocus = useRef(false);
   const focusRefreshPending = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const transferNotice = useRef<HTMLParagraphElement>(null);
   useCommandFeedback({ success: notice });
   const generation = useRef(0);
   const mounted = useRef(false);
@@ -669,9 +684,18 @@ function TeamMembers({
       setAction(null);
       setOwnershipStep(null);
       setRecipientId('');
-      refreshMembers.current?.focus();
+      if (routedTransfer) restoreTransferFocus.current = true;
+      else refreshMembers.current?.focus();
     }
-  }, [membershipReady, memberPending, memberRecovery, resource.readAttempt, staleReview, detail]);
+  }, [
+    membershipReady,
+    memberPending,
+    memberRecovery,
+    resource.readAttempt,
+    staleReview,
+    detail,
+    routedTransfer,
+  ]);
   const load = async () => {
     focusRefreshPending.current = true;
     resource.retry();
@@ -731,6 +755,7 @@ function TeamMembers({
     ) {
       restoreTransferFocus.current = false;
       (
+        transferNotice.current ??
         (ready && transferAllowed ? transferTrigger.current : null) ??
         refreshMembers.current ??
         teamHeading.current
@@ -1029,8 +1054,16 @@ function TeamMembers({
       path: `${base}/invitations/${encodeURIComponent(entry.id)}`,
       method: 'DELETE',
     });
+  const canStartOwnership =
+    ready &&
+    !!team?.canTransferOwnership &&
+    transferAllowed &&
+    eligibleOwners.length > 0 &&
+    !action &&
+    !ownershipStep &&
+    (!routedTransfer || !notice);
   const startOwnership = () => {
-    if (!ready || !transferAllowed || !eligibleOwners.length || action || ownershipStep) return;
+    if (!canStartOwnership) return;
     reviewBasis.current = basis;
     setNotice(null);
     setRecipientId('');
@@ -1261,13 +1294,106 @@ function TeamMembers({
     </form>
   ) : null;
 
+  const OwnershipActions = routedTransfer ? RecordEditorActions : DialogFooter;
+  const ownershipSelection =
+    ownershipStep === 'select' ? (
+      <form
+        className={routedTransfer ? recordEditorFormSurface : 'space-y-4'}
+        aria-labelledby={routedTransfer ? 'ownership-selection-title' : undefined}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ownershipLocked || !team?.canTransferOwnership || !selectedOwner) return;
+          setOwnershipStep('confirm');
+          openAction({
+            risk: 'destructive',
+            title: word('reviewTransfer'),
+            description: word('transferWarning'),
+            path: `${base}/transfer-ownership`,
+            method: 'POST',
+            successStatus: 201,
+            transferReview: {
+              organization: team.profileName,
+              recipient: selectedOwner,
+            },
+            body: { newOwnerUserId: recipientId },
+            successMessage: word('transferSent').replace('{name}', () =>
+              teamMemberName(selectedOwner, word('unnamed'))
+            ),
+          });
+        }}
+      >
+        {routedTransfer ? (
+          <header className="space-y-1 px-4 pt-4 sm:px-6">
+            <h2 id="ownership-selection-title" className="text-lg font-semibold">
+              {word('selectOwner')}
+            </h2>
+            <p className="text-sm text-muted-foreground">{word('selectOwnerHint')}</p>
+          </header>
+        ) : (
+          <DialogHeader>
+            <DialogTitle>{word('selectOwner')}</DialogTitle>
+            <DialogDescription>{word('selectOwnerHint')}</DialogDescription>
+          </DialogHeader>
+        )}
+        <div className={cn('min-w-0 space-y-3', routedTransfer && 'px-4 py-4 sm:px-6')}>
+          <div className="space-y-2">
+            <Label htmlFor="ownership-recipient">{word('newOwner')}</Label>
+            <CatalogueChoicePicker
+              id="ownership-recipient"
+              locale={locale}
+              options={eligibleOwners.map(([id, { entry }]) => {
+                const contact =
+                  entry.name?.trim() && entry.username
+                    ? maskDestination(entry.username)
+                    : undefined;
+                return {
+                  id,
+                  title: teamMemberName(entry, word('unnamed')),
+                  ...(contact ? { detail: contact, searchText: contact } : {}),
+                };
+              })}
+              selected={recipientId}
+              disabled={ownershipLocked}
+              field={{ ref: focusRecipient }}
+              labels={{
+                search: word('searchOwners'),
+                noMatches: word('noMatchingOwners'),
+                empty: word('noEligibleOwners'),
+                unavailable: word('ownerUnavailable'),
+              }}
+              onChange={setRecipientId}
+            />
+          </div>
+          {selectedOwner && (
+            <div className="rounded-lg border bg-muted/35 px-3 py-2.5">
+              <TeamIdentity entry={selectedOwner} />
+            </div>
+          )}
+        </div>
+        <OwnershipActions>
+          <Button type="button" variant="outline" onClick={closeOwnership}>
+            {word('cancel')}
+          </Button>
+          <Button type="submit" disabled={ownershipLocked || !selectedOwner}>
+            {word('reviewTransfer')}
+          </Button>
+        </OwnershipActions>
+      </form>
+    ) : null;
+
   return (
     <section className="min-w-0 space-y-4">
+      {routedTransfer && <RecordCommandGuard blocked={() => memberPending} />}
       <h2 ref={teamHeading} tabIndex={-1} className="sr-only">
         {word('members')}
       </h2>
       {notice && (
-        <p role="status" className="text-success">
+        <p
+          role="status"
+          ref={routedTransfer ? transferNotice : undefined}
+          tabIndex={routedTransfer ? -1 : undefined}
+          className="text-success"
+        >
           {notice}
         </p>
       )}
@@ -1282,7 +1408,7 @@ function TeamMembers({
         </p>
       )}
       <ListPage>
-        {((!routedInvite && !refreshInEditor) || !team) && (
+        {((!routedInvite && !routedTransfer && !refreshInEditor) || !team) && (
           <ListPage.Toolbar>
             {memberRefresh}
             {team && workspace && (showMembers || showInvitations) && (
@@ -1299,20 +1425,14 @@ function TeamMembers({
             {showMembers &&
               team?.canTransferOwnership &&
               !Array.from(members.values()).some((member) => member.roles.includes('Owner')) && (
-                <Button
-                  ref={transferTrigger}
-                  variant="outline"
-                  disabled={
-                    !ready ||
-                    !transferAllowed ||
-                    !eligibleOwners.length ||
-                    !!action ||
-                    !!ownershipStep
-                  }
-                  onClick={startOwnership}
+                <OwnershipTransferTrigger
+                  routed={!!workspace}
+                  disabled={!canStartOwnership}
+                  onStart={startOwnership}
+                  triggerRef={transferTrigger}
                 >
                   {word('transfer')}
-                </Button>
+                </OwnershipTransferTrigger>
               )}
           </ListPage.Toolbar>
         )}
@@ -1671,7 +1791,46 @@ function TeamMembers({
           }
         />
       )}
-      {ownershipStep && (
+      {routedTransfer && ownershipSelection}
+      {routedTransfer && team && !notice && (!ownershipStep || ownershipStep === 'verify') && (
+        <div className={cn(recordEditorFormSurface, 'space-y-3 p-4 sm:p-6')}>
+          <p className="text-sm text-muted-foreground">{word('transferVerify')}</p>
+          {transferLoading || loading || !profileReady ? (
+            <LoadingStatus>{word('loading')}</LoadingStatus>
+          ) : (
+            !canStartOwnership &&
+            !ownershipStep && (
+              <p className="text-sm text-muted-foreground">
+                {word(
+                  !team.canTransferOwnership
+                    ? 'forbidden'
+                    : !transferAllowed
+                      ? 'transferUnavailable'
+                      : !eligibleOwners.length
+                        ? 'noEligibleOwners'
+                        : 'loadError'
+                )}
+              </p>
+            )
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button ref={transferTrigger} disabled={!canStartOwnership} onClick={startOwnership}>
+              {word('beginTransferVerification')}
+            </Button>
+            {(!transferAllowed || !ready) && (
+              <ListRefreshButton
+                label={word('refreshTransfers')}
+                disabled={memberPending || transferLoading || loading}
+                onClick={() => {
+                  reloadMembers();
+                  refreshTransfers();
+                }}
+              />
+            )}
+          </div>
+        </div>
+      )}
+      {ownershipStep && (!routedTransfer || ownershipStep !== 'select') && (
         <TeamActionDialog
           focusConfirmation
           onDenied={denyTeam}
@@ -1737,83 +1896,15 @@ function TeamMembers({
             ? { action }
             : {
                 verification: { title: word('transfer'), description: word('transferVerify') },
-                selection:
-                  ownershipStep === 'select' ? (
-                    <form
-                      className="space-y-4"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        if (ownershipLocked || !team?.canTransferOwnership || !selectedOwner)
-                          return;
-                        setOwnershipStep('confirm');
-                        openAction({
-                          risk: 'destructive',
-                          title: word('reviewTransfer'),
-                          description: word('transferWarning'),
-                          path: `${base}/transfer-ownership`,
-                          method: 'POST',
-                          successStatus: 201,
-                          transferReview: {
-                            organization: team.profileName,
-                            recipient: selectedOwner,
-                          },
-                          body: { newOwnerUserId: recipientId },
-                          successMessage: word('transferSent').replace('{name}', () =>
-                            teamMemberName(selectedOwner, word('unnamed'))
-                          ),
-                        });
-                      }}
-                    >
-                      <DialogHeader>
-                        <DialogTitle>{word('selectOwner')}</DialogTitle>
-                        <DialogDescription>{word('selectOwnerHint')}</DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-2">
-                        <Label htmlFor="ownership-recipient">{word('newOwner')}</Label>
-                        <CatalogueChoicePicker
-                          id="ownership-recipient"
-                          locale={locale}
-                          options={eligibleOwners.map(([id, { entry }]) => {
-                            const contact =
-                              entry.name?.trim() && entry.username
-                                ? maskDestination(entry.username)
-                                : undefined;
-                            return {
-                              id,
-                              title: teamMemberName(entry, word('unnamed')),
-                              ...(contact ? { detail: contact, searchText: contact } : {}),
-                            };
-                          })}
-                          selected={recipientId}
-                          disabled={ownershipLocked}
-                          field={{ ref: focusRecipient }}
-                          labels={{
-                            search: word('searchOwners'),
-                            noMatches: word('noMatchingOwners'),
-                            empty: word('noEligibleOwners'),
-                            unavailable: word('ownerUnavailable'),
-                          }}
-                          onChange={setRecipientId}
-                        />
-                      </div>
-                      {selectedOwner && (
-                        <div className="rounded-lg border bg-muted/35 px-3 py-2.5">
-                          <TeamIdentity entry={selectedOwner} />
-                        </div>
-                      )}
-                      <DialogFooter>
-                        <Button type="button" variant="outline" onClick={closeOwnership}>
-                          {word('cancel')}
-                        </Button>
-                        <Button type="submit" disabled={ownershipLocked || !selectedOwner}>
-                          {word('reviewTransfer')}
-                        </Button>
-                      </DialogFooter>
-                    </form>
-                  ) : undefined,
+                selection: routedTransfer ? undefined : ownershipSelection,
               })}
           onSuccess={
-            ownershipStep === 'confirm' ? finished : async () => setOwnershipStep('select')
+            ownershipStep === 'confirm'
+              ? finished
+              : async () => {
+                  if (routedTransfer) setMemberPending(false);
+                  setOwnershipStep('select');
+                }
           }
           onClose={closeOwnership}
           finalFocus={false}
@@ -1841,6 +1932,44 @@ function TeamRecordCell({
       {label && <p className="font-medium text-muted-foreground md:hidden">{label}</p>}
       {children}
     </td>
+  );
+}
+
+function OwnershipTransferTrigger({
+  routed,
+  disabled,
+  onStart,
+  triggerRef,
+  tooltip,
+  children,
+}: {
+  routed: boolean;
+  disabled: boolean;
+  onStart: () => void;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  tooltip?: string;
+  children: React.ReactNode;
+}) {
+  return routed ? (
+    <Link
+      to="/settings/team/$section/$recordId/{-$action}"
+      params={{ section: 'transfers', recordId: 'new', action: undefined }}
+      className={buttonVariants({ variant: 'outline', className: 'min-h-11' })}
+      disabled={disabled}
+      data-table-action-tooltip={tooltip}
+    >
+      {children}
+    </Link>
+  ) : (
+    <Button
+      ref={triggerRef}
+      variant="outline"
+      disabled={disabled}
+      onClick={onStart}
+      data-table-action-tooltip={tooltip}
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -1947,15 +2076,15 @@ function Member({
             </Button>
           )}
           {onTransfer && (
-            <Button
-              ref={transferRef}
-              variant="outline"
+            <OwnershipTransferTrigger
+              routed={!!recordId}
+              triggerRef={transferRef}
               disabled={!canCommand || locked || !canTransfer}
-              onClick={onTransfer}
-              data-table-action-tooltip={word('transfer')}
+              onStart={onTransfer}
+              tooltip={word('transfer')}
             >
               <TableActionIcon icon={TableArrowLeftRightIcon}>{word('transfer')}</TableActionIcon>
-            </Button>
+            </OwnershipTransferTrigger>
           )}
           {recordId ? (
             !owner && (
