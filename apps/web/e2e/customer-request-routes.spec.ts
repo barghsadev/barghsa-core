@@ -2,6 +2,7 @@ import { test, expect, type Page } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { shellText } from '@barghsa/i18n/shell';
+import { tConsultation } from '@barghsa/i18n/consultation';
 
 const profileId = '11111111-1111-4111-8111-111111111111';
 const solarId = '22222222-2222-4222-8222-222222222222';
@@ -360,6 +361,7 @@ test('accepting a consultation offer opens its invoice without reloading the app
   page,
 }) => {
   const invoiceId = '55555555-5555-4555-8555-555555555555';
+  const copy = (key: string) => tConsultation(key, 'en');
   await page.route(`**/api/consultations/requests/${consultationId}`, (route) =>
     route.fulfill({
       json: {
@@ -377,8 +379,8 @@ test('accepting a consultation offer opens its invoice without reloading the app
           expected_next_step: 'Accept the offer',
           offer_valid_until: '2099-01-01T00:00:00.000Z',
           invoice_id: invoiceId,
-          invoice_state: 'Unpaid',
-          has_paid_invoice: false,
+          invoice_state: 'PartiallyFunded',
+          has_paid_invoice: true,
           accepted_at: null,
         },
         history: [],
@@ -405,17 +407,19 @@ test('accepting a consultation offer opens its invoice without reloading the app
       acceptedAt: null,
       invoice: {
         id: invoiceId,
-        state: 'Unpaid',
+        state: 'PartiallyFunded',
         totalAmount: '500000',
-        paidAmount: '0',
+        paidAmount: '125000',
         adjustmentKind: null,
       },
       outcome: 'payment_required',
     },
     hash: 'b'.repeat(64),
   };
-  await page.route(`**/api/consultations/requests/${consultationId}/accept`, (route) =>
-    route.fulfill({
+  const writes: unknown[] = [];
+  await page.route(`**/api/consultations/requests/${consultationId}/accept`, (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({
       json: {
         requestId: consultationId,
         status: 'offer_pending',
@@ -423,8 +427,8 @@ test('accepting a consultation offer opens its invoice without reloading the app
         invoiceId,
         financialReview: review,
       },
-    })
-  );
+    });
+  });
   await page.route(`**/api/consultations/requests/${consultationId}/offer-review`, (route) =>
     route.fulfill({ json: review })
   );
@@ -435,13 +439,17 @@ test('accepting a consultation offer opens its invoice without reloading the app
   });
   await page.getByRole('link', { name: 'Review offer', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/consultations/${consultationId}/offer$`));
-  await page.getByRole('button', { name: 'Accept offer and pay' }).click();
+  await page.getByRole('button', { name: copy('reviewAcceptance'), exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: copy('decisionReviewTitle'), exact: true });
+  const accept = dialog.getByRole('button', { name: copy('acceptOffer'), exact: true });
+  await expect(dialog.getByText(copy('decisionReviewAmountDue'), { exact: true })).toBeVisible();
+  await expect(dialog).toContainText('375,000');
+  await expect(accept).toBeDisabled();
+  expect(writes).toEqual([]);
   await approveRiskConfirmation(page, 'en', 'financial');
-  await page
-    .getByRole('dialog', { name: 'Review consultation offer' })
-    .getByRole('button', { name: 'Accept offer and pay' })
-    .click();
+  await accept.click();
   await expect(page).toHaveURL(new RegExp(`/invoices/${invoiceId}$`));
+  expect(writes).toEqual([{ expectedReviewHash: review.hash }]);
   expect(
     await page.evaluate(
       () => (window as Window & { __consultationNavigation?: string }).__consultationNavigation

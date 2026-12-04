@@ -946,6 +946,7 @@ it('offers acceptance without a payment action when the reviewed adjustment is a
     expect(dialog.textContent).toContain(copy('decisionReviewPaidOutcome'));
     expect(dialog.textContent).toContain(copy('decisionReviewPreviousFee'));
     expect(dialog.textContent).toContain('2,500,000');
+    expect(dialog.querySelector('[data-testid="order-wallet-balance"]')).toBeNull();
     expect(button(dialog, copy('confirmAcceptance')).disabled).toBe(true);
     expect([...dialog.querySelectorAll('button')].map((item) => item.textContent)).not.toContain(
       copy('acceptOffer')

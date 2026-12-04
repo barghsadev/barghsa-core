@@ -186,14 +186,17 @@ for (const locale of ['en', 'fa'] as const) {
     for (const [key, expected] of [
       ['rolesAdded', /Operations/],
       ['rolesRemoved', /مالی|Finance/],
-      ['rolesRetained', /Support/],
-      ['reason', reason],
     ] as const)
-      await expect(
-        review.locator('dl > div').filter({
-          has: page.getByText(label(key), { exact: true }),
-        })
-      ).toContainText(expected);
+      await expect(review.getByRole('region', { name: label(key), exact: true })).toContainText(
+        expected
+      );
+    const retained = review.locator('summary').filter({ hasText: label('rolesRetained') });
+    const retainedSupport = review.getByText('Support', { exact: true });
+    await expect(retainedSupport).toBeHidden();
+    await retained.press('Enter');
+    await expect(retainedSupport).toBeVisible();
+    await expect(review.getByText(label('auditReason'), { exact: true })).toBeVisible();
+    await expect(review.getByText(reason, { exact: true })).toBeVisible();
     await review.getByRole('button', { name: label('cancel'), exact: true }).click();
     await expect(selected).toContainText('Operations');
     await expect(selected).toContainText('Support');

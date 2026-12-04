@@ -534,7 +534,25 @@ export function ConsultationDetailPage({
   }
 
   const reviewedOffer = decisionReview?.data;
-  const reviewedFee = reviewedOffer ? numbers.money(reviewedOffer.fee) : '—';
+  const amountDue =
+    reviewedOffer?.outcome === 'payment_required'
+      ? (
+          BigInt(reviewedOffer.invoice.totalAmount) - BigInt(reviewedOffer.invoice.paidAmount)
+        ).toString()
+      : null;
+  const reviewAmount = amountDue ?? reviewedOffer?.fee;
+  const reviewBreakdown: { label: string; amount: string }[] = [];
+  if (reviewedOffer) {
+    const { invoice, fee, previousFee } = reviewedOffer;
+    if (invoice.adjustmentKind === 'charge') {
+      reviewBreakdown.push({ label: 'decisionReviewPreviousFee', amount: previousFee });
+      if (fee !== reviewAmount) reviewBreakdown.push({ label: 'fee', amount: fee });
+    }
+    if (invoice.totalAmount !== reviewAmount)
+      reviewBreakdown.push({ label: 'decisionReviewInvoiceAmount', amount: invoice.totalAmount });
+    if (invoice.paidAmount !== '0')
+      reviewBreakdown.push({ label: 'decisionReviewAlreadyPaid', amount: invoice.paidAmount });
+  }
   const financialGate = useRiskConfirmation(
     decisionReview,
     locale,
@@ -1232,7 +1250,7 @@ export function ConsultationDetailPage({
                 )}
               </DialogDescription>
             </DialogHeader>
-            {decisionReview && reviewedOffer && (
+            {decisionReview && reviewedOffer && reviewAmount !== undefined && (
               <>
                 <section
                   aria-label={copy('savedOffer')}
@@ -1243,47 +1261,32 @@ export function ConsultationDetailPage({
                       {reviewedOffer.serviceTitle[locale]}
                     </p>
                     <dl>
-                      <dt className="text-muted-foreground">{copy('fee')}</dt>
+                      <dt className="text-muted-foreground">
+                        {copy(amountDue === null ? 'fee' : 'decisionReviewAmountDue')}
+                      </dt>
                       <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 wrap-anywhere tabular-nums">
-                        <bdi className="min-w-0 text-xl font-semibold">{reviewedFee}</bdi>
-                        {reviewedFee !== '—' && (
-                          <bdi className="min-w-0 text-sm text-muted-foreground">
-                            {formatToman(reviewedOffer.fee, locale, {
-                              numberStyle: numbers.numberStyle,
-                            })}{' '}
-                            {confirmationText('toman', locale)}
-                          </bdi>
-                        )}
+                        <bdi className="min-w-0 text-xl font-semibold">
+                          {numbers.money(reviewAmount)}
+                        </bdi>
+                        <bdi className="min-w-0 text-sm text-muted-foreground">
+                          {formatToman(reviewAmount, locale, { numberStyle: numbers.numberStyle })}{' '}
+                          {confirmationText('toman', locale)}
+                        </bdi>
                       </dd>
                     </dl>
                   </div>
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2 px-1 text-sm">
-                    {[
-                      ...(reviewedOffer.invoice.adjustmentKind === 'charge'
-                        ? [
-                            {
-                              label: 'decisionReviewPreviousFee',
-                              amount: reviewedOffer.previousFee,
-                            },
-                          ]
-                        : []),
-                      {
-                        label: 'decisionReviewInvoiceAmount',
-                        amount: reviewedOffer.invoice.totalAmount,
-                      },
-                      {
-                        label: 'decisionReviewAlreadyPaid',
-                        amount: reviewedOffer.invoice.paidAmount,
-                      },
-                    ].map(({ label, amount }) => (
-                      <div key={label} className="min-w-0">
-                        <dt className="text-muted-foreground">{copy(label)}</dt>
-                        <dd className="mt-1 font-medium wrap-anywhere tabular-nums">
-                          <bdi>{numbers.money(amount)}</bdi>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
+                  {reviewBreakdown.length > 0 && (
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 px-1 text-sm">
+                      {reviewBreakdown.map(({ label, amount }) => (
+                        <div key={label} className="min-w-0">
+                          <dt className="text-muted-foreground">{copy(label)}</dt>
+                          <dd className="mt-1 font-medium wrap-anywhere tabular-nums">
+                            <bdi>{numbers.money(amount)}</bdi>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                   <details className="group border-t">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-1 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                       {copy('details')}
@@ -1332,17 +1335,17 @@ export function ConsultationDetailPage({
                     </dl>
                   </details>
                 </section>
-                <div className="rounded-md border px-3 py-2 [&_button]:self-start">
-                  <OrderWalletBalance
-                    profileId={decisionReview.scope.profileId}
-                    total={
-                      reviewedOffer.decision === 'accept' ? reviewedOffer.invoice.totalAmount : '0'
-                    }
-                    paid={reviewedOffer.invoice.paidAmount}
-                    invoiceId={reviewedOffer.invoice.id}
-                    scopeKey={decisionReview.hash}
-                  />
-                </div>
+                {amountDue !== null && amountDue !== '0' && (
+                  <div className="rounded-md border px-3 py-2 [&_button]:self-start">
+                    <OrderWalletBalance
+                      profileId={decisionReview.scope.profileId}
+                      total={reviewedOffer.invoice.totalAmount}
+                      paid={reviewedOffer.invoice.paidAmount}
+                      invoiceId={reviewedOffer.invoice.id}
+                      scopeKey={decisionReview.hash}
+                    />
+                  </div>
+                )}
               </>
             )}
             <ConfirmationFields gate={financialGate} disabled={sending} />

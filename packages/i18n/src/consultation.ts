@@ -139,7 +139,7 @@ const en: Record<string, string> = {
   paymentUnderReview:
     'Your payment receipt is under review. The consultation will proceed after payment is confirmed.',
   offerExpired: 'This offer has expired. Ask staff for a new offer.',
-  acceptOffer: 'Accept offer and pay',
+  acceptOffer: 'Accept and open invoice',
   confirmAcceptance: 'Confirm acceptance',
   declineOffer: 'Decline offer',
   confirmDecline: 'Decline this offer and cancel its unpaid invoice?',
@@ -149,10 +149,12 @@ const en: Record<string, string> = {
   decisionReviewInvoice: 'Invoice',
   decisionReviewPreviousFee: 'Previously agreed fee',
   decisionReviewInvoiceAmount: 'Amount on this invoice',
+  decisionReviewAmountDue: 'Due on this invoice',
   decisionReviewAlreadyPaid: 'Paid on this invoice',
   decisionReviewCancelOutcome: 'Declining cancels this unpaid invoice. No payment will be taken.',
   decisionReviewPaidOutcome: 'The invoice is already paid; accepting starts the consultation.',
-  decisionReviewPaymentOutcome: 'Accepting keeps this invoice open for payment.',
+  decisionReviewPaymentOutcome:
+    'Accepting opens the invoice, where you can review payment options.',
   decisionReviewClose: 'Back to offer',
   decisionUnconfirmed:
     'The offer decision is unconfirmed. Check the current request. If the same offer is still pending, you can review the same decision again.',
@@ -354,7 +356,7 @@ const fa: Record<string, string> = {
   paymentUnderReview: 'رسید پرداخت شما در حال بررسی است. مشاوره پس از تأیید پرداخت ادامه می‌یابد.',
   offerExpired:
     'اعتبار این پیشنهاد پایان یافته است. برای دریافت پیشنهاد جدید با کارشناسان تماس بگیرید.',
-  acceptOffer: 'پذیرش پیشنهاد و پرداخت',
+  acceptOffer: 'پذیرش و مشاهده صورتحساب',
   confirmAcceptance: 'تأیید پذیرش',
   declineOffer: 'رد پیشنهاد',
   confirmDecline: 'این پیشنهاد رد و صورتحساب پرداخت‌نشده لغو شود؟',
@@ -364,11 +366,13 @@ const fa: Record<string, string> = {
   decisionReviewInvoice: 'صورتحساب',
   decisionReviewPreviousFee: 'هزینه توافق‌شده پیشین',
   decisionReviewInvoiceAmount: 'مبلغ این صورتحساب',
+  decisionReviewAmountDue: 'مانده قابل پرداخت این صورتحساب',
   decisionReviewAlreadyPaid: 'پرداخت‌شده برای این صورتحساب',
   decisionReviewCancelOutcome:
     'با رد پیشنهاد، این صورتحساب پرداخت‌نشده لغو می‌شود و وجهی دریافت نخواهد شد.',
   decisionReviewPaidOutcome: 'صورتحساب قبلاً پرداخت شده است؛ پذیرش، مشاوره را آغاز می‌کند.',
-  decisionReviewPaymentOutcome: 'با پذیرش، این صورتحساب برای پرداخت باز می‌ماند.',
+  decisionReviewPaymentOutcome:
+    'با پذیرش، صورتحساب باز می‌شود و می‌توانید گزینه‌های پرداخت را بررسی کنید.',
   decisionReviewClose: 'بازگشت به پیشنهاد',
   decisionUnconfirmed:
     'نتیجه تصمیم درباره پیشنهاد تأیید نشده است. وضعیت فعلی درخواست را بررسی کنید. اگر همان پیشنهاد هنوز در انتظار تصمیم است، می‌توانید همان تصمیم را دوباره بررسی کنید.',
