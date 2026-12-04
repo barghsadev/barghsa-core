@@ -204,6 +204,9 @@ for (const locale of ['en', 'fa'] as const) {
     });
     await main.getByRole('button', { name: word('upload'), exact: true }).click();
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(word('uploadProfile'), { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Sepehr Energy', { exact: true })).toBeVisible();
+    expect(capturedProfiles).toEqual([]);
     await dialog
       .getByRole('button', { name: appText('team.confirm', locale), exact: true })
       .click();
@@ -656,6 +659,7 @@ for (const staff of [false, true])
       await shell(page, locale, staff);
       const word = (key: string) => documentRetentionText(key, locale),
         base = staff ? '/api/admin/documents' : '/api/documents';
+      const profile = staff ? documentProfileId : 'Current profile';
       let reads = 0,
         previewReads = 0,
         status = 503;
@@ -697,6 +701,9 @@ for (const staff of [false, true])
           .click();
       }
       await list.getByRole('link', { name: word('upload'), exact: true }).click();
+      const editor = controls.getByRole('region', { name: word('upload'), exact: true });
+      await expect(editor.getByText(word('uploadProfile'), { exact: true })).toBeVisible();
+      await expect(editor.getByText(profile, { exact: true })).toBeVisible();
       await controls.locator('input[type="file"]').setInputFiles({
         name: 'draft.pdf',
         mimeType: 'application/pdf',
@@ -708,6 +715,11 @@ for (const staff of [false, true])
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(selectedFile).toBeVisible();
       expect(reads).toBe(count);
+      await clickOrTap(editor.getByRole('button', { name: word('upload'), exact: true }));
+      const review = page.getByRole('dialog');
+      await expect(review.getByText(profile, { exact: true })).toBeVisible();
+      await expect(review.getByText('draft.pdf', { exact: true })).toBeVisible();
+      await clickOrTap(review.getByRole('button', { name: word('cancel'), exact: true }));
       {
         await controls.getByRole('button', { name: word('cancel'), exact: true }).click();
         await records.getByRole('button', { name: word('preview'), exact: true }).click();
@@ -890,9 +902,12 @@ for (const staff of [false, true])
         .getByRole('row')
         .filter({ has: page.getByRole(rowRole, { name: replace.originalName, exact: true }) });
       await replaceRow.getByRole(rowRole, { name: word('replace'), exact: true }).click();
-      const upload = main.locator('form').filter({ has: page.locator('input[type=file]') });
+      const upload = main.getByRole('region', { name: word('replace'), exact: true });
+      const profile = staff ? documentProfileId : 'Current profile';
       const fileInput = upload.locator('input[type=file]');
       await expect(fileInput).toBeEnabled();
+      await expect(upload.getByText(word('uploadProfile'), { exact: true })).toBeVisible();
+      await expect(upload.getByText(profile, { exact: true })).toBeVisible();
       expect(detailReads).toBe(1);
       await fileInput.setInputFiles({
         name: 'replacement.pdf',
@@ -901,6 +916,7 @@ for (const staff of [false, true])
       });
       await upload.getByRole('button', { name: word('replace'), exact: true }).click();
       const replacementReview = page.getByRole('dialog');
+      await expect(replacementReview.getByText(profile, { exact: true })).toBeVisible();
       await expect(
         replacementReview.getByText(replace.originalName, { exact: true })
       ).toBeVisible();

@@ -70,7 +70,7 @@ interface DocumentUploadProps {
   recordTitle?: string;
   recordContext?: ReactNode;
   recordHelp?: ReactNode;
-  profileLabel?: string;
+  profileLabel?: string | undefined;
   recordHeadingRef?: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
   onUploaded: (document: BusinessDocument) => void;
@@ -333,6 +333,21 @@ function UploadForm({
   const selected = attempt?.file ?? file;
   const title = recordTitle ?? submitLabel;
   const Heading = recordPage ? 'h1' : 'h2';
+  const destination =
+    recordContext ??
+    (recordPage && !association && (
+      <dl className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+        <dt className="text-xs text-muted-foreground">{word('uploadProfile')}</dt>
+        <dd className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <bdi className="min-w-0 wrap-anywhere font-medium">{profileLabel ?? profileId}</bdi>
+          {profileLabel && (
+            <bdi dir="ltr" className="text-xs text-muted-foreground">
+              …{profileId.slice(-8)}
+            </bdi>
+          )}
+        </dd>
+      </dl>
+    ));
   const replacementRole =
     replacement?.businessRecordType === 'contract' &&
     isContractAttachmentRole(replacement.contractRole)
@@ -395,7 +410,7 @@ function UploadForm({
         {!denied && !replacement && !association && (
           <p className="text-sm text-muted-foreground">{word('uploadAfterReview')}</p>
         )}
-        {!denied && recordContext}
+        {!denied && destination}
         {!denied && recordHelp}
       </header>
       <form onSubmit={submit}>
@@ -412,15 +427,6 @@ function UploadForm({
                 </div>
               )}
             </dl>
-          )}
-          {!denied && staff && recordPage && !replacement && !association && (
-            <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-              <span>{word(profileLabel ? 'uploadProfile' : 'profile')}</span>
-              <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
-                {profileLabel ?? profileId}
-              </bdi>
-              {profileLabel && <bdi dir="ltr">…{profileId.slice(-8)}</bdi>}
-            </p>
           )}
           {error && (
             <Alert variant="destructive">
@@ -514,7 +520,7 @@ function UploadForm({
           action={action}
           summary={
             <>
-              {recordContext}
+              {destination}
               {replacement && file && (
                 <dl className="grid gap-2 rounded-lg border bg-muted/30 p-3">
                   {currentFile}

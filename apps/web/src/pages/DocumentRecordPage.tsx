@@ -46,6 +46,7 @@ export default function DocumentRecordPage({
   const profile = useCustomerDocumentProfile(!staff);
   const staffProfileId = typeof search.profileId === 'string' ? search.profileId : '';
   const id = staff ? staffProfileId : profile.id;
+  const profileLabel = staff ? undefined : profile.title;
   const { state, retry } = profile;
   const queueRoute = staff ? '/admin/documents' : '/documents';
   const recordRoute = staff
@@ -160,6 +161,7 @@ export default function DocumentRecordPage({
         <ReplacementForm
           key={JSON.stringify([scope, entry.documentId])}
           profileId={id ?? ''}
+          profileLabel={profileLabel}
           staff={staff}
           documentId={entry.documentId}
           onClose={() => void back()}
@@ -170,6 +172,7 @@ export default function DocumentRecordPage({
           key={scope}
           staff={staff}
           profileId={id}
+          profileLabel={profileLabel}
           replacement={null}
           recordPage
           onClose={() => void back()}
@@ -186,12 +189,14 @@ export default function DocumentRecordPage({
 
 function ReplacementForm({
   profileId,
+  profileLabel,
   staff,
   documentId,
   onClose,
   onUploaded,
 }: {
   profileId: string;
+  profileLabel: string | undefined;
   staff: boolean;
   documentId: string;
   onClose: () => void;
@@ -234,6 +239,7 @@ function ReplacementForm({
       <DocumentUpload
         staff={staff}
         profileId={replacement.profileId}
+        profileLabel={profileLabel}
         replacement={replacement}
         recordPage
         onClose={onClose}

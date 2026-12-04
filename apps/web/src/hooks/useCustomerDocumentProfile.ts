@@ -6,6 +6,11 @@ import { DocumentRequestError } from '../lib/documents.js';
 
 export const documentIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+type DocumentProfiles = {
+  activeProfileId: string | null;
+  profiles?: { id: string; title: string }[];
+};
+
 export function useCustomerDocumentProfile(enabled = true) {
   const actor = useAccountUser();
   const revision = useProfileContextRevision();
@@ -15,6 +20,7 @@ export function useCustomerDocumentProfile(enabled = true) {
   const [profile, setProfile] = useState<{
     scope: string;
     id: string | null;
+    title?: string;
     state: 'loading' | 'ready' | 'missing' | 'error' | 'denied';
   }>({ scope, id: null, state: 'loading' });
 
@@ -22,15 +28,24 @@ export function useCustomerDocumentProfile(enabled = true) {
     if (!enabled) return;
     const controller = new AbortController();
     setProfile({ scope, id: null, state: 'loading' });
-    void read<{ activeProfileId: string | null }>('/api/profiles', { signal: controller.signal })
-      .then(({ activeProfileId }) => {
+    void read<DocumentProfiles>('/api/profiles', { signal: controller.signal })
+      .then(({ activeProfileId, profiles }) => {
         if (controller.signal.aborted) return;
         if (
           activeProfileId !== null &&
           (typeof activeProfileId !== 'string' || !documentIdPattern.test(activeProfileId))
         )
           throw new Error('Invalid active profile');
-        setProfile({ scope, id: activeProfileId, state: activeProfileId ? 'ready' : 'missing' });
+        const title =
+          activeProfileId && Array.isArray(profiles)
+            ? profiles.find((item) => item?.id === activeProfileId)?.title
+            : undefined;
+        setProfile({
+          scope,
+          id: activeProfileId,
+          state: activeProfileId ? 'ready' : 'missing',
+          ...(typeof title === 'string' && title.trim() ? { title } : {}),
+        });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -42,6 +57,7 @@ export function useCustomerDocumentProfile(enabled = true) {
 
   return {
     id: profile.scope === scope ? profile.id : null,
+    title: profile.scope === scope ? profile.title : undefined,
     state: profile.scope === scope ? profile.state : ('loading' as const),
     retry: () => setAttempt((value) => value + 1),
   };

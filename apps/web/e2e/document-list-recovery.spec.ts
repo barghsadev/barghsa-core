@@ -239,9 +239,11 @@ for (const staff of [false, true])
       const refreshedReads = queries.length;
       status = 503;
       await openDraft();
-      expect(await uploadFile.evaluate((input: HTMLInputElement) => input.files?.[0]?.name)).toBe(
-        'Draft.pdf'
-      );
+      const upload = main.getByRole('region', { name: word('upload'), exact: true });
+      await expect(
+        upload.getByRole('listitem').getByText('Draft.pdf', { exact: true })
+      ).toBeVisible();
+      await expect(upload.getByRole('button', { name: word('upload'), exact: true })).toBeEnabled();
       expect(queries).toHaveLength(refreshedReads);
       expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
