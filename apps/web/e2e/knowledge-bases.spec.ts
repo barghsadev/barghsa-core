@@ -78,11 +78,24 @@ for (const locale of ['en', 'fa'])
     const bulkAddresses = page.locator('textarea#kb-source-url');
     await expect(bulkAddresses).toBeFocused();
     await expect(bulkAddresses).toHaveValue(['https://example.org/guide', ...addresses].join('\n'));
+    const field = bulkAddresses.locator('..');
+    const help = knowledgePolicyFormText('listRemoveExcess', fa ? 'fa' : 'en').replace(
+      '{count}',
+      fa ? '1' : '۱'
+    );
+    await expect(field.getByRole('alert')).toHaveText(help);
+    await expect(field.getByText(fa ? '21 / 20' : '۲۱ / ۲۰', { exact: true })).toBeVisible();
+    await expect(bulkAddresses).toHaveAttribute('aria-invalid', 'true');
+    await expect(bulkAddresses).toHaveAccessibleDescription(new RegExp(help));
     const individual = page.getByRole('button', {
       name: knowledgePolicyFormText('editIndividualItems', fa ? 'fa' : 'en'),
       exact: true,
     });
     await expect(individual).toBeDisabled();
+    await bulkAddresses.fill(addresses.join('\n'));
+    await expect(individual).toBeEnabled();
+    await expect(field.getByRole('alert')).toHaveCount(0);
+    await expect(bulkAddresses).not.toHaveAttribute('aria-invalid', 'true');
     await bulkAddresses.fill('https://example.org/guide\nhttps://example.org/faq');
     await individual.click();
     await expect(firstAddress).toBeFocused();

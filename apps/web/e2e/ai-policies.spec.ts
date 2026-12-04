@@ -78,11 +78,20 @@ for (const locale of ['en', 'fa'])
     ).toBe(true);
     await expect(page.locator('#policy-items-3')).toBeFocused();
     await page.getByRole('button', { name: listText('editPastedList') }).click();
-    await expect(page.locator('textarea#policy-items')).toHaveValue(
-      'Meter readings\nBilling\nExtra'
+    const bulkItems = page.locator('textarea#policy-items');
+    await expect(bulkItems).toHaveValue('Meter readings\nBilling\nExtra');
+    const excess = Array.from({ length: 201 }, (_, index) => `Example item ${index + 1}`).join(
+      '\n'
     );
-    await page.locator('textarea#policy-items').fill('Meter readings\n\nBilling\nExtra');
-    await page.getByRole('button', { name: listText('editIndividualItems') }).click();
+    await bulkItems.fill(excess);
+    await expect(bulkItems).toHaveValue(excess);
+    await expect(bulkItems).toHaveAttribute('aria-invalid', 'true');
+    await expect(bulkItems.locator('..').getByRole('alert')).toBeVisible();
+    const individual = page.getByRole('button', { name: listText('editIndividualItems') });
+    await expect(individual).toBeDisabled();
+    await bulkItems.fill('Meter readings\n\nBilling\nExtra');
+    await expect(bulkItems.locator('..').getByRole('alert')).toHaveCount(0);
+    await individual.click();
     await expect(page.locator('#policy-items')).toBeFocused();
     await expect(page.locator('#policy-items-2')).toHaveValue('Billing');
     await expect(page.locator('#policy-items-3')).toHaveValue('Extra');

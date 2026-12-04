@@ -5,6 +5,7 @@ import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { httpsUrl } from '../lib/knowledge-policy-form.js';
+import { RecordNoteHelp } from './RecordEditorLayout.js';
 
 /** Present the same draft as individual entries or as a pasteable list. */
 export function RecordListField({
@@ -42,6 +43,7 @@ export function RecordListField({
     knowledgePolicyFormText(key, locale);
   const lines = value.split(/\r?\n/);
   const entries = lines.filter((item) => item.trim());
+  const excess = Math.max(0, entries.length - limit);
   const [editingBulk, setEditingBulk] = useState(false);
   const bulk = editingBulk || lines.length > limit;
   const invalidRows =
@@ -99,13 +101,7 @@ export function RecordListField({
     <div className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Label htmlFor={id}>{label}</Label>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={bulk && entries.length > limit}
-          onClick={toggleBulk}
-        >
+        <Button type="button" variant="ghost" size="sm" disabled={excess > 0} onClick={toggleBulk}>
           {copy(bulk ? 'editIndividualItems' : 'editPastedList')}
         </Button>
       </div>
@@ -123,7 +119,7 @@ export function RecordListField({
           className="max-h-48 resize-y"
           dir={urls ? 'ltr' : 'auto'}
           aria-required="true"
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalid || excess > 0 || undefined}
           aria-describedby={describedBy}
           onBlur={onBlur}
           onChange={(event) => {
@@ -203,9 +199,19 @@ export function RecordListField({
           </Button>
         </>
       )}
-      <p id={helpId} className="text-xs text-muted-foreground">
-        {bulk ? bulkHelp : rowHelp}
-      </p>
+      <RecordNoteHelp
+        id={helpId}
+        locale={locale}
+        length={entries.length}
+        maxLength={limit}
+        invalid={excess > 0}
+      >
+        {excess > 0
+          ? copy('listRemoveExcess').replace('{count}', number(excess))
+          : bulk
+            ? bulkHelp
+            : rowHelp}
+      </RecordNoteHelp>
     </div>
   );
 }
