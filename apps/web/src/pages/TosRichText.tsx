@@ -8,6 +8,7 @@ import { Bold, Heading2, Italic, List, ListOrdered, Quote, Redo2, Undo2 } from '
 import type { adminTosText } from './admin-tos-text.js';
 
 const extensions = [StarterKit.configure({ underline: false }), Markdown];
+const editorHeight = 'min-h-28 max-h-[min(42dvh,30rem)]';
 const toolbarButton =
   'inline-flex h-9 w-full items-center justify-center rounded-md border border-transparent text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:border-ring aria-pressed:bg-accent aria-pressed:text-accent-foreground disabled:opacity-50 sm:h-8 sm:w-8';
 
@@ -51,8 +52,7 @@ export default function TosRichText({
         'aria-required': 'true',
         dir: language === 'fa' ? 'rtl' : 'ltr',
         lang: language,
-        class:
-          'min-h-28 p-3 outline-none [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6 [&_blockquote]:border-s-4 [&_blockquote]:ps-3 [&_a]:underline [&_a]:text-primary',
+        class: `${editorHeight} overflow-y-auto rounded-b-lg p-3 outline-none [scrollbar-width:thin] [scroll-padding-block:.75rem] [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6 [&_blockquote]:border-s-4 [&_blockquote]:ps-3 [&_a]:underline [&_a]:text-primary`,
       },
     },
     onBlur: () => binding?.onBlur(),
@@ -131,7 +131,7 @@ export default function TosRichText({
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
           rows={4}
-          className="min-h-28 max-h-96 resize-y p-3 font-mono"
+          className={`${editorHeight} resize-y p-3 font-mono`}
         />
       </div>
     );

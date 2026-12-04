@@ -227,7 +227,15 @@ for (const locale of ['en', 'fa'] as const)
     }, info) => {
       await setupCatalogueForms(page, locale, dark);
       const text = adminTosText(locale);
-      const draft = { ...termsVersion(), contentEn: '[Barghsa help](https://example.test/help)' };
+      const finalClause = 'Send your support request from your account.';
+      const draft = {
+        ...termsVersion(),
+        contentEn: [
+          '[Barghsa help](https://example.test/help)',
+          ...Array.from({ length: 20 }, (_, index) => `Account details clause ${index + 1}.`),
+          finalClause,
+        ].join('\n\n'),
+      };
       await page.route('**/api/admin/tos/versions', (route) => route.fulfill({ json: [draft] }));
       await page.route(`**/api/admin/tos/versions/${draft.id}`, (route) =>
         route.fulfill({ json: draft })
@@ -292,6 +300,11 @@ for (const locale of ['en', 'fa'] as const)
         body: JSON.stringify({ locale, dark, measurements }),
         contentType: 'application/json',
       });
+      const last = editor.getByText(finalClause, { exact: true });
+      await last.evaluate((clause) => clause.scrollIntoView({ block: 'nearest' }));
+      await expect(last).toBeInViewport();
+      await expect(toolbar).toBeInViewport();
+      expect(await editor.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
     });
 
     test(`content forms link rich-text feedback and preserve content (${locale}, ${dark ? 'dark' : 'light'})`, async ({
