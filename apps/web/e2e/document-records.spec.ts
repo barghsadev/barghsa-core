@@ -104,6 +104,7 @@ for (const locale of ['en', 'fa'] as const) {
     });
     const region = page.getByRole('region', { name: word('retentionPolicies'), exact: true });
     const years = region.getByLabel(word('retentionYears'), { exact: true });
+    const draft = region.getByRole('region', { name: word('reviewRetention'), exact: true });
     for (const [kind, help] of [
       ['contract', 'retentionPermanentHelp'],
       ['invoice', 'retentionPermanentHelp'],
@@ -118,6 +119,10 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(years).toHaveAccessibleDescription(word(help));
     }
     await years.fill(locale === 'fa' ? '۶' : '6');
+    await expect(draft).toContainText(
+      word('retentionDuration').replace('{years}', new Intl.NumberFormat(locale).format(6))
+    );
+    await expect(draft).toContainText(word('policyHoldOff'));
     await region.getByLabel(word('approvalNote'), { exact: true }).fill(standalone.approvalNote);
     await clickOrTap(region.getByRole('button', { name: word('reviewRetention'), exact: true }));
     const review = page.getByRole('dialog');
@@ -132,6 +137,7 @@ for (const locale of ['en', 'fa'] as const) {
       region.getByRole('status').filter({ hasText: word('policyUpdated') })
     ).toBeVisible();
     await expect(years).toHaveValue('6');
+    await expect(draft).toHaveCount(0);
     expect(writes).toBe(1);
   });
 
@@ -328,10 +334,21 @@ for (const locale of ['en', 'fa'] as const)
     const check = { name: confirmationText('checkStatus', locale), exact: true };
     const years = panel.getByLabel(word('retentionYears'), { exact: true });
     const hold = panel.getByLabel(word('policyHold'), { exact: true });
+    const draft = panel.getByRole('region', { name: word('reviewRetention'), exact: true });
     await expect(years).toHaveAccessibleDescription(word('retentionPermanentHelp'));
     await expect(hold).toHaveAccessibleDescription(word('policyHoldHelp'));
-    await years.fill('12');
+    await expect(draft).toHaveCount(0);
     await clickOrTap(hold);
+    await years.fill('101');
+    const proposed = draft.getByText(word('retentionSettings'), { exact: true }).locator('..');
+    await expect(proposed.locator('dd')).toHaveText(word('policyHoldOn'));
+    await expect(draft).toContainText(word('policyHoldOff'));
+    await years.fill(locale === 'fa' ? '۱۲' : '12');
+    for (const period of [10, 12]) {
+      await expect(draft).toContainText(
+        word('retentionDuration').replace('{years}', new Intl.NumberFormat(locale).format(period))
+      );
+    }
     await note.fill(acceptedPolicy.approvalNote);
     await expect(note).toHaveAccessibleDescription(word('policyExample'));
     await clickOrTap(save);

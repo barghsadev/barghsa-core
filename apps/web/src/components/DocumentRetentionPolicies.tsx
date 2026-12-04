@@ -133,6 +133,37 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
   const duration = (years: number) =>
     word('retentionDuration').replace('{years}', numbers.number(years));
   const holdStatus = (held: boolean) => word(held ? 'policyHoldOn' : 'policyHoldOff');
+  const draftChanged = (validYears && years !== savedYears) || held !== savedHold;
+
+  function versionComparison(
+    previous: PolicyChange['previous'],
+    proposed: { retentionYears: number | null; legalHold: boolean }
+  ) {
+    return (
+      <dl className="grid grid-cols-2 gap-2 text-sm">
+        {(
+          [
+            ['retentionSavedVersion', previous],
+            ['retentionSettings', proposed],
+          ] as const
+        ).map(([key, policy]) => (
+          <div key={key} className="min-w-0 rounded-md border bg-muted/25 p-2">
+            <dt className="text-xs font-medium text-muted-foreground">{word(key)}</dt>
+            <dd className="break-words">
+              {policy ? (
+                <>
+                  {policy.retentionYears !== null && <p>{duration(policy.retentionYears)}</p>}
+                  <p className="text-xs text-muted-foreground">{holdStatus(policy.legalHold)}</p>
+                </>
+              ) : (
+                word('noRetentionVersion')
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -354,6 +385,14 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                     {word('policyHoldHelp')}
                   </p>
                 </div>
+                {draftChanged && (
+                  <section aria-label={word('reviewRetention')} className="sm:col-span-2">
+                    {versionComparison(current, {
+                      retentionYears: validYears ? years : null,
+                      legalHold: held,
+                    })}
+                  </section>
+                )}
                 <Field
                   className="max-w-prose gap-1.5 sm:col-span-2"
                   data-invalid={(attempted && !validNote) || undefined}
@@ -413,28 +452,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
               <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-medium">{word(action.kind)}</p>
                 <p className="text-muted-foreground">{word(retentionPolicyHelp(action.kind))}</p>
-                <dl className="grid gap-2 sm:grid-cols-2">
-                  {(
-                    [
-                      ['retentionSavedVersion', action.previous],
-                      ['retentionSettings', action.body],
-                    ] as const
-                  ).map(([key, policy]) => (
-                    <div key={key} className="space-y-1 rounded-md border bg-card p-3">
-                      <dt className="font-medium">{word(key)}</dt>
-                      <dd>
-                        {policy ? (
-                          <>
-                            <p>{duration(policy.retentionYears)}</p>
-                            <p className="text-muted-foreground">{holdStatus(policy.legalHold)}</p>
-                          </>
-                        ) : (
-                          word('noRetentionVersion')
-                        )}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                {versionComparison(action.previous, action.body)}
                 <div>
                   <p className="text-muted-foreground">{word('approvalNote')}</p>
                   <p dir="auto" className="whitespace-pre-wrap wrap-anywhere">
