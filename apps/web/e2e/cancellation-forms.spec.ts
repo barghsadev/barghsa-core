@@ -5,6 +5,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { contractText } from '@barghsa/i18n/contracts';
 import { cancellationEditorMessages } from '@barghsa/i18n/cancellation-editor';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/app';
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell, mockActiveCustomerProfile } from './crm-shell-fixture';
@@ -426,6 +427,28 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
           await expect(amount).toHaveValue(groupedRefund);
           await expect(page.locator(`#destination-${invoiceId}`)).toHaveValue('external_bank');
         }
+        const draftUrl = page.url();
+        const back = page.getByRole('link', { name: w('backToContract'), exact: true });
+        await back.click();
+        const exit = page.getByRole('dialog', {
+          name: formNavigationText('leaveDraftTitle', locale),
+          exact: true,
+        });
+        const keep = exit.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+        await expect(keep).toBeFocused();
+        await keep.click();
+        await expect(page).toHaveURL(draftUrl);
+        await expect(reason).toHaveValue('  Raw reason  ');
+        if (surface === 'decision') {
+          await expect(amount).toHaveValue(groupedRefund);
+          await expect(page.locator(`#destination-${invoiceId}`)).toHaveValue('external_bank');
+        }
+        if (surface === 'customer') {
+          await expect(
+            form.getByRole('radio', { name: w('cancellation.external_bank') })
+          ).toBeChecked();
+        }
+        expect(f.writes).toHaveLength(0);
         await submit();
         const dialog = page.getByRole('dialog').last();
         if (surface !== 'decision')

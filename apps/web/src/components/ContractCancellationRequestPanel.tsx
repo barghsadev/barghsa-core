@@ -23,12 +23,18 @@ import { contractBase } from '../lib/contracts.js';
 import type { ContractCancellationView } from '../lib/contract-cancellation.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { CancellationReadNotice } from './CancellationReadNotice.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   RecordEditorActions,
   RecordNoteHelp,
   recordEditorGrid,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 
 export interface CancellationRequest {
   id: string;
@@ -261,12 +267,24 @@ function RequestWorkspace({
   const refresh = () => setReload((n) => n + 1);
   const inlineRefresh =
     view?.action === 'request' && !request && data?.canRequest && !loading && !needsRead && !error;
+  const hasEditor =
+    !renderAction &&
+    !renderReview &&
+    ((!staff && data?.canRequest) || (staff && request?.status === 'Pending'));
+  const Actions = view ? StickyRecordEditorActions : RecordEditorActions;
   if (data && staff && !request && !view) return null;
   return (
     <section
-      className={`${recordEditorSurface} flex flex-col gap-3 p-3 sm:p-4`}
+      className={`${view ? recordEditorFormSurface : recordEditorSurface} flex flex-col gap-3 p-3 sm:p-4`}
       aria-label={word('cancellationRequestTitle')}
     >
+      {view && hasEditor && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => reason !== '' || (!staff && destination !== 'wallet')}
+          saving={() => !!current.current || draft.form.isSubmissionPending()}
+        />
+      )}
       {!inlineRefresh && !renderReview && !needsRead && !error && (
         <div className="flex items-center justify-between gap-3">
           {(!view || !!request) && (
@@ -382,11 +400,10 @@ function RequestWorkspace({
               word('cancellationRequestSubmit'),
               busy || needsRead
             )}
-          {!renderAction &&
-          !renderReview &&
-          ((!staff && data.canRequest) || (staff && request?.status === 'Pending')) ? (
+          {hasEditor ? (
             <form
               onSubmit={choose}
+              onFocus={view ? keepRecordFieldVisible : undefined}
               noValidate
               aria-busy={!!action || draft.form.formState.isSubmitting || undefined}
               className={inlineRefresh ? '-m-3 sm:-m-4' : '-mx-3 -mb-3 border-t sm:-mx-4 sm:-mb-4'}
@@ -514,7 +531,7 @@ function RequestWorkspace({
                   </Alert>
                 ) : null}
               </div>
-              <RecordEditorActions>
+              <Actions>
                 <Button
                   disabled={busy || needsRead}
                   type="submit"
@@ -533,7 +550,7 @@ function RequestWorkspace({
                   )}
                   {word(staff ? 'cancellationRequestReject' : 'cancellationRequestSubmit')}
                 </Button>
-              </RecordEditorActions>
+              </Actions>
             </form>
           ) : null}
           {!staff && !request && !data.canRequest && (

@@ -36,14 +36,22 @@ import {
 } from '../lib/contract-cancellation.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { CancellationReadNotice } from './CancellationReadNotice.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorGrid,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
+import {
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+  StickyRecordEditorActions,
+} from './StickyRecordEditorActions.js';
 
 const isIrr = (value: unknown) => typeof value === 'string' && /^\d+$/.test(value);
+const reasonLimit = 1000;
 
 export default function CancellationEditor(props: Parameters<typeof OwnedCancellationEditor>[0]) {
   const actor = useAccountUser();
@@ -386,12 +394,20 @@ function OwnedCancellationEditor({
   const copy = cancellationEditorMessages[locale];
   const refresh = () => setReload((n) => n + 1);
   const recovering = error || needsRead;
+  const Actions = versionId ? StickyRecordEditorActions : RecordEditorActions;
   return (
     <div
       className={
         versionId ? 'flex min-w-0 flex-col gap-3' : 'flex min-w-0 flex-col gap-3 border-t pt-3'
       }
     >
+      {versionId && preview && !saved && !denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => reason !== '' || custom}
+          saving={() => !!current.current || draft.form.isSubmissionPending()}
+        />
+      )}
       <CancellationReadNotice
         error={error ? copy.refundReadError : null}
         needsRead={needsRead}
@@ -485,10 +501,11 @@ function OwnedCancellationEditor({
             </>
           ) : (
             <form
-              className={recordEditorSurface}
+              className={versionId ? recordEditorFormSurface : recordEditorSurface}
               noValidate
               aria-busy={!!action || draft.form.formState.isSubmitting || undefined}
               onSubmit={prepare}
+              onFocus={versionId ? keepRecordFieldVisible : undefined}
             >
               <RecordEditorSection title={copy.refundPlan}>
                 {preview.serviceType !== 'electricity' && canChooseRefund ? (
@@ -649,28 +666,26 @@ function OwnedCancellationEditor({
                     aria-required="true"
                     aria-describedby={draft.errorId('reason')}
                     id="cancellation-reason"
-                    maxLength={1000}
+                    maxLength={reasonLimit}
                     rows={2}
                     dir="auto"
                     className="min-h-14 max-h-48"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                   />
-                  <p
+                  <RecordNoteHelp
                     id={draft.errorId('reason')}
-                    role={draft.errors.reason ? 'alert' : undefined}
-                    className={
-                      draft.errors.reason
-                        ? 'text-sm text-destructive'
-                        : 'text-xs text-muted-foreground'
-                    }
+                    locale={locale}
+                    length={reason.length}
+                    maxLength={reasonLimit}
+                    invalid={Boolean(draft.errors.reason)}
                   >
                     {draft.errors.reason
                       ? (draft.errors.reason.message ?? word('cancellationReasonInvalid'))
                       : terminalAction === 'reject'
                         ? copy.rejectionExample
                         : copy.decisionExample}
-                  </p>
+                  </RecordNoteHelp>
                 </Field>
                 {draft.errors.root?.validation ? (
                   <Alert variant="destructive">
@@ -678,7 +693,7 @@ function OwnedCancellationEditor({
                   </Alert>
                 ) : null}
               </div>
-              <RecordEditorActions
+              <Actions
                 secondary={
                   custom && (
                     <dl
@@ -723,7 +738,7 @@ function OwnedCancellationEditor({
                   )}
                   {word('cancellationSave')}
                 </Button>
-              </RecordEditorActions>
+              </Actions>
             </form>
           )}
         </>
