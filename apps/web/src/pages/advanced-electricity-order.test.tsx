@@ -264,11 +264,16 @@ it('ignores a restored manual green amount when the mandatory rule locks green',
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/electricity/preview/advanced')).toBe(
     false
   );
-  expect(
-    [...container.querySelectorAll('button')].find(
-      (button) => button.textContent === t('electricity.order.next', 'en')
-    )?.disabled
-  ).toBe(true);
+  const next = [...container.querySelectorAll('button')].find(
+    (button) => button.textContent === t('electricity.order.next', 'en')
+  )!;
+  expect(next.disabled).toBe(false);
+  await act(async () => next.click());
+  expect(container.querySelector('#advanced-thermal')?.getAttribute('aria-invalid')).toBe('true');
+  expect(step).toBe(2);
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/electricity/preview/advanced')).toBe(
+    false
+  );
 });
 
 it('shows a quote conflict without a permanent loading message', async () => {

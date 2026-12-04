@@ -10,6 +10,10 @@ const en = {
   deliveryEndBeforeStart: 'Choose an end date and time after the start.',
   deliveryEndAfterLimit: 'Move the end earlier to fit the maximum duration below.',
   useSuggestedDeliveryDates: 'Use suggested start and end',
+  quantityBundleRequired: 'Enter more than zero kWh for at least one product.',
+  quantityFormat: 'Enter a whole number with up to 19 digits, or leave this quantity blank.',
+  quantityFixBeforeQuote: 'Correct the quantities to calculate the total.',
+  quantityFixBeforeSaving: 'Correct or clear the invalid quantities before saving this draft.',
 };
 
 const fa: typeof en = {
@@ -25,6 +29,10 @@ const fa: typeof en = {
   deliveryEndAfterLimit:
     'پایان را زودتر انتخاب کنید تا مدت قرارداد از سقف درج‌شده در پایین بیشتر نشود.',
   useSuggestedDeliveryDates: 'استفاده از شروع و پایان پیشنهادی',
+  quantityBundleRequired: 'برای حداقل یک محصول، مقداری بیشتر از صفر کیلووات‌ساعت وارد کنید.',
+  quantityFormat: 'عدد صحیح با حداکثر ۱۹ رقم وارد کنید یا مقدار این محصول را خالی بگذارید.',
+  quantityFixBeforeQuote: 'برای محاسبه مبلغ، مقدارهای نامعتبر را اصلاح کنید.',
+  quantityFixBeforeSaving: 'پیش از ذخیرهٔ پیش‌نویس، مقدارهای نامعتبر را اصلاح یا پاک کنید.',
 };
 
 export function advancedElectricityFormText(key: keyof typeof en, locale: 'en' | 'fa'): string {

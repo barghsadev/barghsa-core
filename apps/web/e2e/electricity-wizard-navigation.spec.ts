@@ -1448,6 +1448,10 @@ for (const locale of ['en', 'fa'] as const)
       const state = await fixture(page, mode, locale);
       await page.goto(`${path(mode)}?step=2`);
       const quantity = field(page, mode);
+      const quantityMessage =
+        mode === 'simple'
+          ? t('electricity.order.quantityInvalid', locale)
+          : advancedElectricityFormText('quantityBundleRequired', locale);
       await expect(quantity).toHaveValue('100');
       if (mode === 'simple') await expect(quantity).toHaveAttribute('aria-required', 'true');
       else await expect(quantity).not.toHaveAttribute('aria-required', 'true');
@@ -1463,26 +1467,43 @@ for (const locale of ['en', 'fa'] as const)
       await expect(quantity).toHaveAttribute('aria-invalid', 'true');
       const errorId = await quantity.getAttribute('aria-describedby');
       expect(errorId).toBeTruthy();
-      await expect(
-        page
-          .locator('[id]')
-          .filter({ hasText: t('electricity.order.quantityInvalid', locale) })
-          .first()
-      ).toBeVisible();
-      const feedback = page
-        .locator('[id]')
-        .filter({ hasText: t('electricity.order.quantityInvalid', locale) });
+      const feedback = page.locator('[id]').filter({ hasText: quantityMessage });
+      await expect(feedback.first()).toBeVisible();
       expect(
         await feedback.evaluateAll(
           (nodes, ids) => nodes.some((node) => ids.split(' ').includes(node.id)),
           errorId!
         )
       ).toBe(true);
-      await expect(next(page, mode, locale)).toBeDisabled();
       if (mode === 'simple') {
+        await expect(next(page, mode, locale)).toBeDisabled();
         await quantity.fill(locale === 'fa' ? '۱۲٬۵' : '12,5');
         await expect(quantity).toHaveValue(locale === 'fa' ? '12٬5' : '12,5');
         await expect(next(page, mode, locale)).toBeDisabled();
+      } else {
+        await next(page, mode, locale).click();
+        await expect(quantity).toBeFocused();
+        await expect(page).toHaveURL(/step=2$/);
+        await quantity.fill(locale === 'fa' ? '۱۲٬۵' : '12,5');
+        await expect(quantity).toHaveValue(locale === 'fa' ? '12٬5' : '12,5');
+        await expect(quantity).toHaveAttribute('aria-invalid', 'true');
+        await expect(
+          page.getByText(advancedElectricityFormText('quantityFormat', locale), { exact: true })
+        ).toBeVisible();
+        await expect(button(page, 'electricity.order.saveDraft', locale)).toBeDisabled();
+        await next(page, mode, locale).click();
+        await expect(quantity).toBeFocused();
+        await expect(page).toHaveURL(/step=2$/);
+        expect(state.saves).toHaveLength(0);
+        expect(state.orders).toHaveLength(0);
+        await leave(page, locale);
+        const actions = controls(page, locale);
+        await expect(actions.dialog.getByRole('alert')).toHaveText(
+          advancedElectricityFormText('quantityFixBeforeSaving', locale)
+        );
+        await expect(actions.save).toBeDisabled();
+        await actions.stay.click();
+        await expect(quantity).toHaveValue(locale === 'fa' ? '12٬5' : '12,5');
       }
       await quantity.fill(locale === 'fa' ? '۱٬۲۰۰' : '1,200');
       await expect(quantity).toHaveValue('1200');

@@ -51,7 +51,10 @@ import {
 import { useReviewedSubmission } from '../hooks/useReviewedSubmission.js';
 import { SubmissionRecovery } from '../components/SubmissionRecovery.js';
 import { formatJalaliDateTime, parseJalaliDateTime } from '../lib/jalali-date-time.js';
-import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
+import {
+  isPositiveElectricityQuantity,
+  normalizeElectricityQuantity,
+} from '../lib/electricity-quantity.js';
 import { advancedElectricityFormText } from '../lib/advanced-electricity-form-text.js';
 import {
   ElectricityQuotePreviewError,
@@ -60,6 +63,7 @@ import {
 
 type Key = 'thermal' | 'green' | 'free_market' | 'energy_saving';
 const keys: Key[] = ['thermal', 'green', 'free_market', 'energy_saving'];
+const quantityFormat = /^\d{0,19}$/;
 const orderable = (product: ElectricityCatalogueProduct) =>
   product.orderable && product.status === 'active' && !!product.price;
 const hasQuantity = (quantity: string) => /[1-9]/.test(quantity);
@@ -251,21 +255,24 @@ export function AdvancedElectricityOrderPage() {
             message: advancedElectricityFormText(invalid.reason, locale),
           });
         const active = keys.filter((key) => !(key === 'green' && options?.mandatoryGreenEnabled));
-        for (const key of active)
-          if (!/^\d{1,19}$/.test(value.quantities[key] || '0'))
-            context.addIssue({
-              code: 'custom',
-              path: ['quantities', key],
-              message: t('electricity.order.quantityInvalid', locale),
-            });
-        if (!active.some((key) => /^[1-9]\d*$/.test(value.quantities[key]))) {
+        const malformed = active.filter((key) => !quantityFormat.test(value.quantities[key]));
+        for (const key of malformed)
+          context.addIssue({
+            code: 'custom',
+            path: ['quantities', key],
+            message: advancedElectricityFormText('quantityFormat', locale),
+          });
+        if (
+          !malformed.length &&
+          !active.some((key) => isPositiveElectricityQuantity(value.quantities[key]))
+        ) {
           const key =
-            products.find((product) => product.orderable && active.includes(product.systemKey))
+            products.find((product) => orderable(product) && active.includes(product.systemKey))
               ?.systemKey ?? 'thermal';
           context.addIssue({
             code: 'custom',
             path: ['quantities', key],
-            message: t('electricity.order.quantityInvalid', locale),
+            message: advancedElectricityFormText('quantityBundleRequired', locale),
           });
         }
       }),
@@ -365,9 +372,10 @@ export function AdvancedElectricityOrderPage() {
     }),
     [quantities, options?.mandatoryGreenEnabled]
   );
+  const hasMalformedQuantities = keys.some((key) => !quantityFormat.test(quantityPayload[key]));
   const quantitiesValid =
-    keys.some((key) => /^[1-9]\d*$/.test(quantityPayload[key])) &&
-    keys.every((key) => /^\d{1,19}$/.test(quantityPayload[key]));
+    !hasMalformedQuantities &&
+    keys.some((key) => isPositiveElectricityQuantity(quantityPayload[key]));
   const unavailableSelection = hasUnavailableQuantity(
     products,
     quantities,
@@ -404,6 +412,15 @@ export function AdvancedElectricityOrderPage() {
     ((step === 1 && nextStep !== 5) || (!!quote && quantitiesValid && !quoteError)) &&
     (nextStep !== 5 || !!selectedAddress);
   const canValidateDelivery = step === 1 && !!periodIssue;
+  const canValidateQuantities =
+    step === 2 &&
+    validPeriod &&
+    !quantitiesValid &&
+    !unavailableSelection &&
+    products.some(
+      (product) =>
+        orderable(product) && (product.systemKey !== 'green' || !options?.mandatoryGreenEnabled)
+    );
   const quoteStatus = quote ? null : unavailableSelection ? (
     <p role="status">{unavailableHint}</p>
   ) : quoteError ? (
@@ -618,6 +635,7 @@ export function AdvancedElectricityOrderPage() {
       loadError ||
       blocked ||
       !profileId ||
+      hasMalformedQuantities ||
       target < 1 ||
       target > 5 ||
       (next && !canAdvance)
@@ -825,8 +843,14 @@ export function AdvancedElectricityOrderPage() {
               submitting ? 'electricity.order.submitting' : 'electricity.order.savingDraft',
               locale
             )}
-            saveDisabled={held}
-            errorMessage={orderUnconfirmed ? t('electricity.order.unconfirmed', locale) : undefined}
+            saveDisabled={held || hasMalformedQuantities}
+            errorMessage={
+              orderUnconfirmed
+                ? t('electricity.order.unconfirmed', locale)
+                : hasMalformedQuantities
+                  ? advancedElectricityFormText('quantityFixBeforeSaving', locale)
+                  : undefined
+            }
             onSave={() => saveDraft(false, step, true)}
             onStay={() => blocker.reset()}
             recovery={draftRecovery}
@@ -879,6 +903,7 @@ export function AdvancedElectricityOrderPage() {
             label:
               products.find((product) => product.systemKey === key)?.title?.[locale] ??
               t('electricity.order.quantity', locale),
+            inlineError: true,
           })),
           [
             { name: 'addressId', label: t('electricity.order.selectAddress', locale) },
@@ -889,7 +914,7 @@ export function AdvancedElectricityOrderPage() {
         steps={steps}
         step={step < 3 ? step : step - 1}
         compactProgress
-        keepInputFocusOnAdvance={step === 1}
+        keepInputFocusOnAdvance={step === 1 || step === 2}
         actionsClassName={
           step === 2 || step === 4
             ? `${wizardActionSurface} max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] [&>button]:min-h-11`
@@ -928,9 +953,11 @@ export function AdvancedElectricityOrderPage() {
         submittingLabel={t('electricity.order.submitting', locale)}
         saving={saving}
         submitting={submitting}
-        backDisabled={held}
-        saveDisabled={held || completed.current}
-        nextDisabled={held || completed.current || (!canAdvance && !canValidateDelivery)}
+        backDisabled={held || hasMalformedQuantities}
+        saveDisabled={held || completed.current || hasMalformedQuantities}
+        nextDisabled={
+          held || completed.current || !(canAdvance || canValidateDelivery || canValidateQuantities)
+        }
         submitDisabled={
           held ||
           !financialGate.allowed ||
@@ -1073,13 +1100,25 @@ export function AdvancedElectricityOrderPage() {
                         const key = product.systemKey;
                         const locked = key === 'green' && options.mandatoryGreenEnabled;
                         const unavailable = !orderable(product);
+                        const fieldName = `quantities.${key}` as const;
                         const amount = quantities[key];
                         const removeUnavailable = unavailable && !locked && hasQuantity(amount);
                         const title =
                           product.title?.[locale] ?? t(`electricity.catalogue.${key}`, locale);
                         const line = quote?.lines.find((item) => item.systemKey === key);
-                        const binding = locked ? undefined : fields.bind(`quantities.${key}`);
+                        const binding = locked ? undefined : fields.bind(fieldName);
                         const detailsId = `advanced-${key}-details`;
+                        const errorId = fields.errorId(fieldName);
+                        const errorMessage =
+                          locked || unavailable
+                            ? undefined
+                            : !quantityFormat.test(amount)
+                              ? advancedElectricityFormText('quantityFormat', locale)
+                              : !quantitiesValid &&
+                                  !hasMalformedQuantities &&
+                                  binding?.['aria-invalid']
+                                ? advancedElectricityFormText('quantityBundleRequired', locale)
+                                : undefined;
                         return (
                           <div
                             key={key}
@@ -1133,11 +1172,12 @@ export function AdvancedElectricityOrderPage() {
                                   aria-describedby={[
                                     detailsId,
                                     !locked && 'advanced-quantity-help',
-                                    binding?.['aria-describedby'],
+                                    errorMessage && errorId,
                                   ]
                                     .filter(Boolean)
                                     .join(' ')}
                                   type="text"
+                                  aria-invalid={errorMessage ? true : undefined}
                                   inputMode="numeric"
                                   pattern="[0-9]*"
                                   dir="ltr"
@@ -1147,8 +1187,7 @@ export function AdvancedElectricityOrderPage() {
                                   aria-readonly={locked}
                                   onChange={(event) => {
                                     const next = normalizeElectricityQuantity(event.target.value);
-                                    if (/^\d{0,19}$/.test(next))
-                                      setQuantities((current) => ({ ...current, [key]: next }));
+                                    setQuantities((current) => ({ ...current, [key]: next }));
                                   }}
                                 />
                                 {line && (
@@ -1156,6 +1195,16 @@ export function AdvancedElectricityOrderPage() {
                                     <bdi>{numbers.money(line.subtotalIrR)}</bdi>
                                   </p>
                                 )}
+                              </div>
+                            )}
+                            {errorMessage && (
+                              <div className="col-span-full">
+                                <CatalogueFieldFeedback
+                                  compact
+                                  id={errorId}
+                                  error={{}}
+                                  message={errorMessage}
+                                />
                               </div>
                             )}
                             {removeUnavailable && (
@@ -1243,12 +1292,14 @@ export function AdvancedElectricityOrderPage() {
                             <p className="text-sm text-muted-foreground">
                               {unavailableSelection
                                 ? unavailableHint
-                                : t(
-                                    canPreview
-                                      ? 'electricity.order.previewLoading'
-                                      : 'electricity.advanced.quotePrompt',
-                                    locale
-                                  )}
+                                : hasMalformedQuantities
+                                  ? advancedElectricityFormText('quantityFixBeforeQuote', locale)
+                                  : t(
+                                      canPreview
+                                        ? 'electricity.order.previewLoading'
+                                        : 'electricity.advanced.quotePrompt',
+                                      locale
+                                    )}
                             </p>
                           )}
                         </div>
