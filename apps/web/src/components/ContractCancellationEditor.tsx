@@ -27,10 +27,12 @@ import {
 } from '../hooks/useCancellationForm.js';
 import { DocumentRequestError } from '../lib/documents.js';
 import { normalizeIrrAmountDigits } from '../lib/irr-amount-input.js';
-import type {
-  CancellationPreview,
-  CancellationIntent,
-  CancellationRefund,
+import {
+  cancellationRefundTotals,
+  validCancellationAmount,
+  type CancellationPreview,
+  type CancellationIntent,
+  type CancellationRefund,
 } from '../lib/contract-cancellation.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { CancellationReadNotice } from './CancellationReadNotice.js';
@@ -103,6 +105,7 @@ function OwnedCancellationEditor({
   const [reason, setReason] = draft.field('reason');
   const [custom, setCustom] = draft.field('custom');
   const lines = draft.values.lines;
+  const planned = custom && preview ? cancellationRefundTotals(preview.invoices, lines) : null;
   const [action, setAction] = useState<TeamAction | null>(null),
     [review, setReview] = useState<{
       snapshot: CancellationPreview;
@@ -518,11 +521,17 @@ function OwnedCancellationEditor({
                       const amountInput = draft.bind(amountField);
                       const amountError = draft.form.getFieldState(amountField).error;
                       const destinationError = draft.form.getFieldState(destinationField).error;
+                      const amount = lines[invoice.id]?.amount ?? '';
+                      const amountInvalid =
+                        !!amountError ||
+                        !validCancellationAmount(amount, invoice.availableRefundAmount);
+                      const invoiceLabel = `${word('cancellationInvoice')} ${money(String(index + 1))}`;
                       return (
-                        <fieldset key={invoice.id} className="min-w-0 rounded-lg border p-3">
-                          <legend className="px-1 text-sm font-medium">
-                            {word('cancellationInvoice')} {index + 1}
-                          </legend>
+                        <fieldset
+                          key={invoice.id}
+                          className="min-w-0 rounded-lg border bg-muted/20 px-3 pb-3"
+                        >
+                          <legend className="px-1 text-sm font-medium">{invoiceLabel}</legend>
                           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
                             <bdi className="break-all">{invoice.id}</bdi>
                             <p id={availableId}>
@@ -532,35 +541,64 @@ function OwnedCancellationEditor({
                               </bdi>
                             </p>
                           </div>
-                          <div className={recordEditorGrid}>
+                          <div className={recordEditorGrid + ' items-start'}>
                             <Field className="min-w-0 gap-1">
-                              <FieldLabel htmlFor={'return-' + invoice.id}>
-                                {word('amount')} ({word('irr')})
-                              </FieldLabel>
+                              <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
+                                <FieldLabel htmlFor={'return-' + invoice.id}>
+                                  {word('amount')} ({word('irr')})
+                                </FieldLabel>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-auto min-h-8 px-2 text-xs whitespace-normal text-primary pointer-coarse:min-h-11"
+                                  aria-label={`${copy.useFullAmount} · ${invoiceLabel}`}
+                                  disabled={
+                                    busy ||
+                                    needsRead ||
+                                    error ||
+                                    BigInt(invoice.availableRefundAmount) === 0n
+                                  }
+                                  onClick={() => {
+                                    draft.field(amountField)[1](invoice.availableRefundAmount);
+                                    draft.form.setFocus(amountField);
+                                  }}
+                                >
+                                  {copy.useFullAmount}
+                                </Button>
+                              </div>
                               <Input
                                 id={'return-' + invoice.id}
                                 dir="ltr"
                                 inputMode="numeric"
-                                value={lines[invoice.id]?.amount ?? ''}
+                                value={amount}
                                 {...amountInput}
-                                aria-describedby={[availableId, amountInput['aria-describedby']]
+                                aria-invalid={amountInvalid || undefined}
+                                aria-describedby={[
+                                  availableId,
+                                  amountInvalid && draft.errorId(amountField),
+                                ]
                                   .filter(Boolean)
                                   .join(' ')}
                                 disabled={busy || needsRead || error}
                                 aria-required="true"
                                 onChange={(e) => draft.field(amountField)[1](e.target.value)}
                               />
-                              <p
-                                id={draft.errorId(amountField)}
-                                role={amountError ? 'alert' : undefined}
-                                aria-hidden={!amountError || undefined}
-                                className={`text-sm text-destructive${amountError ? '' : ' invisible'}`}
-                              >
-                                {amountError?.message ?? word('cancellationAmountInvalid')}
-                              </p>
+                              {amountInvalid && (
+                                <p
+                                  id={draft.errorId(amountField)}
+                                  role={amountError ? 'alert' : undefined}
+                                  className="text-sm text-destructive"
+                                >
+                                  {amountError?.message ?? word('cancellationAmountInvalid')}
+                                </p>
+                              )}
                             </Field>
                             <Field className="min-w-0 gap-1">
-                              <FieldLabel htmlFor={'destination-' + invoice.id}>
+                              <FieldLabel
+                                htmlFor={'destination-' + invoice.id}
+                                className="sm:min-h-8 pointer-coarse:sm:min-h-11"
+                              >
                                 {word('cancellationDestination')}
                               </FieldLabel>
                               <NativeSelect
@@ -581,15 +619,16 @@ function OwnedCancellationEditor({
                                   {word('cancellation.external_bank')}
                                 </option>
                               </NativeSelect>
-                              <p
-                                id={draft.errorId(destinationField)}
-                                role={destinationError ? 'alert' : undefined}
-                                aria-hidden={!destinationError || undefined}
-                                className={`text-sm text-destructive${destinationError ? '' : ' invisible'}`}
-                              >
-                                {destinationError?.message ??
-                                  word('cancellationDestinationInvalid')}
-                              </p>
+                              {destinationError && (
+                                <p
+                                  id={draft.errorId(destinationField)}
+                                  role="alert"
+                                  className="text-sm text-destructive"
+                                >
+                                  {destinationError.message ??
+                                    word('cancellationDestinationInvalid')}
+                                </p>
+                              )}
                             </Field>
                           </div>
                         </fieldset>
@@ -639,7 +678,38 @@ function OwnedCancellationEditor({
                   </Alert>
                 ) : null}
               </div>
-              <RecordEditorActions>
+              <RecordEditorActions
+                secondary={
+                  custom && (
+                    <dl
+                      data-testid="cancellation-planned-refund"
+                      className="min-w-0 space-y-0.5 text-sm"
+                    >
+                      <dt className="text-muted-foreground">{copy.plannedRefund}</dt>
+                      {planned ? (
+                        <>
+                          <dd className="font-semibold tabular-nums wrap-anywhere">
+                            <bdi>{money(String(planned.wallet + planned.external_bank))}</bdi>{' '}
+                            {word('irr')}
+                          </dd>
+                          <dd className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                            {(['wallet', 'external_bank'] as const)
+                              .filter((destination) => planned[destination] > 0n)
+                              .map((destination) => (
+                                <span key={destination}>
+                                  {word('cancellation.' + destination)}{' '}
+                                  <bdi>{money(String(planned[destination]))}</bdi>
+                                </span>
+                              ))}
+                          </dd>
+                        </>
+                      ) : (
+                        <dd className="text-muted-foreground">{copy.invalidPlan}</dd>
+                      )}
+                    </dl>
+                  )
+                }
+              >
                 <Button
                   type="submit"
                   className="h-auto min-h-11 max-w-full whitespace-normal text-start"

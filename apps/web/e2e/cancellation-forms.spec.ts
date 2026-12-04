@@ -380,13 +380,31 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
           }
           await expect(amount).toHaveAttribute('aria-required', 'true');
           await expect(destination).toHaveAttribute('aria-required', 'true');
-          await page.locator(`#return-${firstInvoice}`).fill((0).toLocaleString(locale));
+          const firstAmount = page.locator(`#return-${firstInvoice}`);
+          const plan = form.getByTestId('cancellation-planned-refund');
+          const fullAmount = form.getByRole('button', {
+            name: `${copy.useFullAmount} · ${w('cancellationInvoice')} ${(2).toLocaleString(locale)}`,
+            exact: true,
+          });
+          await firstAmount.fill((0).toLocaleString(locale));
           await amount.fill(9007199254740994n.toLocaleString(locale));
           await submit();
           await expect(amount).toBeFocused();
+          await expect(plan).toContainText(copy.invalidPlan);
+          expect(f.writes).toHaveLength(0);
+          await fullAmount.press('Enter');
+          await expect(amount).toBeFocused();
+          await expect(amount).toHaveValue('9007199254740993');
+          await expect(plan).toContainText(9007199254740993n.toLocaleString(locale));
           expect(f.writes).toHaveLength(0);
           await amount.fill(groupedRefund);
           await page.locator(`#destination-${invoiceId}`).selectOption('external_bank');
+          await firstAmount.fill('100');
+          await expect(plan).toContainText((4105).toLocaleString(locale));
+          await expect(plan).toContainText(w('cancellation.wallet'));
+          await expect(plan).toContainText(w('cancellation.external_bank'));
+          await firstAmount.fill('0');
+          await expect(plan).toContainText(groupedRefund);
         }
         const refresh = region.getByRole('button', {
           name: w(surface === 'decision' ? 'cancellationRefresh' : 'refresh'),

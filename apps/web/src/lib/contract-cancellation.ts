@@ -58,6 +58,24 @@ export function validCancellationAmount(raw: string, available: string) {
     BigInt(amount) <= 9223372036854775807n
   );
 }
+
+export function cancellationRefundTotals(
+  invoices: CancellationPreview['invoices'],
+  lines: Record<string, Pick<CancellationRefund, 'amount' | 'destination'>>
+) {
+  const totals = { wallet: 0n, external_bank: 0n };
+  for (const invoice of invoices) {
+    const line = lines[invoice.id];
+    if (
+      !line ||
+      (line.destination !== 'wallet' && line.destination !== 'external_bank') ||
+      !validCancellationAmount(line.amount, invoice.availableRefundAmount)
+    )
+      return null;
+    totals[line.destination] += BigInt(normalizeIrrAmountDigits(line.amount));
+  }
+  return totals;
+}
 export type ContractCancellationView =
   | { action: 'request' | 'cancel' | 'reject' }
   | { action: 'review-cancellation' | 'decline-cancellation'; requestId: string };

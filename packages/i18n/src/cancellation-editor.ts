@@ -4,6 +4,9 @@ export const cancellationEditorMessages = {
     defaultWallet: 'The available balance will be returned to the wallet.',
     customAmounts:
       'You can paste amounts with thousands separators. Enter zero to skip an invoice.',
+    useFullAmount: 'Use full amount',
+    plannedRefund: 'Planned refund',
+    invalidPlan: 'Enter valid amounts to see the total.',
     decisionReason: 'Decision reason',
     decisionExample: 'For example, the agreed start date can no longer be met.',
     rejectionExample: 'For example, the meter ownership document is missing.',
@@ -27,6 +30,9 @@ export const cancellationEditorMessages = {
     defaultWallet: 'مانده قابل بازپرداخت به کیف پول برمی‌گردد.',
     customAmounts:
       'وارد کردن مبلغ با جداکننده هزارگان مجاز است. برای حذف یک صورتحساب از بازپرداخت، مبلغ آن را صفر وارد کنید.',
+    useFullAmount: 'استفاده از کل مبلغ',
+    plannedRefund: 'جمع بازپرداخت پیشنهادی',
+    invalidPlan: 'برای نمایش جمع، مبلغ‌های معتبر وارد کنید.',
     decisionReason: 'دلیل تصمیم',
     decisionExample: 'مثلاً امکان شروع خدمت در تاریخ توافق‌شده وجود ندارد.',
     rejectionExample: 'مثلاً مدرک مالکیت کنتور ارائه نشده است.',
