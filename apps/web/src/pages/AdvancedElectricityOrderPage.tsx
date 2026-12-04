@@ -12,6 +12,7 @@ import { readWithDeadline } from '../lib/server-query-client.js';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { LoadingStatus, Button, Card, CardContent, DateTimePicker, Input } from '@barghsa/ui';
+import { CatalogueFieldFeedback } from '../components/CatalogueEditorFeedback.js';
 import { t } from '@barghsa/i18n/app';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { isValidContractDuration, isValidLeadTimeDays } from '@barghsa/shared/admin';
@@ -143,17 +144,17 @@ function invalidPeriod(
   end: string,
   options: { limits: DeliveryLimits } | null,
   now = new Date()
-): 'start' | 'end' | undefined {
+) {
   const startAt = parseJalaliDateTime(start),
     endAt = parseJalaliDateTime(end);
-  if (
-    !options ||
-    !startAt ||
-    new Date(startAt) < now ||
-    civilDay(new Date(startAt)) < civilDay(now) + options.limits.leadTimeDays * dayMs
-  )
-    return 'start';
-  if (!endAt || new Date(endAt) <= new Date(startAt)) return 'end';
+  if (!options || !startAt) return { field: 'start', reason: 'deliveryStartRequired' } as const;
+  const startTime = new Date(startAt);
+  if (startTime < now) return { field: 'start', reason: 'deliveryStartInPast' } as const;
+  if (civilDay(startTime) < civilDay(now) + options.limits.leadTimeDays * dayMs)
+    return { field: 'start', reason: 'deliveryStartTooSoon' } as const;
+  if (!endAt) return { field: 'end', reason: 'deliveryEndRequired' } as const;
+  if (new Date(endAt) <= startTime)
+    return { field: 'end', reason: 'deliveryEndBeforeStart' } as const;
   const months =
     (Number(end.slice(0, 4)) - Number(start.slice(0, 4))) * 12 +
     Number(end.slice(5, 7)) -
@@ -162,7 +163,7 @@ function invalidPeriod(
     months > options.limits.maxContractDuration ||
     (months === options.limits.maxContractDuration && end.slice(8) > start.slice(8))
   )
-    return 'end';
+    return { field: 'end', reason: 'deliveryEndAfterLimit' } as const;
   return undefined;
 }
 
@@ -246,8 +247,8 @@ export function AdvancedElectricityOrderPage() {
         if (invalid)
           context.addIssue({
             code: 'custom',
-            path: [invalid],
-            message: t('formWizard.invalidField', locale),
+            path: [invalid.field],
+            message: advancedElectricityFormText(invalid.reason, locale),
           });
         const active = keys.filter((key) => !(key === 'green' && options?.mandatoryGreenEnabled));
         for (const key of active)
@@ -372,7 +373,8 @@ export function AdvancedElectricityOrderPage() {
     quantities,
     options?.mandatoryGreenEnabled ?? false
   );
-  const validPeriod = !invalidPeriod(start, end, options);
+  const periodIssue = invalidPeriod(start, end, options);
+  const validPeriod = !periodIssue;
   const canPreview = validPeriod && quantitiesValid && !unavailableSelection;
   const unavailableHint = advancedElectricityFormText('unavailableQuantityHint', locale);
   const periodMinutes =
@@ -401,6 +403,7 @@ export function AdvancedElectricityOrderPage() {
     validPeriod &&
     ((step === 1 && nextStep !== 5) || (!!quote && quantitiesValid && !quoteError)) &&
     (nextStep !== 5 || !!selectedAddress);
+  const canValidateDelivery = step === 1 && !!periodIssue;
   const quoteStatus = quote ? null : unavailableSelection ? (
     <p role="status">{unavailableHint}</p>
   ) : quoteError ? (
@@ -868,8 +871,8 @@ export function AdvancedElectricityOrderPage() {
         onInvalidStep={(target) => wizard.go(target < 3 ? target : target + 1, step)}
         fields={[
           [
-            { name: 'start', label: t('electricity.advanced.start', locale) },
-            { name: 'end', label: t('electricity.advanced.end', locale) },
+            { name: 'start', label: t('electricity.advanced.start', locale), inlineError: true },
+            { name: 'end', label: t('electricity.advanced.end', locale), inlineError: true },
           ],
           keys.map((key) => ({
             name: `quantities.${key}` as const,
@@ -886,6 +889,7 @@ export function AdvancedElectricityOrderPage() {
         steps={steps}
         step={step < 3 ? step : step - 1}
         compactProgress
+        keepInputFocusOnAdvance={step === 1}
         actionsClassName={
           step === 2 || step === 4
             ? `${wizardActionSurface} max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] [&>button]:min-h-11`
@@ -926,7 +930,7 @@ export function AdvancedElectricityOrderPage() {
         submitting={submitting}
         backDisabled={held}
         saveDisabled={held || completed.current}
-        nextDisabled={held || completed.current || !canAdvance}
+        nextDisabled={held || completed.current || (!canAdvance && !canValidateDelivery)}
         submitDisabled={
           held ||
           !financialGate.allowed ||
@@ -956,20 +960,38 @@ export function AdvancedElectricityOrderPage() {
                     {t('electricity.advanced.deliveryTimeZone', locale)}
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <JalaliTimeInput
-                      id="advanced-start"
-                      binding={fields.bind('start')}
-                      label={t('electricity.advanced.start', locale)}
-                      value={start}
-                      onChange={setStart}
-                    />
-                    <JalaliTimeInput
-                      id="advanced-end"
-                      binding={fields.bind('end')}
-                      label={t('electricity.advanced.end', locale)}
-                      value={end}
-                      onChange={setEnd}
-                    />
+                    {(
+                      [
+                        { name: 'start', value: start, onChange: setStart },
+                        { name: 'end', value: end, onChange: setEnd },
+                      ] as const
+                    ).map(({ name, value, onChange }) => {
+                      const issue = periodIssue?.field === name ? periodIssue : undefined;
+                      const errorId = fields.errorId(name);
+                      return (
+                        <div key={name} className="min-w-0 space-y-1.5">
+                          <JalaliTimeInput
+                            id={`advanced-${name}`}
+                            binding={{
+                              ...fields.bind(name),
+                              'aria-invalid': issue ? true : undefined,
+                              'aria-describedby': issue ? errorId : undefined,
+                            }}
+                            label={t(`electricity.advanced.${name}`, locale)}
+                            value={value}
+                            onChange={onChange}
+                          />
+                          {issue && (
+                            <CatalogueFieldFeedback
+                              compact
+                              id={errorId}
+                              error={{}}
+                              message={advancedElectricityFormText(issue.reason, locale)}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                   <dl className="space-y-1.5 rounded-lg bg-muted/45 px-3 py-2 text-xs">
                     <div className="flex flex-wrap justify-between gap-x-3">
@@ -1007,10 +1029,23 @@ export function AdvancedElectricityOrderPage() {
                       </div>
                     )}
                   </dl>
-                  {!validPeriod && (
-                    <p role="alert" className="text-sm text-destructive">
-                      {t('electricity.advanced.invalidPeriod', locale)}
-                    </p>
+                  {periodIssue && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-auto min-h-11 whitespace-normal"
+                      onClick={() => {
+                        const suggested = suggestedDeliveryPeriod(options.limits, new Date());
+                        setStart(suggested.start);
+                        setEnd(suggested.end);
+                        requestAnimationFrame(() =>
+                          document.getElementById('advanced-start-date')?.focus()
+                        );
+                      }}
+                    >
+                      {advancedElectricityFormText('useSuggestedDeliveryDates', locale)}
+                    </Button>
                   )}
                   {reviewingDates && validPeriod && quoteStatus}
                 </CardContent>

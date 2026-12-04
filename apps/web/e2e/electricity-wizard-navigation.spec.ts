@@ -73,7 +73,7 @@ for (const locale of ['en', 'fa'] as const) {
     );
     state.draftDiscarded = true;
     await page.goto(path('advanced'));
-    const invalid = page.getByText(t('electricity.advanced.invalidPeriod', locale), {
+    const invalid = page.getByText(advancedElectricityFormText('deliveryStartTooSoon', locale), {
       exact: true,
     });
     const next = page.getByRole('button', {
@@ -97,13 +97,38 @@ for (const locale of ['en', 'fa'] as const) {
     };
     state.draft = { currentStep: 1, data: saved };
     await page.goto(path('advanced'));
+    const start = page.locator('#advanced-start-date');
     await expect(invalid).toBeVisible();
-    await expect(next).toBeDisabled();
+    await expect(start).toHaveAccessibleDescription(
+      advancedElectricityFormText('deliveryStartTooSoon', locale)
+    );
+    await next.click();
+    await expect(start).toBeFocused();
+    await expect(start).toHaveAttribute('aria-invalid', 'true');
     expect(state.saves).toHaveLength(1);
     await page
       .getByRole('button', { name: t('electricity.order.saveDraft', locale), exact: true })
       .click();
     await expect.poll(() => state.saves[1]).toMatchObject({ currentStep: 1, data: saved });
+    const useSuggestedDates = page.getByRole('button', {
+      name: advancedElectricityFormText('useSuggestedDeliveryDates', locale),
+      exact: true,
+    });
+    await useSuggestedDates.click();
+    await expect(useSuggestedDates).toHaveCount(0);
+    await expect(start).toBeFocused();
+    await expect(start).not.toHaveAttribute('aria-invalid', 'true');
+    expect(state.saves).toHaveLength(2);
+    await next.click();
+    await expect(field(page, 'advanced')).toHaveValue('100');
+    expect(state.saves[2]).toMatchObject({
+      currentStep: 2,
+      data: {
+        startAt: '2026-03-08T20:30:00.000Z',
+        endAt: '2026-04-05T20:30:00.000Z',
+        quantities: { thermal: '100' },
+      },
+    });
     expect(state.orders).toHaveLength(0);
   });
 

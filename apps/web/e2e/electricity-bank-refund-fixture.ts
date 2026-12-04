@@ -2,6 +2,7 @@ import { t } from '@barghsa/i18n/app';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { BANK_RECEIPT_STORAGE_PURPOSE } from '@barghsa/shared/finance/browser';
 import type { InvoiceBankReceiptSubmissionReview } from '@barghsa/shared/finance';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
@@ -338,7 +339,10 @@ export async function runElectricityBankRefund(
     new RegExp(`/admin/invoices/receipts/${receiptId}/confirm(?:\\?|$)`)
   );
   await page
-    .getByRole('button', { name: admin('admin.invoiceReceipts.confirm'), exact: true })
+    .getByRole('button', {
+      name: receiptEditorMessages[locale].invoiceReceiptReviewPayment,
+      exact: true,
+    })
     .click();
   const confirm = dialog.getByRole('button', { name: app('team.confirm'), exact: true });
   await expect(dialog).toContainText(money);
