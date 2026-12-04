@@ -180,13 +180,19 @@ export default function AdminStaffTeamsPage({
   );
   const draft = teamForm.values,
     rules = routingBody(routingForm.values);
+  const [previousAutomaticRules, setPreviousAutomaticRules] = useState<
+    Partial<StaffAssignmentRules>
+  >({});
   const setDraft = (update: TeamDraft | ((previous: TeamDraft) => TeamDraft)) => {
     const next = typeof update === 'function' ? update(teamForm.form.getValues()) : update;
     setSaved(false);
     for (const field of Object.keys(next) as (keyof TeamDraft)[])
       teamForm.field(field)[1](next[field] as never);
   };
-  const setRules = (value: StaffAssignmentRules) => routingForm.form.reset(routingValues(value));
+  const setRules = (value: StaffAssignmentRules) => {
+    setPreviousAutomaticRules({});
+    routingForm.form.reset(routingValues(value));
+  };
   const resetTeam = (value: TeamDraft) => teamForm.form.reset(value);
   const teamErrors = useActionFieldErrors(teamForm.form, teamMessages, label('invalidName'));
   const ruleSections = useRef<Partial<Record<StaffAssignmentWorkType, HTMLDetailsElement | null>>>(
@@ -374,9 +380,20 @@ export default function AdminStaffTeamsPage({
     type: keyof StaffAssignmentRules,
     rule: StaffAssignmentRules[keyof StaffAssignmentRules]
   ) => {
+    const field = ruleField(type);
+    const previous = routingForm.form.getValues(field);
+    if (previous.teamId && !rule.teamId) {
+      setPreviousAutomaticRules((current) => ({ ...current, [type]: previous }));
+    } else if (rule.teamId && previousAutomaticRules[type]) {
+      setPreviousAutomaticRules((current) => {
+        const next = { ...current };
+        delete next[type];
+        return next;
+      });
+    }
     setSaved(false);
     rulesDirty.current = true;
-    routingForm.field(ruleField(type))[1](rule);
+    routingForm.field(field)[1](rule);
   };
   const load = useCallback(async () => {
     const current = ++generation.current,
@@ -1592,6 +1609,7 @@ export default function AdminStaffTeamsPage({
                               'aria-describedby': routingForm.errorId(ruleField(type)),
                             }}
                             rule={rule}
+                            previousAutomaticRule={previousAutomaticRules[type]}
                             teams={teams}
                             label={label}
                             number={numbers.number}

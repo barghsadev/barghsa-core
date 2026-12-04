@@ -433,6 +433,30 @@ for (const locale of ['en', 'fa'] as const)
         .click();
       await page.getByRole('option', { name: 'Fallback team', exact: true }).click();
       await page.locator('#fallback-strategy-consultation-2').selectOption('expertise');
+      const primaryPicker = page.locator('#team-consultation');
+      const restore = page.getByRole('button', { name: text('restoreAutomatic'), exact: true });
+      const save = page.getByRole('button', { name: text('saveRules'), exact: true });
+      const dialog = page.getByRole('dialog');
+      await primaryPicker.click();
+      await page.getByRole('option', { name: text('manual'), exact: true }).click();
+      await expect(primaryPicker).toHaveAccessibleDescription(text('manualAssignmentHelp'));
+      await expect(page.locator('#fallback-strategy-consultation-2')).toHaveCount(0);
+      await save.click();
+      const manualReview = dialog.getByRole('region', { name: text('consultation'), exact: true });
+      await expect(manualReview).toContainText(text('manual'));
+      await expect(manualReview.getByRole('listitem')).toHaveCount(0);
+      await dialog
+        .getByRole('button', { name: locale === 'fa' ? 'انصراف' : 'Cancel', exact: true })
+        .click();
+      await restore.press('Enter');
+      await expect(primaryPicker).toBeFocused();
+      await expect(primaryPicker).toHaveValue('Concurrent team');
+      await expect(page.locator('#fallback-strategy-consultation-2')).toHaveValue('expertise');
+      await primaryPicker.click();
+      await page.getByRole('option', { name: text('manual'), exact: true }).click();
+      await primaryPicker.click();
+      await page.getByRole('option', { name: 'Concurrent team', exact: true }).click();
+      await expect(page.locator('#fallback-strategy-consultation-2')).toHaveValue('expertise');
       await consultationToggle.press('Enter');
       await expect(consultationToggle).toContainText('Concurrent team');
       await expect(consultationToggle).toContainText(
@@ -441,9 +465,7 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#fallback-strategy-consultation-2')).toBeHidden();
       await consultationToggle.press('Enter');
       await expect(page.locator('#fallback-strategy-consultation-2')).toHaveValue('expertise');
-      const save = page.getByRole('button', { name: text('saveRules'), exact: true });
       await save.click();
-      let dialog = page.getByRole('dialog');
       await expect(
         dialog.getByRole('heading', { name: text('saveRules'), exact: true })
       ).toBeFocused();
@@ -494,7 +516,6 @@ for (const locale of ['en', 'fa'] as const)
       await page.locator('#team-consultation').click();
       await page.getByRole('option', { name: 'Concurrent team', exact: true }).click();
       await save.click();
-      dialog = page.getByRole('dialog');
       await dialog.locator('button[type=submit]').click();
       await expect(dialog).toContainText(text('unverified'));
       await expect(dialog.locator('button[type=submit]')).toBeDisabled();

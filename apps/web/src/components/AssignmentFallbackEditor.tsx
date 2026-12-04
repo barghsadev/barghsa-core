@@ -1,5 +1,5 @@
 import { Button, Label, NativeSelect } from '@barghsa/ui';
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Undo2, X } from 'lucide-react';
 import { useRef } from 'react';
 import {
   STAFF_ASSIGNMENT_MAX_FALLBACKS,
@@ -17,6 +17,7 @@ const manualAssignment = 'manual';
 export function AssignmentFallbackEditor({
   workType,
   rule,
+  previousAutomaticRule,
   teams,
   label,
   onChange,
@@ -28,6 +29,7 @@ export function AssignmentFallbackEditor({
 }: {
   workType: string;
   rule: StaffAssignmentRule;
+  previousAutomaticRule?: StaffAssignmentRule | undefined;
   teams: Array<{ id: string; name: string; isActive: boolean }>;
   label: (key: string) => string;
   onChange: (rule: StaffAssignmentRule) => void;
@@ -56,6 +58,13 @@ export function AssignmentFallbackEditor({
   const activeTeams = teams
     .filter((team) => team.isActive)
     .map((team) => ({ id: team.id, title: team.name }));
+  const restorableRule =
+    previousAutomaticRule?.teamId &&
+    [previousAutomaticRule, ...(previousAutomaticRule.fallbacks ?? [])].every((choice) =>
+      activeTeams.some((team) => team.id === choice.teamId)
+    )
+      ? previousAutomaticRule
+      : undefined;
   const availableTeams = (position: number) =>
     activeTeams.filter(
       (team) => !choices.some((choice, index) => index !== position && choice.teamId === team.id)
@@ -64,6 +73,7 @@ export function AssignmentFallbackEditor({
   const canAdd = available.length > 0 && choices.length <= STAFF_ASSIGNMENT_MAX_FALLBACKS;
   const addId = `add-fallback-team-${workType}`;
   const primaryId = `team-${workType}`;
+  const manualHelpId = `manual-assignment-${workType}-help`;
   const teamLabels = {
     search: label('searchTeams'),
     noMatches: label('noMatchingTeams'),
@@ -97,6 +107,11 @@ export function AssignmentFallbackEditor({
             <Label htmlFor={primaryId}>{label('team')}</Label>
             <CatalogueChoicePicker
               {...feedback}
+              aria-describedby={
+                [feedback?.['aria-describedby'], !rule.teamId && manualHelpId]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
               id={primaryId}
               field={primaryField}
               locale={locale}
@@ -107,6 +122,10 @@ export function AssignmentFallbackEditor({
               onChange={(id) => {
                 const teamId = id === manualAssignment ? null : id;
                 if (teamId === rule.teamId) return;
+                if (restorableRule && teamId === restorableRule.teamId) {
+                  onChange(restorableRule);
+                  return;
+                }
                 onChange(teamId ? { ...rule, teamId } : { teamId, strategy: rule.strategy });
               }}
             />
@@ -133,6 +152,29 @@ export function AssignmentFallbackEditor({
           )}
         </div>
       </div>
+      {!rule.teamId && (
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-muted/35 px-3 py-2">
+          <p id={manualHelpId} className="min-w-0 text-xs text-muted-foreground">
+            {label('manualAssignmentHelp')}
+          </p>
+          {restorableRule && (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="px-0"
+              disabled={disabled}
+              onClick={() => {
+                onChange(restorableRule);
+                editor.current?.querySelector<HTMLElement>(`#${primaryId}`)?.focus();
+              }}
+            >
+              <Undo2 aria-hidden="true" className="rtl:-scale-x-100" />
+              {label('restoreAutomatic')}
+            </Button>
+          )}
+        </div>
+      )}
       {choices.slice(1).map((choice, index) => {
         const position = index + 1;
         const rank = position + 1;

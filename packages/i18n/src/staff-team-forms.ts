@@ -93,6 +93,9 @@ export const fa: Record<string, string> = {
   'admin.teams.consultation': 'درخواست‌های مشاوره',
   'admin.teams.team': 'تیم مسئول',
   'admin.teams.manual': 'تخصیص دستی',
+  'admin.teams.manualAssignmentHelp':
+    'کارهای جدید بدون مسئول می‌مانند تا کارکنان آن‌ها را تخصیص دهند.',
+  'admin.teams.restoreAutomatic': 'بازگرداندن تخصیص خودکار',
   'admin.teams.manualFallback': 'اگر هیچ تیمی واجد شرایط نباشد، کار دستی تخصیص داده می‌شود.',
   'admin.teams.fallbackCount': 'تیم‌های جایگزین ({count})',
   'admin.teams.primaryUnavailable': 'تیم اصلی در دسترس نیست',
@@ -213,6 +216,8 @@ export const en: Record<string, string> = {
   'admin.teams.consultation': 'Consultation requests',
   'admin.teams.team': 'Assigned team',
   'admin.teams.manual': 'Manual assignment',
+  'admin.teams.manualAssignmentHelp': 'New work stays unassigned until a staff member assigns it.',
+  'admin.teams.restoreAutomatic': 'Restore automatic assignment',
   'admin.teams.manualFallback': 'Manual assignment if no team is eligible',
   'admin.teams.fallbackCount': 'Fallback teams ({count})',
   'admin.teams.primaryUnavailable': 'Primary team unavailable',
