@@ -107,6 +107,14 @@ function SettingsIndexPage() {
     release: () => scope.release('analytics'),
   };
   const channels = notifications.form.watch();
+  const marketingChoices = marketing.form.watch();
+  const savedChannels = notifications.source && notificationValues(notifications.source);
+  const savedMarketing = marketing.source && marketingValues(marketing.source);
+  const notificationChanges =
+    !!notifications.source && !notificationConfirmed(notifications.source, channels);
+  const marketingChanges =
+    !!marketing.source && !marketingConfirmed(marketing.source, marketingChoices);
+  const unsavedChoice = copy('unsavedChoice');
   const showMarketingDates =
     marketing.source &&
     (marketing.source.channels.email.lastChangedAt || marketing.source.channels.sms.lastChangedAt);
@@ -229,6 +237,11 @@ function SettingsIndexPage() {
                                         ? undefined
                                         : preferencesText('unavailableChannel', locale)
                                   }
+                                  draftLabel={
+                                    savedChannels && channels[key] !== savedChannels[key]
+                                      ? unsavedChoice
+                                      : undefined
+                                  }
                                   disabled={
                                     notifications.locked ||
                                     key === 'IN_APP' ||
@@ -257,6 +270,7 @@ function SettingsIndexPage() {
                           success={t('settings.notifications.success', locale)}
                           saveError={t('settings.notifications.error.save', locale)}
                           compactRefresh
+                          resetDraft={notificationChanges ? notifications.resetDraft : undefined}
                         />
                       }
                     >
@@ -330,6 +344,11 @@ function SettingsIndexPage() {
                                     )
                                   : t('settings.marketing.neverChanged', locale)
                               }
+                              draftLabel={
+                                savedMarketing && marketingChoices[key] !== savedMarketing[key]
+                                  ? unsavedChoice
+                                  : undefined
+                              }
                               disabled={marketing.locked}
                               guarded={() => scope.isLocked() || !marketing.ready}
                             />
@@ -349,6 +368,7 @@ function SettingsIndexPage() {
                           success={t('settings.marketing.success', locale)}
                           saveError={t('settings.marketing.error.save', locale)}
                           compactRefresh
+                          resetDraft={marketingChanges ? marketing.resetDraft : undefined}
                         />
                       }
                     >

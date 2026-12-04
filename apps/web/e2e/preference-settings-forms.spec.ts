@@ -14,6 +14,10 @@ type Locale = 'en' | 'fa';
 const profileId = '10000000-0000-4000-8000-000000000002';
 const action = (page: Page, locale: Locale, key: string) =>
   page.getByRole('button', { name: copy(key, locale), exact: true });
+async function chooseTimezone(input: Locator, zone: string) {
+  await input.fill(zone);
+  await input.page().getByRole('option').filter({ hasText: zone }).click();
+}
 
 for (const locale of ['en', 'fa'] as const) {
   test(`account settings group links and place time-zone recovery beside dated preferences (${locale})`, async ({
@@ -56,7 +60,7 @@ for (const locale of ['en', 'fa'] as const) {
       .filter({ hasText: timezoneText('error.load', locale) });
     await expect(timezoneError).toHaveCount(0);
 
-    state.marketing.channels.email.lastChangedAt = '2026-10-05T00:00:00Z';
+    state.marketing.channels.email = { optedIn: true, lastChangedAt: '2026-10-05T00:00:00Z' };
     const marketingCard = marketing.locator('xpath=ancestor::*[@data-slot="card"][1]');
     await marketingCard.getByRole('button', { name: copy('refresh', locale), exact: true }).click();
     await expect(timezoneError).toBeVisible();
@@ -64,6 +68,19 @@ for (const locale of ['en', 'fa'] as const) {
     timezoneUnavailable = false;
     await timezoneError.getByRole('button', { name: timezoneText('retry', locale) }).click();
     await expect(timezoneError).toHaveCount(0);
+    await expect(email).toHaveAttribute('aria-checked', 'false');
+    await expect(email).toHaveAccessibleDescription(new RegExp(copy('unsavedChoice', locale)));
+    await marketing
+      .getByRole('button', {
+        name: copy('useSavedChoices', locale),
+        exact: true,
+      })
+      .click();
+    await expect(email).toHaveAttribute('aria-checked', 'true');
+    await expect(marketing.locator('button[type=submit]')).toBeFocused();
+    await expect(marketing.getByText(copy('unsavedChoice', locale), { exact: true })).toHaveCount(
+      0
+    );
     await expect(marketing.locator('#marketing-email')).not.toContainText(
       timezoneText('display.pending', locale)
     );
@@ -112,7 +129,7 @@ for (const locale of ['en', 'fa'] as const) {
         await owner.locator('#marketing-email').click();
         body = { email: true, sms: false };
       } else {
-        await owner.getByRole('listbox').selectOption('Europe/Istanbul');
+        await chooseTimezone(owner.getByRole('combobox'), 'Europe/Istanbul');
         body = { timezone: 'Europe/Istanbul' };
       }
       state.mode = 'hold';
@@ -429,11 +446,32 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(marketSave).toBeEnabled();
     await expect(notifications.locator('#notification-SMS')).toBeDisabled();
     await expect(notifications.locator('#notification-IN_APP')).toBeDisabled();
-    await notifications.locator('#notification-EMAIL').click();
-    await marketing.locator('#marketing-email').click();
+    const notificationEmail = notifications.locator('#notification-EMAIL');
+    const marketingEmail = marketing.locator('#marketing-email');
+    const resetNotifications = notifications.getByRole('button', {
+      name: copy('useSavedChoices', locale),
+      exact: true,
+    });
+    const resetMarketing = marketing.getByRole('button', {
+      name: copy('useSavedChoices', locale),
+      exact: true,
+    });
+    const unsaved = new RegExp(copy('unsavedChoice', locale));
+    await notificationEmail.click();
+    await marketingEmail.click();
+    await expect(notificationEmail).toHaveAccessibleDescription(unsaved);
+    await expect(marketingEmail).toHaveAccessibleDescription(unsaved);
+    await resetNotifications.click();
+    await expect(save).toBeFocused();
+    await expect(notificationEmail).toHaveAttribute('aria-checked', 'true');
+    await expect(resetNotifications).toHaveCount(0);
+    await expect(marketingEmail).toHaveAttribute('aria-checked', 'true');
+    expect(state.writes).toEqual([]);
+    await notificationEmail.click();
     state.mode = 'reject';
     await save.click();
     await expect(marketSave).toBeDisabled();
+    await expect(resetMarketing).toBeDisabled();
     const analytics = page.getByRole('region', { name: shellText('analyticsTitle', locale) });
     await expect(
       analytics.getByRole('button', { name: shellText('analyticsAllow', locale) })
@@ -498,6 +536,15 @@ for (const locale of ['en', 'fa'] as const) {
         .locator('[data-sonner-toast][data-type="success"]')
         .filter({ hasText: copy('savedToast', locale) })
     ).toHaveCount(1);
+    await expect(resetMarketing).toHaveCount(0);
+    await marketingEmail.click();
+    await expect(marketingEmail).toHaveAccessibleDescription(unsaved);
+    await expect(
+      marketing.getByText(t('settings.marketing.success', locale), { exact: true })
+    ).toHaveCount(0);
+    await resetMarketing.click();
+    await expect(marketingEmail).toHaveAttribute('aria-checked', 'true');
+    expect(state.writes).toHaveLength(3);
     await expect(marketing.locator('..')).not.toContainText('settings.marketing.');
     await expect(marketing.locator('..')).not.toContainText('{date}');
     await expect(notifications.locator('#notification-EMAIL')).toHaveAttribute(
@@ -513,37 +560,32 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByText(copy('forbidden', locale))).toBeVisible();
     expect(state.writes).toHaveLength(3);
   });
-  test(`timezone native validation, retained search and uncertain confirmation (${locale})`, async ({
+  test(`timezone rejects unmatched text and retains a choice through save recovery (${locale})`, async ({
     page,
   }, testInfo) => {
     const state = await setup(page, locale),
       release = await holdSchema(page);
     await page.goto('/settings/timezone');
     const owner = page.getByRole('form', { name: timezoneText('title', locale), exact: true }),
-      zones = owner.getByRole('listbox'),
-      search = owner.getByRole('searchbox'),
+      zone = owner.getByRole('combobox'),
       save = owner.locator('button[type=submit]');
     await expect(save).toBeEnabled();
-    await search.fill('Europe/Istanbul');
-    await zones.evaluate((node) =>
-      (node as HTMLSelectElement).add(new Option('not/a-zone', 'not/a-zone'))
-    );
-    await zones.selectOption('not/a-zone');
-    await save.click();
-    await expect(zones).toBeDisabled();
-    await expect(search).toBeDisabled();
+    await zone.fill('not/a-zone');
+    await expect(page.getByText(copy('timezoneNoMatches', locale), { exact: true })).toBeVisible();
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(0);
+    await zone.press('Enter');
+    await expect(zone).toBeFocused();
     expect(state.writes).toHaveLength(0);
-    release();
-    await expect(zones).toBeEnabled();
-    await expect(zones).toHaveAttribute('aria-invalid', 'true');
-    await expect(zones).toBeFocused();
-    await expect(owner.getByText(copy('timezoneInvalid', locale))).toBeVisible();
-    expect(state.writes).toHaveLength(0);
-    await checkView(page);
-    await capture(owner, `preference-timezone-error-${locale}.png`, testInfo);
-    await zones.selectOption('Europe/Istanbul');
+    await zone.press('Escape');
+    const tehran = locale === 'fa' ? 'تهران' : 'Tehran';
+    const istanbul = locale === 'fa' ? 'استانبول' : 'Istanbul';
+    await expect(zone).toHaveValue(tehran);
+    await chooseTimezone(zone, 'Europe/Istanbul');
     state.mode = 'hold';
     await save.click();
+    await expect(zone).toBeDisabled();
+    expect(state.writes).toHaveLength(0);
+    release();
     await expect.poll(() => state.held !== null).toBe(true);
     await owner.evaluate((node) =>
       node.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
@@ -558,20 +600,18 @@ for (const locale of ['en', 'fa'] as const) {
     await action(page, locale, 'confirm').click();
     await expect(action(page, locale, 'confirm')).toBeEnabled();
     await expect(action(page, locale, 'restart')).toHaveCount(0);
-    await expect(search).toHaveValue('Europe/Istanbul');
-    await expect(zones).toHaveValue('Europe/Istanbul');
+    await expect(zone).toHaveValue(istanbul);
     state.readStatus = 200;
     await action(page, locale, 'confirm').click();
     await expect(save).toBeEnabled();
     expect(state.writes).toHaveLength(1);
-    await expect(search).toHaveValue('Europe/Istanbul');
+    await expect(zone).toHaveValue(istanbul);
     await checkView(page);
     await capture(owner, `preference-timezone-outcome-${locale}.png`, testInfo);
-    await search.fill('');
-    await zones.selectOption('Asia/Tehran');
+    await chooseTimezone(zone, 'Asia/Tehran');
     await action(page, locale, 'refresh').click();
     await expect(save).toBeEnabled();
-    await expect(zones).toHaveValue('Asia/Tehran');
+    await expect(zone).toHaveValue(tehran);
     expect(state.writes).toHaveLength(1);
     state.readStatus = 401;
     await action(page, locale, 'refresh').click();

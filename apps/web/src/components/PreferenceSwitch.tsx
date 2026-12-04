@@ -16,6 +16,7 @@ export function PreferenceSwitch<Values extends FieldValues>({
   id,
   label,
   description,
+  draftLabel,
   disabled,
   guarded,
   icon,
@@ -25,6 +26,7 @@ export function PreferenceSwitch<Values extends FieldValues>({
   id: string;
   label: string;
   description?: string | undefined;
+  draftLabel?: string | undefined;
   disabled: boolean;
   guarded(): boolean;
   icon?: ReactNode;
@@ -40,7 +42,12 @@ export function PreferenceSwitch<Values extends FieldValues>({
               {icon}
               <div className="min-w-0">
                 <FormLabel>{label}</FormLabel>
-                {description && <FormDescription>{description}</FormDescription>}
+                {(description || draftLabel) && (
+                  <FormDescription className="flex flex-wrap items-baseline gap-x-2">
+                    {description && <span>{description}</span>}
+                    {draftLabel && <span className="font-medium text-primary">{draftLabel}</span>}
+                  </FormDescription>
+                )}
               </div>
             </div>
             <FormControl>

@@ -384,6 +384,14 @@ export function usePreferenceSettingsForm<Values extends FieldValues, Source>(
     setError(null);
     scope.release(options.family);
   }
+  function resetDraft() {
+    const value = source.current;
+    if (!value || !ready || !scope.isCurrent() || scope.isLocked() || capture.current) return false;
+    form.reset(options.values(value));
+    setError(null);
+    setSaved(false);
+    return true;
+  }
   return {
     form,
     feedback,
@@ -391,6 +399,7 @@ export function usePreferenceSettingsForm<Values extends FieldValues, Source>(
     refresh,
     confirm,
     restart,
+    resetDraft,
     ready,
     loading,
     loadFailed,

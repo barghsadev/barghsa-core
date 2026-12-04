@@ -23,6 +23,7 @@ export function PreferenceSettingsStatus({
   success,
   saveError,
   compactRefresh = false,
+  resetDraft,
 }: {
   editor: State;
   locale: Locale;
@@ -33,6 +34,7 @@ export function PreferenceSettingsStatus({
   success: string;
   saveError: string;
   compactRefresh?: boolean;
+  resetDraft?: (() => boolean) | undefined;
 }) {
   const copy = (key: string) => tPreferenceSettingsForms(key, locale);
   return (
@@ -45,7 +47,7 @@ export function PreferenceSettingsStatus({
           <p>{editor.error}</p>
         </div>
       )}
-      {editor.saved && <p role="status">{success}</p>}
+      {editor.saved && !resetDraft && <p role="status">{success}</p>}
       <div className="flex flex-wrap gap-2">
         {editor.uncertain ? (
           <>
@@ -82,6 +84,20 @@ export function PreferenceSettingsStatus({
             onClick={() => void editor.refresh()}
           >
             {editor.loadFailed ? retry : copy('refresh')}
+          </Button>
+        )}
+        {resetDraft && !editor.uncertain && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={locked || editor.loading || editor.loadFailed || !enabled}
+            onClick={(event) => {
+              const save =
+                event.currentTarget.form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+              if (resetDraft()) save?.focus();
+            }}
+          >
+            {copy('useSavedChoices')}
           </Button>
         )}
       </div>
