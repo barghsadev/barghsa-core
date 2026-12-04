@@ -6,7 +6,6 @@ import { CatalogueFieldFeedback } from './CatalogueEditorFeedback.js';
 import { useLocale } from '../hooks/useLocale.js';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 
-const clearCode = { en: 'Clear code', fa: 'پاک کردن کد' } as const;
 const automaticQuote = {
   en: 'The price updates automatically when you change the code.',
   fa: 'با تغییر کد، قیمت به‌طور خودکار به‌روز می‌شود.',
@@ -84,7 +83,7 @@ export function CheckoutGiftCode({
         focusCode();
       }}
     >
-      {clearCode[locale]}
+      {t('electricity.order.clearGiftCode', locale)}
     </Button>
   );
   return (

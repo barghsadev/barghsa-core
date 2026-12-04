@@ -1,5 +1,6 @@
 import { t } from '@barghsa/i18n/app';
 import { formatInTimezone } from '@barghsa/i18n/date-time';
+import { electricityRevisionGift } from '@barghsa/i18n/electricity-correction-fields';
 import type { ReactNode } from 'react';
 import { useLocale } from '../hooks/useLocale.js';
 import type { GeographyOption } from '../hooks/useGeographyOptions.js';
@@ -17,13 +18,15 @@ const labels = {
 export function ElectricityRevisionOrderReview({
   order,
   quote,
+  giftCode,
   address,
   responseNote,
   provinces,
   cities,
 }: {
-  order: Address & Delivery;
+  order: Address & Delivery & { giftCode?: string | null };
   quote: Delivery;
+  giftCode: string;
   address: Address;
   responseNote: string;
   provinces: GeographyOption[];
@@ -31,6 +34,9 @@ export function ElectricityRevisionOrderReview({
 }) {
   const locale = useLocale();
   const numbers = useNumberFormatting(locale);
+  const previousGiftCode = order.giftCode?.trim() ?? '';
+  const reviewedGiftCode = (code: string) =>
+    code ? <bdi>{code}</bdi> : electricityRevisionGift[locale].none;
   const periodChanged =
     Date.parse(order.periodStart) !== Date.parse(quote.periodStart) ||
     Date.parse(order.periodEnd) !== Date.parse(quote.periodEnd);
@@ -87,6 +93,14 @@ export function ElectricityRevisionOrderReview({
           current={addressChanged && reviewedAddress(order)}
           revised={reviewedAddress(address)}
         />
+        {(previousGiftCode || giftCode) && (
+          <ReviewedValue
+            locale={locale}
+            label={electricityRevisionGift[locale].label}
+            current={previousGiftCode !== giftCode && reviewedGiftCode(previousGiftCode)}
+            revised={reviewedGiftCode(giftCode)}
+          />
+        )}
         <div className="space-y-1 py-2.5">
           <dt className="text-xs font-medium text-muted-foreground">
             {t('electricity.order.correction.responseNote', locale)}

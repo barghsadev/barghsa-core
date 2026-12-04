@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
+import { electricityRevisionGift } from '@barghsa/i18n/electricity-correction-fields';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { electricityCorrectionModeText } from '../src/pages/electricity-correction-mode-text';
@@ -820,6 +821,83 @@ for (const [locale, theme] of [
       }
     });
   }
+}
+
+for (const [locale, advanced] of [
+  ['en', false],
+  ['fa', true],
+] as const) {
+  test(`electricity revision recovers a rejected gift code (${locale})`, async ({ page }) => {
+    const { state } = await setupElectricityCorrectionForms(
+      page,
+      locale,
+      locale === 'fa',
+      advanced
+    );
+    const oldCode = 'SPRING-USED';
+    const newCode = 'SUMMER-10';
+    Object.assign(state.detail, { giftCode: oldCode });
+    state.quoteMode = 'success';
+    const root = `**/api/electricity/orders/${correctionOrder}`;
+    const invalid = (route: Route) =>
+      route.fulfill({
+        status: 400,
+        json: {
+          error: {
+            code: 'VALIDATION:INPUT:INVALID',
+            fields: ['giftCode'],
+            correlationId: '86000000-0000-4000-8000-000000000013',
+            message: 'PRIVATE_CODE_ELIGIBILITY',
+          },
+        },
+      });
+    await page.route(`${root}/revision-preview`, (route) =>
+      route.request().postDataJSON().giftCode === oldCode ? invalid(route) : route.fallback()
+    );
+    await page.route(`${root}/resubmit`, invalid);
+    await page.goto(`/electricity/orders/${correctionOrder}/edit`);
+    await correctionTab(page, locale, 'revision').click();
+    const form = page.getByTestId('electricity-revision-form');
+    const review = page.getByTestId('electricity-revision-review');
+    const details = page.getByTestId('electricity-revision-order-details');
+    const gift = form.locator('#revision-gift');
+    const feedback = form.getByRole('alert').filter({
+      hasText: t('electricity.order.giftQuoteRejected', locale),
+    });
+    const preview = form.getByRole('button', {
+      name: t('electricity.order.revision.preview', locale),
+      exact: true,
+    });
+    const submit = review.getByRole('button', {
+      name: t('electricity.order.correction.submit', locale),
+      exact: true,
+    });
+    const note = 'Delivery correction retained';
+    await form.locator('#revision-note').fill(note);
+    await preview.click();
+    await focusedError(gift);
+    await expect(feedback).toBeVisible();
+    await gift.fill(newCode);
+    await expect(feedback).toHaveCount(0);
+    await preview.click();
+    await expect(details.getByText(oldCode, { exact: true })).toBeVisible();
+    await expect(details.getByText(newCode, { exact: true })).toBeVisible();
+    await approveRiskConfirmation(page, locale, 'financial');
+    await submit.click();
+    await focusedError(gift);
+    await expect(feedback).toBeVisible();
+    await expect(form.locator('#revision-note')).toHaveValue(note);
+    await expect(review).toHaveCount(0);
+    await expect(page.getByText('PRIVATE_CODE_ELIGIBILITY')).toHaveCount(0);
+    await form.getByRole('button', { name: t('electricity.order.clearGiftCode', locale) }).click();
+    await expect(gift).toBeFocused();
+    await expect(gift).toHaveValue('');
+    await preview.click();
+    await expect(details.getByText(electricityRevisionGift[locale].none)).toBeVisible();
+    await expect(submit).toBeDisabled();
+    expect(state.quotePreviews.at(-1)).not.toHaveProperty('giftCode');
+    expect(state.revisionWrites).toHaveLength(0);
+  });
 }
 
 for (const locale of ['en', 'fa'] as const)

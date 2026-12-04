@@ -648,6 +648,7 @@ export const fa: I18nDictionary = {
   'electricity.order.pendingGiftCode': 'اعمال نشده',
   'electricity.order.currentQuoteGiftCode': 'کد اعمال‌شده در مبلغ فعلی',
   'electricity.order.keepAppliedGiftCode': 'بازگرداندن کد قبلی',
+  'electricity.order.clearGiftCode': 'پاک کردن کد',
   'electricity.order.replacePendingGiftCode': 'کد جدید را اعمال کنید یا کد قبلی را بازگردانید.',
   'electricity.order.clearPendingGiftCode': 'کد قبلی را از مبلغ حذف کنید یا آن را بازگردانید.',
   'electricity.order.giftQuoteRejected':
@@ -1439,6 +1440,7 @@ export const englishMessages = {
   'electricity.order.pendingGiftCode': 'Pending',
   'electricity.order.currentQuoteGiftCode': 'Current quote uses',
   'electricity.order.keepAppliedGiftCode': 'Restore previous code',
+  'electricity.order.clearGiftCode': 'Clear code',
   'electricity.order.replacePendingGiftCode': 'Apply the new code or restore the previous one.',
   'electricity.order.clearPendingGiftCode':
     'Remove the previous code from the quote or restore it.',

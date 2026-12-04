@@ -14,6 +14,19 @@ export const electricityReturnToReview = {
   fa: 'بازگشت به بازبینی',
 } as const;
 
+export const electricityRevisionGift = {
+  en: {
+    label: 'Gift code',
+    help: 'Changes to this code apply to the revised price.',
+    none: 'No gift code',
+  },
+  fa: {
+    label: 'کد هدیه',
+    help: 'تغییر کد فقط در قیمت اصلاح‌شده اعمال می‌شود.',
+    none: 'بدون کد هدیه',
+  },
+} as const;
+
 export function electricityCorrectionResponseExample(
   kind: keyof typeof responseExamples.en,
   locale: 'en' | 'fa'

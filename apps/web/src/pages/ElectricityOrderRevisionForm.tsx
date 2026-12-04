@@ -37,6 +37,7 @@ import { ElectricityCorrectionTextCount } from '../components/ElectricityCorrect
 import {
   electricityCorrectionResponseExample,
   electricityReturnToReview,
+  electricityRevisionGift,
 } from '@barghsa/i18n/electricity-correction-fields';
 import { electricityCorrectionTextLimit } from '../lib/electricity-correction-limits.js';
 import { withCsrf } from '../lib/csrf.js';
@@ -53,9 +54,9 @@ import {
   FormMessage,
   useZodForm,
 } from '@barghsa/ui/form';
-import { ErrorCodes } from '@barghsa/shared/errors';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
+import { inputErrorFields } from '../lib/input-error-fields.js';
 import {
   correctionRecord,
   definitiveElectricityRejection,
@@ -256,7 +257,7 @@ export function ElectricityOrderRevisionForm({
   };
   const fieldErrors = useActionFieldErrors(
     form,
-    messages,
+    { ...messages, giftCode: t('electricity.order.giftQuoteRejected', locale) },
     t('electricity.order.revision.error', locale)
   );
   const [review, setReview] = useState<{
@@ -514,14 +515,8 @@ export function ElectricityOrderRevisionForm({
     );
   }
   function showFields(status: number, value: unknown) {
-    return (
-      status === 400 &&
-      correctionRecord(value) &&
-      correctionRecord(value.error) &&
-      value.error.code === ErrorCodes.VALIDATION_INPUT_INVALID.code &&
-      Array.isArray(value.error.fields) &&
-      fieldErrors(value.error.fields)
-    );
+    const { fields } = inputErrorFields(value, status);
+    return fields ? fieldErrors(fields) : false;
   }
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -718,14 +713,8 @@ export function ElectricityOrderRevisionForm({
       }
     }
   }
-  const text = (
-    name: keyof ElectricityRevisionDraft,
-    label: string,
-    id: string,
-    maxLength?: number
-  ) => {
+  const text = (name: keyof ElectricityRevisionDraft, label: string, id: string) => {
     const multiline = name === 'fullAddress' || name === 'responseNote';
-    const numeric = !multiline && name !== 'giftCode';
     const limit = electricityCorrectionTextLimit(name);
     const countId = limit ? `${id}-count` : undefined;
     return (
@@ -767,22 +756,17 @@ export function ElectricityOrderRevisionForm({
                   {...field}
                   aria-required={name === 'totalKwh' || name === 'postalCode' || undefined}
                   disabled={locked}
-                  maxLength={maxLength}
-                  inputMode={numeric ? 'numeric' : 'text'}
-                  dir={numeric ? 'ltr' : 'auto'}
+                  inputMode="numeric"
+                  dir="ltr"
                   aria-describedby={
-                    numeric && advanced && name !== 'postalCode'
-                      ? 'revision-quantities-help'
-                      : undefined
+                    advanced && name !== 'postalCode' ? 'revision-quantities-help' : undefined
                   }
                   onChange={(event) => {
                     const value = event.target.value;
                     field.onChange(
                       name === 'postalCode'
                         ? normalizeProfileDigits(stripDigitSeparators(value))
-                        : numeric
-                          ? normalizeElectricityQuantity(value)
-                          : value
+                        : normalizeElectricityQuantity(value)
                     );
                   }}
                 />
@@ -1038,7 +1022,50 @@ export function ElectricityOrderRevisionForm({
                 t('electricity.order.correction.responseNote', locale),
                 'revision-note'
               )}
-              {text('giftCode', t('electricity.order.giftCode', locale), 'revision-gift', 100)}
+              <FormField
+                control={form.control}
+                name="giftCode"
+                render={({ field, fieldState }) => (
+                  <FormItem id="revision-gift" className="min-w-0">
+                    <FormLabel>{t('electricity.order.giftCode', locale)}</FormLabel>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <FormControl>
+                        <Input
+                          {...field}
+                          dir="auto"
+                          spellCheck={false}
+                          autoComplete="off"
+                          maxLength={100}
+                          disabled={locked}
+                          className="min-w-0"
+                          onChange={(event) => {
+                            field.onChange(event);
+                            if (fieldState.error?.type === 'server') form.clearErrors('giftCode');
+                          }}
+                        />
+                      </FormControl>
+                      {field.value && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={locked}
+                          className="min-h-11 shrink-0 px-2"
+                          onClick={() => {
+                            field.onChange('');
+                            form.clearErrors('giftCode');
+                            form.setFocus('giftCode');
+                          }}
+                        >
+                          {t('electricity.order.clearGiftCode', locale)}
+                        </Button>
+                      )}
+                    </div>
+                    <FormDescription>{electricityRevisionGift[locale].help}</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
             {error || form.formState.errors.root ? (
               <p role="alert" className="text-sm text-destructive">
@@ -1145,6 +1172,7 @@ export function ElectricityOrderRevisionForm({
             <ElectricityRevisionOrderReview
               order={order}
               quote={currentReview}
+              giftCode={fields.giftCode.trim()}
               {...revisionEdits}
               provinces={provinces}
               cities={cities}
