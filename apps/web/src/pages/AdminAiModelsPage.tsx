@@ -58,6 +58,7 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
 import { Alert } from '@barghsa/ui';
 const TeamActionDialog = lazy(() =>
@@ -189,6 +190,9 @@ function OwnedAiModelsPage({
   );
   const modelFields = useActionFieldErrors(modelForm.form, modelMessages, copy('invalid'));
   const budgetFields = useActionFieldErrors(budgetForm.form, budgetMessages, copy('invalid'));
+  const modelDirty = modelForm.form.formState.isDirty;
+  const budgetDirty = budgetForm.form.formState.isDirty;
+  const verifiedReceipt = useRef(false);
   const invalidFocus = useRef<
     { kind: 'model'; field: keyof Draft } | { kind: 'budget'; field: keyof BudgetDraft } | null
   >(null);
@@ -701,17 +705,22 @@ function OwnedAiModelsPage({
     </>
   );
   function closeEditor() {
-    withdraw();
     if (workspace && workspace.view !== 'list') {
       if (modelId) workspace.showRecord(modelId);
       else workspace.showList();
     } else {
+      withdraw();
       setDraft(null);
       setBudgetDraft(null);
     }
   }
   const isEditor =
     workspace?.view === 'create' || workspace?.view === 'edit' || workspace?.view === 'budget';
+  const cancel = (
+    <Button type="button" variant="ghost" disabled={busy} onClick={closeEditor}>
+      {label('cancel')}
+    </Button>
+  );
   const refreshButton = (
     <ListRefreshButton label={label('refresh')} disabled={loading || pending} onClick={refresh} />
   );
@@ -721,15 +730,40 @@ function OwnedAiModelsPage({
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {time.notice}
+      {isEditor && !denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !verifiedReceipt.current && (workspace.view === 'budget' ? budgetDirty : modelDirty)
+          }
+          saving={() =>
+            !verifiedReceipt.current &&
+            (validating.current || !!actionRef.current || networkPending.current)
+          }
+        />
+      )}
       <header className="flex min-w-0 items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {!isList && (
-            <Link
-              to="/admin/ai-models"
-              className="inline-flex text-sm text-primary hover:underline"
+            <nav
+              aria-label={label('title')}
+              className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-primary"
             >
-              {label('title')}
-            </Link>
+              <Link to="/admin/ai-models" className="underline-offset-4 hover:underline">
+                {label('title')}
+              </Link>
+              {isEditor && currentModel && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    {...modelRoute(currentModel.id)}
+                    className="min-w-0 wrap-anywhere underline-offset-4 hover:underline"
+                  >
+                    <bdi>{currentModel.title}</bdi>
+                  </Link>
+                </>
+              )}
+            </nav>
           )}
           <h1
             ref={heading}
@@ -749,11 +783,6 @@ function OwnedAiModelsPage({
               label(isList ? 'title' : 'form')
             )}
           </h1>
-          {isEditor && currentModel && (
-            <p className="text-sm text-muted-foreground">
-              <bdi>{currentModel.title}</bdi>
-            </p>
-          )}
           {isList && <p className="text-muted-foreground">{label('description')}</p>}
         </div>
         {isEditor && refreshButton}
@@ -1131,10 +1160,7 @@ function OwnedAiModelsPage({
                     </div>
                   </RecordEditorSection>
                 </fieldset>
-                <StickyRecordEditorActions>
-                  <Button type="button" variant="outline" disabled={pending} onClick={closeEditor}>
-                    {label('cancel')}
-                  </Button>
+                <StickyRecordEditorActions secondary={cancel}>
                   <CatalogueSaveButton
                     label={label('save')}
                     pending={modelForm.pending}
@@ -1261,10 +1287,7 @@ function OwnedAiModelsPage({
                     </RecordEditorSection>
                   ))}
                 </fieldset>
-                <StickyRecordEditorActions>
-                  <Button type="button" variant="outline" disabled={pending} onClick={closeEditor}>
-                    {label('cancel')}
-                  </Button>
+                <StickyRecordEditorActions secondary={cancel}>
                   <CatalogueSaveButton
                     label={label('budgetSave')}
                     pending={budgetForm.pending}
@@ -1491,6 +1514,7 @@ function OwnedAiModelsPage({
                 ];
                 setModels(previousModels.current);
                 if (workspace && workspace.view !== 'list') {
+                  verifiedReceipt.current = true;
                   toast.success(label('success'));
                   workspace.showRecord(model.id, true);
                   return;

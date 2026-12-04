@@ -56,6 +56,7 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordNumberInput } from '../components/RecordNumberInput.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
@@ -171,6 +172,8 @@ function OwnedAiAgentsPage({
     copy('unavailable')
   );
   const ownedFields = useActionFieldErrors(form.form, messages, copy('invalid'));
+  const draftDirty = form.form.formState.isDirty;
+  const verifiedReceipt = useRef(false);
   const [draftOpen, setDraftOpen] = useState(false),
     [focusEpoch, setFocusEpoch] = useState(0);
   const [promptExpanded, setPromptExpanded] = useState(false);
@@ -770,12 +773,38 @@ function OwnedAiAgentsPage({
       className={`mx-auto flex w-full min-w-0 flex-col gap-4 p-4 md:px-8 ${isEditor ? 'max-w-3xl' : 'max-w-5xl md:py-8'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {isEditor && !denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !verifiedReceipt.current && draftDirty}
+          saving={() =>
+            !verifiedReceipt.current &&
+            (validating.current || !!actionRef.current || networkPending.current)
+          }
+        />
+      )}
       <header className="flex min-w-0 items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {!isList && (
-            <Link to="/admin/agents" className="inline-flex text-sm text-primary hover:underline">
-              {label('title')}
-            </Link>
+            <nav
+              aria-label={label('title')}
+              className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-primary"
+            >
+              <Link to="/admin/agents" className="underline-offset-4 hover:underline">
+                {label('title')}
+              </Link>
+              {isEditor && detail && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    {...agentRoute(detail.id)}
+                    className="min-w-0 wrap-anywhere underline-offset-4 hover:underline"
+                  >
+                    <bdi>{detail.title}</bdi>
+                  </Link>
+                </>
+              )}
+            </nav>
           )}
           <h1
             ref={heading}
@@ -795,11 +824,6 @@ function OwnedAiAgentsPage({
               label(isList ? 'title' : 'editor')
             )}
           </h1>
-          {isEditor && detail && (
-            <p className="text-sm text-muted-foreground">
-              <bdi>{detail.title}</bdi>
-            </p>
-          )}
         </div>
         {isEditor && refreshButton}
       </header>
@@ -1164,15 +1188,18 @@ function OwnedAiAgentsPage({
                     </div>
                   </RecordEditorSection>
                 </fieldset>
-                <StickyRecordEditorActions>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={pending || uncertain}
-                    onClick={closeEditor}
-                  >
-                    {label('cancel')}
-                  </Button>
+                <StickyRecordEditorActions
+                  secondary={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={busy || uncertain}
+                      onClick={closeEditor}
+                    >
+                      {label('cancel')}
+                    </Button>
+                  }
+                >
                   <CatalogueSaveButton
                     label={label('save')}
                     pending={form.pending}
@@ -1366,6 +1393,7 @@ function OwnedAiAgentsPage({
                   requests.current.delete(controller);
                 }
                 if (workspace && workspace.view !== 'list') {
+                  verifiedReceipt.current = true;
                   toast.success(label('saved'));
                   workspace.showRecord(value.id, true);
                   return;

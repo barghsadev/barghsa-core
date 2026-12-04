@@ -53,6 +53,7 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import {
   type KnowledgeDraft as Draft,
@@ -314,6 +315,8 @@ function OwnedKnowledgeBasesPage({
     copy('unavailable')
   );
   const ownedFields = useActionFieldErrors(form.form, messages, copy('invalid'));
+  const draftDirty = form.form.formState.isDirty;
+  const verifiedReceipt = useRef(false);
   const [draftOpen, setDraftOpen] = useState(false);
   const draft = draftOpen ? form.values : null;
   const passageSize = draft ? boundedCatalogueInteger(draft.chunkSize, 100, 4000) : null;
@@ -1017,10 +1020,23 @@ function OwnedKnowledgeBasesPage({
       className={`mx-auto flex w-full min-w-0 flex-col p-4 md:px-8 ${isEditor ? 'max-w-3xl gap-4' : 'max-w-5xl gap-6 md:py-8'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {isEditor && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !verifiedReceipt.current && draftDirty}
+          saving={() =>
+            !verifiedReceipt.current &&
+            (validationBusy.current || !!actionRef.current || networkPending.current)
+          }
+        />
+      )}
       <header className="flex min-w-0 items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {!isList && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-primary">
+            <nav
+              aria-label={label(kind)}
+              className="flex flex-wrap items-center gap-2 text-sm text-primary"
+            >
               <Link
                 to="/admin/knowledge-bases"
                 search={listSearch}
@@ -1036,7 +1052,7 @@ function OwnedKnowledgeBasesPage({
                   </Link>
                 </>
               )}
-            </div>
+            </nav>
           )}
           <h1
             ref={heading}
@@ -1223,178 +1239,174 @@ function OwnedKnowledgeBasesPage({
                   {kind === 'knowledge-bases' && (
                     <>
                       <RecordEditorSection title={copy('sourceSettings')}>
-                        <div className="@container">
-                          <div className="grid items-start gap-3 @min-[36rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[36rem]:gap-6">
-                            <div className="min-w-0 space-y-2.5">
-                              <fieldset
-                                role="radiogroup"
-                                aria-labelledby="kb-source-type"
-                                aria-required="true"
-                                aria-describedby={
+                        <div className="flex flex-wrap items-start gap-3 sm:gap-6">
+                          <div className="min-w-0 flex-[3_1_21rem] space-y-2.5">
+                            <fieldset
+                              role="radiogroup"
+                              aria-labelledby="kb-source-type"
+                              aria-required="true"
+                              aria-describedby={
+                                [
+                                  form.errors.sourceType && form.errorId('sourceType'),
+                                  draft.sourceType === 'document' && 'kb-document-source-help',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ') || undefined
+                              }
+                              className="min-w-0 space-y-2"
+                            >
+                              <legend
+                                id="kb-source-type"
+                                className="mb-1 text-sm leading-none font-medium"
+                              >
+                                {label('sourceType')}
+                              </legend>
+                              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                                {(
                                   [
-                                    form.errors.sourceType && form.errorId('sourceType'),
-                                    draft.sourceType === 'document' && 'kb-document-source-help',
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' ') || undefined
-                                }
-                                className="min-w-0 space-y-2"
-                              >
-                                <legend
-                                  id="kb-source-type"
-                                  className="mb-1 text-sm leading-none font-medium"
-                                >
-                                  {label('sourceType')}
-                                </legend>
-                                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                                  {(
-                                    [
-                                      ['document', 'sourceFilesChoice'],
-                                      ['url', 'sourceWebChoice'],
-                                      ['api', 'sourceApiChoice'],
-                                    ] as const
-                                  ).map(([type, title]) => (
-                                    <label
-                                      key={type}
-                                      className="flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center gap-x-1.5 gap-y-1 rounded-lg border px-1.5 py-2 text-center text-sm leading-tight font-medium hover:bg-muted/40 has-checked:border-primary/45 has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:flex-row"
-                                    >
-                                      <input
-                                        {...form.bind('sourceType')}
-                                        id={`kb-source-choice-${type}`}
-                                        type="radio"
-                                        value={type}
-                                        checked={draft.sourceType === type}
-                                        className="size-3.5 shrink-0 accent-primary"
-                                        onChange={() => {
-                                          form.field('sourceType')[1](type);
-                                          form.form.clearErrors(['sourceUrl', 'apiSourceUrl']);
-                                        }}
-                                      />
-                                      <span>{copy(title)}</span>
-                                    </label>
-                                  ))}
-                                </div>
-                                {form.errors.sourceType && (
-                                  <CatalogueFieldFeedback
-                                    compact
-                                    id={form.errorId('sourceType')}
-                                    error={form.errors.sourceType}
-                                    message={messages.sourceType}
-                                  />
-                                )}
-                                {draft.sourceType === 'document' && (
-                                  <p
-                                    id="kb-document-source-help"
-                                    className="text-xs text-muted-foreground"
+                                    ['document', 'sourceFilesChoice'],
+                                    ['url', 'sourceWebChoice'],
+                                    ['api', 'sourceApiChoice'],
+                                  ] as const
+                                ).map(([type, title]) => (
+                                  <label
+                                    key={type}
+                                    className="flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center gap-x-1.5 gap-y-1 rounded-lg border px-1.5 py-2 text-center text-sm leading-tight font-medium hover:bg-muted/40 has-checked:border-primary/45 has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:flex-row"
                                   >
-                                    {copy('sourceFilesNext')}
-                                  </p>
-                                )}
-                              </fieldset>
-                              {draft.sourceType !== 'document' && (
-                                <div className={recordEditorField}>
-                                  {draft.sourceType === 'url' ? (
-                                    <>
-                                      <FormField
-                                        control={form.form.control}
-                                        name="sourceUrl"
-                                        render={({ field }) => (
-                                          <RecordListField
-                                            id="kb-source-url"
-                                            label={copy('sourceWebAddresses')}
-                                            value={field.value}
-                                            focusRef={field.ref}
-                                            onBlur={form.bind('sourceUrl').onBlur}
-                                            onChange={form.field('sourceUrl')[1]}
-                                            limit={20}
-                                            guidance={copy('webSourceExample')}
-                                            rowHelp={copy('urlRowsHelp')}
-                                            bulkHelp={label('sourceUrlsHelp')}
-                                            descriptionId={
-                                              form.errors.sourceUrl
-                                                ? form.errorId('sourceUrl')
-                                                : undefined
-                                            }
-                                            invalid={!!form.errors.sourceUrl}
-                                            urls
-                                          />
-                                        )}
-                                      />
-                                      <CatalogueFieldFeedback
-                                        compact
-                                        id={form.errorId('sourceUrl')}
-                                        error={form.errors.sourceUrl}
-                                        message={messages.sourceUrl}
-                                      />
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Label htmlFor="kb-source-url">{label('sourceApi')}</Label>
-                                      <Input
-                                        {...form.bind('apiSourceUrl')}
-                                        id="kb-source-url"
-                                        type="url"
-                                        dir="ltr"
-                                        required
-                                        aria-required="true"
-                                        aria-describedby={[
-                                          form.errors.apiSourceUrl && form.errorId('apiSourceUrl'),
-                                          'kb-api-source-help',
-                                        ]
-                                          .filter(Boolean)
-                                          .join(' ')}
-                                        maxLength={2048}
-                                        value={draft.apiSourceUrl}
-                                        onChange={(event) =>
-                                          form.field('apiSourceUrl')[1](event.target.value)
-                                        }
-                                      />
-                                      <p
-                                        id="kb-api-source-help"
-                                        className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
-                                      >
-                                        {copy('apiSourceHint')}
-                                      </p>
-                                      <CatalogueFieldFeedback
-                                        compact
-                                        id={form.errorId('apiSourceUrl')}
-                                        error={form.errors.apiSourceUrl}
-                                        message={messages.apiSourceUrl}
-                                      />
-                                    </>
-                                  )}
-                                </div>
+                                    <input
+                                      {...form.bind('sourceType')}
+                                      id={`kb-source-choice-${type}`}
+                                      type="radio"
+                                      value={type}
+                                      checked={draft.sourceType === type}
+                                      className="size-3.5 shrink-0 accent-primary"
+                                      onChange={() => {
+                                        form.field('sourceType')[1](type);
+                                        form.form.clearErrors(['sourceUrl', 'apiSourceUrl']);
+                                      }}
+                                    />
+                                    <span>{copy(title)}</span>
+                                  </label>
+                                ))}
+                              </div>
+                              {form.errors.sourceType && (
+                                <CatalogueFieldFeedback
+                                  compact
+                                  id={form.errorId('sourceType')}
+                                  error={form.errors.sourceType}
+                                  message={messages.sourceType}
+                                />
                               )}
-                            </div>
-                            <div className={recordEditorField}>
-                              <Label htmlFor="kb-audience">{label('audience')}</Label>
-                              <NativeSelect
-                                {...form.bind('audience')}
-                                id="kb-audience"
-                                aria-required="true"
-                                aria-describedby={form.errorId('audience')}
-                                className="w-full"
-                                value={draft.audience}
-                                onChange={(event) =>
-                                  form.field('audience')[1](event.target.value as Draft['audience'])
-                                }
-                              >
-                                {(['admin', 'staff', 'customer', 'public'] as const).map(
-                                  (value) => (
-                                    <option key={value} value={value}>
-                                      {label(`audience${value}`)}
-                                    </option>
-                                  )
+                              {draft.sourceType === 'document' && (
+                                <p
+                                  id="kb-document-source-help"
+                                  className="text-xs text-muted-foreground"
+                                >
+                                  {copy('sourceFilesNext')}
+                                </p>
+                              )}
+                            </fieldset>
+                            {draft.sourceType !== 'document' && (
+                              <div className={recordEditorField}>
+                                {draft.sourceType === 'url' ? (
+                                  <>
+                                    <FormField
+                                      control={form.form.control}
+                                      name="sourceUrl"
+                                      render={({ field }) => (
+                                        <RecordListField
+                                          id="kb-source-url"
+                                          label={copy('sourceWebAddresses')}
+                                          value={field.value}
+                                          focusRef={field.ref}
+                                          onBlur={form.bind('sourceUrl').onBlur}
+                                          onChange={form.field('sourceUrl')[1]}
+                                          limit={20}
+                                          guidance={copy('webSourceExample')}
+                                          rowHelp={copy('urlRowsHelp')}
+                                          bulkHelp={label('sourceUrlsHelp')}
+                                          descriptionId={
+                                            form.errors.sourceUrl
+                                              ? form.errorId('sourceUrl')
+                                              : undefined
+                                          }
+                                          invalid={!!form.errors.sourceUrl}
+                                          urls
+                                        />
+                                      )}
+                                    />
+                                    <CatalogueFieldFeedback
+                                      compact
+                                      id={form.errorId('sourceUrl')}
+                                      error={form.errors.sourceUrl}
+                                      message={messages.sourceUrl}
+                                    />
+                                  </>
+                                ) : (
+                                  <>
+                                    <Label htmlFor="kb-source-url">{label('sourceApi')}</Label>
+                                    <Input
+                                      {...form.bind('apiSourceUrl')}
+                                      id="kb-source-url"
+                                      type="url"
+                                      dir="ltr"
+                                      required
+                                      aria-required="true"
+                                      aria-describedby={[
+                                        form.errors.apiSourceUrl && form.errorId('apiSourceUrl'),
+                                        'kb-api-source-help',
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' ')}
+                                      maxLength={2048}
+                                      value={draft.apiSourceUrl}
+                                      onChange={(event) =>
+                                        form.field('apiSourceUrl')[1](event.target.value)
+                                      }
+                                    />
+                                    <p
+                                      id="kb-api-source-help"
+                                      className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
+                                    >
+                                      {copy('apiSourceHint')}
+                                    </p>
+                                    <CatalogueFieldFeedback
+                                      compact
+                                      id={form.errorId('apiSourceUrl')}
+                                      error={form.errors.apiSourceUrl}
+                                      message={messages.apiSourceUrl}
+                                    />
+                                  </>
                                 )}
-                              </NativeSelect>
-                              <CatalogueFieldFeedback
-                                compact
-                                id={form.errorId('audience')}
-                                error={form.errors.audience}
-                                message={messages.audience}
-                                hint={label('audienceHelp')}
-                              />
-                            </div>
+                              </div>
+                            )}
+                          </div>
+                          <div className={`${recordEditorField} flex-[2_1_13.5rem]`}>
+                            <Label htmlFor="kb-audience">{label('audience')}</Label>
+                            <NativeSelect
+                              {...form.bind('audience')}
+                              id="kb-audience"
+                              aria-required="true"
+                              aria-describedby={form.errorId('audience')}
+                              className="w-full"
+                              value={draft.audience}
+                              onChange={(event) =>
+                                form.field('audience')[1](event.target.value as Draft['audience'])
+                              }
+                            >
+                              {(['admin', 'staff', 'customer', 'public'] as const).map((value) => (
+                                <option key={value} value={value}>
+                                  {label(`audience${value}`)}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                            <CatalogueFieldFeedback
+                              compact
+                              id={form.errorId('audience')}
+                              error={form.errors.audience}
+                              message={messages.audience}
+                              hint={label('audienceHelp')}
+                            />
                           </div>
                         </div>
                       </RecordEditorSection>
@@ -1500,8 +1512,8 @@ function OwnedKnowledgeBasesPage({
                       </RecordEditorSection>
                     </>
                   )}
-                  <StickyRecordEditorActions
-                    secondary={
+                  {(draftDirty || changed || uncertain) && (
+                    <div className="px-4 py-2 sm:px-6">
                       <Button
                         type="button"
                         variant="ghost"
@@ -1510,22 +1522,25 @@ function OwnedKnowledgeBasesPage({
                       >
                         {copy('reset')}
                       </Button>
+                    </div>
+                  )}
+                  <StickyRecordEditorActions
+                    secondary={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={uncertain}
+                        onClick={() => {
+                          if (workspace && workspace.view !== 'list') {
+                            if (recordId) workspace.showRecord(recordId);
+                            else workspace.showList();
+                          } else setDraft(null);
+                        }}
+                      >
+                        {label('cancel')}
+                      </Button>
                     }
                   >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={uncertain}
-                      onClick={() => {
-                        setDraft(null);
-                        if (workspace && workspace.view !== 'list') {
-                          if (recordId) workspace.showRecord(recordId);
-                          else workspace.showList();
-                        }
-                      }}
-                    >
-                      {label('cancel')}
-                    </Button>
                     <CatalogueSaveButton
                       label={label('save')}
                       pending={form.pending}
@@ -2358,6 +2373,7 @@ function OwnedKnowledgeBasesPage({
                 setDraft(null);
                 draftBasis.current = null;
                 if (workspace && workspace.view !== 'list' && validEntries([value])) {
+                  verifiedReceipt.current = true;
                   toast.success(label('saved'));
                   workspace.showRecord((value as Entry).id, true);
                   return;
