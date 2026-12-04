@@ -256,8 +256,33 @@ for (const locale of ['en', 'fa'] as const)
       await expect(submit).toHaveCount(0);
       await decisionBack(page, locale).click();
       await expect(page).toHaveURL(`/admin/solar-requests/${firstSolar}`);
+      const priorRequest = 'Signed roof access approval';
+      const longRequest =
+        'Existing roof plan instructions. '.repeat(8) + 'Keep the access ladder visible.';
+      state.requestedDocuments = [
+        { id: 'prior-1', description: priorRequest },
+        { id: 'prior-2', description: longRequest },
+        { id: 'prior-3', description: 'Meter readings' },
+        { id: 'prior-4', description: 'Property authorization' },
+      ];
       await additional.click();
       await expect(page).toHaveURL(`/admin/solar-requests/${firstSolar}/request-additional`);
+      const files = page.getByRole('region', { name: copy('staffDocuments'), exact: true });
+      const requests = page.getByRole('region', { name: copy('requestedDocuments'), exact: true });
+      await expect(files).toContainText('first.pdf');
+      await expect(requests.getByText(priorRequest, { exact: true })).toBeVisible();
+      const longItem = requests.locator('summary').filter({ hasText: 'Existing roof plan' });
+      await expect(requests.getByText(longRequest, { exact: true })).toBeHidden();
+      await longItem.press('Enter');
+      await expect(requests.getByText(longRequest, { exact: true })).toBeVisible();
+      await longItem.press('Enter');
+      const more = requests.getByText(tSolarStaffRecord('moreRequestedDocuments', locale), {
+        exact: true,
+      });
+      await expect(requests.getByText('Property authorization', { exact: true })).toBeHidden();
+      await more.click();
+      await expect(requests.getByText('Property authorization', { exact: true })).toBeVisible();
+      await more.click();
 
       await reason.fill('د'.repeat(2000));
       state.previewMode = 'owned';

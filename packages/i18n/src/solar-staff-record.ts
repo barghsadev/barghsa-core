@@ -27,6 +27,8 @@ const messages = {
     rejectFileExample: 'For example, the roof dimensions are unreadable. Upload a clearer plan.',
     requestFileHelp: 'Tell the customer exactly which document to upload.',
     requestFileLabel: 'Document to upload',
+    noAdditionalDocuments: 'No additional documents have been requested.',
+    moreRequestedDocuments: 'More requested documents',
     advanceDocumentsHelp:
       'The customer will receive instructions for mailing the original documents.',
     reviewDecision: 'Review decision',
@@ -122,6 +124,8 @@ const messages = {
     rejectFileExample: 'مثلاً ابعاد سقف خوانا نیست. لطفاً نقشه واضح‌تری بارگذاری کنید.',
     requestFileHelp: 'دقیقاً مشخص کنید مشتری چه مدرکی را باید بارگذاری کند.',
     requestFileLabel: 'مدرک موردنیاز برای بارگذاری',
+    noAdditionalDocuments: 'هنوز مدرک تکمیلی درخواست نشده است.',
+    moreRequestedDocuments: 'مدارک درخواستی بیشتر',
     advanceDocumentsHelp: 'راهنمای ارسال اصل مدارک از طریق پست برای مشتری فرستاده می‌شود.',
     reviewDecision: 'بازبینی تصمیم',
     customerInstructions: 'راهنمای مشتری',

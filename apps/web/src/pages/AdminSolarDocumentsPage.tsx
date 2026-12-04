@@ -40,6 +40,7 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { DocumentDetail } from '../components/DocumentDetail.js';
 import {
   RecordEditorActions,
+  RecordEditorDisclosure,
   RecordEditorSection,
   RecordNoteHelp,
   recordEditorField,
@@ -160,6 +161,84 @@ const decisionCopy = {
   'request-additional': { title: 'requestAdditional', help: 'requestFileHelp' },
   'advance-postal': { title: 'advancePostal', help: 'advanceDocumentsHelp' },
 } as const;
+
+function SolarSetDecisionDocuments({ detail, locale }: { detail: Detail; locale: 'en' | 'fa' }) {
+  const copy = (key: string) => tSolar(key, locale);
+  const sections = [
+    {
+      title: copy('staffDocuments'),
+      empty: tSolarStaffRecord('noFiles', locale),
+      more: copy('moreFiles'),
+      rows: detail.documents.map((file) => ({
+        id: file.id,
+        text: file.file_name,
+        status: ['SubmittedForReview', 'Available'].includes(file.state)
+          ? copy(`documentReview_${file.staff_status}`)
+          : documentText(file.state, locale),
+      })),
+    },
+    {
+      title: copy('requestedDocuments'),
+      empty: tSolarStaffRecord('noAdditionalDocuments', locale),
+      more: tSolarStaffRecord('moreRequestedDocuments', locale),
+      rows: detail.requestedDocuments.map((request) => ({
+        id: request.id,
+        text: request.description,
+        status: null,
+      })),
+    },
+  ];
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {sections.map(({ title, empty, more, rows }) => {
+        const items = rows.map(({ id, text, status }) => {
+          const paragraph = (
+            <p dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+              {text}
+            </p>
+          );
+          const summarize = !status && (text.length > 200 || text.split('\n').length > 3);
+          return (
+            <li key={id} className="min-w-0 py-1.5">
+              {summarize ? (
+                <details>
+                  <summary className="min-h-9 cursor-pointer py-1 text-primary wrap-anywhere">
+                    <bdi>
+                      {Array.from(text.trim().replace(/\s+/g, ' ')).slice(0, 128).join('')}…
+                    </bdi>
+                  </summary>
+                  {paragraph}
+                </details>
+              ) : (
+                paragraph
+              )}
+              {status && <p className="text-xs text-muted-foreground">{status}</p>}
+            </li>
+          );
+        });
+        return (
+          <section
+            key={title}
+            aria-label={title}
+            className="min-w-0 space-y-1 rounded-lg bg-muted/50 p-3 text-sm"
+          >
+            <h3 className="font-medium">{title}</h3>
+            {items.length ? (
+              <ul className="divide-y">{items.slice(0, 3)}</ul>
+            ) : (
+              <p className="text-muted-foreground">{empty}</p>
+            )}
+            {items.length > 3 && (
+              <RecordEditorDisclosure label={more}>
+                <ul className="divide-y">{items.slice(3)}</ul>
+              </RecordEditorDisclosure>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 
 function SolarDecisionLink({
   requestId,
@@ -1252,6 +1331,9 @@ function OwnedAdminSolarDocumentsPage({
                   </Button>
                 )}
               </div>
+              {(operation === 'request-additional' || operation === 'advance-postal') && (
+                <SolarSetDecisionDocuments detail={detail} locale={locale} />
+              )}
               {recoveryNotice}
               {unmatchedRecovery === selected && (
                 <p role="alert">{copy('documentDecisionNotFound')}</p>
