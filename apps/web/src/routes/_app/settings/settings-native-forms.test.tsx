@@ -15,6 +15,8 @@ const navigate = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
+  useLocation: ({ select }: { select: (location: { state: object }) => unknown }) =>
+    select({ state: {} }),
   useBlocker: () => ({ status: 'idle' }),
   createFileRoute: () => (options: unknown) => ({
     options,

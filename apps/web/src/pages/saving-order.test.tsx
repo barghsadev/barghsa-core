@@ -1,10 +1,11 @@
 import { QueryProvider } from '../test/query-provider.js';
-import { fireEvent, within } from '@testing-library/dom';
+import { within } from '@testing-library/dom';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SavingsOrderPage } from './SavingsOrderPage.js';
 import { tSavingIntake as tSaving } from '@barghsa/i18n/saving-intake';
+import { savingAddressResumeState } from '../lib/order-address-handoff.js';
 
 const router = vi.hoisted(() => ({
   step: undefined as unknown,
@@ -45,6 +46,7 @@ afterEach(() => {
   router.step = undefined;
   router.listeners.clear();
   sessionStorage.clear();
+  window.history.replaceState(null, '');
 });
 
 it.each(['en', 'fa'] as const)(
@@ -239,9 +241,9 @@ it.each(['en', 'fa'] as const)(
 );
 
 for (const locale of ['en', 'fa'] as const)
-  it.each(['malformed', 'network'] as const)(
-    `retries an unconfirmed inline address with its original body and key (%s, ${locale})`,
-    async (failure) => {
+  it.each(['matching draft', 'different profile', 'different device', 'reloaded page'] as const)(
+    `restores installation only from a matching address handoff (%s, ${locale})`,
+    async (scope) => {
       document.documentElement.lang = locale;
       vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
       const profileId = '11111111-1111-4111-8111-111111111111';
@@ -249,7 +251,6 @@ for (const locale of ['en', 'fa'] as const)
       const hardwareId = '33333333-3333-4333-8333-333333333333';
       const provinceId = '44444444-4444-4444-8444-444444444444';
       const cityId = '55555555-5555-4555-8555-555555555555';
-      const writes: Array<Record<string, unknown>> = [];
       const address = {
         id: '66666666-6666-4666-8666-666666666666',
         profileId,
@@ -261,6 +262,31 @@ for (const locale of ['en', 'fa'] as const)
         createdAt: '2026-10-01T00:00:00Z',
         updatedAt: '2026-10-01T00:00:00Z',
       };
+      const previous = {
+        ...address,
+        id: '77777777-7777-4777-8777-777777777777',
+        fullAddress: 'Previous site',
+      };
+      const sameProfile = scope !== 'different profile';
+      const matchingDraft = scope === 'matching draft';
+      const returnProfile = sameProfile ? profileId : '88888888-8888-4888-8888-888888888888';
+      const { savingAddressResume } = savingAddressResumeState(
+        returnProfile,
+        planId,
+        scope === 'different device' ? 'different-device' : hardwareId
+      );
+      router.step = 2;
+      window.history.replaceState(
+        {
+          savingAddressResume: {
+            ...savingAddressResume,
+            documentId:
+              scope === 'reloaded page' ? 'different-document' : savingAddressResume.documentId,
+          },
+          savedOrderAddress: { profileId: returnProfile, id: address.id },
+        },
+        ''
+      );
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string, options?: RequestInit) => {
@@ -293,19 +319,24 @@ for (const locale of ['en', 'fa'] as const)
               ],
             });
           if (url === `/api/profiles/${profileId}/addresses`) {
-            if (options?.method !== 'POST') return Response.json({ addresses: [] });
-            writes.push(JSON.parse(String(options.body)));
-            if (writes.length === 1) {
-              if (failure === 'network') throw new Error('Lost acknowledgement after creation');
-              return Response.json({}, { status: 201 });
-            }
-            return Response.json(address, { status: 201 });
+            expect(options?.method).not.toBe('POST');
+            return Response.json({ addresses: [previous, address] });
           }
           if (url === `/api/saving/orders/draft?profileId=${profileId}`)
             return Response.json(
               options?.method === 'PUT'
                 ? { ...JSON.parse(String(options.body)), updatedAt: null }
-                : { currentStep: 1, data: null, updatedAt: null }
+                : {
+                    currentStep: 4,
+                    data: {
+                      planId,
+                      hardwareId,
+                      billIdentifier: '12345678',
+                      addressId: previous.id,
+                      giftCode: '',
+                    },
+                    updatedAt: null,
+                  }
             );
           if (url === '/api/saving/orders/duplicate')
             return Response.json({ duplicate: false, preventActiveDuplicates: false });
@@ -338,10 +369,6 @@ for (const locale of ['en', 'fa'] as const)
             });
           if (url === `/api/wallet/${profileId}`)
             return Response.json({ availableBalance: '500000' });
-          if (url === '/api/geography/provinces')
-            return Response.json([{ id: provinceId, nameFa: 'استان', nameEn: 'Province' }]);
-          if (url === `/api/geography/provinces/${provinceId}/cities`)
-            return Response.json([{ id: cityId, provinceId, nameFa: 'شهر', nameEn: 'City' }]);
           throw new Error(`Unexpected ${url}`);
         })
       );
@@ -352,28 +379,6 @@ for (const locale of ['en', 'fa'] as const)
         [...container.querySelectorAll<HTMLButtonElement>('button')].find(
           (el) => el.textContent === text
         )!;
-      async function value(selector: string, next: string) {
-        await act(async () => {
-          const element = container.querySelector<
-            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-          >(selector)!;
-          Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value')!.set!.call(
-            element,
-            next
-          );
-          element.dispatchEvent(
-            new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })
-          );
-        });
-      }
-      async function selectLocation(id: string, name: string) {
-        const input = container.querySelector<HTMLInputElement>(id)!;
-        await vi.waitFor(() => expect(input.disabled).toBe(false));
-        await act(async () => input.focus());
-        fireEvent.keyDown(input, { key: 'ArrowDown' });
-        const option = await within(document.body).findByRole('option', { name });
-        await act(async () => fireEvent.click(option));
-      }
       try {
         await act(async () =>
           root.render(
@@ -382,37 +387,26 @@ for (const locale of ['en', 'fa'] as const)
             </QueryProvider>
           )
         );
-        await act(async () =>
-          container.querySelector<HTMLInputElement>(`input[value="${planId}"]`)!.click()
-        );
-        await act(async () => {
-          container.querySelector<HTMLInputElement>(`input[value="${hardwareId}"]`)!.click();
-          container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
-        });
-        await act(async () => button(tSaving('next', locale)).click());
-        await value('input[name=billIdentifier]', '12345678');
-        const review = () => button(tSaving('stepReview', locale));
-        expect(review().disabled).toBe(true);
-        await act(async () => button(tSaving('newAddress', locale)).click());
-        await selectLocation('#saving-address-province', locale === 'fa' ? 'استان' : 'Province');
-        await selectLocation('#saving-address-city', locale === 'fa' ? 'شهر' : 'City');
-        await value('#saving-address-full', address.fullAddress);
-        await value('input[name=postalCode]', address.postalCode);
-        await act(async () => button(tSaving('saveAddress', locale)).click());
-        await vi.waitFor(() => expect(writes).toHaveLength(1));
-        expect(writes[0]!.idempotencyKey).toMatch(/^[a-f0-9-]{36}$/);
+        if (!matchingDraft) {
+          const confirm = container.querySelector<HTMLInputElement>(
+            'input[name=hardwareConfirmed]'
+          )!;
+          expect(confirm.checked).toBe(false);
+          expect(router.step).toBe(1);
+          await act(async () => confirm.click());
+          await act(async () => button(tSaving('next', locale)).click());
+        }
+        const selected = sameProfile ? address : previous;
         expect(
-          container.querySelector<HTMLTextAreaElement>('#saving-address-full')!.matches(':disabled')
+          container.querySelector<HTMLInputElement>(`input[value="${selected.id}"]`)?.checked
         ).toBe(true);
-        await act(async () => button(tSaving('retryAddress', locale)).click());
-        await vi.waitFor(() => expect(writes).toHaveLength(2));
-        expect(writes[1]).toEqual(writes[0]);
-        await vi.waitFor(() =>
-          expect(
-            container.querySelector<HTMLInputElement>(`input[value="${address.id}"]`)?.checked
-          ).toBe(true)
-        );
-        expect(container.querySelector('#saving-address-full')).toBeNull();
+        expect(
+          container.querySelector<HTMLInputElement>('input[name="billIdentifier"]')?.value
+        ).toBe('12345678');
+        expect(window.history.state).not.toHaveProperty('savingAddressResume');
+        expect(window.history.state).not.toHaveProperty('savedOrderAddress');
+        if (!matchingDraft) return;
+        const review = () => button(tSaving('stepReview', locale));
         await vi.waitFor(() => expect(review().disabled).toBe(false));
         await act(async () => review().click());
         await vi.waitFor(() => expect(container.textContent).toContain('300000 IRR'));

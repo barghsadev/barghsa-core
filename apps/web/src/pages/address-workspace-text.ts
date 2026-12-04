@@ -12,12 +12,14 @@ const en = {
   existingOrderAddresses: 'Existing orders keep the address recorded when they were placed.',
   saveAndReturn: 'Save and return',
   returnToSimpleOrder: 'Back to electricity order',
+  returnToSavingOrder: 'Back to savings order',
   leaveTitle: 'Leave the address form?',
   leaveDescription: 'Your unsaved address changes will be lost.',
   keepEditing: 'Keep editing',
   discardAddressChanges: 'Discard changes',
   returnToOrderHint: 'After saving, you’ll return to your electricity order.',
   returnToSolarHint: 'After saving, you’ll return to your solar request.',
+  returnToSavingHint: 'After saving, you’ll return to the installation step of your savings order.',
 };
 
 const fa: Record<keyof typeof en, string> = {
@@ -34,12 +36,14 @@ const fa: Record<keyof typeof en, string> = {
   existingOrderAddresses: 'سفارش‌های قبلی، آدرس ثبت‌شده در زمان سفارش را حفظ می‌کنند.',
   saveAndReturn: 'ذخیره و بازگشت',
   returnToSimpleOrder: 'بازگشت به سفارش برق',
+  returnToSavingOrder: 'بازگشت به سفارش صرفه‌جویی',
   leaveTitle: 'از فرم نشانی خارج می‌شوید؟',
   leaveDescription: 'تغییرات ذخیره‌نشده نشانی از دست می‌روند.',
   keepEditing: 'ادامه ویرایش',
   discardAddressChanges: 'کنار گذاشتن تغییرات',
   returnToOrderHint: 'پس از ذخیره به سفارش برق برمی‌گردید.',
   returnToSolarHint: 'پس از ذخیره به درخواست خورشیدی برمی‌گردید.',
+  returnToSavingHint: 'پس از ذخیره به مرحله نصب سفارش صرفه‌جویی برمی‌گردید.',
 };
 
 export function addressWorkspaceText(key: keyof typeof en, locale: 'fa' | 'en') {

@@ -1,3 +1,5 @@
+import { tSettingsForms } from '@barghsa/i18n/settings-forms';
+import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 import { savingOperationLink } from './saving-operation-navigation';
 import { createHash } from 'node:crypto';
 import { tSavingIntake as savingCopy } from '@barghsa/i18n/saving-intake';
@@ -212,6 +214,9 @@ for (const locale of ['en', 'fa'] as const)
       createdAt: submittedAt,
       updatedAt: submittedAt,
     };
+    await page.route(`**/api/profiles/${profileId}/addresses/access`, (route) =>
+      route.fulfill({ json: { profileId, canEdit: true } })
+    );
     await page.route(`**/api/profiles/${profileId}/addresses`, (route) => {
       if (route.request().method() === 'POST') {
         addressWrites.push(route.request().postDataJSON() as Record<string, unknown>);
@@ -243,7 +248,12 @@ for (const locale of ['en', 'fa'] as const)
         drafts.push(route.request().postDataJSON() as Record<string, unknown>);
         return route.fulfill({ json: { ...drafts.at(-1), updatedAt: submittedAt } });
       }
-      return route.fulfill({ json: { currentStep: 1, data: null, updatedAt: null } });
+      return route.fulfill({
+        json: {
+          ...(drafts.at(-1) ?? { currentStep: 1, data: null }),
+          updatedAt: drafts.length ? submittedAt : null,
+        },
+      });
     });
     await page.route('**/api/saving/orders/duplicate', (route) =>
       route.fulfill({ json: { duplicate: false, existingOrderId: null } })
@@ -770,60 +780,56 @@ for (const locale of ['en', 'fa'] as const)
     await clickOrTap(
       page.getByRole('button', { name: savingCopy('newAddress', locale), exact: true })
     );
-    const province = page.locator('#saving-address-province');
+    await expect(page).toHaveURL(/\/settings\/addresses\/new/);
+    const province = page.locator('#addresses-field-1');
     await selectAddressLocation(page, province, locale === 'fa' ? 'استان' : 'Province', clickOrTap);
-    const city = page.locator('#saving-address-city');
+    const city = page.locator('#addresses-field-2');
     await selectAddressLocation(page, city, locale === 'fa' ? 'شهر' : 'City', clickOrTap);
     if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
       const { width, height } = (await city.boundingBox())!;
       expect(width).toBeGreaterThanOrEqual(44);
       expect(height).toBeGreaterThanOrEqual(44);
     }
-    const fullAddress = page.getByRole('textbox', {
-      name: savingCopy('fullAddress', locale),
-      exact: true,
-    });
+    const fullAddress = page.locator('#addresses-field-3');
     await fullAddress.fill(savedAddress.fullAddress);
     await expect(fullAddress).toHaveAccessibleDescription(
       `${addressesText('streetExample', locale)} ${streetCount(savedAddress.fullAddress.length, locale)}`
     );
     await expect(fullAddress).toHaveAttribute('dir', 'auto');
-    const postalCode = page.getByRole('textbox', {
-      name: savingCopy('postalCode', locale),
-      exact: true,
-    });
+    const postalCode = page.locator('#addresses-field-4');
     const saveAddress = page.getByRole('button', {
-      name: savingCopy('saveAddress', locale),
+      name: addressWorkspaceText('saveAndReturn', locale),
       exact: true,
     });
     await postalCode.fill(locale === 'fa' ? '۰۲۳۴۵۶۷۸۹۰' : '0234567890');
+    await clickOrTap(saveAddress);
     await expect(postalCode).toHaveAttribute('aria-invalid', 'true');
-    await expect(saveAddress).toBeDisabled();
+    await expect(postalCode).toBeFocused();
+    expect(addressWrites).toHaveLength(0);
     await postalCode.fill(savedAddress.postalCode);
     await pasteOverlongStreet(page, fullAddress);
-    await expect(saveAddress).toBeDisabled();
+    await clickOrTap(saveAddress);
+    await expect(fullAddress).toBeFocused();
+    expect(addressWrites).toHaveLength(0);
     await expect(fullAddress).toHaveAttribute('aria-invalid', 'true');
     await expect(fullAddress).toHaveAccessibleDescription(
-      `${appCopy('settings.addresses.validation.fullAddress', locale)} ${streetCount(501, locale)}`
+      `${addressesText('streetExample', locale)} ${streetCount(501, locale)} ${appCopy('settings.addresses.validation.fullAddress', locale)}`
     );
     await fullAddress.fill(savedAddress.fullAddress);
     for (const field of [province, city, fullAddress, postalCode])
       await expect(field).toHaveAttribute('aria-required', 'true');
-    const addressError = appCopy('settings.addresses.error.create', locale);
-    const addressUnconfirmed = savingCopy('addressUnconfirmed', locale);
+    const addressError = tSettingsForms('error', locale);
+    const addressUnconfirmed = tSettingsForms('uncertain', locale);
     const addressSaved = page.locator('[data-sonner-toast][data-type="success"]').filter({
       hasText: appCopy('settings.addresses.success.create', locale),
     });
     const errorToasts = page.locator('[data-sonner-toast][data-type="error"]');
     await clickOrTap(saveAddress);
-    await expect(page.getByRole('alert').filter({ hasText: addressError })).toHaveText(
-      addressError
-    );
     await expect(errorToasts.filter({ hasText: addressError })).toHaveText(addressError);
     await expect(page.getByText('private-saving-address-diagnostic')).toHaveCount(0);
     await expect(postalCode).toHaveAttribute('aria-invalid', 'true');
     await expect(postalCode).toHaveAccessibleDescription(
-      appCopy('formWizard.invalidField', locale)
+      `${tSettingsForms('postalCodeHelp', locale)} ${appCopy('settings.addresses.validation.postalCode', locale)}`
     );
     await expect(fullAddress).not.toHaveAttribute('aria-invalid', 'true');
     await expect(fullAddress).toBeEditable();
@@ -839,14 +845,15 @@ for (const locale of ['en', 'fa'] as const)
     );
     await expect(fullAddress).toBeDisabled();
     await expect(fullAddress).toHaveValue(savedAddress.fullAddress);
-    await expect(reviewOrder).toBeDisabled();
+    await expect(reviewOrder).toHaveCount(0);
     await expect(addressSaved).toHaveCount(0);
     expect(addressWrites).toHaveLength(2);
     expect(addressWrites[1]!.idempotencyKey).toMatch(/^[a-f0-9-]{36}$/);
     expect(addressWrites[1]!.idempotencyKey).not.toBe(addressWrites[0]!.idempotencyKey);
     await clickOrTap(
-      page.getByRole('button', { name: savingCopy('retryAddress', locale), exact: true })
+      page.getByRole('button', { name: tSettingsForms('retryOriginal', locale), exact: true })
     );
+    await expect(page).toHaveURL(/\/savings\/orders\/new\?step=2$/);
     await expect(page.getByText('Saving Street')).toBeVisible();
     await expect(addressSaved).toHaveCount(1);
     await expectNoticeBelowPageHeader(addressSaved);
@@ -997,7 +1004,8 @@ for (const locale of ['en', 'fa'] as const)
     await clickOrTap(savedAgreement);
     expect(drafts).toMatchObject([
       { currentStep: 3, data: { hardwareId, billIdentifier: '' } },
-      { currentStep: 6, data: { hardwareId, billIdentifier: '1234567890123' } },
+      { currentStep: 4, data: { hardwareId, billIdentifier: '1234567890123', addressId: '' } },
+      { currentStep: 6, data: { hardwareId, billIdentifier: '1234567890123', addressId } },
     ]);
     expect(submissions).toHaveLength(2);
     expect(submissions[1]).toEqual(submissions[0]);

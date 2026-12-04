@@ -4,7 +4,7 @@ import { Skeleton } from '@barghsa/ui';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { useRef } from 'react';
-import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
+import { Link, useBlocker, useLocation, useNavigate } from '@tanstack/react-router';
 import {
   useSavedAddressSettingsEditor,
   type SavedAddressView,
@@ -74,7 +74,17 @@ export function AddressWorkspace({
   const formMode = view.kind === 'new' || view.kind === 'edit';
   const returnAfterSave = view.kind === 'new' ? returnTo : undefined;
   const simpleOrder = returnTo === '/electricity/orders/new';
-  const returnStep = simpleOrder ? { step: 1 } : undefined;
+  const savingOrder = returnTo === '/savings/orders/new';
+  const returnStep = simpleOrder ? { step: 1 } : savingOrder ? { step: 2 } : undefined;
+  const savingAddressResume = useLocation({
+    select: (location) => location.state.savingAddressResume,
+  });
+  const returnState = savingOrder && savingAddressResume ? { savingAddressResume } : undefined;
+  const returnLabel = simpleOrder
+    ? 'returnToSimpleOrder'
+    : savingOrder
+      ? 'returnToSavingOrder'
+      : null;
   const leavingForm = useRef(false);
   const openList = () => navigate({ to: '/settings/addresses', search: { returnTo } });
   const openRecord = (id: string) =>
@@ -96,7 +106,7 @@ export function AddressWorkspace({
       addressId
         ? openRecord(addressId)
         : returnTo
-          ? navigate({ to: returnTo, search: returnStep })
+          ? navigate({ to: returnTo, search: returnStep, state: returnState })
           : openList()
     );
   const editor = useSavedAddressSettingsEditor(
@@ -109,7 +119,10 @@ export function AddressWorkspace({
             to: returnAfterSave,
             search: returnStep,
             replace: true,
-            state: id && profileId ? { savedOrderAddress: { profileId, id } } : undefined,
+            state:
+              id && profileId
+                ? { ...returnState, savedOrderAddress: { profileId, id } }
+                : returnState,
           });
         return id
           ? navigate({
@@ -278,13 +291,14 @@ export function AddressWorkspace({
         }
       }}
     >
-      {view.kind === 'new' && simpleOrder ? (
+      {view.kind === 'new' && returnTo && returnLabel ? (
         <Link
-          to="/electricity/orders/new"
-          search={{ step: 1 }}
+          to={returnTo}
+          search={returnStep}
+          state={returnState}
           className="touch-action text-sm text-primary underline underline-offset-4"
         >
-          {addressWorkspaceText('returnToSimpleOrder', locale)}
+          {addressWorkspaceText(returnLabel, locale)}
         </Link>
       ) : (
         view.kind !== 'list' && (
@@ -338,9 +352,11 @@ export function AddressWorkspace({
           {returnAfterSave && (
             <p className="text-muted-foreground">
               {addressWorkspaceText(
-                returnAfterSave === '/solar/requests/new'
-                  ? 'returnToSolarHint'
-                  : 'returnToOrderHint',
+                savingOrder
+                  ? 'returnToSavingHint'
+                  : returnAfterSave === '/solar/requests/new'
+                    ? 'returnToSolarHint'
+                    : 'returnToOrderHint',
                 locale
               )}
             </p>
@@ -352,8 +368,8 @@ export function AddressWorkspace({
           to={returnTo}
           className="touch-action text-sm text-primary underline underline-offset-4"
         >
-          {simpleOrder
-            ? addressWorkspaceText('returnToSimpleOrder', locale)
+          {returnLabel
+            ? addressWorkspaceText(returnLabel, locale)
             : t(
                 returnTo === '/solar/requests/new'
                   ? 'settings.addresses.returnToSolarRequest'

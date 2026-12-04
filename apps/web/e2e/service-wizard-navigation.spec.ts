@@ -1,3 +1,5 @@
+import { addressWorkspaceText } from '../src/pages/address-workspace-text';
+import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { approveRiskConfirmation, approveSolarRequestReview } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Locator, type Page } from './coverage-fixture';
@@ -492,6 +494,10 @@ for (const locale of ['en', 'fa'] as const)
     const provinceId = '77777777-7777-4777-8777-777777777777';
     const cityId = '88888888-8888-4888-8888-888888888888';
     let valid = false;
+    let saved: typeof address | null = null;
+    await page.route(`**/api/profiles/${profileId}/addresses/access`, (route) =>
+      route.fulfill({ json: { profileId, canEdit: true } })
+    );
     const writes: Record<string, unknown>[] = [];
     await page.route('**/api/geography/provinces', (route) =>
       route.fulfill({ json: [{ id: provinceId, nameFa: 'تهران', nameEn: 'Tehran' }] })
@@ -503,43 +509,49 @@ for (const locale of ['en', 'fa'] as const)
       })
     );
     await page.route(`**/api/profiles/${profileId}/addresses`, (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
+      if (route.request().method() !== 'POST')
+        return route.fulfill({ json: { addresses: saved ? [address, saved] : [address] } });
       const body = route.request().postDataJSON();
       writes.push(body);
       if (writes.length === 2) return;
-      return route.fulfill({
-        status: 201,
-        json: {
-          id: receiptId,
-          ...body,
-          profileId,
-          cityId: writes.length === 1 ? 'wrong-city' : cityId,
-          mainAddress: false,
-          createdAt: '2026-10-06T10:00:00Z',
-          updatedAt: '2026-10-06T10:00:00Z',
-        },
-      });
+      const row = {
+        id: receiptId,
+        ...body,
+        profileId,
+        cityId: writes.length === 1 ? 'wrong-city' : cityId,
+        mainAddress: false,
+        createdAt: '2026-10-06T10:00:00Z',
+        updatedAt: '2026-10-06T10:00:00Z',
+      };
+      if (writes.length === 3) saved = row;
+      return route.fulfill({ status: 201, json: row });
     });
     await open(page, 'saving', locale);
     await page.getByRole('button', { name: tSaving('newAddress', locale), exact: true }).click();
+    await expect(page).toHaveURL(/\/settings\/addresses\/new/);
     await selectAddressLocation(
       page,
-      page.locator('#saving-address-province'),
+      page.locator('#addresses-field-1'),
       locale === 'fa' ? 'تهران' : 'Tehran'
     );
-    const city = page.locator('#saving-address-city');
-    await expect(page.getByTestId('saving-address-city-retry')).toBeVisible();
+    const city = page.locator('#addresses-field-2');
+    await expect(
+      page.getByRole('button', { name: t('settings.addresses.retry', locale), exact: true })
+    ).toBeVisible();
     await expect(city).toBeDisabled();
-    await page
-      .getByLabel(tSaving('fullAddress', locale), { exact: true })
-      .fill('Retained new address');
-    const postal = page.getByLabel(tSaving('postalCode', locale), { exact: true });
+    await page.locator('#addresses-field-3').fill('Retained new address');
+    const postal = page.locator('#addresses-field-4');
     await postal.fill(locale === 'fa' ? '۲۳۴۵۶ – ۷۸۹۰۱' : '23456-78901');
-    await expect(postal).toHaveValue('2345678901');
-    const save = page.getByRole('button', { name: tSaving('saveAddress', locale), exact: true });
+    await expect(postal).toHaveValue(locale === 'fa' ? '۲۳۴۵۶۷۸۹۰۱' : '2345678901');
+    const save = page.getByRole('button', {
+      name: addressWorkspaceText('saveAndReturn', locale),
+      exact: true,
+    });
     await expect(save).toBeDisabled();
     valid = true;
-    await page.getByTestId('saving-address-city-retry').click();
+    await page
+      .getByRole('button', { name: t('settings.addresses.retry', locale), exact: true })
+      .click();
     await city.fill(locale === 'fa' ? 'Teh' : 'تهر');
     const cityName = locale === 'fa' ? 'تهران' : 'Tehran';
     await expect(page.getByRole('option', { name: cityName, exact: true })).toBeVisible();
@@ -547,24 +559,26 @@ for (const locale of ['en', 'fa'] as const)
     await expect(city).toHaveValue(cityName);
     await save.click();
     await expect.poll(() => writes.length).toBe(1);
-    await expect(page.getByLabel(tSaving('fullAddress', locale), { exact: true })).toHaveValue(
-      'Retained new address'
-    );
-    await expect(savingReviewButton(page, locale)).toBeDisabled();
+    await expect(page.locator('#addresses-field-3')).toHaveValue('Retained new address');
+    await expect(savingReviewButton(page, locale)).toHaveCount(0);
     await expect(save).toBeDisabled();
-    const retry = page.getByRole('button', { name: tSaving('retryAddress', locale), exact: true });
+    const retry = page.getByRole('button', {
+      name: tSettingsForms('retryOriginal', locale),
+      exact: true,
+    });
     await page.clock.install();
     await retry.click();
     await expect.poll(() => writes.length).toBe(2);
     await expect(retry).toBeDisabled();
     await page.clock.fastForward(15_001);
     await expect(retry).toBeEnabled();
-    await expect(page.getByLabel(tSaving('fullAddress', locale), { exact: true })).toHaveValue(
-      'Retained new address'
-    );
+    await expect(page.locator('#addresses-field-3')).toHaveValue('Retained new address');
     expect(writes).toHaveLength(2);
     await retry.click();
-    await expect(page.locator('#saving-address-city')).toHaveCount(0);
+    await expect(page.locator('#addresses-field-2')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/savings\/orders\/new\?step=2$/);
+    await expect(page.locator(`input[name="addressId"][value="${receiptId}"]`)).toBeChecked();
+    await expect(page.locator('#saving-address-title')).toBeFocused();
     await expect(page.locator('main')).toContainText('Retained new address');
     expect(writes).toHaveLength(3);
     expect(writes[0]).toEqual({
@@ -1604,33 +1618,53 @@ test('solar rejects an address snapshot for another site and retains the selecte
   expect(state.reviews[1]).toEqual(state.reviews[0]);
 });
 
-test('saving does not claim an unfinished new address was saved', async ({ page }) => {
-  await fixture(page, 'saving', 'en');
+test('saving keeps the installation step on address return without saving unfinished address fields', async ({
+  page,
+}) => {
+  const state = await fixture(page, 'saving', 'en');
+  await page.route(`**/api/profiles/${profileId}/addresses/access`, (route) =>
+    route.fulfill({ json: { profileId, canEdit: true } })
+  );
   await open(page, 'saving', 'en');
-  await page.getByRole('button', { name: tSaving('newAddress', 'en'), exact: true }).click();
-  await page.getByLabel(tSaving('fullAddress', 'en'), { exact: true }).fill('Unfinished address');
-  await leave(page, 'saving');
-  await expect(dialogButton(page, 'electricity.order.unsaved.saveAndLeave', 'en')).toBeDisabled();
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
-    t('electricity.order.unsaved.address', 'en')
-  );
-  await dialogButton(page, 'electricity.order.unsaved.stay', 'en').click();
-  await expect(page.getByLabel(tSaving('fullAddress', 'en'), { exact: true })).toHaveValue(
-    'Unfinished address'
-  );
-  await page.evaluate(() => window.history.back());
-  await expect(page).toHaveURL(/step=1$/);
+  const bill = page.getByRole('textbox', { name: tSaving('billIdentifier', 'en'), exact: true });
+  await bill.fill('12345');
+  const newAddress = page.getByRole('button', { name: tSaving('newAddress', 'en'), exact: true });
+  state.saveStatus = 503;
+  await newAddress.click();
   await expect(
-    page.getByRole('alert').filter({ hasText: t('electricity.order.unsaved.address', 'en') })
+    page.getByRole('alert').filter({ hasText: tSaving('draftSaveError', 'en') })
   ).toBeVisible();
-  await page.getByRole('button', { name: tSaving('stepAddress', 'en'), exact: true }).click();
   await expect(page).toHaveURL(/step=2$/);
-  await expect(page.getByLabel(tSaving('fullAddress', 'en'), { exact: true })).toHaveValue(
-    'Unfinished address'
-  );
-  await button(page, 'electricity.order.cancel', 'en').click();
-  await savingReviewButton(page, 'en').click();
-  await expect(page).toHaveURL(/step=3$/);
+  await expect(bill).toHaveValue('12345');
+  state.saveStatus = 200;
+  await newAddress.click();
+  await expect(page).toHaveURL(/\/settings\/addresses\/new/);
+  await expect.poll(() => state.draft.data?.billIdentifier).toBe('12345');
+  const street = page.locator('#addresses-field-3');
+  await street.fill('Unfinished address');
+  await page.evaluate(() => window.history.back());
+  const dialog = page.getByRole('dialog', { name: addressWorkspaceText('leaveTitle', 'en') });
+  await dialog.getByRole('button', { name: addressWorkspaceText('keepEditing', 'en') }).click();
+  await expect(street).toHaveValue('Unfinished address');
+  await page.getByRole('link', { name: addressWorkspaceText('returnToSavingOrder', 'en') }).click();
+  await dialog
+    .getByRole('button', { name: addressWorkspaceText('discardAddressChanges', 'en') })
+    .click();
+  await expect(page).toHaveURL(/\/savings\/orders\/new\?step=2$/);
+  await expect(bill).toHaveValue('12345');
+  await expect(page.locator(`input[name="addressId"][value="${address.id}"]`)).toBeChecked();
+  await expect(page.getByText('Unfinished address')).toHaveCount(0);
+  expect(state.orders).toHaveLength(0);
+  await newAddress.click();
+  await expect(page).toHaveURL(/\/settings\/addresses\/new/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/savings\/orders\/new\?step=2$/);
+  await expect(bill).toHaveValue('12345');
+  await page.reload();
+  await expect(page).toHaveURL(/\/savings\/orders\/new\?step=1$/);
+  await expect(
+    page.getByRole('checkbox', { name: tSaving('confirmHardware', 'en') })
+  ).not.toBeChecked();
 });
 
 for (const mode of ['saving', 'solar'] as const)

@@ -41,10 +41,6 @@ const en: Record<string, string> = {
   intakeLoadError: 'Your profile or saving plans could not be loaded.',
   addressLoadError: 'Your installation addresses could not be loaded.',
   noSavedAddresses: 'You have no saved addresses yet.',
-  newInstallationAddress: 'New installation address',
-  addressUnconfirmed:
-    'The address may have been saved. Retry the original address before continuing.',
-  retryAddress: 'Retry the original address',
   acceptAgreement: 'I accept this agreement',
   giftOptional: 'Gift code (optional)',
   orderError: 'The order could not be submitted. Review the details and retry.',
@@ -91,10 +87,6 @@ const fa: Record<string, string> = {
   intakeLoadError: 'بارگذاری نمایه یا طرح‌های صرفه‌جویی انجام نشد.',
   addressLoadError: 'بارگذاری نشانی‌های محل نصب انجام نشد.',
   noSavedAddresses: 'هنوز نشانی ذخیره‌شده‌ای ندارید.',
-  newInstallationAddress: 'نشانی جدید محل نصب',
-  addressUnconfirmed:
-    'ممکن است نشانی ذخیره شده باشد. پیش از ادامه، ذخیره همان نشانی را دوباره بررسی کنید.',
-  retryAddress: 'تلاش دوباره برای همان نشانی',
   acceptAgreement: 'این توافق‌نامه را می‌پذیرم',
   giftOptional: 'کد هدیه (اختیاری)',
   orderError: 'ثبت سفارش انجام نشد. اطلاعات را بررسی و دوباره تلاش کنید.',

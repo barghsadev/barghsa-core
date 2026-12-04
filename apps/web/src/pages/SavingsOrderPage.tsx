@@ -1,3 +1,8 @@
+import {
+  savingAddressResumeState,
+  takeSavedOrderAddress,
+  takeSavingAddressResume,
+} from '../lib/order-address-handoff.js';
 import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { toast } from '../lib/toast-api.js';
@@ -37,14 +42,8 @@ import {
   CardContent,
   Input,
   ListSearchInput,
-  Textarea,
   buttonVariants,
 } from '@barghsa/ui';
-import { addressesText } from '@barghsa/i18n/addresses';
-import { STREET_ADDRESS_LIMIT, validatePostalCode } from '@barghsa/shared/validation';
-import { useGeographyOptions } from '../hooks/useGeographyOptions.js';
-import { GeographyLoadError } from '../components/GeographyLoadError.js';
-import { GeographyPicker, StreetAddressCount } from '../components/GeographyPicker.js';
 import { t } from '@barghsa/i18n/app';
 import { useWizardStep } from '../hooks/useWizardStep.js';
 import { useWizardDraftProtection } from '../hooks/useWizardDraftProtection.js';
@@ -57,11 +56,8 @@ import { catalogueSearchText } from '../lib/catalogue-search.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useFormDraft, type DraftSchema } from '../hooks/useFormDraft.js';
-import { useSettingsCommand } from '../hooks/useSettingsCommand.js';
-import { useCommandFeedback } from '../hooks/useCommandFeedback.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
-import { addressReceipt } from '../lib/settings-form.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import {
   SavedServiceAddressPicker,
@@ -111,7 +107,6 @@ interface Draft {
   addressId: string;
   giftCode: string;
 }
-type AddressDraftField = 'provinceId' | 'cityId' | 'fullAddress' | 'postalCode';
 const billIdentifierPattern = /^[0-9]{6,13}$/;
 
 function canChooseHardware(hardware: Product | undefined) {
@@ -321,7 +316,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [addressLoading, setAddressLoading] = useState(true);
-  const [loadError, setLoadError] = useState<'intake' | 'addresses' | 'authority' | null>(null);
+  const [loadError, setLoadError] = useState<'intake' | 'addresses' | null>(null);
   const [intakeAttempt, setIntakeAttempt] = useState(0);
   const [addressAttempt, setAddressAttempt] = useState(0);
   const wizard = useWizardStep('/savings/orders/new', 3);
@@ -343,10 +338,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
         addressId: z
           .string()
           .refine((id) => addresses.some((address) => address.id === id), invalidField),
-        provinceId: z.string(),
-        cityId: z.string(),
-        fullAddress: z.string(),
-        postalCode: z.string(),
         agreementAccepted: z.boolean().refine(Boolean, invalidField),
         giftCode: z.string(),
         appliedGiftCode: z.string(),
@@ -384,10 +375,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       billIdentifier: '',
       duplicateAcknowledged: false,
       addressId: '',
-      provinceId: '',
-      cityId: '',
-      fullAddress: '',
-      postalCode: '',
       agreementAccepted: false,
       giftCode: '',
       appliedGiftCode: '',
@@ -414,29 +401,9 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     !loadError &&
     !!addressId &&
     !addresses.some((item) => item.id === addressId);
-  const [addingAddress, setAddingAddress] = useState(false);
   const addressHeading = useRef<HTMLHeadingElement>(null);
-  const addAddressButton = useRef<HTMLButtonElement>(null);
-  const [provinceId, setProvinceId] = fields.field('provinceId');
-  const [cityId, setCityId] = fields.field('cityId');
-  const provinceOptions = useGeographyOptions(addingAddress ? '/api/geography/provinces' : null);
-  const cityOptions = useGeographyOptions(
-    addingAddress && provinceId
-      ? `/api/geography/provinces/${encodeURIComponent(provinceId)}/cities`
-      : null,
-    provinceId || undefined
-  );
-  const provinces = provinceOptions.options;
-  const cities = cityOptions.options;
-  const addressLocationReady =
-    provinceOptions.ready &&
-    cityOptions.ready &&
-    provinces.some((province) => province.id === provinceId) &&
-    cities.some((city) => city.id === cityId);
-  const [fullAddress, setFullAddress] = fields.field('fullAddress');
-  const [postalCode, setPostalCode] = fields.field('postalCode');
-  const validPostalCode = validatePostalCode(postalCode);
-  const invalidPostalCode = postalCode !== '' && !validPostalCode;
+  const openingAddress = useRef(false);
+  const focusReturnedAddress = useRef(false);
   const [agreementAccepted, setAgreementAccepted] = fields.field('agreementAccepted');
   const [giftCode, setGiftCode] = fields.field('giftCode');
   const [appliedGiftCode, setAppliedGiftCode] = fields.field('appliedGiftCode');
@@ -454,7 +421,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     { addIdempotencyKey: true }
   );
   const hydratedProfile = useRef<string | null>(null);
-  const [addressErrors, setAddressErrors] = useState<AddressDraftField[]>([]);
   const actorId = useAccountUser();
   const contextRevision = useProfileContextRevision();
   const readIntake = useOwnedIntakeRead(JSON.stringify([actorId, contextRevision]));
@@ -467,70 +433,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     }),
     [actorId, contextRevision]
   );
-  const addressCommand = useSettingsCommand(
-    JSON.stringify([actorId, contextRevision, profileId]),
-    () => {
-      setLoadError('authority');
-      setAddresses([]);
-      setAddressId('');
-      setAddingAddress(false);
-    },
-    () =>
-      !!profileId &&
-      !addressLoading &&
-      !loadError &&
-      getProfileContextRevision() === contextRevision
-  );
-  const savingAddress = addressCommand.busy;
-  const streetLength = fullAddress.trim().length;
-  const addressTooLong = streetLength > STREET_ADDRESS_LIMIT;
-  const validStreet = streetLength > 0 && !addressTooLong;
-  const addressErrorMessage = addressErrors.length
-    ? t('settings.addresses.error.create', locale)
-    : null;
-  function bindAddressField(name: AddressDraftField) {
-    const rejected = addressErrors.includes(name);
-    const postal = name === 'postalCode';
-    return {
-      ...fields.bind(name),
-      'aria-required': true,
-      'aria-invalid':
-        rejected ||
-        (postal && invalidPostalCode) ||
-        (name === 'fullAddress' && addressTooLong) ||
-        undefined,
-      'aria-describedby':
-        rejected || postal || name === 'fullAddress' ? fields.errorId(name) : undefined,
-    };
-  }
-  const provinceField = bindAddressField('provinceId');
-  const cityField = bindAddressField('cityId');
-  function addressFieldError(name: AddressDraftField) {
-    const rejected = addressErrors.includes(name);
-    if (name === 'fullAddress') {
-      const hint = addressTooLong
-        ? t('settings.addresses.validation.fullAddress', locale)
-        : addressesText('streetExample', locale);
-      return (
-        <p
-          id={fields.errorId(name)}
-          className={`flex flex-wrap items-baseline justify-between gap-x-2 text-xs ${rejected || addressTooLong ? 'text-destructive' : 'text-muted-foreground'}`}
-        >
-          <span>{rejected && !addressTooLong ? `${invalidField} ${hint}` : hint}</span>
-          <StreetAddressCount length={streetLength} locale={locale} />
-        </p>
-      );
-    }
-    return rejected ? (
-      <p id={fields.errorId(name)} className="text-sm text-destructive">
-        {invalidField}
-      </p>
-    ) : null;
-  }
-  useCommandFeedback({
-    error: addressCommand.error ? copy('addressUnconfirmed') : addressErrorMessage,
-    operation: profileId ?? undefined,
-  });
   const [draftSaved, setDraftSaved] = useState(false);
   const draftKey =
     profileId && hasAvailablePlans
@@ -556,7 +458,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     () => ({ planId, hardwareId, billIdentifier, addressId, giftCode }),
     [planId, hardwareId, billIdentifier, addressId, giftCode]
   );
-  const addressDirty = addingAddress && !!(provinceId || cityId || fullAddress || postalCode);
   const protection = useWizardDraftProtection({
     profileId,
     data: currentDraft,
@@ -564,8 +465,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     ready: !!draft && !loading && !loadError && !addressLoading && !draftLoading && !draftError,
     saveDraft: saveWizardDraft,
     go: wizard.go,
-    extraDirty: addressDirty,
-    saveDisabled: addressDirty,
     unconfirmed: submission.unconfirmed,
   });
   const savingDraft = protection.busy;
@@ -681,10 +580,28 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   }
 
   useEffect(() => {
-    if (!profileId || !draft || loading || addressLoading || hydratedProfile.current === profileId)
+    if (
+      !profileId ||
+      !draft ||
+      loading ||
+      addressLoading ||
+      loadError ||
+      hydratedProfile.current === profileId
+    )
       return;
     hydratedProfile.current = profileId;
     const saved = draft.data;
+    const returned = takeSavedOrderAddress(profileId, addresses);
+    const resume = takeSavingAddressResume();
+    const savedPlan = availablePlans.find((plan) => plan.id === saved?.planId);
+    const restoredInstallation =
+      saved &&
+      resume?.profileId === profileId &&
+      resume.planId === saved.planId &&
+      resume.hardwareId === saved.hardwareId &&
+      (draft.currentStep === 3 || draft.currentStep === 4) &&
+      canChooseHardware(savedPlan?.hardware.find((item) => item.id === saved.hardwareId));
+    const restoredStep = restoredInstallation ? 2 : 1;
     const linkedPlan = availablePlans.find((item) => item.id === preferredPlanId);
     const initialPlan = linkedPlan ?? (availablePlans.length === 1 ? availablePlans[0] : undefined);
     const initialHardwareId = onlyHardwareId(initialPlan) ?? '';
@@ -692,30 +609,45 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       setPlanId(saved.planId);
       setHardwareId(saved.hardwareId);
       setBillIdentifier(saved.billIdentifier);
-      setAddressId((current) => saved.addressId || current);
+      setAddressId((current) => returned || saved.addressId || current);
       setGiftCode(saved.giftCode);
       if (linkedPlan && linkedPlan.id !== saved.planId) setSuggestedPlanId(linkedPlan.id);
     } else if (initialPlan) {
       setPlanId(initialPlan.id);
       setHardwareId(initialHardwareId);
     }
-    // Renew equipment confirmation and acceptance when restoring a draft.
-    wizard.restore(1);
+    if (!saved && returned) setAddressId(returned);
+    // Return to installation only after this wizard opened the shared address page.
+    if (restoredInstallation) {
+      setHardwareConfirmed(true);
+      focusReturnedAddress.current = true;
+    }
+    wizard.restore(restoredStep);
     const baseline = saved
       ? { ...saved, addressId: saved.addressId || currentDraft.addressId }
       : { ...currentDraft, planId: initialPlan?.id ?? '', hardwareId: initialHardwareId };
-    protection.markSaved(baseline, 1);
+    protection.markSaved(baseline, restoredStep);
   }, [
     profileId,
     draft,
     loading,
     addressLoading,
+    addresses,
+    loadError,
     currentDraft,
     availablePlans,
     preferredPlanId,
     wizard.restore,
     protection.markSaved,
   ]);
+  useEffect(() => {
+    if (step !== 2 || !focusReturnedAddress.current) return;
+    const target = addressHeading.current;
+    if (target) {
+      focusReturnedAddress.current = false;
+      target.focus();
+    }
+  }, [step]);
   function choosePlan(id: string) {
     setPlanId(id);
     setSuggestedPlanId(undefined);
@@ -741,59 +673,34 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     await protection.save(step + 1);
   }
 
-  function closeAddressEditor() {
-    setAddingAddress(false);
-    setProvinceId('');
-    setCityId('');
-    setFullAddress('');
-    setPostalCode('');
-    setAddressErrors([]);
-  }
-
-  async function saveAddress() {
+  async function openAddress() {
     if (
-      !profileId ||
-      !addressLocationReady ||
-      !validStreet ||
-      !validPostalCode ||
+      openingAddress.current ||
       protection.busy ||
-      addressCommand.coordination.isLocked()
+      !profileId ||
+      !draft ||
+      addressLoading ||
+      loadError ||
+      !hardwareConfirmed ||
+      fields.isPending() ||
+      submission.unconfirmed
     )
       return;
-    await protection.run(async () => {
-      if (!addressCommand.coordination.claim('address')) return;
-      setAddressErrors([]);
-      const patch = { provinceId, cityId, fullAddress: fullAddress.trim(), postalCode };
-      await addressCommand.submit({
-        owner: 'address',
-        path: `/api/profiles/${profileId}/addresses`,
-        method: 'POST',
-        status: 201,
-        keyed: true,
-        body: { ...patch, idempotencyKey: crypto.randomUUID() },
-        receipt: (value) => addressReceipt(value, profileId, null, patch),
-        fields: (names) => {
-          if (
-            !names.length ||
-            !names.every(
-              (name): name is AddressDraftField =>
-                typeof name === 'string' && Object.hasOwn(patch, name)
-            )
-          )
-            return false;
-          setAddressErrors(names);
-          return true;
-        },
-        accepted: (value) => {
-          const address = value as Address;
-          setAddresses((values) => [...values.filter((row) => row.id !== address.id), address]);
-          setAddressId(address.id);
-          closeAddressEditor();
-          requestAnimationFrame(() => addressHeading.current?.focus());
-          toast.success(t('settings.addresses.success.create', locale));
-        },
+    openingAddress.current = true;
+    try {
+      if (protection.dirty && !(await protection.save())) return;
+      if (getProfileContextRevision() !== contextRevision) return;
+      const state = savingAddressResumeState(profileId, planId, hardwareId);
+      // Preserve the installation step on the checkout entry for browser Back.
+      window.history.replaceState({ ...window.history.state, ...state }, '');
+      await navigate({
+        to: '/settings/addresses/new',
+        search: { returnTo: '/savings/orders/new' },
+        state,
       });
-    });
+    } finally {
+      openingAddress.current = false;
+    }
   }
   useEffect(() => {
     if (step !== 3 || !profileId || !agreementVersionId || !selectedHardware || !addressId) return;
@@ -904,7 +811,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           (duplicate?.duplicate === false ||
             (duplicate?.preventActiveDuplicates === false && duplicateAcknowledged)) &&
           !addressLoading &&
-          !addingAddress &&
           addresses.some((address) => address.id === addressId)
         : false;
   const financialGate = useRiskConfirmation(
@@ -962,7 +868,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       quoting ||
       quoteError ||
       !submitForReview ||
-      addressDirty ||
       giftCode.trim() !== appliedGiftCode ||
       !addresses.some((address) => address.id === addressId)
     )
@@ -983,15 +888,9 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     });
   }
 
-  const showAvailability = !!profileId && !hasAvailablePlans && loadError !== 'authority';
+  const showAvailability = !!profileId && !hasAvailablePlans;
   const showWizard =
-    !loading &&
-    !showAvailability &&
-    loadError !== 'authority' &&
-    !!profileId &&
-    !!draft &&
-    !draftLoading &&
-    !draftError;
+    !loading && !showAvailability && !!profileId && !!draft && !draftLoading && !draftError;
   const commandBlocked = protection.busy || protection.completed.current || submission.unconfirmed;
   const controlsBlocked = !!loadError || commandBlocked;
   return (
@@ -1005,15 +904,13 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
             onSave={saveNow}
             working={protection.busy || fields.pending}
             workingLabel={copy('loading')}
-            saveDisabled={addressDirty || submission.unconfirmed}
+            saveDisabled={submission.unconfirmed}
             errorMessage={
               submission.unconfirmed
                 ? t('electricity.order.unconfirmed', locale)
-                : addressDirty
-                  ? t('electricity.order.unsaved.address', locale)
-                  : draftSaveError
-                    ? copy('draftSaveError')
-                    : undefined
+                : draftSaveError
+                  ? copy('draftSaveError')
+                  : undefined
             }
             onStay={() => protection.blocker.reset?.()}
             onLeave={() => protection.blocker.proceed?.()}
@@ -1032,11 +929,9 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
       {loadError && !showAvailability && (
         <div role="alert" className="space-y-2 text-destructive">
           <p>{copy(loadError === 'intake' ? 'intakeLoadError' : 'addressLoadError')}</p>
-          {loadError !== 'authority' && (
-            <Button variant="outline" onClick={retryIntakeRead}>
-              {copy('retry')}
-            </Button>
-          )}
+          <Button variant="outline" onClick={retryIntakeRead}>
+            {copy('retry')}
+          </Button>
         </div>
       )}
       {draftError && profileId && (
@@ -1083,34 +978,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           </CardContent>
         </Card>
       )}
-      {addressCommand.phase !== 'ready' && (
-        <div role="alert" className="space-y-2">
-          <p>{copy('addressUnconfirmed')}</p>
-          <Button
-            disabled={addressCommand.busy || protection.busy}
-            onClick={() =>
-              void protection.run(async () => {
-                await addressCommand.send();
-              })
-            }
-          >
-            {copy('retryAddress')}
-          </Button>
-        </div>
-      )}
-      {addressDirty && step !== 2 && (
-        <div role="alert" className="space-y-2">
-          <p>{t('electricity.order.unsaved.address', locale)}</p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              void wizard.go(2, step);
-            }}
-          >
-            {copy('stepAddress')}
-          </Button>
-        </div>
-      )}
       {submission.unconfirmed && (
         <SubmissionRecovery
           history="/savings/orders"
@@ -1128,7 +995,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
             (step === 1 && addressLoading) ||
             draftLoading ||
             !!draftError ||
-            !!addressCommand.locked ||
             !profileId ||
             controlsBlocked ||
             submitting
@@ -1159,7 +1025,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           actionsClassName={
             step === 1
               ? `${wizardActionSurface} sticky bottom-0 z-20 [&>button]:min-h-11`
-              : step === 2 && !addingAddress
+              : step === 2
                 ? `${wizardActionSurface} max-lg:sticky max-lg:bottom-0 max-lg:z-20 [&>button]:min-h-11`
                 : wizardActionSurface
           }
@@ -1183,9 +1049,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                           ? `saving-confirm-hardware-title ${fields.errorId('hardwareConfirmed')}`
                           : 'saving-confirm-hardware-title'
                       }
-                      disabled={
-                        fields.pending || controlsBlocked || !!addressCommand.locked || submitting
-                      }
+                      disabled={fields.pending || controlsBlocked || submitting}
                       checked={field.value}
                       onChange={(event) => field.onChange(event.target.checked)}
                       onBlur={() => {
@@ -1219,8 +1083,8 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           submittingLabel={copy('submitting')}
           saving={savingDraft}
           submitting={submitting}
-          backDisabled={controlsBlocked || addressDirty}
-          saveDisabled={controlsBlocked || addressDirty}
+          backDisabled={controlsBlocked}
+          saveDisabled={controlsBlocked}
           nextDisabled={controlsBlocked || !canNext}
           submitDisabled={
             controlsBlocked ||
@@ -1231,8 +1095,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
             !hardwareConfirmed ||
             !agreementAccepted ||
             !submitForReview ||
-            giftCode.trim() !== appliedGiftCode ||
-            addressDirty
+            giftCode.trim() !== appliedGiftCode
           }
           onBack={() => void protection.save(step - 1)}
           onSave={() => void saveNow()}
@@ -1242,10 +1105,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           {(pending) => (
             <Card size="sm">
               <CardContent className="space-y-4">
-                <fieldset
-                  className="min-w-0 space-y-4"
-                  disabled={pending || commandBlocked || !!addressCommand.locked}
-                >
+                <fieldset className="min-w-0 space-y-4" disabled={pending || commandBlocked}>
                   <legend className="sr-only">{copy(steps[step - 1] ?? 'orderTitle')}</legend>
                   {step === 1 && suggestedPlan && (
                     <section
@@ -1517,20 +1377,20 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                           tabIndex={-1}
                           className="scroll-mt-3 text-base font-semibold"
                         >
-                          {copy(addingAddress ? 'newInstallationAddress' : 'chooseAddress')}
+                          {copy('chooseAddress')}
                         </h2>
                         {addressLoading && <LoadingStatus>{copy('loading')}</LoadingStatus>}
-                        {!addingAddress && savedAddressUnavailable && <WizardDraftAddressNotice />}
-                        {!addingAddress && !addressLoading && !loadError && !addresses.length && (
+                        {savedAddressUnavailable && <WizardDraftAddressNotice />}
+                        {!addressLoading && !loadError && !addresses.length && (
                           <p role="status">{copy('noSavedAddresses')}</p>
                         )}
-                        {!addingAddress && addresses.length >= savedAddressSearchThreshold && (
+                        {addresses.length >= savedAddressSearchThreshold && (
                           <SavedServiceAddressPicker
                             id="saving-saved-address"
                             label={copy('chooseAddress')}
                             addresses={addresses}
                             selected={addressId}
-                            disabled={pending || commandBlocked || !!addressCommand.locked}
+                            disabled={pending || commandBlocked}
                             field={fields.bind('addressId')}
                             locale={locale}
                             unavailableNoticeId={
@@ -1539,206 +1399,46 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                             onChange={setAddressId}
                           />
                         )}
-                        {!addingAddress &&
-                          addresses.length > 0 &&
-                          addresses.length < savedAddressSearchThreshold && (
-                            <div
-                              role="radiogroup"
-                              aria-labelledby="saving-address-title"
-                              aria-describedby={
-                                savedAddressUnavailable ? 'draft-address-unavailable' : undefined
-                              }
-                              aria-required="true"
-                              className="space-y-2"
-                            >
-                              {addresses.map((address) => (
-                                <label key={address.id} className={choiceCard}>
-                                  <input
-                                    type="radio"
-                                    {...fields.bind('addressId')}
-                                    className={choiceRadio}
-                                    value={address.id}
-                                    checked={addressId === address.id}
-                                    onChange={() => setAddressId(address.id)}
-                                  />
-                                  <span className="min-w-0 space-y-1 text-sm">
-                                    <span className="block font-medium wrap-anywhere">
-                                      {address.fullAddress}
-                                    </span>
-                                    <span className="block text-xs text-muted-foreground">
-                                      {copy('postalCode')} <bdi>{address.postalCode}</bdi>
-                                    </span>
-                                  </span>
-                                </label>
-                              ))}
-                            </div>
-                          )}
-                        {!addingAddress && (
-                          <Button
-                            ref={addAddressButton}
-                            type="button"
-                            variant="outline"
-                            disabled={addressLoading || !!loadError}
-                            onClick={() => {
-                              setAddingAddress(true);
-                              requestAnimationFrame(() => addressHeading.current?.focus());
-                            }}
+                        {addresses.length > 0 && addresses.length < savedAddressSearchThreshold && (
+                          <div
+                            role="radiogroup"
+                            aria-labelledby="saving-address-title"
+                            aria-describedby={
+                              savedAddressUnavailable ? 'draft-address-unavailable' : undefined
+                            }
+                            aria-required="true"
+                            className="space-y-2"
                           >
-                            {copy('newAddress')}
-                          </Button>
-                        )}
-                        {addressErrorMessage && <p role="alert">{addressErrorMessage}</p>}
-                        {addingAddress && (
-                          <div className="space-y-3">
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <div className="min-w-0 space-y-1">
-                                <label
-                                  htmlFor="saving-address-province"
-                                  className="block text-sm font-medium"
-                                >
-                                  {copy('province')}
-                                </label>
-                                <GeographyPicker
-                                  id="saving-address-province"
-                                  kind="province"
-                                  locale={locale}
-                                  inputRef={provinceField.ref}
-                                  onBlur={provinceField.onBlur}
-                                  aria-invalid={provinceField['aria-invalid']}
-                                  aria-describedby={provinceField['aria-describedby']}
-                                  options={provinces}
-                                  selected={provinceId}
-                                  loading={provinceOptions.loading}
-                                  disabled={savingAddress || !provinceOptions.ready}
-                                  onChange={(id) => {
-                                    if (id === provinceId) return;
-                                    setProvinceId(id);
-                                    setCityId('');
-                                  }}
+                            {addresses.map((address) => (
+                              <label key={address.id} className={choiceCard}>
+                                <input
+                                  type="radio"
+                                  {...fields.bind('addressId')}
+                                  className={choiceRadio}
+                                  value={address.id}
+                                  checked={addressId === address.id}
+                                  onChange={() => setAddressId(address.id)}
                                 />
-                                {addressFieldError('provinceId')}
-                                <GeographyLoadError
-                                  {...provinceOptions}
-                                  message={t('settings.addresses.error.loadProvinces', locale)}
-                                  locale={locale}
-                                  testId="saving-address-province-retry"
-                                />
-                              </div>
-                              <div className="min-w-0 space-y-1">
-                                <label
-                                  htmlFor="saving-address-city"
-                                  className="block text-sm font-medium"
-                                >
-                                  {copy('city')}
-                                </label>
-                                <GeographyPicker
-                                  key={provinceId}
-                                  id="saving-address-city"
-                                  kind="city"
-                                  locale={locale}
-                                  inputRef={cityField.ref}
-                                  onBlur={cityField.onBlur}
-                                  aria-invalid={cityField['aria-invalid']}
-                                  aria-describedby={cityField['aria-describedby']}
-                                  options={cities}
-                                  selected={cityId}
-                                  hasProvince={!!provinceId}
-                                  loading={cityOptions.loading}
-                                  disabled={savingAddress || !cityOptions.ready}
-                                  onChange={setCityId}
-                                />
-                                {addressFieldError('cityId')}
-                                <GeographyLoadError
-                                  {...cityOptions}
-                                  message={t('settings.addresses.error.loadCities', locale)}
-                                  locale={locale}
-                                  testId="saving-address-city-retry"
-                                />
-                              </div>
-                            </div>
-                            <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
-                              <div className="space-y-1">
-                                <label
-                                  htmlFor="saving-address-full"
-                                  className="block text-sm font-medium"
-                                >
-                                  {copy('fullAddress')}
-                                </label>
-                                <Textarea
-                                  id="saving-address-full"
-                                  autoComplete="street-address"
-                                  dir="auto"
-                                  className="max-h-44 min-h-14 resize-y"
-                                  rows={2}
-                                  {...bindAddressField('fullAddress')}
-                                  value={fullAddress}
-                                  onChange={(event) => setFullAddress(event.target.value)}
-                                />
-                                {addressFieldError('fullAddress')}
-                              </div>
-                              <div className="min-w-0 space-y-1">
-                                <label
-                                  htmlFor="saving-address-postal"
-                                  className="block text-sm font-medium"
-                                >
-                                  {copy('postalCode')}
-                                </label>
-                                <Input
-                                  id="saving-address-postal"
-                                  autoComplete="postal-code"
-                                  inputMode="numeric"
-                                  dir="ltr"
-                                  {...bindAddressField('postalCode')}
-                                  value={postalCode}
-                                  onChange={(event) =>
-                                    setPostalCode(
-                                      normalizeProfileDigits(
-                                        stripDigitSeparators(event.target.value)
-                                      )
-                                    )
-                                  }
-                                />
-                                <p
-                                  id={fields.errorId('postalCode')}
-                                  className={
-                                    invalidPostalCode || addressErrors.includes('postalCode')
-                                      ? 'text-xs text-destructive'
-                                      : 'text-xs text-muted-foreground'
-                                  }
-                                >
-                                  {addressErrors.includes('postalCode') && !invalidPostalCode
-                                    ? invalidField
-                                    : addressesText('postalCodeFormat', locale)}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                disabled={savingAddress}
-                                onClick={() => {
-                                  closeAddressEditor();
-                                  requestAnimationFrame(() => addAddressButton.current?.focus());
-                                }}
-                              >
-                                {t('electricity.order.cancel', locale)}
-                              </Button>
-                              <Button
-                                type="button"
-                                disabled={
-                                  savingAddress ||
-                                  !addressLocationReady ||
-                                  !validStreet ||
-                                  !validPostalCode
-                                }
-                                onClick={() => void saveAddress()}
-                              >
-                                {copy('saveAddress')}
-                              </Button>
-                            </div>
+                                <span className="min-w-0 space-y-1 text-sm">
+                                  <span className="block font-medium wrap-anywhere">
+                                    {address.fullAddress}
+                                  </span>
+                                  <span className="block text-xs text-muted-foreground">
+                                    {copy('postalCode')} <bdi>{address.postalCode}</bdi>
+                                  </span>
+                                </span>
+                              </label>
+                            ))}
                           </div>
                         )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={addressLoading || !!loadError}
+                          onClick={() => void openAddress()}
+                        >
+                          {copy('newAddress')}
+                        </Button>
                       </section>
                     </div>
                   )}
