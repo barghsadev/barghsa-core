@@ -1,7 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useBlocker } from '@tanstack/react-router';
 import { ArrowRight, MailX, RefreshCw } from 'lucide-react';
-import { Alert, Button, Label, LoadingStatus, Textarea, buttonVariants } from '@barghsa/ui';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  Label,
+  LoadingStatus,
+  Textarea,
+  buttonVariants,
+} from '@barghsa/ui';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
@@ -130,6 +141,7 @@ function CorrectionRecord({
   const fieldId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const refreshButton = useRef<HTMLButtonElement>(null);
+  const outcomeField = useRef<HTMLTextAreaElement>(null);
   const submitButton = useRef<HTMLButtonElement>(null);
   const firstFocus = useRef(true);
   const [result, setResult] = useState<ReadResult | null>(null);
@@ -180,6 +192,12 @@ function CorrectionRecord({
   const showEditor = editing && row !== null && !row.resolvedAt && canRetry;
   const confirmed = saved || (held?.checked && row?.resolvedAt && row.resolutionNote === held.note);
   const canReview = phase === 'ready' && showEditor && (!held || held.checked) && !review;
+  const hasUnfinishedNote = showEditor && !confirmed && !review && Boolean(note.trim());
+  const leave = useBlocker({
+    shouldBlockFn: ({ current, next }) => hasUnfinishedNote && current.pathname !== next.pathname,
+    enableBeforeUnload: () => hasUnfinishedNote,
+    withResolver: true,
+  });
   useEffect(() => {
     if (firstFocus.current && phase === 'ready') {
       firstFocus.current = false;
@@ -306,6 +324,7 @@ function CorrectionRecord({
                   {label('note')}
                 </Label>
                 <Textarea
+                  ref={outcomeField}
                   id={fieldId}
                   rows={2}
                   required
@@ -356,6 +375,38 @@ function CorrectionRecord({
             </RecordEditorActions>
           ) : null}
         </div>
+      )}
+      {leave.status === 'blocked' && (
+        <Dialog open onOpenChange={(open) => !open && leave.reset()}>
+          <DialogContent
+            dir={locale === 'fa' ? 'rtl' : 'ltr'}
+            showCloseButton={false}
+            finalFocus={held ? refreshButton : outcomeField}
+          >
+            <DialogTitle>{notificationFormText('correctionLeaveTitle', locale)}</DialogTitle>
+            <DialogDescription>
+              {notificationFormText(
+                held ? 'correctionLeaveUnconfirmed' : 'correctionLeaveNote',
+                locale
+              )}
+            </DialogDescription>
+            <div className="flex flex-wrap gap-2 sm:justify-end">
+              <Button type="button" onClick={() => leave.reset()}>
+                {notificationFormText('correctionKeepEditing', locale)}
+              </Button>
+              <Button
+                type="button"
+                variant={held ? 'outline' : 'destructive'}
+                onClick={() => leave.proceed()}
+              >
+                {notificationFormText(
+                  held ? 'correctionLeavePage' : 'correctionDiscardNote',
+                  locale
+                )}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
       {review && (
         <TeamActionDialog

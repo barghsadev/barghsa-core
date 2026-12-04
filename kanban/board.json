@@ -69973,7 +69973,7 @@
             152126131143441,
             980321058470239,
             2852843487486202,
-            1648520395653491,
+            347079133989628,
             1945297477966745,
             1531539398344282,
             524197468558169,
@@ -78676,7 +78676,7 @@
             3334263933466081,
             1143121826810494,
             768240790557637,
-            1648520395653491,
+            347079133989628,
             1212323920962655,
             3691095789549690
           ],
@@ -79151,7 +79151,7 @@
             2950194915416006,
             3732143388648968,
             913448972299500,
-            1648520395653491
+            347079133989628
           ],
           "checks": [
             1533624757005900,
@@ -80324,7 +80324,7 @@
             2950194915416006,
             3732143388648968,
             913448972299500,
-            1648520395653491,
+            347079133989628,
             1358098993346670,
             1972795952354372
           ],
@@ -80830,7 +80830,7 @@
             1006234264454423,
             876734561838477,
             1945297477966745,
-            1648520395653491,
+            347079133989628,
             4296113638649609,
             1531539398344282,
             2950194915416006,
@@ -83291,7 +83291,7 @@
             1017569862010971,
             3386422290614568,
             2894272022840550,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             2243736529833945,
@@ -84099,7 +84099,7 @@
             1017569862010971,
             3386422290614568,
             2894272022840550,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             2243736529833945,
@@ -84906,7 +84906,7 @@
             1017569862010971,
             3386422290614568,
             2894272022840550,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             2243736529833945,
@@ -85714,7 +85714,7 @@
             1017569862010971,
             3386422290614568,
             2894272022840550,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             2243736529833945,
@@ -86537,7 +86537,7 @@
             1017569862010971,
             3386422290614568,
             2894272022840550,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             2243736529833945,
@@ -87348,7 +87348,7 @@
             1017569862010971,
             3386422290614568,
             2894272022840550,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             2221899003117184,
@@ -88002,7 +88002,7 @@
             2894272022840550,
             3683804559591357,
             4426486251880254,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             2221899003117184,
@@ -88038,11 +88038,11 @@
             4031767066314520,
             4222381979134313,
             4177014092591485,
-            597537865381959,
+            139885523133947,
             876734561838477,
             1945297477966745,
             2534830252174994,
-            1648520395653491
+            347079133989628
           ],
           "checks": [
             3319060580963466,
@@ -88090,7 +88090,8 @@
             2113786303901130,
             2777115060869069,
             2621717920554585,
-            3441639570202414
+            3441639570202414,
+            1611648321705982
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/email-callback-current-acceptance",
@@ -88555,7 +88556,7 @@
             1017569862010971,
             3386422290614568,
             2894272022840550,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             2243736529833945,
@@ -455983,7 +455984,7 @@
             3767505052553649,
             838549242067049,
             3243672394455249,
-            2992721933823336,
+            961233067283185,
             1800116186432801,
             1136430986001710,
             4174945584124887,
@@ -491010,7 +491011,7 @@
             3767505052553649,
             838549242067049,
             3243672394455249,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             3876454941414469,
             853003712498456,
@@ -575413,7 +575414,7 @@
             768240790557637,
             2852843487486202,
             524197468558169,
-            1648520395653491,
+            347079133989628,
             1531539398344282,
             4438037345557792
           ],
@@ -586588,7 +586589,7 @@
             232536456731015,
             1296886355624258,
             2445824975949280,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             494523421112973,
@@ -588707,7 +588708,7 @@
             232536456731015,
             1296886355624258,
             2445824975949280,
-            2992721933823336,
+            961233067283185,
             1232990176646122,
             1376494666306505,
             494523421112973,
@@ -591834,7 +591835,7 @@
             1299142812681441,
             2592903278043531,
             2686485987759667,
-            1648520395653491,
+            347079133989628,
             4359934297007974,
             885542642111026,
             4269419342894386,
@@ -596272,7 +596273,7 @@
             1841580975283187,
             2544590432767882,
             3762725061608397,
-            597537865381959,
+            139885523133947,
             2704880326424629,
             2263247942895289,
             4472523055102377,
@@ -806716,6 +806717,7 @@
       "4041826667040553": "Reviewed the email complaint follow-up editor with a fixed description and a persistent suppression notice beside the reported address. Twelve Chromium and mobile Safari cases passed, covering Persian and English authorization, step-up, lost acknowledgment reconciliation, and scoped accessibility. Also checked that the form fits at 320 CSS px and Cancel returns to the saved record. The production build and all 212 compiled route and interaction budgets passed. Browser logs and captures are in /tmp/barghsa-form-review/email-correction-*.",
       "2621717920554585": "Contact follow-up shows the note limit and reviews the captured email address and outcome in separate labeled rows with the existing suppression guidance. Passed 42 production Chromium and mobile Safari cases, 436 unit and translation checks and 214 route and interaction gzip budgets. Captured 30 before-and-after views and exercised nine live preview scenarios across English and Farsi.",
       "3441639570202414": "The dedicated contact correction editor groups the reported email, report date and continued suppression. It shows a staff-only note example and keeps review available while scrolling. Keyboard focus starts at the form and review headings, and the focused note stays clear of the footer at 320 px. Fourteen Chromium and mobile Safari cases include access, step-up, wrong acknowledgments and lost-receipt reconciliation. Eight unit cases and all 216 route and interaction budgets passed. Eighteen fixture-based before-and-after captures cover opening, writing and review in Persian and English.",
+      "1611648321705982": "Leaving the contact correction editor with an unfinished outcome requires an explicit decision. Staying restores focus to the note or to the refresh action when the last result is unconfirmed. A blank form exits directly. Verified the Back button, Cancel, exact recorded outcome and retry behavior in 18 Chromium and mobile Safari tests, one component test, 141 translation checks and 223 bundle budgets. Eight captures cover English and Persian. The gallery and route index pass at 320, 390 and 1280 px.",
       "3117574646029806": "SMTP connection timeouts and SMS delivery limits show localized values in a compact disclosure on create and edit forms. Invalid fields reopen the relevant section before form focus. Existing defaults, exact validated values, write-only credentials, and retry behavior are covered. Verified 108 Chromium and mobile Safari cases, four cases against the migrated local API, 38 web tests, two localization tests, and 212 bundle budgets. StageShow includes closed and expanded sections in Farsi on phone and English on desktop. Both settings sections fit at 320 pixels.",
       "3348871783885998": "SMTP create and update display the host format alongside the typed value and the separate port. StageShow compares the eight affected form states at Farsi 320 and 390 pixels and English 1280 pixels. Passed 24 viewport checks, six direct preview fixtures, 31 Chromium cases, 77 web unit tests, 17 locale tests and all 212 bundle budgets.",
       "1783502346201344": "SMTP and Resend test recipients have visible labels and persistent format guidance on the saved detail routes. Enter uses the owned test path. Activation guidance is visible before a successful test. StageShow compares three form states at Farsi 320 and 390 pixels and English 1280 pixels. Passed nine viewport checks, three direct previews, 76 web unit tests, two locale tests and 212 bundle budgets. All 70 Chromium cases passed across the initial run (68 cases) and the rerun of two lifecycle cases updated to verify the retained recipient in the input.",
@@ -815494,9 +815496,9 @@
         "path": "apps/web/src/pages/notification-forms.test.tsx",
         "sha256": "7262e306c855fd461d7ef6df15e580208ebc609ffcd98d41bc33871a283026f5"
       },
-      "1648520395653491": {
+      "347079133989628": {
         "path": "packages/i18n/src/notification-forms.ts",
-        "sha256": "fb38029cdf565514a6eacddd6980f19ddbcdbbe0c6e0540f4a46919d48bb6da0"
+        "sha256": "3169f8165d2298382994e044407b6d6040a91f4bb7db0add15e95412c083432f"
       },
       "524197468558169": {
         "path": "apps/web/src/components/NotificationVariableFields.tsx",
@@ -816082,9 +816084,9 @@
         "path": "apps/api/src/provider-config/smtp-connection-tester.service.ts",
         "sha256": "b59ae0bca3bc584c9023e630b447c6bbdc3cc54edec000d9e9e2ea7be2f4b267"
       },
-      "2992721933823336": {
+      "961233067283185": {
         "path": "apps/web/e2e/email-customer-corrections.spec.ts",
-        "sha256": "238d246ed2522100cc1df669e47889f49853c4717835a145c40978ec28e7fb21"
+        "sha256": "35529881b8e7980e050e8c8e02c1c732d5c9b0e52372f111f22f72f899a725b7"
       },
       "3002661980939931": {
         "path": "apps/web/e2e/provider-forms.spec.ts",
@@ -816190,9 +816192,9 @@
         "path": "apps/api/src/email-webhook/email-webhook.module.ts",
         "sha256": "bbde45bd887d926ddb50b267314cda5adc83d9b3d4566a54961be40b2a87a0ec"
       },
-      "597537865381959": {
+      "139885523133947": {
         "path": "apps/web/src/pages/CustomerCorrectionsPage.tsx",
-        "sha256": "6d7c72906216ddbe1ea55cd8df8d95c1666fdbfab08459fe5494bc25930cb265"
+        "sha256": "c16019ab56d52eb41d15e3491df9f99c9165a68902070a3fc97bd635af471fb4"
       },
       "357853929370427": {
         "path": "apps/web/e2e/delivery-provider-recovery.spec.ts",

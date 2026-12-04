@@ -93,6 +93,63 @@ for (const locale of ['en', 'fa'] as const) {
     await panel.getByRole('link', { name: copy.completed, exact: true }).click();
     await expect(panel.getByRole('listitem')).toHaveCount(0);
   });
+
+  test(`staff can keep or discard an unsaved correction note (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await crmShell(page, locale);
+    await page.route('**/api/admin/failed-notifications/access', (route) =>
+      route.fulfill({ json: { canView: true, canRetry: true } })
+    );
+    await page.route(recordUrl, (route) => route.fulfill({ json: row }));
+    const record = `${correctionsPage}/${row.id}`;
+    let writes = 0;
+    await page.route(
+      `**/api/admin/notifications/customer-corrections/${row.id}/resolve`,
+      (route) => {
+        writes++;
+        return route.fulfill({ status: 409 });
+      }
+    );
+    await page.goto(record);
+    const resolve = page.getByRole('link', { name: copy.resolve, exact: true });
+    const cancel = page.getByRole('link', {
+      name: confirmationText('cancel', locale),
+      exact: true,
+    });
+    const outcome = page.getByLabel(copy.note, { exact: true });
+    const note = fa ? 'نشانی را بررسی کردم.' : 'Checked the contact address.';
+    const dialog = page.getByRole('dialog', {
+      name: notificationFormText('correctionLeaveTitle', locale),
+    });
+    const stay = dialog.getByRole('button', {
+      name: notificationFormText('correctionKeepEditing', locale),
+    });
+    const discard = dialog.getByRole('button', {
+      name: notificationFormText('correctionDiscardNote', locale),
+    });
+
+    await resolve.click();
+    await outcome.fill(note);
+    await cancel.click();
+    await expect(stay).toBeFocused();
+    await stay.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(outcome).toBeFocused();
+    await expect(outcome).toHaveValue(note);
+    await expect(page).toHaveURL(`${record}/resolve`);
+
+    await page.evaluate(() => history.back());
+    await expect(dialog).toBeVisible();
+    await discard.click();
+    await expect(page).toHaveURL(record);
+    await resolve.click();
+    await expect(outcome).toHaveValue('');
+    await cancel.click();
+    await expect(page).toHaveURL(record);
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toBe(0);
+  });
+
   test(`correction completion retains notes through step-up and rejects a wrong acknowledgment (${locale})`, async ({
     page,
   }) => {
@@ -207,6 +264,18 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(save).toBeDisabled();
     await expect(refresh).toBeFocused();
     expect(calls).toBe(2);
+    await panel
+      .getByRole('link', { name: confirmationText('cancel', locale), exact: true })
+      .click();
+    const leave = page.getByRole('dialog', {
+      name: notificationFormText('correctionLeaveTitle', locale),
+    });
+    await expect(leave).toContainText(notificationFormText('correctionLeaveUnconfirmed', locale));
+    await leave
+      .getByRole('button', { name: notificationFormText('correctionKeepEditing', locale) })
+      .click();
+    await expect(outcome).toHaveValue(note);
+    await expect(refresh).toBeFocused();
     await refresh.click();
     await expect(save).toBeEnabled();
     await save.click();
