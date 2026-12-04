@@ -1,4 +1,5 @@
 import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
+import { takeSavedOrderAddress } from '../lib/order-address-handoff.js';
 import { electricityDraftPath } from '../lib/electricity-draft.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { serviceFeedback } from '@barghsa/i18n/service-feedback';
@@ -25,11 +26,8 @@ import {
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { toast } from '../lib/toast-api.js';
 import { t } from '@barghsa/i18n/workspace';
-import { addressFormText, addressesText } from '@barghsa/i18n/addresses';
-import { STREET_ADDRESS_LIMIT, validatePostalCode } from '@barghsa/shared/validation';
-import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
 import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
-import { MapPinIcon, PlusIcon, Loader2Icon, CheckIcon, HomeIcon, PackageIcon } from 'lucide-react';
+import { MapPinIcon, PlusIcon, CheckIcon, HomeIcon, PackageIcon } from 'lucide-react';
 import {
   SkeletonText,
   LoadingStatus,
@@ -38,11 +36,9 @@ import {
   CardContent,
   Input,
   NativeSelect,
-  Textarea,
   buttonVariants,
 } from '@barghsa/ui';
 import { useGeographyOptions, loadGeographyOptions } from '../hooks/useGeographyOptions.js';
-import { GeographyPicker } from '../components/GeographyPicker.js';
 import {
   SavedServiceAddressPicker,
   savedAddressSearchThreshold,
@@ -262,10 +258,6 @@ function OwnedSimpleElectricityOrderPage() {
         giftCode: z.string(),
         appliedGiftCode: z.string(),
         addressTouched: z.boolean(),
-        formProvinceId: z.string(),
-        formCityId: z.string(),
-        formFullAddress: z.string(),
-        formPostalCode: z.string(),
       })
       .superRefine((value, context) => {
         if (
@@ -294,10 +286,6 @@ function OwnedSimpleElectricityOrderPage() {
       giftCode: '',
       appliedGiftCode: '',
       addressTouched: false,
-      formProvinceId: '',
-      formCityId: '',
-      formFullAddress: '',
-      formPostalCode: '',
     }
   );
   const [selectedProductId, setSelectedProductId] = fields.field('selectedProductId');
@@ -316,30 +304,11 @@ function OwnedSimpleElectricityOrderPage() {
   /** City name lookup map: cityId -> { nameFa, nameEn } */
   const [cityMap, setCityMap] = useState<Record<string, { nameFa: string; nameEn: string }>>({});
 
-  // New address form
-  const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const addressHeading = useRef<HTMLHeadingElement>(null);
-  const addAddressButton = useRef<HTMLButtonElement>(null);
-  const [formProvinceId, setFormProvinceId] = fields.field('formProvinceId');
-  const [formCityId, setFormCityId] = fields.field('formCityId');
-  const provinceOptions = useGeographyOptions('/api/geography/provinces');
-  const cityOptions = useGeographyOptions(
-    showNewAddressForm && formProvinceId
-      ? `/api/geography/provinces/${encodeURIComponent(formProvinceId)}/cities`
-      : null,
-    formProvinceId || undefined
+  const openingAddress = useRef(false);
+  const { options: provinces } = useGeographyOptions(
+    addresses.length ? '/api/geography/provinces' : null
   );
-  const provinces = provinceOptions.options;
-  const provinceError = provinceOptions.error;
-  const loadingProvinces = provinceOptions.loading;
-  const cities = cityOptions.options;
-  const cityError = cityOptions.error;
-  const loadingCities = cityOptions.loading;
-  const [formFullAddress, setFormFullAddress] = fields.field('formFullAddress');
-  const [formPostalCode, setFormPostalCode] = fields.field('formPostalCode');
-  const [addressChecked, setAddressChecked] = useState(false);
-  const [savingAddress, setSavingAddress] = useState(false);
-  const addressSaveInFlight = useRef(false);
 
   // Order submission
   const [submitting, setSubmitting] = useState(false);
@@ -415,30 +384,23 @@ function OwnedSimpleElectricityOrderPage() {
   useLayoutEffect(() => {
     liveSignature.current = signature;
   }, [signature]);
-  const unsavedAddress =
-    showNewAddressForm &&
-    [formProvinceId, formCityId, formFullAddress, formPostalCode].some(Boolean);
-  const unsavedChanges =
-    !draftLoading &&
-    !completed.current &&
-    (signature !== savedDraftSignature.current || unsavedAddress);
+  const hasUnsavedChanges = () =>
+    !draftLoading && liveSignature.current !== savedDraftSignature.current;
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) =>
       current.pathname !== next.pathname &&
       !completed.current &&
-      (unsavedChanges ||
+      (hasUnsavedChanges() ||
         held ||
         !!drafts.active.current ||
         orderSaveInFlight.current ||
-        addressSaveInFlight.current ||
         fields.isPending()),
     enableBeforeUnload: () =>
       !completed.current &&
-      (unsavedChanges ||
+      (hasUnsavedChanges() ||
         held ||
         !!drafts.active.current ||
         orderSaveInFlight.current ||
-        addressSaveInFlight.current ||
         fields.isPending()),
     withResolver: true,
   });
@@ -605,6 +567,15 @@ function OwnedSimpleElectricityOrderPage() {
       ++addressGeneration.current;
     };
   }, [fetchAddresses]);
+
+  useEffect(() => {
+    if (!activeProfileId || loadingAddresses || addressError || draftLoading || draftError) return;
+    const returned = takeSavedOrderAddress(activeProfileId, addresses);
+    if (!returned) return;
+    setSelectedAddressId(returned);
+    setAddressTouched(true);
+    addressHeading.current?.focus();
+  }, [activeProfileId, addresses, loadingAddresses, addressError, draftLoading, draftError]);
 
   // Fetch cities for each unique province referenced by existing addresses
   useEffect(() => {
@@ -850,10 +821,6 @@ function OwnedSimpleElectricityOrderPage() {
   };
 
   const getCityName = (cityId: string): string => {
-    // First try the current form cities list
-    const city = cities.find((c) => c.id === cityId);
-    if (city) return locale === 'fa' ? city.nameFa : city.nameEn;
-    // Fall back to the accumulated city map
     const mapped = cityMap[cityId];
     if (mapped) return locale === 'fa' ? mapped.nameFa : mapped.nameEn;
     return cityId;
@@ -898,186 +865,11 @@ function OwnedSimpleElectricityOrderPage() {
   };
   const quantityError = totalKwh !== '' && !quantityValid(totalKwh, selectedProduct);
 
-  // ── Save new address ─────────────────────────────────────────────────
-
-  const postalCode = normalizeProfileDigits(formPostalCode.trim());
-  const streetLength = formFullAddress.trim().length;
-  const streetTooLong = streetLength > STREET_ADDRESS_LIMIT;
-  const addressValidity = {
-    formProvinceId: provinces.some((province) => province.id === formProvinceId),
-    formCityId: cities.some((city) => city.id === formCityId && city.provinceId === formProvinceId),
-    formFullAddress: streetLength > 0 && !streetTooLong,
-    formPostalCode: validatePostalCode(postalCode),
-  };
-  type AddressField = keyof typeof addressValidity;
-
-  function addressFieldInvalid(name: AddressField) {
-    if (name === 'formFullAddress' && streetTooLong) return true;
-    return (
-      addressChecked &&
-      !addressValidity[name] &&
-      (name !== 'formCityId' || (addressValidity.formProvinceId && cityOptions.ready))
-    );
-  }
-
-  function bindAddressField(name: AddressField) {
-    const invalid = addressFieldInvalid(name);
-    return {
-      ...fields.bind(name),
-      'aria-required': true,
-      'aria-invalid': invalid || undefined,
-      'aria-describedby':
-        invalid || name === 'formPostalCode' || name === 'formFullAddress'
-          ? fields.errorId(name)
-          : undefined,
-    };
-  }
-
-  const provinceField = bindAddressField('formProvinceId');
-  const cityField = bindAddressField('formCityId');
-
-  function addressFieldError(name: AddressField) {
-    const invalid = addressFieldInvalid(name);
-    const invalidField = t('formWizard.invalidField', locale);
-    if (name === 'formPostalCode' || name === 'formFullAddress') {
-      const hint =
-        name === 'formPostalCode'
-          ? addressesText('postalCodeFormat', locale)
-          : streetTooLong
-            ? addressFormText('settings.addresses.validation.fullAddress', locale)
-            : addressesText('streetExample', locale);
-      return (
-        <p
-          id={fields.errorId(name)}
-          className={`flex flex-wrap items-baseline justify-between gap-x-2 text-xs ${invalid ? 'text-destructive' : 'text-muted-foreground'}`}
-        >
-          <span>
-            {invalid && name === 'formFullAddress' && streetLength === 0
-              ? `${invalidField} ${hint}`
-              : hint}
-          </span>
-          {name === 'formFullAddress' && (
-            <bdi dir="ltr" className="shrink-0 tabular-nums">
-              {numbers.number(streetLength)}/{numbers.number(STREET_ADDRESS_LIMIT)}
-            </bdi>
-          )}
-        </p>
-      );
-    }
-    return invalid ? (
-      <p id={fields.errorId(name)} className="text-sm text-destructive">
-        {invalidField}
-      </p>
-    ) : null;
-  }
-
-  function openNewAddress() {
-    setShowNewAddressForm(true);
-    requestAnimationFrame(() => addressHeading.current?.focus());
-  }
-
-  function clearNewAddress() {
-    setShowNewAddressForm(false);
-    setAddressChecked(false);
-    setFormProvinceId('');
-    setFormCityId('');
-    setFormFullAddress('');
-    setFormPostalCode('');
-  }
-
-  async function handleSaveNewAddress() {
-    if (
-      addressSaveInFlight.current ||
-      orderSaveInFlight.current ||
-      drafts.active.current ||
-      drafts.recovery ||
-      completed.current
-    )
-      return;
-    if (checking || blocked !== false || verificationError || loadingAddresses || addressError)
-      return;
-    if (
-      loadingProvinces ||
-      provinceError ||
-      loadingCities ||
-      cityError ||
-      (addressValidity.formProvinceId && !cityOptions.ready)
-    )
-      return;
-    const invalid = (Object.keys(addressValidity) as AddressField[]).find(
-      (name) => !addressValidity[name]
-    );
-    if (invalid) {
-      setAddressChecked(true);
-      requestAnimationFrame(() => fields.form.setFocus(invalid));
-      return;
-    }
-
-    if (!activeProfileId) return;
-
-    addressSaveInFlight.current = true;
-    const generation = addressGeneration.current;
-    const input = {
-      provinceId: formProvinceId,
-      cityId: formCityId,
-      fullAddress: formFullAddress.trim(),
-      postalCode,
-    };
-    setSavingAddress(true);
-    try {
-      const res = await fetch(`/api/profiles/${activeProfileId}/addresses`, {
-        method: 'POST',
-        headers: withCsrf({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(input),
-      });
-
-      if (!res.ok) {
-        toast.error(addressFormText('settings.addresses.error.create', locale));
-        return;
-      }
-
-      const newAddress: IntakeAddress = await res.json();
-      if (
-        !newAddress ||
-        typeof newAddress.id !== 'string' ||
-        !newAddress.id.trim() ||
-        newAddress.profileId !== activeProfileId ||
-        typeof newAddress.mainAddress !== 'boolean' ||
-        (Object.keys(input) as Array<keyof typeof input>).some(
-          (key) => newAddress[key] !== input[key]
-        )
-      )
-        throw new Error('Invalid saved address');
-      if (generation !== addressGeneration.current) return;
-      toast.success(addressFormText('settings.addresses.success.create', locale));
-
-      // Add to list and select it
-      setAddresses((prev) => [...prev, newAddress]);
-      setSelectedAddressId(newAddress.id);
-      setAddressTouched(true);
-      clearNewAddress();
-      requestAnimationFrame(() => addressHeading.current?.focus());
-    } catch {
-      if (generation === addressGeneration.current)
-        toast.error(addressFormText('settings.addresses.error.create', locale));
-    } finally {
-      if (generation === addressGeneration.current) {
-        addressSaveInFlight.current = false;
-        setSavingAddress(false);
-      }
-    }
-  }
-
   const saveDraft = async (advance: boolean, target = advance ? step + 1 : step, leave = false) => {
     if (held) return false;
-    if (unsavedAddress) {
-      toast.error(t('electricity.order.unsaved.address', locale));
-      return false;
-    }
     if (
       drafts.active.current ||
       orderSaveInFlight.current ||
-      addressSaveInFlight.current ||
       completed.current ||
       draftLoading ||
       draftError ||
@@ -1121,7 +913,7 @@ function OwnedSimpleElectricityOrderPage() {
         savedDraftSignature.current = signature;
         if (liveSignature.current !== signature) return false;
         if (target !== step) await wizard.go(target, step);
-        else toast.success(t('electricity.order.draftSaved', locale));
+        else if (!openingAddress.current) toast.success(t('electricity.order.draftSaved', locale));
         return true;
       },
       leave
@@ -1130,6 +922,21 @@ function OwnedSimpleElectricityOrderPage() {
       toast.error(t('electricity.order.draftSaveFailed', locale));
     return saved;
   };
+
+  async function openNewAddress() {
+    if (openingAddress.current || held || draftLoading || draftError || drafts.active.current)
+      return;
+    openingAddress.current = true;
+    try {
+      if (hasUnsavedChanges() && !(await saveDraft(false))) return;
+      await navigate({
+        to: '/settings/addresses/new',
+        search: { returnTo: '/electricity/orders/new' },
+      });
+    } finally {
+      openingAddress.current = false;
+    }
+  }
 
   // ── Submit order ────────────────────────────────────────────────────
 
@@ -1147,7 +954,6 @@ function OwnedSimpleElectricityOrderPage() {
       verificationError ||
       orderSaveInFlight.current ||
       drafts.active.current ||
-      addressSaveInFlight.current ||
       completed.current
     )
       return;
@@ -1182,14 +988,7 @@ function OwnedSimpleElectricityOrderPage() {
 
   async function handleSubmitOrder() {
     if (!financialGate.allowed || held) return;
-    if (
-      orderSaveInFlight.current ||
-      addressSaveInFlight.current ||
-      drafts.active.current ||
-      drafts.recovery ||
-      completed.current ||
-      showNewAddressForm
-    )
+    if (orderSaveInFlight.current || drafts.active.current || drafts.recovery || completed.current)
       return;
     if (
       loadingProducts ||
@@ -1449,20 +1248,14 @@ function OwnedSimpleElectricityOrderPage() {
   const leaveDialog = blocker.status === 'blocked' && (
     <Suspense>
       <LeaveDialog
-        working={fields.pending || savingDraft || submitting || savingAddress}
+        working={fields.pending || savingDraft || submitting}
         workingLabel={t(
           submitting ? 'electricity.order.submitting' : 'electricity.order.savingDraft',
           locale
         )}
-        saveDisabled={held || draftLoading || draftError || unsavedAddress}
-        errorMessage={
-          orderUnconfirmed
-            ? t('electricity.order.unconfirmed', locale)
-            : unsavedAddress
-              ? t('electricity.order.unsaved.address', locale)
-              : undefined
-        }
-        onSave={async () => (await saveDraft(false, step, true)) && !unsavedAddress}
+        saveDisabled={held || draftLoading || draftError}
+        errorMessage={orderUnconfirmed ? t('electricity.order.unconfirmed', locale) : undefined}
+        onSave={() => saveDraft(false, step, true)}
         onStay={() => blocker.reset()}
         recovery={draftRecovery}
         onDiscardSaved={
@@ -1471,7 +1264,6 @@ function OwnedSimpleElectricityOrderPage() {
             : async () =>
                 !!activeProfileId &&
                 !orderSaveInFlight.current &&
-                !addressSaveInFlight.current &&
                 !completed.current &&
                 drafts.discard(activeProfileId)
         }
@@ -1592,7 +1384,6 @@ function OwnedSimpleElectricityOrderPage() {
             completed.current ||
             held ||
             submitting ||
-            savingAddress ||
             savingDraft
           }
           onInvalidStep={(target) => wizard.go(target, step)}
@@ -1612,11 +1403,11 @@ function OwnedSimpleElectricityOrderPage() {
           actionsInContent={step === 1}
           actionsClassName={
             step === 1
-              ? `${wizardActionSurface} ${showNewAddressForm ? '' : 'max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]'} lg:rounded-t-none lg:border-x-0 lg:border-b-0 lg:border-primary/20 [&>button]:min-h-11`
+              ? `${wizardActionSurface} max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:rounded-t-none lg:border-x-0 lg:border-b-0 lg:border-primary/20 [&>button]:min-h-11`
               : wizardActionSurface
           }
           actionSummary={
-            step === 1 && !showNewAddressForm && quote && !quoting && !quoteError ? (
+            step === 1 && quote && !quoting && !quoteError ? (
               <span aria-hidden="true" className="w-full text-sm font-semibold lg:hidden">
                 {t('electricity.order.total', locale)} <bdi>{numbers.money(quote.totalIrR)}</bdi>
               </span>
@@ -1632,21 +1423,11 @@ function OwnedSimpleElectricityOrderPage() {
           saving={savingDraft}
           submitting={submitting}
           backDisabled={held}
-          saveDisabled={
-            held ||
-            draftLoading ||
-            draftError ||
-            quantityError ||
-            savingAddress ||
-            unsavedAddress ||
-            completed.current
-          }
+          saveDisabled={held || draftLoading || draftError || quantityError || completed.current}
           nextDisabled={
             held ||
             draftLoading ||
             draftError ||
-            savingAddress ||
-            unsavedAddress ||
             completed.current ||
             !selectedProduct ||
             !selectedPeriod ||
@@ -1658,8 +1439,7 @@ function OwnedSimpleElectricityOrderPage() {
             giftCode.trim() !== appliedGiftCode ||
             loadingAddresses ||
             addressError ||
-            !selectedAddress ||
-            showNewAddressForm
+            !selectedAddress
           }
           submitDisabled={
             held ||
@@ -1667,8 +1447,6 @@ function OwnedSimpleElectricityOrderPage() {
             draftLoading ||
             draftError ||
             savingDraft ||
-            savingAddress ||
-            showNewAddressForm ||
             loadingAddresses ||
             addressError ||
             !selectedProductId ||
@@ -1687,9 +1465,7 @@ function OwnedSimpleElectricityOrderPage() {
           {(pending, actions) => (
             <fieldset
               className="min-w-0"
-              disabled={
-                held || pending || savingDraft || submitting || savingAddress || completed.current
-              }
+              disabled={held || pending || savingDraft || submitting || completed.current}
             >
               <legend className="sr-only">{t('electricity.order.steps', locale)}</legend>
               {step === 1 && (
@@ -1976,15 +1752,10 @@ function OwnedSimpleElectricityOrderPage() {
                           className="mb-3 flex scroll-mt-3 items-center gap-2 text-lg font-semibold"
                         >
                           <MapPinIcon className="h-5 w-5" />
-                          {t(
-                            showNewAddressForm
-                              ? 'electricity.order.newAddressTitle'
-                              : 'electricity.order.selectAddress',
-                            locale
-                          )}
+                          {t('electricity.order.selectAddress', locale)}
                         </h2>
 
-                        {!showNewAddressForm && savedAddressUnavailable && (
+                        {savedAddressUnavailable && (
                           <div className="mb-3">
                             <WizardDraftAddressNotice />
                           </div>
@@ -2001,16 +1772,15 @@ function OwnedSimpleElectricityOrderPage() {
                               {t('electricity.order.retry', locale)}
                             </Button>
                           </div>
-                        ) : addresses.length === 0 && !showNewAddressForm ? (
+                        ) : addresses.length === 0 ? (
                           <div className="text-center py-4">
                             <MapPinIcon className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
                             <p className="text-sm text-muted-foreground mb-4">
                               {t('electricity.order.noAddresses', locale)}
                             </p>
                             <Button
-                              ref={addAddressButton}
                               disabled={submitting}
-                              onClick={openNewAddress}
+                              onClick={() => void openNewAddress()}
                               className="gap-2"
                             >
                               <PlusIcon className="h-4 w-4" />
@@ -2020,7 +1790,7 @@ function OwnedSimpleElectricityOrderPage() {
                         ) : (
                           <>
                             {/* Existing addresses */}
-                            {addresses.length > 0 && !showNewAddressForm && (
+                            {addresses.length > 0 && (
                               <div className="space-y-2 mb-4">
                                 {addresses.length >= savedAddressSearchThreshold ? (
                                   <SavedServiceAddressPicker
@@ -2108,183 +1878,14 @@ function OwnedSimpleElectricityOrderPage() {
                                 )}
 
                                 <Button
-                                  ref={addAddressButton}
                                   variant="outline"
                                   disabled={submitting}
-                                  onClick={openNewAddress}
+                                  onClick={() => void openNewAddress()}
                                   className="w-full gap-2 mt-2"
                                 >
                                   <PlusIcon className="h-4 w-4" />
-                                  {t('electricity.order.addNewAddress', locale)}
+                                  {t('electricity.order.addAddress', locale)}
                                 </Button>
-                              </div>
-                            )}
-
-                            {/* New address form */}
-                            {showNewAddressForm && (
-                              <div className="space-y-4">
-                                {provinceError && (
-                                  <div role="alert" className="space-y-2">
-                                    <p>
-                                      {simpleElectricityOrderText('provinceLoadFailed', locale)}
-                                    </p>
-                                    <Button onClick={provinceOptions.retry}>
-                                      {t('electricity.order.retry', locale)}
-                                    </Button>
-                                  </div>
-                                )}
-                                {cityError && (
-                                  <div role="alert" className="space-y-2">
-                                    <p>{simpleElectricityOrderText('cityLoadFailed', locale)}</p>
-                                    <Button onClick={cityOptions.retry}>
-                                      {t('electricity.order.retry', locale)}
-                                    </Button>
-                                  </div>
-                                )}
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                  <div className="min-w-0 space-y-1">
-                                    <label
-                                      htmlFor="order-address-province"
-                                      className="block text-sm font-medium"
-                                    >
-                                      {addressFormText('settings.addresses.form.province', locale)}
-                                    </label>
-                                    <GeographyPicker
-                                      id="order-address-province"
-                                      kind="province"
-                                      locale={locale}
-                                      inputRef={provinceField.ref}
-                                      onBlur={provinceField.onBlur}
-                                      aria-invalid={provinceField['aria-invalid']}
-                                      aria-describedby={provinceField['aria-describedby']}
-                                      options={provinces}
-                                      selected={formProvinceId}
-                                      loading={loadingProvinces}
-                                      disabled={!provinceOptions.ready || savingAddress}
-                                      onChange={(id) => {
-                                        if (id === formProvinceId) return;
-                                        setFormProvinceId(id);
-                                        setFormCityId('');
-                                      }}
-                                    />
-                                    {addressFieldError('formProvinceId')}
-                                  </div>
-
-                                  <div className="min-w-0 space-y-1">
-                                    <label
-                                      htmlFor="order-address-city"
-                                      className="block text-sm font-medium"
-                                    >
-                                      {addressFormText('settings.addresses.form.city', locale)}
-                                    </label>
-                                    <GeographyPicker
-                                      key={formProvinceId}
-                                      id="order-address-city"
-                                      kind="city"
-                                      locale={locale}
-                                      inputRef={cityField.ref}
-                                      onBlur={cityField.onBlur}
-                                      aria-invalid={cityField['aria-invalid']}
-                                      aria-describedby={cityField['aria-describedby']}
-                                      options={cities}
-                                      selected={formCityId}
-                                      hasProvince={!!formProvinceId}
-                                      loading={loadingCities}
-                                      disabled={!cityOptions.ready || savingAddress}
-                                      onChange={setFormCityId}
-                                    />
-                                    {addressFieldError('formCityId')}
-                                  </div>
-                                </div>
-
-                                <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
-                                  <div className="min-w-0 space-y-1">
-                                    <label
-                                      htmlFor="order-address-fullAddress"
-                                      className="block text-sm font-medium"
-                                    >
-                                      {addressFormText(
-                                        'settings.addresses.form.fullAddress',
-                                        locale
-                                      )}
-                                    </label>
-                                    <Textarea
-                                      id="order-address-fullAddress"
-                                      {...bindAddressField('formFullAddress')}
-                                      disabled={savingAddress}
-                                      value={formFullAddress}
-                                      onChange={(e) => setFormFullAddress(e.target.value)}
-                                      autoComplete="street-address"
-                                      dir="auto"
-                                      rows={2}
-                                      className="max-h-44 min-h-14 resize-y"
-                                    />
-                                    {addressFieldError('formFullAddress')}
-                                  </div>
-
-                                  <div className="min-w-0 space-y-1">
-                                    <label
-                                      htmlFor="order-address-postalCode"
-                                      className="block text-sm font-medium"
-                                    >
-                                      {addressFormText(
-                                        'settings.addresses.form.postalCode',
-                                        locale
-                                      )}
-                                    </label>
-                                    <Input
-                                      type="text"
-                                      autoComplete="postal-code"
-                                      inputMode="numeric"
-                                      id="order-address-postalCode"
-                                      {...bindAddressField('formPostalCode')}
-                                      disabled={savingAddress}
-                                      value={formPostalCode}
-                                      onChange={(e) =>
-                                        setFormPostalCode(stripDigitSeparators(e.target.value))
-                                      }
-                                      dir="ltr"
-                                    />
-                                    {addressFieldError('formPostalCode')}
-                                  </div>
-                                </div>
-
-                                <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    disabled={savingAddress}
-                                    onClick={() => {
-                                      clearNewAddress();
-                                      requestAnimationFrame(() =>
-                                        addAddressButton.current?.focus()
-                                      );
-                                    }}
-                                  >
-                                    {t('electricity.order.cancel', locale)}
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    onClick={handleSaveNewAddress}
-                                    disabled={
-                                      savingAddress ||
-                                      loadingProvinces ||
-                                      provinceError ||
-                                      loadingCities ||
-                                      cityError
-                                    }
-                                    className="gap-2"
-                                  >
-                                    {savingAddress ? (
-                                      <Loader2Icon className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <CheckIcon className="h-4 w-4" />
-                                    )}
-                                    {savingAddress
-                                      ? addressFormText('settings.addresses.form.saving', locale)
-                                      : t('electricity.order.saveAndUse', locale)}
-                                  </Button>
-                                </div>
                               </div>
                             )}
                           </>
@@ -2368,7 +1969,6 @@ function OwnedSimpleElectricityOrderPage() {
                     held ||
                     savingDraft ||
                     submitting ||
-                    savingAddress ||
                     draftLoading ||
                     draftError ||
                     completed.current

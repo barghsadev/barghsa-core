@@ -36,7 +36,7 @@ function addressIssues(
 ) {
   if (!uuid(raw.provinceId.trim()) || !province(raw.provinceId.trim()))
     add('provinceId', raw.provinceId);
-  if (!uuid(raw.cityId.trim()) || !city(raw.cityId.trim(), raw.provinceId.trim()))
+  else if (!uuid(raw.cityId.trim()) || !city(raw.cityId.trim(), raw.provinceId.trim()))
     add('cityId', raw.cityId);
   if (!raw.fullAddress.trim() || raw.fullAddress.trim().length > STREET_ADDRESS_LIMIT)
     add('fullAddress', raw.fullAddress);

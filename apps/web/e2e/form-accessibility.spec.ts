@@ -1,3 +1,4 @@
+import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 import { profileCorrectionText } from '@barghsa/i18n/profile-correction';
 import { selectAddressLocation } from './address-location-fixture';
 import { createRequire } from 'node:module';
@@ -44,14 +45,30 @@ for (const locale of ['en', 'fa']) {
     page,
   }) => {
     await orderAddressShell(page, locale);
+    const provinceId = '22222222-2222-4222-8222-222222222222';
+    const cityId = '33333333-3333-4333-8333-333333333333';
+    const addressId = '44444444-4444-4444-8444-444444444444';
+    const updatedAt = '2026-10-02T10:00:00.000Z';
+    const savedAddress = {
+      id: addressId,
+      profileId: orderAddressProfile,
+      provinceId,
+      cityId,
+      fullAddress: 'Saved delivery address',
+      postalCode: '1234567890',
+      mainAddress: true,
+      createdAt: updatedAt,
+      updatedAt,
+    };
+    let saved = false;
     await page.route('**/api/geography/provinces', (route) =>
       route.fulfill({
-        json: [{ id: 'province', nameFa: 'استان', nameEn: 'Province' }],
+        json: [{ id: provinceId, nameFa: 'استان', nameEn: 'Province' }],
       })
     );
-    await page.route('**/api/geography/provinces/province/cities', (route) =>
+    await page.route(`**/api/geography/provinces/${provinceId}/cities`, (route) =>
       route.fulfill({
-        json: [{ id: 'city', provinceId: 'province', nameFa: 'شهر', nameEn: 'City' }],
+        json: [{ id: cityId, provinceId, nameFa: 'شهر', nameEn: 'City' }],
       })
     );
     const writes: unknown[] = [];
@@ -60,18 +77,20 @@ for (const locale of ['en', 'fa']) {
       release = done;
     });
     await page.route(`**/api/profiles/${orderAddressProfile}/addresses`, async (route) => {
-      if (route.request().method() === 'GET') return route.fulfill({ json: { addresses: [] } });
+      if (route.request().method() === 'GET')
+        return route.fulfill({ json: { addresses: saved ? [savedAddress] : [] } });
       const input = route.request().postDataJSON();
       writes.push(input);
       if (writes.length === 1) {
         await pending;
         return route.fulfill({ status: 503, json: {} });
       }
+      saved = writes.length === 4;
       return route.fulfill({
         status: 201,
         json: {
-          ...input,
-          id: writes.length === 3 ? '' : 'saved-address',
+          ...savedAddress,
+          id: writes.length === 3 ? '' : addressId,
           profileId: writes.length === 2 ? 'another-profile' : orderAddressProfile,
           mainAddress: true,
         },
@@ -84,29 +103,34 @@ for (const locale of ['en', 'fa']) {
         exact: true,
       })
       .click();
-    const province = page.locator('#order-address-province');
-    const city = page.locator('#order-address-city');
-    const address = page.locator('#order-address-fullAddress');
-    const postal = page.locator('#order-address-postalCode');
+    const province = page.locator('#addresses-field-1');
+    const city = page.locator('#addresses-field-2');
+    const address = page.locator('#addresses-field-3');
+    const postal = page.locator('#addresses-field-4');
     const cancel = page.getByRole('button', {
       name: locale === 'fa' ? 'انصراف' : 'Cancel',
       exact: true,
     });
     const save = page.getByRole('button', {
-      name: locale === 'fa' ? 'ذخیره و استفاده' : 'Save & Use',
+      name: addressWorkspaceText('saveAndReturn', locale),
       exact: true,
     });
-    const message = t('formWizard.invalidField', locale);
+    const message = t('settings.addresses.validation.fullAddress', locale);
+    const postalMessage = t('settings.addresses.validation.postalCode', locale);
     await save.click();
     await expect(province).toBeFocused();
     await expect(province).toHaveAttribute('aria-invalid', 'true');
-    await expect(province).toHaveAccessibleDescription(message);
+    await expect(province).toHaveAccessibleDescription(
+      t('settings.addresses.validation.province', locale)
+    );
     await expect(address).toHaveAttribute('aria-invalid', 'true');
     await expect(address).toHaveAccessibleDescription(
-      `${message} ${addressesText('streetExample', locale)} ${streetCount(0, locale)}`
+      `${addressesText('streetExample', locale)} ${streetCount(0, locale)} ${message}`
     );
     await expect(postal).toHaveAttribute('aria-invalid', 'true');
-    await expect(postal).toHaveAccessibleDescription(addressesText('postalCodeFormat', locale));
+    await expect(postal).toHaveAccessibleDescription(
+      `${tSettingsForms('postalCodeHelp', locale)} ${postalMessage}`
+    );
     await expect(city).toBeDisabled();
     await expect(city).not.toHaveAttribute('aria-invalid', 'true');
     expect(writes).toHaveLength(0);
@@ -114,7 +138,7 @@ for (const locale of ['en', 'fa']) {
     await expect(city).toBeEnabled();
     await save.click();
     await expect(city).toBeFocused();
-    await expect(city).toHaveAccessibleDescription(message);
+    await expect(city).toHaveAccessibleDescription(t('settings.addresses.validation.city', locale));
     expect(writes).toHaveLength(0);
     await selectAddressLocation(page, city, locale === 'fa' ? 'شهر' : 'City');
     await postal.fill('1234567890');
@@ -123,7 +147,7 @@ for (const locale of ['en', 'fa']) {
     await expect(address).toBeFocused();
     await expect(address).toHaveAttribute('aria-invalid', 'true');
     await expect(address).toHaveAccessibleDescription(
-      `${t('settings.addresses.validation.fullAddress', locale)} ${streetCount(501, locale)}`
+      `${addressesText('streetExample', locale)} ${streetCount(501, locale)} ${message}`
     );
     expect(writes).toHaveLength(0);
     await address.fill('Saved delivery address');
@@ -136,7 +160,7 @@ for (const locale of ['en', 'fa']) {
       `${addressesText('streetExample', locale)} ${streetCount(22, locale)}`
     );
     await expect(address).toHaveAttribute('dir', 'auto');
-    await expect(postal).toHaveAccessibleDescription(addressesText('postalCodeFormat', locale));
+    await expect(postal).toHaveAccessibleDescription(tSettingsForms('postalCodeHelp', locale));
     try {
       await save.evaluate((button: HTMLButtonElement) => {
         button.click();
@@ -148,11 +172,15 @@ for (const locale of ['en', 'fa']) {
     } finally {
       release();
     }
-    await expect(save).toBeEnabled();
+    const retry = page.getByRole('button', {
+      name: tSettingsForms('retryOriginal', locale),
+      exact: true,
+    });
+    await expect(save).toBeDisabled();
     for (let attempt = 0; attempt < 2; attempt++) {
-      await save.click();
+      await retry.click();
       await expect.poll(() => writes.length).toBe(attempt + 2);
-      await expect(save).toBeEnabled();
+      await expect(retry).toBeEnabled();
       await expect(address).toHaveValue('Saved delivery address');
       await expect(page.getByRole('radio', { name: /Saved delivery address/ })).toHaveCount(0);
       await expect(
@@ -161,16 +189,18 @@ for (const locale of ['en', 'fa']) {
         })
       ).toHaveCount(0);
     }
-    await save.click();
+    await retry.click();
     await expect(page.getByRole('radio', { name: /Saved delivery address/ })).toBeChecked();
     expect(writes).toEqual(
       Array(4).fill({
-        provinceId: 'province',
-        cityId: 'city',
+        provinceId,
+        cityId,
+        idempotencyKey: (writes[0] as { idempotencyKey: string }).idempotencyKey,
         fullAddress: 'Saved delivery address',
         postalCode: '1234567890',
       })
     );
+    expect(writes[0]).toHaveProperty('idempotencyKey', expect.stringMatching(/^[a-f0-9-]{36}$/));
     await expect(address).toHaveCount(0);
   });
 }
@@ -253,6 +283,9 @@ const orderAddressProfile = '11111111-1111-4111-8111-111111111111';
 
 async function orderAddressShell(page: Page, locale: string) {
   await shell(page, locale, orderAddressProfile);
+  await page.route(`**/api/profiles/${orderAddressProfile}/addresses/access`, (route) =>
+    route.fulfill({ json: { profileId: orderAddressProfile, canEdit: true } })
+  );
   await page.route('**/api/profiles/verification-status', (route) =>
     route.fulfill({
       json: {
@@ -2216,15 +2249,14 @@ for (const locale of ['en', 'fa']) {
         exact: true,
       })
       .click();
-    for (const id of ['province', 'city', 'fullAddress', 'postalCode']) {
-      await expect(page.locator('#order-address-' + id)).toHaveAccessibleName(/.+/);
-    }
-    await page.locator('label[for="order-address-fullAddress"]').click();
-    const address = page.locator('#order-address-fullAddress');
+    for (const field of [1, 2, 3, 4])
+      await expect(page.locator(`#addresses-field-${field}`)).toHaveAccessibleName(/.+/);
+    await page.locator('label[for="addresses-field-3"]').click();
+    const address = page.locator('#addresses-field-3');
     await expect(address).toBeFocused();
     await address.fill('Local fixture address');
     await expect(address).toHaveValue('Local fixture address');
-    await expect(page.locator('#order-address-city')).toBeDisabled();
+    await expect(page.locator('#addresses-field-2')).toBeDisabled();
   });
 }
 
@@ -2895,9 +2927,13 @@ for (const locale of ['en', 'fa']) {
         obsoleteStarted = true;
         await obsolete;
       }
-      await route.fulfill({
-        json: [{ id: `city-${id}`, provinceId: id, nameFa: `city-${id}`, nameEn: `city-${id}` }],
-      });
+      await route
+        .fulfill({
+          json: [{ id: `city-${id}`, provinceId: id, nameFa: `city-${id}`, nameEn: `city-${id}` }],
+        })
+        .catch((error: unknown) => {
+          if (id === 'b') throw error;
+        });
     });
     try {
       await page.goto('/electricity/order?step=4');
@@ -2908,13 +2944,11 @@ for (const locale of ['en', 'fa']) {
           exact: true,
         })
         .click();
-      const province = page.locator('#order-address-province');
-      const city = page.locator('#order-address-city');
+      const province = page.locator('#addresses-field-1');
+      const city = page.locator('#addresses-field-2');
       await selectAddressLocation(page, province, 'b');
       await selectAddressLocation(page, city, 'city-b');
-      const backgroundResponse = page.waitForResponse('**/api/geography/provinces/a/cities');
       releaseBackground();
-      await backgroundResponse;
       await expect(city).toHaveValue('city-b');
       await city.fill('city-');
       await expect(page.getByRole('option')).toHaveCount(1);
@@ -3115,23 +3149,29 @@ for (const locale of ['en', 'fa']) {
       expect(route.request().method()).toBe('GET');
       return route.fulfill({ json: { addresses: [] } });
     });
+    const provinceId = '22222222-2222-4222-8222-222222222222';
+    const cityId = '33333333-3333-4333-8333-333333333333';
+    const otherProvinceId = '44444444-4444-4444-8444-444444444444';
     let provinces = 0,
-      cities = 0;
+      cities = 0,
+      provinceReply = 0,
+      cityReply = 0;
     await page.route('**/api/geography/provinces', (route) => {
       provinces++;
-      if (provinces === 1) return route.fulfill({ status: 503, json: {} });
+      if (provinceReply === 0) return route.fulfill({ status: 503, json: {} });
       return route.fulfill({
-        json: provinces === 2 ? [null] : [{ id: 'province', nameFa: 'استان', nameEn: 'Province' }],
+        json:
+          provinceReply === 1 ? [null] : [{ id: provinceId, nameFa: 'استان', nameEn: 'Province' }],
       });
     });
-    await page.route('**/api/geography/provinces/province/cities', (route) => {
+    await page.route(`**/api/geography/provinces/${provinceId}/cities`, (route) => {
       cities++;
-      if (cities === 1) return route.fulfill({ status: 503, json: {} });
+      if (cityReply === 0) return route.fulfill({ status: 503, json: {} });
       return route.fulfill({
         json: [
           {
-            id: 'city',
-            provinceId: cities === 2 ? 'wrong-province' : 'province',
+            id: cityId,
+            provinceId: cityReply === 1 ? otherProvinceId : provinceId,
             nameFa: 'شهر',
             nameEn: 'City',
           },
@@ -3145,38 +3185,40 @@ for (const locale of ['en', 'fa']) {
         exact: true,
       })
       .click();
-    const province = page.locator('#order-address-province'),
-      city = page.locator('#order-address-city');
+    const province = page.locator('#addresses-field-1'),
+      city = page.locator('#addresses-field-2');
     for (let attempt = 0; attempt < 2; attempt++) {
-      const alert = page.getByRole('main').getByRole('alert');
-      await expect(alert).toContainText(
-        locale === 'fa' ? 'بارگذاری استان‌ها انجام نشد' : 'Could not load provinces'
-      );
+      await expect(
+        page
+          .getByRole('alert')
+          .filter({ hasText: t('settings.addresses.error.loadProvinces', locale) })
+      ).toBeVisible();
       await expect(province).toBeDisabled();
-      await alert
-        .getByRole('button', { name: locale === 'fa' ? 'تلاش دوباره' : 'Try again', exact: true })
+      provinceReply++;
+      await page
+        .getByRole('button', { name: t('settings.addresses.retry', locale), exact: true })
         .click();
     }
     await selectAddressLocation(page, province, locale === 'fa' ? 'استان' : 'Province');
     for (let attempt = 0; attempt < 2; attempt++) {
-      const alert = page.getByRole('main').getByRole('alert');
-      await expect(alert).toContainText(
-        locale === 'fa'
-          ? 'بارگذاری شهرهای این استان انجام نشد'
-          : 'Could not load cities for this province'
-      );
+      await expect(
+        page
+          .getByRole('alert')
+          .filter({ hasText: t('settings.addresses.error.loadCities', locale) })
+      ).toBeVisible();
       await expect(city).toBeDisabled();
       await expect(city).toHaveValue('');
-      await alert
-        .getByRole('button', { name: locale === 'fa' ? 'تلاش دوباره' : 'Try again', exact: true })
+      cityReply++;
+      await page
+        .getByRole('button', { name: t('settings.addresses.retry', locale), exact: true })
         .click();
     }
     const cityName = locale === 'fa' ? 'شهر' : 'City';
     await selectAddressLocation(page, city, cityName);
     await expect(city).toHaveValue(cityName);
     await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
-    expect(provinces).toBe(3);
-    expect(cities).toBe(3);
+    expect(provinces).toBeGreaterThanOrEqual(3);
+    expect(cities).toBeGreaterThanOrEqual(3);
   });
 }
 

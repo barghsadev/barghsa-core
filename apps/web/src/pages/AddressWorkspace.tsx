@@ -4,7 +4,7 @@ import { Skeleton } from '@barghsa/ui';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { useRef } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import {
   useSavedAddressSettingsEditor,
   type SavedAddressView,
@@ -73,39 +73,56 @@ export function AddressWorkspace({
   const addressId = 'addressId' in view ? view.addressId : undefined;
   const formMode = view.kind === 'new' || view.kind === 'edit';
   const returnAfterSave = view.kind === 'new' ? returnTo : undefined;
-  const openList = () => void navigate({ to: '/settings/addresses', search: { returnTo } });
+  const simpleOrder = returnTo === '/electricity/orders/new';
+  const returnStep = simpleOrder ? { step: 1 } : undefined;
+  const leavingForm = useRef(false);
+  const openList = () => navigate({ to: '/settings/addresses', search: { returnTo } });
   const openRecord = (id: string) =>
-    void navigate({
+    navigate({
       to: '/settings/addresses/$addressId',
       params: { addressId: id },
       search: { returnTo },
     });
-  const cancelForm = () => {
-    if (addressId) openRecord(addressId);
-    else if (returnTo) void navigate({ to: returnTo });
-    else openList();
+  const leaveForm = async (go: () => Promise<void>) => {
+    leavingForm.current = true;
+    try {
+      await go();
+    } finally {
+      leavingForm.current = false;
+    }
   };
+  const cancelForm = () =>
+    void leaveForm(() =>
+      addressId
+        ? openRecord(addressId)
+        : returnTo
+          ? navigate({ to: returnTo, search: returnStep })
+          : openList()
+    );
   const editor = useSavedAddressSettingsEditor(
     locale,
     view,
     (id) => {
-      if (view.kind === 'new' && returnTo)
-        void navigate({
-          to: returnTo,
-          replace: true,
-          state: id && profileId ? { savedOrderAddress: { profileId, id } } : undefined,
-        });
-      else if (id)
-        void navigate({
-          to: '/settings/addresses/$addressId',
-          params: { addressId: id },
-          search: { returnTo },
-          replace: true,
-        });
-      else openList();
+      void leaveForm(() => {
+        if (returnAfterSave)
+          return navigate({
+            to: returnAfterSave,
+            search: returnStep,
+            replace: true,
+            state: id && profileId ? { savedOrderAddress: { profileId, id } } : undefined,
+          });
+        return id
+          ? navigate({
+              to: '/settings/addresses/$addressId',
+              params: { addressId: id },
+              search: { returnTo },
+              replace: true,
+            })
+          : openList();
+      });
     },
     () => {
-      if (view.kind === 'detail') openList();
+      if (view.kind === 'detail') void openList();
     }
   );
   const {
@@ -133,6 +150,16 @@ export function AddressWorkspace({
     confirmDelete,
     handleDelete,
   } = editor;
+  const addressDirty = form.formState.isDirty;
+  const hasUnsavedAddress = () =>
+    formMode &&
+    !leavingForm.current &&
+    (command.coordination.isLocked() || (showForm && addressDirty));
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname && hasUnsavedAddress(),
+    enableBeforeUnload: hasUnsavedAddress,
+    withResolver: true,
+  });
   const deleteTriggerRef = useRef<HTMLButtonElement | null>(null),
     cancelDeleteRef = useRef<HTMLButtonElement | null>(null),
     headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -251,14 +278,24 @@ export function AddressWorkspace({
         }
       }}
     >
-      {view.kind !== 'list' && (
+      {view.kind === 'new' && simpleOrder ? (
         <Link
-          to="/settings/addresses"
-          search={{ returnTo }}
+          to="/electricity/orders/new"
+          search={{ step: 1 }}
           className="touch-action text-sm text-primary underline underline-offset-4"
         >
-          {t('settings.addresses.title', locale)}
+          {addressWorkspaceText('returnToSimpleOrder', locale)}
         </Link>
+      ) : (
+        view.kind !== 'list' && (
+          <Link
+            to="/settings/addresses"
+            search={{ returnTo }}
+            className="touch-action text-sm text-primary underline underline-offset-4"
+          >
+            {t('settings.addresses.title', locale)}
+          </Link>
+        )
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1
@@ -315,13 +352,38 @@ export function AddressWorkspace({
           to={returnTo}
           className="touch-action text-sm text-primary underline underline-offset-4"
         >
-          {t(
-            returnTo === '/solar/requests/new'
-              ? 'settings.addresses.returnToSolarRequest'
-              : 'settings.addresses.returnToAdvancedOrder',
-            locale
-          )}
+          {simpleOrder
+            ? addressWorkspaceText('returnToSimpleOrder', locale)
+            : t(
+                returnTo === '/solar/requests/new'
+                  ? 'settings.addresses.returnToSolarRequest'
+                  : 'settings.addresses.returnToAdvancedOrder',
+                locale
+              )}
         </Link>
+      )}
+      {blocker.status === 'blocked' && (
+        <Dialog open onOpenChange={(open) => !open && blocker.reset()}>
+          <DialogContent dir={locale === 'fa' ? 'rtl' : 'ltr'} showCloseButton={false}>
+            <DialogTitle>{addressWorkspaceText('leaveTitle', locale)}</DialogTitle>
+            <DialogDescription>
+              {addressWorkspaceText('leaveDescription', locale)}
+            </DialogDescription>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={blocker.reset}>
+                {addressWorkspaceText('keepEditing', locale)}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={locked}
+                onClick={blocker.proceed}
+              >
+                {addressWorkspaceText('discardAddressChanges', locale)}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {loading &&
@@ -579,10 +641,8 @@ export function AddressWorkspace({
                             onBlur={field.onBlur}
                             onChange={(id) => {
                               if (command.coordination.isLocked() || id === field.value) return;
-                              form.setValue('cityId', '', {
-                                shouldDirty: true,
-                                shouldValidate: Boolean(form.formState.touchedFields.cityId),
-                              });
+                              form.setValue('cityId', '', { shouldDirty: true });
+                              form.clearErrors(['provinceId', 'cityId']);
                               field.onChange(id);
                             }}
                           />
@@ -743,7 +803,9 @@ export function AddressWorkspace({
               </Button>
               <FormSubmit
                 disabled={
-                  locked || ((!provinceOptions.ready || !cityOptions.ready) && !historicalPair)
+                  locked ||
+                  ((!provinceOptions.ready || (!!formProvinceId && !cityOptions.ready)) &&
+                    !historicalPair)
                 }
               >
                 {saving

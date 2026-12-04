@@ -414,6 +414,7 @@ for (const locale of ['en', 'fa'] as const)
     const provinceId = '99999999-9999-4999-8999-999999999999';
     const cityId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     let valid = false;
+    let added: typeof address | null = null;
     const writes: Record<string, unknown>[] = [];
     await page.route('**/api/geography/provinces', (route) =>
       route.fulfill({ json: [{ id: provinceId, nameFa: 'فارس', nameEn: 'Fars' }] })
@@ -425,11 +426,15 @@ for (const locale of ['en', 'fa'] as const)
       })
     );
     await page.route(`**/api/profiles/${profileId}/addresses`, (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
+      if (route.request().method() !== 'POST')
+        return route.fulfill({ json: { addresses: added ? [address, added] : [address] } });
       const body = route.request().postDataJSON();
       writes.push(body);
+      const row = { id: receipt.invoiceId, profileId, ...body, mainAddress: false };
+      added = row;
       return route.fulfill({
-        json: { id: receipt.invoiceId, profileId, ...body, mainAddress: false },
+        status: 201,
+        json: { ...row, createdAt: startAt, updatedAt: startAt },
       });
     });
     await page.goto('/electricity/order?step=4');
@@ -440,43 +445,47 @@ for (const locale of ['en', 'fa'] as const)
       })
     ).toHaveAttribute('aria-required', 'true');
     await page
-      .getByRole('button', { name: t('electricity.order.addNewAddress', locale), exact: true })
+      .getByRole('button', { name: t('electricity.order.addAddress', locale), exact: true })
       .click();
-    for (const id of ['province', 'city', 'fullAddress', 'postalCode'])
-      await expect(page.locator(`#order-address-${id}`)).toHaveAttribute('aria-required', 'true');
+    await expect(page).toHaveURL(/\/settings\/addresses\/new/);
+    for (const field of [1, 2, 3, 4])
+      await expect(page.locator(`#addresses-field-${field}`)).toHaveAttribute(
+        'aria-required',
+        'true'
+      );
     await selectAddressLocation(
       page,
-      page.locator('#order-address-province'),
+      page.locator('#addresses-field-1'),
       locale === 'fa' ? 'فارس' : 'Fars'
     );
-    const city = page.locator('#order-address-city');
+    const city = page.locator('#addresses-field-2');
     await expect(city).toBeDisabled();
     const error = page
       .getByRole('alert')
-      .filter({ hasText: simpleElectricityOrderText('cityLoadFailed', locale) });
+      .filter({ hasText: t('settings.addresses.error.loadCities', locale) });
     await expect(error).toBeVisible();
-    await page.locator('#order-address-fullAddress').fill('Retained power address');
-    const postalCode = page.locator('#order-address-postalCode');
+    await page.locator('#addresses-field-3').fill('Retained power address');
+    const postalCode = page.locator('#addresses-field-4');
     await expect(postalCode).toHaveAttribute('inputmode', 'numeric');
     await postalCode.fill(locale === 'fa' ? '۰۳۴۵۶۷۸۹۰۱' : '0345678901');
     valid = true;
-    await error.getByRole('button').click();
+    await page
+      .getByRole('button', { name: t('settings.addresses.retry', locale), exact: true })
+      .click();
     await city.fill(locale === 'fa' ? 'Shir' : 'شیر');
     const cityName = locale === 'fa' ? 'شیراز' : 'Shiraz';
     await expect(page.getByRole('option', { name: cityName, exact: true })).toBeVisible();
     await city.press('Enter');
     await expect(city).toHaveValue(cityName);
-    await expect(page.locator('#order-address-fullAddress')).toHaveValue('Retained power address');
+    await expect(page.locator('#addresses-field-3')).toHaveValue('Retained power address');
     const saveAddress = page.getByRole('button', {
-      name: t('electricity.order.saveAndUse', locale),
+      name: addressWorkspaceText('saveAndReturn', locale),
       exact: true,
     });
     await saveAddress.click();
     await expect(postalCode).toHaveAttribute('aria-invalid', 'true');
     await expect(postalCode).toHaveAccessibleDescription(
-      locale === 'fa'
-        ? 'کد پستی باید ۱۰ رقمی باشد و با صفر شروع نشود.'
-        : 'Enter 10 digits, starting with a digit from 1 to 9.'
+      new RegExp(t('settings.addresses.validation.postalCode', locale).replace(/\.$/, ''))
     );
     await expect(postalCode).toBeFocused();
     expect(writes).toHaveLength(0);
@@ -485,9 +494,17 @@ for (const locale of ['en', 'fa'] as const)
     await saveAddress.click();
     await expect(city).toHaveCount(0);
     expect(writes).toEqual([
-      { provinceId, cityId, fullAddress: 'Retained power address', postalCode: '2345678901' },
+      {
+        provinceId,
+        cityId,
+        fullAddress: 'Retained power address',
+        postalCode: '2345678901',
+        idempotencyKey: expect.stringMatching(/^[a-f0-9-]{36}$/),
+      },
     ]);
+    await expect(page).toHaveURL(/\/electricity\/orders\/new\?step=1$/);
     await expect(page.locator(`#order-address-${receipt.invoiceId}`)).toBeChecked();
+    await expect(page.locator('#electricity-address-title')).toBeFocused();
     expect(state.orders).toHaveLength(0);
   });
 
@@ -568,6 +585,9 @@ async function fixture(page: Page, mode: Mode, locale: Locale, step = 2) {
             title: 'Buyer',
             status: 'ACTIVE',
             isDefault: true,
+            firstName: null,
+            lastName: null,
+            nationalId: null,
           },
         ],
         activeProfileId: profileId,
@@ -588,6 +608,9 @@ async function fixture(page: Page, mode: Mode, locale: Locale, step = 2) {
   await page.route('**/api/products/electricity', (r) => r.fulfill({ json: products }));
   await page.route(`**/api/profiles/${profileId}/addresses`, (r) =>
     r.fulfill({ json: { addresses: [address] } })
+  );
+  await page.route(`**/api/profiles/${profileId}/addresses/access`, (route) =>
+    route.fulfill({ json: { profileId, canEdit: true } })
   );
   await page.route('**/api/geography/provinces', (r) =>
     r.fulfill({ json: [{ id: address.provinceId, nameFa: 'تهران', nameEn: 'Tehran' }] })
@@ -1636,21 +1659,38 @@ for (const locale of ['en', 'fa'] as const)
   test(`simple ordering protects an unfinished new address (${locale})`, async ({ page }) => {
     const state = await fixture(page, 'simple', locale, 4);
     await page.goto('/electricity/order?step=4');
-    await button(page, 'electricity.order.addNewAddress', locale).click();
-    await page.locator('#order-address-fullAddress').fill('Unfinished address');
-    await leave(page, locale);
-    const actions = controls(page, locale);
-    await expect(actions.dialog).toBeVisible();
-    await expect(actions.save).toBeDisabled();
-    await expect(actions.dialog.getByRole('alert')).toHaveText(
-      t('electricity.order.unsaved.address', locale)
-    );
-    await actions.stay.click();
-    await expect(page.locator('#order-address-fullAddress')).toHaveValue('Unfinished address');
-    await leave(page, locale);
-    await actions.discard.click();
-    await expect(page).toHaveURL(/\/electricity$/);
-    expect(state.saves).toHaveLength(0);
+    const quantity = field(page, 'simple');
+    await quantity.fill('225');
+    const add = button(page, 'electricity.order.addAddress', locale);
+    state.saveStatus = 422;
+    await add.click();
+    await expect.poll(() => state.saves.length).toBe(1);
+    await expect(add).toBeEnabled();
+    await expect(page).toHaveURL(/\/electricity\/orders\/new\?step=1$/);
+    await expect(quantity).toHaveValue('225');
+    state.saveStatus = 200;
+    await add.click();
+    await expect(page).toHaveURL(/\/settings\/addresses\/new/);
+    expect(state.saves).toHaveLength(2);
+    expect(state.draft.data.totalKwh).toBe('225');
+    const street = page.locator('#addresses-field-3');
+    await street.fill('Unfinished address');
+    const back = page.getByRole('link', {
+      name: addressWorkspaceText('returnToSimpleOrder', locale),
+    });
+    await back.click();
+    const dialog = page.getByRole('dialog', { name: addressWorkspaceText('leaveTitle', locale) });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: addressWorkspaceText('keepEditing', locale) }).click();
+    await expect(street).toHaveValue('Unfinished address');
+    await back.click();
+    await dialog
+      .getByRole('button', { name: addressWorkspaceText('discardAddressChanges', locale) })
+      .click();
+    await expect(page).toHaveURL(/\/electricity\/orders\/new\?step=1$/);
+    await expect(quantity).toHaveValue('225');
+    expect(state.saves).toHaveLength(2);
+    expect(state.orders).toHaveLength(0);
   });
 
 test('simple order submission waits for the financial review code to load', async ({ page }) => {

@@ -343,26 +343,20 @@ it('shows manual entry, period dates and the server price before one submission'
   });
 });
 
-it('cancels an inline address edit without changing the selected verified address', async () => {
+it('opens the shared address route without discarding an unchanged order draft', async () => {
   draft = { currentStep: 4, data: { period: 'next_week', totalKwh: '10' } };
   await mount();
-  const button = (key: string) =>
-    [...container.querySelectorAll('button')].find((node) => node.textContent === t(key, 'en'))!;
-  const add = 'electricity.order.addNewAddress';
-  await act(async () => button(add).click());
-  await fill('order-address-fullAddress', 'Unsaved address');
-  await act(async () => button('electricity.order.cancel').click());
+  const add = [...container.querySelectorAll('button')].find(
+    (node) => node.textContent === t('electricity.order.addAddress', 'en')
+  )!;
+  await act(async () => add.click());
+  expect(navigate).toHaveBeenCalledWith({
+    to: '/settings/addresses/new',
+    search: { returnTo: '/electricity/orders/new' },
+  });
+  expect(container.querySelector('#electricity-kwh')).toHaveProperty('value', '10');
   expect(container.textContent).toContain(address.fullAddress);
-  expect(
-    container.querySelector<HTMLInputElement>('[role="radiogroup"] input[type="radio"]:checked')
-      ?.value
-  ).toBe(address.id);
-  await act(async () => button(add).click());
-  expect(container.querySelector<HTMLTextAreaElement>('#order-address-fullAddress')?.value).toBe(
-    ''
-  );
-  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
-  expect(orderCalls()).toHaveLength(0);
+  expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(0);
 });
 
 it('requires the applied gift code and its reviewed discount before advancing from delivery', async () => {
