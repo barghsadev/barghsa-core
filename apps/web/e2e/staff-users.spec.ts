@@ -339,9 +339,9 @@ for (const locale of ['en', 'fa'] as const) {
       name: appText('historyDates.preset', locale),
       exact: true,
     });
-    // Load timezone Date subclasses before Playwright replaces Date.prototype.
-    await page.clock.setFixedTime(new Date('2026-03-21T12:00:00Z'));
+    // Wait for the history module to load its timezone Date subclasses before replacing Date.
     await expect(history.getByRole('alert')).toBeVisible();
+    await page.clock.setFixedTime(new Date('2026-03-21T12:00:00Z'));
     await openFilters();
     await expect(from).toBeDisabled();
     await expect(preset).toBeDisabled();

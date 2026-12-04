@@ -13,18 +13,18 @@ import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { useCompactRecords } from '../hooks/useCompactRecords.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
+import { RecordEditorSection, recordEditorField } from '../components/RecordEditorLayout.js';
 import {
-  RecordEditorActions,
-  RecordEditorSection,
-  recordEditorField,
-  recordEditorSurface,
-} from '../components/RecordEditorLayout.js';
+  StickyRecordEditorActions,
+  keepRecordFieldVisible,
+  recordEditorFormSurface,
+} from '../components/StickyRecordEditorActions.js';
 import type { ListQueryBinding } from '../hooks/useListQuery.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { StaffEffectivePermissions } from '../components/StaffEffectivePermissions.js';
-import { StaffPermissionHistory } from '../components/StaffPermissionHistory.js';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/admin-ui';
 import { staffAccessText } from '@barghsa/i18n/staff-access-forms';
@@ -62,6 +62,12 @@ import {
 import type { StaffCreationDraft, StaffRoleDraft } from '../lib/staff-access-form-schemas.js';
 import { STAFF_ROLE_REASON_LIMIT } from '../lib/staff-access-limits.js';
 import { catalogueSearchText } from '../lib/profile-digits.js';
+
+const StaffPermissionHistory = lazy(() =>
+  import('../components/StaffPermissionHistory.js').then(({ StaffPermissionHistory }) => ({
+    default: StaffPermissionHistory,
+  }))
+);
 
 type StaffAction = TeamAction & { pageOffset: number } & (
     | { kind: 'create'; body: StaffCreationDraft; review: StaffAccountReview }
@@ -179,6 +185,9 @@ export default function AdminStaffUsersPage({
     label('validationUnavailable')
   );
   const draft = createForm.values;
+  const createDirty = createForm.form.formState.isDirty;
+  const roleDirty = useRef(false);
+  roleDirty.current = roleForm.form.formState.isDirty;
   const setDraft = (value: StaffCreationDraft) => createForm.form.reset(value);
   const [roleIds, setRoleIds] = roleForm.field('roleIds');
   const [reason, setReason] = roleForm.field('reason');
@@ -418,10 +427,15 @@ export default function AdminStaffUsersPage({
           setPermissionTarget(null);
         }
         const selected = editingRef.current;
-        if (selected && !data.items.some((row) => staffBasis(row) === staffBasis(selected))) {
-          setEditing(null);
-          setRoleIds([]);
-          setReason('');
+        const selectionChanged =
+          selected && !data.items.some((row) => staffBasis(row) === staffBasis(selected));
+        const keepRoleDraft = selectionChanged && mode === 'roles' && roleDirty.current;
+        if (selectionChanged) {
+          if (!keepRoleDraft) {
+            setEditing(null);
+            setRoleIds([]);
+            setReason('');
+          }
           clearAction();
         }
         const captured = actionRef.current;
@@ -440,7 +454,8 @@ export default function AdminStaffUsersPage({
         if (
           mode === 'roles' &&
           data.items[0] &&
-          (!selected || staffBasis(selected) !== staffBasis(data.items[0]))
+          !keepRoleDraft &&
+          (!selected || selectionChanged)
         ) {
           openRoleEditor(data.items[0]);
         }
@@ -559,7 +574,11 @@ export default function AdminStaffUsersPage({
     !!action ||
     !!permissionTarget ||
     validationPending;
-  const rolesDisabled = disabled || optionsLoading || optionsError;
+  const account = userId ? list.items[0] : undefined;
+  const roleStale = Boolean(
+    mode === 'roles' && editing && account && staffBasis(editing) !== staffBasis(account)
+  );
+  const rolesDisabled = disabled || optionsLoading || optionsError || roleStale;
   function openRoleEditor(staff: Staff) {
     setEditing(staff);
     setRoleQuery('');
@@ -739,7 +758,7 @@ export default function AdminStaffUsersPage({
           </p>
         )}
         <details
-          open={form === roleForm ? true : undefined}
+          open={form === roleForm ? !roleStale : undefined}
           onToggle={(event) => {
             if (!event.currentTarget.open) setRoleQuery('');
           }}
@@ -752,7 +771,7 @@ export default function AdminStaffUsersPage({
             aria-describedby={form.bind('roleIds')['aria-describedby']}
             className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium text-primary hover:bg-muted/45 focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden"
           >
-            {label('chooseRoles')}
+            {roleStale ? staffAccessText('availableRoles', locale) : label('chooseRoles')}
             <ChevronDown
               aria-hidden="true"
               className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
@@ -1024,7 +1043,6 @@ export default function AdminStaffUsersPage({
       </>
     );
   };
-  const account = userId ? list.items[0] : undefined;
   const title =
     mode === 'create'
       ? label('create')
@@ -1066,31 +1084,54 @@ export default function AdminStaffUsersPage({
       className={`mx-auto min-w-0 space-y-4 ${editorRoute ? 'max-w-3xl' : 'max-w-5xl'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
-      {mode && <StaffCommandNavigationGuard active={!!action || validationPending} />}
+      {editorRoute ? (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !insufficientAccess &&
+            (mode === 'create' ? !created && createDirty : !!editing && roleDirty.current)
+          }
+          saving={() => !!actionRef.current || !!validationOwner.current || validationPending}
+        />
+      ) : (
+        mode && <StaffCommandNavigationGuard active={!!action || validationPending} />
+      )}
       {time.notice}
       <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {!directory && (
-            <Link
-              to="/admin/users"
-              search={search ?? {}}
-              className="text-sm text-primary underline underline-offset-4"
+            <nav
+              aria-label={label('title')}
+              className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm text-primary"
             >
-              {label('title')}
-            </Link>
-          )}
-          {userId && mode !== 'account' && account && (
-            <Link
-              to="/admin/users/$userId"
-              params={{ userId }}
-              search={search ?? {}}
-              className="ms-4 text-sm text-primary underline underline-offset-4"
-            >
-              <bdi>{name(account)}</bdi>
-            </Link>
+              <Link
+                to="/admin/users"
+                search={search ?? {}}
+                className="underline-offset-4 hover:underline"
+              >
+                {label('title')}
+              </Link>
+              {userId && mode !== 'account' && account && (
+                <span className="inline-flex min-w-0 items-baseline gap-2">
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    to="/admin/users/$userId"
+                    params={{ userId }}
+                    search={search ?? {}}
+                    className="min-w-0 wrap-anywhere underline-offset-4 hover:underline"
+                  >
+                    <bdi>{name(account)}</bdi>
+                  </Link>
+                </span>
+              )}
+            </nav>
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-2xl font-semibold wrap-anywhere sm:text-3xl">{title}</h1>
+            <h1
+              className={`text-2xl font-semibold wrap-anywhere ${editorRoute ? '' : 'sm:text-3xl'}`}
+            >
+              {title}
+            </h1>
             {mode === 'account' && account && staffStatus(account)}
           </div>
           {mode === 'account' && account && (
@@ -1418,18 +1459,21 @@ export default function AdminStaffUsersPage({
             />
           )}
           {history && access?.canView && (
-            <StaffPermissionHistory
-              key={history === 'all' ? 'all' : history.userId}
-              target={history === 'all' ? null : history}
-              onClose={() => setHistory(null)}
-              onDenied={denyAccess}
-            />
+            <Suspense fallback={<LoadingStatus>{label('loading')}</LoadingStatus>}>
+              <StaffPermissionHistory
+                key={history === 'all' ? 'all' : history.userId}
+                target={history === 'all' ? null : history}
+                onClose={() => setHistory(null)}
+                onDenied={denyAccess}
+              />
+            </Suspense>
           )}
           {(mode === 'create' ? !created : showCreate) && access?.canCreate && (
             <form
-              className={recordEditorSurface}
+              className={recordEditorFormSurface}
               noValidate
               aria-label={label('create')}
+              onFocus={keepRecordFieldVisible}
               onSubmit={(event) => void propose('create', event)}
             >
               {catalogueRootMessage(createForm.errors) && (
@@ -1570,44 +1614,64 @@ export default function AdminStaffUsersPage({
                     createForm
                   )}
                 </RecordEditorSection>
-                <RecordEditorActions>
-                  {mode === 'create' ? (
-                    <Link
-                      to="/admin/users"
-                      search={search ?? {}}
-                      className={buttonVariants({ variant: 'outline' })}
-                    >
-                      {label('cancel')}
-                    </Link>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        if (validationOwner.current || actionRef.current) return;
-                        setShowCreate(false);
-                        setDraft(blank());
-                      }}
-                    >
-                      {label('cancel')}
-                    </Button>
-                  )}
+                <StickyRecordEditorActions
+                  secondary={
+                    mode === 'create' ? (
+                      <Link
+                        to="/admin/users"
+                        search={search ?? {}}
+                        className={buttonVariants({ variant: 'ghost' })}
+                      >
+                        {label('cancel')}
+                      </Link>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => {
+                          if (validationOwner.current || actionRef.current) return;
+                          setShowCreate(false);
+                          setDraft(blank());
+                        }}
+                      >
+                        {label('cancel')}
+                      </Button>
+                    )
+                  }
+                >
                   <CatalogueSaveButton
                     label={label('create')}
                     pending={createForm.pending}
                     disabled={rolesDisabled}
                   />
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </fieldset>
             </form>
           )}
           {editing && access?.canEditRoles && (
             <form
-              className={recordEditorSurface}
+              className={recordEditorFormSurface}
               noValidate
               aria-label={label('editRoles')}
+              onFocus={keepRecordFieldVisible}
               onSubmit={(event) => void propose('roles', event)}
             >
+              {roleStale && account && (
+                <div className="m-4 space-y-2">
+                  <Alert variant="warning">{staffAccessText('roleDraftStale', locale)}</Alert>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={disabled || optionsLoading || optionsError}
+                    onClick={(event) => {
+                      openRoleEditor(account);
+                      event.currentTarget.closest('form')?.querySelector('summary')?.focus();
+                    }}
+                  >
+                    {staffAccessText('reloadRoles', locale)}
+                  </Button>
+                </div>
+              )}
               {catalogueRootMessage(roleForm.errors) && (
                 <Alert variant="destructive" className="m-4">
                   {catalogueRootMessage(roleForm.errors)}
@@ -1649,6 +1713,7 @@ export default function AdminStaffUsersPage({
                         dir="auto"
                         className="max-h-32 min-h-16 resize-y"
                         value={reason}
+                        readOnly={roleStale}
                         onChange={(event) => {
                           if (!validationOwner.current && !actionRef.current)
                             setReason(event.target.value);
@@ -1663,33 +1728,30 @@ export default function AdminStaffUsersPage({
                     </div>
                   </RecordEditorSection>
                 </div>
-                <RecordEditorActions>
-                  {mode === 'roles' && userId ? (
-                    <Link
-                      to="/admin/users/$userId"
-                      params={{ userId }}
-                      search={search ?? {}}
-                      className={buttonVariants({ variant: 'outline' })}
-                    >
-                      {label('cancel')}
-                    </Link>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setEditing(null);
-                      }}
-                    >
-                      {label('cancel')}
-                    </Button>
-                  )}
+                <StickyRecordEditorActions
+                  secondary={
+                    mode === 'roles' && userId ? (
+                      <Link
+                        to="/admin/users/$userId"
+                        params={{ userId }}
+                        search={search ?? {}}
+                        className={buttonVariants({ variant: 'ghost' })}
+                      >
+                        {label('cancel')}
+                      </Link>
+                    ) : (
+                      <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
+                        {label('cancel')}
+                      </Button>
+                    )
+                  }
+                >
                   <CatalogueSaveButton
                     label={label('saveRoles')}
                     pending={roleForm.pending}
                     disabled={rolesDisabled}
                   />
-                </RecordEditorActions>
+                </StickyRecordEditorActions>
               </fieldset>
             </form>
           )}

@@ -441,6 +441,12 @@
     "limitKB": 115
   },
   {
+    "name": "Staff permission history on demand",
+    "phase": "interaction",
+    "entries": ["src/components/StaffPermissionHistory.tsx"],
+    "limitKB": 95
+  },
+  {
     "name": "Profile switch controls on demand",
     "entries": ["src/components/ProfileChoices.tsx", "src/components/ProfileSwitchProgress.tsx"],
     "phase": "interaction",

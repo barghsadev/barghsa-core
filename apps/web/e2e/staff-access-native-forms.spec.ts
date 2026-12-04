@@ -1,8 +1,118 @@
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { staffAccessText } from '@barghsa/i18n/staff-access-forms';
 import { staffAccess, staffUser, staffRoles } from '../src/test/staff-directory-fixtures';
+import { crmShell } from './crm-shell-fixture';
+
+for (const locale of ['en', 'fa'] as const) {
+  for (const mode of ['create', 'roles'] as const) {
+    test(`staff ${mode} protects the draft and its return route (${locale})`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 780 });
+      await crmShell(page, locale);
+      const label = (key: string) => t(`admin.staff.${key}`, locale);
+      const search = '?page=2';
+      const directory = '/admin/users';
+      const account = `${directory}/${staffUser.userId}`;
+      const destination = mode === 'create' ? directory : account;
+      const path = (mode === 'create' ? `${directory}/new` : `${account}/roles`) + search;
+      const operations = {
+        roleId: 'role-operations',
+        name: 'Operations',
+        description: 'Operations access',
+      };
+      let current = staffUser;
+      let writes = 0;
+      await page.route('**/api/admin/staff-access', (route) =>
+        route.fulfill({ json: staffAccess })
+      );
+      await page.route('**/api/admin/staff-role-options', (route) =>
+        route.fulfill({ json: [...staffRoles, operations] })
+      );
+      await page.route('**/api/admin/staff?*', (route) =>
+        route.fulfill({ json: { items: [current], total: 51 } })
+      );
+      await page.route(`**/api/admin/staff/accounts/${staffUser.userId}`, (route) =>
+        route.fulfill({ json: current })
+      );
+      await page.route(/\/api\/admin\/users\/(create-staff|[^/]+\/roles)$/, (route) => {
+        writes++;
+        return route.fulfill({ status: 409 });
+      });
+      await page.goto(path);
+      const main = page.getByRole('main');
+      const form = main.getByRole('form', {
+        name: label(mode === 'create' ? 'create' : 'editRoles'),
+        exact: true,
+      });
+      const field = form.locator(mode === 'create' ? '#staff-firstName' : '#staff-role-reason');
+      const cancel = form.getByRole('link', { name: label('cancel'), exact: true });
+      const note = locale === 'fa' ? 'وظایف جدید' : 'New responsibilities';
+      const dialog = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      await field.fill(note);
+      await expect(cancel).toBeInViewport();
+      await cancel.click();
+      const stay = dialog.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      await expect(stay).toBeFocused();
+      await stay.press('Enter');
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(path);
+      await expect(field).toHaveValue(note);
+
+      if (mode === 'roles') {
+        const save = form.getByRole('button', { name: label('saveRoles'), exact: true });
+        const operationsName = label('role.role-operations.name');
+        const operationsRole = form.getByRole('checkbox', { name: operationsName });
+        const selectedRoles = form.getByRole('list', { name: label('selectedRoles'), exact: true });
+        await expect(save).toBeEnabled();
+        current = { ...staffUser, roles: [operations] };
+        await main.getByRole('button', { name: label('refresh'), exact: true }).click();
+        const stale = form
+          .getByRole('alert')
+          .filter({ hasText: staffAccessText('roleDraftStale', locale) });
+        await expect(stale).toBeVisible();
+        await expect(field).toHaveValue(note);
+        await expect(field).toHaveJSProperty('readOnly', true);
+        await expect(save).toBeDisabled();
+        await expect(selectedRoles).toContainText(label('role.role-finance.name'));
+        await expect(selectedRoles).not.toContainText(operationsName);
+        await form
+          .getByRole('button', { name: staffAccessText('reloadRoles', locale), exact: true })
+          .click();
+        await expect(form.locator('summary')).toBeFocused();
+        await expect(stale).toHaveCount(0);
+        await expect(field).toHaveValue('');
+        await expect(operationsRole).toBeChecked();
+        await expect(save).toBeEnabled();
+        await field.fill(note);
+      }
+
+      const heading =
+        mode === 'create' ? label('title') : `${staffUser.firstName} ${staffUser.lastName}`;
+      await main
+        .getByRole('navigation', { name: label('title'), exact: true })
+        .getByRole('link', { name: heading, exact: true })
+        .click();
+      await expect(stay).toBeFocused();
+      await dialog
+        .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+        .click();
+      await expect(page).toHaveURL(destination + search);
+      await expect(
+        main.getByRole('heading', { name: heading, level: 1, exact: true })
+      ).toBeVisible();
+      await page.goBack();
+      await expect(field).toHaveValue('');
+      await cancel.click();
+      await expect(page).toHaveURL(destination + search);
+      await expect(dialog).toHaveCount(0);
+      expect(writes).toBe(0);
+    });
+  }
+}
 
 for (const locale of ['en', 'fa'] as const) {
   test(`staff forms keep drafts, link errors and focus after validation (${locale})`, async ({
@@ -142,6 +252,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(form.locator('#staff-lastName')).toHaveValue('  Retained surname  ');
     expect(writes).toBe(1);
     await form.getByRole('link', { name: label('cancel'), exact: true }).click();
+    await page
+      .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+      .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+      .click();
     await page.locator(`main a[href="/admin/users/${staffUser.userId}"]:visible`).click();
     await page.getByRole('link', { name: label('editRoles'), exact: true }).click();
     await form.getByRole('button', { name: label('saveRoles'), exact: true }).click();
