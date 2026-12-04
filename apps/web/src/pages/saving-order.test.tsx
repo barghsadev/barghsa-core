@@ -212,7 +212,15 @@ it.each(['en', 'fa'] as const)(
       const confirm = container.querySelector<HTMLInputElement>('input[name="hardwareConfirmed"]')!;
       expect(confirm.closest('label')?.textContent).toContain(tSaving('confirmHardware', locale));
       expect(confirm.checked).toBe(false);
-      expect(next?.disabled).toBe(true);
+      expect(next?.disabled).toBe(false);
+      await act(async () => next?.click());
+      expect(confirm.getAttribute('aria-invalid')).toBe('true');
+      expect(container.textContent).toContain(tSaving('confirmHardwareRequired', locale));
+      expect(router.step).toBe(1);
+      expect(fetch).not.toHaveBeenCalledWith(
+        '/api/saving/orders/draft?profileId=profile-1',
+        expect.objectContaining({ method: 'PUT' })
+      );
       await act(async () => confirm.click());
       expect(next?.disabled).toBe(false);
       failNextSave = true;

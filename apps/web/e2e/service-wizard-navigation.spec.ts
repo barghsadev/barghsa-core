@@ -446,7 +446,7 @@ for (const locale of ['en', 'fa'] as const)
     await expect(next).toBeDisabled();
     await retry('addressLoadError').click();
     await expect.poll(() => addresses).toBe(3);
-    await expect(next).toBeDisabled();
+    await expect(next).toBeEnabled();
     expect(state.saves).toHaveLength(0);
     expect(state.orders).toHaveLength(0);
     expect(addressWrites).toBe(0);
@@ -1004,7 +1004,9 @@ test('optional saving bill verification lets customers edit and continue to revi
     await bill.fill('12345-67890-4567');
     await expect(bill).toHaveValue('12345678904567');
     await expect(bill).toHaveAttribute('aria-invalid', 'true');
-    await expect(next).toBeDisabled();
+    await next.click();
+    await expect(bill).toBeFocused();
+    await expect(page).toHaveURL(/step=2$/);
     await page
       .getByRole('button', { name: t('electricity.order.saveDraft', locale), exact: true })
       .click();
@@ -1066,7 +1068,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(choice(inactive.id)).toBeDisabled();
     await expect(page.getByText(tSaving('singleHardware', locale), { exact: true })).toBeVisible();
     await expect(confirmation).not.toBeChecked();
-    await expect(next).toBeDisabled();
+    await next.click();
+    await expect(confirmation).toBeFocused();
+    await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
     expect(state.saves).toEqual([]);
     await page.getByRole('main').locator('a[href="/savings"]').click();
     await expect(page).toHaveURL('/savings');
@@ -1118,7 +1122,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(choice(devices[0]!.id)).toBeChecked();
     await expect(confirmation).toBeInViewport({ ratio: 1 });
     await expect(confirmation).toHaveAccessibleDescription(devices[0]!.title[locale]);
-    await expect(next).toBeDisabled();
+    await expect(next).toBeEnabled();
     await activate(confirmation.locator('..'));
     await expect(confirmation).toBeChecked();
     await expect(next).toBeEnabled();
@@ -1129,7 +1133,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(confirmation).toHaveAccessibleDescription(
       new RegExp(`^${devices[1]!.title[locale]}`)
     );
-    await expect(next).toBeDisabled();
+    await activate(next);
+    await expect(confirmation).toBeFocused();
+    await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
+    expect(state.saves).toEqual([]);
     await activate(confirmation.locator('..'));
     await expect(confirmation).toBeChecked();
     await activate(next);
@@ -1396,7 +1403,13 @@ for (const mode of ['saving', 'solar'] as const)
         await expect(page).toHaveURL(/step=1$/);
         expect(state.reviews).toEqual([]);
       } else {
-        await expect(next).toBeDisabled();
+        await field.clear();
+        await next.click();
+        await expect(field).toBeFocused();
+        await expect(field).toHaveAttribute('aria-invalid', 'true');
+        await expect(field).toHaveAccessibleDescription(feedback);
+        await expect(page).toHaveURL(/step=2$/);
+        expect(state.saves).toHaveLength(1);
       }
       const corrected = mode === 'saving' ? '1234567890123' : '300.25';
       await field.fill(mode === 'solar' && locale === 'fa' ? '۳۰۰٫۲۵' : corrected);

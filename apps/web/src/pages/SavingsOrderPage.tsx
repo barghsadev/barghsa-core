@@ -7,6 +7,7 @@ import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { toast } from '../lib/toast-api.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { CatalogueFieldFeedback } from '../components/CatalogueEditorFeedback.js';
 import { SubmissionRecovery } from '../components/SubmissionRecovery.js';
 import SavingsOrderReview from '../components/SavingsOrderReview.js';
 import { ConfirmationFields } from '@barghsa/ui';
@@ -351,7 +352,11 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
         if (!canChooseHardware(hardware))
           context.addIssue({ code: 'custom', path: ['hardwareId'], message: invalidField });
         if (!value.hardwareConfirmed)
-          context.addIssue({ code: 'custom', path: ['hardwareConfirmed'], message: invalidField });
+          context.addIssue({
+            code: 'custom',
+            path: ['hardwareConfirmed'],
+            message: copy('confirmHardwareRequired'),
+          });
         if (
           duplicate?.duplicate &&
           (duplicate.preventActiveDuplicates || !value.duplicateAcknowledged)
@@ -801,18 +806,23 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
     };
   }, [step, profileId, planId, billIdentifier, duplicateRevision, validBill]);
 
-  const canNext =
+  const canChoosePackage = !!selectedPlan?.available && canConfirmHardware && !addressLoading;
+  const canReviewInstallation =
+    validBill &&
+    !duplicateChecking &&
+    !duplicateError &&
+    (duplicate?.duplicate === false ||
+      (duplicate?.preventActiveDuplicates === false && duplicateAcknowledged)) &&
+    !addressLoading &&
+    addresses.some((address) => address.id === addressId);
+  const canNext = step === 1 ? canChoosePackage && hardwareConfirmed : canReviewInstallation;
+  const canValidateStep =
     step === 1
-      ? !!selectedPlan?.available && canConfirmHardware && hardwareConfirmed
-      : step === 2
-        ? validBill &&
-          !duplicateChecking &&
-          !duplicateError &&
-          (duplicate?.duplicate === false ||
-            (duplicate?.preventActiveDuplicates === false && duplicateAcknowledged)) &&
-          !addressLoading &&
-          addresses.some((address) => address.id === addressId)
-        : false;
+      ? canChoosePackage
+      : !addressLoading &&
+        addresses.length > 0 &&
+        !savedAddressUnavailable &&
+        (!validBill || canReviewInstallation);
   const financialGate = useRiskConfirmation(
     JSON.stringify([
       profileId,
@@ -1004,7 +1014,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
             [
               { name: 'planId', label: copy('choosePlan') },
               { name: 'hardwareId', label: copy('chooseHardware') },
-              { name: 'hardwareConfirmed', label: copy('confirmHardware') },
+              { name: 'hardwareConfirmed', label: copy('confirmHardware'), inlineError: true },
             ],
             [
               { name: 'billIdentifier', label: copy('billIdentifier'), inlineError: true },
@@ -1022,6 +1032,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           ariaLabel={copy('orderTitle')}
           anchorNotices
           compactProgress
+          keepInputFocusOnAdvance
           actionsClassName={
             step === 1
               ? `${wizardActionSurface} sticky bottom-0 z-20 [&>button]:min-h-11`
@@ -1031,48 +1042,60 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           }
           actionSummary={
             step === 1 && selectedPlan?.available && selectedHardware && canConfirmHardware ? (
-              <label className="flex min-h-11 min-w-0 basis-full cursor-pointer items-center gap-3 border-b px-2 pb-1.5 has-disabled:cursor-not-allowed sm:flex-1 sm:border-b-0 sm:pb-0">
-                <FormField
-                  control={fields.form.control}
-                  name="hardwareConfirmed"
-                  render={({ field, fieldState }) => (
-                    <input
-                      type="checkbox"
-                      name={field.name}
-                      ref={field.ref}
-                      className="size-4 shrink-0 accent-primary"
-                      aria-required="true"
-                      aria-labelledby="saving-confirm-hardware-label"
-                      aria-invalid={fieldState.invalid || undefined}
-                      aria-describedby={
-                        fieldState.invalid
-                          ? `saving-confirm-hardware-title ${fields.errorId('hardwareConfirmed')}`
-                          : 'saving-confirm-hardware-title'
-                      }
-                      disabled={fields.pending || controlsBlocked || submitting}
-                      checked={field.value}
-                      onChange={(event) => field.onChange(event.target.checked)}
-                      onBlur={() => {
-                        if (!fields.isPending()) field.onBlur();
-                      }}
+              <div className="min-w-0 basis-full rounded-md bg-muted/45 sm:flex-1">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 has-disabled:cursor-not-allowed">
+                  <FormField
+                    control={fields.form.control}
+                    name="hardwareConfirmed"
+                    render={({ field, fieldState }) => (
+                      <input
+                        type="checkbox"
+                        name={field.name}
+                        ref={field.ref}
+                        className="size-4 shrink-0 accent-primary"
+                        aria-required="true"
+                        aria-labelledby="saving-confirm-hardware-label"
+                        aria-invalid={fieldState.invalid || undefined}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? `saving-confirm-hardware-title ${fields.errorId('hardwareConfirmed')}`
+                            : 'saving-confirm-hardware-title'
+                        }
+                        disabled={fields.pending || controlsBlocked || submitting}
+                        checked={field.value}
+                        onChange={(event) => setHardwareConfirmed(event.target.checked)}
+                        onBlur={() => {
+                          if (!fields.isPending()) field.onBlur();
+                        }}
+                      />
+                    )}
+                  />
+                  <span className="min-w-0 space-y-0.5 text-start">
+                    <span
+                      id="saving-confirm-hardware-title"
+                      className="block text-sm font-medium wrap-anywhere"
+                    >
+                      {title(selectedHardware)}
+                    </span>
+                    <span
+                      id="saving-confirm-hardware-label"
+                      className="block text-xs text-muted-foreground"
+                    >
+                      {copy('confirmHardware')}
+                    </span>
+                  </span>
+                </label>
+                {fields.errors.hardwareConfirmed && (
+                  <div className="px-3 pb-2">
+                    <CatalogueFieldFeedback
+                      compact
+                      id={fields.errorId('hardwareConfirmed')}
+                      error={fields.errors.hardwareConfirmed}
+                      message={copy('confirmHardwareRequired')}
                     />
-                  )}
-                />
-                <span className="min-w-0 space-y-0.5 text-start">
-                  <span
-                    id="saving-confirm-hardware-title"
-                    className="block truncate text-sm font-medium"
-                  >
-                    {title(selectedHardware)}
-                  </span>
-                  <span
-                    id="saving-confirm-hardware-label"
-                    className="block text-xs text-muted-foreground"
-                  >
-                    {copy('confirmHardware')}
-                  </span>
-                </span>
-              </label>
+                  </div>
+                )}
+              </div>
             ) : undefined
           }
           backLabel={copy('back')}
@@ -1085,7 +1108,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           submitting={submitting}
           backDisabled={controlsBlocked}
           saveDisabled={controlsBlocked}
-          nextDisabled={controlsBlocked || !canNext}
+          nextDisabled={controlsBlocked || !canValidateStep}
           submitDisabled={
             controlsBlocked ||
             !financialGate.allowed ||
@@ -1299,14 +1322,13 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                           className="w-full tabular-nums"
                           dir="ltr"
                         />
-                        <p id="saving-bill-hint" className="text-xs text-muted-foreground">
-                          {copy('billIdentifierHint')}
-                        </p>
-                        {invalidBill && (
-                          <p id="saving-bill-error" className="text-sm text-destructive">
-                            {copy('invalidBill')}
-                          </p>
-                        )}
+                        <CatalogueFieldFeedback
+                          compact
+                          id={invalidBill ? 'saving-bill-error' : 'saving-bill-hint'}
+                          error={invalidBill ? {} : undefined}
+                          message={copy('invalidBill')}
+                          hint={copy('billIdentifierHint')}
+                        />
                         {duplicateError && (
                           <div role="alert" className="space-y-2 text-sm text-destructive">
                             <p>{copy('duplicateCheckError')}</p>

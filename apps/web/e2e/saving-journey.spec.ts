@@ -762,7 +762,12 @@ for (const locale of ['en', 'fa'] as const)
     await expect(checkbox('confirmHardware')).toHaveAccessibleDescription(
       locale === 'fa' ? 'دستگاه کم‌مصرف' : 'Efficient device'
     );
-    await expect(next).toBeDisabled();
+    await clickOrTap(next);
+    await expect(checkbox('confirmHardware')).toBeFocused();
+    await expect(checkbox('confirmHardware')).toHaveAttribute('aria-invalid', 'true');
+    await expect(checkbox('confirmHardware')).toHaveAccessibleDescription(
+      `${locale === 'fa' ? 'دستگاه کم‌مصرف' : 'Efficient device'} ${savingCopy('confirmHardwareRequired', locale)}`
+    );
     await checkChoiceTarget(checkbox('confirmHardware'));
     await expect(next).toBeInViewport({ ratio: 1 });
     await clickOrTap(next);
