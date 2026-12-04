@@ -77,10 +77,12 @@ function OwnedInvoiceCorrectionsPanel({
   recordId,
   onLocked,
   renderInvoiceLink,
+  cancelAction,
 }: {
   recordId?: string;
   onLocked?: (locked: boolean) => void;
   renderInvoiceLink?: (invoiceId: string) => ReactNode;
+  cancelAction?: ReactNode;
 }) {
   const actor = useAccountUser();
   const profileRevision = useProfileContextRevision();
@@ -306,6 +308,7 @@ function OwnedInvoiceCorrectionsPanel({
               correction={correction}
               {...(onLocked ? { onLocked } : {})}
               {...(renderInvoiceLink ? { renderInvoiceLink } : {})}
+              cancelAction={cancelAction}
             />
           </Suspense>
         ) : (

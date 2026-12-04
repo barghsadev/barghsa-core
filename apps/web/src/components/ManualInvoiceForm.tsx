@@ -16,6 +16,7 @@ import {
   type Dispatch,
   type SetStateAction,
   type FormEvent,
+  type ReactNode,
 } from 'react';
 import {
   Alert,
@@ -33,6 +34,7 @@ import {
   FieldLabel,
   FieldSet,
   Input,
+  Textarea,
 } from '@barghsa/ui';
 import { tManualInvoice as t } from '@barghsa/i18n/manual-invoice';
 import { t as appText, type Locale } from '@barghsa/i18n/app';
@@ -63,7 +65,8 @@ import {
 import { invoiceFinancialReviewRows } from './InvoiceFinancialReviewRows.js';
 import { InvoiceReviewSummary } from './InvoiceReviewSummary.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
-import { RecordEditorSection, recordEditorGrid } from './RecordEditorLayout.js';
+import { RecordEditorSection, RecordNoteHelp, recordEditorGrid } from './RecordEditorLayout.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -129,6 +132,7 @@ function OwnedManualInvoiceForm({
   correction,
   onLocked,
   renderInvoiceLink,
+  cancelAction,
 }: {
   correction?: InvoiceCorrectionSource & {
     kind: 'replacement' | 'adjustment';
@@ -137,7 +141,8 @@ function OwnedManualInvoiceForm({
     unavailable?: boolean;
   };
   onLocked?: (locked: boolean) => void;
-  renderInvoiceLink?: (invoiceId: string) => React.ReactNode;
+  renderInvoiceLink?: (invoiceId: string) => ReactNode;
+  cancelAction?: ReactNode;
 }) {
   const actor = useAccountUser();
   const profileRevision = useProfileContextRevision();
@@ -176,6 +181,7 @@ function OwnedManualInvoiceForm({
       lines: Object.fromEntries(lines.map((line) => [line.id, line])),
     };
   });
+  const { isDirty } = draft.form.formState;
   const [reason, setReason] = draft.field('reason'),
     [amount, setAmount] = draft.field('amount');
   const [direction, setDirection] = draft.field('direction');
@@ -938,8 +944,7 @@ function OwnedManualInvoiceForm({
             variant="outline"
             onClick={() => {
               setResult(null);
-              setLines([blankLine()]);
-              setProfileId('');
+              draft.form.reset();
               setSelectedRecipient(null);
             }}
           >
@@ -951,6 +956,13 @@ function OwnedManualInvoiceForm({
 
   return (
     <>
+      {cancelAction && (
+        <RecordDraftGuard
+          dirty={() => isDirty}
+          saving={() => busy.current || locked}
+          locale={locale}
+        />
+      )}
       <form
         onSubmit={submit}
         noValidate
@@ -1066,14 +1078,16 @@ function OwnedManualInvoiceForm({
         )}
         {correction && (
           <RecordEditorSection title={text('title')}>
-            <Field data-disabled={locked || unavailable}>
+            <Field data-disabled={locked || unavailable} className="max-w-xl gap-1.5">
               <FieldLabel htmlFor="correction-reason">{text('reason')}</FieldLabel>
-              <Input
+              <Textarea
                 id="correction-reason"
                 {...draft.bind('reason')}
                 required
                 aria-required="true"
                 maxLength={1000}
+                rows={2}
+                className="min-h-16 resize-y"
                 aria-describedby={
                   draft.errors.reason
                     ? `${draft.errorId('reason')} correction-reason-help`
@@ -1083,9 +1097,14 @@ function OwnedManualInvoiceForm({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
-              <p id="correction-reason-help" className="text-xs text-muted-foreground">
+              <RecordNoteHelp
+                id="correction-reason-help"
+                length={reason.length}
+                maxLength={1000}
+                locale={locale}
+              >
                 {text('reasonExample')}
-              </p>
+              </RecordNoteHelp>
               <InvoiceFieldFeedback
                 reserveSpace={false}
                 id={draft.errorId('reason')}
@@ -1377,6 +1396,7 @@ function OwnedManualInvoiceForm({
             </div>
           }
         >
+          {cancelAction}
           <Button
             ref={submitButton}
             type="submit"

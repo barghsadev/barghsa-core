@@ -90,7 +90,8 @@ describe('Invoice deadline lookup binding (T-04.1.03.03)', () => {
       )
     );
     await openManualRecordDateTime('due-at');
-    expect((container.querySelector('#due-at') as HTMLInputElement).value).toBe('2026-09-15T01:00');
+    expect(container.querySelector<HTMLInputElement>('#due-at')?.value).toBe('2026-09-15');
+    expect(container.querySelector<HTMLInputElement>('#due-at-time')?.value).toBe('01:00');
     expect(container.textContent).toContain('Jul 31, 2026, 5:00 PM');
     expect(container.querySelector('#override-reason')).toBeTruthy();
 
@@ -100,6 +101,7 @@ describe('Invoice deadline lookup binding (T-04.1.03.03)', () => {
 
     expect(container.querySelector('[data-testid="loaded-invoice-id"]')).toBeNull();
     expect(container.querySelector('#due-at')).toBeNull();
+    expect(container.querySelector('#due-at-time')).toBeNull();
     expect(container.querySelector('#override-reason')).toBeNull();
     expect(container.textContent).not.toContain('Apply due-date override');
   });
@@ -139,7 +141,7 @@ describe('Invoice deadline lookup binding (T-04.1.03.03)', () => {
     await openManualRecordDateTime('due-at');
     const due = container.querySelector('#due-at') as HTMLInputElement;
     await act(async () => {
-      setInputValue(due, '2026-09-20T01:00');
+      setInputValue(due, '2026-09-20');
       setInputValue(
         container.querySelector('#override-reason') as HTMLTextAreaElement,
         'Customer requested more time'
@@ -155,6 +157,10 @@ describe('Invoice deadline lookup binding (T-04.1.03.03)', () => {
     );
     await vi.waitFor(async () => {
       await act(async () => {});
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        `/api/admin/invoices/${INVOICE_A}/due-at`,
+        expect.objectContaining({ method: 'POST' })
+      );
       expect(container.querySelector('#invoice-deadline-panel [role="alert"]')).toBeTruthy();
     });
     expect(container.textContent).not.toContain('Due date overridden');

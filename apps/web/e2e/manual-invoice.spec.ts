@@ -3,6 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tManualInvoice } from '@barghsa/i18n/manual-invoice';
+import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { fullNavigation } from './navigation-fixture';
 import { catalogueSearchText } from '../src/lib/catalogue-search';
@@ -353,6 +355,10 @@ for (const locale of ['fa', 'en'] as const)
       );
       await expect(price.first()).toBeDisabled();
       await expect(panel.getByRole('combobox')).toBeDisabled();
+      const cancel = panel
+        .locator('.record-editor-sticky-actions')
+        .getByText(confirmationText('cancel', locale), { exact: true });
+      await expect(cancel).toBeDisabled();
       const retry = panel.getByRole('button', {
         name: fa ? 'تلاش مجدد برای همین فاکتور' : 'Retry this invoice',
         exact: true,
@@ -393,4 +399,19 @@ for (const locale of ['fa', 'en'] as const)
       expect(await panel.evaluate((element) => getComputedStyle(element).direction)).toBe(
         fa ? 'rtl' : 'ltr'
       );
+      await panel
+        .getByRole('button', {
+          name: tManualInvoice('admin.manualInvoice.another', locale),
+          exact: true,
+        })
+        .click();
+      await expect(description).toHaveCount(1);
+      await expect(description).toHaveValue('');
+      await expect(price).toHaveValue('');
+      await cancel.click();
+      await expect(page).toHaveURL(/\/admin\/invoices$/);
+      await expect(panel).toHaveCount(0);
+      await expect(
+        page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+      ).toHaveCount(0);
     });

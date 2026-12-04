@@ -13,6 +13,7 @@ import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import { tInvoiceCorrections } from '@barghsa/i18n/invoice-corrections';
 import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { contractText } from '@barghsa/i18n/contracts';
+import { confirmationText } from '@barghsa/i18n/confirmation';
 import type { InvoiceReceiptDecision } from '../lib/invoice-receipt-decision.js';
 import type {
   InvoiceRefundDecision,
@@ -34,6 +35,7 @@ type Entry =
         recordPage: boolean;
         onLocked: (locked: boolean) => void;
         renderInvoiceLink: (id: string) => ReactNode;
+        cancelAction: ReactNode;
       }>;
     }
   | {
@@ -102,6 +104,8 @@ export default function AdminInvoiceRecordPage({
   ]);
   const word = (key: string) => t(`admin.invoices.ledger.${key}`, locale);
   const actionClass = buttonVariants({ variant: 'outline', className: 'min-h-11' });
+  const cancelClass = buttonVariants({ variant: 'ghost', className: 'min-h-11' });
+  const cancelLabel = confirmationText('cancel', locale);
   const refundDestinationTitle = (destination: InvoiceRefundDestination) =>
     t(
       destination === 'wallet'
@@ -313,7 +317,21 @@ export default function AdminInvoiceRecordPage({
           )}
           <Suspense fallback={<PageLoading label={t('admin.invoices.loading', locale)} />}>
             {entry.mode === 'new' && (
-              <entry.Form recordPage onLocked={setLocked} renderInvoiceLink={recordLink} />
+              <entry.Form
+                recordPage
+                onLocked={setLocked}
+                renderInvoiceLink={recordLink}
+                cancelAction={
+                  <Link
+                    to="/admin/invoices"
+                    search={search}
+                    disabled={commandLocked}
+                    className={cancelClass}
+                  >
+                    {cancelLabel}
+                  </Link>
+                }
+              />
             )}
             {entry.mode === 'deadline' && (
               <entry.Panel recordId={entry.invoiceId} onLocked={setLocked} />
@@ -323,6 +341,17 @@ export default function AdminInvoiceRecordPage({
                 recordId={entry.invoiceId}
                 onLocked={setLocked}
                 renderInvoiceLink={recordLink}
+                cancelAction={
+                  <Link
+                    to="/admin/invoices/$invoiceId"
+                    params={{ invoiceId: entry.invoiceId }}
+                    search={search}
+                    disabled={commandLocked}
+                    className={cancelClass}
+                  >
+                    {cancelLabel}
+                  </Link>
+                }
               />
             )}
             {entry.mode === 'refunds' &&
