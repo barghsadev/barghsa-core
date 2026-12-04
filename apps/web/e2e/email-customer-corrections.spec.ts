@@ -150,6 +150,62 @@ for (const locale of ['en', 'fa'] as const) {
     expect(writes).toBe(0);
   });
 
+  test(`refresh keeps a correction note tied to its reported contact (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await crmShell(page, locale);
+    await page.route('**/api/admin/failed-notifications/access', (route) =>
+      route.fulfill({ json: { canView: true, canRetry: true } })
+    );
+    let current = row;
+    await page.route(recordUrl, (route) => route.fulfill({ json: current }));
+    let writes = 0;
+    await page.route(
+      `**/api/admin/notifications/customer-corrections/${row.id}/resolve`,
+      (route) => {
+        writes++;
+        return route.fulfill({ status: 409 });
+      }
+    );
+    await page.goto(`${correctionsPage}/${row.id}/resolve`);
+    const panel = page.getByRole('region', { name: copy.title });
+    const outcome = panel.getByLabel(copy.note, { exact: true });
+    const review = panel.getByRole('button', { name: copy.save });
+    const refresh = panel.getByRole('button', { name: copy.refresh });
+    const previousNote = fa ? 'نشانی قبلی بررسی شد.' : 'Checked the previous address.';
+    const newNote = fa ? 'نشانی جدید با مشتری تأیید شد.' : 'Confirmed the new address.';
+    const changed = { ...row, address: 'changed@example.test' };
+    await outcome.fill(previousNote);
+    await refresh.click();
+    await expect(review).toBeEnabled();
+    await expect(outcome).toHaveValue(previousNote);
+
+    current = changed;
+    await refresh.click();
+    const context = notificationFormText('correctionNoteChanged', locale);
+    await expect(panel.getByText(changed.address, { exact: true })).toBeVisible();
+    await expect(panel.getByRole('status').filter({ hasText: context })).toBeVisible();
+    await expect(outcome).toHaveValue('');
+    await expect(review).toBeDisabled();
+
+    current = row;
+    await refresh.click();
+    await expect(outcome).toHaveValue(previousNote);
+    await expect(review).toBeEnabled();
+
+    current = changed;
+    await refresh.click();
+    await expect(outcome).toHaveValue('');
+    await outcome.fill(newNote);
+    await review.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(changed.address, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(newNote, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(previousNote, { exact: true })).toHaveCount(0);
+    expect(writes).toBe(0);
+  });
+
   test(`correction completion retains notes through step-up and rejects a wrong acknowledgment (${locale})`, async ({
     page,
   }) => {
@@ -292,6 +348,11 @@ for (const locale of ['en', 'fa'] as const) {
     openRows = [{ ...row, address: 'changed@example.test' }];
     await refresh.click();
     await expect(panel.getByText('changed@example.test', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('alert')).toHaveText(
+      notificationFormText('correctionRecoveryChanged', locale)
+    );
+    await expect(outcome).toHaveValue('');
+    await expect(outcome).toHaveJSProperty('readOnly', true);
     await expect(save).toBeDisabled();
     expect(calls).toBe(3);
     openRows = [row];

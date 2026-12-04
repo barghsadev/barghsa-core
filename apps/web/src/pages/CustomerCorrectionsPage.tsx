@@ -147,7 +147,7 @@ function CorrectionRecord({
   const [result, setResult] = useState<ReadResult | null>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [revision, setRevision] = useState(0);
-  const [note, setNote] = useState('');
+  const [draft, setDraft] = useState<CapturedOutcome | null>(null);
   const [review, setReview] = useState<(CapturedOutcome & { action: TeamAction }) | null>(null);
   const [held, setHeld] = useState<(CapturedOutcome & { checked: boolean }) | null>(null);
   const [saved, setSaved] = useState(false);
@@ -171,10 +171,11 @@ function CorrectionRecord({
         setResult(next);
         setPhase('ready');
         if (next.kind !== 'ready' || !next.canRetry) {
-          setNote('');
+          setDraft(null);
           setHeld(null);
           setSaved(false);
         } else {
+          if (next.row.resolvedAt) setDraft(null);
           setHeld((current) =>
             current ? { ...current, checked: sameCorrection(current.row, next.row) } : null
           );
@@ -190,9 +191,13 @@ function CorrectionRecord({
   const row = result?.kind === 'ready' ? result.row : null;
   const canRetry = result?.kind === 'ready' && result.canRetry;
   const showEditor = editing && row !== null && !row.resolvedAt && canRetry;
+  const currentDraft = draft && row && sameCorrection(draft.row, row) ? draft : null;
+  const note = currentDraft?.note ?? '';
+  const earlierNote = Boolean(draft?.note.trim() && !currentDraft);
+  const showNoteContext = earlierNote && !held;
   const confirmed = saved || (held?.checked && row?.resolvedAt && row.resolutionNote === held.note);
   const canReview = phase === 'ready' && showEditor && (!held || held.checked) && !review;
-  const hasUnfinishedNote = showEditor && !confirmed && !review && Boolean(note.trim());
+  const hasUnfinishedNote = showEditor && !confirmed && !review && Boolean(draft?.note.trim());
   const leave = useBlocker({
     shouldBlockFn: ({ current, next }) => hasUnfinishedNote && current.pathname !== next.pathname,
     enableBeforeUnload: () => hasUnfinishedNote,
@@ -251,7 +256,13 @@ function CorrectionRecord({
         <Alert variant="destructive">{label('denied')}</Alert>
       )}
       <CommandFeedback message={confirmed ? label('saved') : null} />
-      {recovering && <Alert variant="destructive">{confirmationText('unconfirmed', locale)}</Alert>}
+      {recovering && (
+        <Alert variant="destructive">
+          {earlierNote
+            ? notificationFormText('correctionRecoveryChanged', locale)
+            : confirmationText('unconfirmed', locale)}
+        </Alert>
+      )}
       {row && (
         <div className={showEditor ? recordEditorFormSurface : recordEditorSurface}>
           <div className="space-y-2 px-4 py-3 sm:px-6">
@@ -301,10 +312,10 @@ function CorrectionRecord({
                 event.preventDefault();
                 const outcome = note.trim();
                 if (!canReview || !outcome) return;
-                setNote(outcome);
+                const captured = { row, note: outcome };
+                setDraft(captured);
                 setReview({
-                  row,
-                  note: outcome,
+                  ...captured,
                   action: {
                     title: label('resolve'),
                     description: label('confirm'),
@@ -323,13 +334,22 @@ function CorrectionRecord({
                 <Label htmlFor={fieldId} className="text-sm font-semibold">
                   {label('note')}
                 </Label>
+                {showNoteContext && (
+                  <p
+                    id={`${fieldId}-context`}
+                    role="status"
+                    className="rounded-md bg-muted/45 px-3 py-2 text-sm"
+                  >
+                    {notificationFormText('correctionNoteChanged', locale)}
+                  </p>
+                )}
                 <Textarea
                   ref={outcomeField}
                   id={fieldId}
                   rows={2}
                   required
                   aria-required="true"
-                  aria-describedby={`${fieldId}-help`}
+                  aria-describedby={`${fieldId}-help${showNoteContext ? ` ${fieldId}-context` : ''}`}
                   autoComplete="off"
                   dir="auto"
                   maxLength={noteLimit}
@@ -337,7 +357,7 @@ function CorrectionRecord({
                   readOnly={Boolean(held) || phase !== 'ready'}
                   disabled={review !== null}
                   className="min-h-16 max-h-48"
-                  onChange={(event) => setNote(event.target.value)}
+                  onChange={(event) => setDraft({ row, note: event.target.value })}
                 />
                 <RecordNoteHelp
                   id={`${fieldId}-help`}
@@ -437,7 +457,7 @@ function CorrectionRecord({
           onDenied={() => {
             setReview(null);
             setResult(null);
-            setNote('');
+            setDraft(null);
             setHeld(null);
             setSaved(false);
             refresh();
@@ -457,7 +477,7 @@ function CorrectionRecord({
             setResult({ kind: 'ready', row: response, canRetry: true });
             setReview(null);
             setHeld(null);
-            setNote('');
+            setDraft(null);
             setSaved(true);
           }}
         />

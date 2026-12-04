@@ -23,6 +23,10 @@ const en = {
   correctionKeepEditing: 'Stay on this page',
   correctionDiscardNote: 'Discard note and leave',
   correctionLeavePage: 'Leave page',
+  correctionNoteChanged:
+    'The reported details changed. Check this record before writing a new note.',
+  correctionRecoveryChanged:
+    'The reported details changed. Refresh to check the result of your earlier submission.',
   correctionConflict: 'This task was completed with another outcome. Refresh the correction.',
   correctionSuppressed: 'Email to this address stays blocked after you close the task.',
   routing: 'Delivery settings',
@@ -123,6 +127,10 @@ const fa: Record<keyof typeof en, string> = {
   correctionKeepEditing: 'ماندن در این صفحه',
   correctionDiscardNote: 'پاک کردن یادداشت و خروج',
   correctionLeavePage: 'خروج از صفحه',
+  correctionNoteChanged:
+    'اطلاعات گزارش‌شده تغییر کرده است. پیش از نوشتن یادداشت جدید، این پرونده را بررسی کنید.',
+  correctionRecoveryChanged:
+    'اطلاعات گزارش‌شده تغییر کرده است. برای بررسی نتیجهٔ ارسال قبلی، پیگیری را تازه‌سازی کنید.',
   correctionConflict: 'این کار قبلاً با نتیجه دیگری بسته شده است. پیگیری را تازه‌سازی کنید.',
   correctionSuppressed: 'ارسال ایمیل به این نشانی پس از بستن کار همچنان مسدود است.',
   routing: 'تنظیمات ارسال',
