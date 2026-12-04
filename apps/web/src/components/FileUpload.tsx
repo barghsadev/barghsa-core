@@ -193,7 +193,7 @@ export function FileUpload({
           return (
             <div className="min-w-0 space-y-2 rounded-lg border px-3 py-2.5">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                <div className="flex min-w-0 flex-1 items-center gap-2">
+                <div className="flex min-w-0 grow basis-52 items-center gap-2">
                   <FileText aria-hidden="true" className="size-4 shrink-0 text-primary" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium [overflow-wrap:anywhere]">
@@ -202,23 +202,25 @@ export function FileUpload({
                     <p className="text-xs text-muted-foreground">{size(file.size)}</p>
                   </div>
                 </div>
-                {!disabled && actions}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-primary"
-                  aria-label={`${word('preview')}: ${file.name}`}
-                  aria-expanded={previews.includes(file)}
-                  onClick={() =>
-                    setPreviews((current) =>
-                      current.includes(file)
-                        ? current.filter((item) => item !== file)
-                        : [...current, file]
-                    )
-                  }
-                >
-                  {word(previews.includes(file) ? 'hidePreview' : 'preview')}
-                </Button>
+                <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+                  {!disabled && actions}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="text-primary"
+                    aria-label={`${word('preview')}: ${file.name}`}
+                    aria-expanded={previews.includes(file)}
+                    onClick={() =>
+                      setPreviews((current) =>
+                        current.includes(file)
+                          ? current.filter((item) => item !== file)
+                          : [...current, file]
+                      )
+                    }
+                  >
+                    {word(previews.includes(file) ? 'hidePreview' : 'preview')}
+                  </Button>
+                </div>
               </div>
               {previews.includes(file) && (
                 <FilePreview

@@ -96,7 +96,7 @@ for (const staff of [false, true]) {
       ...original,
       id: replacementId,
       supersedesDocumentId: documentId,
-      originalName: 'revised-contract.pdf',
+      originalName: 'revised-electricity-contract.pdf',
       sizeBytes: pdf.length,
     };
     let mismatched = true;
@@ -216,9 +216,27 @@ for (const staff of [false, true]) {
     ).toBeFocused();
     await expect(editor.getByText('EL-1405-024', { exact: true })).toBeVisible();
     await expect(editor.getByText(original.originalName, { exact: true })).toBeVisible();
+    await expect(editor.getByText(word(role), { exact: true })).toBeVisible();
+    await expect(editor.getByText(word('signedNotice'), { exact: true })).toHaveCount(
+      staff ? 0 : 1
+    );
     await editor
       .locator('input[type=file]')
       .setInputFiles({ name: replacement.originalName, mimeType: 'application/pdf', buffer: pdf });
+    if ((page.viewportSize()?.width ?? Infinity) <= 420) {
+      const filename = editor.getByText(replacement.originalName, { exact: true });
+      const preview = editor.getByRole('button', {
+        name: `${word('preview')}: ${replacement.originalName}`,
+        exact: true,
+      });
+      await expect(filename).toBeVisible();
+      await expect(preview).toBeVisible();
+      const [nameBox, previewBox] = await Promise.all([
+        filename.boundingBox(),
+        preview.boundingBox(),
+      ]);
+      expect(nameBox!.y + nameBox!.height).toBeLessThanOrEqual(previewBox!.y);
+    }
     await editor.getByRole('button', { name: word('replace'), exact: true }).click();
     const review = page.getByRole('dialog');
     await expect(review.getByText(contract.contractNumber, { exact: true })).toBeVisible();
@@ -226,6 +244,7 @@ for (const staff of [false, true]) {
       staff ? /^[3۳]$/ : /^[2۲]$/
     );
     await expect(review.getByText(replacement.originalName, { exact: true })).toBeVisible();
+    await expect(review.getByText(word(role), { exact: true })).toBeVisible();
     await review
       .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
       .click();

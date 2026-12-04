@@ -13,7 +13,15 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Alert, AlertDescription, Button, Field, FieldLabel, NativeSelect } from '@barghsa/ui';
+import {
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  Field,
+  FieldLabel,
+  NativeSelect,
+} from '@barghsa/ui';
 import { documentText } from '@barghsa/i18n/documents';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { useLocale } from '../hooks/useLocale.js';
@@ -21,6 +29,7 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { FileUpload } from './FileUpload.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { isContractAttachmentRole } from '../lib/contract-attachments.js';
 import {
   readFileUploadPolicy,
   validateUploadFiles,
@@ -324,12 +333,21 @@ function UploadForm({
   const selected = attempt?.file ?? file;
   const title = recordTitle ?? submitLabel;
   const Heading = recordPage ? 'h1' : 'h2';
+  const replacementRole =
+    replacement?.businessRecordType === 'contract' &&
+    isContractAttachmentRole(replacement.contractRole)
+      ? replacement.contractRole
+      : null;
   const currentFile = replacement && (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{word('replacingFile')}</dt>
-      <dd className="text-sm font-medium [overflow-wrap:anywhere]">
-        <bdi>{replacement.originalName}</bdi>
+      <dd className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-medium">
+        <bdi className="min-w-0 wrap-anywhere">{replacement.originalName}</bdi>
+        {replacementRole && <Badge variant="secondary">{word(replacementRole)}</Badge>}
       </dd>
+      {replacementRole === 'signed' && (
+        <dd className="mt-1 text-xs text-muted-foreground">{word('signedNotice')}</dd>
+      )}
     </div>
   );
   function matchesAttachment(document: BusinessDocument | undefined) {
