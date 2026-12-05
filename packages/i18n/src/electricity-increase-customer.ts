@@ -7,14 +7,12 @@ export const fa: I18nDictionary = {
   'electricity.increaseForm.quantityHint':
     'مقدار کل جدید را بین {min} و {max} کیلووات‌ساعت وارد کنید.',
   'electricity.increaseForm.quantityOnly': 'تنها مقدار کل مجاز {max} کیلووات‌ساعت است.',
-  'electricity.increaseForm.limitTooSmall':
-    'سقف فعلی قرارداد کمتر از یک کیلووات‌ساعت افزایش را مجاز می‌داند.',
+  'electricity.increaseForm.limitTooSmall': 'افزایش مجاز این قرارداد کمتر از ۱ کیلووات‌ساعت است.',
   'electricity.increaseForm.backToOrder': 'بازگشت به سفارش برق',
   'electricity.increaseForm.openRequest': 'درخواست افزایش مقدار برق',
   'electricity.increaseForm.requestUnavailable':
-    'در حال حاضر نمی‌توانید درخواست افزایش جدیدی برای این سفارش ثبت کنید.',
-  'electricity.increaseForm.quantityRange':
-    'مقداری بیشتر از مقدار فعلی و در محدوده مجاز نمایش‌داده‌شده انتخاب کنید.',
+    'فعلاً نمی‌توانید برای این سفارش درخواست افزایش بدهید.',
+  'electricity.increaseForm.quantityRange': 'مقدار کل را در محدوده نمایش‌داده‌شده وارد کنید.',
   'electricity.increaseForm.validationUnavailable': 'اعتبارسنجی در دسترس نیست. دوباره تلاش کنید.',
   'electricity.increaseForm.uncertain':
     'نتیجه تأیید نشد. پیش از تغییر، درخواست ثبت‌شده را دوباره ارسال کنید.',
@@ -68,7 +66,7 @@ export const fa: I18nDictionary = {
   'electricity.increase.currentTotal': 'مقدار فعلی',
   'electricity.increase.quantity': 'مقدار کل جدید (کیلووات‌ساعت)',
   'electricity.increase.future':
-    'کارشناسان درخواست افزایش برای دوره باقی‌مانده را بررسی می‌کنند. در صورت تأیید، می‌توانید مبلغ تعدیل را بررسی و الحاقیه را امضا کنید.',
+    'درخواست برای دوره باقی‌مانده بررسی می‌شود. پس از تأیید، مبلغ تعدیل را بررسی و الحاقیه را امضا کنید.',
   'electricity.increase.stepup': 'برای ثبت درخواست، تأیید امنیتی لازم است.',
   'electricity.increase.security': 'تنظیمات امنیتی',
   'electricity.increase.failed': 'ثبت درخواست انجام نشد. مقدار و وضعیت قرارداد را بررسی کنید.',
@@ -79,14 +77,11 @@ export const en: I18nDictionary = {
   'electricity.increaseForm.quantityInvalid': 'Enter a positive whole number of at most 19 digits.',
   'electricity.increaseForm.quantityHint': 'Enter a new total from {min} to {max} kWh.',
   'electricity.increaseForm.quantityOnly': 'The only allowed new total is {max} kWh.',
-  'electricity.increaseForm.limitTooSmall':
-    'The current contract limit allows less than 1 kWh of additional energy.',
+  'electricity.increaseForm.limitTooSmall': 'This contract allows less than 1 kWh more.',
   'electricity.increaseForm.backToOrder': 'Back to electricity order',
   'electricity.increaseForm.openRequest': 'Request an electricity increase',
-  'electricity.increaseForm.requestUnavailable':
-    'A new increase request is currently unavailable for this order.',
-  'electricity.increaseForm.quantityRange':
-    'Choose a quantity above the current amount and within the displayed limit.',
+  'electricity.increaseForm.requestUnavailable': 'This order can’t accept a new increase request.',
+  'electricity.increaseForm.quantityRange': 'Enter a total within the range shown above.',
   'electricity.increaseForm.validationUnavailable': 'Validation is unavailable. Try again.',
   'electricity.increaseForm.uncertain':
     'The result could not be confirmed. Retry the captured request before changing it.',
@@ -141,7 +136,7 @@ export const en: I18nDictionary = {
   'electricity.increase.currentTotal': 'Current total',
   'electricity.increase.quantity': 'New total quantity (kWh)',
   'electricity.increase.future':
-    'Staff review the increase for future delivery. If approved, you can review the adjustment and sign the amendment.',
+    'Staff review the increase for the remaining period. If approved, review the adjustment and sign the amendment.',
   'electricity.increase.stepup': 'Security confirmation is required to submit this request.',
   'electricity.increase.security': 'Security settings',
   'electricity.increase.failed':

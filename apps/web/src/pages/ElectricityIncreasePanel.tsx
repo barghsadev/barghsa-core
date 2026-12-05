@@ -78,7 +78,11 @@ export function ElectricityIncreasePanel({
   profileId: string;
   formatTimestamp?: (value: string) => string;
   requestAction?: ReactNode;
-  actionNavigation?: (blocked: () => boolean, disabled: boolean) => ReactNode;
+  actionNavigation?: (
+    blocked: () => boolean,
+    disabled: boolean,
+    hasDraft: () => boolean
+  ) => ReactNode;
   signAction?: (label: string) => ReactNode;
   signing?: boolean;
   onRequestComplete?: () => void;
@@ -144,6 +148,11 @@ export function ElectricityIncreasePanel({
     messages,
     t('electricity.increase.failed', locale)
   );
+  const defaultQuantity = useRef('');
+  function resetQuantity(requestedKwh = '') {
+    defaultQuantity.current = requestedKwh;
+    form.reset({ requestedKwh });
+  }
   const transport = useRef<AbortController | null>(null);
   function clearAttempt() {
     attempt.current = null;
@@ -157,7 +166,7 @@ export function ElectricityIncreasePanel({
     dataRef.current = null;
     setData(null);
     setAcceptedScope(null);
-    form.reset({ requestedKwh: '' });
+    resetQuantity();
     setAgreed(false);
     pending.current = false;
     setSaving(false);
@@ -179,7 +188,7 @@ export function ElectricityIncreasePanel({
     pending.current = false;
     setSaving(false);
     setAgreed(false);
-    form.reset({ requestedKwh: '' });
+    resetQuantity();
     setError(null);
     return () => {
       ++generation.current;
@@ -243,6 +252,19 @@ export function ElectricityIncreasePanel({
       })
       .then((value) => {
         if (value && !controller.signal.aborted && token === generation.current) {
+          if (
+            !signing &&
+            !requestAction &&
+            form.getValues('requestedKwh') === defaultQuantity.current
+          ) {
+            const limits =
+              value.canRequest && !value.request
+                ? increaseQuantityBounds(value.originalKwh, value.maxPercentage)
+                : null;
+            const onlyTotal =
+              limits && limits.minimum.toString() === limits.maximum ? limits.maximum : '';
+            if (onlyTotal !== defaultQuantity.current) resetQuantity(onlyTotal);
+          }
           dataRef.current = value;
           setData(value);
           setAcceptedScope(scopeKey);
@@ -340,7 +362,7 @@ export function ElectricityIncreasePanel({
       pending.current = false;
       setSaving(false);
       setError(null);
-      if (current.kind === 'request') form.reset({ requestedKwh: '' });
+      if (current.kind === 'request') resetQuantity();
       setAgreed(false);
       toast.success(confirmationText('recorded', locale));
       if (current.kind === 'request' && onRequestComplete) onRequestComplete();
@@ -464,12 +486,18 @@ export function ElectricityIncreasePanel({
   const signingReview =
     data?.request?.status === 'awaiting_signature' ? confirmedReview?.data : undefined;
   const dedicated = signing || !!onRequestComplete;
+  const writing = () => pending.current || !!attempt.current;
+  const hasDraft = () => {
+    if (signing || requestAction || !canRequest || data?.request) return false;
+    const quantity = form.getValues('requestedKwh');
+    return !!quantity.trim() && quantity !== defaultQuantity.current;
+  };
   if (!dedicated && !loading && !error && data && !canRequest && !data.request) return null;
   return (
     <>
       {dedicated && (
         <header className="space-y-2" data-toast-anchor>
-          {actionNavigation?.(() => pending.current || !!attempt.current, saving || !!captured)}
+          {actionNavigation?.(writing, saving || !!captured, hasDraft)}
           <h1 className="text-2xl font-semibold">
             {signing
               ? increaseSigningText('title', locale)

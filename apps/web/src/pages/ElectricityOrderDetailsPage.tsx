@@ -1173,9 +1173,9 @@ export function ElectricityOrderDetailsPage({
                 ? { onRequestComplete: onIncreaseRequestComplete }
                 : {})}
               signing={increaseSigning}
-              actionNavigation={(blocked, disabled) => (
+              actionNavigation={(blocked, disabled, hasDraft) => (
                 <>
-                  <RecordCommandGuard blocked={blocked} />
+                  <RecordDraftGuard locale={locale} dirty={hasDraft} saving={blocked} />
                   <Link
                     to="/electricity/orders/$orderId"
                     params={{ orderId }}

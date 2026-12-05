@@ -57,9 +57,26 @@ for (const [locale, theme] of [
     state.originalKwh = '5';
     await page.goto(`/electricity/orders/${orderId}/increases/new`);
     const form = page.getByTestId('electricity-increase-form');
-    await expect(form.locator('#electricity-increase-kwh')).toHaveAccessibleDescription(
+    const quantity = form.locator('#electricity-increase-kwh');
+    await expect(quantity).toHaveAccessibleDescription(
       copy('electricity.increaseForm.quantityOnly').replace('{max}', formatNumber(6, locale))
     );
+    await expect(quantity).toHaveValue('6');
+    await expect(
+      form.getByRole('status', { name: copy('electricity.increaseForm.additionalEnergy') })
+    ).toContainText(`${formatNumber(1, locale)} kWh`);
+    expect(state.requestWrites).toEqual([]);
+    await form
+      .getByRole('button', { name: copy('electricity.increase.submit'), exact: true })
+      .click();
+    await focusedError(quantity);
+    expect(state.requestWrites).toEqual([
+      {
+        requestedKwh: '6',
+        expectedVersionId: versionId,
+        idempotencyKey: expect.stringMatching(/^[a-f0-9-]{36}$/),
+      },
+    ]);
     state.originalKwh = '4';
     await page.reload();
     await expect(
@@ -73,6 +90,50 @@ for (const [locale, theme] of [
     await expect(
       page.getByRole('link', { name: copy('electricity.increaseForm.openRequest'), exact: true })
     ).toHaveCount(0);
+    expect(state.requestWrites).toHaveLength(1);
+  });
+  test(`quantity request leaves an untouched suggested total without prompting (${locale})`, async ({
+    page,
+  }) => {
+    const state = await setupElectricityQuantityIncreaseForms(page, locale, theme === 'dark');
+    state.originalKwh = '5';
+    const order = `/electricity/orders/${orderId}`;
+    await page.goto(`${order}/increases/new`);
+    await expect(page.locator('#electricity-increase-kwh')).toHaveValue('6');
+    await page
+      .getByRole('link', { name: copy('electricity.increaseForm.backToOrder'), exact: true })
+      .click();
+    await expect(page).toHaveURL(order);
+    expect(state.requestWrites).toEqual([]);
+  });
+  test(`quantity request keeps typed totals until customers choose to discard them (${locale})`, async ({
+    page,
+  }) => {
+    const state = await setupElectricityQuantityIncreaseForms(page, locale, theme === 'dark');
+    const order = `/electricity/orders/${orderId}`;
+    await page.goto(order);
+    await page
+      .getByRole('link', { name: copy('electricity.increaseForm.openRequest'), exact: true })
+      .click();
+    const quantity = page
+      .getByTestId('electricity-increase-form')
+      .locator('#electricity-increase-kwh');
+    await expect(quantity).toHaveValue('');
+    await quantity.fill(locale === 'fa' ? '۱۲' : '12');
+    await page.evaluate(() => history.back());
+    const prompt = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+    });
+    const keep = prompt.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(page).toHaveURL(`${order}/increases/new`);
+    await expect(quantity).toHaveValue('12');
+    await page
+      .getByRole('link', { name: copy('electricity.increaseForm.backToOrder'), exact: true })
+      .click();
+    await prompt.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+    await expect(page).toHaveURL(order);
     expect(state.requestWrites).toEqual([]);
   });
   test(`an existing increase request cannot reopen the editor (${locale})`, async ({ page }) => {
