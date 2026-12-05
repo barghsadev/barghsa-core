@@ -104,9 +104,7 @@ async function click(label: string) {
   await approveVisibleConfirmation();
   await act(async () => button!.click());
 }
-async function set(id: string, value: string) {
-  if (id === 'price-effective' || id.startsWith('increase-effective-'))
-    await openManualRecordDateTime(id);
+async function setField(id: string, value: string) {
   const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
   expect(input).not.toBeNull();
   await act(async () => {
@@ -117,6 +115,16 @@ async function set(id: string, value: string) {
     Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
+}
+async function set(id: string, value: string) {
+  if (id === 'price-effective' || id.startsWith('increase-effective-')) {
+    await openManualRecordDateTime(id);
+    const [date, time] = value.split('T');
+    await setField(id, date!);
+    await setField(`${id}-time`, time!);
+  } else {
+    await setField(id, value);
+  }
 }
 async function proposal() {
   await set('price-percent', '10');
@@ -176,7 +184,11 @@ it('retries the exact increase cursor with rows, reasons and dates kept until de
   expect(
     (container.querySelector(`#increase-effective-${increaseRow.requestId}`) as HTMLInputElement)
       .value
-  ).toBe('2026-10-06T12:00');
+  ).toBe('2026-10-06');
+  expect(
+    container.querySelector<HTMLInputElement>(`#increase-effective-${increaseRow.requestId}-time`)
+      ?.value
+  ).toBe('12:00');
   status = 403;
   await click('Refresh');
   expect(container.textContent).not.toContain(increaseRow.orderId);
@@ -448,7 +460,7 @@ it('scope changes clear price drafts and block late previews for the old contrac
         priceReview({
           reason: 'Draft reason',
           contractualBasis: 'Draft basis',
-          effectiveFrom: '2026-10-06T12:00:00.000Z',
+          effectiveFrom: '2026-10-06T08:30:00.000Z',
           percentageBps: '1000',
         })
       )

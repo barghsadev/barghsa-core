@@ -17,6 +17,7 @@ import {
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
@@ -155,7 +156,10 @@ function IncreaseDecisionEditor({
       const raw = JSON.stringify(form.getValues());
       const schemas = await import('../lib/electricity-increase-decision-form-schemas.js');
       return JSON.stringify(form.getValues()) === raw && currentTimezone.current === timezone
-        ? schemas.increaseDecisionSchema(decision, message, timezone, reasonMessage)
+        ? schemas.increaseDecisionSchema(decision, message, timezone, reasonMessage, {
+            periodEnd: request.periodEnd,
+            message: accountTimeInputText('beforeDeliveryEnd', locale),
+          })
         : schemas.inactiveIncreaseDecisionSchema;
     },
     {
@@ -266,6 +270,7 @@ function IncreaseDecisionEditor({
                         label={copy('approveDate')}
                         locale={locale}
                         timezone={timezone}
+                        deliveryEnd={request.periodEnd}
                         clearable
                         disabled={disabled || dateUnavailable}
                         onChange={(value) => {

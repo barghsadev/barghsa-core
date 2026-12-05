@@ -16,7 +16,7 @@ export const fa: I18nDictionary = {
   'electricity.priceForm.percentageInvalid':
     'درصد غیرصفر با حداکثر دو رقم اعشار وارد کنید. کاهش باید کمتر از ۱۰۰ درصد باشد.',
   'electricity.priceForm.dateInvalid': 'تاریخ و زمان معتبر را انتخاب کنید.',
-  'electricity.priceForm.dateHelp': 'تاریخ برای دوره آینده تحویل بررسی می‌شود.',
+  'electricity.priceForm.dateHelp': 'زمانی در آینده انتخاب کنید.',
   'electricity.priceForm.reasonInvalid': 'دلیل باید بین ۱ تا ۱٬۰۰۰ نویسه باشد.',
   'electricity.priceForm.reasonHelp': 'بنویسید چه چیزی تغییر کرده و چرا.',
   'electricity.priceForm.basisInvalid': 'مبنای قراردادی باید بین ۱ تا ۲٬۰۰۰ نویسه باشد.',
@@ -39,8 +39,7 @@ export const englishMessages = {
   'electricity.priceForm.percentageInvalid':
     'Enter a nonzero percentage with at most two decimals. A decrease must be less than 100%.',
   'electricity.priceForm.dateInvalid': 'Choose a valid date and time.',
-  'electricity.priceForm.dateHelp':
-    'The effective date is checked against the future delivery period.',
+  'electricity.priceForm.dateHelp': 'Choose a future time.',
   'electricity.priceForm.reasonInvalid': 'Enter a reason of 1 to 1,000 characters.',
   'electricity.priceForm.reasonHelp': 'Explain what changed and why.',
   'electricity.priceForm.basisInvalid': 'Enter a contractual basis of 1 to 2,000 characters.',

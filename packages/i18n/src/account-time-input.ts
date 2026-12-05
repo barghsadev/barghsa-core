@@ -6,6 +6,8 @@ const english = {
   manual: 'Enter manually',
   calendar: 'Use calendar',
   clear: 'Clear',
+  deliveryCutoff: 'Delivery ends {time}.',
+  beforeDeliveryEnd: 'Choose a date and time before delivery ends.',
 };
 const persian: Record<keyof typeof english, string> = {
   time: 'ساعت',
@@ -13,6 +15,8 @@ const persian: Record<keyof typeof english, string> = {
   manual: 'ورود میلادی',
   calendar: 'تقویم شمسی',
   clear: 'پاک کردن',
+  deliveryCutoff: 'دوره تحویل در {time} پایان می‌یابد.',
+  beforeDeliveryEnd: 'تاریخ و زمانی پیش از پایان دوره تحویل انتخاب کنید.',
 };
 
 export function accountTimeInputText(key: keyof typeof english, locale: 'en' | 'fa'): string {

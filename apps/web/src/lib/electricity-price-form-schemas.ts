@@ -22,24 +22,27 @@ export function priceContractSchema(message: string, allowNumber = false) {
 }
 export function priceProposalSchema(
   messages: Record<keyof PriceDraft, string>,
-  timezone: string | null
+  timezone: string | null,
+  boundary?: { periodEnd: string; message: string }
 ) {
   return z.custom<PriceDraft>().check((ctx) => {
     const values = ctx.value;
-    const invalid = (name: keyof PriceDraft) =>
+    const invalid = (name: keyof PriceDraft, message = messages[name]) =>
       ctx.issues.push({
         code: 'custom',
         input: values?.[name],
         path: [name],
-        message: messages[name],
+        message,
       });
     if (typeof values?.percentage !== 'string' || percentToBps(values.percentage) === null)
       invalid('percentage');
-    if (
-      typeof values?.effectiveFrom !== 'string' ||
-      !priceEffectiveFrom(values.effectiveFrom, timezone)
-    )
-      invalid('effectiveFrom');
+    const effectiveFrom =
+      typeof values?.effectiveFrom === 'string'
+        ? priceEffectiveFrom(values.effectiveFrom, timezone)
+        : null;
+    if (!effectiveFrom) invalid('effectiveFrom');
+    else if (boundary && Date.parse(effectiveFrom) >= Date.parse(boundary.periodEnd))
+      invalid('effectiveFrom', boundary.message);
     if (
       typeof values?.reason !== 'string' ||
       !values.reason.trim() ||

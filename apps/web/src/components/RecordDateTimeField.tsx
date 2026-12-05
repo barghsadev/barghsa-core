@@ -19,6 +19,7 @@ export function RecordDateTimeField({
   ref,
   disabled,
   clearable,
+  deliveryEnd,
   ...feedback
 }: FieldFeedback & {
   id?: string;
@@ -32,6 +33,7 @@ export function RecordDateTimeField({
   ref: (element: HTMLElement | null) => void;
   disabled: boolean;
   clearable?: boolean;
+  deliveryEnd?: string;
 }) {
   const generated = useId();
   const id = suppliedId ?? generated;
@@ -40,6 +42,13 @@ export function RecordDateTimeField({
   const focusChangedControl = useRef(false);
   const [day = '', clock = ''] = value.split('T', 2);
   const date = timezone ? datePickerCalendarDate(day, timezone) : undefined;
+  const end = Date.parse(deliveryEnd ?? '');
+  const lastDay =
+    timezone && Number.isFinite(end)
+      ? isoToDatetimeLocal(new Date(end - 1).toISOString(), timezone).slice(0, 10)
+      : '';
+  const endHintId = lastDay ? `${id}-delivery-end` : undefined;
+  const describedBy = [feedback['aria-describedby'], endHintId].filter(Boolean).join(' ');
   const unavailable = disabled || !timezone;
   const word = (key: Parameters<typeof accountTimeInputText>[0]) =>
     accountTimeInputText(key, locale);
@@ -70,8 +79,10 @@ export function RecordDateTimeField({
             dir="ltr"
             lang="en"
             aria-label={label}
+            aria-describedby={describedBy || undefined}
             className="h-full min-h-11 w-full min-w-0"
             value={day}
+            max={lastDay || undefined}
             onBlur={onBlur}
             disabled={unavailable}
             onChange={(event) => update(event.target.value, clock)}
@@ -85,6 +96,7 @@ export function RecordDateTimeField({
               {...(timezone ? { timezone } : {})}
               disabled={unavailable}
               value={date}
+              maxDate={lastDay && timezone ? datePickerCalendarDate(lastDay, timezone) : undefined}
               showYearSelect
               compactLabel
               className="min-h-11 border-border"
@@ -93,9 +105,8 @@ export function RecordDateTimeField({
                 ref,
                 name,
                 'aria-describedby':
-                  [feedback['aria-describedby'], date ? `${id}-selected-date` : null]
-                    .filter(Boolean)
-                    .join(' ') || undefined,
+                  [describedBy, date ? `${id}-selected-date` : null].filter(Boolean).join(' ') ||
+                  undefined,
               }}
               onBlur={onBlur}
               onChange={(selection) => {
@@ -115,6 +126,7 @@ export function RecordDateTimeField({
           id={`${id}-time`}
           locale={locale}
           aria-label={`${label} · ${word(locale === 'fa' ? 'time24' : 'time')}`}
+          aria-describedby={describedBy || undefined}
           className="h-full min-h-11 w-full min-w-0"
           disabled={unavailable}
           value={clock}
@@ -153,6 +165,17 @@ export function RecordDateTimeField({
           </Button>
         )}
       </div>
+      {endHintId && timezone && deliveryEnd && (
+        <p id={endHintId} className="text-xs text-muted-foreground">
+          {word('deliveryCutoff').replace(
+            '{time}',
+            formatInTimezone(deliveryEnd, timezone, locale, {
+              dateStyle: 'medium',
+              timeStyle: 'medium',
+            })
+          )}
+        </p>
+      )}
     </div>
   );
 }

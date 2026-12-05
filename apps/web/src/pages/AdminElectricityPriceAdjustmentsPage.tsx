@@ -24,6 +24,7 @@ import {
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useOwnedContractRead } from '../hooks/useOwnedContractRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
@@ -552,12 +553,20 @@ function PriceWorkspace({
     async () => {
       const raw = JSON.stringify(form.getValues());
       const generation = reviewGeneration.current;
+      const deadline = acceptedData.current?.periodEnd;
       const schemas = await import('../lib/electricity-price-form-schemas.js');
       return generation === reviewGeneration.current &&
         currentScope.current === scope &&
         JSON.stringify(form.getValues()) === raw &&
-        currentTimezone.current === timezone
-        ? schemas.priceProposalSchema(messages, timezone)
+        currentTimezone.current === timezone &&
+        acceptedData.current?.periodEnd === deadline
+        ? schemas.priceProposalSchema(
+            messages,
+            timezone,
+            deadline
+              ? { periodEnd: deadline, message: accountTimeInputText('beforeDeliveryEnd', locale) }
+              : undefined
+          )
         : schemas.inactivePriceSchema;
     },
     { defaultValues: emptyDraft, validationUnavailableMessage: formCopy('validationUnavailable') }
@@ -1192,10 +1201,7 @@ function PriceWorkspace({
                   propose();
                 }}
               >
-                <RecordEditorSection
-                  title={editorText('changeDetails', locale)}
-                  description={`${copy('termEnds')} · ${time.format(data.periodEnd)}`}
-                >
+                <RecordEditorSection title={editorText('changeDetails', locale)}>
                   <div className={recordEditorGrid}>
                     <FormField
                       control={form.control}
@@ -1257,6 +1263,7 @@ function PriceWorkspace({
                               label={copy('effective')}
                               locale={locale}
                               timezone={timezone}
+                              deliveryEnd={data.periodEnd}
                               aria-required="true"
                               disabled={frozen}
                             />

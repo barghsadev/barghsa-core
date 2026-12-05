@@ -10,6 +10,7 @@ import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { adminText, editorText } from '@barghsa/i18n/electricity-increase-decision-forms';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
 import { increaseSigningText } from '../src/pages/electricity-increase-signing-text';
@@ -427,24 +428,62 @@ for (const [locale, theme] of [
   test(`staff electricity increase approval recovers from a stalled acknowledgement (${locale}, ${theme})`, async ({
     page,
   }) => {
-    await page.clock.install();
+    await page.clock.install({ time: new Date('2026-10-06T08:30:00.000Z') });
     const state = await setupElectricityQuantityIncreaseForms(page, locale, theme === 'dark');
     state.auth.context = 'staff';
     state.auth.actor = increaseStaffId;
     state.decisionMode = 'success';
     await page.goto(`/admin/electricity-increases/${increaseRequestId}/approve`);
     const approveForm = page.getByTestId('electricity-increase-approve-form').first();
-    const date = await manualRecordDateTime(page, `increase-effective-${increaseRequestId}`);
+    const dateId = `increase-effective-${increaseRequestId}`;
+    const dateTrigger = approveForm.locator(`#${dateId}`);
+    await expect(dateTrigger).toBeEnabled();
+    await dateTrigger.press('ArrowDown');
+    const calendar = page.locator('[data-slot="calendar"]');
+    const day = (value: string) => {
+      const number = new Intl.DateTimeFormat(locale, {
+        calendar: locale === 'fa' ? 'persian' : 'gregory',
+        timeZone: 'UTC',
+        day: 'numeric',
+      }).format(new Date(`${value}T12:00:00Z`));
+      return calendar
+        .locator('[role=gridcell]:not([data-outside]) button')
+        .filter({ hasText: new RegExp(`^${number}$`) });
+    };
+    await expect(day('2026-10-12')).toBeEnabled();
+    await expect(day('2026-10-13')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    const date = await manualRecordDateTime(page, dateId);
     await fillManualRecordDateTime(
       page,
       `increase-effective-${increaseRequestId}`,
-      '2026-10-13T12:00'
+      '2026-10-12T12:00'
     );
     await page.locator(`#increase-approval-reason-${increaseRequestId}`).fill('Capacity reviewed');
     const approve = approveForm.getByRole('button', {
       name: staffText('previewApproval'),
       exact: true,
     });
+    await expect(date).toHaveAttribute('max', '2026-10-12');
+    await expect(
+      approveForm.locator(`#increase-effective-${increaseRequestId}-delivery-end`)
+    ).toBeVisible();
+    await fillManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-13T00:00'
+    );
+    await approve.click();
+    await focusedError(date);
+    await expect(
+      approveForm.getByText(accountTimeInputText('beforeDeliveryEnd', locale))
+    ).toBeVisible();
+    expect(state.decisionPreviews).toEqual([]);
+    await fillManualRecordDateTime(
+      page,
+      `increase-effective-${increaseRequestId}`,
+      '2026-10-12T12:00'
+    );
     await approve.click();
     const dialog = page.getByRole('dialog');
     await approveRiskConfirmation(page, locale, 'financial');
@@ -464,7 +503,7 @@ for (const [locale, theme] of [
     await expectManualRecordDateTime(
       page,
       `increase-effective-${increaseRequestId}`,
-      '2026-10-13T12:00'
+      '2026-10-12T12:00'
     );
     await expect(approve).toBeDisabled();
     expect(state.decisionWrites).toEqual([captured]);
@@ -589,7 +628,7 @@ for (const [locale, theme] of [
     await fillManualRecordDateTime(
       page,
       `increase-effective-${increaseRequestId}`,
-      '2026-10-13T12:00'
+      '2026-10-12T12:00'
     );
     const approve = approveForm.getByRole('button', {
       name: staffText('previewApproval'),
@@ -602,11 +641,11 @@ for (const [locale, theme] of [
     await expectManualRecordDateTime(
       page,
       `increase-effective-${increaseRequestId}`,
-      '2026-10-13T12:00'
+      '2026-10-12T12:00'
     );
     expect(state.decisionPreviews).toHaveLength(1);
     expect(state.decisionPreviews[0]!.body).toEqual({
-      effectiveFrom: '2026-10-13T08:30:00.000Z',
+      effectiveFrom: '2026-10-12T08:30:00.000Z',
       reason: 'Capacity reviewed',
     });
     await expect(rejectForm).toHaveCount(0);

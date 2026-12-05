@@ -10,6 +10,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import { adminText, editorText, t as priceFormText } from '@barghsa/i18n/electricity-price-forms';
@@ -347,12 +348,21 @@ for (const [locale, theme] of [
     await reason
       .locator('..')
       .screenshot({ path: info.outputPath(`price-proposal-${locale}-${theme}.png`) });
+    await expect(date).toHaveAttribute('max', '2026-10-12');
+    await expect(form.locator('#price-effective-delivery-end')).toBeVisible();
+    const previewsBeforeCutoff = state.previews.length;
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-13T00:00');
+    await review.click();
+    await focusedError(date);
+    await expect(form.getByText(accountTimeInputText('beforeDeliveryEnd', locale))).toBeVisible();
+    expect(state.previews).toHaveLength(previewsBeforeCutoff);
+    await expectManualRecordDateTime(page, 'price-effective', '2026-10-13T00:00');
     state.reviewMode = 'conflict';
-    await fillManualRecordDateTime(page, 'price-effective', '2026-10-13T12:00');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-12T12:00');
     await review.click();
     await expect(page.getByRole('alert')).toContainText(copy('reviewError'));
     await expect(date).not.toHaveAttribute('aria-invalid', 'true');
-    await expectManualRecordDateTime(page, 'price-effective', '2026-10-13T12:00');
+    await expectManualRecordDateTime(page, 'price-effective', '2026-10-12T12:00');
     await fillManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
     state.reviewMode = 'held';
     await review.click();
