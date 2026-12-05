@@ -43,8 +43,8 @@ export const changeAddresses = [currentAddress, replacementAddress].map((id, ind
   createdAt: stamp,
   updatedAt: stamp,
 }));
-function wireAddress(id: string) {
-  const address = changeAddresses.find((row) => row.id === id)!;
+function wireAddress(id: string, addresses = changeAddresses) {
+  const address = addresses.find((row) => row.id === id)!;
   return {
     id: address.id,
     province_id: address.provinceId,
@@ -84,14 +84,15 @@ export const changeHardware = [
 ];
 export function savingChangeQuote(
   hardwareProductId = replacementHardware,
-  installationAddressId = replacementAddress
+  installationAddressId = replacementAddress,
+  addresses = changeAddresses
 ) {
   const changed = hardwareProductId === replacementHardware;
   const publicQuote = {
     plan: { id: changePlan, title: planTitle },
     hardware: { id: hardwareProductId, title: changed ? replacementTitle : hardwareTitle },
     billIdentifier: '1234567890123',
-    address: wireAddress(installationAddressId),
+    address: wireAddress(installationAddressId, addresses),
     agreement: {
       versionId: changeAgreement,
       title: 'Accepted saving terms',
@@ -326,6 +327,7 @@ export async function setupSavingChangeAddressForms(
   const state = {
     actor: staff ? 'saving-change-staff' : 'saving-change-buyer',
     staff,
+    customerAddresses: [...changeAddresses],
     stepUp,
     needsStepUp: false,
     customerDetail: initialCustomerDetail(),
@@ -432,7 +434,16 @@ export async function setupSavingChangeAddressForms(
     route.fulfill({
       json: {
         profiles: [
-          { id: changeProfile, profileType: 'INDIVIDUAL', title: 'Change Buyer', status: 'ACTIVE' },
+          {
+            id: changeProfile,
+            profileType: 'INDIVIDUAL',
+            title: 'Change Buyer',
+            status: 'ACTIVE',
+            isDefault: true,
+            firstName: null,
+            lastName: null,
+            nationalId: null,
+          },
         ],
         activeProfileId: changeProfile,
         hasDefault: true,
@@ -479,7 +490,7 @@ export async function setupSavingChangeAddressForms(
     state.reads.push(`/api/profiles/${changeProfile}/addresses`);
     return state.optionsDenied
       ? error(route, 403, ErrorCodes.AUTHZ_FORBIDDEN.code)
-      : route.fulfill({ json: { addresses: changeAddresses } });
+      : route.fulfill({ json: { addresses: state.customerAddresses } });
   });
   await page.route(`**/api/saving/orders/${savingChangeOrder}`, (route) => {
     state.reads.push('/api/saving/orders/' + savingChangeOrder);
@@ -522,7 +533,11 @@ export async function setupSavingChangeAddressForms(
           ? ErrorCodes.AUTHZ_FORBIDDEN.code
           : ErrorCodes.NOT_FOUND_RESOURCE.code
       );
-    const quote = savingChangeQuote(selection.hardwareProductId, selection.installationAddressId);
+    const quote = savingChangeQuote(
+      selection.hardwareProductId,
+      selection.installationAddressId,
+      state.customerAddresses
+    );
     return route.fulfill({
       status: 201,
       json:

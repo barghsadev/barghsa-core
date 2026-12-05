@@ -1,3 +1,4 @@
+import { wizardLeaveText } from '@barghsa/i18n/form-navigation';
 import { selectAddressLocation } from './address-location-fixture';
 import { routePostalRecords } from './solar-postal-record-fixture';
 import { setSolarShipmentDate } from './solar-postal-form-fixture';
@@ -5,7 +6,6 @@ import { tSolar as solarCopy } from '@barghsa/i18n/solar';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { solarIntakeText } from '@barghsa/i18n/solar-intake';
 import { t as appCopy } from '@barghsa/i18n/app';
-import { t as workspaceCopy } from '@barghsa/i18n/workspace';
 import { tSolar } from '@barghsa/i18n/solar';
 import { t } from '@barghsa/i18n/app';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
@@ -720,12 +720,12 @@ for (const locale of ['en', 'fa'] as const)
       const leave = page.getByRole('dialog');
       await expect(
         leave.getByRole('button', {
-          name: workspaceCopy('electricity.order.unsaved.saveAndLeave', locale),
+          name: wizardLeaveText('saveAndLeave', locale),
         })
       ).toBeDisabled();
       await leave
         .getByRole('button', {
-          name: workspaceCopy('electricity.order.unsaved.stay', locale),
+          name: wizardLeaveText('stay', locale),
         })
         .click();
     } finally {

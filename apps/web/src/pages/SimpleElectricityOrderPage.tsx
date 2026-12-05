@@ -1,3 +1,4 @@
+import { addressesText } from '@barghsa/i18n/addresses';
 import { CheckoutGiftCode } from '../components/CheckoutGiftCode.js';
 import { CheckoutGiftQuoteError, throwIfCheckoutGiftRejected } from '../lib/checkout-gift-error.js';
 import { CatalogueFieldFeedback } from '../components/CatalogueEditorFeedback.js';
@@ -1832,7 +1833,7 @@ function OwnedSimpleElectricityOrderPage() {
                           </div>
                         ) : addressError ? (
                           <div className="space-y-3" role="alert">
-                            <p>{t('electricity.order.addressLoadFailed', locale)}</p>
+                            <p>{addressesText('loadSavedAddressesError', locale)}</p>
                             <Button onClick={() => void fetchAddresses()}>
                               {t('electricity.order.retry', locale)}
                             </Button>

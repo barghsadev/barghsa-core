@@ -10,6 +10,7 @@ import AdminSavingOrdersPage from '../pages/AdminSavingOrdersPage.js';
 import { source, currentOrder, plans, addresses, ids } from '../lib/saving-change-form.fixtures.js';
 import { firstWork, savingWork } from '../test/staff-business-fixtures.js';
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => undefined,
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
     <a href={to}>{children}</a>
   ),

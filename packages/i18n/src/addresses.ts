@@ -1,4 +1,5 @@
 const en = {
+  loadSavedAddressesError: 'Could not load saved addresses. Try again before creating an order.',
   streetExample: 'Street, building number, floor and unit',
   postalCodeFormat: 'Enter 10 digits, starting with a digit from 1 to 9.',
   provinceFirst: 'Select a province first',
@@ -15,6 +16,8 @@ const en = {
   noMatchingCompanyTypes: 'No matching company types',
 };
 const fa: Record<keyof typeof en, string> = {
+  loadSavedAddressesError:
+    'بارگذاری آدرس‌های ذخیره‌شده انجام نشد. پیش از ایجاد سفارش دوباره تلاش کنید.',
   streetExample: 'خیابان، پلاک، طبقه و واحد',
   postalCodeFormat: 'کد پستی باید ۱۰ رقمی باشد و با صفر شروع نشود.',
   provinceFirst: 'ابتدا استان را انتخاب کنید',

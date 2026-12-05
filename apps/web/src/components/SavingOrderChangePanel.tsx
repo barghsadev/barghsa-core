@@ -3,6 +3,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { ConfirmationFields } from '@barghsa/ui';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { SavingInstallationAddressPicker } from './SavingInstallationAddressPicker.js';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
 import { useOwnedFinancialRead } from '../hooks/useOwnedFinancialRead.js';
@@ -12,7 +13,7 @@ import { OrderWalletBalance } from './OrderWalletBalance.js';
 import { SavingReviewPrice } from './SavingReviewPrice.js';
 import { ChevronDownIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, type HistoryState } from '@tanstack/react-router';
 import { LoadingStatus, Button } from '@barghsa/ui';
 import {
   Form,
@@ -30,7 +31,8 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { withCsrf } from '../lib/csrf.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
-import { useProfileContextRevision } from '../lib/profile-context.js';
+import { useProfileContextRevision, useWorkspaceActiveProfile } from '../lib/profile-context.js';
+import { takeSavedOrderAddress } from '../lib/order-address-handoff.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import {
   availableSavingHardware,
@@ -63,6 +65,32 @@ interface Command {
   quote: SavingChangeQuote;
   uncertain: boolean;
 }
+let revisionAddressDraft: { key: string; scope: string; draft: SavingChangeDraft } | undefined;
+
+function rememberSavingRevisionAddressDraft(
+  addressReturn: NonNullable<HistoryState['savingRevisionAddress']>,
+  scope: string,
+  draft: SavingChangeDraft
+) {
+  revisionAddressDraft = { key: addressReturn.key, scope, draft };
+  // Keep the token on the editor's history entry for browser Back.
+  window.history.replaceState(
+    { ...window.history.state, savingRevisionAddress: addressReturn },
+    ''
+  );
+}
+
+function takeSavingRevisionAddressDraft(scope: string) {
+  const state = window.history.state as HistoryState | null;
+  if (!state?.savingRevisionAddress) return undefined;
+  const { savingRevisionAddress, ...remaining } = state;
+  window.history.replaceState(remaining, '');
+  if (revisionAddressDraft?.key !== savingRevisionAddress.key) return undefined;
+  const saved = revisionAddressDraft;
+  revisionAddressDraft = undefined;
+  return saved.scope === scope ? saved.draft : undefined;
+}
+
 export function SavingOrderChangePanel(props: Props) {
   const actor = useAccountUser();
   const profileRevision = useProfileContextRevision();
@@ -111,6 +139,7 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
   const reader = useId();
   const actor = useAccountUser();
   const profileRevision = useProfileContextRevision();
+  const activeProfile = useWorkspaceActiveProfile();
   const querySequence = useRef(0);
   const locale = useLocale();
   const copy = (key: string) => tSaving(key, locale);
@@ -131,6 +160,8 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
   const reviewId = useId();
   const quoteReview = useRef<HTMLElement>(null);
   const returnFocus = useRef<keyof SavingChangeDraft | null>(null);
+  const openingAddress = useRef(false);
+  const addressReturn = { key: useId(), orderId: props.orderId };
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'forbidden' | 'missing'>(
     'loading'
   );
@@ -162,11 +193,11 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
     if (reviewQuote && quoteReview.current) {
       quoteReview.current.focus({ preventScroll: true });
       quoteReview.current.scrollIntoView?.({ block: 'start' });
-    } else if (returnFocus.current) {
+    } else if (status === 'ready' && returnFocus.current) {
       setFocus(returnFocus.current);
       returnFocus.current = null;
     }
-  }, [reviewQuote, setFocus]);
+  }, [reviewQuote, setFocus, status]);
   const applyFields = useActionFieldErrors(
     form,
     {
@@ -264,6 +295,19 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
       if (!options) throw new Error('load');
       setHardware(options.hardware);
       setAddresses(options.addresses);
+      const resumed = takeSavingRevisionAddressDraft(props.scope);
+      const newAddress = takeSavedOrderAddress(props.profileId, options.addresses);
+      if (resumed || newAddress) {
+        form.reset(
+          {
+            hardwareProductId: resumed?.hardwareProductId ?? current.hardwareProductId,
+            installationAddressId:
+              newAddress ?? resumed?.installationAddressId ?? current.installationAddressId,
+          },
+          { keepDefaultValues: true }
+        );
+        returnFocus.current = 'installationAddressId';
+      }
       setStatus('ready');
     } catch {
       if (fresh()) setStatus('error');
@@ -481,6 +525,23 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
   });
   return (
     <section className="min-w-0 space-y-4" data-testid="saving-change-panel">
+      <RecordDraftGuard
+        locale={locale}
+        saving={() => false}
+        dirty={() => {
+          if (status !== 'ready' || !active() || command.current || writing.current) return false;
+          const draft = form.getValues();
+          return (
+            draft.hardwareProductId !== current.hardwareProductId ||
+            draft.installationAddressId !== current.installationAddressId
+          );
+        }}
+        keepsDraft={(next) => {
+          const opening = openingAddress.current;
+          openingAddress.current = false;
+          return opening && next.routeId === '/_app/settings/addresses_/new';
+        }}
+      />
       {status === 'loading' && <LoadingStatus>{copy('loading')}</LoadingStatus>}
       {(status === 'forbidden' || status === 'missing') && (
         <p role="alert">
@@ -592,6 +653,41 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
                       <FormDescription>{formCopy('customerAddressHelp')}</FormDescription>
                     )}
                     <FormMessage />
+                    {activeProfile?.id === props.profileId && (
+                      <Link
+                        to="/settings/addresses/new"
+                        state={{ savingRevisionAddress: addressReturn }}
+                        disabled={busy || frozen}
+                        className="touch-action inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+                        onClick={(event) => {
+                          if (
+                            event.defaultPrevented ||
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey
+                          )
+                            return;
+                          if (
+                            !active() ||
+                            preparing.current ||
+                            writing.current ||
+                            command.current
+                          ) {
+                            event.preventDefault();
+                            return;
+                          }
+                          openingAddress.current = true;
+                          rememberSavingRevisionAddressDraft(
+                            addressReturn,
+                            props.scope,
+                            form.getValues()
+                          );
+                        }}
+                      >
+                        {copy('newAddress')}
+                      </Link>
+                    )}
                   </FormItem>
                 )}
               />

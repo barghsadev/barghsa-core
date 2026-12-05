@@ -13,12 +13,15 @@ declare module '@tanstack/react-router' {
       hardwareId: string;
       documentId: string;
     };
+    savingRevisionAddress?: { key: string; orderId: string };
   }
 }
 
 export function addressReturnSearch(search: Record<string, unknown>): { returnTo?: AddressReturn } {
-  const path = search.returnTo;
-  if (path === '/electricity/advanced') return { returnTo: '/electricity/orders/new/advanced' };
+  const path =
+    search.returnTo === '/electricity/advanced'
+      ? '/electricity/orders/new/advanced'
+      : search.returnTo;
   return path === '/electricity/orders/new' ||
     path === '/electricity/orders/new/advanced' ||
     path === '/solar/requests/new' ||

@@ -79,14 +79,28 @@ export function AddressWorkspace({
   const navigate = useNavigate();
   const addressId = 'addressId' in view ? view.addressId : undefined;
   const formMode = view.kind === 'new' || view.kind === 'edit';
-  const returnAfterSave = view.kind === 'new' ? returnTo : undefined;
   const simpleOrder = returnTo === '/electricity/orders/new';
   const savingOrder = returnTo === '/savings/orders/new';
   const returnStep = simpleOrder ? { step: 1 } : savingOrder ? { step: 2 } : undefined;
-  const savingAddressResume = useLocation({
-    select: (location) => location.state.savingAddressResume,
-  });
-  const returnState = savingOrder && savingAddressResume ? { savingAddressResume } : undefined;
+  const addressHistory = useLocation({ select: ({ state }) => state });
+  const revision = addressHistory.savingRevisionAddress;
+  const revisionOrderId =
+    view.kind === 'new' && typeof revision?.orderId === 'string' ? revision.orderId : undefined;
+  const orderReturn = revisionOrderId
+    ? {
+        to: '/savings/orders/$orderId/edit' as const,
+        params: { orderId: revisionOrderId },
+      }
+    : returnTo
+      ? { to: returnTo, search: returnStep }
+      : undefined;
+  const returnAfterSave = view.kind === 'new' ? orderReturn : undefined;
+  const returnState =
+    revisionOrderId && revision
+      ? { savingRevisionAddress: revision }
+      : savingOrder && addressHistory.savingAddressResume
+        ? { savingAddressResume: addressHistory.savingAddressResume }
+        : undefined;
   const returnLabels: Record<AddressReturn, string> = {
     '/electricity/orders/new': addressWorkspaceText('returnToSimpleOrder', locale),
     '/electricity/orders/new/advanced': t('settings.addresses.returnToAdvancedOrder', locale),
@@ -112,8 +126,8 @@ export function AddressWorkspace({
   const cancelForm = () =>
     void (addressId
       ? openRecord(addressId)
-      : returnTo
-        ? navigate({ to: returnTo, search: returnStep, state: returnState })
+      : returnAfterSave
+        ? navigate({ ...returnAfterSave, state: returnState })
         : openList());
   const editor = useSavedAddressSettingsEditor(
     locale,
@@ -122,8 +136,7 @@ export function AddressWorkspace({
       void leaveForm(() => {
         if (returnAfterSave)
           return navigate({
-            to: returnAfterSave,
-            search: returnStep,
+            ...returnAfterSave,
             replace: true,
             state:
               id && profileId
@@ -299,13 +312,14 @@ export function AddressWorkspace({
     >
       {returnAfterSave ? (
         <Link
-          to={returnAfterSave}
-          search={returnStep}
+          {...returnAfterSave}
           state={returnState}
           className="touch-action inline-flex min-h-9 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           <ArrowLeftIcon aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" />
-          {returnLabels[returnAfterSave]}
+          {revisionOrderId
+            ? addressWorkspaceText('returnToSavingRevision', locale)
+            : returnTo && returnLabels[returnTo]}
         </Link>
       ) : (
         view.kind !== 'list' && (
@@ -359,11 +373,13 @@ export function AddressWorkspace({
           {returnAfterSave && (
             <p className="text-muted-foreground">
               {addressWorkspaceText(
-                savingOrder
-                  ? 'returnToSavingHint'
-                  : returnAfterSave === '/solar/requests/new'
-                    ? 'returnToSolarHint'
-                    : 'returnToOrderHint',
+                revisionOrderId
+                  ? 'returnToSavingRevisionHint'
+                  : savingOrder
+                    ? 'returnToSavingHint'
+                    : returnTo === '/solar/requests/new'
+                      ? 'returnToSolarHint'
+                      : 'returnToOrderHint',
                 locale
               )}
             </p>

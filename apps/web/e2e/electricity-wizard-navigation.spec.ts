@@ -1,3 +1,5 @@
+import { addressesText } from '@barghsa/i18n/addresses';
+import { wizardLeaveText } from '@barghsa/i18n/form-navigation';
 import { selectAddressLocation } from './address-location-fixture';
 import { randomUUID } from 'node:crypto';
 import { confirmationText } from '@barghsa/i18n/confirmation';
@@ -939,7 +941,7 @@ for (const locale of ['en', 'fa'] as const) {
       await page.goto(`${path(mode)}?step=4`);
       const errorMessage =
         mode === 'simple'
-          ? t('electricity.order.addressLoadFailed', locale)
+          ? addressesText('loadSavedAddressesError', locale)
           : simpleElectricityOrderText('draftLoadFailed', locale);
       const alert = page.getByRole('alert').filter({ hasText: errorMessage });
       await expect(alert).toBeVisible();
@@ -1546,13 +1548,13 @@ async function leave(page: Page, locale: Locale) {
 }
 function controls(page: Page, locale: Locale) {
   const dialog = page.getByRole('dialog');
-  const action = (key: Parameters<typeof t>[0]) =>
-    dialog.getByRole('button', { name: t(key, locale), exact: true });
+  const wizardAction = (key: Parameters<typeof wizardLeaveText>[0]) =>
+    dialog.getByRole('button', { name: wizardLeaveText(key, locale), exact: true });
   return {
     dialog,
-    save: action('electricity.order.unsaved.saveAndLeave'),
-    stay: action('electricity.order.unsaved.stay'),
-    discard: action('electricity.order.unsaved.leave'),
+    save: wizardAction('saveAndLeave'),
+    stay: wizardAction('stay'),
+    discard: wizardAction('leave'),
   };
 }
 
@@ -2173,7 +2175,7 @@ for (const locale of ['en', 'fa'] as const)
       await field(page, mode).fill('130');
       await leave(page, locale);
       const action = page.getByRole('button', {
-        name: t('electricity.order.unsaved.discardSaved', locale),
+        name: wizardLeaveText('discardSaved', locale),
         exact: true,
       });
       await context.addCookies([

@@ -23,6 +23,7 @@ import type { SavingChangeSource } from '../lib/saving-change-form.js';
 vi.mock('../hooks/useLocale.js', () => ({ useLocale: () => 'en' }));
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+  useRouter: () => undefined,
 }));
 const schemaLoader = vi.hoisted(() => ({ hold: null as Promise<void> | null }));
 vi.mock('../lib/saving-change-form-schemas.js', async (importOriginal) => {

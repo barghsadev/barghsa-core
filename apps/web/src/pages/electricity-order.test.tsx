@@ -1,3 +1,4 @@
+import { addressesText } from '@barghsa/i18n/addresses';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { approveVisibleConfirmation } from '../test/confirmation.js';
 import { QueryProvider, QueryComponentProvider } from '../test/query-provider.js';
@@ -236,7 +237,7 @@ it('keeps mixed-profile addresses out of simple checkout and recovers with an au
   await mount();
 
   const error = [...container.querySelectorAll('[role="alert"]')].find((node) =>
-    node.textContent?.includes(t('electricity.order.addressLoadFailed', 'en'))
+    node.textContent?.includes(addressesText('loadSavedAddressesError', 'en'))
   );
   expect(error).toBeDefined();
   expect(container.textContent).not.toContain('Private foreign street');

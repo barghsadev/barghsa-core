@@ -1,3 +1,4 @@
+import { wizardLeaveText } from '@barghsa/i18n/form-navigation';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { ConfirmationFields } from '@barghsa/ui';
@@ -97,8 +98,8 @@ export default function WizardLeaveDialog(props: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && stay()}>
       <DialogContent dir={locale === 'fa' ? 'rtl' : 'ltr'} showCloseButton={false} aria-busy={busy}>
-        <DialogTitle>{t('electricity.order.unsaved.title', locale)}</DialogTitle>
-        <DialogDescription>{t('electricity.order.unsaved.description', locale)}</DialogDescription>
+        <DialogTitle>{wizardLeaveText('title', locale)}</DialogTitle>
+        <DialogDescription>{wizardLeaveText('description', locale)}</DialogDescription>
         {busy && (
           <p role="status">{saving ? t('electricity.order.savingDraft', locale) : workingLabel}</p>
         )}
@@ -114,7 +115,7 @@ export default function WizardLeaveDialog(props: Props) {
             onClick={() => void saveAndLeave()}
             disabled={saving || working || saveDisabled}
           >
-            {t('electricity.order.unsaved.saveAndLeave', locale)}
+            {wizardLeaveText('saveAndLeave', locale)}
           </Button>
           <Button
             type="button"
@@ -122,7 +123,7 @@ export default function WizardLeaveDialog(props: Props) {
             disabled={saving || recoveryWorking}
             onClick={stay}
           >
-            {t('electricity.order.unsaved.stay', locale)}
+            {wizardLeaveText('stay', locale)}
           </Button>
           <Button
             type="button"
@@ -130,7 +131,7 @@ export default function WizardLeaveDialog(props: Props) {
             disabled={busy}
             onClick={() => !inFlight.current && !busy && onLeave()}
           >
-            {t('electricity.order.unsaved.leave', locale)}
+            {wizardLeaveText('leave', locale)}
           </Button>
           {props.onDiscardSaved && (
             <>
@@ -141,7 +142,7 @@ export default function WizardLeaveDialog(props: Props) {
                 disabled={busy || !discardGate.allowed}
                 onClick={() => void discardSavedAndLeave()}
               >
-                {t('electricity.order.unsaved.discardSaved', locale)}
+                {wizardLeaveText('discardSaved', locale)}
               </Button>
             </>
           )}

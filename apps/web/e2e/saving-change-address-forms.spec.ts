@@ -10,11 +10,13 @@ import { tSavingChange } from '@barghsa/i18n/saving-change';
 import { test, expect } from './coverage-fixture';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 import {
   setupSavingChangeAddressForms,
   savingChangeOrder,
   otherSavingChangeOrder,
   changeProfile,
+  changeAddresses,
   hardwareTitle,
   replacementTitle,
   replacementHardware,
@@ -77,6 +79,76 @@ for (const [locale, theme] of [
 ] as const) {
   const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
   const formCopy = (key: string) => tSavingChange(key, locale);
+  test(`saving revision adds an address without losing the equipment choice (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupSavingChangeAddressForms(page, locale, false);
+    state.customerQuoteMode = 'success';
+    const address = changeAddresses[0]!;
+    const locality = { id: address.provinceId, nameFa: 'تهران', nameEn: 'Tehran' };
+    const added = {
+      ...address,
+      id: '89200000-0000-4000-8000-000000000050',
+      fullAddress: 'New installation address',
+      postalCode: '2345678901',
+      mainAddress: false,
+    };
+    const writes: unknown[] = [];
+    await page.route(`**/api/profiles/${changeProfile}/addresses/access`, (route) =>
+      route.fulfill({ json: { profileId: changeProfile, canEdit: true } })
+    );
+    await page.route('**/api/geography/provinces', (route) => route.fulfill({ json: [locality] }));
+    await page.route(`**/api/geography/provinces/${address.provinceId}/cities`, (route) =>
+      route.fulfill({ json: [{ ...locality, id: address.cityId, provinceId: address.provinceId }] })
+    );
+    await page.route(`**/api/profiles/${changeProfile}/addresses`, (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      writes.push(route.request().postDataJSON());
+      state.customerAddresses.push(added);
+      return route.fulfill({ status: 201, json: added });
+    });
+    const path = `/savings/orders/${savingChangeOrder}/edit`;
+    await page.goto(path);
+    const equipment = page.locator('#saving-change-hardware');
+    const installation = page.locator('#saving-change-address');
+    await chooseAddress(page, equipment, replacementTitle[locale]);
+    await page.getByRole('link', { name: tSaving('manageAddresses', locale), exact: true }).click();
+    await page.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
+    const add = page.getByRole('link', { name: tSaving('newAddress', locale), exact: true });
+    await add.click();
+    await expect(page).toHaveURL('/settings/addresses/new');
+    await expect(
+      page.getByRole('link', { name: addressWorkspaceText('returnToSavingRevision', locale) })
+    ).toHaveAttribute('href', path);
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(path);
+    await expect(equipment).toHaveValue(replacementTitle[locale]);
+    await expect(installation).toHaveValue(address.fullAddress);
+    await add.click();
+    const name = locale === 'fa' ? locality.nameFa : locality.nameEn;
+    await chooseAddress(page, page.locator('#addresses-field-1'), name);
+    await chooseAddress(page, page.locator('#addresses-field-2'), name);
+    await page.locator('#addresses-field-3').fill(added.fullAddress);
+    await page.locator('#addresses-field-4').fill(added.postalCode);
+    await page
+      .getByRole('button', { name: addressWorkspaceText('saveAndReturn', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(path);
+    await expect(installation).toBeFocused();
+    await expect(installation).toHaveValue(added.fullAddress);
+    await expect(equipment).toHaveValue(replacementTitle[locale]);
+    expect(writes).toHaveLength(1);
+    expect(state.customerQuotes).toHaveLength(0);
+    await page.getByRole('button', { name: tSaving('previewChange', locale), exact: true }).click();
+    const review = page.getByTestId('saving-change-quote');
+    await expect(review).toContainText(added.fullAddress);
+    await expect(review).toContainText(replacementTitle[locale]);
+    expect(state.customerQuotes).toEqual([
+      { hardwareProductId: replacementHardware, installationAddressId: added.id },
+    ]);
+    expect(state.customerWrites).toEqual([]);
+  });
+
   test(`staff saving address review recovers from a stalled read (${locale}, ${theme})`, async ({
     page,
   }) => {
@@ -258,7 +330,8 @@ for (const [locale, theme] of [
     await preview().click();
     const quote = panel.getByTestId('saving-change-quote');
     await expect(quote.getByText(copy('orderProfile'), { exact: true })).toBeVisible();
-    await expect(quote.getByText(changeProfile, { exact: true })).toBeVisible();
+    await expect(quote.getByText('Change Buyer', { exact: true })).toBeVisible();
+    await expect(quote.getByText('…00000003', { exact: true })).toBeVisible();
     await expect(quote).toContainText('Original installation address');
     await expect(quote).toContainText('Replacement installation address');
     await expect(quote).toContainText(hardwareTitle[locale]);

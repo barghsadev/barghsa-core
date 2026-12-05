@@ -1,3 +1,4 @@
+import { wizardLeaveText } from '@barghsa/i18n/form-navigation';
 import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { approveRiskConfirmation, approveSolarRequestReview } from './confirmation-fixture';
@@ -598,8 +599,12 @@ async function leave(page: Page, mode: Mode) {
     .last()
     .click();
 }
-const dialogButton = (page: Page, key: Parameters<typeof t>[0], locale: Locale) =>
-  page.getByRole('dialog').getByRole('button', { name: t(key, locale), exact: true });
+const wizardDialogButton = (
+  page: Page,
+  key: Parameters<typeof wizardLeaveText>[0],
+  locale: Locale
+) =>
+  page.getByRole('dialog').getByRole('button', { name: wizardLeaveText(key, locale), exact: true });
 const solarReviewButton = (page: Page, locale: Locale) =>
   page.getByRole('button', { name: tSolar('reviewTitle', locale), exact: true });
 async function review(page: Page, mode: Mode, locale: Locale, touchControls = false) {
@@ -1525,15 +1530,15 @@ for (const mode of ['saving', 'solar'] as const)
         { name: 'barghsa_csrf', value: 'rotated', url: 'http://127.0.0.1:4173' },
       ]);
       const saving = page.waitForRequest((r) => r.method() === 'PUT');
-      await dialogButton(page, 'electricity.order.unsaved.saveAndLeave', locale).click();
+      await wizardDialogButton(page, 'saveAndLeave', locale).click();
       expect((await saving).headers()['x-csrf-token']).toBe('rotated');
       await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
       await expect(page).toHaveURL(new RegExp(path(mode)));
-      await dialogButton(page, 'electricity.order.unsaved.stay', locale).click();
+      await wizardDialogButton(page, 'stay', locale).click();
       await expect(input(page, mode, locale)).toHaveValue(value);
       state.mismatch = false;
       await leave(page, mode);
-      await dialogButton(page, 'electricity.order.unsaved.saveAndLeave', locale).click();
+      await wizardDialogButton(page, 'saveAndLeave', locale).click();
       await expect(page).toHaveURL(
         new RegExp(`${mode === 'saving' ? '/savings' : '/solar/requests'}$`)
       );
@@ -1553,13 +1558,11 @@ for (const mode of ['saving', 'solar'] as const)
         finish = resolve;
       });
       const before = state.saves.length;
-      await dialogButton(page, 'electricity.order.unsaved.saveAndLeave', locale).click();
+      await wizardDialogButton(page, 'saveAndLeave', locale).click();
       await expect.poll(() => state.saves.length).toBe(before + 1);
-      await expect(
-        dialogButton(page, 'electricity.order.unsaved.saveAndLeave', locale)
-      ).toBeDisabled();
-      await expect(dialogButton(page, 'electricity.order.unsaved.stay', locale)).toBeDisabled();
-      await expect(dialogButton(page, 'electricity.order.unsaved.leave', locale)).toBeDisabled();
+      await expect(wizardDialogButton(page, 'saveAndLeave', locale)).toBeDisabled();
+      await expect(wizardDialogButton(page, 'stay', locale)).toBeDisabled();
+      await expect(wizardDialogButton(page, 'leave', locale)).toBeDisabled();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toBeVisible();
       finish();
@@ -1785,8 +1788,8 @@ for (const mode of ['saving', 'solar'] as const)
     await expect.poll(() => state.orders.length).toBe(1);
     await page.evaluate(() => window.history.back());
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(dialogButton(page, 'electricity.order.unsaved.leave', 'en')).toBeDisabled();
-    await expect(dialogButton(page, 'electricity.order.unsaved.saveAndLeave', 'en')).toBeDisabled();
+    await expect(wizardDialogButton(page, 'leave', 'en')).toBeDisabled();
+    await expect(wizardDialogButton(page, 'saveAndLeave', 'en')).toBeDisabled();
     finish();
     await expect(page).toHaveURL(
       new RegExp(`${mode === 'saving' ? '/savings/orders' : '/solar/requests'}/${receiptId}$`)
@@ -1809,8 +1812,8 @@ test('solar keeps departure blocked while its authoritative review is pending', 
   await solarReviewButton(page, 'en').click();
   await expect.poll(() => state.reviews.length).toBe(1);
   await leave(page, 'solar');
-  await expect(dialogButton(page, 'electricity.order.unsaved.leave', 'en')).toBeDisabled();
-  await dialogButton(page, 'electricity.order.unsaved.stay', 'en').click();
+  await expect(wizardDialogButton(page, 'leave', 'en')).toBeDisabled();
+  await wizardDialogButton(page, 'stay', 'en').click();
   finish();
   await expect(page).toHaveURL(/step=3$/);
   await approveSolarRequestReview(page, 'en');
