@@ -3,6 +3,7 @@ import type { Locale } from './app.js';
 const fa = {
   cancelBackToOrder: 'بازگشت به سفارش برق',
   cancelReasonHint: 'در یک جمله بنویسید چرا می‌خواهید سفارش را لغو کنید.',
+  cancelReasonRequired: 'دلیل لغو سفارش را بنویسید.',
   cancelPreviewHint: 'پیش از تأیید، وضعیت فاکتور و مبلغ بازپرداخت احتمالی را می‌بینید.',
   cancelReviewAction: 'بررسی نتیجه لغو',
   cancelUnavailable: 'این سفارش در حال حاضر قابل لغو نیست.',
@@ -33,6 +34,7 @@ const fa = {
 const en = {
   cancelBackToOrder: 'Back to electricity order',
   cancelReasonHint: 'Briefly explain why you want to cancel this order.',
+  cancelReasonRequired: 'Enter a reason for cancelling this order.',
   cancelPreviewHint: 'You’ll see what happens to the invoice and any refund before you confirm.',
   cancelReviewAction: 'Review cancellation',
   cancelUnavailable: 'This order can’t be cancelled right now.',

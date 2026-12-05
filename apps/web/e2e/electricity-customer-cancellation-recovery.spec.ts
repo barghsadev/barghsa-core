@@ -1,6 +1,7 @@
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { t } from '@barghsa/i18n/app';
 import { electricityCancellationText } from '@barghsa/i18n/electricity-cancellation-customer';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { test, expect } from './coverage-fixture';
@@ -11,6 +12,58 @@ import {
 } from './electricity-correction-form-fixture';
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`customer cancellation explains missing reasons and protects typed drafts (${locale})`, async ({
+    page,
+  }) => {
+    await setupElectricityCorrectionForms(page, locale, false);
+    let reviews = 0;
+    await page.route(`**/api/electricity/orders/${orderId}/cancel-review`, (route) => {
+      reviews += 1;
+      return route.fulfill({ status: 400 });
+    });
+    const order = `/electricity/orders/${orderId}`;
+    await page.goto(order);
+    await page
+      .getByRole('link', { name: t('electricity.order.detail.cancel', locale), exact: true })
+      .click();
+    const reason = page.getByLabel(t('electricity.order.detail.cancelReason', locale), {
+      exact: true,
+    });
+    const review = page.getByRole('button', {
+      name: electricityCancellationText('cancelReviewAction', locale),
+    });
+    await reason.fill('   ');
+    await review.click();
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    await expect(reason).toHaveAccessibleDescription(
+      electricityCancellationText('cancelReasonRequired', locale)
+    );
+    expect(reviews).toBe(0);
+
+    const draft = locale === 'fa' ? 'زمان تحویل تغییر کرده است.' : 'Our delivery date changed.';
+    await reason.fill(draft);
+    await expect(reason).toHaveAccessibleDescription(
+      electricityCancellationText('cancelReasonHint', locale)
+    );
+    await page.evaluate(() => history.back());
+    const prompt = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+    });
+    const keep = prompt.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(reason).toHaveValue(draft);
+    await expect(page).toHaveURL(`${order}/cancel`);
+
+    await page
+      .getByRole('link', { name: electricityCancellationText('cancelBackToOrder', locale) })
+      .click();
+    await prompt.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+    await expect(page).toHaveURL(order);
+    expect(reviews).toBe(0);
+  });
+
   test(`stalled customer cancellation rechecks the order and replays the exact review (${locale})`, async ({
     page,
   }) => {
@@ -79,7 +132,18 @@ for (const locale of ['en', 'fa'] as const) {
     await page
       .getByRole('button', { name: cancellationCopy('cancelReviewAction'), exact: true })
       .click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: cancellationCopy('cancelReviewTitle') });
+    await expect(dialog).toBeVisible();
+    await page.evaluate(() => history.back());
+    const leave = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    await expect(leave).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await leave.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
+    await expect(page.getByLabel(copy('cancelReason'), { exact: true })).toHaveValue(reason);
+    expect(writes).toHaveLength(0);
+    await page
+      .getByRole('button', { name: cancellationCopy('cancelReviewAction'), exact: true })
+      .click();
     const submit = dialog.getByRole('button', { name: copy('cancel'), exact: true });
     await approveRiskConfirmation(page, locale, 'both');
     await page.clock.install();

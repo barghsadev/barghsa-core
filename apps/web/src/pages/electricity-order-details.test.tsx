@@ -185,7 +185,7 @@ async function exerciseCancellation(
       (item) => item.textContent === 'Cancellation reason'
     );
     const reason = label?.control as HTMLTextAreaElement;
-    expect(reason.getAttribute('aria-required')).toBe('true');
+    expect(reason.required).toBe(true);
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
         reason,
@@ -295,8 +295,9 @@ it.each(['confirmed', 'retry', 'already-cancelled', 'step-up required'] as const
 );
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const { interpolatePath } = await importOriginal<typeof RouterModule>();
+  const { interpolatePath, useRouter } = await importOriginal<typeof RouterModule>();
   return {
+    useRouter,
     useBlocker: vi.fn(),
     Link: ({
       children,

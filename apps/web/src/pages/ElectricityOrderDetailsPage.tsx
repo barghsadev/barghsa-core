@@ -5,9 +5,14 @@ import {
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import {
+  RecordEditorActions,
+  RecordNoteHelp,
+  recordEditorSurface,
+} from '../components/RecordEditorLayout.js';
 import { ConfirmationFields } from '@barghsa/ui';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { electricityCorrectionModeText } from './electricity-correction-mode-text.js';
@@ -120,6 +125,7 @@ const ElectricityIncreasePanel = lazy(
 const correctionTab =
   'min-h-11 min-w-0 px-2.5 py-1 text-center leading-tight whitespace-normal sm:flex-none sm:whitespace-nowrap';
 const correctionPanel = 'min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-ring';
+const cancellationReasonLimit = 1000;
 
 interface ElectricityOrderDetail {
   orderId: string;
@@ -409,7 +415,9 @@ export function ElectricityOrderDetailsPage({
   const correctionTransport = useRef<AbortController | null>(null);
   const [unconfirmedCorrection, setUnconfirmedCorrection] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  const [cancelReasonMissing, setCancelReasonMissing] = useState(false);
   const cancelReasonId = useId();
+  const cancelReasonField = useRef<HTMLTextAreaElement>(null);
   const [cancelKey, setCancelKey] = useState(() => crypto.randomUUID());
   const [cancelling, setCancelling] = useState(false);
   const [cancelReviewLoading, setCancelReviewLoading] = useState(false);
@@ -439,6 +447,7 @@ export function ElectricityOrderDetailsPage({
     correctionForm.reset({ fullAddress: '', postalCode: '', responseNote: '' });
     setCancelReview(null);
     setCancelReason('');
+    setCancelReasonMissing(false);
     setCancelRecovery(null);
   }
   function reloadDetail() {
@@ -471,6 +480,7 @@ export function ElectricityOrderDetailsPage({
     correctionForm.reset({ fullAddress: '', postalCode: '', responseNote: '' });
     setCancelReview(null);
     setCancelReason('');
+    setCancelReasonMissing(false);
     setCancelKey(crypto.randomUUID());
     setCancelError(null);
     setCancelRecovery(null);
@@ -693,16 +703,15 @@ export function ElectricityOrderDetailsPage({
 
   async function cancelOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (
-      !detail ||
-      !cancellable(detail) ||
-      correctionLock.owner ||
-      cancellationActivity.current ||
-      !cancelReason.trim()
-    )
+    if (!detail || !cancellable(detail) || correctionLock.owner || cancellationActivity.current)
       return;
-    const token = generation.current;
     const reason = cancelReason.trim();
+    if (!reason) {
+      setCancelReasonMissing(true);
+      cancelReasonField.current?.focus();
+      return;
+    }
+    const token = generation.current;
     cancellationActivity.current = true;
     setCancelReviewLoading(true);
     setCancelError(null);
@@ -929,14 +938,24 @@ export function ElectricityOrderDetailsPage({
   const showingIncreaseForm =
     increaseRoute && !loading && !error && detail?.contractState === 'Active';
   const orderActionPage = edit || increaseRoute || cancel;
-  const cancellationLocked = () => cancelTransport.current !== null || cancelRecovery !== null;
+  const cancellationLocked = () =>
+    cancelReviewLoading || cancelTransport.current !== null || cancelRecovery !== null;
   return (
     <div
       className={`mx-auto w-full min-w-0 space-y-4 ${orderActionPage ? 'max-w-2xl' : 'max-w-5xl'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {edit && <RecordCommandGuard blocked={() => !!correctionLock.owner} />}
-      {cancel && <RecordCommandGuard blocked={cancellationLocked} />}
+      {cancel && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !!detail && cancellable(detail) && !!cancelReason.trim()}
+          saving={cancellationLocked}
+          onLeaveAttempt={() => {
+            if (cancelReview) setCancelReview(null);
+          }}
+        />
+      )}
       {!showingIncreaseForm && (
         <header data-toast-anchor className="space-y-2">
           {orderActionPage ? (
@@ -1027,9 +1046,11 @@ export function ElectricityOrderDetailsPage({
       ) : cancel ? (
         cancellable(detail) ? (
           <form
+            data-testid="electricity-cancellation-form"
             className={recordEditorSurface}
             onSubmit={cancelOrder}
             aria-busy={cancelReviewLoading}
+            noValidate
           >
             <div className="space-y-4 px-4 py-4 sm:px-6">
               <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 rounded-lg bg-muted/45 p-3 text-sm">
@@ -1072,22 +1093,36 @@ export function ElectricityOrderDetailsPage({
                 <label htmlFor={cancelReasonId} className="block text-sm font-medium">
                   {t('electricity.order.detail.cancelReason', locale)}
                 </label>
-                <p id={`${cancelReasonId}-hint`} className="text-sm text-muted-foreground">
-                  {electricityCancellationText('cancelReasonHint', locale)}
-                </p>
                 <Textarea
+                  ref={cancelReasonField}
                   id={cancelReasonId}
                   className="min-h-0"
                   rows={2}
                   dir="auto"
                   required
-                  aria-required="true"
+                  aria-invalid={cancelReasonMissing || undefined}
                   aria-describedby={`${cancelReasonId}-hint`}
-                  maxLength={1000}
+                  maxLength={cancellationReasonLimit}
                   value={cancelReason}
                   readOnly={cancelReviewLoading || !!cancelReview}
-                  onChange={(event) => setCancelReason(event.target.value)}
+                  onChange={(event) => {
+                    const reason = event.target.value;
+                    setCancelReason(reason);
+                    if (reason.trim()) setCancelReasonMissing(false);
+                  }}
                 />
+                <RecordNoteHelp
+                  id={`${cancelReasonId}-hint`}
+                  length={cancelReason.length}
+                  maxLength={cancellationReasonLimit}
+                  locale={locale}
+                  invalid={cancelReasonMissing}
+                >
+                  {electricityCancellationText(
+                    cancelReasonMissing ? 'cancelReasonRequired' : 'cancelReasonHint',
+                    locale
+                  )}
+                </RecordNoteHelp>
               </div>
               <p className="text-sm text-muted-foreground">
                 {electricityCancellationText('cancelPreviewHint', locale)}
@@ -1107,12 +1142,7 @@ export function ElectricityOrderDetailsPage({
               ) : null}
             </div>
             <RecordEditorActions>
-              <Button
-                type="submit"
-                disabled={
-                  cancelling || cancelReviewLoading || !!cancelReview || !cancelReason.trim()
-                }
-              >
+              <Button type="submit" disabled={cancelling || cancelReviewLoading || !!cancelReview}>
                 {electricityCancellationText(
                   cancelReviewLoading ? 'cancelReviewLoading' : 'cancelReviewAction',
                   locale
