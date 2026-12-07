@@ -2,6 +2,17 @@ import { useState, type ReactNode } from 'react';
 import { cn } from '@barghsa/ui';
 import { recordFilePicker } from './RecordEditorLayout.js';
 
+export function syncSingleFileInput(input: HTMLInputElement | undefined | null, file: File | null) {
+  if (!input || (input.files?.[0] ?? null) === file) return;
+  if (!file) {
+    input.value = '';
+    return;
+  }
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  input.files = transfer.files;
+}
+
 export function RecordFileDropZone({
   children,
   disabled,

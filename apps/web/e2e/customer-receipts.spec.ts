@@ -642,9 +642,11 @@ for (const kind of ['wallet', 'invoice'] as const) {
       await expect(file).toHaveAttribute('aria-invalid', 'true');
       await expect(file).toHaveValue('');
       await page.getByTestId(`${prefix}-submit`).click();
-      await expect(page.getByTestId(`${prefix}-file`)).toHaveAttribute('aria-invalid', 'true');
+      await expect(file).toBeFocused();
+      await expect(file).toBeEnabled();
       expect(uploads).toHaveLength(0);
-      await page.getByTestId(`${prefix}-file`).setInputFiles(pdf);
+      await file.setInputFiles(pdf);
+      await expect(file).toHaveValue(/receipt\.pdf$/);
       await page.getByTestId(`${prefix}-submit`).click();
       if (kind === 'wallet') {
         const destination = page.getByRole('dialog');

@@ -28,7 +28,7 @@ import { normalizeIrrAmountDigits } from '../lib/invoice-bank-receipt-fields.js'
 import { normalizeIrrAmountField } from '../lib/irr-amount-field.js';
 import { InvoiceReceiptAllocation } from './InvoiceReceiptAllocation.js';
 import { RecordNoteHelp } from './RecordEditorLayout.js';
-import { RecordFileDropZone } from './RecordFileDropZone.js';
+import { RecordFileDropZone, syncSingleFileInput } from './RecordFileDropZone.js';
 
 type ReceiptField = keyof ReceiptFormValues;
 type RejectedSelection = {
@@ -119,17 +119,7 @@ export function CustomerReceiptFields({
     if (disabled || !next) return;
     const result = evaluateInvoiceBankReceiptClientFile(next);
     const reason = files.length > 1 ? 'multiple' : result.ok ? null : result.reason;
-    const selected = reason ? file : next;
-    const input = fileInput.current;
-    if (input && (input.files?.[0] ?? null) !== selected) {
-      if (selected) {
-        const transfer = new DataTransfer();
-        transfer.items.add(selected);
-        input.files = transfer.files;
-      } else {
-        input.value = '';
-      }
-    }
+    syncSingleFileInput(fileInput.current, reason ? file : next);
     if (reason) {
       setRejectedSelection({ file, reason });
       return;

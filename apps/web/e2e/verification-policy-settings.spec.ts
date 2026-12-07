@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
+import { pdfPreviewImage } from './upload-fixture';
 import { verificationConfigText as copy } from '@barghsa/i18n/verification-config';
 import { profileVerificationMethods } from '@barghsa/i18n/profile-verification-methods';
 import { t } from '@barghsa/i18n/admin-ui';
@@ -277,7 +278,8 @@ for (const locale of ['en', 'fa'] as const)
     const policy = structuredClone(DEFAULT_VERIFICATION_POLICY);
     const profileType = locale === 'fa' ? 'LEGAL' : 'INDIVIDUAL';
     const documentType = profileType === 'LEGAL' ? 'registration_notice' : 'national_id';
-    policy[profileType].documents = [documentType];
+    const secondType = profileType === 'LEGAL' ? 'representative_authority' : 'birth_certificate';
+    policy[profileType].documents = [documentType, secondType];
     policy.allowManualOverride = true;
     let status = 'PENDING_VERIFICATION';
     const detail = () => ({
@@ -324,12 +326,17 @@ for (const locale of ['en', 'fa'] as const)
       verificationHistory: { items: [], nextCursor: null },
     });
     await page.route(`**/api/crm/profiles/${id}`, (route) => route.fulfill({ json: detail() }));
-    const key = 'uploads/document/33333333-3333-4333-8333-333333333333.pdf';
+    const keys = [
+      'uploads/image/33333333-3333-4333-8333-333333333333.png',
+      'uploads/document/44444444-4444-4444-8444-444444444444.pdf',
+    ];
     const uploads: unknown[] = [],
       writes: unknown[] = [];
     await page.route('**/api/upload/presigned-url', (route) => {
       uploads.push(route.request().postDataJSON());
-      return route.fulfill({ json: { key, presignedUrl: '/review-evidence-upload' } });
+      return route.fulfill({
+        json: { key: keys[uploads.length - 1], presignedUrl: '/review-evidence-upload' },
+      });
     });
     await page.route('**/review-evidence-upload', (route) => route.fulfill({ status: 200 }));
     await page.route('**/api/upload/*/verify', (route) =>
@@ -393,10 +400,59 @@ for (const locale of ['en', 'fa'] as const)
     expect(uploads).toEqual([]);
     expect(writes).toEqual([]);
     await evidence.setInputFiles({
-      name: 'identity.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.4\n'),
+      name: 'identity.png',
+      mimeType: 'image/png',
+      buffer: pdfPreviewImage,
     });
+    await page
+      .getByRole('button', {
+        name: copy('previewEvidence', locale).replace('{document}', copy(documentType, locale)),
+        exact: true,
+      })
+      .click();
+    const preview = page.locator('[data-slot="file-preview"] img');
+    await expect(preview).toBeVisible();
+    await evidence.setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Notes'),
+    });
+    await expect(page.locator(`#verification-file-${documentType}-error`)).toContainText(
+      copy('evidenceKept', locale)
+    );
+    await expect(evidence).toHaveValue(/identity\.png$/);
+    await expect(evidence).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(preview).toBeVisible();
+    const form = page.getByRole('form', { name: copy('identityReview', locale) });
+    await expect(form.getByRole('status').filter({ hasText: /[1۱].*[2۲]/ })).toBeVisible();
+
+    const second = page.locator(`#verification-file-${secondType}`);
+    await review.click();
+    await expect(second).toBeFocused();
+    expect(uploads).toEqual([]);
+    const transfer = await page.evaluateHandle(() => {
+      const data = new DataTransfer();
+      data.items.add(new File(['%PDF proof'], 'second.pdf', { type: 'application/pdf' }));
+      data.items.add(new File(['%PDF extra'], 'extra.pdf', { type: 'application/pdf' }));
+      return data;
+    });
+    try {
+      await second.dispatchEvent('dragover', { dataTransfer: transfer });
+      await expect(second.locator('..')).toHaveAttribute('data-dragging', 'true');
+      await second.dispatchEvent('drop', { dataTransfer: transfer });
+      await expect(page.locator(`#verification-file-${secondType}-error`)).toContainText(
+        copy('singleEvidenceFile', locale).replace('{document}', copy(secondType, locale))
+      );
+      await expect(second).toHaveValue('');
+      await transfer.evaluate((data) => data.items.remove(1));
+      await second.dispatchEvent('drop', { dataTransfer: transfer });
+      await expect(second).toHaveValue(/second\.pdf$/);
+      await expect(second).not.toHaveAttribute('aria-invalid', 'true');
+    } finally {
+      await transfer.dispose();
+    }
+    await expect(preview).toBeVisible();
+    await expect(form.getByRole('status').filter({ hasText: /[2۲].*[2۲]/ })).toBeVisible();
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
@@ -404,13 +460,28 @@ for (const locale of ['en', 'fa'] as const)
     await review.click();
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(methodText.documents, { exact: true })).toBeVisible();
-    await expect(dialog).toContainText('identity.pdf');
+    await expect(dialog).toContainText('identity.png');
+    await expect(dialog).toContainText('second.pdf');
     await expect(dialog).toContainText(copy(documentType, locale));
     expect(writes).toEqual([]);
     expect(uploads).toEqual([
       expect.objectContaining({ profileId: id, purpose: 'verification_evidence' }),
+      expect.objectContaining({ profileId: id, purpose: 'verification_evidence' }),
     ]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await review.click();
+    await expect(dialog).toBeVisible();
+    expect(uploads).toHaveLength(2);
     await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    expect(writes).toEqual([{ action: 'verify', evidence: [{ type: documentType, key }] }]);
+    expect(writes).toEqual([
+      {
+        action: 'verify',
+        evidence: [
+          { type: documentType, key: keys[0] },
+          { type: secondType, key: keys[1] },
+        ],
+      },
+    ]);
   });

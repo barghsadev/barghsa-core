@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Eye, EyeOff, FileUp, X } from 'lucide-react';
-import { Alert, Button, Label, Textarea } from '@barghsa/ui';
+import { Alert, Button, Label, Textarea, cn } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/crm';
 import { verificationConfigText as copy } from '@barghsa/i18n/verification-config';
 import { profileVerificationMethods } from '@barghsa/i18n/profile-verification-methods';
@@ -16,13 +16,16 @@ import {
   INVOICE_BANK_RECEIPT_FILE_ACCEPT,
 } from '../lib/invoice-bank-receipt-upload.js';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordFileDropZone, syncSingleFileInput } from './RecordFileDropZone.js';
 import type { TeamAction } from './TeamActionDialog.js';
 
 type ReviewIssue =
   | { field: 'reason' | 'override' | 'upload' }
   | { field: 'document'; document: VerificationDocumentType };
 type VerificationAction = 'verify' | 'unverify' | 'reverify';
+type FileRejection = 'invalidEvidence' | 'singleEvidenceFile';
 const verificationEffects = {
   verify: 'verifyEffect',
   unverify: 'removeEffect',
@@ -58,11 +61,15 @@ export function ProfileVerificationReview({
 }) {
   const locale = useLocale(),
     text = (key: Parameters<typeof copy>[0]) => copy(key, locale);
+  const { number } = useNumberFormatting(locale);
   const [selected, setSelected] = useState<VerificationAction>('verify');
   const [reasons, setReasons] = useState<Partial<Record<VerificationAction, string>>>({});
   const [override, setOverride] = useState(false),
     [overrideReason, setOverrideReason] = useState('');
   const [files, setFiles] = useState<Partial<Record<VerificationDocumentType, File>>>({});
+  const [rejections, setRejections] = useState<
+    Partial<Record<VerificationDocumentType, FileRejection>>
+  >({});
   const [preview, setPreview] = useState<VerificationDocumentType | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const failPreview = useCallback(() => setPreviewFailed(true), []);
@@ -109,12 +116,31 @@ export function ProfileVerificationReview({
   const useOverride = verifying && override && overrideAllowed;
   const methodText = profileVerificationMethods[locale];
   const standardMethod = policy.documents.length ? methodText.documents : methodText.standard;
+  const attachmentCount = policy.documents.filter((type) => files[type]).length;
 
   function selectFile(type: VerificationDocumentType, file?: File) {
     setFiles((current) => ({ ...current, [type]: file }));
+    setRejections((current) => ({ ...current, [type]: undefined }));
     if (preview === type) setPreview(null);
     if (issue?.field === 'upload' || (issue?.field === 'document' && issue.document === type))
       setIssue(null);
+  }
+
+  function chooseFile(type: VerificationDocumentType, choices: File[]) {
+    const file = choices[0];
+    if (disabled || sending.current || !file) return;
+    const rejection =
+      choices.length > 1
+        ? 'singleEvidenceFile'
+        : !isAllowedInvoiceReceiptFile(file)
+          ? 'invalidEvidence'
+          : null;
+    syncSingleFileInput(fileInputs.current[type], rejection ? (files[type] ?? null) : file);
+    if (rejection) {
+      setRejections((current) => ({ ...current, [type]: rejection }));
+      return;
+    }
+    selectFile(type, file);
   }
 
   async function review() {
@@ -331,9 +357,22 @@ export function ProfileVerificationReview({
             )}
             {policy.documents.length > 0 && (
               <div hidden={useOverride} className="space-y-2">
-                <h2 className="text-sm font-medium">{text('policyDocuments')}</h2>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <h2 className="text-sm font-medium">{text('policyDocuments')}</h2>
+                  {policy.documents.length > 1 && (
+                    <p role="status" className="text-xs tabular-nums text-muted-foreground">
+                      {text('evidenceProgress')
+                        .replace('{selected}', number(attachmentCount))
+                        .replace('{total}', number(policy.documents.length))}
+                    </p>
+                  )}
+                </div>
                 <p id="verification-evidence-formats" className="text-xs text-muted-foreground">
                   {text('evidenceFormats')}
+                  <span className="hidden [@media(pointer:fine)]:inline">
+                    {' '}
+                    {text('dropEvidence')}
+                  </span>
                 </p>
                 <div
                   className={
@@ -345,7 +384,10 @@ export function ProfileVerificationReview({
                   {policy.documents.map((type) => {
                     const id = `verification-file-${type}`;
                     const file = files[type];
-                    const invalid = issue?.field === 'document' && issue.document === type;
+                    const rejection = rejections[type];
+                    const missing = issue?.field === 'document' && issue.document === type;
+                    const invalid = missing || (!!rejection && !file);
+                    const message = rejection ?? (missing ? 'missingEvidence' : null);
                     const contentType =
                       file?.type || invoiceBankReceiptContentTypeFromName(file?.name);
                     const previewable =
@@ -359,7 +401,15 @@ export function ProfileVerificationReview({
                         <Label htmlFor={id} id={`${id}-label`}>
                           {text(type)}
                         </Label>
-                        <label className="block cursor-pointer">
+                        <RecordFileDropZone
+                          disabled={disabled || busy}
+                          onFiles={(choices) => chooseFile(type, choices)}
+                          className={cn(
+                            'relative min-h-11 flex-nowrap gap-2 py-2 text-sm text-primary hover:bg-muted/55 focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2',
+                            invalid && 'border-destructive',
+                            (disabled || busy) && 'opacity-70'
+                          )}
+                        >
                           <input
                             ref={(node) => {
                               if (node) fileInputs.current[type] = node;
@@ -367,43 +417,46 @@ export function ProfileVerificationReview({
                             }}
                             id={id}
                             type="file"
-                            className="peer sr-only"
+                            className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
                             aria-labelledby={`${id}-label`}
                             aria-required={verifying && !useOverride}
                             aria-invalid={invalid || undefined}
                             aria-describedby={
-                              invalid
+                              message
                                 ? `${id}-error verification-evidence-formats`
                                 : 'verification-evidence-formats'
                             }
                             accept={INVOICE_BANK_RECEIPT_FILE_ACCEPT}
-                            onChange={(event) => selectFile(type, event.currentTarget.files?.[0])}
+                            onChange={(event) =>
+                              chooseFile(type, Array.from(event.currentTarget.files ?? []))
+                            }
                           />
-                          <span className="flex min-h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm text-primary hover:bg-muted/45 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-aria-invalid:border-destructive peer-disabled:opacity-60">
-                            <FileUp className="size-4 shrink-0" aria-hidden="true" />
+                          <FileUp className="size-4 shrink-0" aria-hidden="true" />
+                          <span
+                            aria-hidden="true"
+                            className="min-w-0 flex-1 truncate"
+                            title={file?.name}
+                          >
                             {file ? (
-                              <>
-                                <bdi
-                                  className="min-w-0 flex-1 truncate text-foreground"
-                                  title={file.name}
-                                >
-                                  {file.name}
-                                </bdi>
-                                <span className="shrink-0 text-xs font-medium">
-                                  {text('replaceEvidence')}
-                                </span>
-                              </>
+                              <bdi className="text-foreground">{file.name}</bdi>
                             ) : (
                               text('selectEvidence')
                             )}
                           </span>
-                        </label>
-                        {invalid && (
-                          <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
-                            {text(file ? 'invalidEvidence' : 'missingEvidence').replace(
-                              '{document}',
-                              text(type)
-                            )}
+                          {file && (
+                            <span aria-hidden="true" className="shrink-0 text-xs font-medium">
+                              {text('replaceEvidence')}
+                            </span>
+                          )}
+                        </RecordFileDropZone>
+                        {message && (
+                          <p
+                            id={`${id}-error`}
+                            role="alert"
+                            className="rounded-md bg-destructive/5 px-3 py-2 text-sm text-destructive"
+                          >
+                            {text(message).replace('{document}', text(type))}{' '}
+                            {rejection && file && text('evidenceKept')}
                           </p>
                         )}
                         {file && (
