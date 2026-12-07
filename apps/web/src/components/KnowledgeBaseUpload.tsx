@@ -7,8 +7,8 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { Alert, buttonVariants, cn } from '@barghsa/ui';
-import { FileText, PaperclipIcon } from 'lucide-react';
+import { Alert, Button, buttonVariants } from '@barghsa/ui';
+import { FileText, PaperclipIcon, X } from 'lucide-react';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import { useLocale } from '../hooks/useLocale.js';
@@ -24,10 +24,10 @@ import type { AvailableKnowledgeDocument } from '../lib/knowledge-documents.js';
 import {
   RecordEditorActions,
   recordEditorSurface,
-  recordFilePicker,
   recordFilePickerAction,
   recordFilePickerHelp,
 } from './RecordEditorLayout.js';
+import { RecordFileDropZone } from './RecordFileDropZone.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -83,6 +83,7 @@ export function KnowledgeBaseUpload(props: Props) {
   );
   const [key, setKey] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [multipleFiles, setMultipleFiles] = useState(false);
   const request = useRef<AbortController | null>(null),
     mounted = useRef(false),
     input = useRef<HTMLInputElement | null>(null);
@@ -95,11 +96,15 @@ export function KnowledgeBaseUpload(props: Props) {
       request.current?.abort();
     };
   }, []);
+  function clearUploadFeedback() {
+    setKey(null);
+    setFailed(false);
+    setMultipleFiles(false);
+  }
   function reset() {
     form.form.reset({ file: null });
     if (input.current) input.current.value = '';
-    setKey(null);
-    setFailed(false);
+    clearUploadFeedback();
   }
   const owner: RelationOwner = {
     fields: (names) =>
@@ -147,6 +152,8 @@ export function KnowledgeBaseUpload(props: Props) {
     root = catalogueRootMessage(form.errors);
   const selectedFile = form.values.file?.[0];
   const fileAction = copy(selectedFile ? 'changeFile' : 'chooseFile');
+  const fileError = multipleFiles ? { message: copy('oneUpload') } : form.errors.file;
+  const blocked = !!props.disabled || form.pending;
   const Heading = props.headingLevel === 3 ? 'h3' : 'h2';
   const Actions = props.cancel ? StickyRecordEditorActions : RecordEditorActions;
   return (
@@ -169,8 +176,23 @@ export function KnowledgeBaseUpload(props: Props) {
       </header>
       <div className="flex-1 space-y-3 p-4">
         {root && <p role="alert">{root}</p>}
-        <fieldset disabled={props.disabled || form.pending} className="min-w-0 space-y-1">
-          <div className={cn(recordFilePicker, 'border-solid')}>
+        <fieldset disabled={blocked} className="min-w-0 space-y-1">
+          <RecordFileDropZone
+            disabled={blocked}
+            onFiles={(files) => {
+              const picker = input.current;
+              if (!picker || form.isPending() || live.current.disabled) return;
+              if (files.length > 1) {
+                setMultipleFiles(true);
+                return;
+              }
+              const transfer = new DataTransfer();
+              for (const file of files) transfer.items.add(file);
+              picker.files = transfer.files;
+              void native.onChange({ target: picker, type: 'change' });
+              clearUploadFeedback();
+            }}
+          >
             <div className="relative min-w-0 max-w-full rounded-lg focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 has-[:disabled]:opacity-60">
               <span
                 aria-hidden="true"
@@ -196,9 +218,12 @@ export function KnowledgeBaseUpload(props: Props) {
                 type="file"
                 aria-label={fileAction}
                 aria-required="true"
+                aria-invalid={
+                  binding['aria-invalid'] || (multipleFiles && !selectedFile) || undefined
+                }
                 accept={KNOWLEDGE_DOCUMENT_ACCEPT}
                 aria-describedby={[
-                  binding['aria-describedby'],
+                  fileError && form.errorId('file'),
                   'kb-upload-help',
                   selectedFile && 'kb-upload-selection',
                 ]
@@ -206,28 +231,40 @@ export function KnowledgeBaseUpload(props: Props) {
                   .join(' ')}
                 onChange={(event) => {
                   void native.onChange(event);
-                  setKey(null);
-                  setFailed(false);
+                  clearUploadFeedback();
                 }}
                 className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
               />
             </div>
-            <p id="kb-upload-help" className={recordFilePickerHelp}>
-              {label('uploadHelp')}
-            </p>
-          </div>
+            <div className={recordFilePickerHelp}>
+              <p className="hidden [@media(pointer:fine)]:block">{copy('dropUpload')}</p>
+              <p id="kb-upload-help">{label('uploadHelp')}</p>
+            </div>
+          </RecordFileDropZone>
           {selectedFile && (
-            <p
-              id="kb-upload-selection"
-              className="flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm [overflow-wrap:anywhere]"
-            >
+            <div className="flex min-w-0 items-center gap-2 rounded-lg border py-1.5 pe-1.5 ps-3 text-sm [overflow-wrap:anywhere]">
               <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <bdi className="min-w-0">{selectedFile.name}</bdi>
-            </p>
+              <bdi id="kb-upload-selection" className="min-w-0 flex-1">
+                {selectedFile.name}
+              </bdi>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={copy('clearUpload')}
+                title={copy('clearUpload')}
+                onClick={() => {
+                  reset();
+                  input.current?.focus();
+                }}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </div>
           )}
           <CatalogueFieldFeedback
             id={form.errorId('file')}
-            error={form.errors.file}
+            error={fileError}
             message={messages.file}
             compact
           />

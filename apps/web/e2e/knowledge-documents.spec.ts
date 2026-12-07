@@ -364,11 +364,27 @@ for (const locale of ['en', 'fa'] as const) {
     await picker.fill(available.fileName);
     await page.getByRole('option', { name: available.fileName, exact: true }).click();
     await upload.click();
-    await file.setInputFiles({
-      name: 'New-guide.txt',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('Sample guide'),
-    });
+    const form = page.locator('#kb-new-document-upload');
+    const drop = form.locator('[data-slot=record-file-drop]');
+    const transfer = (names: string[]) =>
+      page.evaluateHandle((names) => {
+        const data = new DataTransfer();
+        for (const name of names) {
+          data.items.add(new File(['Sample guide'], name, { type: 'text/plain' }));
+        }
+        return data;
+      }, names);
+    const single = await transfer(['New-guide.txt']);
+    await drop.dispatchEvent('dragover', { dataTransfer: single });
+    await expect(drop).toHaveAttribute('data-dragging', 'true');
+    await drop.dispatchEvent('drop', { dataTransfer: single });
+    await expect(drop).not.toHaveAttribute('data-dragging');
+    await single.dispose();
+    const multiple = await transfer(['First.txt', 'Second.txt']);
+    await drop.dispatchEvent('drop', { dataTransfer: multiple });
+    await expect(form.getByRole('alert')).toHaveText(copy('oneUpload'));
+    await expect(form.locator('#kb-upload-selection')).toHaveText('New-guide.txt');
+    await multiple.dispose();
     await library.click();
     await expect(picker).toHaveValue(available.fileName);
     await page.getByRole('link', { name: t('admin.kb.cancel', locale), exact: true }).click();
@@ -385,6 +401,15 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(picker).toBeEmpty();
     await upload.click();
     await expect(file).toBeEmpty();
+    await file.setInputFiles({
+      name: 'New-guide.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Sample guide'),
+    });
+    await form.getByRole('button', { name: copy('clearUpload'), exact: true }).press('Enter');
+    await expect(file).toBeEmpty();
+    await expect(file).toBeFocused();
+    await expect(form.locator('#kb-upload-selection')).toHaveCount(0);
     expect(writes).toBe(0);
   });
 }
