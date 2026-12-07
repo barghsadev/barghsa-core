@@ -63,8 +63,7 @@ import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialo
 import { AgentDetailDialog } from '../components/AgentDetailDialog.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { RecordEditorActions, RecordNoteHelp } from '../components/RecordEditorLayout.js';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
-import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
+import { RecordDraftGuard, RecordDraftPrompt } from '../components/RecordDraftGuard.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -541,6 +540,7 @@ function TeamMembers({
   const [transferUnconfirmed, setTransferUnconfirmed] = useState(false);
   const [transferDispatched, setTransferDispatched] = useState(false);
   const [recipientId, setRecipientId] = useState('');
+  const [discardOwnership, setDiscardOwnership] = useState(false);
   const transferTrigger = useRef<HTMLButtonElement>(null);
   const focusRecipient = useCallback((input: HTMLElement | null) => input?.focus(), []);
   const restoreTransferFocus = useRef(false);
@@ -621,6 +621,7 @@ function TeamMembers({
     setOwnershipStep(null);
     setTransferUnconfirmed(false);
     setTransferDispatched(false);
+    setDiscardOwnership(false);
     setAction(null);
     setMemberPending(false);
     setMemberRecovery(null);
@@ -685,6 +686,7 @@ function TeamMembers({
       setAction(null);
       setOwnershipStep(null);
       setRecipientId('');
+      setDiscardOwnership(false);
       if (routedTransfer) restoreTransferFocus.current = true;
       else refreshMembers.current?.focus();
     }
@@ -911,6 +913,10 @@ function TeamMembers({
       member.roles.some((role) => ROLES.some((eligible) => eligible === role))
   );
   const selectedOwner = eligibleOwners.find(([id]) => id === recipientId)?.[1].entry;
+  const selectedOwnerContact =
+    selectedOwner?.name?.trim() && selectedOwner.username
+      ? maskDestination(selectedOwner.username)
+      : null;
   const detailedMember = detail?.type === 'agent' ? members.get(detail.id) : undefined;
   const detailedEntry =
     detailedMember?.entry ??
@@ -1074,10 +1080,16 @@ function TeamMembers({
   const closeOwnership = () => {
     restoreTransferFocus.current = true;
     setOwnershipStep(null);
+    setRecipientId('');
+    setDiscardOwnership(false);
     setTransferUnconfirmed(false);
     setTransferDispatched(false);
     setMemberPending(false);
     setAction(null);
+  };
+  const editOwnershipRecipient = () => {
+    setAction(null);
+    setOwnershipStep('select');
   };
 
   const invitePreviewFields: Record<string, string | null> = {
@@ -1296,7 +1308,7 @@ function TeamMembers({
     </form>
   ) : null;
 
-  const OwnershipActions = routedTransfer ? RecordEditorActions : DialogFooter;
+  const OwnershipActions = routedTransfer ? StickyRecordEditorActions : DialogFooter;
   const ownershipSelection =
     ownershipStep === 'select' ? (
       <form
@@ -1329,7 +1341,9 @@ function TeamMembers({
             <h2 id="ownership-selection-title" className="text-lg font-semibold">
               {word('selectOwner')}
             </h2>
-            <p className="text-sm text-muted-foreground">{word('selectOwnerHint')}</p>
+            <p id="ownership-selection-help" className="text-sm text-muted-foreground">
+              {word('selectOwnerHint')}
+            </p>
           </header>
         ) : (
           <DialogHeader>
@@ -1357,6 +1371,12 @@ function TeamMembers({
               selected={recipientId}
               disabled={ownershipLocked}
               field={{ ref: focusRecipient }}
+              {...(routedTransfer && {
+                clearLabel: word('clearTransferRecipient'),
+                'aria-describedby': selectedOwnerContact
+                  ? 'ownership-selection-help ownership-recipient-contact'
+                  : 'ownership-selection-help',
+              })}
               labels={{
                 search: word('searchOwners'),
                 noMatches: word('noMatchingOwners'),
@@ -1366,14 +1386,28 @@ function TeamMembers({
               onChange={setRecipientId}
             />
           </div>
-          {selectedOwner && (
+          {routedTransfer && selectedOwnerContact && (
+            <p id="ownership-recipient-contact" className="text-sm text-muted-foreground">
+              <bdi className="wrap-anywhere" dir="ltr">
+                {selectedOwnerContact}
+              </bdi>
+            </p>
+          )}
+          {!routedTransfer && selectedOwner && (
             <div className="rounded-lg border bg-muted/35 px-3 py-2.5">
               <TeamIdentity entry={selectedOwner} />
             </div>
           )}
         </div>
         <OwnershipActions>
-          <Button type="button" variant="outline" onClick={closeOwnership}>
+          <Button
+            type="button"
+            variant={routedTransfer ? 'ghost' : 'outline'}
+            onClick={() => {
+              if (routedTransfer && recipientId) setDiscardOwnership(true);
+              else closeOwnership();
+            }}
+          >
             {word('cancel')}
           </Button>
           <Button type="submit" disabled={ownershipLocked || !selectedOwner}>
@@ -1385,7 +1419,24 @@ function TeamMembers({
 
   return (
     <section className="min-w-0 space-y-4">
-      {routedTransfer && <RecordCommandGuard blocked={() => memberPending} />}
+      {routedTransfer && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() =>
+            !!recipientId &&
+            (ownershipStep === 'select' || (ownershipStep === 'confirm' && !transferDispatched))
+          }
+          saving={() => memberPending || discardOwnership}
+          onLeaveAttempt={editOwnershipRecipient}
+        />
+      )}
+      {discardOwnership && ownershipStep === 'select' && (
+        <RecordDraftPrompt
+          locale={locale}
+          onKeep={() => setDiscardOwnership(false)}
+          onDiscard={closeOwnership}
+        />
+      )}
       {routedInvite && team && !scope.denied && (
         <RecordDraftGuard
           locale={locale}
@@ -1889,10 +1940,7 @@ function TeamMembers({
                       size="sm"
                       className="min-h-11 text-primary"
                       disabled={ownershipLocked || memberPending || transferDispatched}
-                      onClick={() => {
-                        setAction(null);
-                        setOwnershipStep('select');
-                      }}
+                      onClick={editOwnershipRecipient}
                     >
                       {word('changeTransferRecipient')}
                     </Button>

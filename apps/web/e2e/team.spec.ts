@@ -7,6 +7,7 @@ import { formatBrowserDate } from './browser-date';
 import { test, expect, type Page, type Route } from './coverage-fixture';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { contractText } from '@barghsa/i18n/contracts';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { shellText } from '@barghsa/i18n/shell';
 import { t as teamText } from '@barghsa/i18n/team';
 import { timezoneText } from '@barghsa/i18n/timezone';
@@ -1353,6 +1354,34 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(picker).toHaveAttribute('aria-expanded', 'false');
     await expect(picker).toHaveValue(recipientName);
     await expect(editor.getByText(namedMemberContact, { exact: true })).toBeVisible();
+    await expect(picker).toHaveAccessibleDescription(
+      `${teamText('team.selectOwnerHint', locale)} ${namedMemberContact}`
+    );
+    await editor
+      .getByRole('button', { name: teamText('team.clearTransferRecipient', locale), exact: true })
+      .click();
+    await expect(picker).toHaveValue('');
+    await expect(next).toBeDisabled();
+    await expect(editor.getByText(namedMemberContact, { exact: true })).toHaveCount(0);
+    await picker.fill('long-department');
+    await matches.click();
+
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keep = leave.getByRole('button', {
+      name: formNavigationText('keepEditing', locale),
+      exact: true,
+    });
+    await page
+      .getByRole('link', { name: teamText('team.backToTransfers', locale), exact: true })
+      .click();
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(page).toHaveURL(/\/settings\/team\/transfers\/new$/);
+    await expect(picker).toHaveValue(recipientName);
+    await expect(editor.getByText(namedMemberContact, { exact: true })).toBeVisible();
     for (const dark of [false, true]) {
       await page.evaluate(async (value) => {
         document.documentElement.classList.toggle('dark', value);
@@ -1384,6 +1413,14 @@ for (const locale of ['en', 'fa'] as const) {
     const change = review.getByRole('button', {
       name: teamText('team.changeTransferRecipient', locale),
     });
+    await page.goBack();
+    await expect(leave).toBeVisible();
+    await expect(review).toHaveCount(0);
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(picker).toHaveValue(recipientName);
+    await next.click();
+    await expect(review).toContainText(namedMemberContact);
     await authorizeAction(page, locale);
     await change.click();
     await expect(picker).toBeFocused();
@@ -1486,11 +1523,44 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(dialog).toHaveCount(0);
     await expect(start).toBeFocused();
     await chooseOwner(page, locale);
+    await dialog
+      .getByRole('button', { name: teamText('team.changeTransferRecipient', locale), exact: true })
+      .click();
+    const recipient = editor.getByRole('combobox');
+    await expect(recipient).toHaveValue('m***@example.test');
+    const cancelSelection = editor.getByRole('button', {
+      name: teamText('team.cancel', locale),
+      exact: true,
+    });
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    await cancelSelection.click();
+    await expect(leave).toBeVisible();
+    await leave
+      .getByRole('button', { name: formNavigationText('keepEditing', locale), exact: true })
+      .click();
+    await expect(recipient).toHaveValue('m***@example.test');
+    await page
+      .getByRole('link', { name: teamText('team.backToTransfers', locale), exact: true })
+      .click();
+    await leave
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/settings\/team\/transfers$/);
+    await page
+      .getByRole('link', { name: teamText('team.membersOnly', locale), exact: true })
+      .click();
+    await page.getByRole('link', { name: teamText('team.transfer', locale), exact: true }).click();
+    await expect(page).toHaveURL(/\/settings\/team\/transfers\/new$/);
+    await expect(editor).toHaveCount(0);
+    await chooseOwner(page, locale);
     await dialog.getByRole('button', { name: fa ? 'انصراف' : 'Cancel', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(start).toBeFocused();
     expect(sends).toBe(0);
-    expect(verifies).toBe(2);
+    expect(verifies).toBe(3);
   });
 }
 
