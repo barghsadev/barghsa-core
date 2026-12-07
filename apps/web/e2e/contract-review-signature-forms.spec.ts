@@ -473,6 +473,10 @@ for (const [locale, theme] of [
     await expect(dialog(page)).toHaveCount(0);
     await openSigning(page, false);
     await expect(signed(page)).toBeEnabled();
+    await expect(acknowledgement(page)).toBeDisabled();
+    await expect(acknowledgement(page)).toHaveAccessibleDescription(
+      copy('acknowledgementChooseFile')
+    );
     await chooseFile(page, signed(page), 'approved-signed.png');
     await acknowledgement(page).check();
     await recordForm(page).locator('button[type=submit]').click();
@@ -564,7 +568,7 @@ for (const [locale, theme] of [
     expect(initialView.canRequest).toBe(false);
     await signed(page).focus();
     await expect(signed(page)).toHaveValue('');
-    await acknowledgement(page).focus();
+    await expect(acknowledgement(page)).toBeDisabled();
     await recordForm(page).dispatchEvent('submit');
     await expect(recordForm(page).locator('button[type=submit]')).toBeDisabled();
     await recordForm(page).dispatchEvent('submit');
@@ -607,6 +611,8 @@ for (const [locale, theme] of [
     await state.heldPreview!.fulfill({ json: fixture.financialReview(oldInput) });
     await expect(recordForm(page).locator('button[type=submit]')).toBeEnabled();
     await expect(dialog(page)).toHaveCount(0);
+    await expect(acknowledgement(page)).toBeDisabled();
+    await expect(acknowledgement(page)).not.toBeChecked();
     await chooseFile(page, signed(page), 'approved-signed.png');
     await acknowledgement(page).check();
     state.previewMode = 'success';

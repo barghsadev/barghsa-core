@@ -14,6 +14,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -579,6 +580,8 @@ export function ContractSignaturePanel({
     data?.canRecord && recordFormVisible
       ? signingDocuments(documents, data, profileId, false).map(documentChoice)
       : [];
+  const selectedSignedId = recordForm.watch('signedDocumentId');
+  const hasSignedChoice = signed.some((choice) => choice.id === selectedSignedId);
   const missingFile =
     next || locked || preparing
       ? null
@@ -895,6 +898,7 @@ export function ContractSignaturePanel({
                                 if (id === field.value) return;
                                 field.onChange(id);
                                 recordForm.setValue('acknowledged', false, { shouldDirty: true });
+                                recordForm.clearErrors('acknowledged');
                               }}
                             />
                           </FormControl>
@@ -913,7 +917,7 @@ export function ContractSignaturePanel({
                     name="acknowledged"
                     render={({ field }) => (
                       <FormItem id="signature-acknowledgement">
-                        <FormLabel className="touch-label flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg bg-muted/40 px-3 py-2">
+                        <FormLabel className="touch-label flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg bg-muted/40 px-3 py-2 has-disabled:cursor-default">
                           <FormControl>
                             <input
                               type="checkbox"
@@ -923,12 +927,17 @@ export function ContractSignaturePanel({
                               checked={field.value}
                               onBlur={field.onBlur}
                               onChange={(event) => field.onChange(event.target.checked)}
-                              disabled={locked}
+                              disabled={locked || !hasSignedChoice}
                               className="size-4 shrink-0 accent-primary"
                             />
                           </FormControl>
                           <span>{word('signatureAcknowledgement')}</span>
                         </FormLabel>
+                        {!hasSignedChoice && (
+                          <FormDescription className="text-xs">
+                            {copy('acknowledgementChooseFile')}
+                          </FormDescription>
+                        )}
                         <FormMessage />
                       </FormItem>
                     )}
