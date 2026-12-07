@@ -250,8 +250,11 @@ for (const locale of ['en', 'fa'] as const)
     await expect(description).toBeHidden();
     await expect(descriptionToggle).toHaveAccessibleDescription(staffTeam.description);
     await descriptionToggle.press('Enter');
-    await description.fill('Keep unsent team description');
-    await expect(description).toHaveAccessibleDescription(text('descriptionExample'));
+    const draftDescription = 'Keep unsent team description';
+    const number = new Intl.NumberFormat(locale);
+    const descriptionHelp = `${text('descriptionExample')} ${number.format(draftDescription.length)} / ${number.format(2000)}`;
+    await description.fill(draftDescription);
+    await expect(description).toHaveAccessibleDescription(descriptionHelp);
     await expect.poll(() => memberReads).toBe(1);
     await expect(retry).toBeVisible();
     await expect(save).toBeDisabled();
@@ -264,8 +267,8 @@ for (const locale of ['en', 'fa'] as const)
     await expect(form.getByText(text('staleTeam'))).toBeVisible();
     await expect.poll(() => memberReads).toBe(2);
     await expect(retry).toHaveCount(0);
-    await expect(description).toHaveValue('Keep unsent team description');
-    await expect(description).toHaveAccessibleDescription(text('descriptionExample'));
+    await expect(description).toHaveValue(draftDescription);
+    await expect(description).toHaveAccessibleDescription(descriptionHelp);
     await expect(save).toBeDisabled();
     await expect(form.locator('#staff-team-lead')).toBeDisabled();
     await form.getByRole('button', { name: text('resetTeam'), exact: true }).click();

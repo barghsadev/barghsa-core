@@ -61,6 +61,7 @@ export interface TeamDraft {
   members: string[];
   leadUserId: string | null;
 }
+export const staffTeamDescriptionMaxLength = 2000;
 const ruleFields = {
   ticket: 'ticketRule',
   verification_case: 'verificationCaseRule',
@@ -229,7 +230,7 @@ export function teamInvalidFields(draft: TeamDraft, eligible: string[]): (keyof 
     fields: (keyof TeamDraft)[] = [];
   const blank = { name: 'Team', description: null, skillTags: [], memberUserIds: [] };
   if (!validateStaffTeamInput({ ...blank, name: body.name }).ok) fields.push('name');
-  if (draft.description.length > 2000) fields.push('description');
+  if (draft.description.length > staffTeamDescriptionMaxLength) fields.push('description');
   if (!validTeamSkillTags(body.skillTags)) fields.push('tags');
   if (
     !validateStaffTeamInput({ ...blank, memberUserIds: body.memberUserIds }).ok ||

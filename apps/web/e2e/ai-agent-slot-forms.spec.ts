@@ -89,9 +89,15 @@ for (const locale of ['en', 'fa'] as const)
       await expect(descriptionToggle).toHaveAccessibleDescription(aiAgent.description);
       await descriptionToggle.press('Enter');
       await expect(description).toHaveAccessibleName(agentText('description'));
-      await expect(description).toHaveAccessibleDescription(copy('descriptionPlaceholder'));
+      const number = new Intl.NumberFormat(locale);
+      const descriptionCount = (length: number) =>
+        `${number.format(length)} / ${number.format(2000)}`;
+      await expect(description).toHaveAccessibleDescription(
+        `${copy('descriptionPlaceholder')} ${descriptionCount(aiAgent.description.length)}`
+      );
       await description.evaluate((field) => field.removeAttribute('maxlength'));
       await description.fill('x'.repeat(2001));
+      await expect(page.locator('#agent-description-count')).toHaveText(descriptionCount(2001));
       await descriptionToggle.click();
       await button(agentText('save')).click();
       await expect(description).toBeFocused();

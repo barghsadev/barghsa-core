@@ -20,6 +20,9 @@ for (const locale of ['en', 'fa'] as const)
       page,
     }, info) => {
       await setupCatalogueForms(page, locale, dark);
+      const number = new Intl.NumberFormat(locale);
+      const descriptionCount = (value: string) =>
+        `${number.format(value.length)} / ${number.format(2000)}`;
       const kbText = (key: string) => t(`admin.kb.${key}`, locale),
         policyText = (key: string) => t(`admin.policies.${key}`, locale),
         copy = (key: Parameters<typeof knowledgePolicyFormText>[0]) =>
@@ -101,7 +104,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(kbDescription).toBeHidden();
       await expect(kbDescriptionToggle).toHaveAccessibleDescription(knowledgeBase.description);
       await kbDescriptionToggle.press('Enter');
-      await expect(kbDescription).toHaveAccessibleDescription(copy('knowledgeDescription'));
+      await expect(kbDescription).toHaveAccessibleDescription(
+        `${copy('knowledgeDescription')} ${descriptionCount(knowledgeBase.description)}`
+      );
       await kbDescriptionToggle.click();
       const kbTitle = page.locator('#kb-title'),
         size = page.locator('#kb-chunk-size'),
@@ -311,7 +316,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(policyDescription).toBeHidden();
       await expect(policyDescriptionToggle).toHaveAccessibleDescription(policyEntry.description);
       await policyDescriptionToggle.press('Enter');
-      await expect(policyDescription).toHaveAccessibleDescription(copy('policyDescription'));
+      await expect(policyDescription).toHaveAccessibleDescription(
+        `${copy('policyDescription')} ${descriptionCount(policyEntry.description)}`
+      );
       await policyDescriptionToggle.click();
       const priority = page.locator('#policy-priority'),
         enabled = page.getByRole('checkbox', { name: policyText('enabled'), exact: true });
@@ -502,7 +509,9 @@ for (const locale of ['en', 'fa'] as const)
         await expect(description).toHaveCSS('direction', locale === 'fa' ? 'rtl' : 'ltr');
         await description.fill('Group description');
         await expect(description).toHaveCSS('direction', 'ltr');
-        await expect(description).toHaveAccessibleDescription(copy('groupDescription'));
+        await expect(description).toHaveAccessibleDescription(
+          `${copy('groupDescription')} ${descriptionCount('Group description')}`
+        );
         await descriptionToggle.click();
         await expect(descriptionToggle).toHaveAccessibleDescription('Group description');
         await button(group.text('save')).click();

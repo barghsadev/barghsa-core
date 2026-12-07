@@ -89,6 +89,7 @@ import {
   changedAssignmentWorkTypes,
   ruleField,
   teamInvalidFields,
+  staffTeamDescriptionMaxLength,
   routingInvalidFields,
   type Team,
   type Member,
@@ -1186,6 +1187,8 @@ export default function AdminStaffTeamsPage({
                           message={teamMessages.description}
                           value={draft.description}
                           onChange={(description) => setDraft({ ...draft, description })}
+                          maxLength={staffTeamDescriptionMaxLength}
+                          allowOverLimit
                         />
                         <div className="space-y-3 border-t pt-3">
                           <div className={recordEditorField}>
