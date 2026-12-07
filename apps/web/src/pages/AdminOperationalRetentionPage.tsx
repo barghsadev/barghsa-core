@@ -52,6 +52,7 @@ const values = (policy: OperationalRetention): Draft =>
   ) as Draft;
 const defaults = values(defaultOperationalRetention);
 const traceFields = operationalRetentionFields.filter(({ key }) => key.endsWith('TracesDays'));
+const ordinaryTraceDays = (raw: string) => boundedCatalogueInteger(raw, 7, 90);
 const policyGroups = [
   {
     label: 'logsAndMetrics',
@@ -103,7 +104,7 @@ export default function AdminOperationalRetentionPage({
         operationalRetentionFields,
         boundedCatalogueInteger
       ).check((ctx) => {
-        const ordinary = boundedCatalogueInteger(ctx.value.ordinaryTracesDays, 7, 90);
+        const ordinary = ordinaryTraceDays(ctx.value.ordinaryTracesDays);
         const priority = boundedCatalogueInteger(ctx.value.priorityTracesDays, 30, 365);
         if (ordinary !== null && priority !== null && ordinary > priority) {
           ctx.issues.push({
@@ -117,6 +118,7 @@ export default function AdminOperationalRetentionPage({
     },
   });
   const saved = editor.resource.data;
+  const ordinaryDays = ordinaryTraceDays(editor.values.ordinaryTracesDays);
   const error = catalogueRootMessage(editor.errors);
   const body = editor.action?.body;
   const proposed = record(body) && isOperationalRetention(body.policy) ? body.policy : null;
@@ -302,6 +304,8 @@ export default function AdminOperationalRetentionPage({
                     const [raw, setRaw] = editor.field(key);
                     const id = `retention-${key}`;
                     const binding = editor.bind(key);
+                    const minimum =
+                      key === 'priorityTracesDays' ? Math.max(min, ordinaryDays ?? min) : min;
                     return (
                       <div
                         key={key}
@@ -312,9 +316,14 @@ export default function AdminOperationalRetentionPage({
                             {label(key)}
                           </Label>
                           <p id={`${id}-range`} className="text-xs text-muted-foreground">
-                            {label('allowedDays')
-                              .replace('{min}', numbers.number(min))
-                              .replace('{max}', numbers.number(max))}
+                            <span className="block">
+                              {label('allowedDays')
+                                .replace('{min}', numbers.number(minimum))
+                                .replace('{max}', numbers.number(max))}
+                            </span>
+                            <span className="block">
+                              {label('savedDays').replace('{period}', days(saved.policy[key]))}
+                            </span>
                           </p>
                         </div>
                         <InputGroup className="bg-background">
@@ -325,7 +334,17 @@ export default function AdminOperationalRetentionPage({
                             inputMode="numeric"
                             dir="ltr"
                             value={raw}
-                            onChange={(event) => setRaw(event.target.value)}
+                            onChange={(event) => {
+                              setRaw(event.target.value);
+                              const priorityError = editor.errors.priorityTracesDays;
+                              if (
+                                key === 'ordinaryTracesDays' &&
+                                priorityError?.type === 'custom' &&
+                                priorityError.message === label('range')
+                              ) {
+                                void editor.form.trigger('priorityTracesDays');
+                              }
+                            }}
                             aria-describedby={[
                               `${id}-range`,
                               key === 'priorityTracesDays' && 'retention-traces-help',

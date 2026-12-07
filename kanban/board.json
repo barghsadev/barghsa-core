@@ -90340,7 +90340,7 @@
             4424652630193901,
             3081609900364469,
             2244270985611287,
-            3478999131370224,
+            4345842676194187,
             335271907751690,
             2092939022572459,
             2552150042157209,
@@ -91490,7 +91490,7 @@
             4424652630193901,
             3081609900364469,
             2244270985611287,
-            3478999131370224,
+            4345842676194187,
             335271907751690,
             2092939022572459,
             2552150042157209,
@@ -97193,7 +97193,7 @@
             4424652630193901,
             3081609900364469,
             2244270985611287,
-            3478999131370224,
+            4345842676194187,
             335271907751690,
             2092939022572459,
             2552150042157209,
@@ -98347,7 +98347,7 @@
             822682825384553,
             2686469326638066,
             2146192997865063,
-            1737964177510063,
+            1148010656803980,
             3280036197936369,
             2777223637231246,
             3907693817713565,
@@ -105676,7 +105676,7 @@
             2686469326638066,
             2146192997865063,
             4032647699197932,
-            1737964177510063,
+            1148010656803980,
             3280036197936369,
             2777223637231246,
             3907693817713565,
@@ -236987,7 +236987,7 @@
             3637881552183026,
             4222381979134313,
             4177014092591485,
-            3478999131370224,
+            4345842676194187,
             805324938728441,
             1563093713031309
           ],
@@ -407692,7 +407692,7 @@
             3293710315318015,
             2309632762280281,
             194765500073551,
-            3478999131370224,
+            4345842676194187,
             1392387498026738,
             3197975817201788,
             219359539226991,
@@ -423588,7 +423588,8 @@
           "release-0.6-operational-retention",
           "release-0.6-retention-settings-browser",
           "release-0.6-operational-retention-recovery",
-          "release-0.6-web-admin-coverage"
+          "release-0.6-web-admin-coverage",
+          "2026-12-07-monitoring-retention-draft-range"
         ],
         "current_acceptance": null
       }
@@ -491717,7 +491718,7 @@
             3365253005602932,
             557012891559119,
             180589351656639,
-            3478999131370224,
+            4345842676194187,
             219359539226991,
             386784391738499,
             2108288068392810,
@@ -576674,7 +576675,7 @@
             1620642664132127,
             4426486251880254,
             3690279584184997,
-            3478999131370224,
+            4345842676194187,
             335271907751690,
             3609021479145047,
             1954447586983807,
@@ -576703,7 +576704,7 @@
             350519540753524,
             1021997809095630,
             822682825384553,
-            1737964177510063,
+            1148010656803980,
             3280036197936369,
             2777223637231246,
             3907693817713565,
@@ -597033,7 +597034,7 @@
             791725838579843,
             106867095642915,
             397288372478809,
-            1737964177510063,
+            1148010656803980,
             804052703129035,
             3966962736081014,
             1060935612558629,
@@ -806102,6 +806103,38 @@
         ],
         "limitations": "Aggregate Chromium and worker coverage is based on the full runs and exact-case reruns. Only the named checks are included in this proof. Hosted provider and release gates remain outside this local proof."
       }
+    },
+    "2026-12-07-monitoring-retention-draft-range": {
+      "batch": "2026-12-07-monitoring-retention-draft-range",
+      "base_commit": "bb8de32c77adc836c8f885fde3652124aac986d4",
+      "task_keys": [
+        "06-security-testing-observability.md#T-06.18.01.05"
+      ],
+      "changed_paths": [
+        "apps/web/e2e/limit-settings-forms.spec.ts",
+        "apps/web/src/pages/AdminOperationalRetentionPage.tsx",
+        "packages/i18n/src/operational-retention.ts"
+      ],
+      "source_evidence": [
+        {
+          "path": "apps/web/e2e/limit-settings-forms.spec.ts",
+          "sha256": "d813773f815582cb67db70a2cff6b5d4bde1b501df02131eb43d33b1790c0e51"
+        },
+        {
+          "path": "apps/web/src/pages/AdminOperationalRetentionPage.tsx",
+          "sha256": "b39b31aa5760210927b65f2c6911835f122045b2d2359d64972185f915d298f2"
+        },
+        {
+          "path": "packages/i18n/src/operational-retention.ts",
+          "sha256": "c02738ecfa2f5ba075f29a17a05708765bb5e6bbeaabd02c3f1a0f670e7c846f"
+        }
+      ],
+      "checks": [
+        "The draft editor updates the minimum retention for error and slow traces when the ordinary trace period changes, keeps saved periods alongside the inputs, and revalidates an existing trace-range error on correction. Exact reviewed values and version checks remain covered. Passed 52 Chromium and mobile Safari cases, 29 web unit tests, typecheck, lint, production build and 224 gzip budgets. Reviewed four actual Persian and English captures with form Axe and width checks down to 320 px."
+      ],
+      "limitations": [
+        "Authorized staging apply and monitoring-stack readback remain open."
+      ]
     }
   },
   "historical_improvements": [
@@ -817388,9 +817421,9 @@
         "path": "apps/web/e2e/approval-threshold.spec.ts",
         "sha256": "8aa48b8aab93ea2207f2570e594fbbeca86cefd58110fe754f523f894dc8984c"
       },
-      "3478999131370224": {
+      "4345842676194187": {
         "path": "apps/web/e2e/limit-settings-forms.spec.ts",
-        "sha256": "d959f2ede497bf86d4b76fdd7539253f108a85d8a3b49cc8a83f0c58f8178891"
+        "sha256": "d813773f815582cb67db70a2cff6b5d4bde1b501df02131eb43d33b1790c0e51"
       },
       "2092939022572459": {
         "path": "apps/web/src/components/DualApprovalThresholdPanel.tsx",
@@ -818200,9 +818233,9 @@
         "path": "apps/web/src/hooks/useCatalogueEditor.tsx",
         "sha256": "32ce3ada4ae7fed1836f675ca9a10ecf28f51d85890fc08341f4e6f4b9710312"
       },
-      "1737964177510063": {
+      "1148010656803980": {
         "path": "apps/web/src/pages/AdminOperationalRetentionPage.tsx",
-        "sha256": "71d9cd2818afed87880a222dceb7b6030e1dcbd9a95e401f2f12039f6180b5ff"
+        "sha256": "b39b31aa5760210927b65f2c6911835f122045b2d2359d64972185f915d298f2"
       },
       "3280036197936369": {
         "path": "apps/web/src/pages/contract-settings-recovery.test.tsx",

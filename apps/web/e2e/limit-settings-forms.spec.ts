@@ -48,24 +48,41 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page).toHaveURL('/admin/operational-retention/edit');
     const input = section.getByLabel(label('searchableLogsDays'));
     const save = section.getByRole('button', { name: label('save') });
+    const number = (days: number) => days.toLocaleString(locale);
+    const period = (days: number) => label('days').replace('{days}', number(days));
+    const range = (min: number, max: number) =>
+      label('allowedDays').replace('{min}', number(min)).replace('{max}', number(max));
+    const savedPeriod = (days: number) => label('savedDays').replace('{period}', period(days));
     await expect(section).toContainText(label('legal'));
     await expect(section.getByRole('link', { name: label('export') })).toBeVisible();
     await expect(input).toHaveValue('30');
-    await expect(input).toHaveAccessibleDescription(
-      label('allowedDays')
-        .replace('{min}', (30).toLocaleString(locale))
-        .replace('{max}', (365).toLocaleString(locale))
-    );
+    await expect(input).toHaveAccessibleDescription(range(30, 365) + ' ' + savedPeriod(30));
     await input.fill(locale === 'fa' ? '۲۹' : '29');
     await save.click();
     await expect(input).toHaveAttribute('aria-invalid', 'true');
-    await input.fill(locale === 'fa' ? '۴۵' : '45');
+    await input.fill(number(45));
+    await expect(input).toHaveAccessibleDescription(range(30, 365) + ' ' + savedPeriod(30));
+    const ordinary = section.getByLabel(label('ordinaryTracesDays'), { exact: true });
+    const priority = section.getByLabel(label('priorityTracesDays'), { exact: true });
+    await ordinary.fill(number(60));
+    await expect(priority).toHaveAccessibleDescription(
+      [range(60, 365), savedPeriod(30), label('traceHelp')].join(' ')
+    );
+    await save.click();
+    await expect(priority).toBeFocused();
+    await expect(priority).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await ordinary.fill(number(7));
+    await expect(priority).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(priority).toHaveValue('30');
+    await expect(priority).toHaveAccessibleDescription(
+      [range(30, 365), savedPeriod(30), label('traceHelp')].join(' ')
+    );
     await save.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(label('confirm'));
     const review = dialog.getByRole('region', { name: label('periodChanges') });
     const row = review.getByRole('listitem');
-    const period = (days: number) => label('days').replace('{days}', days.toLocaleString(locale));
     await expect(row).toHaveCount(1);
     await expect(row).toContainText(label('searchableLogsDays'));
     await expect(row.getByRole('definition')).toHaveText([period(30), period(45)]);
@@ -76,6 +93,7 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('button', { name: appText('team.confirm', locale), exact: true })
       .click();
     await expect(input).toHaveValue('45');
+    await expect(input).toHaveAccessibleDescription(range(30, 365) + ' ' + savedPeriod(45));
     await expect(page.getByText(label('saved'), { exact: true }).first()).toBeVisible();
     expect(
       (await new AxeBuilder({ page }).include('form[aria-labelledby]').analyze()).violations
