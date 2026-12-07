@@ -144,7 +144,12 @@ for (const item of cases) {
     const mounted = await mount({ orderId: firstWork });
     try {
       const { container } = mounted;
-      const input = container.querySelector<HTMLInputElement>(item.draft)!;
+      const input = await vi.waitFor(async () => {
+        await act(async () => {});
+        const field = container.querySelector<HTMLInputElement>(item.draft);
+        expect(field).not.toBeNull();
+        return field!;
+      });
       await act(async () => {
         Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set?.call(
           input,

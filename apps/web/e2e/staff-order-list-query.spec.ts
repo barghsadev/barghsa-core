@@ -5,6 +5,7 @@ import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import {
   firstWork,
   olderWork,
@@ -197,6 +198,12 @@ for (const locale of ['en', 'fa'] as const)
         await expect(input).toHaveCount(0);
         await expect(decision).toBeVisible();
         await page.goBack();
+        if (item.name === 'saving') {
+          await page
+            .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+            .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+            .click();
+        }
         await expect(first).toBeVisible();
         await page.goForward();
         await expect(decision).toBeVisible();

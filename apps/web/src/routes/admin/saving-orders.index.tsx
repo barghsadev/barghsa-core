@@ -7,7 +7,7 @@ import {
   savingOrdersSearch,
 } from '../../lib/staff-order-list-query.js';
 
-const Orders = lazyRouteComponent(() => import('../../pages/AdminSavingOrdersPage.js'));
+const Orders = lazyRouteComponent(() => import('../../pages/AdminSavingOrderQueuePage.js'));
 function SavingOrdersRoute() {
   const search = Route.useSearch();
   const queueSearch = savingOrderFilters(search);

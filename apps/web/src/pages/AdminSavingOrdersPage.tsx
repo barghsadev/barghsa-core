@@ -5,6 +5,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, Navigate, notFound } from '@tanstack/react-router';
 import { queryKeys } from '../lib/query-keys.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
+import {
+  mergeSavingQueuePage,
+  readSavingQueue,
+  type SavingQueuePage,
+} from '../lib/saving-staff-queue-data.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
@@ -281,14 +286,7 @@ export default function AdminSavingOrdersPage({
           ? 'inProgress'
           : value
     );
-  const [accepted, setAccepted] = useState<{
-    criteria: string;
-    actor: string | null;
-    profileRevision: number;
-    cursor: string | null;
-    orders: Order[];
-    nextAfter: string | null;
-  } | null>(null);
+  const [accepted, setAccepted] = useState<SavingQueuePage<Order> | null>(null);
   const [localLane, setLocalLane] = useState<'review' | 'fulfillment'>('review');
   const lane = queries?.queue.query.filters.lane || queueSearch?.lane || localLane;
   const otherLane = lane === 'review' ? 'fulfillment' : 'review';
@@ -490,64 +488,27 @@ export default function AdminSavingOrdersPage({
         staleTime: 0,
         gcTime: 0,
         retry: false,
-        queryFn: ({ signal }) =>
-          readWithDeadline(signal, async (transport) => {
-            const response = await fetch(`/api/staff/saving/orders?${params}`, {
-              credentials: 'include',
-              signal: transport,
-            });
-            return {
-              ok: response.ok,
-              status: response.status,
-              data: response.ok
-                ? ((await response.json()) as { orders: Order[]; nextAfter: string | null })
-                : null,
-            };
-          }),
+        queryFn: ({ signal }) => readSavingQueue<Order>(params, signal),
       })
-      .then(async (response) => {
-        if (!fresh()) return null;
-        if (response.status === 401 || response.status === 403) {
-          if (fresh()) {
-            setAccepted(null);
-            setSelected(null, true);
-            setDetail(null);
-            setState('forbidden');
-          }
-          return null;
+      .then(({ status, data }) => {
+        if (!fresh()) return;
+        if (status === 401 || status === 403) {
+          setAccepted(null);
+          setSelected(null, true);
+          setDetail(null);
+          setState('forbidden');
+          return;
         }
-        if (!response.ok) throw new Error('queue');
-        const value = response.data;
-        if (
-          !Array.isArray(value?.orders) ||
-          value.orders.some((order) => !staffOrderId(order?.id) || !order.pricingSnapshot)
-        )
-          throw new Error('Invalid saving order queue');
-        return value;
-      })
-      .then((value) => {
-        if (fresh() && value) {
-          setAccepted((current) => {
-            const extending =
-              !!after &&
-              current?.criteria === lane &&
-              current.actor === actor &&
-              current.profileRevision === profileRevision &&
-              current.nextAfter === after &&
-              current.cursor !== after;
-            const previous = extending ? current.orders : [];
-            const shown = new Set(previous.map((order) => order.id));
-            return {
-              criteria: lane,
-              actor,
-              profileRevision,
-              cursor: after,
-              orders: [...previous, ...value.orders.filter((order) => !shown.has(order.id))],
-              nextAfter: staffOrderId(value.nextAfter) || null,
-            };
-          });
-          setState('ready');
-        }
+        if (!data) throw new Error('queue');
+        setAccepted((current) =>
+          mergeSavingQueuePage(current, data, {
+            actor,
+            profileRevision,
+            criteria: lane,
+            cursor: after,
+          })
+        );
+        setState('ready');
       })
       .catch(() => {
         if (fresh()) setState('error');

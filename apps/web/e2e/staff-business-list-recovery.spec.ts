@@ -1,5 +1,6 @@
 import { backToSavingOrder, savingOperationLink } from './saving-operation-navigation';
 import { test, expect, type Page } from './coverage-fixture';
+import { productionManifest } from './production-manifest';
 import type { Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
@@ -7,6 +8,7 @@ import { t as appText } from '@barghsa/i18n/app';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import {
   firstWork,
   olderWork,
@@ -79,6 +81,15 @@ for (const locale of ['en', 'fa'] as const) {
     }, testInfo) => {
       await shell(page, locale);
       if (name === 'saving') await page.clock.install();
+      let recordLoads = 0;
+      if (name === 'saving') {
+        const manifest = await productionManifest();
+        const record = Object.values(manifest).find(({ name }) => name === 'AdminSavingOrdersPage');
+        expect(record).toBeDefined();
+        page.on('request', (request) => {
+          if (new URL(request.url()).pathname === `/${record!.file}`) recordLoads++;
+        });
+      }
       let detailFail = true,
         pageFail = true,
         malformedPage = false,
@@ -149,13 +160,22 @@ for (const locale of ['en', 'fa'] as const) {
         ? page.locator('[data-slot="consultation-workspace"]')
         : page.locator(`[data-slot="${name}-staff-order"]`);
       const rowRole = 'link';
-      await content.getByRole(rowRole, { name: /First buyer/ }).click();
+      const firstOrder = content.getByRole(rowRole, { name: /First buyer/ });
+      await expect(firstOrder).toBeVisible();
+      if (name === 'saving') {
+        expect(recordLoads).toBe(0);
+        await expect(
+          list.getByRole('group', { name: tSaving('staffQueue', locale), exact: true })
+        ).toBeVisible();
+      }
+      await firstOrder.click();
       const retryWord =
         name === 'consultation'
           ? tStaffConsultation('retry', locale)
           : appText('historyPagination.retry', locale);
       const retry = record.getByRole('button', { name: retryWord, exact: true });
       if (name === 'saving') {
+        await expect.poll(() => recordLoads).toBeGreaterThan(0);
         await expect.poll(() => detailReads).toBe(1);
         await page.clock.fastForward(15_001);
       }
@@ -237,6 +257,12 @@ for (const locale of ['en', 'fa'] as const) {
           exact: true,
         })
         .click();
+      if (name === 'saving') {
+        await page
+          .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
+          .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+          .click();
+      }
       await expect(content.getByRole(rowRole, { name: /First buyer/ })).toBeVisible();
       const moreWord =
         name === 'electricity'

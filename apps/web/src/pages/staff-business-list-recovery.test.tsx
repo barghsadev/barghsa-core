@@ -129,8 +129,12 @@ for (const { name, Page, base, row, key, more, draft } of cases) {
     const { container, close } = await mount(Page);
     try {
       await act(async () => button(container, 'First buyer').click());
-      const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(draft)!;
-      expect(input).not.toBeNull();
+      const input = await vi.waitFor(async () => {
+        await act(async () => {});
+        const field = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(draft);
+        expect(field).not.toBeNull();
+        return field!;
+      });
       await act(async () => fill(input, 'Preserve this draft'));
       await act(async () => button(container, more).click());
       const content = container.querySelector('[data-slot="list-content"]')!;
