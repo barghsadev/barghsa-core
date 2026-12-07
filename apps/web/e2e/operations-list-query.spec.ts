@@ -2,6 +2,7 @@ import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/admin-ui';
+import { notificationFormText } from '@barghsa/i18n/notification-forms';
 import { deadLetter, failedJob } from '../src/test/operational-queue-fixtures';
 test.use({ viewport: { width: 390, height: 844 } });
 const params = (page: Page) => new URL(page.url()).searchParams;
@@ -224,13 +225,19 @@ for (const locale of ['en', 'fa'] as const)
         await expect(page).toHaveURL(
           (url) => url.pathname === '/admin/failed-notifications/history'
         );
-        const id = history.getByRole('textbox', { name: word('notificationId'), exact: true });
+        const id = history.getByRole('searchbox', { name: word('notificationId'), exact: true });
+        const filters = history.getByRole('button', {
+          name: notificationFormText('historyFilters', locale),
+          exact: true,
+        });
         const channel = history.getByRole('combobox', { name: word('channel'), exact: true });
         const status = history.getByRole('combobox', { name: word('status'), exact: true });
         await expect(
           history.locator('table:visible tbody tr, [data-slot=card-list-view]:visible > li')
         ).toHaveCount(1);
         await expect(id).toHaveValue(deadLetter.outboxId);
+        await expect(filters).toHaveAttribute('aria-expanded', 'false');
+        await filters.click();
         await expect(channel).toHaveValue('email');
         await expect(status).toHaveValue('delivered');
         expect(Object.fromEntries(reads.at(-1)!.searchParams)).toEqual({
@@ -274,6 +281,7 @@ for (const locale of ['en', 'fa'] as const)
           history.locator('table:visible tbody tr, [data-slot=card-list-view]:visible > li')
         ).toHaveCount(1);
         await expect(id).toHaveValue(newId);
+        await filters.click();
         await expect(channel).toHaveValue('sms');
         await expect(status).toHaveValue('failed');
         const queueBack = history.getByRole('link', {
@@ -294,7 +302,9 @@ for (const locale of ['en', 'fa'] as const)
         await expect(
           history.locator('table:visible tbody tr, [data-slot=card-list-view]:visible > li')
         ).toHaveCount(25);
-        await expect(history.getByRole('textbox')).toHaveCount(0);
+        await expect(
+          history.getByRole('searchbox', { name: word('notificationId'), exact: true })
+        ).toHaveCount(0);
         expect(params(page).has('history_mode')).toBe(false);
         expect(params(page).has('history_status')).toBe(false);
         await page.reload();

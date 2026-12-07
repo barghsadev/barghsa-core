@@ -97,7 +97,7 @@ it('retains the prior page during paging and clears private rows when the next r
     )!;
     await act(async () => next.click());
     expect(next.disabled).toBe(true);
-    expect(dialog.querySelector('[aria-busy=true]')?.textContent).toContain(
+    expect(dialog.querySelector('[role=region][aria-busy=true]')?.textContent).toContain(
       'Verified first-page receipt'
     );
     await act(async () => finish(Response.json({}, { status: 403 })));

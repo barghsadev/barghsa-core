@@ -13,9 +13,13 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Input,
+  ListRefreshButton,
+  ListSearchInput,
+  ListToolbar,
+  NativeSelect,
 } from '@barghsa/ui';
 import { tWorkspace as t } from '@barghsa/i18n/workspace-admin';
+import { notificationFormText } from '@barghsa/i18n/notification-forms';
 import type { Locale } from '@barghsa/i18n/app';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -117,8 +121,11 @@ export function NotificationDeliveryHistory({
     target?.channel ?? (queries ? queries.query.filters.channel || '' : localFilters.channel);
   const status = target ? '' : queries ? queries.query.filters.status || '' : localFilters.status;
   const [draft, setDraft] = useState<Filters>({ notificationId, channel, status });
+  const [invalidId, setInvalidId] = useState(false);
+  const invalidIdHint = `${reader}-notification-id-error`;
   useEffect(() => {
     setDraft({ notificationId, channel, status });
+    setInvalidId(false);
   }, [notificationId, channel, status]);
   const channelLabel = (channel: string) =>
     t(
@@ -126,6 +133,7 @@ export function NotificationDeliveryHistory({
       locale
     );
   const applied = { notificationId, channel, status };
+  const filterCount = Number(!!channel) + Number(!!status);
   const params = new URLSearchParams({ limit: '26', offset: String(offset) });
   for (const [key, value] of Object.entries(applied)) if (value) params.set(key, value);
   const path = '/api/admin/notifications/delivery-logs';
@@ -248,7 +256,8 @@ export function NotificationDeliveryHistory({
     <>
       {!target && (
         <form
-          className="flex flex-wrap items-end gap-3"
+          aria-label={label('search')}
+          className="min-w-0 space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
             const filters = { ...draft, notificationId: draft.notificationId.trim() };
@@ -266,48 +275,92 @@ export function NotificationDeliveryHistory({
             }
           }}
         >
-          <label className="min-w-0 flex-1 space-y-1">
-            {label('notificationId')}
-            <Input
-              dir="ltr"
-              value={draft.notificationId}
-              pattern={UUID.source.slice(1, -1)}
-              onChange={(event) =>
-                setDraft({ ...draft, notificationId: event.target.value.trim() })
-              }
-            />
-          </label>
-          <label className="space-y-1">
-            {label('channel')}
-            <select
-              className="block rounded border p-2"
-              value={draft.channel}
-              onChange={(event) => setDraft({ ...draft, channel: event.target.value })}
-            >
-              <option value="">{label('all')}</option>
-              {['in_app', 'email', 'sms'].map((channel) => (
-                <option key={channel} value={channel}>
-                  {channelLabel(channel)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1">
-            {label('status')}
-            <select
-              className="block rounded border p-2"
-              value={draft.status}
-              onChange={(event) => setDraft({ ...draft, status: event.target.value })}
-            >
-              <option value="">{label('all')}</option>
-              {['delivered', 'failed', 'sending', 'unknown'].map((status) => (
-                <option key={status} value={status}>
-                  {label(status)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button type="submit">{label('search')}</Button>
+          <ListToolbar
+            search={
+              <ListSearchInput
+                dir="ltr"
+                label={label('notificationId')}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={draft.notificationId}
+                pattern={UUID.source.slice(1, -1)}
+                aria-invalid={invalidId || undefined}
+                aria-describedby={invalidId ? invalidIdHint : undefined}
+                onChange={(event) => {
+                  setInvalidId(false);
+                  setDraft({ ...draft, notificationId: event.target.value.trim() });
+                }}
+                onInvalid={(event) => {
+                  event.preventDefault();
+                  setInvalidId(true);
+                  event.currentTarget.focus();
+                }}
+              />
+            }
+            moreFilters={{
+              label: notificationFormText('historyFilters', locale),
+              count: filterCount ? numbers.number(filterCount) : undefined,
+              children: (
+                <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+                    {label('channel')}
+                    <NativeSelect
+                      className="w-full"
+                      value={draft.channel}
+                      onChange={(event) => setDraft({ ...draft, channel: event.target.value })}
+                    >
+                      <option value="">{label('all')}</option>
+                      {['in_app', 'email', 'sms'].map((channel) => (
+                        <option key={channel} value={channel}>
+                          {channelLabel(channel)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                  <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+                    {label('status')}
+                    <NativeSelect
+                      className="w-full"
+                      value={draft.status}
+                      onChange={(event) => setDraft({ ...draft, status: event.target.value })}
+                    >
+                      <option value="">{label('all')}</option>
+                      {['delivered', 'failed', 'sending', 'unknown'].map((status) => (
+                        <option key={status} value={status}>
+                          {label(status)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                </div>
+              ),
+            }}
+            actions={
+              <Button type="submit" variant="secondary">
+                {label('search')}
+              </Button>
+            }
+            refresh={
+              <ListRefreshButton
+                label={notificationFormText('historyRefresh', locale)}
+                refreshing={loading}
+                focusableWhenDisabled={loading}
+                onClick={() => setRevision((value) => value + 1)}
+              />
+            }
+          />
+          {invalidId && (
+            <p id={invalidIdHint} role="alert" className="text-sm text-destructive">
+              {notificationFormText('historyNotificationIdInvalid', locale)}
+            </p>
+          )}
+          {filterCount > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {channel && <Badge variant="outline">{channelLabel(channel)}</Badge>}
+              {status && <Badge variant="outline">{label(status)}</Badge>}
+            </div>
+          )}
         </form>
       )}
       {time.notice}
@@ -342,7 +395,7 @@ export function NotificationDeliveryHistory({
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users must be able to scroll this region.
           tabIndex={0}
           role="region"
-          aria-label={label('title')}
+          aria-label={notificationFormText('historyResults', locale)}
           aria-busy={loading}
         >
           <table className="w-full text-start text-sm">

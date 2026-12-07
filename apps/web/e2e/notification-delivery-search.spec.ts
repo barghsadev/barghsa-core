@@ -1,6 +1,7 @@
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/admin-ui';
+import { notificationFormText } from '@barghsa/i18n/notification-forms';
 import { crmShell } from './crm-shell-fixture';
 import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
 
@@ -91,14 +92,34 @@ for (const locale of ['en', 'fa'] as const) {
       history.locator('table:visible tbody tr, [data-slot=card-list-view]:visible > li')
     ).toHaveCount(1);
     expect(queries.at(-1)?.get('offset')).toBe('25');
-    const id = history.getByRole('textbox', { name: fa ? 'شناسه اعلان' : 'Notification ID' });
+    const id = history.getByRole('searchbox', { name: fa ? 'شناسه اعلان' : 'Notification ID' });
+    const filters = history.getByRole('button', {
+      name: notificationFormText('historyFilters', locale),
+      exact: true,
+    });
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(
+      history.getByRole('combobox', { name: fa ? 'کانال' : 'Channel', exact: true })
+    ).toHaveCount(0);
     await id.fill('invalid');
     const search = history.getByRole('button', { name: fa ? 'جست‌وجو' : 'Search', exact: true });
     const before = queries.length;
     await search.click();
     expect(await id.evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(false);
+    await expect(id).toBeFocused();
+    await expect(id).toHaveAccessibleDescription(
+      notificationFormText('historyNotificationIdInvalid', locale)
+    );
     expect(queries).toHaveLength(before);
+    await history
+      .getByRole('button', { name: notificationFormText('historyRefresh', locale), exact: true })
+      .click();
+    await expect.poll(() => queries.length).toBe(before + 1);
+    expect(queries.at(-1)?.get('offset')).toBe('25');
+    expect(queries.at(-1)?.has('notificationId')).toBe(false);
+    await expect(id).toHaveValue('invalid');
     await id.fill(notificationId.toUpperCase());
+    await filters.click();
     await history
       .getByRole('combobox', { name: fa ? 'کانال' : 'Channel', exact: true })
       .selectOption('email');
@@ -116,11 +137,21 @@ for (const locale of ['en', 'fa'] as const) {
     expect(queries.at(-1)?.get('notificationId')).toBe(notificationId.toUpperCase());
     expect(queries.at(-1)?.get('channel')).toBe('email');
     expect(queries.at(-1)?.get('status')).toBe('delivered');
+    await expect(filters).toHaveAccessibleDescription((2).toLocaleString(locale));
+    await filters.click();
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    const searchForm = history.getByRole('form', { name: fa ? 'جست‌وجو' : 'Search', exact: true });
+    await expect(
+      searchForm
+        .locator('[data-slot=badge]')
+        .filter({ hasText: t('admin.notifications.history.delivered', locale) })
+    ).toBeVisible();
     mode = 'valid';
     await error.getByRole('button').click();
     await expect(
       history.locator('table:visible tbody tr, [data-slot=card-list-view]:visible > li')
     ).toHaveCount(1);
+    await filters.click();
     mode = 'uncertain';
     for (const [status, text] of [
       ['sending', fa ? 'آغاز شده؛ نتیجه ثبت نشده' : 'Started; outcome not recorded'],

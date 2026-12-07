@@ -1,5 +1,9 @@
 import type { Locale } from './app.js';
 const en = {
+  historyFilters: 'Filters',
+  historyNotificationIdInvalid: 'Enter the full notification ID, including hyphens.',
+  historyRefresh: 'Refresh delivery history',
+  historyResults: 'Delivery attempt results',
   publishScope: 'Delivery scope',
   publishDraftVersion: 'Draft version',
   publishEffect:
@@ -111,6 +115,10 @@ const en = {
   denied: 'You no longer have access to these delivery settings.',
 };
 const fa: Record<keyof typeof en, string> = {
+  historyFilters: 'فیلترها',
+  historyNotificationIdInvalid: 'شناسه کامل اعلان را همراه با خط تیره‌ها وارد کنید.',
+  historyRefresh: 'تازه‌سازی تاریخچه ارسال',
+  historyResults: 'نتایج تلاش‌های ارسال',
   publishScope: 'دامنه ارسال',
   publishDraftVersion: 'نسخه پیش‌نویس',
   publishEffect: 'این پیش‌نویس جایگزین قالب فعال همین رویداد، کانال و زبان می‌شود.',
