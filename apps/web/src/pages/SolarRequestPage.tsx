@@ -45,6 +45,7 @@ import { tSolar } from '@barghsa/i18n/solar';
 import { solarIntakeText } from '@barghsa/i18n/solar-intake';
 import {
   SavedServiceAddressPicker,
+  SelectedServiceAddress,
   savedAddressSearchThreshold,
 } from '../components/SavedServiceAddressPicker.js';
 import { useLocale } from '../hooks/useLocale.js';
@@ -1001,22 +1002,11 @@ export function SolarRequestPage() {
                         )
                       )}
                       {selectedSiteAddress && !searchableSiteAddresses && (
-                        <p
+                        <SelectedServiceAddress
                           id="solar-site-address-postal"
-                          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
-                        >
-                          <span>
-                            {t('electricity.order.postalCode', locale)}{' '}
-                            <bdi dir="ltr" className="font-medium text-foreground">
-                              {selectedSiteAddress.postalCode}
-                            </bdi>
-                          </span>
-                          {selectedSiteAddress.mainAddress && (
-                            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-foreground">
-                              {t('electricity.order.mainAddress', locale)}
-                            </span>
-                          )}
-                        </p>
+                          address={selectedSiteAddress}
+                          locale={locale}
+                        />
                       )}
                     </CardContent>
                   </Card>

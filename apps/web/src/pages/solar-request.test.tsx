@@ -135,8 +135,9 @@ it.each([
           address.dispatchEvent(new Event('change', { bubbles: true }));
         });
       }
-      const postalHint = document.getElementById(address.getAttribute('aria-describedby')!);
-      expect(postalHint?.querySelector('bdi')?.textContent).toBe(savedAddress.postalCode);
+      const selection = document.getElementById(address.getAttribute('aria-describedby')!);
+      expect(selection?.textContent).toContain(savedAddress.fullAddress);
+      expect(selection?.querySelector('bdi[dir="ltr"]')?.textContent).toBe(savedAddress.postalCode);
       expect(Array.from(address.options, (option) => option.textContent)).toEqual(
         expect.arrayContaining([expect.stringContaining(secondaryAddress.postalCode)])
       );

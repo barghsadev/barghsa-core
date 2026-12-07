@@ -18,6 +18,7 @@ export function CatalogueChoicePicker({
   locale,
   options,
   selected,
+  displaySelectedLabel = true,
   required = true,
   disabled,
   defaultOpen,
@@ -34,6 +35,7 @@ export function CatalogueChoicePicker({
   locale: 'en' | 'fa';
   options: CatalogueChoice[];
   selected: string;
+  displaySelectedLabel?: boolean;
   required?: boolean;
   disabled: boolean;
   defaultOpen?: boolean;
@@ -58,7 +60,10 @@ export function CatalogueChoicePicker({
     options.find((option) => option.id === selected) ??
     remoteSearch?.selectedOption ??
     (selected ? { id: selected, title: labels.unavailable } : null);
-  const search = usePickerSearch(selectedOption?.title ?? '', field?.onBlur);
+  const search = usePickerSearch(
+    displaySelectedLabel ? (selectedOption?.title ?? '') : '',
+    field?.onBlur
+  );
   const terms = catalogueSearchText(search.query).split(' ').filter(Boolean);
   const matches =
     !remoteSearch && terms.length

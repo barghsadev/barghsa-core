@@ -324,7 +324,12 @@ for (const mode of ['simple', 'advanced'] as const)
       page,
     }) => {
       const state = await fixture(page, mode, locale, mode === 'simple' ? 2 : 4);
-      const additional = ['North workshop', 'East branch', 'West warehouse'].map(
+      await page.setViewportSize({ width: 320, height: 844 });
+      const longAddress =
+        locale === 'fa'
+          ? 'تهران، خیابان ولیعصر، ساختمان سرو، ورودی دوم، طبقه سوم، واحد ۱۴'
+          : 'West warehouse, Evergreen Avenue, second entrance, third floor, unit 14';
+      const additional = ['North workshop', 'East branch', longAddress].map(
         (fullAddress, index) => ({
           ...address,
           id: `91000000-0000-4000-8000-00000000000${index}`,
@@ -344,21 +349,33 @@ for (const mode of ['simple', 'advanced'] as const)
         name: t('electricity.order.selectAddress', locale),
         exact: true,
       });
-      await expect(picker).toHaveValue(address.fullAddress);
+      const selectedAddress = page.locator(
+        mode === 'simple' ? '#order-saved-address-address' : '#advanced-saved-address-address'
+      );
+      await expect(picker).toHaveValue('');
+      await expect(picker).toHaveAttribute(
+        'placeholder',
+        savedAddressPickerLabels(locale).findAnother
+      );
+      await expect(selectedAddress).toContainText(address.fullAddress);
       await expect(picker).toHaveAccessibleDescription(new RegExp(address.postalCode));
       await picker.fill('missing address');
       await expect(
         page.getByText(savedAddressPickerLabels(locale).noMatches, { exact: true })
       ).toBeVisible();
       await picker.press('Escape');
-      await expect(picker).toHaveValue(address.fullAddress);
+      await expect(picker).toHaveValue('');
+      await expect(selectedAddress).toContainText(address.fullAddress);
       await picker.fill(locale === 'fa' ? '۷۸۹۰۱۲۳۴۵۶' : '7890123456');
       await expect(page.getByRole('option')).toHaveCount(1);
       await expect(
         page.getByRole('option', { name: target.fullAddress, exact: true })
       ).toBeVisible();
       await picker.press('Enter');
-      await expect(picker).toHaveValue(target.fullAddress);
+      await expect(picker).toHaveValue('');
+      await expect(selectedAddress).toContainText(target.fullAddress);
+      await expect(selectedAddress).toContainText(target.postalCode);
+      await expect(picker).toHaveAccessibleDescription(new RegExp(target.fullAddress));
       await expect(picker).toHaveAccessibleDescription(new RegExp(target.postalCode));
       expect(state.orders).toEqual([]);
       expect(
