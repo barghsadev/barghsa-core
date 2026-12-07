@@ -965,6 +965,11 @@ export function ConsultationDetailPage({
                       <time dateTime={request.offer_valid_until}>
                         {time.format(request.offer_valid_until)}
                       </time>
+                      {time.status === 'ready' && (
+                        <bdi className="block break-words text-xs text-muted-foreground">
+                          {time.timezone}
+                        </bdi>
+                      )}
                     </dd>
                   </div>
                 )}

@@ -11,6 +11,7 @@ import type { WalletPaymentReviewData } from '@barghsa/shared/finance';
 import { fullNavigation } from './navigation-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { selectRecordDateTime } from './record-date-time-fixture';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page, type Route } from './coverage-fixture';
 import { shellText } from '@barghsa/i18n/shell';
@@ -81,6 +82,7 @@ for (const locale of ['en', 'fa'] as const)
   test(`customer consultation moves through staff offer, payment handoff, and completion (${locale})`, async ({
     page,
   }, info) => {
+    await setFixedCalendarTime(page, new Date('2030-01-01T05:00:00Z'));
     const touch = info.project.use.hasTouch === true;
     const reference = `CONSULTATION-${'2026ENERGY'.repeat(10)}`;
     const scope = {
@@ -552,8 +554,12 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page.getByRole('button', { name: feeCopy('reviewFee', locale) })).toBeVisible();
     await page.getByLabel(consultationCopy('feeIrr', locale)).fill('500000');
     await selectRecordDateTime(page, 'consultation-valid-until', '2030-01-01T12:30', locale);
-    await page.getByLabel(consultationCopy('scope', locale)).fill(scope.value);
-    await page.getByLabel(consultationCopy('deliverables', locale)).fill(deliverables.value);
+    await page
+      .getByRole('textbox', { name: consultationCopy('scope', locale), exact: true })
+      .fill(scope.value);
+    await page
+      .getByRole('textbox', { name: consultationCopy('deliverables', locale), exact: true })
+      .fill(deliverables.value);
     await page.getByRole('button', { name: feeCopy('reviewFee', locale) }).click();
     const feeReview = page.getByRole('dialog', { name: consultationCopy('issueFee', locale) });
     await expect(feeReview).toContainText(consultationCopy('feeReviewTitle', locale));
@@ -616,6 +622,7 @@ for (const locale of ['en', 'fa'] as const)
     await openOffer.click();
     await expect(page).toHaveURL(`/consultations/${requestId}/offer`);
     const currentOffer = page.getByRole('region', { name: consultationCopy('savedOffer', locale) });
+    await expect(currentOffer.getByText('Asia/Tehran', { exact: true })).toBeVisible();
     await expect(currentOffer).toContainText(consultationCopy('invoice_state_Unpaid', locale));
     await expect(
       currentOffer.getByText(

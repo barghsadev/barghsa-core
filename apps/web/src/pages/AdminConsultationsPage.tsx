@@ -1558,6 +1558,14 @@ function OwnedAdminConsultationsPage({
             offerDirty.current = true;
             field.onChange(value);
           };
+          const deadlineZone =
+            name === 'validUntil' && time.status === 'ready' ? time.timezone : null;
+          const savedDeadline = name === 'validUntil' ? current?.offer_valid_until : null;
+          const savedDeadlineInput =
+            savedDeadline && deadlineZone ? offerInputFromInstant(savedDeadline, deadlineZone) : '';
+          const savedDeadlineExpired = !!savedDeadline && Date.parse(savedDeadline) <= Date.now();
+          const showSavedDeadline =
+            !!savedDeadlineInput && (savedDeadlineExpired || savedDeadlineInput !== field.value);
           return (
             <FormItem id={id} className="space-y-1 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -1588,6 +1596,7 @@ function OwnedAdminConsultationsPage({
                     label={label}
                     locale={locale}
                     timezone={time.status === 'ready' ? time.timezone : null}
+                    after={Date.now()}
                     aria-required="true"
                     disabled={disabled}
                     onChange={change}
@@ -1606,7 +1615,11 @@ function OwnedAdminConsultationsPage({
               </FormControl>
               <CompactFieldFeedback
                 help={
-                  amount === null ? (
+                  deadlineZone ? (
+                    <>
+                      {feeCopy('deadlineZone')} · <bdi>{deadlineZone}</bdi>
+                    </>
+                  ) : amount === null ? (
                     feeCopy(help)
                   ) : (
                     <span data-testid="consultation-fee-exact-amount">
@@ -1637,6 +1650,31 @@ function OwnedAdminConsultationsPage({
                 validationMessage={feeMessages[name]}
                 invalid={!!fieldState.error?.message}
               />
+              {showSavedDeadline && savedDeadline && (
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span>
+                    {feeCopy(savedDeadlineExpired ? 'expiredDeadline' : 'savedDeadline')} ·{' '}
+                    <time dateTime={savedDeadline}>
+                      <bdi>{time.format(savedDeadline)}</bdi>
+                    </time>
+                  </span>
+                  {!savedDeadlineExpired && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      disabled={disabled}
+                      className="px-0 pointer-coarse:min-h-11"
+                      onClick={() => {
+                        change(savedDeadlineInput);
+                        requestAnimationFrame(() => feeForm.setFocus('validUntil'));
+                      }}
+                    >
+                      {feeCopy('restoreDeadline')}
+                    </Button>
+                  )}
+                </div>
+              )}
             </FormItem>
           );
         }}

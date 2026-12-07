@@ -1,5 +1,6 @@
 import { productionManifest } from './production-manifest';
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import type { ConsultationPaidFeeReview } from '@barghsa/shared/finance';
@@ -212,6 +213,26 @@ for (const [locale, theme] of [
     });
   }
 
+  test(`consultation fee deadlines guide the account-zone date and time (${locale})`, async ({
+    page,
+  }) => {
+    await setFixedCalendarTime(page, new Date('2029-12-29T08:30:00Z'));
+    const { state } = await setupConsultationFeeOffers(page, locale);
+    await page.goto(`/admin/consultations/${informationRequest}/fee`);
+    const editor = form(page);
+    const date = deadline(page);
+    await expect(date).toHaveAccessibleDescription(`${formCopy('deadlineZone')} · Asia/Tehran`);
+    await fillManualRecordDateTime(page, 'consultation-valid-until', '2029-12-29T11:59');
+    await expect(date).toHaveAttribute('min', '2029-12-29');
+    await fee(page).fill('680000');
+    await editor.locator('#consultation-scope').fill('Inspect electricity consumption');
+    await editor.locator('#consultation-deliverables').fill('Written report');
+    await submit(page).click();
+    await focusedError(editor.locator('#consultation-valid-until-time'));
+    expect(state.previews).toEqual([]);
+    expect(state.writes).toEqual([]);
+  });
+
   test(`consultation initial and unpaid replacement retain exact saved outcomes (${locale}, ${theme})`, async ({
     page,
   }, info) => {
@@ -401,6 +422,15 @@ for (const [locale, theme] of [
     const oldInvoice = state.rows[unpaidRequest]!.invoice_id;
     await scope.fill('Expanded onsite assessment');
     await deliverables.fill('Site report and a review call');
+    await fillManualRecordDateTime(page, 'consultation-valid-until', '2030-04-01T13:45');
+    await expect(form(page).locator(`time[datetime="${originalDeadline}"]`)).toBeVisible();
+    await form(page)
+      .getByRole('button', { name: formCopy('restoreDeadline'), exact: true })
+      .click();
+    await expect(deadline(page)).toBeFocused();
+    await expect(scope).toHaveValue('Expanded onsite assessment');
+    await expect(deliverables).toHaveValue('Site report and a review call');
+    await expect(reason(page)).toHaveValue('  Clarified work and replacement invoice  ');
     await submit(page).click();
     const replacement = state.previews.at(-1)!;
     expect(replacement.body.validUntil).toBe(originalDeadline);
@@ -516,6 +546,13 @@ for (const [locale, theme] of [
       info.outputPath(`consultation-paid-fields-${locale}-${theme}.png`)
     );
     state.previewMode = 'success';
+    await fillManualRecordDateTime(page, 'consultation-valid-until', '2030-04-01T13:45');
+    await form(page)
+      .getByRole('button', { name: formCopy('restoreDeadline'), exact: true })
+      .click();
+    await expect(deadline(page)).toBeFocused();
+    await expect(fee(page)).toHaveValue('700000');
+    await expect(reason(page)).toHaveValue('  Expanded paid consultation  ');
     await submit(page).click();
     const chargeReview = paidReview(
       paidRequest,

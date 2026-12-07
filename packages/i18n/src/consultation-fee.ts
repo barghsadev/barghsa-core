@@ -25,6 +25,10 @@ export const en: Record<string, string> = {
   deliverablesHelp:
     'List what the customer will receive. Example: a written report and a 30-minute call. Limit 4,000 characters.',
   deadlineHelp: 'The deadline uses your saved account timezone.',
+  deadlineZone: 'Account timezone',
+  savedDeadline: 'Saved deadline',
+  expiredDeadline: 'Expired deadline',
+  restoreDeadline: 'Use saved deadline',
   reasonHelp: 'Explain why this offer replaces the previous one. Limit 2,000 characters.',
   paidReasonHelp: 'Explain what changed in the agreed work or price. Limit 1,000 characters.',
   checking: 'Checking the current request and financial review…',
@@ -57,6 +61,10 @@ export const fa: Record<string, string> = {
   deliverablesHelp:
     'آنچه مشتری دریافت می‌کند را بنویسید. نمونه: گزارش کتبی و جلسهٔ ۳۰ دقیقه‌ای. حداکثر ۴٬۰۰۰ نویسه.',
   deadlineHelp: 'مهلت بر اساس منطقه زمانی ذخیره‌شده حساب شما است.',
+  deadlineZone: 'منطقه زمانی حساب',
+  savedDeadline: 'مهلت ثبت‌شده',
+  expiredDeadline: 'مهلت منقضی‌شده',
+  restoreDeadline: 'استفاده از مهلت ثبت‌شده',
   reasonHelp: 'توضیح دهید این پیشنهاد چرا جایگزین پیشنهاد قبلی می‌شود. حداکثر ۲٬۰۰۰ نویسه.',
   paidReasonHelp: 'توضیح دهید خدمات توافق‌شده یا هزینه چه تغییری کرده است. حداکثر ۱٬۰۰۰ نویسه.',
   checking: 'در حال بررسی درخواست و اطلاعات مالی…',
