@@ -253,6 +253,9 @@ for (const [locale, theme] of [
 ] as const) {
   const word = (key: string) => contractText(key, locale);
   const authoring = (key: string) => tContractAuthoring(key, locale);
+  const number = new Intl.NumberFormat(locale);
+  const characterUsage = (length: number, limit: number) =>
+    `${number.format(length)} / ${number.format(limit)}`;
   const dialog = (page: Page) => page.getByRole('dialog');
   const reviewValue = (page: Page) =>
     dialog(page).getByRole('region', { name: authoring('contractValue') });
@@ -471,9 +474,24 @@ for (const [locale, theme] of [
     await page.getByRole('option', { name: word('electricity'), exact: true }).click();
     await draftField(page, 'titleField').fill('  New staff contract  ');
     const newTerms = 'New staff terms\n\nMeter readings are recorded monthly.';
-    await draftField(page, 'draftTerms').fill(`  ${newTerms}\n  `);
-    await expect(draftField(page, 'draftTerms')).toHaveAccessibleDescription(
-      authoring('termsHelp')
+    const draftTerms = draftField(page, 'draftTerms');
+    const usage = draftForm(page).getByTestId('contract-content-size');
+    const contentUsage = (text: string, amount?: string) => {
+      const bytes = Buffer.byteLength(
+        JSON.stringify({
+          title: 'New staff contract',
+          text,
+          ...(amount && { commercialValue: { kind: 'fixed', amountIrr: amount } }),
+        }),
+        'utf8'
+      );
+      return authoring('contentUsage')
+        .replace('{used}', number.format(bytes))
+        .replace('{limit}', number.format(65536));
+    };
+    await draftTerms.fill(`  ${newTerms}\n  `);
+    await expect(draftTerms).toHaveAccessibleDescription(
+      `${authoring('termsHelp')} ${contentUsage(newTerms)}`
     );
     await draftField(page, 'statedContractValue').selectOption('fixed');
     await expect(draftField(page, 'fixedContractAmount')).toHaveAttribute('aria-required', 'true');
@@ -489,12 +507,14 @@ for (const [locale, theme] of [
     );
     await draftField(page, 'variableContractDescription').fill('  Hidden variable draft  ');
     await expect(draftField(page, 'variableContractDescription')).toHaveAccessibleDescription(
-      `${authoring('descriptionHelp')} ${authoring('variableExample')}`
+      `${authoring('descriptionHelp')} ${authoring('variableExample')} ${characterUsage('Hidden variable draft'.length, 500)}`
     );
     await draftField(page, 'statedContractValue').selectOption('fixed');
     await expect(draftField(page, 'fixedContractAmount')).toHaveValue(exactAmount);
     const reason = draftField(page, 'creationReasonLabel');
-    await expect(reason).toHaveAccessibleDescription(authoring('creationReasonHelp'));
+    await expect(reason).toHaveAccessibleDescription(
+      `${authoring('creationReasonHelp')} ${characterUsage(0, 1000)}`
+    );
     await reason.fill('x'.repeat(1001));
     await draftField(page, 'titleField').focus();
     await draftForm(page).dispatchEvent('submit');
@@ -507,6 +527,16 @@ for (const [locale, theme] of [
     await inspect(page, draftForm(page), '[data-testid="contract-draft-form"]', draftSubmit(page));
     await fieldCapture(page, reason, info.outputPath(`draft-field-${locale}.png`));
     await reason.fill('  Create the staff contract  ');
+    const oversizedTerms = 'ک'.repeat(32768);
+    await draftTerms.fill(oversizedTerms);
+    await expect(usage).toHaveText(contentUsage(oversizedTerms, '9007199254740993'));
+    await expect(usage).toHaveClass(/text-destructive/);
+    await draftSubmit(page).click();
+    await focusedError(draftTerms);
+    await expect(draftTerms).toHaveValue(oversizedTerms);
+    await expect(dialog(page)).toHaveCount(0);
+    expect(state.writes).toEqual([]);
+    await draftTerms.fill(`  ${newTerms}\n  `);
     state.writeMode = 'owned';
     await draftSubmit(page).click();
     await confirm(page);
@@ -629,7 +659,7 @@ for (const [locale, theme] of [
     await draftField(page, 'fixedContractAmount').fill(exactAmount);
     await draftField(page, 'contextReason').fill('  Correct the imported delivery  ');
     await expect(draftField(page, 'contextReason')).toHaveAccessibleDescription(
-      `${authoring('reasonHelp')} ${authoring('reasonExample')}`
+      `${authoring('reasonHelp')} ${authoring('reasonExample')} ${characterUsage('Correct the imported delivery'.length, 1000)}`
     );
     await draftSubmit(page).click();
     await expect(reviewValue(page).getByRole('term')).toHaveText(
@@ -730,7 +760,7 @@ for (const [locale, theme] of [
     await invoice.fill('invalid-invoice');
     await reason.fill('  Keep the original seconds  ');
     await expect(reason).toHaveAccessibleDescription(
-      `${authoring('reasonHelp')} ${authoring('reasonExample')}`
+      `${authoring('reasonHelp')} ${authoring('reasonExample')} ${characterUsage('Keep the original seconds'.length, 1000)}`
     );
     await end.focus();
     await contextForm(page).dispatchEvent('submit');

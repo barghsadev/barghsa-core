@@ -5,6 +5,7 @@ export const en: Record<string, string> = {
   termsSection: 'Title and terms',
   termsHelp:
     'Customers read these terms when they review the contract. Use separate paragraphs for service, delivery, and payment.',
+  contentUsage: 'Total contract content uses {used} of {limit} bytes',
   savedTitle: 'Saved title',
   reviewTerms: 'Read contract terms',
   savedTerms: 'Saved terms',
@@ -84,6 +85,7 @@ export const fa: Record<string, string> = {
   termsSection: 'عنوان و شرایط',
   termsHelp:
     'مشتری این شرایط را هنگام بررسی قرارداد می‌خواند. خدمت، تحویل و پرداخت را در بندهای جداگانه بنویسید.',
+  contentUsage: 'حجم کل محتوای قرارداد {used} از {limit} بایت است',
   savedTitle: 'عنوان ذخیره‌شده',
   reviewTerms: 'خواندن متن قرارداد',
   savedTerms: 'متن ذخیره‌شده',

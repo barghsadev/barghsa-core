@@ -1,5 +1,11 @@
 import { z } from 'zod/mini';
 import type { ContractDraftValues, ContractContextValues } from './contract-authoring-form.js';
+import {
+  contractContentBytes,
+  contractContentMaxBytes,
+  contractNoteMaxLength,
+  contractValueDescriptionMaxLength,
+} from './contract-authoring-limits.js';
 import { parseContractCommercialValue } from './contracts.js';
 export const inactiveContractDraftSchema = z.custom<ContractDraftValues>();
 export const inactiveContractContextSchema = z.custom<ContractContextValues>();
@@ -20,7 +26,10 @@ export function contractDraftSchema(
       issue('orderId', 'orderInvalid');
     if (!existing && !values.title.trim()) issue('title', 'titleInvalid');
     if (!existing && !values.text.trim()) issue('text', 'textInvalid');
-    if (!values.changeDescription.trim() || values.changeDescription.trim().length > 1000)
+    if (
+      !values.changeDescription.trim() ||
+      values.changeDescription.trim().length > contractNoteMaxLength
+    )
       issue('changeDescription', 'reasonInvalid');
     if (values.commercialValueKind === 'unsupported') issue('commercialValueKind', 'valueInvalid');
     const content = contentFor(values);
@@ -32,12 +41,12 @@ export function contractDraftSchema(
     if (
       values.commercialValueKind === 'variable' &&
       (!values.commercialValueDescription.trim() ||
-        values.commercialValueDescription.trim().length > 500)
+        values.commercialValueDescription.trim().length > contractValueDescriptionMaxLength)
     )
       issue('commercialValueDescription', 'descriptionInvalid');
     if (
       !Object.keys(content).length ||
-      new TextEncoder().encode(JSON.stringify(content)).length > 65536
+      contractContentBytes(JSON.stringify(content)) > contractContentMaxBytes
     )
       issue(typeof original.text === 'object' ? 'changeDescription' : 'text', 'contentInvalid');
   });
@@ -69,7 +78,10 @@ export function contractContextSchema(
           Date.parse(body.serviceEndsAt) <= Date.parse(body.serviceStartsAt)))
     )
       issue('serviceEndsAt', 'endInvalid');
-    if (!values.changeDescription.trim() || values.changeDescription.trim().length > 1000)
+    if (
+      !values.changeDescription.trim() ||
+      values.changeDescription.trim().length > contractNoteMaxLength
+    )
       issue('changeDescription', 'reasonInvalid');
   });
 }

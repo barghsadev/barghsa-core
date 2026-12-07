@@ -17,6 +17,7 @@ import {
   contractContextBody,
   type ContractContextValues,
 } from '../lib/contract-authoring-form.js';
+import { contractNoteMaxLength } from '../lib/contract-authoring-limits.js';
 import type {
   ContractActivationData,
   ContractDetailData,
@@ -35,6 +36,7 @@ import {
   StickyRecordEditorActions,
 } from './StickyRecordEditorActions.js';
 import {
+  RecordCharacterCount,
   RecordEditorActions,
   RecordEditorSection,
   recordEditorGrid,
@@ -353,7 +355,18 @@ function Editor({
                       />
                     </FormControl>
                     <CompactFieldFeedback
-                      help={`${copy('reasonHelp')} ${copy('reasonExample')}`}
+                      help={
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <span className="min-w-0 grow basis-48">
+                            {`${copy('reasonHelp')} ${copy('reasonExample')}`}
+                          </span>
+                          <RecordCharacterCount
+                            length={field.value.trim().length}
+                            maxLength={contractNoteMaxLength}
+                            locale={locale}
+                          />
+                        </span>
+                      }
                       validationMessage={copy('reasonInvalid')}
                       invalid={fieldState.invalid}
                     />

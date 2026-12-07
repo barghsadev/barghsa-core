@@ -25,11 +25,22 @@ import {
   type ExistingContractDraft,
   type ContractDraftValues,
 } from '../lib/contract-authoring-form.js';
+import {
+  contractContentBytes,
+  contractContentMaxBytes,
+  contractNoteMaxLength,
+  contractValueDescriptionMaxLength,
+} from '../lib/contract-authoring-limits.js';
 import type { ContractFormCoordination } from '../lib/contract-review-signature-form.js';
 import { TeamActionDialog } from './TeamActionDialog.js';
 import { ContractDraftChoices } from './ContractDraftChoices.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
-import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
+import {
+  RecordCharacterCount,
+  RecordEditorSection,
+  recordEditorField,
+  recordEditorGrid,
+} from './RecordEditorLayout.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -139,8 +150,13 @@ export default function DraftForm({
   }, []);
   const values = form.watch(),
     content = contractDraftContent(original, values);
+  const serializedContent = JSON.stringify(content);
+  const contentBytes = contractContentBytes(serializedContent);
+  const contentUsage = copy('contentUsage')
+    .replace('{used}', numbers.number(contentBytes))
+    .replace('{limit}', numbers.number(contractContentMaxBytes));
   const dirty = form.formState.isDirty;
-  const changed = !existing || JSON.stringify(content) !== JSON.stringify(original);
+  const changed = !existing || serializedContent !== JSON.stringify(original);
   const draftValue = parseContractCommercialValue(content.commercialValue);
   const body = command.action?.body;
   const capturedContent =
@@ -241,6 +257,12 @@ export default function DraftForm({
     example?: string
   ) {
     const required = !existing || (name !== 'title' && name !== 'text');
+    const characterLimit =
+      name === 'changeDescription'
+        ? contractNoteMaxLength
+        : name === 'commercialValueDescription'
+          ? contractValueDescriptionMaxLength
+          : undefined;
     return (
       <FormField
         control={form.control}
@@ -290,10 +312,27 @@ export default function DraftForm({
                   <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
                     {displayValue(draftValue)}
                   </bdi>
-                ) : example ? (
-                  `${copy(help)} ${copy(example)}`
                 ) : (
-                  copy(help)
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="min-w-0 grow basis-48">
+                      {example ? `${copy(help)} ${copy(example)}` : copy(help)}
+                    </span>
+                    {name === 'text' && (
+                      <span
+                        data-testid="contract-content-size"
+                        className={`text-xs tabular-nums ${contentBytes > contractContentMaxBytes ? 'text-destructive' : ''}`}
+                      >
+                        {contentUsage}
+                      </span>
+                    )}
+                    {characterLimit && (
+                      <RecordCharacterCount
+                        length={field.value.trim().length}
+                        maxLength={characterLimit}
+                        locale={locale}
+                      />
+                    )}
+                  </span>
                 )}
               </FormDescription>
             )}
