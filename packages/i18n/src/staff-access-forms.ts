@@ -3,6 +3,7 @@ const en = {
   emailExample: 'For example, name@example.com',
   usernameExample: 'For example, name@example.com or +989121234567',
   searchRoles: 'Search roles',
+  selectedRoleCount: '{count} selected',
   noMatchingRoles: 'No roles match this search.',
   roleDraftStale: 'The saved account changed. Loading the current roles will clear this draft.',
   reloadRoles: 'Load current roles',
@@ -14,6 +15,7 @@ const fa: Record<keyof typeof en, string> = {
   emailExample: 'برای نمونه، name@example.com',
   usernameExample: 'برای نمونه، name@example.com یا ‎+989121234567',
   searchRoles: 'جست‌وجوی نقش‌ها',
+  selectedRoleCount: '{count} انتخاب‌شده',
   noMatchingRoles: 'نقشی مطابق با جست‌وجو پیدا نشد.',
   roleDraftStale:
     'حساب ذخیره‌شده تغییر کرده است. با بارگذاری نقش‌های فعلی، این پیش‌نویس پاک می‌شود.',

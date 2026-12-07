@@ -172,14 +172,34 @@ for (const locale of ['en', 'fa'] as const) {
     const searchRoles = form.getByRole('searchbox', {
       name: staffAccessText('searchRoles', locale),
     });
+    const rolesDisclosure = form.locator('details').filter({ hasText: label('chooseRoles') });
+    const roleChoiceTop = () =>
+      rolesDisclosure.evaluate(
+        (disclosure) =>
+          disclosure.getBoundingClientRect().top -
+          disclosure.closest('fieldset')!.getBoundingClientRect().top
+      );
+    const selectedCount = (count: number) =>
+      staffAccessText('selectedRoleCount', locale).replace(
+        '{count}',
+        new Intl.NumberFormat(locale).format(count)
+      );
     await form.getByText(label('chooseRoles'), { exact: true }).click();
     await searchRoles.fill('REVIEW ORDERS');
     await searchRoles.press('Enter');
     await expect(form.getByRole('checkbox')).toHaveCount(1);
+    const initialRoleChoiceTop = await roleChoiceTop();
     await form.getByRole('checkbox', { name: /Operations/ }).check();
+    expect(await roleChoiceTop()).toBeCloseTo(initialRoleChoiceTop, 0);
+    await expect(rolesDisclosure.locator('summary')).toHaveAccessibleDescription(selectedCount(1));
     await expect(form.getByRole('list', { name: label('selectedRoles') })).toContainText(
       'Operations'
     );
+    await form.getByRole('button', { name: /Operations/ }).click();
+    await expect(rolesDisclosure.locator('summary')).toBeFocused();
+    await expect(rolesDisclosure.locator('summary')).toHaveAccessibleDescription(selectedCount(0));
+    await expect(searchRoles).toHaveValue('REVIEW ORDERS');
+    await form.getByRole('checkbox', { name: /Operations/ }).check();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(writes).toBe(0);
     await form.getByText(label('chooseRoles'), { exact: true }).click();
@@ -274,10 +294,12 @@ for (const locale of ['en', 'fa'] as const) {
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true);
     const selected = form.getByRole('list', { name: label('selectedRoles'), exact: true });
+    const editRoleChoiceTop = await roleChoiceTop();
     await selected
       .getByRole('button', { name: locale === 'fa' ? /مالی|Finance/ : /Finance/ })
       .click();
-    await expect(form.locator('summary')).toBeFocused();
+    await expect(selected.getByRole('button', { name: /Support/ })).toBeFocused();
+    expect(await roleChoiceTop()).toBeCloseTo(editRoleChoiceTop, 0);
     await expect(selected).not.toContainText(/مالی|Finance/);
     await expect(searchRoles).toBeVisible();
     await searchRoles.fill('no-such-role');

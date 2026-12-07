@@ -712,7 +712,13 @@ export default function AdminStaffUsersPage({
     form: typeof roleForm | typeof createForm
   ) => {
     const query = catalogueSearchText(roleQuery);
-    const resultsId = form.errorId('roleIds') + '-options';
+    const roleFieldId = form.errorId('roleIds');
+    const resultsId = roleFieldId + '-options';
+    const countId = roleFieldId + '-count';
+    const summaryLabel = roleStale
+      ? staffAccessText('availableRoles', locale)
+      : label('chooseRoles');
+    const roleBinding = form.bind('roleIds');
     const visibleRoles = query
       ? roles.filter((role) =>
           [role.name, role.description, roleText(role, 'name'), roleText(role, 'description')].some(
@@ -723,40 +729,6 @@ export default function AdminStaffUsersPage({
     return (
       <fieldset className="min-w-0 space-y-2">
         <legend className="text-sm font-medium">{label('roles')}</legend>
-        {selected.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5" aria-label={label('selectedRoles')}>
-            {selected.map((id) => {
-              const selectedName = roleName(id, editing?.roles);
-              return (
-                <li
-                  key={id}
-                  className="flex min-w-0 max-w-full items-center gap-1 rounded-md border bg-muted/35 ps-2 text-xs"
-                >
-                  <bdi className="min-w-0 wrap-anywhere">{selectedName}</bdi>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="size-9 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
-                    disabled={rolesDisabled}
-                    aria-label={label('removeSelectedRole').replace('{role}', selectedName)}
-                    onClick={(event) => {
-                      if (validationOwner.current || actionRef.current) return;
-                      change(selected.filter((value) => value !== id));
-                      event.currentTarget.closest('fieldset')?.querySelector('summary')?.focus();
-                    }}
-                  >
-                    <X aria-hidden="true" className="size-3.5" />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            {label(editing ? 'noRoles' : 'noInitialRoles')}
-          </p>
-        )}
         <details
           open={form === roleForm ? !roleStale : undefined}
           onToggle={(event) => {
@@ -765,17 +737,26 @@ export default function AdminStaffUsersPage({
           className="group rounded-lg border bg-muted/20"
         >
           <summary
-            ref={form.bind('roleIds').ref}
-            onBlur={form.bind('roleIds').onBlur}
-            aria-invalid={form.bind('roleIds')['aria-invalid']}
-            aria-describedby={form.bind('roleIds')['aria-describedby']}
+            ref={roleBinding.ref}
+            onBlur={roleBinding.onBlur}
+            aria-label={summaryLabel}
+            aria-invalid={roleBinding['aria-invalid']}
+            aria-describedby={[roleBinding['aria-describedby'], countId].filter(Boolean).join(' ')}
             className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium text-primary hover:bg-muted/45 focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden"
           >
-            {roleStale ? staffAccessText('availableRoles', locale) : label('chooseRoles')}
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            />
+            <span>{summaryLabel}</span>
+            <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+              <span id={countId} aria-live="polite" aria-atomic="true">
+                {staffAccessText('selectedRoleCount', locale).replace(
+                  '{count}',
+                  numbers.number(selected.length)
+                )}
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </span>
           </summary>
           {(roles.length > 4 || roleQuery) && (
             <div className="relative mx-2 mb-2">
@@ -857,9 +838,51 @@ export default function AdminStaffUsersPage({
               ))}
           </div>
         </details>
+        {selected.length > 0 ? (
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-muted-foreground">{label('selectedRoles')}</p>
+            <ul className="flex flex-wrap gap-1.5" aria-label={label('selectedRoles')}>
+              {selected.map((id) => {
+                const selectedName = roleName(id, editing?.roles);
+                return (
+                  <li
+                    key={id}
+                    className="flex min-w-0 max-w-full items-center gap-1 rounded-md border bg-muted/35 ps-2 text-xs"
+                  >
+                    <bdi className="min-w-0 wrap-anywhere">{selectedName}</bdi>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="size-9 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
+                      disabled={rolesDisabled}
+                      aria-label={label('removeSelectedRole').replace('{role}', selectedName)}
+                      onClick={(event) => {
+                        if (validationOwner.current || actionRef.current) return;
+                        const item = event.currentTarget.closest('li');
+                        const adjacent = item?.nextElementSibling ?? item?.previousElementSibling;
+                        const target =
+                          adjacent?.querySelector('button') ??
+                          event.currentTarget.closest('fieldset')?.querySelector('summary');
+                        change(selected.filter((value) => value !== id));
+                        target?.focus();
+                      }}
+                    >
+                      <X aria-hidden="true" className="size-3.5" />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {label(editing ? 'noRoles' : 'noInitialRoles')}
+          </p>
+        )}
         <CatalogueFieldFeedback
           compact
-          id={form.errorId('roleIds')}
+          id={roleFieldId}
           error={form.errors.roleIds}
           message={label('invalidRoles')}
         />
