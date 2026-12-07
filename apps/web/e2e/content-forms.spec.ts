@@ -5,6 +5,7 @@ import { setupCatalogueForms } from './catalogue-form-fixture';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
 import { contentFormText } from '@barghsa/i18n/content-forms';
 import { adminTosText } from '../src/pages/admin-tos-text';
+import { TERMS_CONTENT_MAX_LENGTH } from '@barghsa/shared/admin';
 import { termsVersion } from '../src/test/content-catalogue-fixtures';
 import {
   contractTemplate,
@@ -66,6 +67,16 @@ for (const locale of ['en', 'fa'] as const) {
 
     await englishTab.click();
     await expect(english).toHaveValue(published.contentEn);
+    const oversized = published.contentEn.padEnd(TERMS_CONTENT_MAX_LENGTH + 1, 'x');
+    await english.fill(oversized);
+    await expect(englishTab).toHaveAccessibleDescription(text.checkContent);
+    await expect(english).toHaveAttribute('aria-invalid', 'true');
+    await persianTab.click();
+    await form.getByRole('button', { name: text.createDraft, exact: true }).click();
+    await expect(english).toBeFocused();
+    await expect(english).toHaveValue(oversized);
+    expect(writes).toEqual([]);
+    await english.fill(published.contentEn);
     await form.getByRole('button', { name: text.createDraft, exact: true }).click();
     await expect(page).toHaveURL(`/admin/tos/versions/${draft.id}`);
     expect(writes).toEqual([
@@ -120,6 +131,14 @@ for (const locale of ['en', 'fa'] as const)
       if (operation === 'update') {
         await edit.click();
         await page.getByRole('tab', { name: text.english, exact: true }).click();
+        const oversized = 'x'.repeat(TERMS_CONTENT_MAX_LENGTH + 1);
+        await english.fill(oversized);
+        await expect(english).toHaveAttribute('aria-invalid', 'true');
+        await expect(page.getByText(text.contentTooLong, { exact: true })).toBeVisible();
+        await page.getByRole('button', { name: text.updateDraft, exact: true }).click();
+        await expect(english).toBeFocused();
+        await expect(english).toHaveText(oversized);
+        expect(writes).toEqual([]);
         await english.fill(updated.contentEn);
         await page.clock.install();
         await page.getByRole('button', { name: text.updateDraft, exact: true }).click();
@@ -345,7 +364,12 @@ for (const locale of ['en', 'fa'] as const)
       await englishTab.click();
       await expect(fa).toHaveCount(0);
       await en.fill('Retained English terms');
-      await expect(en).toHaveAccessibleDescription(text.contentHelp);
+      const format = new Intl.NumberFormat(locale);
+      const sizeDescription = (value: string) =>
+        `${text.contentLength} ${format.format(value.length)} / ${format.format(TERMS_CONTENT_MAX_LENGTH)}`;
+      await expect(en).toHaveAccessibleDescription(
+        `${text.contentHelp} ${sizeDescription('Retained English terms')}`
+      );
       await page.setViewportSize({ width: 390, height: 620 });
       await page.getByRole('main').evaluate((main) => main.scrollTo(0, 0));
       await expect(
@@ -384,7 +408,7 @@ for (const locale of ['en', 'fa'] as const)
       await expect(form).not.toContainText('private-untrusted-content');
       expect(termsWrites).toHaveLength(1);
       await expect(fa).toHaveAccessibleDescription(
-        `${text.contentHelp} ${contentFormText('contentFa', locale)}`
+        `${text.contentHelp} ${sizeDescription('شرایط محلی')} ${contentFormText('contentFa', locale)}`
       );
       expect((await new AxeBuilder({ page }).include('form').analyze()).violations).toEqual([]);
       if (locale === 'fa' && dark)

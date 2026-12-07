@@ -1,3 +1,5 @@
+import { TERMS_CONTENT_MAX_LENGTH } from '@barghsa/shared/admin';
+
 export type TermsDraft = { versionId: string; contentFa: string; contentEn: string };
 export type ContractTemplateDraft = {
   name: string;
@@ -12,7 +14,9 @@ export const emptyContractTemplateDraft = (): ContractTemplateDraft => ({
 });
 export function termsInvalidFields(draft: TermsDraft): (keyof TermsDraft)[] {
   return (['versionId', 'contentFa', 'contentEn'] as const).filter(
-    (field) => !draft[field].trim() || (field === 'versionId' && draft[field].length > 50)
+    (field) =>
+      !draft[field].trim() ||
+      draft[field].length > (field === 'versionId' ? 50 : TERMS_CONTENT_MAX_LENGTH)
   );
 }
 export function contractTemplateInvalidFields(

@@ -91,16 +91,16 @@ import {
   MAX_ESCALATION_DELAY_HOURS,
   ESCALATION_CHANNELS,
   defaultBrandPalette,
+  TERMS_CONTENT_MAX_LENGTH,
 } from '@barghsa/shared/admin';
 
-const STAFF_CONTENT_MAX_LENGTH = 65_536;
 const TEMPLATE_MAX_VARIABLES = 100;
 const TEMPLATE_VARIABLE_MAX_LENGTH = 100;
 const TEMPLATE_SAMPLE_MAX_LENGTH = 4_096;
 const termsContent = z
   .string()
   .min(1)
-  .max(STAFF_CONTENT_MAX_LENGTH)
+  .max(TERMS_CONTENT_MAX_LENGTH)
   .refine((value) => !!value.trim());
 const templateBody = z.string().min(1).max(NOTIFICATION_TEMPLATE_BODY_LIMIT);
 const templateVariableName = z.string().min(1).max(TEMPLATE_VARIABLE_MAX_LENGTH);
@@ -1461,12 +1461,12 @@ export class AdminController {
         versionId: { type: 'string', description: 'Human-readable version ID, e.g. "v2"' },
         contentFa: {
           type: 'string',
-          maxLength: STAFF_CONTENT_MAX_LENGTH,
+          maxLength: TERMS_CONTENT_MAX_LENGTH,
           description: 'Persian TOS content (Markdown)',
         },
         contentEn: {
           type: 'string',
-          maxLength: STAFF_CONTENT_MAX_LENGTH,
+          maxLength: TERMS_CONTENT_MAX_LENGTH,
           description: 'English TOS content (Markdown)',
         },
       },
@@ -1526,12 +1526,12 @@ export class AdminController {
         versionId: { type: 'string', description: 'Human-readable version ID' },
         contentFa: {
           type: 'string',
-          maxLength: STAFF_CONTENT_MAX_LENGTH,
+          maxLength: TERMS_CONTENT_MAX_LENGTH,
           description: 'Persian TOS content (Markdown)',
         },
         contentEn: {
           type: 'string',
-          maxLength: STAFF_CONTENT_MAX_LENGTH,
+          maxLength: TERMS_CONTENT_MAX_LENGTH,
           description: 'English TOS content (Markdown)',
         },
       },

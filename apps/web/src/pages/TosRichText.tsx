@@ -131,7 +131,7 @@ export default function TosRichText({
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
           rows={4}
-          className={`${editorHeight} resize-y p-3 font-mono`}
+          className={`${editorHeight} field-sizing-fixed resize-y p-3 text-sm ${language === 'fa' ? 'font-persian' : 'font-mono'}`}
         />
       </div>
     );

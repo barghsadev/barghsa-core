@@ -82,6 +82,8 @@ const en = {
   formatting: 'Formatting',
   draftLanguage: 'Draft language',
   contentHelp: 'Use short sections with headings. Add the same terms in Persian and English.',
+  contentLength: 'Character count includes formatting.',
+  contentTooLong: 'Shorten this translation to fit the character limit.',
   contentAdded: 'Text added',
   contentMissing: 'Needs text',
   checkContent: 'Check text',
@@ -175,6 +177,8 @@ const fa: Record<keyof typeof en, string> = {
   draftLanguage: 'زبان پیش‌نویس',
   contentHelp:
     'شرایط را در بخش‌های کوتاه با عنوان بنویسید و همان متن را به فارسی و انگلیسی وارد کنید.',
+  contentLength: 'شمارش نویسه‌ها شامل قالب‌بندی متن هم می‌شود.',
+  contentTooLong: 'این ترجمه را کوتاه کنید تا تعداد نویسه‌ها در محدوده مجاز باشد.',
   contentAdded: 'متن وارد شده',
   contentMissing: 'نیاز به متن',
   checkContent: 'بررسی متن',

@@ -9,6 +9,7 @@ import { toast } from '../lib/toast-api.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useDestructiveConfirm } from '../hooks/useDestructiveConfirm.js';
 import { contentFormText } from '@barghsa/i18n/content-forms';
+import { TERMS_CONTENT_MAX_LENGTH } from '@barghsa/shared/admin';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { emptyTermsDraft, termsInvalidFields, type TermsDraft } from '../lib/content-form.js';
@@ -18,7 +19,7 @@ import {
 } from '../components/CatalogueEditorFeedback.js';
 import { Alert } from '@barghsa/ui';
 import { adminTosText } from './admin-tos-text.js';
-import { recordEditorField } from '../components/RecordEditorLayout.js';
+import { RecordCharacterCount, recordEditorField } from '../components/RecordEditorLayout.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -182,22 +183,27 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
     editor.form.setFocus(field);
   }, [saving, editor.errors, editor.form]);
 
-  const translations = [
-    {
-      language: 'fa',
-      field: 'contentFa',
-      label: text.persian,
-      value: contentFa,
-      change: setContentFa,
-    },
-    {
-      language: 'en',
-      field: 'contentEn',
-      label: text.english,
-      value: contentEn,
-      change: setContentEn,
-    },
-  ] as const;
+  const translations = (
+    [
+      {
+        language: 'fa',
+        field: 'contentFa',
+        label: text.persian,
+        value: contentFa,
+        change: setContentFa,
+      },
+      {
+        language: 'en',
+        field: 'contentEn',
+        label: text.english,
+        value: contentEn,
+        change: setContentEn,
+      },
+    ] as const
+  ).map((translation) => ({
+    ...translation,
+    overLimit: translation.value.length > TERMS_CONTENT_MAX_LENGTH,
+  }));
 
   function revealField(field: keyof TermsDraft | undefined) {
     if (field === 'contentFa') setContentLanguage('fa');
@@ -1237,7 +1243,7 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                             variant="line"
                             className="grid w-full grid-cols-2 gap-1 group-data-[orientation=horizontal]/tabs:h-auto sm:w-fit"
                           >
-                            {translations.map(({ language, field, label, value }) => (
+                            {translations.map(({ language, field, label, value, overLimit }) => (
                               <TabsTrigger
                                 key={language}
                                 value={language}
@@ -1250,12 +1256,12 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                                 <span
                                   id={`terms-${language}-status`}
                                   className={
-                                    editor.errors[field]
+                                    overLimit || editor.errors[field]
                                       ? 'text-destructive'
                                       : 'text-muted-foreground'
                                   }
                                 >
-                                  {editor.errors[field]
+                                  {overLimit || editor.errors[field]
                                     ? text.checkContent
                                     : value.trim()
                                       ? text.contentAdded
@@ -1267,35 +1273,59 @@ export default function AdminTosPage({ workspace }: { workspace?: TosWorkspace }
                           <p id="terms-content-help" className="text-xs text-muted-foreground">
                             {text.contentHelp}
                           </p>
-                          {translations.map(({ language, field, label, value, change }) => (
-                            <TabsContent
-                              key={language}
-                              value={language}
-                              keepMounted
-                              className="min-w-0 space-y-2"
-                            >
-                              <TosRichText
-                                text={text}
-                                key={`${editId ?? 'new'}-${editRevision}-${editorGeneration.current}-${language}`}
-                                binding={editor.bind(field)}
-                                helpId="terms-content-help"
-                                value={value}
-                                onChange={change}
-                                label={label}
-                                language={language}
-                                disabled={draftLocked}
-                              />
-                              {editor.errors[field] && (
-                                <p
-                                  id={editor.errorId(field)}
-                                  role="alert"
-                                  className="text-sm text-destructive"
+                          {translations.map(
+                            ({ language, field, label, value, change, overLimit }) => {
+                              const sizeId = `terms-${language}-content-size`;
+                              const errorId = editor.errorId(field);
+                              const error = overLimit
+                                ? text.contentTooLong
+                                : editor.errors[field]?.message;
+                              return (
+                                <TabsContent
+                                  key={language}
+                                  value={language}
+                                  keepMounted
+                                  className="min-w-0 space-y-2"
                                 >
-                                  {editor.errors[field].message}
-                                </p>
-                              )}
-                            </TabsContent>
-                          ))}
+                                  <TosRichText
+                                    text={text}
+                                    key={`${editId ?? 'new'}-${editRevision}-${editorGeneration.current}-${language}`}
+                                    binding={{
+                                      ...editor.bind(field),
+                                      'aria-invalid': Boolean(error) || undefined,
+                                      'aria-describedby': error ? errorId : undefined,
+                                    }}
+                                    helpId={`terms-content-help ${sizeId}`}
+                                    value={value}
+                                    onChange={change}
+                                    label={label}
+                                    language={language}
+                                    disabled={draftLocked}
+                                  />
+                                  <p
+                                    id={sizeId}
+                                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground"
+                                  >
+                                    <span>{text.contentLength}</span>
+                                    <RecordCharacterCount
+                                      length={value.length}
+                                      maxLength={TERMS_CONTENT_MAX_LENGTH}
+                                      locale={locale}
+                                    />
+                                  </p>
+                                  {error && (
+                                    <p
+                                      id={errorId}
+                                      role="alert"
+                                      className="text-sm text-destructive"
+                                    >
+                                      {error}
+                                    </p>
+                                  )}
+                                </TabsContent>
+                              );
+                            }
+                          )}
                         </Tabs>
                       </Suspense>
                     </fieldset>
