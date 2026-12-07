@@ -9,6 +9,7 @@ import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { electricityCorrectionModeText } from '../src/pages/electricity-correction-mode-text';
+import { advancedElectricityFormText } from '../src/lib/advanced-electricity-form-text';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
 import {
   correctionOrder,
@@ -22,6 +23,7 @@ import {
   correctionPeriodEnd,
   otherCorrectionOrder,
   correctionQuote,
+  correctionAdvancedOptions,
   correctionDetail,
   correctionStaffReview,
   correctionStaffOrder,
@@ -61,6 +63,64 @@ for (const [locale, theme] of [
   const copy = (key: string) => t(key, locale);
   const staffText = (key: string) => adminText(`admin.electricityOrders.${key}`, locale);
   const number = new Intl.NumberFormat(locale);
+
+  test(`advanced revision guides delivery dates before quoting (${locale})`, async ({ page }) => {
+    const { state } = await setupElectricityCorrectionForms(page, locale, theme === 'dark', true);
+    state.detail.periodEnd = '2026-11-19T20:30:00.000Z';
+    await page.route('**/api/electricity/periods/advanced', (route) =>
+      route.fulfill({
+        json: {
+          ...correctionAdvancedOptions,
+          limits: { leadTimeDays: 7, maxContractDuration: 1 },
+        },
+      })
+    );
+    await page.goto(`/electricity/orders/${correctionOrder}/edit`);
+    await correctionTab(page, locale, 'revision').click();
+    const form = page.getByTestId('electricity-revision-form');
+    const start = form.locator('#revision-start-date');
+    const end = form.locator('#revision-end-date');
+    const note = form.locator('#revision-note');
+    const preview = form.getByRole('button', {
+      name: copy('electricity.order.revision.preview'),
+      exact: true,
+    });
+    const day = (gregorian: RegExp, jalali: RegExp) =>
+      page.getByRole('dialog').getByRole('button', { name: locale === 'fa' ? jalali : gregorian });
+
+    await expect(start).toHaveAccessibleDescription(
+      new RegExp(advancedElectricityFormText('deliveryStartTooSoon', locale))
+    );
+    await note.fill('Keep this response while correcting the dates.');
+    await preview.click();
+    await focusedError(start);
+    expect(state.quotePreviews).toEqual([]);
+
+    await start.click();
+    await expect(day(/October 9th, 2026/, /۱۷-ام مهر ۱۴۰۵/)).toBeDisabled();
+    await day(/October 10th, 2026/, /۱۸-ام مهر ۱۴۰۵/).click();
+    await expect(end).toHaveAccessibleDescription(
+      new RegExp(advancedElectricityFormText('deliveryEndAfterLimit', locale))
+    );
+    await preview.click();
+    await focusedError(end);
+    expect(state.quotePreviews).toEqual([]);
+
+    await end.click();
+    await expect(day(/November 10th, 2026/, /۱۹-ام آبان ۱۴۰۵/)).toBeDisabled();
+    await day(/November 9th, 2026/, /۱۸-ام آبان ۱۴۰۵/).click();
+    await expect(note).toHaveValue('Keep this response while correcting the dates.');
+    await preview.click();
+    await expect
+      .poll(() => state.quotePreviews[0])
+      .toMatchObject({
+        startAt: '2026-10-09T20:30:00.000Z',
+        endAt: '2026-11-08T20:30:00.000Z',
+      });
+    expect(state.quotePreviews).toHaveLength(1);
+    expect(state.revisionWrites).toEqual([]);
+  });
+
   async function pasteOverLimit(page: Page, field: Locator, limit: number) {
     const draft = '  ' + 'ن'.repeat(limit + 1) + '  ';
     await field.fill('');
@@ -957,7 +1017,7 @@ for (const locale of ['en', 'fa'] as const)
           await held;
           return route.fulfill({
             json: advanced
-              ? { mandatoryGreenEnabled: true }
+              ? correctionAdvancedOptions
               : {
                   periods: [
                     { key: 'next_week', start: correctionPeriodStart, end: correctionPeriodEnd },

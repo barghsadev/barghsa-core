@@ -43,7 +43,18 @@ import { electricityCorrectionTextLimit } from '../lib/electricity-correction-li
 import { withCsrf } from '../lib/csrf.js';
 import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-digits.js';
 import { normalizeElectricityQuantity } from '../lib/electricity-quantity.js';
-import { formatJalaliDateTime, parseJalaliDateTime } from '../lib/jalali-date-time.js';
+import {
+  formatJalaliDateTime,
+  jalaliDayAfterMonths,
+  parseJalaliDateTime,
+} from '../lib/jalali-date-time.js';
+import {
+  advancedDeliveryIssue,
+  firstDeliveryDay,
+  readDeliveryLimits,
+  type DeliveryLimits,
+} from '../lib/electricity-delivery-period.js';
+import { advancedElectricityFormText } from '../lib/advanced-electricity-form-text.js';
 import {
   Form,
   FormControl,
@@ -111,6 +122,7 @@ function RevisionDateControl({
   return (
     <DateTimePicker
       {...props}
+      compactLabel
       {...(id ? { id: id.replace(/-date$/, '') } : {})}
       triggerProps={{
         ...props.triggerProps,
@@ -178,6 +190,7 @@ export function ElectricityOrderRevisionForm({
   callbacks.current = { onComplete, onDenied };
   const [periods, setPeriods] = useState<Array<{ key: PeriodKey; start: string; end: string }>>([]);
   const [mandatoryGreen, setMandatoryGreen] = useState(false);
+  const [deliveryLimits, setDeliveryLimits] = useState<DeliveryLimits | null>(null);
   const [optionsReady, setOptionsReady] = useState(false);
   const [optionsError, setOptionsError] = useState(false);
   const [optionsRevision, setOptionsRevision] = useState(0);
@@ -221,6 +234,7 @@ export function ElectricityOrderRevisionForm({
     mandatoryGreen,
     periods: [] as string[],
     locationValid: false,
+    delivery: null as { limits: DeliveryLimits; locale: 'en' | 'fa' } | null,
   });
   const form = useZodForm<ElectricityRevisionDraft>(
     async () => {
@@ -254,6 +268,7 @@ export function ElectricityOrderRevisionForm({
     mandatoryGreen,
     periods: periods.map((value) => value.key),
     locationValid,
+    delivery: optionsReady && deliveryLimits ? { limits: deliveryLimits, locale } : null,
   };
   const fieldErrors = useActionFieldErrors(
     form,
@@ -376,6 +391,7 @@ export function ElectricityOrderRevisionForm({
     setOptionsError(false);
     setPeriods([]);
     setMandatoryGreen(false);
+    setDeliveryLimits(null);
     setOptionsReady(false);
     void optionsQuery
       .refetch()
@@ -392,9 +408,11 @@ export function ElectricityOrderRevisionForm({
         if (abort.signal.aborted || token !== generation.current) return;
         if (!correctionRecord(value)) throw new Error('Period options unavailable');
         if (advanced) {
-          if (typeof value.mandatoryGreenEnabled !== 'boolean')
+          const limits = readDeliveryLimits(value.limits);
+          if (typeof value.mandatoryGreenEnabled !== 'boolean' || !limits)
             throw new Error('Period options unavailable');
           setMandatoryGreen(value.mandatoryGreenEnabled);
+          setDeliveryLimits(limits);
         } else {
           if (
             !Array.isArray(value.periods) ||
@@ -438,6 +456,30 @@ export function ElectricityOrderRevisionForm({
       void client.cancelQueries({ queryKey: optionsQueryKey, exact: true });
     };
   }, [scopeKey, advanced, order.periodStart, order.periodEnd, optionsRevision]);
+
+  const now = new Date();
+  const dateIssue =
+    optionsReady && deliveryLimits
+      ? advancedDeliveryIssue(fields.startAt, fields.endAt, deliveryLimits, now)
+      : undefined;
+  const firstStartDay =
+    optionsReady && deliveryLimits ? firstDeliveryDay(deliveryLimits, now) : undefined;
+  const permittedStartDay =
+    firstStartDay && dateIssue?.field !== 'start' ? fields.startAt.slice(0, 10) : '';
+  const permittedStart = permittedStartDay ? parseJalaliDateTime(fields.startAt) : null;
+  const firstEndDay = permittedStart ? new Date(permittedStart) : undefined;
+  const maximumMonths = deliveryLimits?.maxContractDuration;
+  const lastEndDay = useMemo(
+    () =>
+      permittedStartDay && maximumMonths !== undefined
+        ? jalaliDayAfterMonths(permittedStartDay, maximumMonths)
+        : undefined,
+    [permittedStartDay, maximumMonths]
+  );
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Tehran' }),
+    [locale]
+  );
 
   const terms = useMemo(() => {
     const common = {
@@ -816,56 +858,74 @@ export function ElectricityOrderRevisionForm({
           <div className="space-y-4 px-4 py-4 sm:px-5">
             {advanced ? (
               <>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {(['startAt', 'endAt'] as const).map((name) => (
-                    <FormField
-                      key={name}
-                      control={form.control}
-                      name={name}
-                      render={({ field }) => (
-                        <FormItem
-                          id={name === 'startAt' ? 'revision-start-date' : 'revision-end-date'}
-                        >
-                          <FormLabel
-                            id={name === 'startAt' ? 'revision-start-label' : 'revision-end-label'}
-                          >
-                            {t(
-                              name === 'startAt'
-                                ? 'electricity.advanced.start'
-                                : 'electricity.advanced.end',
-                              locale
-                            )}
-                          </FormLabel>
-                          <FormControl>
-                            <RevisionDateControl
-                              locale={locale}
-                              timezone="Asia/Tehran"
-                              disabled={locked}
-                              value={
-                                parseJalaliDateTime(field.value)
-                                  ? new Date(parseJalaliDateTime(field.value)!)
-                                  : undefined
-                              }
-                              onChange={(date) =>
-                                field.onChange(date ? formatJalaliDateTime(date) : '')
-                              }
-                              onBlur={field.onBlur}
-                              triggerProps={{
-                                ref: field.ref,
-                                'aria-required': true,
-                                'aria-labelledby':
-                                  name === 'startAt'
-                                    ? 'revision-start-label'
-                                    : 'revision-end-label',
-                              }}
-                            />
-                          </FormControl>
-                          {fieldFeedback}
-                        </FormItem>
-                      )}
-                    />
-                  ))}
-                </div>
+                <section className="space-y-2" aria-labelledby="revision-delivery-dates">
+                  <h3 id="revision-delivery-dates" className="text-sm font-semibold">
+                    {t('electricity.advanced.stepDates', locale)}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {t('electricity.advanced.deliveryTimeZone', locale)}
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(['start', 'end'] as const).map((boundary) => {
+                      const beginning = boundary === 'start';
+                      const name = beginning ? 'startAt' : 'endAt';
+                      const limit = beginning ? firstStartDay : lastEndDay;
+                      const issue = dateIssue?.field === boundary ? dateIssue : undefined;
+                      const labelId = `revision-${boundary}-label`;
+                      return (
+                        <FormField
+                          key={name}
+                          control={form.control}
+                          name={name}
+                          render={({ field, fieldState }) => {
+                            const instant = parseJalaliDateTime(field.value);
+                            return (
+                              <FormItem id={`revision-${boundary}-date`}>
+                                <FormLabel id={labelId}>
+                                  {t(`electricity.advanced.${boundary}`, locale)}
+                                </FormLabel>
+                                <FormControl>
+                                  <RevisionDateControl
+                                    locale={locale}
+                                    timezone="Asia/Tehran"
+                                    disabled={locked}
+                                    minDate={beginning ? firstStartDay : firstEndDay}
+                                    maxDate={beginning ? undefined : lastEndDay}
+                                    aria-invalid={issue ? true : undefined}
+                                    value={instant ? new Date(instant) : undefined}
+                                    onChange={(date) =>
+                                      field.onChange(date ? formatJalaliDateTime(date) : '')
+                                    }
+                                    onBlur={field.onBlur}
+                                    triggerProps={{
+                                      ref: field.ref,
+                                      'aria-required': true,
+                                      'aria-labelledby': labelId,
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormDescription className={limit || issue ? 'text-xs' : 'sr-only'}>
+                                  {limit
+                                    ? advancedElectricityFormText(
+                                        beginning ? 'earliestDeliveryDay' : 'latestDeliveryDay',
+                                        locale
+                                      ).replace('{date}', dateFormatter.format(limit))
+                                    : copy('help')}
+                                  {issue && !fieldState.error && (
+                                    <span className="block text-destructive">
+                                      {advancedElectricityFormText(issue.reason, locale)}
+                                    </span>
+                                  )}
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            );
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
                 <fieldset className="min-w-0 space-y-2" aria-describedby="revision-quantities-help">
                   <legend className="text-sm font-medium">
                     {t('electricity.advanced.stepProducts', locale)}

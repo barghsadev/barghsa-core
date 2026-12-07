@@ -1,6 +1,8 @@
 import { z } from 'zod/mini';
 import { validatePostalCode } from '@barghsa/shared/validation';
 import { parseJalaliDateTime } from './jalali-date-time.js';
+import { advancedElectricityFormText } from './advanced-electricity-form-text.js';
+import { advancedDeliveryIssue, type DeliveryLimits } from './electricity-delivery-period.js';
 import {
   ELECTRICITY_CORRECTION_ADDRESS_LIMIT,
   ELECTRICITY_CORRECTION_NOTE_LIMIT,
@@ -39,15 +41,21 @@ export function electricityAddressSchema(messages: Record<keyof ElectricityAddre
 }
 export function electricityRevisionSchema(
   messages: Record<keyof ElectricityRevisionDraft, string>,
-  options: { advanced: boolean; mandatoryGreen: boolean; periods: string[]; locationValid: boolean }
+  options: {
+    advanced: boolean;
+    mandatoryGreen: boolean;
+    periods: string[];
+    locationValid: boolean;
+    delivery?: { limits: DeliveryLimits; locale: 'en' | 'fa' } | null;
+  }
 ) {
   return z.custom<ElectricityRevisionDraft>().check((ctx) => {
-    const add = (name: keyof ElectricityRevisionDraft) =>
+    const add = (name: keyof ElectricityRevisionDraft, message = messages[name]) =>
       ctx.issues.push({
         code: 'custom',
         input: ctx.value?.[name],
         path: [name],
-        message: messages[name],
+        message,
       });
     const value = ctx.value;
     const address = electricityAddressSchema(messages).safeParse(value);
@@ -68,10 +76,20 @@ export function electricityRevisionSchema(
         add('totalKwh');
       return;
     }
-    const start = parseJalaliDateTime(value?.startAt ?? '');
-    const end = parseJalaliDateTime(value?.endAt ?? '');
-    if (!start) add('startAt');
-    if (!end || (start && Date.parse(end) <= Date.parse(start))) add('endAt');
+    if (options.delivery) {
+      const { limits, locale } = options.delivery;
+      const issue = advancedDeliveryIssue(value?.startAt ?? '', value?.endAt ?? '', limits);
+      if (issue)
+        add(
+          issue.field === 'start' ? 'startAt' : 'endAt',
+          advancedElectricityFormText(issue.reason, locale)
+        );
+    } else {
+      const start = parseJalaliDateTime(value?.startAt ?? '');
+      const end = parseJalaliDateTime(value?.endAt ?? '');
+      if (!start) add('startAt');
+      if (!end || (start && Date.parse(end) <= Date.parse(start))) add('endAt');
+    }
     const fields = ['thermal', 'green', 'freeMarket', 'energySaving'] as const;
     const active = fields.filter((name) => name !== 'green' || !options.mandatoryGreen);
     for (const name of active)

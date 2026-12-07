@@ -16,7 +16,6 @@ import { LoadingStatus, Button, Card, CardContent, DateTimePicker, Input } from 
 import { CatalogueFieldFeedback } from '../components/CatalogueEditorFeedback.js';
 import { t } from '@barghsa/i18n/app';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
-import { isValidContractDuration, isValidLeadTimeDays } from '@barghsa/shared/admin';
 import { toast } from '../lib/toast-api.js';
 import { AdvancedElectricityReview } from '../components/AdvancedElectricityReview.js';
 import {
@@ -60,6 +59,13 @@ import {
   isPositiveElectricityQuantity,
   normalizeElectricityQuantity,
 } from '../lib/electricity-quantity.js';
+import {
+  advancedDeliveryIssue,
+  firstDeliveryDay,
+  readDeliveryLimits,
+  suggestedDeliveryPeriod,
+  type DeliveryLimits,
+} from '../lib/electricity-delivery-period.js';
 import { advancedElectricityFormText } from '../lib/advanced-electricity-form-text.js';
 import {
   ElectricityQuotePreviewError,
@@ -112,7 +118,6 @@ export type AdvancedElectricityQuote = {
   totalIrR: string;
 };
 type Quote = AdvancedElectricityQuote;
-type DeliveryLimits = { leadTimeDays: number; maxContractDuration: number };
 type Draft = {
   currentStep: number;
   data: {
@@ -130,66 +135,6 @@ const emptyQuantities: Record<Key, string> = {
   energy_saving: '',
 };
 const LeaveDialog = lazy(() => import('../components/WizardLeaveDialog.js'));
-const dayMs = 86_400_000;
-const iranCivil = new Intl.DateTimeFormat('en-US-u-ca-gregory', {
-  timeZone: 'Asia/Tehran',
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-});
-
-function civilDay(date: Date): number {
-  const fields = Object.fromEntries(
-    iranCivil
-      .formatToParts(date)
-      .filter((part) => part.type !== 'literal')
-      .map((part) => [part.type, Number(part.value)])
-  );
-  return Date.UTC(fields.year!, fields.month! - 1, fields.day!);
-}
-
-function invalidPeriod(
-  start: string,
-  end: string,
-  options: { limits: DeliveryLimits } | null,
-  now = new Date()
-) {
-  const startAt = parseJalaliDateTime(start),
-    endAt = parseJalaliDateTime(end);
-  if (!options || !startAt) return { field: 'start', reason: 'deliveryStartRequired' } as const;
-  const startTime = new Date(startAt);
-  if (startTime < now) return { field: 'start', reason: 'deliveryStartInPast' } as const;
-  if (civilDay(startTime) < civilDay(now) + options.limits.leadTimeDays * dayMs)
-    return { field: 'start', reason: 'deliveryStartTooSoon' } as const;
-  if (!endAt) return { field: 'end', reason: 'deliveryEndRequired' } as const;
-  if (new Date(endAt) <= startTime)
-    return { field: 'end', reason: 'deliveryEndBeforeStart' } as const;
-  const months =
-    (Number(end.slice(0, 4)) - Number(start.slice(0, 4))) * 12 +
-    Number(end.slice(5, 7)) -
-    Number(start.slice(5, 7));
-  if (
-    months > options.limits.maxContractDuration ||
-    (months === options.limits.maxContractDuration && end.slice(8) > start.slice(8))
-  )
-    return { field: 'end', reason: 'deliveryEndAfterLimit' } as const;
-  return undefined;
-}
-
-function suggestedDeliveryPeriod(limits: DeliveryLimits, now: Date) {
-  const firstDay = civilDay(now) + Math.max(1, limits.leadTimeDays) * dayMs;
-  const midnight = (offset: number) => {
-    // UTC noon identifies the Tehran calendar date even when local midnight is on the prior UTC day.
-    const date = new Date(firstDay + offset * dayMs + dayMs / 2);
-    return `${formatJalaliDateTime(date).slice(0, 10)}T00:00`;
-  };
-  const start = midnight(0);
-  const thirtyDays = midnight(30);
-  // A four-week period fits even when the configured maximum is one short Jalali month.
-  const end = invalidPeriod(start, thirtyDays, { limits }, now) ? midnight(28) : thirtyDays;
-  return { start, end };
-}
-
 export function JalaliTimeInput({
   id,
   label,
@@ -259,7 +204,7 @@ export function AdvancedElectricityOrderPage() {
         giftCode: z.string(),
       })
       .superRefine((value, context) => {
-        const invalid = invalidPeriod(value.start, value.end, options);
+        const invalid = advancedDeliveryIssue(value.start, value.end, options?.limits);
         if (invalid)
           context.addIssue({
             code: 'custom',
@@ -394,7 +339,7 @@ export function AdvancedElectricityOrderPage() {
     options?.mandatoryGreenEnabled ?? false
   );
   const now = new Date();
-  const periodIssue = invalidPeriod(start, end, options, now);
+  const periodIssue = advancedDeliveryIssue(start, end, options?.limits, now);
   const permittedStartDay = periodIssue?.field === 'start' ? '' : start.slice(0, 10);
   const maximumMonths = options?.limits.maxContractDuration;
   const lastEndDay = useMemo(
@@ -404,9 +349,7 @@ export function AdvancedElectricityOrderPage() {
         : undefined,
     [permittedStartDay, maximumMonths]
   );
-  const firstStartDay = options
-    ? new Date(civilDay(now) + (options.limits.leadTimeDays + 0.5) * dayMs)
-    : undefined;
+  const firstStartDay = options ? firstDeliveryDay(options.limits, now) : undefined;
   const dateFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Tehran' }),
     [locale]
@@ -486,13 +429,9 @@ export function AdvancedElectricityOrderPage() {
       if (!profile.ok || !catalogue.ok || !settings.ok) throw new Error('Unavailable');
       return Promise.all([profile.json(), catalogue.json(), settings.json()]);
     })
-      .then(([status, items, limits]) => {
-        if (
-          !status.activeProfileId ||
-          !isElectricityCatalogue(items) ||
-          !isValidContractDuration(limits?.limits?.maxContractDuration) ||
-          !isValidLeadTimeDays(limits?.limits?.leadTimeDays)
-        )
+      .then(([status, items, config]) => {
+        const limits = readDeliveryLimits(config?.limits);
+        if (!status.activeProfileId || !isElectricityCatalogue(items) || !limits)
           throw new Error('Invalid data');
         if (abort.signal.aborted) return;
         setProfileId(status.activeProfileId);
@@ -507,7 +446,7 @@ export function AdvancedElectricityOrderPage() {
             (status.verificationRequired && !status.isVerified)
         );
         setProducts(items);
-        setOptions(limits);
+        setOptions({ limits, mandatoryGreenEnabled: config.mandatoryGreenEnabled });
       })
       .catch(() => {
         if (!abort.signal.aborted) {
@@ -603,7 +542,9 @@ export function AdvancedElectricityOrderPage() {
           hasUnavailableQuantity(products, restoredQuantities, options.mandatoryGreenEnabled);
         if (repairQuantity) {
           setEditingReviewedOrder(draft.currentStep === 5 && currentAddressAvailable);
-          wizard.restore(invalidPeriod(restoredStart, restoredEnd, options) ? 1 : 2);
+          wizard.restore(
+            advancedDeliveryIssue(restoredStart, restoredEnd, options?.limits) ? 1 : 2
+          );
         } else {
           wizard.restore(
             draft.currentStep === 5 && !currentAddressAvailable ? 4 : draft.currentStep

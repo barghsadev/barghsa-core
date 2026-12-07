@@ -116,8 +116,14 @@ let host: HTMLDivElement, root: Root;
 let requests: Mock<(path: string, init?: RequestInit) => Promise<Response>>;
 let post: (path: string, body: Record<string, unknown>) => Response | Promise<Response>;
 let currentQuote = quote;
+const advancedOptions = {
+  mandatoryGreenEnabled: true,
+  limits: { leadTimeDays: 0, maxContractDuration: 24 },
+};
 beforeEach(() => {
   document.documentElement.lang = 'en';
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-03T12:00:00.000Z'));
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   host = document.createElement('div');
   document.body.append(host);
@@ -129,7 +135,7 @@ beforeEach(() => {
       return Response.json({
         periods: [{ key: 'next_week', start: order.periodStart, end: order.periodEnd }],
       });
-    if (path.endsWith('/periods/advanced')) return Response.json({ mandatoryGreenEnabled: true });
+    if (path.endsWith('/periods/advanced')) return Response.json(advancedOptions);
     if (path.endsWith('/provinces'))
       return Response.json([{ id: order.provinceId, nameEn: 'Province', nameFa: 'استان' }]);
     if (path.endsWith('/cities'))
@@ -147,6 +153,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 const input = (id: string) => host.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
 async function change(id: string, value: string) {
@@ -511,7 +518,7 @@ it('waits for the advanced mandatory-green policy before creating any preview', 
   expect(host.querySelector('[role="status"]')?.textContent).toContain(
     t('electricity.order.period.loading', 'en')
   );
-  await act(async () => resolve(Response.json({ mandatoryGreenEnabled: true })));
+  await act(async () => resolve(Response.json(advancedOptions)));
   expect(host.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
   expect(host.textContent).not.toContain(t('electricity.order.period.loading', 'en'));
   expect(host.querySelector('#revision-green')).toBeNull();
@@ -829,7 +836,7 @@ it.each(['simple', 'advanced'] as const)(
       finish(
         Response.json(
           mode === 'advanced'
-            ? { mandatoryGreenEnabled: true }
+            ? advancedOptions
             : { periods: [{ key: 'next_week', start: order.periodStart, end: order.periodEnd }] }
         )
       )
@@ -888,7 +895,7 @@ it('cancels pending revision configuration when unmounted', async () => {
   await act(async () => root.unmount());
   root = createRoot(host);
   expect(signal?.aborted).toBe(true);
-  await act(async () => finish(Response.json({ mandatoryGreenEnabled: true })));
+  await act(async () => finish(Response.json(advancedOptions)));
   expect(host.textContent).toBe('');
   expect(requests.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);
 });

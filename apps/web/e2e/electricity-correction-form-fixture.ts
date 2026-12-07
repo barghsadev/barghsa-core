@@ -16,6 +16,10 @@ export const correctionCity = '86000000-0000-4000-8000-000000000010';
 const submittedAt = '2026-10-04T10:00:00.000Z';
 export const correctionPeriodStart = '2026-10-05T20:30:00.000Z';
 export const correctionPeriodEnd = '2026-10-12T20:30:00.000Z';
+export const correctionAdvancedOptions = {
+  mandatoryGreenEnabled: true,
+  limits: { leadTimeDays: 0, maxContractDuration: 24 },
+};
 const productId = '86000000-0000-4000-8000-000000000011';
 const greenProductId = '86000000-0000-4000-8000-000000000012';
 
@@ -208,6 +212,19 @@ export async function setupElectricityCorrectionForms(
   advanced = false
 ) {
   await setupCatalogueForms(page, locale, dark);
+  if (advanced) {
+    await page.clock.setFixedTime(new Date('2026-10-03T12:00:00.000Z'));
+    await page.addInitScript(() => {
+      // Playwright's fixed Date returns a base Date from super(), losing TZDate getters.
+      const clock = Date;
+      const native = Date.prototype.constructor;
+      window.Date = new Proxy(clock, {
+        construct(target, args, newTarget) {
+          return Reflect.construct(native, args.length ? args : [target.now()], newTarget);
+        },
+      });
+    });
+  }
   const state = {
     context: 'customer' as 'staff' | 'customer',
     actor: 'correction-buyer',
@@ -297,7 +314,7 @@ export async function setupElectricityCorrectionForms(
     })
   );
   await page.route('**/api/electricity/periods/advanced', (route) =>
-    route.fulfill({ json: { mandatoryGreenEnabled: true } })
+    route.fulfill({ json: correctionAdvancedOptions })
   );
   await page.route('**/api/**/comments*', (route) =>
     route.fulfill({ json: { comments: [], nextBefore: null } })
