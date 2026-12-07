@@ -25,7 +25,8 @@ import { useCatalogueResource, type useCatalogueScope } from '../hooks/useCatalo
 import { type TeamEntry, type TeamRole } from '../lib/team-catalogue.js';
 import { TeamIdentity, TeamRoleFields, useTeamRoleDraft } from './TeamMemberFields.js';
 import { teamRecordLink } from '../lib/team-workspace.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
+import { recordEditorFormSurface, StickyRecordEditorActions } from './StickyRecordEditorActions.js';
 
 export function AgentDetailDialog({
   entry,
@@ -77,6 +78,7 @@ export function AgentDetailDialog({
   const liveCanSave = useRef(false);
   liveCanSave.current = visible && canCommand && !draft.stale && !owner && !pending;
   const heading = useRef<HTMLHeadingElement>(null);
+  const confirmed = useRef(false);
   useEffect(() => {
     if (page) heading.current?.focus();
   }, [page]);
@@ -86,13 +88,28 @@ export function AgentDetailDialog({
     page === 'edit' ? 'editRoles' : pending ? 'invitationDetails' : 'memberDetails'
   );
   const submitRoles = draft.form.handleSubmit(
-    ({ roles }) => liveCanSave.current && onSave(roles, draft.confirm, draft.onValidationError)
+    ({ roles }) =>
+      liveCanSave.current &&
+      onSave(
+        roles,
+        () => {
+          confirmed.current = true;
+          draft.confirm();
+        },
+        draft.onValidationError
+      )
   );
   const saveDisabled =
     !canCommand || draft.stale || draft.form.formState.isSubmitting || draft.unchanged;
   if (page === 'edit' && !pending && !owner)
     return (
-      <section className={`max-w-2xl ${recordEditorSurface}`} aria-label={title}>
+      <section className={`max-w-2xl ${recordEditorFormSurface}`} aria-label={title}>
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !confirmed.current && !draft.unchanged}
+          saving={() => !confirmed.current && !visible}
+          warnOnUnloadWhileSaving={false}
+        />
         <div className="space-y-3 border-b px-4 py-4 sm:px-6">
           <div className="flex items-center justify-between gap-3">
             <h2
@@ -118,14 +135,14 @@ export function AgentDetailDialog({
               showEffects
             />
           </div>
-          <RecordEditorActions>
+          <StickyRecordEditorActions>
             <Button type="button" variant="ghost" onClick={onClose}>
-              {word('close')}
+              {word('cancel')}
             </Button>
             <Button type="submit" disabled={saveDisabled}>
               {word('saveRoles')}
             </Button>
-          </RecordEditorActions>
+          </StickyRecordEditorActions>
         </form>
       </section>
     );

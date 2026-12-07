@@ -3,6 +3,7 @@ import { crmShell } from './crm-shell-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/team';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { teamCatalogue, teamProfiles } from '../src/test/team-catalogue-fixtures';
 test.use({ viewport: { width: 390, height: 844 } });
 for (const locale of ['en', 'fa'] as const)
@@ -135,6 +136,22 @@ for (const locale of ['en', 'fa'] as const)
       await messageToggle.click();
       await expect(message).toBeHidden();
       await expect(messageToggle).toContainText(t('team.messageAdded', locale));
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      await dialog.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
+      const keep = leave.getByRole('button', {
+        name: formNavigationText('keepEditing', locale),
+        exact: true,
+      });
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(page).toHaveURL(/settings\/team\/invite$/);
+      await expect(username).toHaveValue(enteredUsername);
+      await expect(manager).toBeChecked();
+      await expect(messageToggle).toContainText(t('team.messageAdded', locale));
+      expect(bodies).toHaveLength(0);
       await submit.click();
       await expect(message).toBeVisible();
       await expect(message).toBeFocused();
@@ -169,6 +186,15 @@ for (const locale of ['en', 'fa'] as const)
       await expect(username).toHaveValue('');
       await expect(message).toHaveValue('');
       await expect(dialog.locator('input[name="role"]:checked')).toHaveCount(0);
+      await username.fill('discard@example.test');
+      await page.goBack();
+      await leave
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
+      await expect(page).toHaveURL(/settings\/team\/invitations$/);
+      await invite.click();
+      await expect(username).toHaveValue('');
+      expect(bodies).toHaveLength(5);
     });
     test(`team role validation through both editor entry points (${locale}, ${theme})`, async ({
       page,
@@ -300,6 +326,40 @@ for (const locale of ['en', 'fa'] as const)
         expect(attempts).toBe(0);
         await finance.check();
         await expect(manager).not.toHaveAttribute('aria-invalid', 'true');
+        const leave = page.getByRole('dialog', {
+          name: formNavigationText('leaveDraftTitle', locale),
+          exact: true,
+        });
+        await editor.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
+        const keep = leave.getByRole('button', {
+          name: formNavigationText('keepEditing', locale),
+          exact: true,
+        });
+        await expect(keep).toBeFocused();
+        await keep.click();
+        await expect(page).toHaveURL(/settings\/team\/members\/member\/edit$/);
+        await expect(finance).toBeChecked();
+        await expect(manager).not.toBeChecked();
+        expect(attempts).toBe(0);
+        if (!details) {
+          const cancel = editor.getByRole('button', {
+            name: t('team.cancel', locale),
+            exact: true,
+          });
+          await cancel.click();
+          await leave
+            .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+            .click();
+          await expect(page).toHaveURL(/settings\/team\/members\/member$/);
+          await editor
+            .getByRole('link', { name: t('team.editRoles', locale), exact: true })
+            .click();
+          await expect(manager).toBeChecked();
+          await expect(finance).not.toBeChecked();
+          await manager.uncheck();
+          await finance.check();
+          expect(attempts).toBe(0);
+        }
         await editor.getByRole('button', { name: saveName, exact: true }).click();
         let dialog = page.getByRole('dialog');
         const confirm = () =>

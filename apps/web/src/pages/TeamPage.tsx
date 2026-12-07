@@ -64,6 +64,7 @@ import { AgentDetailDialog } from '../components/AgentDetailDialog.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { RecordEditorActions, RecordNoteHelp } from '../components/RecordEditorLayout.js';
 import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -875,6 +876,7 @@ function TeamMembers({
         }
         resetInvitation(emptyInvitation);
         if (routedInvite && workspace) {
+          invitationPending.current = false;
           toast.success(word('invited'));
           workspace.navigate('invitations', result.id, false, true);
           return;
@@ -1263,9 +1265,9 @@ function TeamMembers({
           disabled={inviting || invitation.form.formState.isSubmitting}
           onClick={() => {
             if (invitationPending.current) return;
-            if (!inviteRecovery) resetInvitation(emptyInvitation);
             if (routedInvite && workspace) workspace.navigate('invitations');
             else {
+              if (!inviteRecovery) resetInvitation(emptyInvitation);
               restoreInviteFocus.current = true;
               setInvitationOpen(false);
             }
@@ -1384,6 +1386,17 @@ function TeamMembers({
   return (
     <section className="min-w-0 space-y-4">
       {routedTransfer && <RecordCommandGuard blocked={() => memberPending} />}
+      {routedInvite && team && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => {
+            const values = invitation.form.getValues();
+            return !!(values.username || values.role || values.message);
+          }}
+          saving={() => invitationPending.current}
+          warnOnUnloadWhileSaving={false}
+        />
+      )}
       <h2 ref={teamHeading} tabIndex={-1} className="sr-only">
         {word('members')}
       </h2>
