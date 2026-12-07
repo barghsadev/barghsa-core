@@ -276,8 +276,14 @@ for (const locale of ['en', 'fa'] as const)
               },
             },
           });
-        const { secretAccessKey: _secret, ...publicFields } = body;
-        config = { ...config, ...publicFields, hasSecretKey: true, version: config.version + 1 };
+        const { secretAccessKey, ...publicFields } = body;
+        config = {
+          ...config,
+          ...publicFields,
+          hasSecretKey:
+            secretAccessKey === undefined ? config.hasSecretKey : secretAccessKey !== '',
+          version: config.version + 1,
+        };
         return route.fulfill({ json: config });
       });
       await page.route('**/api/admin/storage/multipart-cleanup-policy', (route) => {
@@ -325,6 +331,33 @@ for (const locale of ['en', 'fa'] as const)
         }
       }
       await secret.fill('retained-secret');
+      const remove = page.getByRole('checkbox', {
+        name: storagePolicyFormText('removeCredentials', locale),
+        exact: true,
+      });
+      const accessKey = page.locator('#storage-accessKeyId');
+      await remove.check();
+      await expect(remove).toHaveAccessibleDescription(
+        storagePolicyFormText('clearingSecret', locale)
+      );
+      await expect(accessKey).toBeDisabled();
+      await expect(secret).toBeDisabled();
+      await expect(accessKey).toBeHidden();
+      await expect(secret).toBeHidden();
+      await page.getByRole('button', { name: storage('save'), exact: true }).click();
+      const removeReview = page.getByRole('dialog');
+      await expect(removeReview.getByTestId('storage-settings-review')).toContainText(
+        storagePolicyFormText('credentialMissing', locale)
+      );
+      await expect(removeReview).not.toContainText('retained-secret');
+      await expect(removeReview).not.toContainText(config.accessKeyId);
+      expect(storageWrites).toHaveLength(0);
+      await removeReview
+        .getByRole('button', { name: confirmationText('cancel', locale), exact: true })
+        .click();
+      await remove.uncheck();
+      await expect(accessKey).toBeEnabled();
+      await expect(secret).toHaveValue('retained-secret');
       await bucket.fill(' ');
       await page.getByRole('button', { name: storage('save'), exact: true }).click();
       await expect(bucket).toBeFocused();
@@ -374,6 +407,20 @@ for (const locale of ['en', 'fa'] as const)
       await expect(secret).toHaveValue('');
       expect(storageWrites).toHaveLength(2);
       expect(storageWrites[1]).toEqual(storageWrites[0]);
+      await remove.check();
+      await page.getByRole('button', { name: storage('save'), exact: true }).click();
+      await expect(summary).toContainText(storagePolicyFormText('credentialMissing', locale));
+      expect(storageWrites).toHaveLength(2);
+      await confirm();
+      await expect(remove).toHaveCount(0);
+      await expect(accessKey).toHaveValue('');
+      expect(storageWrites).toHaveLength(3);
+      expect(storageWrites[2]).toMatchObject({
+        accessKeyId: '',
+        secretAccessKey: '',
+        bucket: 'new-documents',
+        version: initial.version + 1,
+      });
       await secret.fill('unsaved-companion');
       await page.getByRole('link', { name: storage('cleanupTitle'), exact: true }).click();
       await page

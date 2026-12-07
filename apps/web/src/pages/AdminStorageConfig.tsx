@@ -534,9 +534,8 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
   };
   const pathStyleBinding = configForm.bind('forcePathStyle');
   const secretBinding = configForm.bind('secretAccessKey');
-  const secretHelp = draft.clearSecret
-    ? text('clearingSecret')
-    : config.data?.hasSecretKey && storageLocationChanged(draft, config.data)
+  const secretHelp =
+    config.data?.hasSecretKey && storageLocationChanged(draft, config.data)
       ? label('secretReentry')
       : label(config.data?.hasSecretKey ? 'secretStored' : 'secretMissing');
   const editing = section === 'edit' || section === 'cleanup';
@@ -779,7 +778,43 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
               />
             </RecordEditorSection>
             <RecordEditorSection title={text('credentials')}>
-              <div className={recordEditorGrid}>
+              {config.data.hasSecretKey && (
+                <div className="rounded-lg border bg-muted/30 px-3 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <input
+                      {...configForm.bind('clearSecret')}
+                      id="storage-clear-secret"
+                      type="checkbox"
+                      checked={draft.clearSecret}
+                      aria-describedby={
+                        draft.clearSecret ? 'storage-clear-credentials-help' : undefined
+                      }
+                      onChange={(event) => {
+                        configForm.field('clearSecret')[1](event.target.checked);
+                        if (event.target.checked)
+                          configForm.form.clearErrors(['accessKeyId', 'secretAccessKey']);
+                        setNotice(null);
+                      }}
+                    />
+                    <Label className="touch-label" htmlFor="storage-clear-secret">
+                      {text('removeCredentials')}
+                    </Label>
+                  </div>
+                  {draft.clearSecret && (
+                    <p
+                      id="storage-clear-credentials-help"
+                      className="mt-1 ps-5 text-sm text-muted-foreground"
+                    >
+                      {text('clearingSecret')}
+                    </p>
+                  )}
+                </div>
+              )}
+              <fieldset
+                disabled={draft.clearSecret}
+                hidden={draft.clearSecret}
+                className={`${recordEditorGrid} m-0 min-w-0 border-0 p-0`}
+              >
                 {storageField('accessKeyId')}
                 <div className={recordEditorField}>
                   <Label htmlFor="storage-secret">{label('secret')}</Label>
@@ -793,16 +828,22 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
                     value={draft.secretAccessKey}
                     onChange={(event) => {
                       configForm.field('secretAccessKey')[1](event.target.value);
-                      configForm.field('clearSecret')[1](false);
                       setNotice(null);
                     }}
-                    aria-describedby={[secretBinding['aria-describedby'], 'storage-secret-help']
-                      .filter(Boolean)
-                      .join(' ')}
+                    aria-describedby={
+                      [
+                        secretBinding['aria-describedby'],
+                        !draft.clearSecret && 'storage-secret-help',
+                      ]
+                        .filter(Boolean)
+                        .join(' ') || undefined
+                    }
                   />
-                  <p id="storage-secret-help" className="text-xs text-muted-foreground">
-                    {secretHelp}
-                  </p>
+                  {!draft.clearSecret && (
+                    <p id="storage-secret-help" className="text-xs text-muted-foreground">
+                      {secretHelp}
+                    </p>
+                  )}
                   <CatalogueFieldFeedback
                     id={configForm.errorId('secretAccessKey')}
                     error={configForm.errors.secretAccessKey}
@@ -810,25 +851,7 @@ export default function AdminStorageConfig({ section }: { section?: StorageSecti
                     compact
                   />
                 </div>
-              </div>
-              {config.data.hasSecretKey && (
-                <div className="flex items-center gap-2">
-                  <input
-                    {...configForm.bind('clearSecret')}
-                    id="storage-clear-secret"
-                    type="checkbox"
-                    checked={draft.clearSecret}
-                    onChange={(event) => {
-                      configForm.field('clearSecret')[1](event.target.checked);
-                      configForm.field('secretAccessKey')[1]('');
-                      setNotice(null);
-                    }}
-                  />
-                  <Label className="touch-label" htmlFor="storage-clear-secret">
-                    {label('clearSecret')}
-                  </Label>
-                </div>
-              )}
+              </fieldset>
             </RecordEditorSection>
           </fieldset>
           <Actions secondary={cancel}>

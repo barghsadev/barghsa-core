@@ -119,23 +119,21 @@ export function storageInvalidFields(
     if (!validOrigin(draft[field])) invalid.push(field);
   if (!draft.region.trim() || draft.region.trim().length > 128) invalid.push('region');
   if (!draft.bucket.trim() || draft.bucket.trim().length > 255) invalid.push('bucket');
-  if (draft.accessKeyId.length > 256) invalid.push('accessKeyId');
-  if (draft.secretAccessKey.length > 4096) invalid.push('secretAccessKey');
-  const hasSecret = !draft.clearSecret && (!!draft.secretAccessKey || !!saved?.hasSecretKey);
-  if (!!draft.accessKeyId !== hasSecret) invalid.push('accessKeyId', 'secretAccessKey');
-  if (
-    saved?.hasSecretKey &&
-    !draft.clearSecret &&
-    !draft.secretAccessKey &&
-    storageLocationChanged(draft, saved)
-  )
-    invalid.push('secretAccessKey');
+  if (!draft.clearSecret) {
+    if (draft.accessKeyId.length > 256) invalid.push('accessKeyId');
+    if (draft.secretAccessKey.length > 4096) invalid.push('secretAccessKey');
+    const hasSecret = !!draft.secretAccessKey || !!saved?.hasSecretKey;
+    if (!!draft.accessKeyId !== hasSecret) invalid.push('accessKeyId', 'secretAccessKey');
+    if (saved?.hasSecretKey && !draft.secretAccessKey && storageLocationChanged(draft, saved))
+      invalid.push('secretAccessKey');
+  }
   return [...new Set(invalid)];
 }
 export function storageCommand(draft: StorageDraft, version: number) {
   const { clearSecret, secretAccessKey, ...fields } = draft;
   return {
     ...fields,
+    accessKeyId: clearSecret ? '' : fields.accessKeyId,
     region: fields.region.trim(),
     bucket: fields.bucket.trim(),
     version,

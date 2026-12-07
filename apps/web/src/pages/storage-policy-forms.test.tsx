@@ -249,15 +249,18 @@ it('storage requires secret re-entry for a changed location and captures the rep
   });
   expect(host.textContent).not.toContain('replacement');
 });
-it('clearing a stored secret requires clearing its access key, without losing other entries', async () => {
+it('removes both stored keys with one choice and restores an unsaved pair if deselected', async () => {
   await mount('storage');
+  await fill('storage-accessKeyId', 'draft-key');
+  await fill('storage-secret', 'draft-secret');
   await act(async () => field('storage-clear-secret').click());
-  await submit('storage');
-  await vi.waitFor(async () => {
-    await settle();
-    expect(document.activeElement).toBe(field('storage-accessKeyId'));
-  });
-  await fill('storage-accessKeyId', '');
+  expect(field('storage-accessKeyId').matches(':disabled')).toBe(true);
+  expect(field('storage-secret').matches(':disabled')).toBe(true);
+  await act(async () => field('storage-clear-secret').click());
+  expect(field('storage-accessKeyId').value).toBe('draft-key');
+  expect(field('storage-secret').value).toBe('draft-secret');
+  expect(field('storage-secret').matches(':disabled')).toBe(false);
+  await act(async () => field('storage-clear-secret').click());
   await submit('storage');
   expect((await proposal()).body).toMatchObject({
     accessKeyId: '',
