@@ -11,7 +11,7 @@ import {
 import { FormField } from '@barghsa/ui/form';
 import { t } from '@barghsa/i18n/workspace';
 import { documentText } from '@barghsa/i18n/documents';
-import { receiptUploadMessages } from '@barghsa/i18n/receipt-editor';
+import { receiptUploadMessages } from '@barghsa/i18n/customer-receipt';
 import { formatToman } from '@barghsa/i18n/numbers';
 import {
   INVOICE_BANK_RECEIPT_FILE_ACCEPT,
@@ -19,7 +19,7 @@ import {
   invoiceBankReceiptContentTypeFromName,
   parseBankReceiptTopUpAmountIrR,
 } from '@barghsa/shared/finance/browser';
-import { ChevronDown, Eye, EyeOff, FileCheck, Paperclip, X } from 'lucide-react';
+import { ChevronDown, CircleAlert, Eye, EyeOff, FileCheck, Paperclip, X } from 'lucide-react';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import type { useReceiptForm } from '../hooks/useReceiptForm.js';
@@ -28,8 +28,13 @@ import { normalizeIrrAmountDigits } from '../lib/invoice-bank-receipt-fields.js'
 import { normalizeIrrAmountField } from '../lib/irr-amount-field.js';
 import { InvoiceReceiptAllocation } from './InvoiceReceiptAllocation.js';
 import { RecordNoteHelp } from './RecordEditorLayout.js';
+import { RecordFileDropZone } from './RecordFileDropZone.js';
 
 type ReceiptField = keyof ReceiptFormValues;
+type RejectedSelection = {
+  file: File | null;
+  reason: keyof (typeof receiptUploadMessages)['en']['fileRejection'];
+};
 const RECEIPT_NOTE_MAX_LENGTH = 2000;
 const FilePreview = lazy(() =>
   import('./FilePreview.js').then(({ FilePreview }) => ({ default: FilePreview }))
@@ -66,6 +71,11 @@ export function CustomerReceiptFields({
       : null;
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
+  const [rejectedSelection, setRejectedSelection] = useState<RejectedSelection | null>(null);
+  const rejection =
+    rejectedSelection && rejectedSelection.file === file ? rejectedSelection.reason : null;
+  const showFileError = !!draft.errors.file && (!!file || !rejection);
+  const fileInvalid = showFileError || (!!rejection && !file);
   const showPreview = previewOpen && !!contentType;
   const handlePreviewError = useCallback(() => setPreviewFailed(true), []);
   const AttachmentIcon = file ? FileCheck : Paperclip;
@@ -99,8 +109,32 @@ export function CustomerReceiptFields({
   function changeFile(nextFile: File | null) {
     setPreviewOpen(false);
     setPreviewFailed(false);
+    setRejectedSelection(null);
     draft.field('file')[1](nextFile);
     onEdit('file');
+  }
+
+  function chooseFiles(files: File[]) {
+    const next = files[0];
+    if (disabled || !next) return;
+    const result = evaluateInvoiceBankReceiptClientFile(next);
+    const reason = files.length > 1 ? 'multiple' : result.ok ? null : result.reason;
+    const selected = reason ? file : next;
+    const input = fileInput.current;
+    if (input && (input.files?.[0] ?? null) !== selected) {
+      if (selected) {
+        const transfer = new DataTransfer();
+        transfer.items.add(selected);
+        input.files = transfer.files;
+      } else {
+        input.value = '';
+      }
+    }
+    if (reason) {
+      setRejectedSelection({ file, reason });
+      return;
+    }
+    changeFile(next);
   }
 
   function feedback(name: ReceiptField) {
@@ -226,11 +260,13 @@ export function CustomerReceiptFields({
         control={draft.form.control}
         name="file"
         render={({ field }) => (
-          <div
+          <RecordFileDropZone
+            disabled={disabled}
+            onFiles={chooseFiles}
             className={cn(
-              'relative flex min-h-11 items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2',
-              disabled ? 'bg-muted/45 opacity-70' : 'bg-muted/25 hover:bg-muted/55',
-              draft.errors.file && 'border-destructive'
+              'relative min-h-11 flex-nowrap gap-2 py-2 text-sm focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2',
+              disabled ? 'bg-muted/45 opacity-70' : 'hover:bg-muted/55',
+              fileInvalid && 'border-destructive'
             )}
           >
             <AttachmentIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -249,10 +285,11 @@ export function CustomerReceiptFields({
               }}
               onBlur={field.onBlur}
               aria-required="true"
-              aria-invalid={!!draft.errors.file || undefined}
+              aria-invalid={fileInvalid || undefined}
               aria-describedby={[
                 `${id}-file-hint`,
-                draft.errors.file ? draft.errorId('file') : null,
+                showFileError ? draft.errorId('file') : null,
+                rejection ? `${id}-file-rejection` : null,
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -262,16 +299,29 @@ export function CustomerReceiptFields({
               type="file"
               accept={INVOICE_BANK_RECEIPT_FILE_ACCEPT}
               disabled={disabled}
-              onChange={(event) => changeFile(event.currentTarget.files?.[0] ?? null)}
+              onChange={(event) => chooseFiles(Array.from(event.currentTarget.files ?? []))}
               className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
             />
-          </div>
+          </RecordFileDropZone>
         )}
       />
       <p id={`${id}-file-hint`} className="text-xs text-muted-foreground">
         {label('receiptFileHint')}
+        {!file && <span className="hidden [@media(pointer:fine)]:inline"> {copy.dropReceipt}</span>}
       </p>
-      {feedback('file')}
+      {showFileError && feedback('file')}
+      {rejection && (
+        <p
+          id={`${id}-file-rejection`}
+          role="alert"
+          className="flex items-start gap-2 rounded-md bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {copy.fileRejection[rejection]} {file && copy.fileKept}
+          </span>
+        </p>
+      )}
       {file && (
         <>
           <div className="flex flex-wrap items-center gap-x-2">

@@ -1,4 +1,4 @@
-import { invoiceReceiptAllocationMessages } from '@barghsa/i18n/receipt-editor';
+import { invoiceReceiptAllocationMessages } from '@barghsa/i18n/customer-receipt';
 import type { Locale } from '@barghsa/i18n/app';
 import { allocateReceiptAgainstInvoice } from '@barghsa/shared/finance/receipt-allocation';
 import { cn } from '@barghsa/ui';

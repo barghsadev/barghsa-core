@@ -15,7 +15,7 @@ import {
 import { Currency } from '../components/Currency.js';
 import { Link } from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/app';
-import { invoiceReceiptPageMessages } from '@barghsa/i18n/receipt-editor';
+import { invoiceReceiptPageMessages } from '@barghsa/i18n/customer-receipt';
 import { canCustomerSubmitInvoiceBankReceipt } from '@barghsa/shared/finance';
 import { ArrowRightIcon, Loader2Icon } from 'lucide-react';
 import { useLocale } from '../hooks/useLocale.js';

@@ -11,7 +11,8 @@ const ORIGINAL_ID = '22222222-2222-7222-8222-222222222222';
 const REPLACEMENT_ID = '33333333-3333-7333-8333-333333333333';
 const ADJUSTMENT_ID = '44444444-4444-7444-8444-444444444444';
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useBlocker: vi.fn(),
   Link: ({
     children,

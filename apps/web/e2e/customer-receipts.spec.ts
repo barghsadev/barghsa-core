@@ -10,7 +10,7 @@ import {
   invoiceReceiptAllocationMessages,
   invoiceReceiptPageMessages,
   receiptUploadMessages,
-} from '@barghsa/i18n/receipt-editor';
+} from '@barghsa/i18n/customer-receipt';
 import { test, expect, type Page } from './coverage-fixture';
 import { selectCalendarDate } from './record-date-time-fixture';
 import { pdfPreviewFixture, pdfPreviewImage } from './upload-fixture';
@@ -328,6 +328,21 @@ for (const [locale, kind] of [
         pdf.name
       );
       expect(uploads).toHaveLength(1);
+      await file.setInputFiles({ ...pdf, name: 'empty.pdf', buffer: Buffer.alloc(0) });
+      await expect(form.getByRole('alert')).toContainText(
+        receiptUploadMessages[locale].fileRejection.empty
+      );
+      await expect(file).toHaveValue(/receipt\.pdf$/);
+      await form.getByTestId(`${prefix}-submit`).click();
+      const review = page.getByRole('dialog');
+      await expect(review).toContainText('TRACK-123');
+      expect(uploads).toHaveLength(1);
+      await review
+        .getByRole('button', {
+          name: t('invoices.details.receiptReviewCancel', locale),
+          exact: true,
+        })
+        .click();
     }
     await back.click();
     await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
@@ -387,6 +402,20 @@ for (const kind of ['wallet', 'invoice'] as const) {
         .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
         .toBeGreaterThan(0);
       expect(pdfPreviews).toBe(1);
+      await file.setInputFiles({
+        name: 'notes.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('notes'),
+      });
+      const rejected = form.getByRole('alert');
+      await expect(rejected).toContainText(copy.fileRejection.type);
+      await expect(rejected).toContainText(copy.fileKept);
+      await expect(file).toHaveAccessibleDescription(new RegExp(copy.fileKept));
+      await expect(file).toHaveValue(/receipt\.pdf$/);
+      await expect(file).not.toHaveAttribute('aria-invalid', 'true');
+      await expect(close).toHaveAttribute('aria-expanded', 'true');
+      await expect(image).toBeVisible();
+      expect(pdfPreviews).toBe(1);
       const amountField = page.getByTestId(`${prefix}-amount`);
       const attachmentBox = (await file.boundingBox())!;
       const amountBox = (await amountField.boundingBox())!;
@@ -402,11 +431,30 @@ for (const kind of ['wallet', 'invoice'] as const) {
       await close.press('Enter');
       await expect(image).toHaveCount(0);
 
-      await file.setInputFiles({
-        name: 'transfer.png',
-        mimeType: 'image/png',
-        buffer: pdfPreviewImage,
-      });
+      const zone = file.locator('..');
+      const transfer = await page.evaluateHandle(
+        (bytes) => {
+          const data = new DataTransfer();
+          data.items.add(new File([new Uint8Array(bytes)], 'transfer.png', { type: 'image/png' }));
+          data.items.add(new File(['%PDF Extra'], 'extra.pdf', { type: 'application/pdf' }));
+          return data;
+        },
+        [...pdfPreviewImage]
+      );
+      try {
+        await zone.dispatchEvent('dragover', { dataTransfer: transfer });
+        await expect(zone).toHaveAttribute('data-dragging', 'true');
+        await zone.dispatchEvent('drop', { dataTransfer: transfer });
+        await expect(rejected).toContainText(copy.fileRejection.multiple);
+        await expect(file).toHaveValue(/receipt\.pdf$/);
+        await transfer.evaluate((data) => data.items.remove(1));
+        await zone.dispatchEvent('drop', { dataTransfer: transfer });
+        await expect(zone).not.toHaveAttribute('data-dragging');
+        await expect(rejected).toHaveCount(0);
+        await expect(file).toHaveValue(/transfer\.png$/);
+      } finally {
+        await transfer.dispose();
+      }
       await expect(preview).toHaveAttribute('aria-expanded', 'false');
       await preview.click();
       await expect(image).toHaveAttribute('alt', /transfer\.png/);
@@ -585,7 +633,14 @@ for (const kind of ['wallet', 'invoice'] as const) {
         expect(uploads).toHaveLength(0);
         await bank.fill('');
       }
-      await page.getByTestId(`${prefix}-file`).setInputFiles({ ...pdf, mimeType: 'text/plain' });
+      await page
+        .getByTestId(`${prefix}-form`)
+        .getByRole('button', { name: receiptUploadMessages[locale].removeReceipt, exact: true })
+        .click();
+      const file = page.getByTestId(`${prefix}-file`);
+      await file.setInputFiles({ ...pdf, mimeType: 'text/plain' });
+      await expect(file).toHaveAttribute('aria-invalid', 'true');
+      await expect(file).toHaveValue('');
       await page.getByTestId(`${prefix}-submit`).click();
       await expect(page.getByTestId(`${prefix}-file`)).toHaveAttribute('aria-invalid', 'true');
       expect(uploads).toHaveLength(0);

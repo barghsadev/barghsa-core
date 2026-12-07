@@ -157,6 +157,11 @@
       "import": "./dist/refund-editor.js",
       "default": "./dist/refund-editor.js"
     },
+    "./customer-receipt": {
+      "types": "./dist/customer-receipt.d.ts",
+      "import": "./dist/customer-receipt.js",
+      "default": "./dist/customer-receipt.js"
+    },
     "./receipt-editor": {
       "types": "./dist/receipt-editor.d.ts",
       "import": "./dist/receipt-editor.js",
