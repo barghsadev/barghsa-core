@@ -8,6 +8,7 @@ import { t } from '@barghsa/i18n/app';
 import { savedAddressPickerLabels } from '@barghsa/i18n/saved-address-picker';
 import { t as workspaceCopy } from '@barghsa/i18n/workspace';
 import { tSavingIntake as tSaving } from '@barghsa/i18n/saving-intake';
+import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tSolar } from '@barghsa/i18n/solar';
 import { solarIntakeText } from '@barghsa/i18n/solar-intake';
 import { fullNavigation } from './navigation-fixture';
@@ -1181,6 +1182,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto(path('saving'));
     await expect(choice(outOfStock.id)).toBeDisabled();
     await expect(choice(outOfStock.id)).toBeChecked();
+    await expect(page.locator('#saving-package-subtotal')).toHaveCount(0);
     await expect(
       page.getByText(tSaving('savedHardwareUnavailable', locale), { exact: true })
     ).toBeVisible();
@@ -1198,6 +1200,7 @@ for (const locale of ['en', 'fa'] as const) {
       ...savingPlan.hardware[0]!,
       id: i === 0 ? hardwareId : `ae000000-0000-4000-8000-00000000000${i}`,
       title: { en: `Efficiency device ${i + 1}`, fa: `دستگاه کم‌مصرف ${i + 1}` },
+      price: String(200_000 + i * 125_000),
     }));
     await page.route('**/api/saving/plans', (route) =>
       route.fulfill({ json: { plans: [{ ...savingPlan, hardware: devices }] } })
@@ -1209,11 +1212,16 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     const next = button(page, 'electricity.order.next', locale);
+    const subtotal = page.locator('#saving-package-subtotal');
     const activate = (control: typeof confirmation) =>
       info.project.use.hasTouch ? control.tap() : control.click();
     await expect(choice(devices[0]!.id)).toBeChecked();
     await expect(confirmation).toBeInViewport({ ratio: 1 });
     await expect(confirmation).toHaveAccessibleDescription(devices[0]!.title[locale]);
+    await expect(subtotal.locator('bdi')).toHaveText(formatCurrencyIrr('300000', locale));
+    await expect(subtotal).toContainText(tSaving('packageSubtotalHelp', locale));
+    // WebKit rounds the intersection rectangle to fractional viewport pixels.
+    await expect(subtotal).toBeInViewport({ ratio: 0.99 });
     await expect(next).toBeEnabled();
     await activate(confirmation.locator('..'));
     await expect(confirmation).toBeChecked();
@@ -1225,6 +1233,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(confirmation).toHaveAccessibleDescription(
       new RegExp(`^${devices[1]!.title[locale]}`)
     );
+    await expect(subtotal.locator('bdi')).toHaveText(formatCurrencyIrr('425000', locale));
+    await expect(subtotal).toBeInViewport({ ratio: 0.99 });
     await activate(next);
     await expect(confirmation).toBeFocused();
     await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
@@ -1233,6 +1243,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(confirmation).toBeChecked();
     await activate(next);
     await expect(page).toHaveURL(/step=2$/);
+    await expect(subtotal).toHaveCount(0);
     expect(state.saves).toMatchObject([{ data: { hardwareId: devices[1]!.id } }]);
     expect(state.orders).toHaveLength(0);
   });

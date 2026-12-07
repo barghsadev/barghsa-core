@@ -553,6 +553,17 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
   const suggestedPlan = plans.find((plan) => plan.id === suggestedPlanId && plan.available);
   const selectedHardware = selectedPlan?.hardware.find((item) => item.id === hardwareId);
   const canConfirmHardware = canChooseHardware(selectedHardware);
+  const planPrice = selectedPlan?.price;
+  const hardwarePrice = selectedHardware?.price;
+  const packageSubtotal =
+    step === 1 &&
+    selectedPlan?.available &&
+    canConfirmHardware &&
+    planPrice &&
+    hardwarePrice &&
+    BigInt(planPrice) > 0n
+      ? BigInt(planPrice) + BigInt(hardwarePrice)
+      : null;
   const singleHardwareSelected = onlyHardwareId(selectedPlan) === hardwareId;
   const steps = ['stepPackage', 'stepInstallation', 'stepReview'];
   const agreementVersionId = selectedPlan?.agreement?.versionId;
@@ -1128,8 +1139,8 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
           }
           actionSummary={
             step === 1 && selectedPlan?.available && selectedHardware && canConfirmHardware ? (
-              <div className="min-w-0 basis-full rounded-md bg-muted/45 sm:flex-1">
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 has-disabled:cursor-not-allowed">
+              <div className="flex min-w-0 basis-full flex-wrap items-center rounded-md bg-muted/45 sm:flex-1">
+                <label className="flex min-h-11 min-w-0 basis-36 grow cursor-pointer items-center gap-3 px-3 py-2 has-disabled:cursor-not-allowed">
                   <FormField
                     control={fields.form.control}
                     name="hardwareConfirmed"
@@ -1171,8 +1182,27 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                     </span>
                   </span>
                 </label>
+                {packageSubtotal !== null && (
+                  <dl
+                    id="saving-package-subtotal"
+                    className="min-w-0 basis-auto px-3 py-2 text-start"
+                  >
+                    <dt className="text-xs text-muted-foreground">{copy('packageSubtotal')}</dt>
+                    <dd>
+                      <bdi
+                        aria-live="polite"
+                        className="text-sm font-semibold wrap-anywhere tabular-nums"
+                      >
+                        {numbers.money(packageSubtotal)}
+                      </bdi>
+                      <span className="block text-xs text-muted-foreground">
+                        {copy('packageSubtotalHelp')}
+                      </span>
+                    </dd>
+                  </dl>
+                )}
                 {fields.errors.hardwareConfirmed && (
-                  <div className="px-3 pb-2">
+                  <div className="basis-full px-3 pb-2">
                     <CatalogueFieldFeedback
                       compact
                       id={fields.errorId('hardwareConfirmed')}
