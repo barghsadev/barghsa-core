@@ -15,6 +15,7 @@ import {
 } from './StickyRecordEditorActions.js';
 import { SavingTextCount } from './SavingTextCount.js';
 import { SavingFulfillmentSite } from './SavingFulfillmentSite.js';
+import { TableCellDetails } from './HistoryTable.js';
 import {
   savingOperationPath,
   savingOperations,
@@ -25,8 +26,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, useZodForm } from '@
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tSavingOperations } from '@barghsa/i18n/saving-operations';
+import { t as workspaceCopy } from '@barghsa/i18n/workspace';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { withCsrf } from '../lib/csrf.js';
 import type { SavingHardwareOwner } from '../lib/saving-hardware-form.js';
@@ -120,8 +123,10 @@ function OwnedSavingStaffOperationForm({
     JSON.stringify([scope, order])
   );
   const locale = useLocale();
+  const numbers = useNumberFormatting(locale);
   const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
   const formCopy = (key: string) => tSavingOperations(key, locale);
+  const orderAddress = order.addressSnapshot?.full_address;
   const mounted = useRef(false);
   const request = useRef(0);
   const preparing = useRef(false);
@@ -559,9 +564,65 @@ function OwnedSavingStaffOperationForm({
                   </fieldset>
                 )}
                 {operation === 'reject' && (
-                  <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-                    {formCopy('rejectionNotice')}
-                  </p>
+                  <section
+                    aria-labelledby="saving-rejection-order-terms"
+                    className="space-y-2 rounded-lg bg-muted/45 px-3 py-2.5 text-sm"
+                  >
+                    <h2 id="saving-rejection-order-terms" className="font-semibold">
+                      {workspaceCopy('recordTable.orderTerms', locale)}
+                    </h2>
+                    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                      <TableCellDetails
+                        fields={[
+                          {
+                            id: 'bill',
+                            label: copy('staffBill'),
+                            value: <bdi dir="ltr">{order.billIdentifier}</bdi>,
+                          },
+                          {
+                            id: 'equipment',
+                            label: copy('stepHardware'),
+                            value: (
+                              <bdi>{order.hardwareTitle?.[locale] || copy('unavailable')}</bdi>
+                            ),
+                          },
+                          {
+                            id: 'address',
+                            label: copy('staffAddress'),
+                            value: (
+                              <bdi>
+                                {typeof orderAddress === 'string' && orderAddress.trim()
+                                  ? orderAddress
+                                  : copy('unavailable')}
+                              </bdi>
+                            ),
+                          },
+                        ]}
+                      />
+                      <TableCellDetails
+                        fields={[
+                          {
+                            id: 'invoice',
+                            label: copy('staffInvoice'),
+                            value: copy(order.invoiceState),
+                          },
+                          {
+                            id: 'total',
+                            label: copy('staffTotal'),
+                            value: <bdi>{numbers.money(order.totalIrR)}</bdi>,
+                          },
+                          {
+                            id: 'paid',
+                            label: copy('staffPaid'),
+                            value: <bdi>{numbers.money(order.paidIrR)}</bdi>,
+                          },
+                        ]}
+                      />
+                    </div>
+                    <p className="border-t border-border pt-2 text-xs text-muted-foreground">
+                      {formCopy('rejectionNotice')}
+                    </p>
+                  </section>
                 )}
                 <div
                   className={

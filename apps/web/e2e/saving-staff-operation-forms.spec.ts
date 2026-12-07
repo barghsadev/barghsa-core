@@ -4,6 +4,8 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
+import { t as workspaceCopy } from '@barghsa/i18n/workspace';
+import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tSavingOperations } from '@barghsa/i18n/saving-operations';
@@ -93,8 +95,25 @@ for (const [locale, theme] of [
     await page.goto(`/admin/saving-orders?lane=review&orderId=${savingChangeOrder}`);
     const note = page.locator('#saving-staff-note');
     const rejectionLink = page.getByRole('link', { name: copy('staffReject'), exact: true });
+    const orderTerms = form(page).getByRole('region', {
+      name: workspaceCopy('recordTable.orderTerms', locale),
+      exact: true,
+    });
+    const term = (label: string) =>
+      orderTerms
+        .getByText(label, { exact: true })
+        .and(orderTerms.locator('dt'))
+        .locator('..')
+        .locator('dd');
     await rejectionLink.click();
     await expect(note).toBeVisible();
+    const first = state.details.get(savingChangeOrder)!;
+    await expect(term(copy('staffBill'))).toHaveText(first.billIdentifier);
+    await expect(term(copy('stepHardware'))).toHaveText(first.hardwareTitle[locale]);
+    await expect(term(copy('staffAddress'))).toHaveText(String(first.addressSnapshot.full_address));
+    await expect(term(copy('staffInvoice'))).toHaveText(copy(first.invoiceState));
+    await expect(term(copy('staffTotal'))).toHaveText(formatCurrencyIrr(first.totalIrR, locale));
+    await expect(term(copy('staffPaid'))).toHaveText(formatCurrencyIrr(first.paidIrR, locale));
     await expect(note).toHaveAttribute('aria-required', 'true');
     await expect(note).not.toHaveAttribute('aria-invalid', 'true');
     await action(page, 'staffReject').click();
@@ -200,6 +219,9 @@ for (const [locale, theme] of [
     await page.getByRole('link', { name: /Other Change Buyer/ }).click();
     await rejectionLink.click();
     await expect(note).toHaveValue('');
+    const second = state.details.get(otherSavingChangeOrder)!;
+    await expect(term(copy('staffInvoice'))).toHaveText(copy(second.invoiceState));
+    await expect(term(copy('staffPaid'))).toHaveText(formatCurrencyIrr(second.paidIrR, locale));
     await note.fill('  Customer declined the saving order  ');
     state.decisionMode = 'owned';
     state.ownedFields = ['reason'];
