@@ -8,7 +8,7 @@ import { ElectricityRejectionPanel } from '../components/ElectricityRejectionPan
 import { ElectricityRawDraftDisclosure } from '../components/ElectricityRawDraftDisclosure.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
-import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
+import { RecordDraftGuard, RecordDraftPrompt } from '../components/RecordDraftGuard.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
@@ -349,6 +349,7 @@ function OwnedAdminElectricityOrdersPage({
   const activeDecision = useRef(reasonDecision);
   activeDecision.current = reasonDecision;
   const [recordedDecision, setRecordedDecision] = useState<ReasonDecision>();
+  const [refreshDraftOpen, setRefreshDraftOpen] = useState(false);
   const reasonFields = useActionFieldErrors(
     form,
     { reason: formCopy('invalid') },
@@ -381,6 +382,12 @@ function OwnedAdminElectricityOrdersPage({
   }
   function locked() {
     return preparing.current || form.isSubmissionPending() || navigationBlocked();
+  }
+  function hasDecisionDraft() {
+    return (
+      !!form.getValues('reason').trim() ||
+      reasonDecisions.some((decision) => !!otherReasons.current[decision]?.trim())
+    );
   }
   function invalidate() {
     ++reviewRequest.current;
@@ -487,6 +494,11 @@ function OwnedAdminElectricityOrdersPage({
     setAccepted(null);
     setAfter(null);
     setRevision((value) => value + 1);
+  }
+  function requestRecordRefresh() {
+    if (locked()) return;
+    if (hasDecisionDraft()) setRefreshDraftOpen(true);
+    else refreshQueue();
   }
 
   function selectOrder(id: string) {
@@ -965,7 +977,36 @@ function OwnedAdminElectricityOrdersPage({
     >
       {recordId ? (
         <>
-          <RecordCommandGuard blocked={navigationBlocked} />
+          <RecordDraftGuard
+            locale={locale}
+            dirty={hasDecisionDraft}
+            saving={navigationBlocked}
+            keepsDraft={({ pathname }) => {
+              const orderPath = `/admin/electricity-orders/${recordId}`;
+              const path = pathname.replace(/\/$/, '');
+              return (
+                path === orderPath ||
+                reasonDecisions.some((decision) => path === `${orderPath}/decisions/${decision}`)
+              );
+            }}
+            onLeaveAttempt={() => {
+              if (preparing.current) invalidate();
+            }}
+          />
+          {refreshDraftOpen && (
+            <RecordDraftPrompt
+              locale={locale}
+              title={reasonText.refreshDraftTitle}
+              description={reasonText.refreshDraftDescription}
+              onKeep={() => setRefreshDraftOpen(false)}
+              onDiscard={() => {
+                setRefreshDraftOpen(false);
+                otherReasons.current = {};
+                form.reset({ reason: '' });
+                refreshQueue();
+              }}
+            />
+          )}
           <header className="space-y-3">
             <Link
               to={
@@ -1016,7 +1057,7 @@ function OwnedAdminElectricityOrdersPage({
               {detail && (
                 <ListRefreshButton
                   label={copy('refresh')}
-                  onClick={refreshQueue}
+                  onClick={requestRecordRefresh}
                   disabled={locked()}
                 />
               )}

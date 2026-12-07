@@ -7,6 +7,7 @@ import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-ord
 import { electricityRevisionGift } from '@barghsa/i18n/electricity-correction-fields';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { electricityCorrectionModeText } from '../src/pages/electricity-correction-mode-text';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
 import {
@@ -185,6 +186,13 @@ for (const [locale, theme] of [
       page.locator(`a[href*="/decisions/${decision}"]`).click();
     const back = page.getByRole('link', { name: staffText('backToOrder'), exact: true });
     const queue = page.getByRole('link', { name: staffText('backToQueue'), exact: true });
+    const decisionText = electricityStaffDecisionText(locale);
+    const leaveDraft = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    const keepEditing = { name: formNavigationText('keepEditing', locale), exact: true };
+    const discardDraft = { name: formNavigationText('discardDraft', locale), exact: true };
     await openDecision('request-changes');
     const staffForm = page.getByTestId('electricity-staff-reason-form');
     const terms = staffForm.getByRole('region', {
@@ -197,7 +205,7 @@ for (const [locale, theme] of [
     await expect(terms).toContainText(`${number.format(10)} kWh`);
     await expect(reason).toHaveAttribute('aria-required', 'true');
     const changes = page.getByRole('button', {
-      name: electricityStaffDecisionText(locale)['request-changes'].review,
+      name: decisionText['request-changes'].review,
       exact: true,
     });
     await expect(reason).toBeVisible();
@@ -242,6 +250,17 @@ for (const [locale, theme] of [
     await back.click();
     await openDecision('request-changes');
     await expect(reason).toHaveValue('  Captured <script> delivery correction  ');
+    await expect(reason).toHaveAccessibleDescription(
+      new RegExp(decisionText.reasonAudience.replace('.', '\\.'))
+    );
+    await page.getByRole('button', { name: staffText('refresh'), exact: true }).click();
+    const refreshDraft = page.getByRole('dialog', {
+      name: decisionText.refreshDraftTitle,
+      exact: true,
+    });
+    await expect(refreshDraft.getByRole('button', keepEditing)).toBeFocused();
+    await refreshDraft.getByRole('button', keepEditing).click();
+    await expect(reason).toHaveValue('  Captured <script> delivery correction  ');
 
     // A late preview for another selection cannot publish its private draft.
     state.staffReviewMode = 'held';
@@ -253,6 +272,13 @@ for (const [locale, theme] of [
     const recordHeader = page.locator('[data-slot="electricity-staff-order"] header').first();
     await back.click();
     await queue.click();
+    await expect(leaveDraft.getByRole('button', keepEditing)).toBeFocused();
+    await leaveDraft.getByRole('button', keepEditing).click();
+    await openDecision('reject');
+    await expect(reason).toHaveValue('An independent rejection draft');
+    await back.click();
+    await queue.click();
+    await leaveDraft.getByRole('button', discardDraft).click();
     await page.getByRole('link', { name: /Other Correction Buyer/ }).click();
     await expect(recordHeader.getByText('Other Correction Buyer', { exact: true })).toBeVisible();
     await openDecision('request-changes');
@@ -270,6 +296,7 @@ for (const [locale, theme] of [
     );
     await back.click();
     await queue.click();
+    await leaveDraft.getByRole('button', discardDraft).click();
     await page.getByRole('link', { name: new RegExp(correctionOrder) }).click();
     await expect(recordHeader.getByText('Correction Buyer', { exact: true })).toBeVisible();
     await openDecision('request-changes');

@@ -12,7 +12,9 @@ const en = {
     review: 'Review rejection',
   },
   rejectNotice: 'You’ll review any changes to the invoice and refund before confirming.',
-  reasonAudience: 'The customer is notified after you confirm.',
+  reasonAudience: 'The customer can read this note after you confirm.',
+  refreshDraftTitle: 'Refresh and discard your notes?',
+  refreshDraftDescription: 'Refreshing reloads the order and clears its unsent decision notes.',
 };
 
 const fa: typeof en = {
@@ -27,7 +29,9 @@ const fa: typeof en = {
     review: 'بررسی رد سفارش',
   },
   rejectNotice: 'پیش از تأیید، اثر رد سفارش بر صورتحساب و بازپرداخت را بررسی می‌کنید.',
-  reasonAudience: 'پس از تأیید، به مشتری اطلاع داده می‌شود.',
+  reasonAudience: 'مشتری پس از تأیید می‌تواند این یادداشت را بخواند.',
+  refreshDraftTitle: 'سفارش را به‌روز می‌کنید و یادداشت‌ها را کنار می‌گذارید؟',
+  refreshDraftDescription: 'با به‌روزرسانی سفارش، یادداشت‌های ارسال‌نشدهٔ تصمیم‌ها پاک می‌شوند.',
 };
 
 export function electricityStaffDecisionText(locale: Locale) {
