@@ -149,8 +149,8 @@ it('scheduled price validation rejects missing dates, invalid time and nonexiste
   expect(schema.safeParse({ ...priceDefaults, price: '۱٬۲۳۴' }).success).toBe(true);
   for (const value of [
     { ...priceDefaults, price: '1', scheduled: true },
-    { ...priceDefaults, price: '1', scheduled: true, date: new Date(), time: '25:00' },
-    { ...priceDefaults, price: '1', scheduled: true, date: new Date(), time: '02:30' },
+    { ...priceDefaults, price: '1', scheduled: true, date: '2026-03-08', time: '25:00' },
+    { ...priceDefaults, price: '1', scheduled: true, date: '2026-03-08', time: '02:30' },
   ])
     expect(schema.safeParse(value).success).toBe(false);
 });

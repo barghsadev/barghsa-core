@@ -167,9 +167,9 @@ export function priceFormSchema(
       });
     if (integer(ctx.value.price) === null) issue('price');
     if (ctx.value.scheduled) {
-      if (!ctx.value.date || !Number.isFinite(ctx.value.date.getTime())) issue('date');
-      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(ctx.value.time)) issue('time');
-      else if (ctx.value.date && !resolve(ctx.value)) issue('date');
+      const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(ctx.value.time);
+      if (!ctx.value.date || (validTime && !resolve(ctx.value))) issue('date');
+      if (!validTime) issue('time');
     }
   });
 }

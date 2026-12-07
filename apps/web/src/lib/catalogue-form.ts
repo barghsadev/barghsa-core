@@ -82,13 +82,13 @@ export const productDefaults: Draft = {
 export interface PriceDraft {
   price: string;
   scheduled: boolean;
-  date: Date | undefined;
+  date: string;
   time: string;
 }
 export const priceDefaults: PriceDraft = {
   price: '',
   scheduled: false,
-  date: undefined,
+  date: '',
   time: '00:00',
 };
 export function cataloguePrice(raw: string): string | null {

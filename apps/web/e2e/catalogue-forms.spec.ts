@@ -5,6 +5,8 @@ import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms as setup } from './catalogue-form-fixture';
 import { tCatalogue } from '../../../packages/i18n/src/catalogue';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import { catalogueConsumptionText } from '../src/pages/catalogue-consumption-text';
 import {
   catalogueBase as base,
@@ -696,10 +698,7 @@ test('catalogue delayed validator blocks duplicate submits and ignores a changed
 test('catalogue scheduled prices reject DST gaps, invalidate changed zones and verify future history', async ({
   page,
 }) => {
-  // Keep native Date constructors: replacing them breaks timezone subclasses at DST gaps.
-  await page.addInitScript(() => {
-    Date.now = () => Date.parse('2026-03-07T12:00:00Z');
-  });
+  await setFixedCalendarTime(page, new Date('2026-03-07T12:00:00Z'));
   await setup(page, 'en', false);
   await reads(page);
   let zone = 'America/New_York';
@@ -762,6 +761,7 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
   await save.click();
   await expect(page.locator('#catalogue-date')).toBeFocused();
   await page.locator('#catalogue-date').click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: /March 7th/ })).toBeDisabled();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: /March 8th/ })
@@ -814,4 +814,70 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
   expect(writes).toEqual([
     { price: '9007199254740993', effectiveFrom: '2026-03-08T18:30:00.000Z' },
   ]);
+});
+
+test('electricity prices offer direct date entry and preserve the same-price scheduling path in Persian', async ({
+  page,
+}) => {
+  await setFixedCalendarTime(page, new Date('2027-01-15T08:00:00Z'));
+  await setup(page, 'fa', false);
+  await reads(page);
+  const label = (key: string) => tCatalogue(key, 'fa');
+  const booked = '2027-01-17T11:30:00.000Z';
+  let product = {
+    ...catalogueDetail('electricity'),
+    priceHistory: [{ id: 'booked', price: '1250000', effectiveFrom: booked, effectiveUntil: null }],
+  };
+  await page.route(`**${base}/${id}`, (route) => route.fulfill({ json: product }));
+  const writes: { price: string; effectiveFrom: string }[] = [];
+  await page.route(`**${base}/${id}/prices`, (route) => {
+    const body = route.request().postDataJSON();
+    writes.push(body);
+    product = {
+      ...product,
+      priceHistory: [{ id: 'next', ...body, effectiveUntil: null }],
+    };
+    return route.fulfill({ json: product });
+  });
+  await page.goto(`/admin/catalogue/electricity/${id}/prices/new`);
+  const editor = page.getByRole('form', { name: label('priceEditor'), exact: true });
+  const save = editor.getByRole('button', { name: label('savePrice'), exact: true });
+  const price = editor.locator('#catalogue-price');
+  const date = editor.locator('#catalogue-date');
+  const time = editor.locator('#catalogue-time');
+  const day = (value: string) => page.locator(`td[data-day="${value}"] button`);
+  await expect(editor.getByText(label('latestScheduledPrice'), { exact: true })).toBeVisible();
+  await editor.getByRole('radio', { name: label('schedule'), exact: true }).check();
+  await price.fill('۱۲۵۰۰۰۰');
+  await date.click();
+  await expect(day('۱۴۰۵-۱۰-۲۶')).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await price.fill('۱۳۰۰۰۰۰');
+  await date.click();
+  await expect(day('۱۴۰۵-۱۰-۲۶')).toBeDisabled();
+  await day('۱۴۰۵-۱۰-۲۷').click();
+  const mode = (name: string) =>
+    editor.getByRole('button', { name: `${label('date')} · ${name}`, exact: true });
+  await mode(settingsDateEntryText.fa.manual).click();
+  await expect(date).toBeFocused();
+  await expect(date).toHaveValue('2027-01-17');
+  await expect(date).toHaveAttribute('min', '2027-01-17');
+  await expect(time).toHaveAccessibleDescription(new RegExp(label('sameDayPriceTime')));
+  await date.fill('2027-01-16');
+  await time.fill('1501');
+  await save.click();
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAccessibleDescription(label('priceBeforeLatest'));
+  expect(writes).toEqual([]);
+  await date.fill('2027-01-17');
+  await mode(settingsDateEntryText.fa.calendar).click();
+  await expect(date).toBeFocused();
+  await save.click();
+  const review = page.getByRole('dialog');
+  await expect(review.locator('time')).toHaveAttribute('datetime', '2027-01-17T11:31:00.000Z');
+  await review
+    .getByRole('button', { name: confirmationText('confirm', 'fa'), exact: true })
+    .click();
+  await expect(review).toBeHidden();
+  expect(writes).toEqual([{ price: '1300000', effectiveFrom: '2027-01-17T11:31:00.000Z' }]);
 });

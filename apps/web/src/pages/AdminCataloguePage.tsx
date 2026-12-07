@@ -1,7 +1,9 @@
 import { ChevronDown, Pencil as TablePencilIcon } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { RecordDateField } from '../components/RecordDateField.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
+import { recordDateInputValue } from '../lib/record-date-input.js';
 import { Link } from '@tanstack/react-router';
 import {
   RecordCharacterCount,
@@ -48,8 +50,8 @@ import {
   Badge,
   CurrencyCell,
   TextCell,
-  DatePicker,
   datePickerAtTime,
+  datePickerCalendarDate,
   Input,
   Label,
   ListPage,
@@ -420,6 +422,7 @@ export default function AdminCataloguePage({
     [scheduled, setScheduled] = priceForm.field('scheduled'),
     [date, setDate] = priceForm.field('date'),
     [time, setTime] = priceForm.field('time');
+  const priceDateBinding = priceForm.bind('date');
   productContext.current = {
     type,
     isNew: editor === 'new',
@@ -469,7 +472,7 @@ export default function AdminCataloguePage({
       generation.current++;
       setAction(null);
       if (priceForm.form.getValues('scheduled')) {
-        priceForm.form.setValue('date', undefined);
+        priceForm.form.setValue('date', '');
         priceForm.form.clearErrors(['date', 'time']);
         setInvalidDate(true);
       }
@@ -477,11 +480,11 @@ export default function AdminCataloguePage({
     acceptedZone.current = preference.timezone;
   }, [preference.status, preference.timezone]);
   function priceInstant(value: PriceDraft, timezone: string): string | null {
+    const day = datePickerCalendarDate(value.date, timezone);
     const match = /^(\d{2}):(\d{2})$/.exec(value.time);
-    if (!value.date || !match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
+    if (!day || !match) return null;
     return (
-      datePickerAtTime(value.date, Number(match[1]), Number(match[2]), timezone)?.toISOString() ??
-      null
+      datePickerAtTime(day, Number(match[1]), Number(match[2]), timezone)?.toISOString() ?? null
     );
   }
   const tabButtons = useRef<Array<HTMLButtonElement | null>>([]);
@@ -497,6 +500,17 @@ export default function AdminCataloguePage({
     setType(value);
   }
   const zone = preference.timezone;
+  const proposedPrice = cataloguePrice(price);
+  const priceDayLimit =
+    scheduled &&
+    openPriceVersion &&
+    proposedPrice !== null &&
+    proposedPrice !== openPriceVersion.price
+      ? recordDateInputValue(new Date(openPriceVersion.effectiveFrom), zone)
+      : undefined;
+  const priceTimingDescription = priceDayLimit
+    ? 'catalogue-price-timezone catalogue-price-bound'
+    : 'catalogue-price-timezone';
   function priceStartsTooEarly(amount: string | null, effectiveAt: number) {
     return (
       openPriceVersion &&
@@ -521,7 +535,7 @@ export default function AdminCataloguePage({
 
   const priceDraftComparison = (() => {
     if (!detail || !(view === 'price' || priceOpen) || preference.status !== 'ready') return null;
-    const amount = cataloguePrice(price);
+    const amount = proposedPrice;
     if (amount === null) return null;
     const now = Date.now();
     const effectiveFrom = scheduled ? priceInstant({ price, scheduled, date, time }, zone) : null;
@@ -1998,7 +2012,13 @@ export default function AdminCataloguePage({
                               <RecordEditorSection title={label('priceTiming')}>
                                 {openPriceVersion && (
                                   <dl className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg bg-muted/35 px-3 py-2.5 text-sm">
-                                    <dt className="font-medium">{label('latestPriceVersion')}</dt>
+                                    <dt className="font-medium">
+                                      {label(
+                                        Date.parse(openPriceVersion.effectiveFrom) > Date.now()
+                                          ? 'latestScheduledPrice'
+                                          : 'latestPriceVersion'
+                                      )}
+                                    </dt>
                                     <dd className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                                       <bdi className="wrap-anywhere tabular-nums">
                                         {priceDisplay(openPriceVersion.price)}
@@ -2063,24 +2083,36 @@ export default function AdminCataloguePage({
                                 </fieldset>
                                 {priceForm.errors.scheduled && priceFeedback('scheduled')}
                                 {scheduled && (
-                                  <p className="text-xs text-muted-foreground">
-                                    {label('timezone')} · <bdi>{zone}</bdi>
-                                  </p>
+                                  <div className="space-y-1 text-xs text-muted-foreground">
+                                    <p id="catalogue-price-timezone">
+                                      {label('timezone')} · <bdi>{zone}</bdi>
+                                    </p>
+                                    {priceDayLimit && (
+                                      <p id="catalogue-price-bound">{label('sameDayPriceTime')}</p>
+                                    )}
+                                  </div>
                                 )}
                                 {scheduled && (
-                                  <div className={recordEditorGrid}>
+                                  <div className={`${recordEditorGrid} min-[375px]:grid-cols-2`}>
                                     <div className={recordEditorField}>
                                       <Label htmlFor="catalogue-date">{label('date')}</Label>
-                                      <DatePicker
+                                      <RecordDateField
                                         id="catalogue-date"
-                                        className="min-h-11"
-                                        triggerProps={priceForm.bind('date')}
-                                        onBlur={priceForm.bind('date').onBlur}
+                                        name={priceDateBinding.name}
+                                        inputRef={priceDateBinding.ref}
                                         label={label('date')}
                                         placeholder={label('chooseDate')}
                                         locale={locale}
                                         timezone={zone}
-                                        {...(date ? { value: date } : {})}
+                                        disabled={blocked}
+                                        minDate={priceDayLimit}
+                                        value={date}
+                                        aria-required="true"
+                                        aria-invalid={priceDateBinding['aria-invalid']}
+                                        aria-describedby={
+                                          priceDateBinding['aria-describedby'] ??
+                                          priceTimingDescription
+                                        }
                                         onChange={(value) => {
                                           setDate(value);
                                           setInvalidDate(false);
@@ -2093,6 +2125,13 @@ export default function AdminCataloguePage({
                                       <RecordTimeInput
                                         id="catalogue-time"
                                         {...priceForm.bind('time')}
+                                        onBlur={undefined}
+                                        required
+                                        aria-describedby={
+                                          priceForm.errors.time
+                                            ? priceForm.errorId('time')
+                                            : priceTimingDescription
+                                        }
                                         locale={locale}
                                         value={time}
                                         onChange={setTime}
