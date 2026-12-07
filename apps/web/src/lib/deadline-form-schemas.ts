@@ -9,15 +9,20 @@ export interface DeadlineBasis {
   issuedAt: string | null;
   timezone: string;
 }
-export function deadlineSchema(messages: DeadlineDraft, resolve: (value: string) => string | null) {
+export function deadlineSchema(
+  messages: DeadlineDraft & { incomplete: string },
+  resolve: (value: string) => string | null
+) {
   return custom<DeadlineDraft>().check((ctx) => {
-    if (!resolve(ctx.value.dueAt))
+    if (!resolve(ctx.value.dueAt)) {
+      const [date, time] = ctx.value.dueAt.split('T', 2);
       ctx.issues.push({
         code: 'custom',
         input: ctx.value,
         path: ['dueAt'],
-        message: messages.dueAt,
+        message: date && time ? messages.dueAt : messages.incomplete,
       });
+    }
     if (!ctx.value.reason.trim() || ctx.value.reason.trim().length > 2000)
       ctx.issues.push({
         code: 'custom',

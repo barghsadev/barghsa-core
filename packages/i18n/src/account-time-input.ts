@@ -3,6 +3,7 @@ import { TZDate } from '@date-fns/tz';
 const english = {
   time: 'Time',
   time24: 'Time in 24-hour format',
+  complete: 'Enter a date and time.',
   manual: 'Enter manually',
   calendar: 'Use calendar',
   clear: 'Clear',
@@ -12,6 +13,7 @@ const english = {
 const persian: Record<keyof typeof english, string> = {
   time: 'ساعت',
   time24: 'ساعت با قالب ۲۴ ساعته',
+  complete: 'تاریخ و ساعت را وارد کنید.',
   manual: 'ورود میلادی',
   calendar: 'تقویم شمسی',
   clear: 'پاک کردن',

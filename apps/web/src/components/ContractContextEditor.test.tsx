@@ -115,8 +115,7 @@ async function click(text: string) {
   await vi.waitFor(() => expect(container.querySelector('button[aria-busy=true]')).toBeNull());
 }
 
-async function change(id: string, value: string) {
-  if (id === 'start' || id === 'end') await openManualRecordDateTime('contract-context-' + id);
+async function changeInput(id: string, value: string) {
   await act(async () => {
     const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(
       '#contract-context-' + id
@@ -129,6 +128,16 @@ async function change(id: string, value: string) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
+}
+async function change(id: string, value: string) {
+  if (id === 'start' || id === 'end') {
+    await openManualRecordDateTime('contract-context-' + id);
+    const [day = '', clock = ''] = value.split('T');
+    await changeInput(id, day);
+    await changeInput(id + '-time', clock);
+  } else {
+    await changeInput(id, value);
+  }
 }
 async function render(extra: Partial<ContractActivationData> = {}) {
   await act(async () =>
@@ -159,7 +168,10 @@ it.each(['en', 'fa'] as const)(
     await render();
     await openManualRecordDateTime('contract-context-start');
     expect(container.querySelector<HTMLInputElement>('#contract-context-start')!.value).toBe(
-      '2026-09-22T03:30'
+      '2026-09-22'
+    );
+    expect(container.querySelector<HTMLInputElement>('#contract-context-start-time')!.value).toBe(
+      '03:30'
     );
     await change('end', '2026-11-22T03:30');
     await change('reason', 'Extend service term');

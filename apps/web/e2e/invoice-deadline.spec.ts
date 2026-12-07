@@ -9,6 +9,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { tWorkspace as workspaceText } from '@barghsa/i18n/workspace-admin';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { test, expect } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
@@ -245,6 +246,26 @@ for (const locale of ['fa', 'en'] as const)
         name: fa ? 'اعمال تغییر سررسید' : 'Apply due-date override',
         exact: true,
       });
+      await timeField.fill('');
+      await submit.click();
+      await expect(timeField).toBeFocused();
+      await expect(timeField).toHaveAttribute('aria-invalid', 'true');
+      await expect(dateField).not.toHaveAttribute('aria-invalid', 'true');
+      const incomplete = panel.getByText(accountTimeInputText('complete', locale), { exact: true });
+      await expect(incomplete).toBeVisible();
+      await expectManualRecordDateTime(page, 'due-at', '2026-09-25T');
+      expect(attempts).toEqual([]);
+
+      await timeField.fill('12:30');
+      await dateField.fill('');
+      await submit.click();
+      await expect(dateField).toBeFocused();
+      await expect(dateField).toHaveAttribute('aria-invalid', 'true');
+      await expect(timeField).not.toHaveAttribute('aria-invalid', 'true');
+      await expect(incomplete).toBeVisible();
+      await expectManualRecordDateTime(page, 'due-at', 'T12:30');
+      expect(attempts).toEqual([]);
+      await fillManualRecordDateTime(page, 'due-at', '2026-09-25T12:30');
       await submit.click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();

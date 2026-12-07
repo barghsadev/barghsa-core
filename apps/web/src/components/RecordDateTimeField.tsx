@@ -47,6 +47,10 @@ export function RecordDateTimeField({
     timezone && Number.isFinite(end)
       ? isoToDatetimeLocal(new Date(end - 1).toISOString(), timezone).slice(0, 10)
       : '';
+  const hasValidDay = !!date && (!lastDay || day <= lastDay);
+  const needsTime = hasValidDay && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(clock);
+  const dateInvalid = needsTime ? undefined : feedback['aria-invalid'];
+  const timeInvalid = hasValidDay ? feedback['aria-invalid'] : undefined;
   const endHintId = lastDay ? `${id}-delivery-end` : undefined;
   const describedBy = [feedback['aria-describedby'], endHintId].filter(Boolean).join(' ');
   const unavailable = disabled || !timezone;
@@ -74,11 +78,12 @@ export function RecordDateTimeField({
             {...feedback}
             id={id}
             name={name}
-            ref={ref}
+            ref={needsTime ? undefined : ref}
             type="date"
             dir="ltr"
             lang="en"
             aria-label={label}
+            aria-invalid={dateInvalid}
             aria-describedby={describedBy || undefined}
             className="h-full min-h-11 w-full min-w-0"
             value={day}
@@ -102,8 +107,9 @@ export function RecordDateTimeField({
               className="min-h-11 border-border"
               triggerProps={{
                 ...feedback,
-                ref,
+                ref: needsTime ? undefined : ref,
                 name,
+                'aria-invalid': dateInvalid,
                 'aria-describedby':
                   [describedBy, date ? `${id}-selected-date` : null].filter(Boolean).join(' ') ||
                   undefined,
@@ -124,8 +130,10 @@ export function RecordDateTimeField({
         <RecordTimeInput
           {...feedback}
           id={`${id}-time`}
+          ref={needsTime ? ref : undefined}
           locale={locale}
           aria-label={`${label} · ${word(locale === 'fa' ? 'time24' : 'time')}`}
+          aria-invalid={timeInvalid}
           aria-describedby={describedBy || undefined}
           className="h-full min-h-11 w-full min-w-0"
           disabled={unavailable}

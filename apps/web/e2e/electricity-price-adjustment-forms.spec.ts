@@ -313,6 +313,14 @@ for (const [locale, theme] of [
     const draftDirection = form.locator('output');
     await expect(draftDirection).toContainText(editorText('priceIncrease', locale));
     await expect(draftDirection).toContainText(number(10.25));
+    const clock = form.locator('#price-effective-time');
+    await clock.fill('');
+    await review.click();
+    await focusedError(clock);
+    await expect(date).not.toHaveAttribute('aria-invalid', 'true');
+    await expectManualRecordDateTime(page, 'price-effective', '2026-10-09T');
+    expect(state.previews).toEqual([]);
+    await clock.fill('12:00');
     const longReason = `  ${'ر'.repeat(1001)}  `;
     await reason.fill(longReason);
     await review.click();
