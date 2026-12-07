@@ -146,8 +146,10 @@ const en = {
   rateLimitSetReasonHelp: 'Describe the incident and why a temporary limit is needed.',
   rateLimitClearReasonHelp:
     'Describe how the incident was resolved and why the regular limit can resume.',
-  rateLimitReasonMinimum: 'Use at least {count} characters.',
+  rateLimitReasonMinimum: 'Use at least {count} characters, excluding spaces at either end.',
   rateLimitBelowRegular: 'Enter a whole number below the regular limit.',
+  rateLimitTemporaryRequiresHigherRegular:
+    'A temporary limit needs a regular limit of at least 2 requests. Raise the regular limit or choose another rule.',
   rateLimitSavedRule: 'Saved emergency rule',
   rateLimitSavedReason: 'Recorded reason',
   rateLimitWindow: 'Window in minutes',
@@ -357,8 +359,10 @@ const fa: Record<keyof typeof en, string> = {
   rateLimitCurrent: 'سقف ذخیره‌شده · {count}',
   rateLimitSetReasonHelp: 'رخداد و دلیل نیاز به سقف موقت را توضیح دهید.',
   rateLimitClearReasonHelp: 'نحوه رفع رخداد و دلیل بازگشت به سقف عادی را توضیح دهید.',
-  rateLimitReasonMinimum: 'دست‌کم {count} نویسه وارد کنید.',
+  rateLimitReasonMinimum: 'بدون احتساب فاصله‌های ابتدا و انتها، دست‌کم {count} نویسه وارد کنید.',
   rateLimitBelowRegular: 'عددی صحیح کمتر از سقف عادی وارد کنید.',
+  rateLimitTemporaryRequiresHigherRegular:
+    'سقف موقت به سقف عادی دست‌کم ۲ درخواست نیاز دارد. سقف عادی را افزایش دهید یا قانون دیگری انتخاب کنید.',
   rateLimitSavedRule: 'قانون اضطراری ذخیره‌شده',
   rateLimitSavedReason: 'دلیل ثبت‌شده',
   rateLimitWindow: 'بازه به دقیقه',

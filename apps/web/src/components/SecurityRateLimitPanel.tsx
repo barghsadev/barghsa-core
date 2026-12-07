@@ -160,7 +160,7 @@ export default function SecurityRateLimitPanel({
   const [draft, setDraft] = useState(newDraft);
   const { limit, operation, emergencyLimit, minutes, reason } = draft;
   const [action, setAction] = useState<RateLimitAction | null>(null);
-  const [invalid, setInvalid] = useState(false);
+  const [reviewAttempted, setReviewAttempted] = useState(false);
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
@@ -174,7 +174,7 @@ export default function SecurityRateLimitPanel({
   }, []);
   const reset = useCallback(() => {
     setDraft(newDraft());
-    setInvalid(false);
+    setReviewAttempted(false);
     setSaved(false);
     setShowRecovery(false);
   }, []);
@@ -186,29 +186,39 @@ export default function SecurityRateLimitPanel({
   const nextLimit = parseRecordNumber(limit ?? String(policy?.limit ?? ''));
   const temporaryLimit = parseRecordNumber(emergencyLimit);
   const duration = parseRecordNumber(minutes);
+  const message = reason.trim();
+  const regularValid = !!policy && inRange(nextLimit, 1, policy.ceiling);
+  const temporaryInvalid =
+    operation === 'set' && regularValid && !inRange(temporaryLimit, 1, nextLimit - 1);
+  const durationInvalid = operation === 'set' && !inRange(duration, 5, 1440);
+  const reasonInvalid =
+    operation !== 'keep' && !inRange(message.length, minReasonLength, maxReasonLength);
+  const range = (min: number, max: number) =>
+    text('otpRange').replace('{min}', numbers.number(min)).replace('{max}', numbers.number(max));
   const storedTemporary = emergency?.active ? emergency.limit : null;
   const proposedTemporary =
     operation === 'keep' ? storedTemporary : operation === 'set' ? temporaryLimit : null;
-  const validLimits =
-    !!policy &&
-    inRange(nextLimit, 1, policy.ceiling) &&
-    (operation !== 'set' ||
-      (inRange(temporaryLimit, 1, nextLimit - 1) && inRange(duration, 5, 1440)));
+  const validLimits = regularValid && !temporaryInvalid && !durationInvalid;
   const expiryFormatter = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'UTC',
   });
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (blocked || showRecovery || !policy || captured.current) return;
-    const message = reason.trim();
-    if (
-      !validLimits ||
-      (operation !== 'keep' && !inRange(message.length, minReasonLength, maxReasonLength))
-    ) {
-      setInvalid(true);
+    if (!validLimits || reasonInvalid) {
+      setReviewAttempted(true);
+      const invalidFields = [
+        [!regularValid, '#security-rate-value'],
+        [temporaryInvalid, '#security-rate-emergency-value'],
+        [durationInvalid, '#security-rate-emergency-minutes'],
+        [reasonInvalid, '#security-rate-reason'],
+      ] as const;
+      const firstInvalid = invalidFields.find(([invalid]) => invalid);
+      const field = firstInvalid && event.currentTarget.querySelector<HTMLElement>(firstInvalid[1]);
+      requestAnimationFrame(() => field && field.focus());
       return;
     }
     const change: EmergencyOperation =
@@ -237,7 +247,7 @@ export default function SecurityRateLimitPanel({
         emergency: change,
       },
     };
-    setInvalid(false);
+    setReviewAttempted(false);
     setSaved(false);
     captured.current = command;
     setAction(command);
@@ -248,6 +258,7 @@ export default function SecurityRateLimitPanel({
       headingId="security-rate-limits-heading"
       title={text('rateLimitTitle')}
       description={text('rateLimitDescription')}
+      noValidate
       onSubmit={submit}
       actions={
         <>
@@ -280,7 +291,6 @@ export default function SecurityRateLimitPanel({
         ))}
       {state.scope.denied && <Alert variant="destructive">{text('forbidden')}</Alert>}
       {state.resource.error && <Alert variant="destructive">{text('loadFailed')}</Alert>}
-      {invalid && <Alert variant="destructive">{text('invalid')}</Alert>}
       {(state.changed || state.uncertain) && (
         <>
           <Alert variant="destructive">
@@ -355,6 +365,7 @@ export default function SecurityRateLimitPanel({
                 max={policy.ceiling}
                 step={1}
                 required
+                aria-invalid={(reviewAttempted && !regularValid) || undefined}
                 aria-describedby="security-rate-range security-rate-current"
                 value={limit ?? String(policy.limit)}
                 onChange={(value) => {
@@ -369,10 +380,15 @@ export default function SecurityRateLimitPanel({
                 {text('rateLimitCurrent').replace('{count}', numbers.number(policy.limit))}
               </p>
             </div>
-            <p id="security-rate-range" className="text-sm text-muted-foreground">
-              {text('otpRange')
-                .replace('{min}', numbers.number(1))
-                .replace('{max}', numbers.number(policy.ceiling))}
+            <p
+              id="security-rate-range"
+              className={
+                reviewAttempted && !regularValid
+                  ? 'text-sm text-destructive'
+                  : 'text-sm text-muted-foreground'
+              }
+            >
+              {range(1, policy.ceiling)}
             </p>
           </div>
           <div className="space-y-2 rounded-lg border bg-muted/35 p-3">
@@ -421,6 +437,7 @@ export default function SecurityRateLimitPanel({
                     ...draft,
                     operation: event.target.value as EmergencyOperation['operation'],
                   });
+                  setReviewAttempted(false);
                   setSaved(false);
                 }}
               >
@@ -444,15 +461,24 @@ export default function SecurityRateLimitPanel({
                     max={Number.isFinite(nextLimit) ? nextLimit - 1 : undefined}
                     step={1}
                     required
+                    aria-invalid={(reviewAttempted && temporaryInvalid) || undefined}
                     aria-describedby="security-rate-emergency-value-help"
                     value={emergencyLimit}
                     onChange={(value) => setDraft({ ...draft, emergencyLimit: value })}
                   />
                   <p
                     id="security-rate-emergency-value-help"
-                    className="text-xs text-muted-foreground"
+                    className={
+                      reviewAttempted && temporaryInvalid
+                        ? 'text-sm text-destructive'
+                        : 'text-xs text-muted-foreground'
+                    }
                   >
-                    {text('rateLimitBelowRegular')}
+                    {regularValid
+                      ? nextLimit > 1
+                        ? range(1, nextLimit - 1)
+                        : text('rateLimitTemporaryRequiresHigherRegular')
+                      : text('rateLimitBelowRegular')}
                   </p>
                 </div>
                 <div className={recordEditorField}>
@@ -466,17 +492,20 @@ export default function SecurityRateLimitPanel({
                     max={1440}
                     step={1}
                     required
+                    aria-invalid={(reviewAttempted && durationInvalid) || undefined}
                     aria-describedby="security-rate-emergency-minutes-help"
                     value={minutes}
                     onChange={(value) => setDraft({ ...draft, minutes: value })}
                   />
                   <p
                     id="security-rate-emergency-minutes-help"
-                    className="text-xs text-muted-foreground"
+                    className={
+                      reviewAttempted && durationInvalid
+                        ? 'text-sm text-destructive'
+                        : 'text-xs text-muted-foreground'
+                    }
                   >
-                    {text('otpRange')
-                      .replace('{min}', numbers.number(5))
-                      .replace('{max}', numbers.number(1440))}
+                    {range(5, 1440)}
                   </p>
                 </div>
               </div>
@@ -511,6 +540,7 @@ export default function SecurityRateLimitPanel({
                   dir="auto"
                   rows={2}
                   className="min-h-14 max-h-56 resize-y bg-card"
+                  aria-invalid={(reviewAttempted && reasonInvalid) || undefined}
                   aria-describedby="security-rate-reason-help"
                   value={reason}
                   onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
@@ -520,6 +550,7 @@ export default function SecurityRateLimitPanel({
                   locale={locale}
                   length={reason.length}
                   maxLength={maxReasonLength}
+                  invalid={reviewAttempted && reasonInvalid}
                 >
                   {text(
                     operation === 'clear' ? 'rateLimitClearReasonHelp' : 'rateLimitSetReasonHelp'

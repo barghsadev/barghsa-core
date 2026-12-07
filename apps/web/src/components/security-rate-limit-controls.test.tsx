@@ -152,7 +152,7 @@ it('rejects a limit past the built-in ceiling and keeps the existing emergency r
   expect(button('rateLimitSave').disabled).toBe(true);
   await field('value', '6');
   await submit();
-  await visible(text('invalid'));
+  expect(host.querySelector('#security-rate-value')?.getAttribute('aria-invalid')).toBe('true');
   expect(controls.command).toBeNull();
   await field('value', '4');
   await submit();
@@ -190,7 +190,7 @@ it('reviews a clear separately and requires an explicit reset after an unconfirm
   await field('emergency', 'clear');
   await field('reason', 'short');
   await submit();
-  await visible(text('invalid'));
+  expect(host.querySelector('#security-rate-reason')?.getAttribute('aria-invalid')).toBe('true');
   expect(controls.command).toBeNull();
   await field('reason', '  Incident response complete  ');
   await submit();
@@ -236,7 +236,12 @@ it('requires a strictly lower short-lived emergency rule and confirms its exact 
   await field('emergency-value', '3');
   await field('emergency-minutes', '4');
   await submit();
-  expect(host.textContent).toContain(text('invalid'));
+  expect(host.querySelector('#security-rate-emergency-value')?.getAttribute('aria-invalid')).toBe(
+    'true'
+  );
+  expect(host.querySelector('#security-rate-emergency-minutes')?.getAttribute('aria-invalid')).toBe(
+    'true'
+  );
   expect(controls.command).toBeNull();
   await field('emergency-value', '2');
   await submit();

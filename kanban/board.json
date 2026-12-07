@@ -51851,7 +51851,7 @@
             1697173244963784,
             3552405189753062,
             3777063028903765,
-            421228325732005,
+            296368105895179,
             1714402697550970
           ],
           "checks": [
@@ -63712,7 +63712,7 @@
             2136999928548692,
             4167484927797458,
             1739288120946749,
-            421228325732005,
+            296368105895179,
             2552150042157209,
             891310317841358,
             335271907751690,
@@ -391001,12 +391001,12 @@
             787589669244542,
             4222381979134313,
             4177014092591485,
-            2618433787636386,
+            1339829753991783,
             1377791602128426,
             2024120987448453,
             1760203836055720,
             1568412890382034,
-            421228325732005
+            296368105895179
           ],
           "checks": [
             1255041188162451,
@@ -400887,11 +400887,11 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            2618433787636386,
-            2500475076351795,
+            1339829753991783,
+            1596016140634226,
             2136999928548692,
             3607351188282943,
-            421228325732005,
+            296368105895179,
             3095461352719783,
             2461172359212927,
             4282105767382591,
@@ -400983,11 +400983,11 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            2618433787636386,
-            2500475076351795,
+            1339829753991783,
+            1596016140634226,
             2136999928548692,
             3607351188282943,
-            421228325732005,
+            296368105895179,
             3095461352719783,
             2461172359212927,
             4282105767382591,
@@ -401081,11 +401081,11 @@
             2241301111682616,
             3215729736149073,
             411138215191271,
-            2618433787636386,
-            2500475076351795,
+            1339829753991783,
+            1596016140634226,
             2136999928548692,
             3607351188282943,
-            421228325732005,
+            296368105895179,
             3095461352719783,
             2461172359212927,
             4282105767382591,
@@ -456625,7 +456625,7 @@
             3335372501865090,
             83899348729019,
             2473571098991667,
-            2618433787636386,
+            1339829753991783,
             1114008203456996,
             814781291760616,
             1925109200694715,
@@ -456958,7 +456958,10 @@
             1938099183889084,
             1023490341467821,
             507802740521974,
-            2094308999242741
+            2094308999242741,
+            1596016140634226,
+            2357159526643892,
+            296368105895179
           ],
           "checks": [
             3809263733409304,
@@ -457073,7 +457076,8 @@
             1848635367533794,
             1031442769541125,
             3102332078167734,
-            3234939055225685
+            3234939055225685,
+            2260155838395829
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-conditional-form-closure/proof.json",
           "scope_dispositions": [
@@ -577763,7 +577767,7 @@
             4271551513027074,
             1532479249894326,
             3734471497311880,
-            421228325732005,
+            296368105895179,
             2599380362385718,
             775503495014300,
             2563114370547786,
@@ -596942,7 +596946,7 @@
             1934139767980978,
             2627711480067580,
             1759149144819150,
-            2500475076351795,
+            1596016140634226,
             942054322192495,
             2081386891581084,
             4276708232232173,
@@ -809592,6 +809596,7 @@
       "124623939501151": "The 347 source paths from earlier form evidence were reconciled with current hashes and renewed where affected. Prior browser and form fixtures remain traceable through their source-bound receipts. The census documents control structure alongside the schema and browser checks.",
       "566499194830382": "Twenty-eight final production browser cases, 18 instrumented Chromium cases, 100 related unit cases, eight coverage groups and 98 gzip budgets passed. Web typecheck, changed-file lint and formatting passed. Six cold-auth checks carry forward against byte-identical auth assets.",
       "1216081016218166": "Reproduced the existing localized correction test failure. The test now requires every one of the 18 concrete keys (including the existing loading message), preserves English/Persian parity and content assertions, and passes.",
+      "2260155838395829": "The staff rate-limit form shows localized field feedback for the regular and temporary limits, duration and reason. Review focuses the first invalid field, shows the exact temporary range and explains that leading and trailing spaces do not count toward the minimum reason length. Draft input stays in place. Confirmed that invalid entries never open review or trigger a write and that valid changes still use the exact protected command. Passed 24 Chromium and mobile Safari cases, 22 rate-limit component tests, web typecheck, ESLint, web and i18n builds and 224 gzip budgets. Reviewed four before and after captures and scoped Axe and overflow checks at 320 px in English and Persian.",
       "2177632941848261": "All image and image-role sources have localized useful names or intentional decorative alternatives paired with visible text. Raw SVGs are explicitly hidden where decorative, Lucide icons default to aria-hidden, and CRM decorative glyphs are now hidden while status text remains. Current preview, branding and component aXe cases pass.",
       "4196180553847270": "58 Chromium and 11 WebKit application cases pass on the final production build. Includes real file chooser activation, upload failure/recovery, durable draft and template receipts, exact authority paths, app form rejection, CRM heading structure and financial list error descriptions.",
       "2067446561904422": "All 280 catalogue cases pass for 70 shared component stories in Persian/English and both themes, plus four portal keyboard/theme cases, with scoped aXe and component assertions. The earlier combined suite reported three application-fixture failures; only its separately passing catalogue cases are reused. The final targeted application suite passes.",
@@ -815439,9 +815444,9 @@
         "path": "apps/web/src/routes/admin/crm/profiles.$profileId_.$operation.tsx",
         "sha256": "c2f78b3763df8ca0a1b6788b1c8fc4e990fa46e7e23e0e0be38c710af3414276"
       },
-      "421228325732005": {
+      "296368105895179": {
         "path": "packages/i18n/src/verification-config.ts",
-        "sha256": "830477e9874352279b62dfe9fb5a3790c49d5fedf4bfe794a20ae0c4ccc30b79"
+        "sha256": "d305b2571c9a355256f4f43e76214de435be3cd6e46900705a6c3611082f9521"
       },
       "1714402697550970": {
         "path": "packages/i18n/src/profile-verification-methods.ts",
@@ -823099,9 +823104,9 @@
         "path": "docs/security/otp.md",
         "sha256": "6d16d748335dc543697dafea64b02fc478ab8b7dfe52c5152b70258f51d8c291"
       },
-      "2618433787636386": {
+      "1339829753991783": {
         "path": "apps/web/e2e/otp-config.spec.ts",
-        "sha256": "93890c2c929bda6687b7ff0f1e2fdb8de50a6a852c3179f8f26b47e0e7f4c143"
+        "sha256": "40a00344fb00848299f95783a24f56bfc80950d886f802c5349816b2a6f0f4ab"
       },
       "2024120987448453": {
         "path": "apps/web/src/components/OtpConfigPanel.tsx",
@@ -823643,9 +823648,9 @@
         "path": "apps/api/src/rate-limit/security-rate-limit-config.ts",
         "sha256": "b97e616d4307268be5a900b2beb5fc265de12254e61db037395980dca7efcc87"
       },
-      "2500475076351795": {
+      "1596016140634226": {
         "path": "apps/web/src/components/SecurityRateLimitPanel.tsx",
-        "sha256": "7452d52b94f4b6c7c9fc827d1c6aec0387ce080daf5712d2c2b8c779874c6897"
+        "sha256": "ecc2647ec3a19e8e9d7192b6303e2f909412e311bdbed9118188666d91cf83aa"
       },
       "3607351188282943": {
         "path": "docs/operations/security-rate-limits.md",
@@ -825594,6 +825599,10 @@
       "4269419342894386": {
         "path": "packages/i18n/src/public-shell.ts",
         "sha256": "20c1f8dffe0f8265074f5d228014e0a5255503e6835c2c3ea541bdb72e18b216"
+      },
+      "2357159526643892": {
+        "path": "apps/web/src/components/security-rate-limit-controls.test.tsx",
+        "sha256": "a00af7bc9021a73f08c3d866e565c9058c0f8fc3332343d1e488beb3db4ae1ba"
       },
       "3934384939604429": {
         "path": "apps/web/e2e/control-contrast.ts",

@@ -86,15 +86,44 @@ for (const locale of ['en', 'fa'] as const) {
     await action.press('Escape');
     await expect(action).toHaveValue(text('login'));
     await expect(limit).toHaveValue('12');
+    const review = panel.getByRole('button', { name: text('rateLimitSave'), exact: true });
+    await limit.fill('51');
+    await review.click();
+    await expect(limit).toBeFocused();
+    await expect(limit).toHaveAttribute('aria-invalid', 'true');
+    await limit.fill('12');
+    await expect(limit).not.toHaveAttribute('aria-invalid', 'true');
     await panel.getByLabel(text('rateLimitEmergency'), { exact: true }).selectOption('set');
-    await panel
-      .getByLabel(text('rateLimitEmergencyValue'), { exact: true })
-      .fill(locale === 'fa' ? '۲' : '2');
-    await panel
-      .getByLabel(text('rateLimitMinutes'), { exact: true })
-      .fill(locale === 'fa' ? '۱۵' : '15');
+    const temporary = panel.getByLabel(text('rateLimitEmergencyValue'), { exact: true });
+    const duration = panel.getByLabel(text('rateLimitMinutes'), { exact: true });
     const reasonField = panel.getByLabel(text('rateLimitReason'), { exact: true });
+    await temporary.fill('12');
+    await duration.fill('4');
+    await reasonField.fill('   Test   ');
+    await review.click();
+    await expect(temporary).toBeFocused();
+    await expect(temporary).toHaveAttribute('aria-invalid', 'true');
+    await expect(temporary).toHaveAccessibleDescription(
+      text('otpRange').replace('{min}', number(1)).replace('{max}', number(11))
+    );
+    await limit.fill('1');
+    await expect(temporary).toHaveAccessibleDescription(
+      text('rateLimitTemporaryRequiresHigherRegular')
+    );
+    await limit.fill('12');
+    await temporary.fill(locale === 'fa' ? '۲' : '2');
+    await expect(temporary).not.toHaveAttribute('aria-invalid', 'true');
+    await review.click();
+    await expect(duration).toBeFocused();
+    await expect(duration).toHaveAttribute('aria-invalid', 'true');
+    await duration.fill(locale === 'fa' ? '۱۵' : '15');
+    await review.click();
+    await expect(reasonField).toBeFocused();
+    await expect(reasonField).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(writes).toEqual([]);
     await reasonField.fill(reason);
+    await expect(reasonField).not.toHaveAttribute('aria-invalid', 'true');
     const reasonMinimum = text('rateLimitReasonMinimum');
     const minimum = locale === 'fa' ? '۱۰' : '10';
     await expect(reasonField).toHaveAccessibleDescription(
@@ -104,7 +133,6 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(
       panel.getByText(text('rateLimitEffectiveAfterSave'), { exact: true }).locator('..')
     ).toContainText(number(2));
-    const review = panel.getByRole('button', { name: text('rateLimitSave'), exact: true });
     await review.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(reason);
