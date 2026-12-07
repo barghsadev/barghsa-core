@@ -14,6 +14,7 @@ import {
   buttonVariants,
   DatePicker,
   datePickerAtTime,
+  datePickerDayBounds,
   Input,
   Label,
   ListRefreshButton,
@@ -297,22 +298,20 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
   const locked = draft.pending || draft.form.formState.isSubmitting;
   const dateBinding = draft.bind('date');
   useEffect(() => {
-    if (!locked && invalidFocus.current) {
-      draft.form.setFocus(invalidFocus.current);
+    if (locked || !invalidFocus.current) return;
+    const frame = requestAnimationFrame(() => {
+      const field = invalidFocus.current;
       invalidFocus.current = null;
-    }
+      if (field) draft.form.setFocus(field);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [locked, draft.form]);
-  function feedback(field: keyof VatDraft, reserveSpace = true) {
-    const message = draft.errors[field]?.message;
-    if (!message && !reserveSpace) return null;
+  function feedback(field: keyof VatDraft) {
+    const error = draft.errors[field];
+    if (!error) return null;
     return (
-      <p
-        id={draft.errorId(field)}
-        role={message ? 'alert' : undefined}
-        aria-hidden={message ? undefined : true}
-        className={`text-sm text-destructive ${message ? '' : 'invisible line-clamp-1'}`}
-      >
-        {typeof message === 'string' ? message : messages[field]}
+      <p id={draft.errorId(field)} role="alert" className="text-sm text-destructive">
+        {error.message ?? messages[field]}
       </p>
     );
   }
@@ -359,12 +358,42 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
     products = productRead.data ?? [];
   const zone =
     preference.status === 'ready' ? preference.timezone : (acceptedZone ?? preference.timezone);
+  function scheduleBoundary(values: VatDraft): string | undefined {
+    if (!editor) return undefined;
+    if ('id' in editor) {
+      const row = (editor.kind === 'endRate' ? rates : overrides).find(
+        (candidate) => candidate.id === editor.id
+      );
+      return row?.effectiveUntil === null ? row.effectiveFrom : undefined;
+    }
+    if (editor.kind === 'rate') {
+      const open = rates.find(
+        (row) => row.category === values.category && row.effectiveUntil === null
+      );
+      if (open && open.rateBasisPoints !== vatBasisPoints(values.percent))
+        return open.effectiveFrom;
+    } else {
+      const open = overrides.find(
+        (row) => row.productId === values.productId && row.effectiveUntil === null
+      );
+      if (open && open.vatConfigId !== values.rateId) return open.effectiveFrom;
+    }
+    return undefined;
+  }
   const context: VatFormContext = {
     kind: editor?.kind ?? 'rate',
     categories,
     productIds: products.map((row) => row.id),
     rateIds: rates.map((row) => row.id),
     resolveDate: (value, hours, minutes) => datePickerAtTime(value, hours, minutes, zone),
+    scheduleError: (values, instant) => {
+      const after = scheduleBoundary(values);
+      if (!after || Date.parse(instant) > Date.parse(after)) return;
+      const { start } = datePickerDayBounds(new Date(after), zone);
+      return Date.parse(instant) < start.getTime()
+        ? { field: 'date', message: label('scheduleLaterDate') }
+        : { field: 'time', message: label('scheduleLaterTime') };
+    },
   };
   const proposedInstant = scheduled ? vatDraftInstant(draft.form.getValues(), context) : undefined;
   const overrideStart =
@@ -883,6 +912,8 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
     recordKind === 'overrides' || editor?.kind === 'endOverride' ? 'endOverride' : 'end';
   const endingEditor = editor?.kind === 'endRate' || editor?.kind === 'endOverride';
   const dateLabel = label(endingEditor ? 'endDate' : 'date');
+  const scheduleAfter = scheduled ? scheduleBoundary(draft.values) : undefined;
+  const timeBinding = draft.bind('time');
   const formPage = page?.view === 'create' || page?.view === 'end';
   const pageTitle = !page
     ? label('title')
@@ -1218,7 +1249,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                         }}
                         onChange={setProductId}
                       />
-                      {feedback('productId', false)}
+                      {feedback('productId')}
                     </div>
                   )}
                   {formPage && 'title' in editor && (
@@ -1271,8 +1302,16 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                       ))}
                     </div>
                     {scheduled && (
-                      <div className="flex min-w-0 flex-col gap-3 rounded-lg bg-muted/45 p-3 sm:flex-row sm:gap-5">
-                        <div className={`${recordEditorField} flex-1`}>
+                      <div className="grid min-w-0 gap-2 rounded-lg bg-muted/45 p-3 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-x-5">
+                        {scheduleAfter && (
+                          <p id="vat-after" className="text-xs text-muted-foreground sm:col-span-2">
+                            {label('scheduleAfter')}{' '}
+                            <time dateTime={scheduleAfter}>
+                              <bdi>{dateText(scheduleAfter)}</bdi>
+                            </time>
+                          </p>
+                        )}
+                        <div className={recordEditorField}>
                           <Label htmlFor="vat-date">{dateLabel}</Label>
                           <DatePicker
                             id="vat-date"
@@ -1283,30 +1322,44 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                               name: dateBinding.name,
                               'aria-required': true,
                               'aria-invalid': invalidDate || dateBinding['aria-invalid'],
-                              'aria-describedby': invalidDate
-                                ? 'vat-zone-date-error'
-                                : dateBinding['aria-describedby'],
+                              'aria-describedby':
+                                [
+                                  scheduleAfter && 'vat-after',
+                                  invalidDate
+                                    ? 'vat-zone-date-error'
+                                    : dateBinding['aria-describedby'],
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ') || undefined,
                             }}
                             label={dateLabel}
                             placeholder={label('chooseDate')}
                             locale={locale}
                             timezone={zone}
+                            minDate={scheduleAfter ? new Date(scheduleAfter) : undefined}
                             {...(date ? { value: date } : {})}
                             onChange={(value) => {
                               setDate(value);
                               setInvalidDate(false);
                               draft.form.clearErrors('rateId');
+                              if (draft.form.getFieldState('time').invalid)
+                                void draft.form.trigger('time');
                             }}
                           />
                           {feedback('date')}
                         </div>
-                        <div className={`${recordEditorField} sm:w-40`}>
+                        <div className={recordEditorField}>
                           <Label htmlFor="vat-time">
                             {label(endingEditor ? 'endTime' : 'time')}
                           </Label>
                           <RecordTimeInput
                             id="vat-time"
-                            {...draft.bind('time')}
+                            {...timeBinding}
+                            aria-describedby={
+                              [scheduleAfter && 'vat-after', timeBinding['aria-describedby']]
+                                .filter(Boolean)
+                                .join(' ') || undefined
+                            }
                             locale={locale}
                             required
                             aria-required="true"
@@ -1315,6 +1368,8 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                               setTime(value);
                               setInvalidDate(false);
                               draft.form.clearErrors('rateId');
+                              if (draft.form.getFieldState('date').invalid && date)
+                                void draft.form.trigger('date');
                             }}
                           />
                           {feedback('time')}
@@ -1372,7 +1427,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                           {label('inactiveRate')}
                         </p>
                       )}
-                      {feedback('rateId', false)}
+                      {feedback('rateId')}
                     </div>
                   )}
                   {(editor.kind !== 'override' || (productId && rateId)) && (

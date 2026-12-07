@@ -10,12 +10,12 @@ export function vatFormSchema(
   }
 ) {
   return custom<VatDraft>().check((ctx) => {
-    const issue = (field: keyof VatDraft) =>
+    const issue = (field: keyof VatDraft, message = messages[field]) =>
       ctx.issues.push({
         code: 'custom',
         input: ctx.value,
         path: [field],
-        message: messages[field],
+        message,
       });
     if (context.kind === 'rate') {
       if (!context.categories.includes(ctx.value.category)) issue('category');
@@ -28,7 +28,14 @@ export function vatFormSchema(
     if (ctx.value.scheduled) {
       if (!ctx.value.date || !Number.isFinite(ctx.value.date.getTime())) issue('date');
       if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(ctx.value.time)) issue('time');
-      else if (ctx.value.date && !parse.instant(ctx.value, context)) issue('date');
+      else if (ctx.value.date && Number.isFinite(ctx.value.date.getTime())) {
+        const instant = parse.instant(ctx.value, context);
+        if (!instant) issue('date');
+        else {
+          const scheduleError = context.scheduleError?.(ctx.value, instant);
+          if (scheduleError) issue(scheduleError.field, scheduleError.message);
+        }
+      }
     }
   });
 }

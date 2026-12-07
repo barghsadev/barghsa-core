@@ -6,6 +6,7 @@ import { fullNavigation } from './navigation-fixture';
 import { tVat } from '../../../packages/i18n/src/vat';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { t as workspaceText } from '@barghsa/i18n/workspace';
 import {
   vatRate,
   electricityVatRate,
@@ -142,6 +143,96 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(page).toHaveURL(path);
       await cancel.click();
       await expect(page).toHaveURL(destination);
+      expect(writes).toBe(0);
+    });
+  }
+}
+
+for (const locale of ['en', 'fa'] as const) {
+  const copy = (key: string) => tVat('admin.vat.' + key, locale);
+  const start = '2026-11-26T11:30:00.000Z';
+  for (const route of [
+    { kind: 'rate', path: '/admin/vat/rates/new', ending: false },
+    { kind: 'override', path: '/admin/vat/overrides/new', ending: false },
+    { kind: 'rate', path: `/admin/vat/rates/${electricityVatRate.id}/end`, ending: true },
+    { kind: 'override', path: `/admin/vat/overrides/${vatOverride.id}/end`, ending: true },
+  ]) {
+    test(`VAT schedule corrects the saved start boundary at ${route.path} (${locale})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await setup(page, locale, locale === 'fa');
+      await catalogue(page);
+      await page.route('**/api/admin/finance/vat', (request) =>
+        request.fulfill({ json: [vatRate, { ...electricityVatRate, effectiveFrom: start }] })
+      );
+      await page.route('**/api/admin/finance/vat/overrides', (request) =>
+        request.fulfill({ json: [{ ...vatOverride, effectiveFrom: start }] })
+      );
+      let writes = 0;
+      page.on('request', (request) => {
+        if (request.method() !== 'GET' && request.url().includes('/api/admin/finance/vat'))
+          writes++;
+      });
+      await page.goto(route.path);
+      const form = page.getByRole('form', { name: copy('editor'), exact: true });
+      const timing = form.getByRole('radio', {
+        name: copy(route.ending ? 'scheduleEnd' : 'schedule'),
+        exact: true,
+      });
+      await expect(timing).toBeEnabled();
+      // Initialize the account timezone class with the real Date constructor.
+      await page.clock.setFixedTime(new Date('2026-11-26T12:00:00Z'));
+      if (!route.ending && route.kind === 'rate') {
+        await form.locator('#vat-percent').fill('7.25');
+      } else if (!route.ending) {
+        await form.locator('#vat-product').click();
+        await page.getByRole('option', { name: vatProduct.title[locale], exact: true }).click();
+        await form.locator('#vat-rate').click();
+        await page.getByRole('option', { name: new RegExp(copy('category.electricity')) }).click();
+      }
+      await timing.check();
+      const date = form.locator('#vat-date');
+      const time = form.locator('#vat-time');
+      await expect(date).toHaveAccessibleDescription(new RegExp(copy('scheduleAfter')));
+      await expect(form.locator('#vat-after time')).toHaveAttribute('datetime', start);
+      await date.click();
+      const calendar = page.getByRole('grid');
+      await expect(calendar.locator('td:has(+ .rdp-today) button')).toBeDisabled();
+      await calendar.locator('.rdp-today button').click();
+      await time.fill(locale === 'fa' ? '۱۵۰۰' : '15:00');
+      const submit = form.getByRole('button', {
+        name: copy(route.ending ? 'end' : 'save'),
+        exact: true,
+      });
+      await submit.click();
+      await expect(time).toBeFocused();
+      await expect(time).toHaveAttribute('aria-invalid', 'true');
+      await expect(time).toHaveAccessibleDescription(
+        new RegExp(`${copy('scheduleAfter')}.*${copy('scheduleLaterTime')}`)
+      );
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(time).toHaveValue('15:00');
+      await time.fill(locale === 'fa' ? '۱۵۰۱' : '15:01');
+      await expect(time).not.toHaveAttribute('aria-invalid', 'true');
+      await submit.click();
+      const review = page.getByRole('dialog');
+      await expect(review).toContainText('Asia/Tehran');
+      await expect(review).toContainText(locale === 'fa' ? '۱۵:۰۱:۰۰' : '3:01:00 PM');
+      if (!route.ending) {
+        await review
+          .getByRole('button', { name: workspaceText('team.cancel', locale), exact: true })
+          .click();
+        if (route.kind === 'rate') await form.locator('#vat-percent').fill('9');
+        else {
+          await form.locator('#vat-rate').click();
+          await page.getByRole('option', { name: new RegExp(copy('category.hardware')) }).click();
+        }
+        await expect(form.locator('#vat-after')).toHaveCount(0);
+        await time.fill(locale === 'fa' ? '۱۵۰۰' : '15:00');
+        await submit.click();
+        await expect(review).toContainText(copy('confirmUnchanged'));
+      }
       expect(writes).toBe(0);
     });
   }
@@ -359,7 +450,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(scheduledTime).toHaveValue('14:35');
       await page.getByRole('button', { name: label('save'), exact: true }).click();
       await expect(scheduledDate).toBeFocused();
-      await expect(scheduledDate).toHaveAccessibleDescription(label('invalidDate'));
+      await expect(scheduledDate).toHaveAccessibleDescription(
+        new RegExp(`${label('scheduleAfter')}.*${label('invalidDate')}`)
+      );
       expect(writes).toEqual([]);
       await immediate.check();
       await page.getByRole('button', { name: label('save'), exact: true }).click();

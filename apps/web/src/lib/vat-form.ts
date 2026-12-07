@@ -30,6 +30,10 @@ export interface VatFormContext {
   productIds: string[];
   rateIds: string[];
   resolveDate: (date: Date, hours: number, minutes: number) => Date | undefined;
+  scheduleError?: (
+    draft: VatDraft,
+    instant: string
+  ) => { field: 'date' | 'time'; message: string } | undefined;
 }
 export const vatDefaults: VatDraft = {
   category: 'electricity',
