@@ -20,7 +20,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
+  DialogReviewBody,
   DialogFooter,
   Input,
   Label,
@@ -332,7 +332,6 @@ export function TeamActionDialog({
   }
 
   const reviewLayout = inlineConfirmLabel ? 'space-y-4' : 'flex min-h-0 flex-col';
-  const reviewFooter = 'm-0 shrink-0 flex-row flex-wrap justify-end py-3';
   const leave = inlineConfirmLabel ? (
     inlineBack
   ) : (
@@ -341,12 +340,8 @@ export function TeamActionDialog({
     </Button>
   );
   const heading = !inlineConfirmLabel && (
-    <DialogHeader className="shrink-0 border-b p-4 pe-12">
-      <DialogTitle
-        ref={reviewTitle}
-        tabIndex={focusSummary ? -1 : undefined}
-        className="leading-snug"
-      >
+    <DialogHeader className="review-with-close">
+      <DialogTitle ref={reviewTitle} tabIndex={focusSummary ? -1 : undefined}>
         {copy.title}
       </DialogTitle>
     </DialogHeader>
@@ -355,16 +350,9 @@ export function TeamActionDialog({
     inlineConfirmLabel ? (
       children
     ) : (
-      <section
-        aria-label={copy.title}
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Review details must scroll independently with the keyboard.
-        tabIndex={0}
-        data-slot="dialog-review-body"
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 scroll-py-4 focus-visible:-outline-offset-2"
-      >
-        <DialogDescription>{copy.description}</DialogDescription>
+      <DialogReviewBody label={copy.title} description={copy.description}>
         {children}
-      </section>
+      </DialogReviewBody>
     );
   const content = needsOtp ? (
     <div className={reviewLayout}>
@@ -388,7 +376,7 @@ export function TeamActionDialog({
           </Suspense>
         </>
       )}
-      {inlineConfirmLabel ? leave : <DialogFooter className={reviewFooter}>{leave}</DialogFooter>}
+      {inlineConfirmLabel ? leave : <DialogFooter>{leave}</DialogFooter>}
     </div>
   ) : selection && !needsPassword ? (
     selection
@@ -450,16 +438,13 @@ export function TeamActionDialog({
         </>
       )}
       <DialogFooter
-        className={inlineConfirmLabel ? 'mx-0 mb-0 bg-transparent px-0 pb-0' : reviewFooter}
+        className={inlineConfirmLabel ? 'mx-0 mb-0 bg-transparent px-0 pb-0' : undefined}
       >
         {leave}
         <Button
           type="submit"
           aria-busy={busy || undefined}
           autoFocus={focusConfirmation && !needsPassword && !destructive && !financial}
-          className={
-            inlineConfirmLabel ? undefined : 'h-auto min-h-11 max-w-full whitespace-normal py-2'
-          }
           variant={destructive ? 'destructive' : financial ? 'warning' : 'default'}
           disabled={
             confirmationDisabled ||
@@ -498,7 +483,7 @@ export function TeamActionDialog({
         className={
           !needsOtp && selection && !needsPassword
             ? 'max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]'
-            : 'flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 [overflow-wrap:anywhere]'
+            : 'review-dialog max-h-[90dvh]'
         }
         showCloseButton={!busy}
         dir={locale === 'fa' ? 'rtl' : 'ltr'}

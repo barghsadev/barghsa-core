@@ -212,6 +212,12 @@ it('links all invalid fields and clears each corrected field without uploading',
   await file();
   expect(alert()).toBeNull();
   await file(null);
+  const remove = [...container.querySelectorAll('button')].find(
+    (button) => button.textContent?.trim() === 'Remove receipt'
+  );
+  expect(remove).toBeDefined();
+  await act(async () => remove!.click());
+  expect(document.activeElement).toBe(field('file'));
   await submit();
   expect(field('file').getAttribute('aria-invalid')).toBe('true');
   expect(upload).not.toHaveBeenCalled();

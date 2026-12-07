@@ -151,6 +151,28 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
   );
 }
 
+function DialogReviewBody({
+  label,
+  description,
+  children,
+}: {
+  label: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-label={label}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Review details must scroll independently with the keyboard.
+      tabIndex={0}
+      data-slot="dialog-review-body"
+    >
+      <DialogDescription>{description}</DialogDescription>
+      {children}
+    </section>
+  );
+}
+
 export {
   Dialog,
   DialogClose,
@@ -160,6 +182,7 @@ export {
   DialogHeader,
   DialogOverlay,
   DialogPortal,
+  DialogReviewBody,
   DialogTitle,
   DialogTrigger,
 };

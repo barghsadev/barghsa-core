@@ -4,8 +4,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
+  DialogReviewBody,
 } from './dialog';
 import { Button } from './button';
 import {
@@ -67,16 +67,17 @@ function ConfirmContent({
     <DialogContent
       showCloseButton={false}
       initialFocus={focusTitle ? heading : cancel}
-      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      className="review-dialog max-h-[calc(100dvh-2rem)]"
     >
       <DialogHeader>
         <DialogTitle ref={heading} tabIndex={focusTitle ? -1 : undefined}>
           {title}
         </DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
-      {children}
-      <ConfirmationFields gate={gate} disabled={loading} />
+      <DialogReviewBody label={title} description={description}>
+        {children}
+        <ConfirmationFields gate={gate} disabled={loading} />
+      </DialogReviewBody>
       <DialogFooter>
         <Button ref={cancel} variant="outline" disabled={loading} onClick={onCancel}>
           {cancelLabel}

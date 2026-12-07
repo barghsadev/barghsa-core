@@ -82,6 +82,34 @@
   .text-destructive {
     color: var(--danger-text);
   }
+
+  .review-dialog[data-slot='dialog-content'] {
+    @apply flex flex-col gap-0 overflow-hidden p-0 wrap-anywhere;
+  }
+
+  .review-dialog [data-slot='dialog-header'] {
+    @apply shrink-0 border-b p-4;
+  }
+
+  .review-dialog [data-slot='dialog-header'].review-with-close {
+    @apply pe-12;
+  }
+
+  .review-dialog [data-slot='dialog-title'] {
+    @apply leading-snug;
+  }
+
+  .review-dialog [data-slot='dialog-review-body'] {
+    @apply min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 scroll-py-4 focus-visible:-outline-offset-2;
+  }
+
+  .review-dialog [data-slot='dialog-footer'] {
+    @apply m-0 shrink-0 flex-row flex-wrap justify-end py-3;
+  }
+
+  .review-dialog [data-slot='dialog-footer'] > button {
+    @apply h-auto min-h-11 max-w-full whitespace-normal py-2;
+  }
 }
 
 @theme inline {
