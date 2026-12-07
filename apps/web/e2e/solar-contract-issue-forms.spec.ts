@@ -177,7 +177,7 @@ for (const [locale, theme] of [
       await field('title').fill('x'.repeat(201));
       await field('text').fill('  ' + terms + '  ');
       await expect(field('text')).toHaveAccessibleDescription(
-        tSolarContract('termsExample', locale)
+        `${tSolarContract('termsExample', locale)} ${new Intl.NumberFormat(locale).format(terms.length)} / ${new Intl.NumberFormat(locale).format(60_000)}`
       );
       await expect(field('text')).toHaveAttribute('dir', 'auto');
       await field('reason').fill('  Initial solar contract terms and invoice  ');
@@ -258,6 +258,23 @@ for (const [locale, theme] of [
       await expect(field('text')).toHaveValue('  ' + terms + '  ');
       await expect(line(0, 'unit-price')).toHaveValue(unitPrice);
       await field('title').fill('  Solar installation agreement  ');
+      if (kind === 'template') {
+        const oversizedTerms = 'ش'.repeat(33_000);
+        const count = form.getByTestId('solar-contract-content-size');
+        await field('text').fill(oversizedTerms);
+        await expect(field('text')).toHaveAttribute('aria-invalid', 'true');
+        await expect(
+          form.getByText(tSolarContract('textInvalid', locale), { exact: true })
+        ).toBeVisible();
+        await expect(count).toHaveClass(/text-destructive/);
+        await submit.click();
+        await focusedError(field('text'));
+        expect(state.previews).toEqual([]);
+        expect(state.writes).toEqual([]);
+        await expect(field('text')).toHaveValue(oversizedTerms);
+        await field('text').fill('  ' + terms + '  ');
+        await expect(count).not.toHaveClass(/text-destructive/);
+      }
       state.previewMode = 'owned';
       await submit.click();
       await focusedError(line(0, 'unit-price'));

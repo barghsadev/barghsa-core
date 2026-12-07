@@ -33,6 +33,7 @@ import { contractIssuanceText } from '@barghsa/i18n/contract-issuance';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { ErrorCodes } from '@barghsa/shared/errors';
+import { contractContentMaxBytes } from '../lib/contract-authoring-limits.js';
 import { toast } from '../lib/toast-api.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -45,6 +46,8 @@ import {
   solarFixedAmount,
   emptySolarInvoice,
   solarContractBody,
+  solarContractDraftContentBytes,
+  solarContractTextLimit,
   solarContractOptions,
   solarContractFields,
   solarContractReceipt,
@@ -62,7 +65,12 @@ import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
 } from './StickyRecordEditorActions.js';
-import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
+import {
+  RecordCharacterCount,
+  RecordEditorSection,
+  recordEditorField,
+  recordEditorGrid,
+} from './RecordEditorLayout.js';
 
 export interface SolarContractCoordination {
   blocked: () => boolean;
@@ -471,6 +479,10 @@ function OwnedSolarContractForm({
   );
   const draftTotals = editorPage ? draftSolarInvoiceTotals(draft.invoiceLines) : undefined;
   const fixedAmount = draft.valueKind === 'fixed' ? solarFixedAmount(draft.fixedAmount) : null;
+  const termsLength = draft.text.trim().length;
+  const contentBytes = shown ? solarContractDraftContentBytes(draft) : null;
+  const bytesOverLimit = contentBytes !== null && contentBytes > contractContentMaxBytes;
+  const termsOverLimit = termsLength > solarContractTextLimit || bytesOverLimit;
   const renderField = (
     name: FieldPath<SolarContractDraft>,
     id: string,
@@ -514,6 +526,7 @@ function OwnedSolarContractForm({
                     <Textarea
                       {...field}
                       aria-required="true"
+                      aria-invalid={name === 'text' && termsOverLimit ? true : undefined}
                       value={String(field.value ?? '')}
                       disabled={locked}
                       dir="auto"
@@ -544,12 +557,35 @@ function OwnedSolarContractForm({
                   <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
                     {formatCurrencyIrr(fixedAmount, locale)}
                   </bdi>
+                ) : name === 'text' ? (
+                  <>
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <span className="min-w-0 grow basis-48">{help}</span>
+                      <RecordCharacterCount
+                        length={termsLength}
+                        maxLength={solarContractTextLimit}
+                        locale={locale}
+                      />
+                    </span>
+                    {contentBytes !== null && (
+                      <span
+                        data-testid="solar-contract-content-size"
+                        className={`mt-1 block tabular-nums ${bytesOverLimit ? 'text-destructive' : ''}`}
+                      >
+                        {tContractAuthoring('contentUsage', locale)
+                          .replace('{used}', number(contentBytes))
+                          .replace('{limit}', number(contractContentMaxBytes))}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   help
                 )}
               </FormDescription>
             )}
-            <FormMessage />
+            <FormMessage>
+              {name === 'text' && termsOverLimit ? messages.text : undefined}
+            </FormMessage>
           </FormItem>
         )}
       />

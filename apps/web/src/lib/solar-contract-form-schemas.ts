@@ -3,6 +3,8 @@ import {
   selectedSolarSource,
   solarContractBody,
   solarContractAmounts,
+  solarContractContentBytes,
+  solarContractTextLimit,
   solarFixedAmount,
   solarInt8,
   solarRowPrice,
@@ -11,6 +13,7 @@ import {
   type SolarContractOptions,
 } from './solar-contract-form.js';
 import { vatBasisPoints } from './vat-form.js';
+import { contractContentMaxBytes } from './contract-authoring-limits.js';
 export const inactiveSolarContractSchema = z.custom<SolarContractDraft>();
 export function solarContractSchema(
   messages: Record<string, string>,
@@ -22,7 +25,7 @@ export function solarContractSchema(
       ctx.issues.push({ code: 'custom', path, message, input });
     for (const [name, max] of [
       ['title', 200],
-      ['text', 60000],
+      ['text', solarContractTextLimit],
       ['changeDescription', 1000],
     ] as const)
       if (
@@ -69,13 +72,7 @@ export function solarContractSchema(
       }
     if (ctx.issues.length) return;
     const body = solarContractBody(draft, '', '');
-    const content = JSON.stringify({
-      title: body.title,
-      text: body.text,
-      solarSource: body.source,
-      commercialValue: body.commercialValue,
-    });
-    if (new TextEncoder().encode(content).length > 65536)
+    if (solarContractContentBytes(body) > contractContentMaxBytes)
       issue(['text'], messages.text!, draft.text);
     const total = BigInt(solarContractAmounts(body.invoiceLines).total);
     if (total <= 0n || total > solarInt8)

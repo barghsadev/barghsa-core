@@ -58,7 +58,6 @@ import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialo
 import { SolarPostalTrackingEditor } from '../components/SolarPostalTrackingEditor.js';
 import { SolarPostalReceiptPreview } from '../components/SolarPostalReceiptPreview.js';
 import { postalCalendarDate } from '../lib/solar-postal-tracking.js';
-import { SolarContractForm } from '../components/SolarContractForm.js';
 import { SolarGuidanceField, SolarGuidanceItems } from '../components/SolarGuidanceFields.js';
 import { SolarStaffRecordHeader } from '../components/SolarStaffRecordHeader.js';
 import {
@@ -80,6 +79,11 @@ import {
 const DocumentDetail = lazy(() =>
   import('../components/DocumentDetail.js').then(({ DocumentDetail }) => ({
     default: DocumentDetail,
+  }))
+);
+const SolarContractForm = lazy(() =>
+  import('../components/SolarContractForm.js').then(({ SolarContractForm }) => ({
+    default: SolarContractForm,
   }))
 );
 
@@ -1216,7 +1220,11 @@ function AdminSolarPostalWorkspace({
         </Form>
       )}
       {recordEditor === 'tracking' && trackingEditor}
-      {recordEditor === 'create-contract' && contractEditor}
+      {recordEditor === 'create-contract' && contractEditor && (
+        <Suspense fallback={<LoadingStatus>{copy('loading')}</LoadingStatus>}>
+          {contractEditor}
+        </Suspense>
+      )}
       {row &&
         !queueError &&
         !queueDenied &&
@@ -1427,7 +1435,11 @@ function AdminSolarPostalWorkspace({
                   </RecordEditorActions>
                 </div>
               )}
-          {!recordId && contractEditor}
+          {!recordId && contractEditor && (
+            <Suspense fallback={<LoadingStatus>{copy('loading')}</LoadingStatus>}>
+              {contractEditor}
+            </Suspense>
+          )}
         </section>
       )}
       {guidanceEditor && !guidance && !guidanceError && (

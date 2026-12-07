@@ -505,5 +505,11 @@
     "entries": ["src/components/SolarPostalReceiptImage.tsx"],
     "phase": "interaction",
     "limitKB": 13
+  },
+  {
+    "name": "Solar contract editor on demand",
+    "entries": ["chunk:SolarContractForm"],
+    "phase": "interaction",
+    "limitKB": 145
   }
 ]

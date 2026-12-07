@@ -4,6 +4,9 @@ import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 import { normalizeProfileDigits } from './profile-digits.js';
 import { receiptUuid } from './solar-postal-form.js';
 import { vatBasisPoints } from './vat-form.js';
+import { contractContentBytes } from './contract-authoring-limits.js';
+
+export const solarContractTextLimit = 60_000;
 
 export interface SolarContractOptions {
   templates: Array<{ version_id: string; name: string; version_number: number }>;
@@ -186,19 +189,14 @@ function solarInvoiceLines(lines: SolarInvoiceDraft[]): SolarContractBody['invoi
   });
 }
 
-export function solarContractBody(
-  draft: SolarContractDraft,
-  profileId: string,
-  key: string
-): SolarContractBody {
+function solarContractContent(
+  draft: SolarContractDraft
+): Pick<SolarContractBody, 'title' | 'text' | 'commercialValue' | 'source'> | null {
   const [kind, id] = draft.source.split(':');
-  if (!id || !['template', 'document'].includes(kind ?? '')) throw new Error('source');
+  if (!id || (kind !== 'template' && kind !== 'document')) return null;
   return {
-    profileId,
-    idempotencyKey: key,
     title: draft.title.trim(),
     text: draft.text.trim(),
-    changeDescription: draft.changeDescription.trim(),
     commercialValue:
       draft.valueKind === 'fixed'
         ? { kind: 'fixed', amountIrr: normalizeIrrAmountDigits(draft.fixedAmount) }
@@ -207,6 +205,39 @@ export function solarContractBody(
       kind === 'template'
         ? { kind: 'template', templateVersionId: id }
         : { kind: 'document', documentId: id },
+  };
+}
+
+export function solarContractContentBytes(
+  content: Pick<SolarContractBody, 'title' | 'text' | 'commercialValue' | 'source'>
+) {
+  const { title, text, source, commercialValue } = content;
+  return contractContentBytes(
+    JSON.stringify({ title, text, solarSource: source, commercialValue })
+  );
+}
+
+export function solarContractDraftContentBytes(draft: SolarContractDraft) {
+  if (draft.valueKind !== 'fixed' && draft.valueKind !== 'variable') return null;
+  const content = solarContractContent(draft);
+  return content && solarContractContentBytes(content);
+}
+
+export function solarContractBody(
+  draft: SolarContractDraft,
+  profileId: string,
+  key: string
+): SolarContractBody {
+  const content = solarContractContent(draft);
+  if (!content) throw new Error('source');
+  return {
+    profileId,
+    idempotencyKey: key,
+    title: content.title,
+    text: content.text,
+    changeDescription: draft.changeDescription.trim(),
+    commercialValue: content.commercialValue,
+    source: content.source,
     invoiceLines: solarInvoiceLines(draft.invoiceLines),
   };
 }

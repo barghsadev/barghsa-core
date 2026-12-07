@@ -3,6 +3,7 @@ import { solarContractSchema } from './solar-contract-form-schemas.js';
 import {
   matchedSolarContractReview,
   solarContractBody,
+  solarContractDraftContentBytes,
   solarContractFields,
   solarContractOptions,
   solarContractReceipt,
@@ -38,6 +39,21 @@ const messages = Object.fromEntries(
   ].map((key) => [key, key])
 );
 const schema = solarContractSchema(messages, contractOptions);
+it('counts serialized UTF-8 contract content at the exact review boundary', () => {
+  const draft = contractDraft();
+  draft.text = 'ش"\nش';
+  const used = solarContractDraftContentBytes(draft)!;
+  // The persisted text also has a character limit, so pad with two-byte characters.
+  draft.text =
+    'ش"\nش' + 'ش'.repeat(Math.floor((65_536 - used) / 2)) + 'x'.repeat((65_536 - used) % 2);
+  expect(solarContractDraftContentBytes(draft)).toBe(65_536);
+  expect(schema.safeParse(draft).success).toBe(true);
+  draft.text += 'x';
+  expect(solarContractDraftContentBytes(draft)).toBe(65_537);
+  expect(schema.safeParse(draft).success).toBe(false);
+  draft.invoiceLines[0]!.vatPercent = 'incomplete';
+  expect(solarContractDraftContentBytes(draft)).toBe(65_537);
+});
 it('preserves fixed int8 commercial value independent of invoice, zero prices/leading zeros, variable inactive draft and half-up/non-taxable VAT', () => {
   const draft = contractDraft();
   draft.fixedAmount = '۹٬۲۲۳٬۳۷۲٬۰۳۶٬۸۵۴٬۷۷۵٬۸۰۷';
