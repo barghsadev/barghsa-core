@@ -25,6 +25,7 @@ export default function RecoveryContactForm() {
   const [busy, setBusy] = useState(false),
     [result, setResult] = useState<'verified' | 'error' | 'unconfirmed' | null>(null);
   const [checked, setChecked] = useState({ caseId: false, challengeId: false });
+  const [codeError, setCodeError] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const feedback = useRef<HTMLParagraphElement | null>(null);
   const nextField = useRef<HTMLInputElement | null>(null);
@@ -41,11 +42,18 @@ export default function RecoveryContactForm() {
   }, [checked]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (controller.current || closed.current || code.length !== 6) return;
-    if (invalid.caseId || invalid.challengeId) {
-      const firstInvalid = invalid.caseId ? '#recovery-caseId' : '#recovery-challengeId';
+    if (controller.current || closed.current) return;
+    const firstInvalid = invalid.caseId
+      ? '#recovery-caseId'
+      : invalid.challengeId
+        ? '#recovery-challengeId'
+        : code.length !== 6
+          ? '#recovery-code'
+          : null;
+    if (firstInvalid) {
       nextField.current = event.currentTarget.querySelector<HTMLInputElement>(firstInvalid);
       setChecked({ caseId: true, challengeId: true });
+      setCodeError(firstInvalid === '#recovery-code');
       return;
     }
     const request = new AbortController();
@@ -123,6 +131,7 @@ export default function RecoveryContactForm() {
                 value={value}
                 dir="ltr"
                 autoComplete="off"
+                autoCapitalize="none"
                 spellCheck={false}
                 className="min-w-0 font-mono"
                 onBlur={() => {
@@ -142,19 +151,20 @@ export default function RecoveryContactForm() {
           );
         })}
         {!terminal && (
-          <div className="space-y-3">
+          <div className="space-y-3 border-t pt-3">
             <OtpInput
               id="recovery-code"
               autoFocus={false}
               locale={locale}
               disabled={busy}
+              error={codeError ? t('auth.recovery.codeRequired', locale) : null}
               onChange={(value) => {
                 setCode(value);
                 setResult(null);
               }}
-              onClearError={() => setResult(null)}
+              onClearError={() => setCodeError(false)}
             />
-            <Button type="submit" disabled={code.length !== 6} className="w-full sm:w-auto">
+            <Button type="submit" className="w-full sm:w-auto">
               {t('auth.recovery.verify', locale)}
             </Button>
           </div>

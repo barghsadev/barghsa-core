@@ -98,6 +98,14 @@ for (const locale of ['en', 'fa'] as const) {
     expect(requests).toEqual([]);
     await challengeField.fill(` ${challengeId} `);
     await expect(challengeField).not.toHaveAttribute('aria-invalid', 'true');
+    const lastDigit = digits.last();
+    await lastDigit.fill('');
+    await lastDigit.press('Enter');
+    await expect(digit).toBeFocused();
+    await expect(digit).toHaveAccessibleDescription(t('auth.recovery.codeRequired', locale));
+    expect(requests).toEqual([]);
+    await digit.fill(locale === 'fa' ? '۱۲۳۴۵۶' : '123456');
+    await expect(digit).not.toHaveAttribute('aria-invalid', 'true');
     await submit.click();
     await expect(
       page.getByRole('alert').filter({ hasText: t('auth.recovery.error', locale) })
