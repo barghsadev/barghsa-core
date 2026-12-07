@@ -7,6 +7,7 @@ import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
+import { invoiceReference } from '../src/lib/invoice-choice-reference';
 import {
   enterWalletReceiptInvoiceId,
   openWalletReceiptAction,
@@ -141,7 +142,8 @@ for (const locale of ['en', 'fa'] as const)
     const picker = page.getByRole('combobox', { name: copy.invoiceDestination });
     await page.getByRole('button', { name: copy.chooseInvoice, exact: true }).press('Enter');
     await expect(picker).toBeFocused();
-    await expect(picker).toHaveValue(locale === 'fa' ? /۱۰۰٬۰۰۰/ : /100,000/);
+    await expect(picker).toHaveValue(invoiceReference(invoiceId));
+    await expect(picker).toHaveAccessibleDescription(locale === 'fa' ? /۱۰۰٬۰۰۰/ : /100,000/);
     await page.getByRole('button', { name: copy.useInvoiceId, exact: true }).press('Enter');
     await expect(invoice).toBeFocused();
     await expect(invoice).toHaveValue(input);

@@ -884,6 +884,10 @@ table [data-table-actions] > :is(div, details) {
 }
 
 @layer components {
+  [data-slot='destructive-confirmation'] > input {
+    max-inline-size: 14rem;
+  }
+
   .app-content :where(h1) {
     font-size: calc(clamp(1.5rem, 2vw, 1.875rem) * var(--font-scale));
     font-weight: 650;
