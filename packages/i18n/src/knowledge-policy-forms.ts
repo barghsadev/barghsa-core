@@ -142,6 +142,7 @@ const en = {
   editGroup: 'Edit group',
   knowledgeDescription: 'Describe what someone can look up in this knowledge base.',
   policyDescription: 'Summarize the behavior this policy controls.',
+  policyTypeDraftHelp: 'Switching types keeps your draft. Save applies the selected rules.',
   groupDescription: 'Describe what belongs in this group.',
   sourceSettings: 'Source and access',
   sourceFilesChoice: 'Documents',
@@ -312,6 +313,8 @@ const fa: Record<keyof typeof en, string> = {
   editGroup: 'ویرایش گروه',
   knowledgeDescription: 'بنویسید چه اطلاعاتی را می‌توان در این پایگاه پیدا کرد.',
   policyDescription: 'کوتاه بنویسید این سیاست کدام رفتار را تنظیم می‌کند.',
+  policyTypeDraftHelp:
+    'با تغییر نوع سیاست، پیش‌نویس حفظ می‌شود. هنگام ذخیره، قواعد نوع انتخاب‌شده اعمال می‌شوند.',
   groupDescription: 'بنویسید چه مواردی در این گروه قرار می‌گیرند.',
   sourceSettings: 'منبع و دسترسی',
   sourceFilesChoice: 'اسناد',

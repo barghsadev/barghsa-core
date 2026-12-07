@@ -99,6 +99,21 @@ const types = [
   'rate_limit',
 ] as const;
 type PolicyType = (typeof types)[number];
+const policyRuleFields = [
+  'items',
+  'tone',
+  'language',
+  'customLanguage',
+  'maxLength',
+  'requireSources',
+  'format',
+  'maxRequests',
+  'windowSeconds',
+] as const;
+type DraftRules = Pick<Draft, (typeof policyRuleFields)[number]>;
+function draftRules(value: Draft): DraftRules {
+  return Object.fromEntries(policyRuleFields.map((field) => [field, value[field]])) as DraftRules;
+}
 const termCopy = {
   allowed_topics: { guidance: 'topicMatchHelp', example: 'topicExample' },
   disallowed_actions: { guidance: 'actionMatchHelp', example: 'actionExample' },
@@ -187,6 +202,7 @@ function draftFor(row?: Entry): Draft {
     windowSeconds: typeof rules.windowSeconds === 'number' ? String(rules.windowSeconds) : '60',
   };
 }
+const defaultRules = draftRules(draftFor());
 type CataloguePageProps = {
   workspace?: CatalogueRecordWorkspace;
   initialKind?: PolicyCatalogueKind;
@@ -260,11 +276,26 @@ function OwnedAiPoliciesPage({
     copy('unavailable')
   );
   const ownedFields = useActionFieldErrors(form.form, messages, copy('invalid'));
-  const draftDirty = form.form.formState.isDirty;
+  const ruleDrafts = useRef<Partial<Record<PolicyType, DraftRules>>>({});
+  const languageDraft = useRef('');
   const verifiedReceipt = useRef(false);
   const [draftOpen, setDraftOpen] = useState(false);
   const draft = draftOpen ? form.values : null;
   const policyType = draft?.policyType;
+  const baseline = form.form.formState.defaultValues;
+  const cachedRulesChanged = types.some((type) => {
+    const cached = ruleDrafts.current[type];
+    const original = baseline?.policyType === type ? baseline : defaultRules;
+    return (
+      type !== policyType &&
+      cached &&
+      policyRuleFields.some((field) => cached[field] !== original?.[field])
+    );
+  });
+  const cachedLanguageChanged =
+    !(policyType === 'response_style' && draft?.customLanguage) &&
+    languageDraft.current !== (baseline?.customLanguage ? baseline.language : '');
+  const draftDirty = form.form.formState.isDirty || cachedRulesChanged || cachedLanguageChanged;
   const termRule =
     policyType === 'allowed_topics' ||
     policyType === 'disallowed_actions' ||
@@ -278,6 +309,8 @@ function OwnedAiPoliciesPage({
   const resetForm = form.form.reset;
   const setDraft = useCallback(
     (value: Draft | null) => {
+      ruleDrafts.current = {};
+      languageDraft.current = value?.customLanguage ? value.language : '';
       resetForm(value ?? draftFor());
       setDraftOpen(!!value);
     },
@@ -621,21 +654,15 @@ function OwnedAiPoliciesPage({
     });
   }
   function changePolicyType(value: PolicyType) {
-    form.field('policyType')[1](value);
-    for (const field of ['items', 'tone', 'language', 'maxLength'] as const)
-      form.field(field)[1]('');
-    form.field('customLanguage')[1](false);
-    form.field('requireSources')[1](false);
-    form.form.clearErrors([
-      'items',
-      'tone',
-      'language',
-      'maxLength',
-      'requireSources',
-      'format',
-      'maxRequests',
-      'windowSeconds',
-    ]);
+    const current = form.form.getValues();
+    if (current.policyType === value) return;
+    ruleDrafts.current[current.policyType] = draftRules(current);
+    const restored = ruleDrafts.current[value] ?? defaultRules;
+    form.form.setValue('policyType', value, { shouldDirty: true });
+    for (const field of policyRuleFields) {
+      form.form.setValue(field, restored[field], { shouldDirty: true });
+    }
+    form.form.clearErrors([...policyRuleFields]);
   }
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -1063,6 +1090,12 @@ function OwnedAiPoliciesPage({
                             {...form.bind('policyType')}
                             id="policy-type"
                             aria-required="true"
+                            aria-describedby={[
+                              form.bind('policyType')['aria-describedby'],
+                              'policy-type-help',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
                             className="w-full"
                             value={draft.policyType}
                             onChange={(event) => changePolicyType(event.target.value as PolicyType)}
@@ -1073,6 +1106,9 @@ function OwnedAiPoliciesPage({
                               </option>
                             ))}
                           </NativeSelect>
+                          <p id="policy-type-help" className="text-xs text-muted-foreground">
+                            {copy('policyTypeDraftHelp')}
+                          </p>
                           <CatalogueFieldFeedback
                             compact
                             id={form.errorId('policyType')}
@@ -1150,8 +1186,9 @@ function OwnedAiPoliciesPage({
                               onChange={(event) => {
                                 const choice = event.target.value;
                                 const custom = choice === 'custom';
+                                if (draft.customLanguage) languageDraft.current = draft.language;
                                 form.field('customLanguage')[1](custom);
-                                form.field('language')[1](custom ? '' : choice);
+                                form.field('language')[1](custom ? languageDraft.current : choice);
                               }}
                             >
                               <option value="">{copy('noLanguageRule')}</option>

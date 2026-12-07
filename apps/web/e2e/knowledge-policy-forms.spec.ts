@@ -3,6 +3,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { cookieResponse } from './cookie-response';
 import { t } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import {
   knowledgeBase,
@@ -320,6 +321,19 @@ for (const locale of ['en', 'fa'] as const)
         await expect(field).toHaveAttribute('aria-required', 'true');
       }
       const items = page.locator('#policy-items');
+      const type = page.locator('#policy-type');
+      const requests = page.locator('#policy-max-requests');
+      await type.selectOption('rate_limit');
+      await requests.fill('45');
+      await type.selectOption('allowed_topics');
+      await button(policyText('cancel')).click();
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      await leave.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
+      await type.selectOption('rate_limit');
+      await expect(requests).toHaveValue('45');
+      await type.selectOption('allowed_topics');
       const itemHelp = `${copy('topicMatchHelp')} ${copy('phraseCaseHelp')} ${copy('topicExample')} ${copy('policyRowsHelp')}`;
       await expect(items).toHaveAccessibleDescription(itemHelp);
       await items.fill('');
@@ -342,12 +356,14 @@ for (const locale of ['en', 'fa'] as const)
       await expect(priority).toHaveValue(locale === 'fa' ? '-۱۲' : '-12');
       expect(policyWrites).toHaveLength(0);
       await enabled.uncheck();
-      await page.locator('#policy-type').selectOption('output_format');
+      await type.selectOption('output_format');
       const formats = page.getByRole('radiogroup', { name: policyText('format'), exact: true });
       await expect(formats).toHaveAttribute('aria-required', 'true');
       await expect(formats).toHaveAccessibleDescription(copy('formatPlainHelp'));
       await expect(items).toHaveCount(0);
-      await page.locator('#policy-type').selectOption('response_style');
+      await type.selectOption('allowed_topics');
+      await expect(items).toHaveValue('energy');
+      await type.selectOption('response_style');
       await expect(page.locator('#policy-tone')).toHaveAttribute('aria-required', 'true');
       await expect(page.locator('#policy-language')).not.toHaveAttribute('aria-required', 'true');
       await expect(page.locator('#policy-length')).not.toHaveAttribute('aria-required', 'true');
@@ -366,6 +382,14 @@ for (const locale of ['en', 'fa'] as const)
         `${copy('language')} ${copy('languageExample')}`
       );
       expect(policyWrites).toHaveLength(0);
+      await customLanguage.fill('Kurdish');
+      await language.selectOption('en');
+      await language.selectOption('custom');
+      await expect(customLanguage).toHaveValue('Kurdish');
+      await type.selectOption('rate_limit');
+      await expect(requests).toHaveValue('45');
+      await type.selectOption('response_style');
+      await expect(customLanguage).toHaveValue('Kurdish');
       await language.selectOption('');
       await expect(customLanguage).toHaveCount(0);
       await page.getByRole('checkbox', { name: policyText('requireSources'), exact: true }).check();
@@ -393,9 +417,9 @@ for (const locale of ['en', 'fa'] as const)
         page.getByRole('checkbox', { name: policyText('requireSources'), exact: true })
       ).toBeChecked();
       await expect(enabled).not.toBeChecked();
-      await page.locator('#policy-type').selectOption('rate_limit');
+      await type.selectOption('rate_limit');
       await expect(page.locator('#policy-tone')).toHaveCount(0);
-      const requests = page.locator('#policy-max-requests');
+      await expect(requests).toHaveValue('10');
       await expect(requests).toHaveAttribute('aria-required', 'true');
       await expect(page.locator('#policy-window-seconds')).toHaveAttribute('aria-required', 'true');
       await requests.fill('');
