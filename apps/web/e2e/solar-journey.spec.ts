@@ -574,6 +574,17 @@ for (const locale of ['en', 'fa'] as const)
     await expect(completion).toHaveAccessibleDescription(
       solarIntakeText('completionDateCalendar', locale)
     );
+    await next.click();
+    await expect(frame).toBeFocused();
+    await expect(frame).toHaveAttribute('aria-invalid', 'true');
+    await page.reload();
+    await propertyForm.selectOption('villa');
+    await frame.selectOption('steel');
+    await expect(completion).not.toHaveAttribute('aria-invalid', 'true');
+    await completion.focus();
+    await next.click();
+    await expect(completion).toBeFocused();
+    await expect(completion).toHaveAttribute('aria-invalid', 'true');
     await completion.click();
     const calendar = page.getByRole('dialog', { name: solarCopy('completionDate', locale) });
     await calendar
@@ -595,10 +606,6 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.locator('#solar-completion-hint time')).toHaveText('۱۱ دی ۱۳۹۸');
     }
     await checkRoutePresentation(page, info, locale);
-    await next.click();
-    await expect(frame).toBeFocused();
-    await expect(frame).toHaveAttribute('aria-invalid', 'true');
-    await frame.selectOption('steel');
     await next.click();
     const connection = page.getByRole('radiogroup', {
       name: solarCopy('gridType', locale),

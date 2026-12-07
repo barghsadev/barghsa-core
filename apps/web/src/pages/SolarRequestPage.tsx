@@ -856,6 +856,7 @@ export function SolarRequestPage() {
           ]}
           step={step}
           compactProgress
+          keepInputFocusOnAdvance
           actionsClassName={
             step < 3 ? `${wizardActionSurface} [&>button]:min-h-11` : wizardActionSurface
           }
