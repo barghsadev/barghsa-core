@@ -29,6 +29,7 @@ export type TemplateVersionDraft = {
   files: File[];
   changeSummary: string;
 };
+export const documentTemplateDescriptionMaxLength = 2000;
 export const emptyTemplateMetadata = (
   category: TemplateCategory = 'general'
 ): TemplateMetadata => ({
@@ -44,7 +45,8 @@ export const emptyTemplateVersion = (): TemplateVersionDraft => ({
 export function metadataErrors(value: TemplateMetadata): (keyof TemplateMetadata)[] {
   const invalid: (keyof TemplateMetadata)[] = [];
   if (!value.title.trim() || value.title.trim().length > 200) invalid.push('title');
-  if (value.description.trim().length > 2000) invalid.push('description');
+  if (value.description.trim().length > documentTemplateDescriptionMaxLength)
+    invalid.push('description');
   if (!['general', 'contract', 'invoice'].includes(value.category)) invalid.push('category');
   return invalid;
 }

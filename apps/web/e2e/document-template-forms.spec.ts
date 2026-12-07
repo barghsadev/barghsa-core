@@ -309,8 +309,10 @@ for (const locale of ['en', 'fa'] as const) {
     await descriptionToggle.press('Enter');
     await expect(details).toHaveAccessibleName(word('details'));
     await expect(details).not.toHaveAttribute('aria-required', 'true');
+    const count = (length: number) =>
+      `${length.toLocaleString(locale)} / ${(2000).toLocaleString(locale)}`;
     await expect(details).toHaveAccessibleDescription(
-      `${word('descriptionHelp')} ${word('contractDescriptionExample')}`
+      `${word('descriptionHelp')} ${word('contractDescriptionExample')} ${count(templateDetail.description.length)}`
     );
     await title.fill('   ');
     await form.getByRole('button', { name: word('save'), exact: true }).click();
@@ -320,6 +322,7 @@ for (const locale of ['en', 'fa'] as const) {
     await title.fill('  قرارداد مشتری  ');
     await details.evaluate((field) => field.removeAttribute('maxlength'));
     await details.fill('x'.repeat(2001));
+    await expect(form.getByText(count(2001), { exact: true })).toBeVisible();
     await descriptionToggle.click();
     await expect(details).toBeHidden();
     await form.getByRole('button', { name: word('save'), exact: true }).click();

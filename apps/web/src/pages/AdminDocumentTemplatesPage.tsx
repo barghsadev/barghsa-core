@@ -1,4 +1,5 @@
 import {
+  RecordCharacterCount,
   RecordEditorActions,
   RecordEditorDisclosure,
   RecordEditorSection,
@@ -70,6 +71,7 @@ import {
   type DocumentTemplateView,
 } from '../lib/template-catalogue-routes.js';
 import {
+  documentTemplateDescriptionMaxLength,
   emptyTemplateMetadata as blank,
   emptyTemplateVersion,
   inspectTemplateVersionFiles,
@@ -1059,13 +1061,25 @@ function OwnedAdminDocumentTemplatesPage({
                           control={metadata.control}
                           name="description"
                           label={<span className="sr-only">{word('details')}</span>}
-                          description={`${word('descriptionHelp')} ${word(`${draft.category}DescriptionExample`)}`}
+                          description={
+                            <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                              <span className="min-w-0 grow basis-40">
+                                {word('descriptionHelp')}{' '}
+                                {word(`${draft.category}DescriptionExample`)}
+                              </span>{' '}
+                              <RecordCharacterCount
+                                length={draft.description.length}
+                                maxLength={documentTemplateDescriptionMaxLength}
+                                locale={locale}
+                              />
+                            </span>
+                          }
                           id="document-template-description"
                           disabled={locked}
                           reserveMessageSpace={false}
                           inputProps={{
                             className: 'max-h-40 min-h-14 resize-y',
-                            maxLength: 2000,
+                            maxLength: documentTemplateDescriptionMaxLength,
                             dir: 'auto',
                             rows: 2,
                           }}

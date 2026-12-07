@@ -164,7 +164,16 @@ for (const locale of ['en', 'fa'] as const) {
     await status.selectOption('inactive');
     await expect(status).toHaveAccessibleDescription(label('inactiveUse'));
     const description = page.locator('#template-description');
-    await page.locator('details').filter({ has: description }).locator('summary').click();
+    const descriptionSection = page.locator('details').filter({ has: description });
+    await descriptionSection.locator('summary').click();
+    const count = (length: number) =>
+      `${length.toLocaleString(locale)} / ${(2000).toLocaleString(locale)}`;
+    await expect(
+      descriptionSection.getByText(count(contractTemplate.description.length))
+    ).toBeVisible();
+    await description.fill('x'.repeat(2000));
+    await expect(descriptionSection.getByText(count(2000))).toBeVisible();
+    await expect(description).toBeFocused();
     await description.fill('');
     await page.getByRole('button', { name: label('save'), exact: true }).click();
     const dialog = page.getByRole('dialog', { name: label('reviewEdit'), exact: true });

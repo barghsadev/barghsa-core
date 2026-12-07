@@ -43,6 +43,7 @@ import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import {
+  RecordCharacterCount,
   RecordEditorActions,
   RecordEditorDisclosure,
   RecordEditorSection,
@@ -101,6 +102,7 @@ type TemplateAction = TeamAction & {
   };
 };
 const MAX_BYTES = 10 * 1024 * 1024;
+const descriptionMaxLength = 2000;
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const integer = (value: unknown, min = 0): value is number =>
@@ -814,7 +816,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                             ]
                               .filter(Boolean)
                               .join(' ')}
-                            maxLength={2000}
+                            maxLength={descriptionMaxLength}
                             value={draft.description}
                             onChange={(event) =>
                               setDraft({ ...draft, description: event.target.value })
@@ -822,9 +824,16 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                           />
                           <p
                             id="template-description-help"
-                            className="text-xs text-muted-foreground"
+                            className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground"
                           >
-                            {label('descriptionHelp')} {label('descriptionExample')}
+                            <span className="min-w-0 grow basis-40">
+                              {label('descriptionHelp')} {label('descriptionExample')}
+                            </span>{' '}
+                            <RecordCharacterCount
+                              length={draft.description.length}
+                              maxLength={descriptionMaxLength}
+                              locale={locale}
+                            />
                           </p>
                           {editor.errors.description && (
                             <CatalogueFieldFeedback
