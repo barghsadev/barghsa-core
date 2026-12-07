@@ -18,7 +18,7 @@ import { normalizeProfileDigits, stripDigitSeparators } from '../lib/profile-dig
 import { GeographyLoadError } from './GeographyLoadError.js';
 import { GeographyPicker, StreetAddressCount } from './GeographyPicker.js';
 import type { LegalReviewRow } from './CrmLegalReviewDialog.js';
-import { CompanyRegistrationDateField } from './CompanyRegistrationDateField.js';
+import { RecordDateField } from './RecordDateField.js';
 import type { LegalInfo } from '../pages/CrmProfileDetail.js';
 import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
 import {
@@ -351,7 +351,7 @@ export function CrmLegalEditor({
             />
           </>
         ) : kind === 'date' ? (
-          <CompanyRegistrationDateField
+          <RecordDateField
             id={fieldId}
             name={binding.name}
             label={label(field)}

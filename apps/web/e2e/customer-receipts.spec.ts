@@ -6,6 +6,7 @@ import { feedbackText } from '@barghsa/i18n/feedback';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/app';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
+import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 import {
   invoiceReceiptAllocationMessages,
   invoiceReceiptPageMessages,
@@ -612,7 +613,40 @@ for (const kind of ['wallet', 'invoice'] as const) {
     test(`${kind} receipt rejects malformed amounts and files before uploading (${locale})`, async ({
       page,
     }) => {
-      const { prefix, uploads, submissions } = await setup(page, locale, kind);
+      const { form, prefix, uploads, submissions } = await setup(page, locale, kind);
+      const submit = form.getByTestId(`${prefix}-submit`);
+      if (locale === 'fa') {
+        const id = kind === 'wallet' ? 'receipt-date' : 'invoice-receipt-date';
+        const date = form.locator(`#${id}`);
+        const label = t(
+          kind === 'wallet' ? 'wallet.page.receiptDateLabel' : 'invoices.details.receiptDateLabel',
+          locale
+        );
+        const copy = settingsDateEntryText[locale];
+        const action = (word: 'manual' | 'calendar' | 'clear') =>
+          form.getByRole('button', { name: `${label} · ${copy[word]}`, exact: true });
+        await action('manual').press('Enter');
+        await expect(date).toBeFocused();
+        await expect(date).toHaveValue('2026-09-01');
+        await expect(date).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/);
+        await expect(date).toHaveAttribute('aria-required', 'true');
+        await date.fill('2999-01-01');
+        await submit.click();
+        await expect(date).toHaveAttribute('aria-invalid', 'true');
+        await expect(date).toBeFocused();
+        await expect(date).toHaveValue('2999-01-01');
+        expect(uploads).toEqual([]);
+        await date.fill('2026-09-01');
+        await action('calendar').press('Enter');
+        await expect(date).toBeFocused();
+        await expect(date).toContainText('شهریور');
+        await action('clear').press('Enter');
+        await expect(date).toBeFocused();
+        await expect(date).toHaveAttribute('aria-invalid', 'true');
+        await action('manual').press('Enter');
+        await expect(date).toHaveValue('');
+        await date.fill('2026-09-01');
+      }
       for (const value of ['-10', '1.5', '1e3', '1,23', '9223372036854775808']) {
         await page.getByTestId(`${prefix}-amount`).fill(value);
         await page.getByTestId(`${prefix}-submit`).click();
@@ -657,6 +691,7 @@ for (const kind of ['wallet', 'invoice'] as const) {
       await confirmReceipt(page, locale);
       await expect(page.getByTestId(`${prefix}-success`)).toBeVisible();
       expect(submissions).toHaveLength(1);
+      expect(submissions[0]?.body.paymentDate).toBe('2026-09-01');
     });
   }
 }

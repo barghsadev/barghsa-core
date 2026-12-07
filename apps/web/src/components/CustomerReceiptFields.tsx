@@ -1,13 +1,5 @@
 import { lazy, Suspense, useCallback, useState, type RefObject } from 'react';
-import {
-  Button,
-  DatePicker,
-  Input,
-  Label,
-  Textarea,
-  cn,
-  datePickerCalendarDate,
-} from '@barghsa/ui';
+import { Button, Input, Label, Textarea, cn } from '@barghsa/ui';
 import { FormField } from '@barghsa/ui/form';
 import { t } from '@barghsa/i18n/workspace';
 import { documentText } from '@barghsa/i18n/documents';
@@ -29,6 +21,7 @@ import { normalizeIrrAmountField } from '../lib/irr-amount-field.js';
 import { InvoiceReceiptAllocation } from './InvoiceReceiptAllocation.js';
 import { RecordNoteHelp } from './RecordEditorLayout.js';
 import { RecordFileDropZone, syncSingleFileInput } from './RecordFileDropZone.js';
+import { RecordDateField } from './RecordDateField.js';
 
 type ReceiptField = keyof ReceiptFormValues;
 type RejectedSelection = {
@@ -152,26 +145,21 @@ export function CustomerReceiptFields({
       <div className="min-w-0 space-y-1">
         <Label htmlFor={fieldId}>{inputLabel}</Label>
         {date && locale === 'fa' ? (
-          <DatePicker
+          <RecordDateField
             id={fieldId}
+            name={binding.name}
             label={inputLabel}
             locale={locale}
-            // Receipts use a date-only value and the existing UTC day limit.
-            timezone="UTC"
-            value={datePickerCalendarDate(value, 'UTC')}
-            maxDate={datePickerCalendarDate(maxDate, 'UTC')}
-            showYearSelect
-            compactLabel
+            value={value}
+            maxDate={maxDate}
             disabled={disabled}
-            className="min-h-11"
-            triggerProps={{ ...binding, 'aria-required': true }}
+            inputRef={binding.ref}
+            aria-required="true"
+            aria-invalid={binding['aria-invalid']}
+            aria-describedby={binding['aria-describedby']}
             onBlur={onBlur}
-            onChange={(selected) => {
-              setValue(
-                selected
-                  ? `${selected.getFullYear()}-${String(selected.getMonth() + 1).padStart(2, '0')}-${String(selected.getDate()).padStart(2, '0')}`
-                  : ''
-              );
+            onChange={(nextDate) => {
+              setValue(nextDate);
               onEdit(name);
             }}
           />

@@ -2,26 +2,28 @@ import { useEffect, useRef, useState, type AriaAttributes, type RefCallback } fr
 import { Button, DatePicker, Input, datePickerCalendarDate } from '@barghsa/ui';
 import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 
-export function CompanyRegistrationDateField({
+export function RecordDateField({
   id,
   name,
   label,
   locale,
   timezone = 'UTC',
   numerals,
+  maxDate,
   value,
   disabled,
   inputRef,
   onBlur,
   onChange,
   ...feedback
-}: Pick<AriaAttributes, 'aria-invalid' | 'aria-describedby'> & {
+}: Pick<AriaAttributes, 'aria-invalid' | 'aria-describedby' | 'aria-required'> & {
   id: string;
   name: string;
   label: string;
   locale: 'fa' | 'en';
   timezone?: string;
   numerals?: 'arabext' | 'latn';
+  maxDate?: string;
   value: string;
   disabled: boolean;
   inputRef: RefCallback<HTMLElement>;
@@ -49,6 +51,8 @@ export function CompanyRegistrationDateField({
           type="date"
           dir="ltr"
           lang="en"
+          max={maxDate}
+          className="min-h-11"
           value={value}
           disabled={disabled}
           onBlur={onBlur}
@@ -66,6 +70,7 @@ export function CompanyRegistrationDateField({
           disabled={disabled}
           className="min-h-11"
           value={datePickerCalendarDate(value, timezone)}
+          maxDate={maxDate ? datePickerCalendarDate(maxDate, timezone) : undefined}
           triggerProps={{ ...feedback, name, ref: inputRef }}
           onBlur={onBlur}
           onChange={(date) =>
@@ -82,7 +87,7 @@ export function CompanyRegistrationDateField({
           type="button"
           variant="link"
           size="sm"
-          className="px-0"
+          className="px-0 pointer-coarse:min-h-11"
           disabled={disabled}
           aria-label={`${label} · ${modeAction}`}
           onClick={() => {
@@ -97,7 +102,7 @@ export function CompanyRegistrationDateField({
             type="button"
             variant="link"
             size="sm"
-            className="px-0"
+            className="px-0 pointer-coarse:min-h-11"
             disabled={disabled}
             aria-label={`${label} · ${copy.clear}`}
             onClick={() => {

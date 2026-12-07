@@ -1,5 +1,5 @@
 import { GeographyPicker, StreetAddressCount } from '../../../components/GeographyPicker.js';
-import { CompanyRegistrationDateField } from '../../../components/CompanyRegistrationDateField.js';
+import { RecordDateField } from '../../../components/RecordDateField.js';
 import { useOnboardingForm } from '../../../hooks/useOnboardingForm.js';
 import {
   OnboardingWizard,
@@ -612,7 +612,7 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
             </div>
           </>
         ) : field === 'registrationDate' ? (
-          <CompanyRegistrationDateField
+          <RecordDateField
             id={field}
             name={field}
             label={label}
