@@ -3,6 +3,7 @@ import { setupCatalogueForms } from './catalogue-form-fixture';
 import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
 import { t } from '@barghsa/i18n/admin-ui';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
+import { NOTIFICATION_TEMPLATE_BODY_LIMIT } from '@barghsa/shared/notifications';
 import { loginFormText } from '@barghsa/i18n/login-forms';
 import { deliveryWindowPreviewText } from '../src/components/delivery-window-preview-text';
 import AxeBuilder from '@axe-core/playwright';
@@ -120,8 +121,28 @@ for (const locale of ['en', 'fa'] as const)
         .filter({ has: page.locator('#notification-template-eventKey') });
       await expect(form.locator('#notification-template-eventKey')).toHaveText(saved.eventKey);
       const body = page.locator('#notification-template-bodyTemplate');
+      const numbers = new Intl.NumberFormat(locale);
+      const bodyCount = form.locator('#notification-body-count');
+      const bodyLimit = numbers.format(NOTIFICATION_TEMPLATE_BODY_LIMIT);
       await expect(body).toHaveAttribute('aria-required', 'true');
-      await expect(body).toHaveAccessibleDescription(text('bodyHint'));
+      await expect(bodyCount).toHaveText(
+        `${numbers.format(saved.bodyTemplate.length)} / ${bodyLimit}`
+      );
+      await expect(body).toHaveAccessibleDescription(new RegExp(bodyLimit));
+      const oversizedBody = 'x'.repeat(NOTIFICATION_TEMPLATE_BODY_LIMIT + 1);
+      await body.fill(oversizedBody);
+      await expect(bodyCount).toHaveText(`${numbers.format(oversizedBody.length)} / ${bodyLimit}`);
+      await expect(body).toHaveAttribute('aria-invalid', 'true');
+      const bodyTooLong = notificationFormText('bodyLimit', locale).replace('{limit}', bodyLimit);
+      await expect(form.locator('#notification-body-limit')).toHaveText(bodyTooLong);
+      await expect(form).toContainText(notificationFormText('bodyPreviewLimit', locale));
+      await form.locator('button[type=submit]').click();
+      await expect(body).toBeFocused();
+      expect((await body.inputValue()).length).toBe(oversizedBody.length);
+      expect(writes).toHaveLength(0);
+      await body.fill(saved.bodyTemplate);
+      await expect(form.locator('#notification-body-limit')).toHaveCount(0);
+      await expect(body).not.toHaveAttribute('aria-invalid', 'true');
       await expect(form.locator('#test-destination')).toHaveAccessibleDescription(
         notificationFormText('testEmailHint', locale)
       );
@@ -135,7 +156,6 @@ for (const locale of ['en', 'fa'] as const)
       await form.locator('button[type=submit]').click();
       await expect(subject).toBeFocused();
       await expect(subject).toHaveAttribute('aria-invalid', 'true');
-      const numbers = new Intl.NumberFormat(locale);
       await expect(subject).toHaveAccessibleDescription(
         `${notificationFormText('emailPublishSubjectHint', locale)} ${numbers.format(201)}/${numbers.format(200)} ${notificationFormText('subject', locale)}`
       );
@@ -183,7 +203,7 @@ for (const locale of ['en', 'fa'] as const)
       await subject.fill(initialSubject);
       await variableName.fill('');
       await body.fill('Local body');
-      await expect(body).toHaveAccessibleDescription(text('bodyHint'));
+      await expect(body).toHaveAccessibleDescription(new RegExp(bodyLimit));
       await form.locator('button[type=submit]').click();
       const dialog = page.getByRole('dialog');
       await dialog.locator('input[type=password]').fill('synthetic-password');

@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { NOTIFICATION_TYPE_REGISTRY } from '@barghsa/shared/notifications';
+import {
+  NOTIFICATION_TEMPLATE_BODY_LIMIT,
+  NOTIFICATION_TYPE_REGISTRY,
+} from '@barghsa/shared/notifications';
 import { notificationEventTitle, notificationEventTitles } from '@barghsa/i18n/notification-forms';
 import {
   emptyNotificationDraft,
@@ -34,6 +37,13 @@ it('labels every registered event in both languages and preserves custom keys', 
 });
 it('validates declared subject and body paths', () => {
   expect(notificationInvalidFields(draft)).toEqual([]);
+});
+it('accepts the server body limit and rejects the next character', () => {
+  const bodyTemplate = 'x'.repeat(NOTIFICATION_TEMPLATE_BODY_LIMIT);
+  expect(notificationInvalidFields({ ...draft, bodyTemplate })).toEqual([]);
+  expect(notificationInvalidFields({ ...draft, bodyTemplate: `${bodyTemplate}x` })).toEqual([
+    'bodyTemplate',
+  ]);
 });
 it('preserves punctuation and line breaks while omitting duplicates and blank rows', () => {
   const description = 'First, as printed: name\nUse the original spelling.';

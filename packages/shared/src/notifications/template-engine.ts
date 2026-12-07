@@ -25,6 +25,8 @@
  * The engine is intentionally pure: it performs no I/O and imports nothing.
  */
 
+export const NOTIFICATION_TEMPLATE_BODY_LIMIT = 65_536;
+
 /** Reserved JS/prototype property names that must never be resolved. */
 const BLOCKED_KEYS: ReadonlySet<string> = new Set([
   '__proto__',

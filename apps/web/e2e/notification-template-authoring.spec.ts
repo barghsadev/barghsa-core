@@ -3,6 +3,7 @@ import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
 import { test, expect } from './coverage-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
 import { notificationEventTitle, notificationFormText } from '@barghsa/i18n/notification-forms';
+import { NOTIFICATION_TEMPLATE_BODY_LIMIT } from '@barghsa/shared/notifications';
 import { chooseNotificationEvent } from './notification-event-fixture';
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -167,7 +168,11 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     await expect(body).toHaveAttribute('lang', locale);
-    await expect(body).toHaveAccessibleDescription(notificationFormText('inAppBodyHint', locale));
+    const numbers = new Intl.NumberFormat(locale);
+    const bodyLength = (await body.inputValue()).length;
+    await expect(body).toHaveAccessibleDescription(
+      `${notificationFormText('inAppBodyHint', locale)} ${numbers.format(bodyLength)} / ${numbers.format(NOTIFICATION_TEMPLATE_BODY_LIMIT)}`
+    );
     await body.evaluate((element) => element.setSelectionRange(2, 5));
     await jump.press('Enter');
     await expect(previewHeading).toBeFocused();
@@ -193,7 +198,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(destination).toHaveCount(0);
     const longSms = 'Payment is due tomorrow.\n'.repeat(42);
     await body.fill(longSms);
-    await expect(body).toHaveAccessibleDescription(notificationFormText('smsBodyHint', locale));
+    await expect(body).toHaveAccessibleDescription(
+      `${notificationFormText('smsBodyHint', locale)} ${numbers.format(longSms.length)} / ${numbers.format(NOTIFICATION_TEMPLATE_BODY_LIMIT)}`
+    );
     await jump.press('Enter');
     await expect(
       preview.getByText(

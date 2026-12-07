@@ -1,5 +1,8 @@
 import { privateLogId } from '@barghsa/shared/log-privacy';
-import { parseTemplateEventKey } from '@barghsa/shared/notifications';
+import {
+  NOTIFICATION_TEMPLATE_BODY_LIMIT,
+  parseTemplateEventKey,
+} from '@barghsa/shared/notifications';
 import { rejectContentFields } from './content-input-fields.js';
 import { assertStaffTeamFields, assertStaffRoutingFields } from './staff-team-fields.js';
 import { assertServiceSettingsFields } from './service-settings-fields.js';
@@ -99,7 +102,7 @@ const termsContent = z
   .min(1)
   .max(STAFF_CONTENT_MAX_LENGTH)
   .refine((value) => !!value.trim());
-const templateBody = z.string().min(1).max(STAFF_CONTENT_MAX_LENGTH);
+const templateBody = z.string().min(1).max(NOTIFICATION_TEMPLATE_BODY_LIMIT);
 const templateVariableName = z.string().min(1).max(TEMPLATE_VARIABLE_MAX_LENGTH);
 const templateVariables = z
   .array(
@@ -1808,7 +1811,7 @@ export class AdminController {
         subject: { type: 'string', description: 'Email subject (email channel only)' },
         bodyTemplate: {
           type: 'string',
-          maxLength: STAFF_CONTENT_MAX_LENGTH,
+          maxLength: NOTIFICATION_TEMPLATE_BODY_LIMIT,
           description: 'Template body with {{variable}} placeholders',
         },
         variables: templateVariablesOpenApi,
@@ -1883,7 +1886,7 @@ export class AdminController {
         subject: { type: 'string', description: 'Email subject' },
         bodyTemplate: {
           type: 'string',
-          maxLength: STAFF_CONTENT_MAX_LENGTH,
+          maxLength: NOTIFICATION_TEMPLATE_BODY_LIMIT,
           description: 'Template body',
         },
         variables: templateVariablesOpenApi,
@@ -2059,7 +2062,7 @@ export class AdminController {
         },
         bodyTemplate: {
           type: 'string',
-          maxLength: STAFF_CONTENT_MAX_LENGTH,
+          maxLength: NOTIFICATION_TEMPLATE_BODY_LIMIT,
           description: 'Template body with {{variable}} placeholders',
         },
         variables: templateVariablesOpenApi,

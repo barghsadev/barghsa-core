@@ -15,6 +15,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { Link } from '@tanstack/react-router';
 import { useDestructiveConfirm } from '../hooks/useDestructiveConfirm.js';
 import {
+  NOTIFICATION_TEMPLATE_BODY_LIMIT,
   NOTIFICATION_TYPE_REGISTRY,
   notificationSubjectRequiredForPublish,
   parseTemplateEventKey,
@@ -47,6 +48,7 @@ import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { t as workspaceText } from '@barghsa/i18n/workspace';
 import {
+  RecordCharacterCount,
   RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
@@ -477,7 +479,9 @@ function OwnedNotificationsPage({
   const allowedVariables = parsedVariables.map(({ name }) => name);
   const subjectPlaceholders =
     showEditor && showSubject ? validateTemplate(subject, allowedVariables) : [];
-  const bodyPlaceholders = showEditor ? validateTemplate(bodyTemplate, allowedVariables) : [];
+  const bodyOverLimit = bodyTemplate.length > NOTIFICATION_TEMPLATE_BODY_LIMIT;
+  const bodyPlaceholders =
+    showEditor && !bodyOverLimit ? validateTemplate(bodyTemplate, allowedVariables) : [];
   const bodyHint =
     channel === 'sms' ? 'smsBodyHint' : channel === 'email' ? 'emailBodyHint' : 'inAppBodyHint';
   const focusDeclaredVariables =
@@ -2354,10 +2358,16 @@ function OwnedNotificationsPage({
                                   bodyRef.current = element;
                                   editorForm.bind('bodyTemplate').ref(element);
                                 }}
+                                aria-invalid={
+                                  bodyOverLimit || !!editorForm.errors.bodyTemplate || undefined
+                                }
                                 aria-describedby={[
                                   'notification-body-hint',
+                                  'notification-body-count',
+                                  bodyOverLimit && 'notification-body-limit',
                                   bodyPlaceholders.length > 0 && 'notification-body-placeholders',
-                                  editorForm.errors.bodyTemplate &&
+                                  !bodyOverLimit &&
+                                    editorForm.errors.bodyTemplate &&
                                     editorForm.errorId('bodyTemplate'),
                                 ]
                                   .filter(Boolean)
@@ -2373,20 +2383,44 @@ function OwnedNotificationsPage({
                                 dir={locale === 'fa' ? 'rtl' : 'ltr'}
                                 lang={locale}
                               />
-                              <p
-                                id="notification-body-hint"
-                                className="text-xs text-muted-foreground"
-                              >
-                                <span className="block">{editorCopy(bodyHint)}</span>
-                                {parsedVariables.length === 0 &&
-                                  t('admin.notifications.bodyHint', uiLocale)}
-                              </p>
+                              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                <p
+                                  id="notification-body-hint"
+                                  className="min-w-0 grow basis-44 text-xs text-muted-foreground"
+                                >
+                                  <span className="block">{editorCopy(bodyHint)}</span>
+                                  {parsedVariables.length === 0 &&
+                                    t('admin.notifications.bodyHint', uiLocale)}
+                                </p>
+                                <span id="notification-body-count">
+                                  <RecordCharacterCount
+                                    length={bodyTemplate.length}
+                                    maxLength={NOTIFICATION_TEMPLATE_BODY_LIMIT}
+                                    locale={uiLocale}
+                                  />
+                                </span>
+                              </div>
+                              {bodyOverLimit && (
+                                <p
+                                  id="notification-body-limit"
+                                  role="alert"
+                                  className="text-sm text-destructive"
+                                >
+                                  {editorCopy('bodyLimit').replace(
+                                    '{limit}',
+                                    numbers.number(NOTIFICATION_TEMPLATE_BODY_LIMIT)
+                                  )}
+                                </p>
+                              )}
                               <PlaceholderFeedback
                                 id="notification-body-placeholders"
                                 issues={bodyPlaceholders}
                                 copy={editorCopy}
                                 onVariables={focusDeclaredVariables}
                               />
+                              {!bodyOverLimit &&
+                                editorForm.errors.bodyTemplate &&
+                                feedback('bodyTemplate')}
                               {parsedVariables.length > 0 && (
                                 <section
                                   aria-labelledby="notification-template-variable-reference"
@@ -2460,7 +2494,6 @@ function OwnedNotificationsPage({
                                   </ul>
                                 </section>
                               )}
-                              {editorForm.errors.bodyTemplate && feedback('bodyTemplate')}
                             </div>
                           </RecordEditorSection>
                           <RecordEditorSection title={editorCopy('declaredVariables')}>
@@ -2518,7 +2551,11 @@ function OwnedNotificationsPage({
                                 </span>
                               </p>
                             )}
-                            {!bodyTemplate.trim() ? (
+                            {bodyOverLimit ? (
+                              <p className="px-3 py-2 text-sm text-muted-foreground">
+                                {editorCopy('bodyPreviewLimit')}
+                              </p>
+                            ) : !bodyTemplate.trim() ? (
                               <p className="px-3 py-2 text-sm text-muted-foreground">
                                 {editorCopy('previewEmpty')}
                               </p>

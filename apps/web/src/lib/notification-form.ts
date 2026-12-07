@@ -1,4 +1,5 @@
 import {
+  NOTIFICATION_TEMPLATE_BODY_LIMIT,
   formatWindowTime,
   isValidTimeZone,
   validateWindowConfig,
@@ -81,7 +82,11 @@ export function notificationInvalidFields(draft: NotificationDraft): (keyof Noti
     validateTemplate(draft.subject, allowed).length
   )
     fields.push('subject');
-  if (!draft.bodyTemplate.trim() || validateTemplate(draft.bodyTemplate, allowed).length)
+  if (
+    draft.bodyTemplate.length > NOTIFICATION_TEMPLATE_BODY_LIMIT ||
+    !draft.bodyTemplate.trim() ||
+    validateTemplate(draft.bodyTemplate, allowed).length
+  )
     fields.push('bodyTemplate');
   if (
     variables.length > NOTIFICATION_VARIABLE_LIMIT ||
