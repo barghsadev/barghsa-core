@@ -3,7 +3,7 @@ import { openManualRecordDateTime } from '../test/record-date-time.js';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ElectricityPriceAdjustmentsPanel } from './ElectricityPriceAdjustmentsPanel.js';
 import AdminElectricityPriceAdjustmentsPage, {
   percentToBps,
@@ -56,6 +56,10 @@ vi.mock('../components/TeamActionDialog.js', () => ({
     );
   },
 }));
+beforeEach(() => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-05T06:30:00.000Z'));
+  return () => clock.mockRestore();
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState({}, '', '/');

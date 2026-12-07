@@ -571,7 +571,12 @@ function PriceWorkspace({
             messages,
             timezone,
             deadline
-              ? { periodEnd: deadline, message: accountTimeInputText('beforeDeliveryEnd', locale) }
+              ? {
+                  periodEnd: deadline,
+                  beforeEndMessage: accountTimeInputText('beforeDeliveryEnd', locale),
+                  after: Date.now(),
+                  afterMessage: formCopy('datePast'),
+                }
               : undefined
           )
         : schemas.inactivePriceSchema;
@@ -1323,6 +1328,7 @@ function PriceWorkspace({
                               label={copy('effective')}
                               locale={locale}
                               timezone={timezone}
+                              after={Date.now()}
                               deliveryEnd={data.periodEnd}
                               aria-required="true"
                               disabled={frozen}

@@ -18,6 +18,7 @@ it('localizes the price workspace and exact retry in both dictionaries', () => {
     'electricity.priceForm.contractReference',
     'electricity.priceForm.dateHelp',
     'electricity.priceForm.dateInvalid',
+    'electricity.priceForm.datePast',
     'electricity.priceForm.findContract',
     'electricity.priceForm.lookupFailed',
     'electricity.priceForm.percentageInvalid',

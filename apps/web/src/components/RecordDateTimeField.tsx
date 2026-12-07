@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type AriaAttributes } from 'react';
 import { Button, DatePicker, Input, datePickerCalendarDate } from '@barghsa/ui';
-import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
+import { accountTimeInputText, datetimeLocalToIso } from '@barghsa/i18n/account-time-input';
 import { formatInTimezone } from '@barghsa/i18n/date-time';
 import { isoToDatetimeLocal } from '../lib/due-at-override.js';
 import { RecordTimeInput } from './RecordTimeInput.js';
@@ -19,6 +19,7 @@ export function RecordDateTimeField({
   ref,
   disabled,
   clearable,
+  after,
   deliveryEnd,
   ...feedback
 }: FieldFeedback & {
@@ -33,6 +34,7 @@ export function RecordDateTimeField({
   ref: (element: HTMLElement | null) => void;
   disabled: boolean;
   clearable?: boolean;
+  after?: number;
   deliveryEnd?: string;
 }) {
   const generated = useId();
@@ -47,8 +49,16 @@ export function RecordDateTimeField({
     timezone && Number.isFinite(end)
       ? isoToDatetimeLocal(new Date(end - 1).toISOString(), timezone).slice(0, 10)
       : '';
-  const hasValidDay = !!date && (!lastDay || day <= lastDay);
-  const needsTime = hasValidDay && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(clock);
+  const nextMinute = after === undefined ? undefined : (Math.floor(after / 60_000) + 1) * 60_000;
+  const firstDay =
+    timezone && nextMinute !== undefined && (!Number.isFinite(end) || nextMinute < end)
+      ? isoToDatetimeLocal(new Date(nextMinute).toISOString(), timezone).slice(0, 10)
+      : '';
+  const hasValidDay = !!date && (!firstDay || day >= firstDay) && (!lastDay || day <= lastDay);
+  const selectedInstant =
+    timezone && after !== undefined && hasValidDay ? datetimeLocalToIso(value, timezone) : null;
+  const tooEarly = after !== undefined && selectedInstant && Date.parse(selectedInstant) <= after;
+  const needsTime = hasValidDay && (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(clock) || tooEarly);
   const dateInvalid = needsTime ? undefined : feedback['aria-invalid'];
   const timeInvalid = hasValidDay ? feedback['aria-invalid'] : undefined;
   const endHintId = lastDay ? `${id}-delivery-end` : undefined;
@@ -87,6 +97,7 @@ export function RecordDateTimeField({
             aria-describedby={describedBy || undefined}
             className="h-full min-h-11 w-full min-w-0"
             value={day}
+            min={firstDay || undefined}
             max={lastDay || undefined}
             onBlur={onBlur}
             disabled={unavailable}
@@ -101,6 +112,9 @@ export function RecordDateTimeField({
               {...(timezone ? { timezone } : {})}
               disabled={unavailable}
               value={date}
+              minDate={
+                firstDay && timezone ? datePickerCalendarDate(firstDay, timezone) : undefined
+              }
               maxDate={lastDay && timezone ? datePickerCalendarDate(lastDay, timezone) : undefined}
               showYearSelect
               compactLabel

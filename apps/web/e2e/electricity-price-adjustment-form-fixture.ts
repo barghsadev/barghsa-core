@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Page, Route } from '@playwright/test';
 import { ErrorCodes } from '@barghsa/shared/errors';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import {
   correctionContract as contractId,
   correctionInvoice as invoiceId,
@@ -137,6 +138,7 @@ export async function setupElectricityPriceAdjustmentForms(
   locale: 'en' | 'fa',
   dark: boolean
 ) {
+  await setFixedCalendarTime(page, new Date('2026-10-08T06:30:00.000Z'));
   const shell = await setupElectricityCorrectionForms(page, locale, dark);
   shell.state.actor = priceActor;
   shell.state.detail = {

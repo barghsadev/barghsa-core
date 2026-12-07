@@ -55,6 +55,30 @@ it('reads localized decimals and signs without changing the proposal limits', ()
   expect(percentToBps('۲٬۵')).toBeNull();
 });
 
+it('requires an effective time strictly between now and the end of delivery', () => {
+  const schema = priceProposalSchema(
+    { percentage: 'percent', effectiveFrom: 'date', reason: 'reason', basis: 'basis' },
+    'Asia/Tehran',
+    {
+      after: Date.parse('2026-10-08T06:30:00.000Z'),
+      periodEnd: '2026-10-08T06:32:00.000Z',
+      afterMessage: 'past',
+      beforeEndMessage: 'delivery ended',
+    }
+  );
+  const draft = { percentage: '5', reason: 'Tariff update', basis: 'Clause 7' };
+  const parse = (effectiveFrom: string) => schema.safeParse({ ...draft, effectiveFrom });
+  expect(parse('2026-10-08T10:00')).toMatchObject({
+    success: false,
+    error: { issues: [{ path: ['effectiveFrom'], message: 'past' }] },
+  });
+  expect(parse('2026-10-08T10:01')).toMatchObject({ success: true });
+  expect(parse('2026-10-08T10:02')).toMatchObject({
+    success: false,
+    error: { issues: [{ path: ['effectiveFrom'], message: 'delivery ended' }] },
+  });
+});
+
 it('decodes complete staff state and rejects missing grants or foreign rows', () => {
   const state = staffPriceState([staffPriceReceipt()]);
   expect(parseStaffPriceState(state, state.contractId)).not.toBeNull();

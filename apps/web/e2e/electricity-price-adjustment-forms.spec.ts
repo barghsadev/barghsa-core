@@ -437,8 +437,20 @@ for (const [locale, theme] of [
       .locator('..')
       .screenshot({ path: info.outputPath(`price-proposal-${locale}-${theme}.png`) });
     await expect(date).toHaveAttribute('max', '2026-10-12');
+    await expect(date).toHaveAttribute('min', '2026-10-08');
     await expect(form.locator('#price-effective-delivery-end')).toBeVisible();
     const previewsBeforeCutoff = state.previews.length;
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-07T12:00');
+    await review.click();
+    await focusedError(date);
+    const pastMessage = priceFormText('electricity.priceForm.datePast', locale);
+    await expect(form.getByText(pastMessage, { exact: true })).toBeVisible();
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-08T10:00');
+    await review.click();
+    await focusedError(clock);
+    await expect(form.getByText(pastMessage, { exact: true })).toBeVisible();
+    await expectManualRecordDateTime(page, 'price-effective', '2026-10-08T10:00');
+    expect(state.previews).toHaveLength(previewsBeforeCutoff);
     await fillManualRecordDateTime(page, 'price-effective', '2026-10-13T00:00');
     await review.click();
     await focusedError(date);

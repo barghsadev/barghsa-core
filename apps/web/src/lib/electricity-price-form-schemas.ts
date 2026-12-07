@@ -23,7 +23,7 @@ export function priceContractSchema(message: string, allowNumber = false) {
 export function priceProposalSchema(
   messages: Record<keyof PriceDraft, string>,
   timezone: string | null,
-  boundary?: { periodEnd: string; message: string }
+  boundary?: { periodEnd: string; beforeEndMessage: string; after: number; afterMessage: string }
 ) {
   return z.custom<PriceDraft>().check((ctx) => {
     const values = ctx.value;
@@ -41,8 +41,12 @@ export function priceProposalSchema(
         ? priceEffectiveFrom(values.effectiveFrom, timezone)
         : null;
     if (!effectiveFrom) invalid('effectiveFrom');
-    else if (boundary && Date.parse(effectiveFrom) >= Date.parse(boundary.periodEnd))
-      invalid('effectiveFrom', boundary.message);
+    else if (boundary) {
+      const instant = Date.parse(effectiveFrom);
+      if (instant <= boundary.after) invalid('effectiveFrom', boundary.afterMessage);
+      else if (instant >= Date.parse(boundary.periodEnd))
+        invalid('effectiveFrom', boundary.beforeEndMessage);
+    }
     if (
       typeof values?.reason !== 'string' ||
       !values.reason.trim() ||
