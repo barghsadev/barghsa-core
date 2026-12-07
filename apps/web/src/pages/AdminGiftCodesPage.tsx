@@ -37,7 +37,7 @@ import {
   buttonVariants,
   DateCell,
   TextCell,
-  DatePicker,
+  datePickerCalendarDate,
   Label,
   ListPage,
   ListRefreshButton,
@@ -54,7 +54,9 @@ import { useLocale } from '../hooks/useLocale.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { GiftProfilePicker, type GiftProfileOption } from '../components/GiftProfilePicker.js';
 import type { GiftSaveSnapshot } from '../components/GiftCodeSaveReview.js';
+import { RecordDateField } from '../components/RecordDateField.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
+import { recordDateInputValue } from '../lib/record-date-input.js';
 import { useCatalogueResource, useCatalogueScope } from '../hooks/useCatalogueResource.js';
 import { useGiftCodeCatalogue } from '../hooks/useGiftCodeCatalogue.js';
 import type { ListQueryBinding } from '../hooks/useListQuery.js';
@@ -216,6 +218,11 @@ export default function AdminGiftCodesPage({
         });
     }
   }
+  function updateValidity(field: 'start' | 'end', value: Draft['start']) {
+    if (!draft || owner.current) return;
+    updateDraft({ ...draft, [field]: value });
+    if (field === 'start' && form.formState.errors.end) void form.trigger('end');
+  }
   function changeDiscountType(discountType: Draft['discountType']) {
     if (!draft || locked || owner.current || draft.discountType === discountType) return;
     setAlternateAmounts((amounts) => ({
@@ -253,7 +260,7 @@ export default function AdminGiftCodesPage({
                 aria-label={groupLabel ?? label(name === 'profileIds' ? 'profiles' : name)}
                 tabIndex={-1}
                 ref={field.ref}
-                onBlur={field.onBlur}
+                onBlur={name === 'start' || name === 'end' ? undefined : field.onBlur}
               >
                 {children}
               </div>
@@ -546,6 +553,13 @@ export default function AdminGiftCodesPage({
     }
   }
   const now = Date.now();
+  const expiryStartDay = draft?.end.enabled
+    ? recordDateInputValue(draft.start.enabled ? draft.start.date : new Date(now), zone)
+    : undefined;
+  function validityDescription(field: 'start' | 'end') {
+    if (form.formState.errors[field]) return `gift-${field}-message`;
+    return field === 'end' ? 'gift-validity-timezone gift-expiry-help' : 'gift-validity-timezone';
+  }
   const restoration = (row: GiftCodeDto) => label(giftRestorationPolicy(row));
   const discount = (row: GiftCodeDto) =>
     row.discountType === 'percentage'
@@ -1242,9 +1256,9 @@ export default function AdminGiftCodesPage({
                                         className="peer absolute inset-0 size-full cursor-pointer opacity-0"
                                         checked={draft[field].enabled === (index === 1)}
                                         onChange={() =>
-                                          updateDraft({
-                                            ...draft,
-                                            [field]: { ...draft[field], enabled: index === 1 },
+                                          updateValidity(field, {
+                                            ...draft[field],
+                                            enabled: index === 1,
                                           })
                                         }
                                       />
@@ -1257,29 +1271,40 @@ export default function AdminGiftCodesPage({
                               )}
                               {draft[field].enabled && (
                                 <div className={`${recordEditorGrid} items-start gap-y-3`}>
+                                  {field === 'end' && (
+                                    <p
+                                      id="gift-expiry-help"
+                                      className="text-xs text-muted-foreground sm:col-span-2"
+                                    >
+                                      {label(
+                                        draft.start.enabled ? 'expiryAfterStart' : 'expiryAfterSave'
+                                      )}
+                                    </p>
+                                  )}
                                   <div className={recordEditorField}>
                                     <Label htmlFor={`gift-${field}-date`}>
                                       {label(`${field}Date`)}
                                     </Label>
-                                    <DatePicker
+                                    <RecordDateField
                                       id={`gift-${field}-date`}
+                                      name={`gift-${field}-date`}
                                       label={label(`${field}Date`)}
                                       placeholder={label('chooseDate')}
-                                      className="min-h-11"
                                       locale={locale}
                                       timezone={zone}
-                                      value={draft[field].date}
-                                      triggerProps={{
-                                        'aria-required': true,
-                                        'aria-invalid': !!form.formState.errors[field] || undefined,
-                                        'aria-describedby': form.formState.errors[field]
-                                          ? `gift-${field}-message`
-                                          : 'gift-validity-timezone',
-                                      }}
+                                      disabled={locked}
+                                      minDate={
+                                        field === 'end' ? expiryStartDay || undefined : undefined
+                                      }
+                                      value={recordDateInputValue(draft[field].date, zone)}
+                                      aria-required="true"
+                                      aria-invalid={!!form.formState.errors[field] || undefined}
+                                      aria-describedby={validityDescription(field)}
                                       onChange={(date) =>
-                                        updateDraft({
-                                          ...draft,
-                                          [field]: { ...draft[field], date, changed: true },
+                                        updateValidity(field, {
+                                          ...draft[field],
+                                          date: datePickerCalendarDate(date, zone),
+                                          changed: true,
                                         })
                                       }
                                     />
@@ -1295,11 +1320,7 @@ export default function AdminGiftCodesPage({
                                         required
                                         aria-required="true"
                                         aria-invalid={!!form.formState.errors[field] || undefined}
-                                        aria-describedby={
-                                          form.formState.errors[field]
-                                            ? `gift-${field}-message`
-                                            : 'gift-validity-timezone'
-                                        }
+                                        aria-describedby={validityDescription(field)}
                                         className={
                                           locale === 'en' && !draft[field].time
                                             ? 'text-transparent focus:text-foreground [&::-webkit-date-and-time-value]:opacity-0 focus:[&::-webkit-date-and-time-value]:opacity-100'
@@ -1307,13 +1328,10 @@ export default function AdminGiftCodesPage({
                                         }
                                         value={draft[field].time}
                                         onChange={(time) =>
-                                          updateDraft({
-                                            ...draft,
-                                            [field]: {
-                                              ...draft[field],
-                                              time,
-                                              changed: true,
-                                            },
+                                          updateValidity(field, {
+                                            ...draft[field],
+                                            time,
+                                            changed: true,
                                           })
                                         }
                                       />

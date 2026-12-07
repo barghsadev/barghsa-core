@@ -125,6 +125,9 @@ const fa: Record<string, string> = {
   'admin.gifts.endTime': 'ساعت پایان',
   'admin.gifts.chooseDate': 'انتخاب تاریخ',
   'admin.gifts.chooseTime': 'انتخاب ساعت',
+  'admin.gifts.expiryAfterStart':
+    'اگر تاریخ شروع و پایان یکی است، ساعت پایان را بعد از ساعت شروع بگذارید.',
+  'admin.gifts.expiryAfterSave': 'اگر کد امروز منقضی می‌شود، ساعتی بعد از زمان ذخیره انتخاب کنید.',
   'admin.gifts.immediate': 'پس از ذخیره معتبر می‌شود.',
   'admin.gifts.noExpiry': 'بدون تاریخ پایان',
   'admin.gifts.invalidDate': 'تاریخ و ساعت معتبر انتخاب کنید؛ پایان باید بعد از شروع باشد.',
@@ -291,6 +294,9 @@ const en: Record<string, string> = {
   'admin.gifts.endTime': 'Expiry time',
   'admin.gifts.chooseDate': 'Choose a date',
   'admin.gifts.chooseTime': 'Choose a time',
+  'admin.gifts.expiryAfterStart': 'For same-day expiry, choose a time after the start time.',
+  'admin.gifts.expiryAfterSave':
+    'For expiry today, choose a time later than when you save the code.',
   'admin.gifts.immediate': 'Valid immediately after saving.',
   'admin.gifts.noExpiry': 'No expiry date',
   'admin.gifts.invalidDate': 'Choose valid dates and times; expiry must follow the start.',

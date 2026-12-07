@@ -4,7 +4,9 @@ import { giftCode } from '../src/test/gift-code-fixtures';
 import { tGift } from '@barghsa/i18n/gifts';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/admin-ui';
+import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 import AxeBuilder from '@axe-core/playwright';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 async function setup(page: Page, locale: 'en' | 'fa') {
   await crmShell(page, locale);
   await page.route('**/api/public/branding/config', (route) =>
@@ -86,6 +88,94 @@ async function inspect(page: Page, locale: string, info: TestInfo, name: string)
 }
 for (const locale of ['en', 'fa'] as const) {
   for (const mode of ['create', 'edit'] as const) {
+    test(`gift ${mode} guides expiry and accepts later times on the same day (${locale})`, async ({
+      page,
+    }) => {
+      await setFixedCalendarTime(page, new Date('2027-01-14T22:00:00Z'));
+      const { word, confirm, save } = await setup(page, locale);
+      const current = { ...giftCode(), validFrom: '2027-01-15T10:30:47Z' };
+      save(current);
+      const base = '/admin/gift-codes';
+      const detail = `${base}/${current.id}`;
+      const create = mode === 'create';
+      const endpoint = `/api/admin/promotions/gift-codes${create ? '' : `/${current.id}`}`;
+      const writes: Array<Record<string, unknown>> = [];
+      await page.route(
+        (url) => url.pathname === endpoint,
+        async (route) => {
+          if (route.request().method() === 'GET') return route.fallback();
+          const body = route.request().postDataJSON();
+          writes.push(body);
+          const updated = { ...current, ...body };
+          save(updated);
+          await route.fulfill({ status: create ? 201 : 200, json: updated });
+        }
+      );
+      await page.goto(create ? `${base}/new` : `${detail}/edit`);
+      const form = page.getByRole('form', { name: word('editor'), exact: true });
+      const { manual, calendar } = settingsDateEntryText[locale];
+      const entryMode = (field: 'start' | 'end', label: string) =>
+        form.getByRole('button', { name: `${word(`${field}Date`)} · ${label}`, exact: true });
+      const startDate = form.locator('#gift-start-date');
+      const startTime = form.locator('#gift-start-time');
+      const endDate = form.locator('#gift-end-date');
+      const endTime = form.locator('#gift-end-time');
+      const editEnd = form.getByRole('radio', { name: word('setEnd'), exact: true });
+      const saveButton = form.getByRole('button', { name: word('save'), exact: true });
+      const day = (value: string) => page.locator(`td[data-day="${value}"] button`);
+      await editEnd.check();
+      if (create) {
+        await form.locator('#gift-code').fill('SAME-DAY');
+        await form.locator('#gift-value').fill('1000');
+        await expect(endDate).toHaveAccessibleDescription(new RegExp(word('expiryAfterSave')));
+        await entryMode('end', manual).click();
+        await expect(endDate).toBeFocused();
+        await expect(endDate).toHaveAttribute('min', '2027-01-15');
+        await entryMode('end', calendar).click();
+        await form.getByRole('radio', { name: word('setStart'), exact: true }).check();
+        await entryMode('start', manual).click();
+        await expect(startDate).toBeFocused();
+        await startDate.fill('2027-01-20');
+        await startTime.fill('14:00');
+      }
+      await expect(endDate).toHaveAccessibleDescription(new RegExp(word('expiryAfterStart')));
+      await endDate.click();
+      const earlier = create ? ['2027-01-19', '۱۴۰۵-۱۰-۲۹'] : ['2027-01-14', '۱۴۰۵-۱۰-۲۴'];
+      const same = create ? ['2027-01-20', '۱۴۰۵-۱۰-۳۰'] : ['2027-01-15', '۱۴۰۵-۱۰-۲۵'];
+      const local = locale === 'en' ? 0 : 1;
+      await expect(day(earlier[local]!)).toBeDisabled();
+      await day(same[local]!).click();
+      await entryMode('end', manual).click();
+      await expect(endDate).toBeFocused();
+      await expect(endDate).toHaveValue(same[0]!);
+      await expect(endDate).toHaveAttribute('min', same[0]!);
+      await endTime.fill('14:00');
+      await saveButton.click();
+      await expect(endTime).toHaveAccessibleDescription(word('invalidDate'));
+      await expect(
+        form
+          .locator('div[role="group"]')
+          .and(form.getByRole('group', { name: word('end'), exact: true }))
+      ).toBeFocused();
+      expect(writes).toHaveLength(0);
+      if (create) {
+        await startTime.fill('13:59');
+      } else {
+        await endTime.fill('14:01');
+      }
+      await expect(endTime).toHaveAccessibleDescription(new RegExp(word('expiryAfterStart')));
+      await entryMode('end', calendar).click();
+      await expect(endDate).toBeFocused();
+      await saveButton.click();
+      await confirm().click();
+      await expect.poll(() => writes.length).toBe(1);
+      expect(writes[0]).toMatchObject({
+        validFrom: create ? '2027-01-20T10:29:00.000Z' : current.validFrom,
+        validUntil: create ? '2027-01-20T10:30:00.000Z' : '2027-01-15T10:31:00.000Z',
+      });
+      await expect(form).toHaveCount(0);
+    });
+
     test(`gift ${mode} preserves alternate choices and confirms discarding (${locale})`, async ({
       page,
     }) => {

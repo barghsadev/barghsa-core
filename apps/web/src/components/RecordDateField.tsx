@@ -7,6 +7,7 @@ export function RecordDateField({
   id,
   name,
   label,
+  placeholder,
   locale,
   timezone = 'UTC',
   numerals,
@@ -24,6 +25,7 @@ export function RecordDateField({
   id: string;
   name: string;
   label: string;
+  placeholder?: string;
   locale: 'fa' | 'en';
   timezone?: string;
   numerals?: 'arabext' | 'latn';
@@ -33,8 +35,8 @@ export function RecordDateField({
   clearLabel?: string;
   value: string;
   disabled: boolean;
-  inputRef: RefCallback<HTMLElement>;
-  onBlur: () => void;
+  inputRef?: RefCallback<HTMLElement>;
+  onBlur?: () => void;
   onChange: (value: string) => void;
 }) {
   const [manual, setManual] = useState(startInManualMode);
@@ -70,6 +72,7 @@ export function RecordDateField({
         <DatePicker
           id={id}
           label={label}
+          {...(placeholder ? { placeholder } : {})}
           locale={locale}
           timezone={timezone}
           {...(numerals ? { numerals } : {})}
@@ -81,7 +84,7 @@ export function RecordDateField({
           minDate={minDate ? datePickerCalendarDate(minDate, timezone) : undefined}
           maxDate={maxDate ? datePickerCalendarDate(maxDate, timezone) : undefined}
           triggerProps={{ ...feedback, name, ref: inputRef }}
-          onBlur={onBlur}
+          {...(onBlur ? { onBlur } : {})}
           onChange={(date) => onChange(recordDateInputValue(date, timezone))}
         />
       )}
