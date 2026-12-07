@@ -3,7 +3,12 @@ import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { useCompactRecords } from '../hooks/useCompactRecords.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
-import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
+import {
+  RecordCharacterCount,
+  RecordEditorActions,
+  recordEditorSurface,
+} from '../components/RecordEditorLayout.js';
+import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -59,6 +64,8 @@ import {
   FormControl,
   FormMessage,
   FormSubmit,
+  useFormContext,
+  useWatch,
   useZodForm,
 } from '@barghsa/ui/form';
 import {
@@ -67,6 +74,7 @@ import {
   reconciliationBounds,
   reconciliationFilterErrors,
   reconciliationNoteErrors,
+  reconciliationNoteMaxLength,
   reconciliationAllowed,
   isReconciliationItem,
   matchesReconciliationReceipt,
@@ -108,6 +116,18 @@ export default function AdminReconciliationPage(props: ReconciliationProps = {})
 function ReconciliationNavigationGuard({ shouldBlock }: { shouldBlock: () => boolean }) {
   useBlocker({ shouldBlockFn: shouldBlock, enableBeforeUnload: shouldBlock });
   return null;
+}
+
+function ReconciliationNoteCount({ locale }: { locale: 'en' | 'fa' }) {
+  const { control } = useFormContext<ReconciliationNoteDraft>();
+  const note = useWatch({ control, name: 'note' });
+  return (
+    <RecordCharacterCount
+      length={note.length}
+      maxLength={reconciliationNoteMaxLength}
+      locale={locale}
+    />
+  );
 }
 
 function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: ReconciliationProps) {
@@ -668,17 +688,24 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
       </details>
     );
   }
-  const recordedResolution = selected?.resolutionNote && (
-    <div className="space-y-1 rounded-lg border bg-muted/25 p-3 text-sm">
-      <h3 className="font-medium">{label('resolution')}</h3>
+  const resolutionText = selected?.resolutionNote;
+  const resolutionPreview = resolutionText?.trim().replace(/\s+/g, ' ');
+  const resolutionContent = resolutionText && (
+    <div className="space-y-1 text-sm">
       <p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-        {selected.resolutionNote}
+        {resolutionText}
       </p>
-      {selected.resolvedByUsername && (
+      {selected?.resolvedByUsername && (
         <p className="text-xs text-muted-foreground">
           <bdi>{selected.resolvedByUsername}</bdi>
         </p>
       )}
+    </div>
+  );
+  const recordedResolution = resolutionContent && (
+    <div className="space-y-1 rounded-lg border bg-muted/25 p-3 text-sm">
+      <h3 className="font-medium">{label('resolution')}</h3>
+      {resolutionContent}
     </div>
   );
   const recordContent = selected ? (
@@ -878,17 +905,36 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                   </div>
                 </div>
                 {showDecisionEvidence && balanceReview(selected, true)}
-                {showResolutionInForm && recordedResolution}
+                {showResolutionInForm && resolutionContent && resolutionPreview && (
+                  <RecordSummaryDisclosure
+                    title={label('resolution')}
+                    summary={
+                      <span dir="auto" className="line-clamp-2 group-open:hidden">
+                        {resolutionPreview.length > 160
+                          ? `${resolutionPreview.slice(0, 160).trimEnd()}…`
+                          : resolutionPreview}
+                      </span>
+                    }
+                    invalid={false}
+                  >
+                    {resolutionContent}
+                  </RecordSummaryDisclosure>
+                )}
                 <FormTextarea
                   control={notes.control}
                   name="note"
                   id="rex-note"
                   label={recordVerb ? noteLabel(recordVerb) : label('note')}
-                  description={`${noteHelp} ${noteExample}`}
+                  description={
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <span className="min-w-0 grow basis-48">{`${noteHelp} ${noteExample}`}</span>
+                      <ReconciliationNoteCount locale={locale} />
+                    </span>
+                  }
                   // Blur validation can run between pointer down and click on the review action.
                   itemClassName={'max-w-prose [&_[data-slot=form-message]]:min-h-[1lh]'}
                   inputProps={{
-                    maxLength: 1000,
+                    maxLength: reconciliationNoteMaxLength,
                     rows: 2,
                     dir: 'auto',
                     className: 'min-h-14 max-h-56 resize-y',

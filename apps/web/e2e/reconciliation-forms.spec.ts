@@ -142,6 +142,8 @@ async function inspect(page: Page, locale: string, project: string, name: string
   }
 }
 for (const locale of ['en', 'fa'] as const) {
+  const number = new Intl.NumberFormat(locale);
+  const noteUsage = (length: number) => `${number.format(length)} / ${number.format(1000)}`;
   for (const verb of ['resolve', 'close'] as const) {
     test(`reconciliation ${verb} protects the note and keeps the case filters (${locale})`, async ({
       page,
@@ -151,8 +153,10 @@ for (const locale of ['en', 'fa'] as const) {
       const record = `/admin/reconciliation/${s.row().id}`;
       const search = '?severity=high';
       const path = `${record}/${verb}${search}`;
+      const savedResolution =
+        'The bank statement and ledger match. '.repeat(8) + 'Checked the archived entry.';
       if (verb === 'close') {
-        s.save({ ...s.row(), status: 'resolved', resolutionNote: 'Saved resolution' });
+        s.save({ ...s.row(), status: 'resolved', resolutionNote: savedResolution });
       }
       const writes: unknown[] = [];
       await page.route('**/api/admin/reconciliation/items/*/*', async (route) => {
@@ -171,8 +175,21 @@ for (const locale of ['en', 'fa'] as const) {
         locale === 'fa'
           ? ' اختلاف را با دفتر گردش بررسی کردم. '
           : ' Checked the difference against the ledger. ';
-      await form.locator('summary').click();
+      await form
+        .locator('summary')
+        .filter({ hasText: s.word('balanceEvidence') })
+        .click();
       await note.fill(draft);
+      await expect(form.getByText(noteUsage(draft.length), { exact: true })).toBeVisible();
+      if (verb === 'close') {
+        const saved = form.locator('summary').filter({ hasText: s.word('resolution') });
+        await expect(saved).toContainText('The bank statement and ledger match.');
+        await expect(form.getByText(savedResolution, { exact: true })).toBeHidden();
+        await saved.press('Enter');
+        await expect(form.getByText(savedResolution, { exact: true })).toBeVisible();
+        await saved.press('Enter');
+        await expect(note).toHaveValue(draft);
+      }
       await expect(cancel).toBeInViewport();
       const dialog = page.getByRole('dialog', {
         name: formNavigationText('leaveDraftTitle', locale),
@@ -278,7 +295,7 @@ for (const locale of ['en', 'fa'] as const) {
     const closure = page.getByLabel(s.word('closureReason'), { exact: true });
     await expect(closure).toHaveValue('');
     await expect(closure).toHaveAccessibleDescription(
-      `${s.word('closureOpenHelp')} ${s.word('closureOpenExample')}`
+      `${s.word('closureOpenHelp')} ${s.word('closureOpenExample')} ${noteUsage(0)}`
     );
     await closure.fill('Closure draft belongs to this action');
     await page.getByRole('link', { name: s.word('backToCase'), exact: true }).click();
@@ -312,7 +329,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(note).toBeFocused();
     await expect(note).toHaveAttribute('aria-invalid', 'true');
     await expect(note).toHaveAccessibleDescription(
-      `${s.word('resolutionHelp')} ${s.word('noteExample')} ${s.word('invalidNote')}`
+      `${s.word('resolutionHelp')} ${s.word('noteExample')} ${noteUsage(2)} ${s.word('invalidNote')}`
     );
     await expect(note).toHaveValue('  ');
     expect(writes).toEqual([{ verb: 'investigate', body: {} }]);
@@ -367,11 +384,13 @@ for (const locale of ['en', 'fa'] as const) {
     await s.openAction('close');
     await expect(closure).toHaveValue('');
     await expect(closure).toHaveAccessibleDescription(
-      `${s.word('closureHelp')} ${s.word('closureExample')}`
+      `${s.word('closureHelp')} ${s.word('closureExample')} ${noteUsage(0)}`
     );
     const closureForm = s.record().getByRole('form', { name: s.word('close'), exact: true });
     await expect(closureForm.getByText(s.word('resolution'), { exact: true })).toBeVisible();
-    await expect(closureForm.getByText('Ledger checked', { exact: true })).toBeVisible();
+    await expect(
+      closureForm.locator('summary').filter({ hasText: s.word('resolution') })
+    ).toContainText('Ledger checked');
     await closure.fill('  Close after checking  ');
     await s.button('reviewClosure').click();
     await expect(confirmationEvidence.locator('summary')).toContainText(

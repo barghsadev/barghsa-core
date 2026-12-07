@@ -22,6 +22,7 @@ export type ReconciliationFilterDraft = {
   before: string;
 };
 export type ReconciliationNoteDraft = { note: string };
+export const reconciliationNoteMaxLength = 1000;
 export function reconciliationBounds(
   value: ReconciliationFilterDraft,
   zone: string,
@@ -61,7 +62,8 @@ export function reconciliationFilterErrors(
   return errors;
 }
 export function reconciliationNoteErrors(value: ReconciliationNoteDraft): 'note'[] {
-  return !value.note.trim() || value.note.trim().length > 1000 ? ['note'] : [];
+  const length = value.note.trim().length;
+  return !length || length > reconciliationNoteMaxLength ? ['note'] : [];
 }
 export function reconciliationAllowed(status: string, verb: ReconciliationVerb): boolean {
   return verb === 'investigate'
