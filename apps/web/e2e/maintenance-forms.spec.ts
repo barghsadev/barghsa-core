@@ -4,6 +4,8 @@ import { crmShell } from './crm-shell-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { tMaintenance } from '@barghsa/i18n/maintenance';
 import { standardMaintenanceNotice } from '@barghsa/i18n/maintenance-public';
+import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import { t } from '@barghsa/i18n/admin-ui';
 import AxeBuilder from '@axe-core/playwright';
 import type { MaintenanceSetting } from '../src/lib/maintenance-form';
@@ -442,7 +444,8 @@ for (const locale of ['en', 'fa'] as const) {
     await owner.fill('  Operations  ');
     await time.fill(locale === 'fa' ? '۰۴۱۵' : '04:15');
     await expect(time).toHaveValue('04:15');
-    for (const field of [date, time]) await expect(field).not.toHaveAttribute('aria-describedby');
+    for (const field of [date, time])
+      await expect(field).toHaveAccessibleDescription(`${word('accountTime')}: Asia/Tehran`);
     await page.locator('form').evaluate((form: HTMLFormElement) => {
       form.requestSubmit();
       form.requestSubmit();
@@ -573,6 +576,71 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByText(word('denied'), { exact: true })).toBeVisible();
     await expect(owner).toHaveCount(0);
     await expect(page.getByText('Other operator')).toHaveCount(0);
+  });
+
+  test(`maintenance edits and confirms quick return estimates in the account zone (${locale})`, async ({
+    page,
+  }) => {
+    await setFixedCalendarTime(page, new Date('2026-12-08T16:30:20.000Z'));
+    const { word, confirmPause, row, save } = await setup(page, locale, {
+      estimatedUntil: '2026-12-08T17:30:32.000Z',
+    });
+    const section = page.getByRole('region', { name: word('returnPlan'), exact: true });
+    const choices = section.getByRole('group', { name: word('quickReturnEstimates'), exact: true });
+    const date = section.locator('#maintenance-date');
+    const time = section.locator('#maintenance-time');
+    const submit = page.getByRole('button', { name: word('save'), exact: true });
+    const dialog = page.getByRole('dialog');
+    const updates: unknown[] = [];
+    await page.route('**/api/admin/maintenance/electricity_checkout', (route) => {
+      if (route.request().method() === 'GET') return route.fallback();
+      const body = route.request().postDataJSON();
+      updates.push(body);
+      const next = { ...row(), ...body, version: body.expectedVersion + 1 };
+      save(next);
+      return route.fulfill({ json: next });
+    });
+    await date.click();
+    const grid = page.getByRole('grid');
+    await expect(grid.locator('td:has(+ .rdp-today) button')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await section
+      .getByRole('button', {
+        name: `${word('returnDate')} · ${settingsDateEntryText[locale].manual}`,
+        exact: true,
+      })
+      .click();
+    await expect(date).toBeFocused();
+    await expect(date).toHaveValue('2026-12-08');
+    await expect(date).toHaveAttribute('min', '2026-12-08');
+    for (const [key, expected] of [
+      ['returnIn30Minutes', '20:31'],
+      ['returnIn1Hour', '21:01'],
+      ['returnIn2Hours', '22:01'],
+    ] as const) {
+      await choices.getByRole('button', { name: word(key), exact: true }).click();
+      await expect(time).toHaveValue(expected);
+      await expect(dialog).toHaveCount(0);
+    }
+    await date.fill('2026-12-07');
+    await submit.click();
+    await expect(
+      section.getByRole('group', { name: word('estimatedUntil'), exact: true })
+    ).toBeFocused();
+    await expect(date).toHaveAccessibleDescription(word('invalidDeadline'));
+    await expect(dialog).toHaveCount(0);
+    expect(updates).toEqual([]);
+    await choices.getByRole('button', { name: word('returnIn30Minutes'), exact: true }).click();
+    await expect(date).toHaveValue('2026-12-08');
+    await expect(time).toHaveValue('20:31');
+    await submit.click();
+    const until = '2026-12-08T17:01:00.000Z';
+    await expect(dialog.locator(`time[datetime="${until}"]`)).toBeVisible();
+    expect(updates).toEqual([]);
+    await confirmPause();
+    await expect(page).toHaveURL('/admin/maintenance/electricity_checkout');
+    expect(updates).toHaveLength(1);
+    expect(updates[0]).toMatchObject({ estimatedUntil: until, expectedVersion: 1, active: true });
   });
 
   test(`maintenance inherits the deadline and reviews a late save (${locale})`, async ({

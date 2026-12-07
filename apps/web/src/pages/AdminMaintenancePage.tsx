@@ -3,7 +3,14 @@ import { Link } from '@tanstack/react-router';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { standardMaintenanceNotice } from '@barghsa/i18n/maintenance-public';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Badge, Button, DatePicker, Label, ListRefreshButton, buttonVariants } from '@barghsa/ui';
+import {
+  Badge,
+  Button,
+  Label,
+  ListRefreshButton,
+  buttonVariants,
+  datePickerCalendarDate,
+} from '@barghsa/ui';
 import {
   Form,
   FormInput,
@@ -24,6 +31,8 @@ import {
   maintenanceReviewText,
 } from '../components/MaintenanceSaveReview.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
+import { RecordDateField } from '../components/RecordDateField.js';
+import { recordDateInputValue } from '../lib/record-date-input.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -50,6 +59,7 @@ import {
   isMaintenanceList,
   isMaintenanceView,
   maintenanceDeadline,
+  maintenanceDeadlineDraft,
   maintenanceDraft,
   maintenanceErrors,
   maintenancePayload,
@@ -341,17 +351,16 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
             : 'invalidReason'
     );
   }
-  function setDeadline(change: Partial<MaintenanceDraft['deadline']>) {
+  function setDeadline(deadline: MaintenanceDraft['deadline']) {
     if (owned.current) return;
-    form.setValue(
-      'deadline',
-      { ...form.getValues('deadline'), ...change, changed: true },
-      {
-        shouldDirty: true,
-        shouldValidate:
-          !!form.formState.errors.deadline || !!form.getFieldState('deadline').isTouched,
-      }
-    );
+    form.setValue('deadline', deadline, {
+      shouldDirty: true,
+      shouldValidate: !!form.formState.errors.deadline,
+    });
+  }
+  function applyReturnEstimate(minutes: number) {
+    const minute = Math.ceil(Date.now() / 60_000) + minutes;
+    setDeadline(maintenanceDeadlineDraft(new Date(minute * 60_000).toISOString(), draftZone));
   }
 
   const activeSettings = settings
@@ -887,7 +896,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                       'aria-required': true,
                     }}
                   />
-                  <p className="text-sm text-muted-foreground">
+                  <p id="maintenance-return-zone" className="text-sm text-muted-foreground">
                     {copy('accountTime')}: <bdi>{draftZone}</bdi>
                   </p>
                   <FormField
@@ -901,24 +910,53 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                             aria-label={copy('estimatedUntil')}
                             tabIndex={-1}
                             ref={field.ref}
-                            onBlur={field.onBlur}
                           >
-                            <div className={recordEditorGrid}>
+                            <div
+                              role="group"
+                              aria-label={copy('quickReturnEstimates')}
+                              className="mb-3 flex flex-wrap items-center gap-2"
+                            >
+                              {(
+                                [
+                                  [30, 'returnIn30Minutes'],
+                                  [60, 'returnIn1Hour'],
+                                  [120, 'returnIn2Hours'],
+                                ] as const
+                              ).map(([minutes, key]) => (
+                                <Button
+                                  key={minutes}
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  className="pointer-coarse:min-h-11"
+                                  onClick={() => applyReturnEstimate(minutes)}
+                                >
+                                  {copy(key)}
+                                </Button>
+                              ))}
+                            </div>
+                            <div className={`${recordEditorGrid} min-[375px]:grid-cols-2`}>
                               <div className={recordEditorField}>
                                 <Label htmlFor="maintenance-date">{copy('returnDate')}</Label>
-                                <DatePicker
+                                <RecordDateField
                                   id="maintenance-date"
-                                  className="min-h-11"
+                                  name="maintenance-return-date"
                                   label={copy('returnDate')}
                                   locale={locale}
                                   timezone={draftZone}
-                                  value={draft.deadline.date}
+                                  value={recordDateInputValue(draft.deadline.date, draftZone)}
+                                  minDate={recordDateInputValue(new Date(), draftZone)}
                                   disabled={locked || !canEdit}
-                                  triggerProps={{
-                                    'aria-required': true,
-                                    'aria-describedby': deadlineErrorId,
-                                  }}
-                                  onChange={(date) => setDeadline({ date })}
+                                  aria-required="true"
+                                  aria-invalid={!!deadlineErrorId || undefined}
+                                  aria-describedby={deadlineErrorId ?? 'maintenance-return-zone'}
+                                  onChange={(date) =>
+                                    setDeadline({
+                                      ...form.getValues('deadline'),
+                                      date: datePickerCalendarDate(date, draftZone),
+                                      changed: true,
+                                    })
+                                  }
                                 />
                               </div>
                               <div className={recordEditorField}>
@@ -927,12 +965,24 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                                   id="maintenance-time"
                                   locale={locale}
                                   aria-required="true"
-                                  aria-describedby={deadlineErrorId}
+                                  aria-invalid={!!deadlineErrorId || undefined}
+                                  aria-describedby={deadlineErrorId ?? 'maintenance-return-zone'}
                                   value={draft.deadline.time}
-                                  onChange={(time) => setDeadline({ time })}
+                                  onChange={(time) =>
+                                    setDeadline({
+                                      ...form.getValues('deadline'),
+                                      time,
+                                      changed: true,
+                                    })
+                                  }
                                 />
                               </div>
                             </div>
+                            <p role="status" className="sr-only">
+                              {proposedDeadline
+                                ? `${copy('estimatedUntil')} ${time.format(proposedDeadline)}`
+                                : ''}
+                            </p>
                           </div>
                         </FormControl>
                         <FormMessage reserveSpace className="min-h-5" />

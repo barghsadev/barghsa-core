@@ -52,8 +52,6 @@ export function maintenanceDraft(
   setting: MaintenanceSetting | null,
   zone: string
 ): MaintenanceDraft {
-  const original = setting?.estimatedUntil ?? null;
-  const date = original ? new Date(original) : undefined;
   const publishReason = setting?.active === true && !isStandardMaintenanceNotice(setting.reason);
   return {
     active: setting?.active ?? false,
@@ -61,19 +59,26 @@ export function maintenanceDraft(
     reasonFa: publishReason ? (setting?.reason?.fa ?? '') : '',
     reasonEn: publishReason ? (setting?.reason?.en ?? '') : '',
     owner: setting?.owner ?? '',
-    deadline: {
-      date,
-      time: date
-        ? new Intl.DateTimeFormat('en-GB', {
-            timeZone: zone,
-            hourCycle: 'h23',
-            hour: '2-digit',
-            minute: '2-digit',
-          }).format(date)
-        : '00:00',
-      original,
-      changed: false,
-    },
+    deadline: maintenanceDeadlineDraft(setting?.estimatedUntil ?? null, zone),
+  };
+}
+export function maintenanceDeadlineDraft(
+  original: string | null,
+  zone: string
+): MaintenanceDraft['deadline'] {
+  const date = original ? new Date(original) : undefined;
+  return {
+    date,
+    time: date
+      ? new Intl.DateTimeFormat('en-GB', {
+          timeZone: zone,
+          hourCycle: 'h23',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(date)
+      : '00:00',
+    original,
+    changed: false,
   };
 }
 export function maintenanceDeadline(

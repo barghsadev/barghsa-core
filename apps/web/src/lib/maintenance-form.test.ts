@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { standardMaintenanceNotice } from '@barghsa/i18n/maintenance-public';
 import {
+  maintenanceDeadline,
+  maintenanceDeadlineDraft,
   maintenanceDraft,
   maintenanceErrors,
   maintenancePayload,
@@ -19,6 +21,14 @@ const setting: MaintenanceSetting = {
   updatedAt: '2026-10-05T00:00:00Z',
 };
 const zone = 'Asia/Tehran';
+it('preserves a quick estimate during a repeated local hour', () => {
+  const zone = 'America/New_York';
+  const estimate = '2026-11-01T06:30:00.000Z';
+  const deadline = maintenanceDeadlineDraft(estimate, zone);
+  expect(deadline.time).toBe('01:30');
+  expect(maintenanceDeadline(deadline, zone)).toBe(estimate);
+});
+
 it('preserves the exact saved instant while editing unrelated raw text', () => {
   const draft = maintenanceDraft(setting, zone);
   expect(draft.deadline.time).toBe('03:30');
