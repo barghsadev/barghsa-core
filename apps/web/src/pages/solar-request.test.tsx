@@ -119,13 +119,12 @@ it.each([
       );
       expect(container.querySelector('#solar-bill')).toBeNull();
       expect(container.querySelector('#solar-units')).toBeNull();
-      const property = container.querySelector<HTMLSelectElement>('#solar-property-form')!;
-      expect(property.value).toBe('');
-      expect(container.querySelector<HTMLSelectElement>('#solar-structural-frame')?.value).toBe('');
-      await act(async () => {
-        property.value = 'apartment';
-        property.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+      const property = container.querySelector('#solar-property-form')!;
+      expect(property.querySelector('input:checked')).toBeNull();
+      expect(container.querySelector('#solar-structural-frame input:checked')).toBeNull();
+      await act(async () =>
+        property.querySelector<HTMLInputElement>('input[value="apartment"]')!.click()
+      );
       expect(container.querySelector('#solar-units')).not.toBeNull();
       const address = container.querySelector<HTMLSelectElement>('select[name=siteAddressId]')!;
       expect(address.value).toBe(hasMainAddress ? savedAddress.id : '');
@@ -211,14 +210,16 @@ it.each([
         ['solar-installation-surface', 'rooftop'],
         ['solar-site-relationship', 'tenant'],
       ] as const) {
-        const select = container.querySelector<HTMLSelectElement>(`#${id}`)!;
-        expect(select.value).toBe('');
+        const group = container.querySelector(`#${id}`)!;
+        expect(group.querySelector('input:checked')).toBeNull();
         await act(async () => submit.click());
-        expect(select.getAttribute('aria-invalid')).toBe('true');
-        await act(async () => {
-          select.value = value;
-          select.dispatchEvent(new Event('change', { bubbles: true }));
-        });
+        expect(group.getAttribute('aria-invalid')).toBe('true');
+        expect(group.querySelector('[role="alert"]')?.id).toBe(
+          group.getAttribute('aria-describedby')
+        );
+        await act(async () =>
+          group.querySelector<HTMLInputElement>(`input[value="${value}"]`)!.click()
+        );
       }
       await act(async () => submit.click());
       expect(container.querySelector('#solar-area')).toBeNull();
@@ -301,15 +302,15 @@ it('restores a solar draft before showing the form', async () => {
     );
     expect(container.querySelector('#solar-area')).not.toBeNull();
     expect((container.querySelector('#solar-area') as HTMLInputElement).value).toBe('250');
-    expect(container.querySelector<HTMLSelectElement>('#solar-site-category')?.value).toBe(
-      data.siteCategory
-    );
-    expect(container.querySelector<HTMLSelectElement>('#solar-installation-surface')?.value).toBe(
-      data.installationSurface
-    );
-    expect(container.querySelector<HTMLSelectElement>('#solar-site-relationship')?.value).toBe(
-      data.siteRelationship
-    );
+    expect(
+      container.querySelector<HTMLInputElement>('#solar-site-category input:checked')?.value
+    ).toBe(data.siteCategory);
+    expect(
+      container.querySelector<HTMLInputElement>('#solar-installation-surface input:checked')?.value
+    ).toBe(data.installationSurface);
+    expect(
+      container.querySelector<HTMLInputElement>('#solar-site-relationship input:checked')?.value
+    ).toBe(data.siteRelationship);
     expect(container.textContent).toContain('Roof survey pending');
     expect(container.querySelector<HTMLSelectElement>('#solar-site-address-id')?.value).toBe(
       secondaryAddress.id

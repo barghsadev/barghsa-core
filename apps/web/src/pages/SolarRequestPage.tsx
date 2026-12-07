@@ -30,12 +30,17 @@ import {
   NativeSelect,
   Textarea,
   buttonVariants,
+  cn,
   datePickerCalendarDate,
 } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/app';
-import { wizardActionSurface } from '../components/FormWizard.js';
+import {
+  wizardActionSurface,
+  wizardChoiceCard,
+  wizardChoiceRadio,
+} from '../components/FormWizard.js';
 import { ValidatedFormWizard } from '../components/ValidatedFormWizard.js';
-import { useWizardForm } from '../hooks/useWizardForm.js';
+import { useWizardForm, type WizardFieldBinding } from '../hooks/useWizardForm.js';
 import { z } from 'zod';
 import { useWizardStep } from '../hooks/useWizardStep.js';
 import { useWizardDraftProtection } from '../hooks/useWizardDraftProtection.js';
@@ -179,6 +184,67 @@ function areaValid(value: string) {
 const LeaveDialog = lazy(() => import('../components/WizardLeaveDialog.js'));
 const solarChoice =
   'flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 hover:bg-muted/35 has-checked:border-primary has-checked:bg-primary/5';
+
+function SolarPropertyChoice<Option extends string>({
+  id,
+  label,
+  binding,
+  options,
+  optionLabel,
+  value,
+  onChange,
+  errorId,
+  error,
+  message,
+}: {
+  id: string;
+  label: string;
+  binding: WizardFieldBinding;
+  options: readonly Option[];
+  optionLabel: (option: Option) => string;
+  value: Option | '';
+  onChange: (option: Option) => void;
+  errorId: string;
+  error?: { message?: string | undefined } | undefined;
+  message: string;
+}) {
+  const { onBlur, ...radioBinding } = binding;
+  return (
+    <fieldset
+      id={id}
+      role="radiogroup"
+      className="min-w-0 space-y-1.5"
+      aria-labelledby={`${id}-label`}
+      aria-required="true"
+      aria-invalid={binding['aria-invalid']}
+      aria-describedby={binding['aria-describedby']}
+    >
+      <legend id={`${id}-label`} className="text-sm font-medium">
+        {label}
+      </legend>
+      <div className="flex min-w-0 flex-wrap gap-2">
+        {options.map((option) => (
+          <label
+            key={option}
+            className={cn(wizardChoiceCard, 'min-h-11 max-w-full flex-1 basis-auto gap-2 px-2')}
+          >
+            <input
+              {...radioBinding}
+              type="radio"
+              className={wizardChoiceRadio}
+              value={option}
+              checked={value === option}
+              onBlur={value ? onBlur : undefined}
+              onChange={() => onChange(option)}
+            />
+            <span className="min-w-0 text-sm wrap-anywhere">{optionLabel(option)}</span>
+          </label>
+        ))}
+      </div>
+      {error && <CatalogueFieldFeedback compact id={errorId} error={error} message={message} />}
+    </fieldset>
+  );
+}
 
 export function SolarRequestPage() {
   const navigate = useNavigate();
@@ -811,8 +877,16 @@ export function SolarRequestPage() {
               { name: 'buildingType', label: copy('instruction') },
               ...(buildingType === 'building_apartment'
                 ? [
-                    { name: 'propertyForm' as const, label: copy('propertyForm') },
-                    { name: 'structuralFrame' as const, label: copy('structuralFrame') },
+                    {
+                      name: 'propertyForm' as const,
+                      label: copy('propertyForm'),
+                      inlineError: true,
+                    },
+                    {
+                      name: 'structuralFrame' as const,
+                      label: copy('structuralFrame'),
+                      inlineError: true,
+                    },
                     { name: 'buildingCompletionDate' as const, label: copy('completionDate') },
                     ...(propertyForm === 'apartment'
                       ? [
@@ -825,14 +899,26 @@ export function SolarRequestPage() {
                       : []),
                   ]
                 : [
-                    { name: 'siteCategory' as const, label: copy('siteCategory') },
-                    { name: 'installationSurface' as const, label: copy('installationSurface') },
+                    {
+                      name: 'siteCategory' as const,
+                      label: copy('siteCategory'),
+                      inlineError: true,
+                    },
+                    {
+                      name: 'installationSurface' as const,
+                      label: copy('installationSurface'),
+                      inlineError: true,
+                    },
                     {
                       name: 'usableAreaSqm' as const,
                       label: solarIntakeText('areaLabel', locale),
                       inlineError: true,
                     },
-                    { name: 'siteRelationship' as const, label: copy('relationship') },
+                    {
+                      name: 'siteRelationship' as const,
+                      label: copy('relationship'),
+                      inlineError: true,
+                    },
                     {
                       name: 'siteDescription' as const,
                       label: copy('description'),
@@ -1046,57 +1132,33 @@ export function SolarRequestPage() {
                     ))}
                   </fieldset>
                   <Card size="sm">
-                    <CardContent className="grid min-w-0 items-start gap-3 min-[375px]:grid-cols-2">
+                    <CardContent className="grid min-w-0 items-start gap-3 sm:grid-cols-2">
                       {buildingType === 'building_apartment' ? (
                         <>
-                          <div className="space-y-1">
-                            <Label htmlFor="solar-property-form">{copy('propertyForm')}</Label>
-                            <NativeSelect
-                              id="solar-property-form"
-                              className="w-full"
-                              {...fields.bind('propertyForm')}
-                              required
-                              aria-required="true"
-                              value={propertyForm}
-                              onChange={(e) =>
-                                setPropertyForm(e.target.value as typeof propertyForm)
-                              }
-                            >
-                              <option value="" disabled>
-                                {solarIntakeText('choosePropertyForm', locale)}
-                              </option>
-                              {propertyForms.map((item) => (
-                                <option key={item} value={item}>
-                                  {copy(item)}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="solar-structural-frame">
-                              {copy('structuralFrame')}
-                            </Label>
-                            <NativeSelect
-                              id="solar-structural-frame"
-                              className="w-full"
-                              {...fields.bind('structuralFrame')}
-                              required
-                              aria-required="true"
-                              value={structuralFrame}
-                              onChange={(e) =>
-                                setStructuralFrame(e.target.value as typeof structuralFrame)
-                              }
-                            >
-                              <option value="" disabled>
-                                {solarIntakeText('chooseStructuralFrame', locale)}
-                              </option>
-                              {structuralFrames.map((item) => (
-                                <option key={item} value={item}>
-                                  {copy(item)}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                          </div>
+                          <SolarPropertyChoice
+                            id="solar-property-form"
+                            label={copy('propertyForm')}
+                            binding={fields.bind('propertyForm')}
+                            options={propertyForms}
+                            optionLabel={copy}
+                            value={propertyForm}
+                            onChange={setPropertyForm}
+                            errorId={fields.errorId('propertyForm')}
+                            error={fields.errors.propertyForm}
+                            message={solarIntakeText('choosePropertyForm', locale)}
+                          />
+                          <SolarPropertyChoice
+                            id="solar-structural-frame"
+                            label={copy('structuralFrame')}
+                            binding={fields.bind('structuralFrame')}
+                            options={structuralFrames}
+                            optionLabel={copy}
+                            value={structuralFrame}
+                            onChange={setStructuralFrame}
+                            errorId={fields.errorId('structuralFrame')}
+                            error={fields.errors.structuralFrame}
+                            message={solarIntakeText('chooseStructuralFrame', locale)}
+                          />
                           <div
                             className={`min-w-0 space-y-1 ${propertyForm === 'apartment' ? '' : 'col-span-full sm:max-w-xs'}`}
                           >
@@ -1234,54 +1296,30 @@ export function SolarRequestPage() {
                         </>
                       ) : (
                         <>
-                          <div className="space-y-1">
-                            <Label htmlFor="solar-site-category">{copy('siteCategory')}</Label>
-                            <NativeSelect
-                              id="solar-site-category"
-                              className="w-full"
-                              {...fields.bind('siteCategory')}
-                              required
-                              aria-required="true"
-                              value={siteCategory}
-                              onChange={(e) =>
-                                setSiteCategory(e.target.value as typeof siteCategory)
-                              }
-                            >
-                              <option value="" disabled>
-                                {solarIntakeText('chooseSiteCategory', locale)}
-                              </option>
-                              {siteCategories.map((item) => (
-                                <option key={item} value={item}>
-                                  {copy(item)}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="solar-installation-surface">
-                              {copy('installationSurface')}
-                            </Label>
-                            <NativeSelect
-                              id="solar-installation-surface"
-                              className="w-full"
-                              {...fields.bind('installationSurface')}
-                              required
-                              aria-required="true"
-                              value={installationSurface}
-                              onChange={(e) =>
-                                setInstallationSurface(e.target.value as typeof installationSurface)
-                              }
-                            >
-                              <option value="" disabled>
-                                {solarIntakeText('chooseInstallationSurface', locale)}
-                              </option>
-                              {installationSurfaces.map((item) => (
-                                <option key={item} value={item}>
-                                  {copy(item)}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                          </div>
+                          <SolarPropertyChoice
+                            id="solar-site-category"
+                            label={copy('siteCategory')}
+                            binding={fields.bind('siteCategory')}
+                            options={siteCategories}
+                            optionLabel={copy}
+                            value={siteCategory}
+                            onChange={setSiteCategory}
+                            errorId={fields.errorId('siteCategory')}
+                            error={fields.errors.siteCategory}
+                            message={solarIntakeText('chooseSiteCategory', locale)}
+                          />
+                          <SolarPropertyChoice
+                            id="solar-installation-surface"
+                            label={copy('installationSurface')}
+                            binding={fields.bind('installationSurface')}
+                            options={installationSurfaces}
+                            optionLabel={copy}
+                            value={installationSurface}
+                            onChange={setInstallationSurface}
+                            errorId={fields.errorId('installationSurface')}
+                            error={fields.errors.installationSurface}
+                            message={solarIntakeText('chooseInstallationSurface', locale)}
+                          />
                           <div className="min-w-0 space-y-1">
                             <Label htmlFor="solar-area">
                               {solarIntakeText('areaLabel', locale)}
@@ -1313,31 +1351,20 @@ export function SolarRequestPage() {
                               hint={solarIntakeText('areaExample', locale)}
                             />
                           </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="solar-site-relationship">{copy('relationship')}</Label>
-                            <NativeSelect
-                              id="solar-site-relationship"
-                              className="w-full"
-                              {...fields.bind('siteRelationship')}
-                              required
-                              aria-required="true"
-                              value={siteRelationship}
-                              onChange={(e) =>
-                                setSiteRelationship(e.target.value as typeof siteRelationship)
-                              }
-                            >
-                              <option value="" disabled>
-                                {solarIntakeText('chooseSiteRelationship', locale)}
-                              </option>
-                              {siteRelationships.map((item) => (
-                                <option key={item} value={item}>
-                                  {copy(
-                                    item === 'authorized_operator' ? 'authorizedOperator' : item
-                                  )}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                          </div>
+                          <SolarPropertyChoice
+                            id="solar-site-relationship"
+                            label={copy('relationship')}
+                            binding={fields.bind('siteRelationship')}
+                            options={siteRelationships}
+                            optionLabel={(option) =>
+                              copy(option === 'authorized_operator' ? 'authorizedOperator' : option)
+                            }
+                            value={siteRelationship}
+                            onChange={setSiteRelationship}
+                            errorId={fields.errorId('siteRelationship')}
+                            error={fields.errors.siteRelationship}
+                            message={solarIntakeText('chooseSiteRelationship', locale)}
+                          />
                           <RecordDescriptionDisclosure
                             className="col-span-full"
                             title={copy('description')}

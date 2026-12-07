@@ -551,35 +551,48 @@ for (const locale of ['en', 'fa'] as const)
     await expect(
       page.getByRole('radiogroup', { name: solarCopy('instruction', locale), exact: true })
     ).toHaveAttribute('aria-required', 'true');
-    for (const key of ['propertyForm', 'structuralFrame', 'completionDate', 'address'])
+    for (const key of ['completionDate', 'address'])
       await expect(page.getByLabel(solarCopy(key, locale), { exact: true })).toHaveAttribute(
         'aria-required',
         'true'
       );
-    const propertyForm = page.getByLabel(solarCopy('propertyForm', locale));
-    const frame = page.getByLabel(solarCopy('structuralFrame', locale));
+    const propertyForm = page.getByRole('radiogroup', {
+      name: solarCopy('propertyForm', locale),
+      exact: true,
+    });
+    const frame = page.getByRole('radiogroup', {
+      name: solarCopy('structuralFrame', locale),
+      exact: true,
+    });
+    await expect(propertyForm).toHaveAttribute('aria-required', 'true');
+    await expect(frame).toHaveAttribute('aria-required', 'true');
     const units = page.getByLabel(solarCopy('totalUnits', locale), { exact: true });
     const next = page.getByRole('button', {
       name: appCopy('onboarding.type.continue', locale),
       exact: true,
     });
-    await expect(propertyForm).toHaveValue('');
-    await expect(frame).toHaveValue('');
+    await expect(propertyForm.locator('input:checked')).toHaveCount(0);
+    await expect(frame.locator('input:checked')).toHaveCount(0);
     await expect(units).toHaveCount(0);
-    await propertyForm.selectOption('apartment');
+    const apartment = propertyForm.locator('input[value="apartment"]');
+    await apartment.check();
     await expect(units).toHaveAttribute('aria-required', 'true');
-    await propertyForm.selectOption('villa');
+    await apartment.press('ArrowDown');
+    await expect(propertyForm.locator('input[value="villa"]')).toBeChecked();
     await expect(units).toHaveCount(0);
     const completion = page.getByLabel(solarCopy('completionDate', locale));
     await expect(completion).toHaveAccessibleDescription(
       solarIntakeText('completionDateCalendar', locale)
     );
     await next.click();
-    await expect(frame).toBeFocused();
+    await expect(frame.getByRole('radio').first()).toBeFocused();
     await expect(frame).toHaveAttribute('aria-invalid', 'true');
+    await expect(frame.getByRole('alert')).toHaveText(
+      solarIntakeText('chooseStructuralFrame', locale)
+    );
     await page.reload();
-    await propertyForm.selectOption('villa');
-    await frame.selectOption('steel');
+    await propertyForm.locator('input[value="villa"]').check();
+    await frame.locator('input[value="steel"]').check();
     await expect(completion).not.toHaveAttribute('aria-invalid', 'true');
     await completion.focus();
     await next.click();
@@ -658,8 +671,8 @@ for (const locale of ['en', 'fa'] as const)
     await page
       .getByRole('button', { name: appCopy('electricity.order.back', locale), exact: true })
       .click();
-    await expect(propertyForm).toHaveValue('villa');
-    await expect(frame).toHaveValue('steel');
+    await expect(propertyForm.locator('input[value="villa"]')).toBeChecked();
+    await expect(frame.locator('input[value="steel"]')).toBeChecked();
     await expect(page.locator('#solar-completion-hint time')).toHaveAttribute(
       'datetime',
       '2020-01-01'
@@ -1204,7 +1217,10 @@ for (const locale of ['en', 'fa'] as const)
             solarIntakeText('descriptionExample', locale)
           );
         } else {
-          await page.getByLabel(tSolar('propertyForm', locale)).selectOption(propertyForm);
+          await page
+            .getByRole('radiogroup', { name: tSolar('propertyForm', locale), exact: true })
+            .locator(`input[value="${propertyForm}"]`)
+            .check();
           if (apartments)
             await page.locator('#solar-units').fill(locale === 'fa' ? '۱۰۰٬۰۰۰' : '100,000');
           await page
@@ -1278,23 +1294,23 @@ for (const locale of ['en', 'fa'] as const)
           await expect(notes).toHaveValue(siteNotes);
           await expect(notes).toHaveAccessibleName(tSolar('description', locale));
           for (const key of ['siteCategory', 'installationSurface', 'relationship'])
-            await expect(page.getByLabel(tSolar(key, locale), { exact: true })).toHaveAttribute(
-              'aria-required',
-              'true'
-            );
+            await expect(
+              page.getByRole('radiogroup', { name: tSolar(key, locale), exact: true })
+            ).toHaveAttribute('aria-required', 'true');
           await expect(area).toHaveAttribute('aria-required', 'true');
           await expect(notes).not.toHaveAttribute('aria-required', 'true');
-          for (const [key, value] of [
-            ['siteCategory', 'industrial'],
-            ['installationSurface', 'rooftop'],
-            ['relationship', 'tenant'],
+          for (const [key, value, message] of [
+            ['siteCategory', 'industrial', 'chooseSiteCategory'],
+            ['installationSurface', 'rooftop', 'chooseInstallationSurface'],
+            ['relationship', 'tenant', 'chooseSiteRelationship'],
           ] as const) {
-            const field = page.getByLabel(tSolar(key, locale), { exact: true });
-            await expect(field).toHaveValue('');
+            const field = page.getByRole('radiogroup', { name: tSolar(key, locale), exact: true });
+            await expect(field.locator('input:checked')).toHaveCount(0);
             await next.click();
-            await expect(field).toBeFocused();
+            await expect(field.getByRole('radio').first()).toBeFocused();
             await expect(field).toHaveAttribute('aria-invalid', 'true');
-            await field.selectOption(value);
+            await expect(field.getByRole('alert')).toHaveText(solarIntakeText(message, locale));
+            await field.locator(`input[value="${value}"]`).check();
           }
           await expect(next).toBeEnabled();
           await notes.evaluate((field) => field.removeAttribute('maxlength'));
@@ -1314,12 +1330,15 @@ for (const locale of ['en', 'fa'] as const)
             'datetime',
             '2020-01-01'
           );
-          const frame = page.getByLabel(tSolar('structuralFrame', locale));
-          await expect(frame).toHaveValue('');
+          const frame = page.getByRole('radiogroup', {
+            name: tSolar('structuralFrame', locale),
+            exact: true,
+          });
+          await expect(frame.locator('input:checked')).toHaveCount(0);
           await next.click();
-          await expect(frame).toBeFocused();
+          await expect(frame.getByRole('radio').first()).toBeFocused();
           await expect(frame).toHaveAttribute('aria-invalid', 'true');
-          await frame.selectOption('steel');
+          await frame.locator('input[value="steel"]').check();
           const completion = page.locator('#solar-completion');
           await page
             .getByRole('button', {
