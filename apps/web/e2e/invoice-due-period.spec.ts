@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
 import { SERVICE_DUE_PERIOD_TYPES } from '@barghsa/shared/finance';
 import { tDuePeriods } from '@barghsa/i18n/invoice-due-periods';
+import { formatBrowserDate } from './browser-date';
 const periodId = '11111111-1111-7111-8111-111111111111';
 for (const locale of ['fa', 'en'] as const)
   for (const darkMode of [false, true])
@@ -9,6 +10,11 @@ for (const locale of ['fa', 'en'] as const)
       page,
     }) => {
       const fa = locale === 'fa';
+      const timezone = fa ? 'Asia/Tehran' : 'America/Los_Angeles';
+      const issuedAt = '2026-10-29T16:00:00.000Z';
+      const currentDueAt = '2026-11-05T16:00:00.000Z';
+      const newDueAt = '2026-11-12T16:00:00.000Z';
+      await page.clock.setFixedTime(new Date(issuedAt));
       await page.addInitScript((locale) => {
         localStorage.setItem('barghsa.locale', locale);
         const apply = () => {
@@ -48,7 +54,7 @@ for (const locale of ['fa', 'en'] as const)
         })
       );
       await page.route('**/api/user/settings/timezone', (route) =>
-        route.fulfill({ json: { timezone: 'Asia/Tehran' } })
+        route.fulfill({ json: { timezone } })
       );
       let defaults = SERVICE_DUE_PERIOD_TYPES.map((serviceType) => ({
         serviceType,
@@ -125,12 +131,15 @@ for (const locale of ['fa', 'en'] as const)
         exact: true,
       });
       const comparison = panel.locator('form').getByTestId('due-period-comparison');
+      const example = comparison.locator('[data-slot="due-period-example"]');
       await expect(comparison).toContainText(tDuePeriods('samePeriod', locale));
+      await expect(example).toHaveCount(0);
       await days.fill((6).toLocaleString(locale));
       await expect(comparison.getByTestId('proposed-period')).toHaveText(period(6));
       await expect(comparison).toContainText(tDuePeriods('shorterOneDay', locale));
       await days.fill('0');
       await expect(comparison.getByTestId('proposed-period')).toHaveText('—');
+      await expect(example).toHaveCount(0);
       await save.click();
       await expect(panel.getByRole('alert')).toBeVisible();
       expect(attempts).toHaveLength(0);
@@ -138,6 +147,17 @@ for (const locale of ['fa', 'en'] as const)
       const addedDays = tDuePeriods('longer', locale).replace('{days}', (7).toLocaleString(locale));
       await expect(comparison.getByTestId('proposed-period')).toHaveText(period(14));
       await expect(comparison).toContainText(addedDays);
+      await expect(example).toContainText(timezone);
+      await expect(example.locator('time')).toHaveAttribute('datetime', issuedAt);
+      const dates = { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone } as const;
+      const currentExample = comparison.locator('[data-slot="current-example-due"] time');
+      const newExample = comparison.locator('[data-slot="proposed-example-due"] time');
+      await expect(currentExample).toHaveAttribute('datetime', currentDueAt);
+      await expect(newExample).toHaveAttribute('datetime', newDueAt);
+      await expect(currentExample).toHaveText(
+        await formatBrowserDate(page, locale, dates, currentDueAt)
+      );
+      await expect(newExample).toHaveText(await formatBrowserDate(page, locale, dates, newDueAt));
       expect(attempts).toHaveLength(0);
       await save.click();
       const dialog = page.getByRole('dialog');
@@ -145,6 +165,10 @@ for (const locale of ['fa', 'en'] as const)
       await expect(dialog.getByText(period(7), { exact: true })).toBeVisible();
       await expect(dialog.getByText(period(14), { exact: true })).toBeVisible();
       await expect(dialog.getByText(addedDays, { exact: true })).toBeVisible();
+      await expect(dialog.locator('[data-slot="proposed-example-due"] time')).toHaveAttribute(
+        'datetime',
+        newDueAt
+      );
       await expect(days).toBeDisabled();
       const password = dialog.getByLabel(
         fa ? 'رمز عبور خود را تأیید کنید' : 'Confirm your password'

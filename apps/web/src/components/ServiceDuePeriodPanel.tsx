@@ -2,7 +2,11 @@ import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
-import { SERVICE_DUE_PERIOD_TYPES, isValidDefaultDueDays } from '@barghsa/shared/finance/browser';
+import {
+  SERVICE_DUE_PERIOD_TYPES,
+  addDueDays,
+  isValidDefaultDueDays,
+} from '@barghsa/shared/finance/browser';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   LoadingStatus,
@@ -76,6 +80,7 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
     draft = useDuePeriodForm(service ?? 'electricity');
   const time = useAccountTime(locale);
   const numbers = useNumberFormatting(locale);
+  const [exampleIssuedAt] = useState(() => new Date());
   const formatDays = (count: number) =>
     t(count === 1 ? 'oneDayPeriod' : 'periodLength', locale).replace(
       '{days}',
@@ -297,6 +302,19 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
   }
   function comparePeriods(previous: number, proposed: number | null, effectiveSince?: string) {
     const delta = proposed === null ? null : proposed - previous;
+    const example =
+      time.status === 'ready' && proposed !== null && proposed !== previous
+        ? {
+            timezone: time.timezone,
+            currentDueAt: addDueDays(exampleIssuedAt, previous),
+            proposedDueAt: addDueDays(exampleIssuedAt, proposed),
+          }
+        : null;
+    const exampleTime = (value: Date) => (
+      <time dateTime={value.toISOString()} className="font-medium">
+        {time.format(value, { dateStyle: 'medium', timeStyle: 'short' })}
+      </time>
+    );
     const effect =
       delta === null
         ? null
@@ -317,10 +335,26 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
         data-testid="due-period-comparison"
         className="@container min-w-0 overflow-hidden rounded-lg border text-sm"
       >
+        {example && (
+          <p
+            data-slot="due-period-example"
+            className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b px-3 py-2 text-xs text-muted-foreground"
+          >
+            <span>{t('exampleIssued', locale)}</span>
+            {exampleTime(exampleIssuedAt)}
+            <bdi className="wrap-anywhere">{example.timezone}</bdi>
+          </p>
+        )}
         <dl className="grid @min-[17rem]:grid-cols-2">
           <div className="min-w-0 space-y-1 bg-muted/35 px-3 py-2.5">
             <dt className="text-muted-foreground">{t('currentPeriod', locale)}</dt>
             <dd className="font-semibold tabular-nums">{formatDays(previous)}</dd>
+            {example && (
+              <dd data-slot="current-example-due" className="space-y-0.5 text-xs">
+                <span className="block text-muted-foreground">{t('exampleDue', locale)}</span>
+                {exampleTime(example.currentDueAt)}
+              </dd>
+            )}
             {effectiveSince && (
               <dd className="text-xs text-muted-foreground">
                 {t('effectiveSince', locale)} <bdi>{effectiveSince}</bdi>
@@ -332,6 +366,12 @@ function OwnedServiceDuePeriodPanel({ onLocked, search, service }: InvoiceTiming
             <dd data-testid="proposed-period" className="font-semibold tabular-nums">
               {proposed === null ? '—' : formatDays(proposed)}
             </dd>
+            {example && (
+              <dd data-slot="proposed-example-due" className="space-y-0.5 text-xs">
+                <span className="block text-muted-foreground">{t('exampleDue', locale)}</span>
+                {exampleTime(example.proposedDueAt)}
+              </dd>
+            )}
           </div>
         </dl>
         {effect && <p className="border-t px-3 py-2 text-muted-foreground">{effect}</p>}

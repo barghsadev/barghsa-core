@@ -28,6 +28,8 @@ const en = {
   shorterOneDay: 'New invoices get one fewer day to pay.',
   samePeriod: 'The payment window is the same.',
   effectiveSince: 'Effective since',
+  exampleIssued: 'Example invoice issued',
+  exampleDue: 'Example due date',
 };
 const fa: Record<keyof typeof en, string> = {
   title: 'مهلت پیش‌فرض پرداخت فاکتور',
@@ -58,6 +60,8 @@ const fa: Record<keyof typeof en, string> = {
   shorterOneDay: 'مهلت پرداخت فاکتورهای جدید یک روز کمتر می‌شود.',
   samePeriod: 'مهلت پرداخت یکسان است.',
   effectiveSince: 'زمان شروع اعتبار',
+  exampleIssued: 'زمان صدور فاکتور نمونه',
+  exampleDue: 'سررسید نمونه',
 };
 export function tDuePeriods(key: keyof typeof en, locale: 'fa' | 'en'): string {
   return (locale === 'fa' ? fa : en)[key];

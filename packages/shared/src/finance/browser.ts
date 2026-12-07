@@ -23,4 +23,5 @@ export {
 } from './receipt-rejection-fields.js';
 
 export { SERVICE_DUE_PERIOD_TYPES, isValidDefaultDueDays } from './service-due-periods.js';
+export { addDueDays } from './due-at.js';
 export { INVOICE_REMINDER_OFFSETS } from './reminder-schedule.js';
