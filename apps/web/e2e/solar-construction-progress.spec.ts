@@ -129,6 +129,27 @@ for (const locale of ['en', 'fa'] as const) {
     for (const [index, stage] of constructionStages.entries()) {
       await openEditor.click();
       const note = page.getByLabel(copy('constructionNote'), { exact: true });
+      const milestoneList = page
+        .getByRole('form', { name: copy('constructionReviewTitle') })
+        .getByRole('list', { name: copy('constructionTitle') });
+      await expect(milestoneList.getByRole('listitem')).toHaveText(
+        constructionStages.map(
+          (milestone, position) =>
+            copy(`construction_${milestone}`) +
+            copy(
+              position < index
+                ? 'construction_complete'
+                : position === index
+                  ? 'construction_current'
+                  : 'construction_pending'
+            )
+        )
+      );
+      await expect(milestoneList.getByRole('listitem').nth(index)).toHaveAttribute(
+        'aria-current',
+        'step'
+      );
+      await expect(milestoneList.locator('[aria-current=step]')).toHaveCount(1);
       const entry = `Verified <script> work ${index}`;
       const number = new Intl.NumberFormat(locale);
       await note.fill(entry);

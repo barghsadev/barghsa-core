@@ -6,7 +6,7 @@ import { Link } from '@tanstack/react-router';
 import { tSolar } from '@barghsa/i18n/solar';
 import { contractText } from '@barghsa/i18n/contracts';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
-import { RefreshCw } from 'lucide-react';
+import { Check, Circle, CircleDot, RefreshCw } from 'lucide-react';
 import {
   Alert,
   AlertDescription,
@@ -808,6 +808,30 @@ function OwnedAdminSolarConstructionPage({
             onSubmit={review}
             onFocus={keepRecordFieldVisible}
           >
+            <ol
+              aria-label={copy('constructionTitle')}
+              className="grid grid-cols-3 divide-x divide-border border-b bg-muted/25 rtl:divide-x-reverse"
+            >
+              {visible.steps
+                .filter((step) => Object.hasOwn(solarMilestonePaths, step.id))
+                .map((step) => (
+                  <li
+                    key={step.id}
+                    aria-current={step.state === 'current' ? 'step' : undefined}
+                    className="flex min-w-0 flex-col items-start gap-1 px-3 py-2.5 text-xs text-muted-foreground wrap-anywhere aria-[current=step]:bg-info-soft aria-[current=step]:font-semibold aria-[current=step]:text-foreground sm:flex-row sm:items-center sm:gap-2 sm:px-4"
+                  >
+                    {step.state === 'complete' ? (
+                      <Check className="size-4 shrink-0 text-success" aria-hidden="true" />
+                    ) : step.state === 'current' ? (
+                      <CircleDot className="size-4 shrink-0 text-info" aria-hidden="true" />
+                    ) : (
+                      <Circle className="size-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{copy(`construction_${step.id}`)}</span>
+                    <span className="sr-only">{copy(`construction_${step.state}`)}</span>
+                  </li>
+                ))}
+            </ol>
             <RecordEditorSection
               title={copy(`construction_${editingStage}`)}
               description={
