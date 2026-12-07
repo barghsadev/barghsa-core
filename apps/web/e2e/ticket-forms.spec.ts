@@ -34,6 +34,24 @@ const retry = (page: Page, locale: 'en' | 'fa') =>
 const submit = (owner: Locator) => owner.locator('button[type=submit]');
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`ticket intake shows writing limits before typing (${locale})`, async ({ page }) => {
+    await setupTicketForms(page, locale, false);
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/tickets/new');
+    const intake = form(page, 'ticket-intake-form');
+    const count = new Intl.NumberFormat(locale);
+    for (const [name, limit] of [
+      ['subject', 200],
+      ['body', 10000],
+    ] as const) {
+      const field = intake.locator('#ticket-' + name);
+      const usage = field.locator('..').locator('bdi');
+      await expect(usage).toHaveText(`${count.format(0)} / ${count.format(limit)}`);
+      await field.fill(locale === 'fa' ? ' پرداخت ' : ' Charge ');
+      await expect(usage).toHaveText(`${count.format(6)} / ${count.format(limit)}`);
+    }
+  });
+
   test(`ticket intake keeps files and resets to its original context (${locale})`, async ({
     page,
   }) => {
@@ -88,6 +106,52 @@ for (const locale of ['en', 'fa'] as const) {
   });
 
   for (const staff of [false, true]) {
+    test(`${staff ? 'staff' : 'customer'} can recover when reply formatting exceeds its limit (${locale})`, async ({
+      page,
+    }) => {
+      const { state, tickets } = await setupTicketForms(page, locale, staff);
+      tickets.set(ticketId, { ...initialTicket(ticketId, staff), status: 'in_progress' });
+      await page.goto(`${staff ? '/admin' : ''}/tickets/${ticketId}`);
+      const composer = form(page, 'ticket-reply-input');
+      const body = composer.locator('#ticket-reply');
+      const notice = composer.getByRole('status').filter({
+        hasText: tTicketForms('formatTooLong', locale),
+      });
+      const bold = composer.getByRole('button', { name: t('tickets.bold', locale), exact: true });
+      const bulletList = composer.getByRole('button', {
+        name: t('tickets.bulletList', locale),
+        exact: true,
+      });
+      const longDraft = (locale === 'fa' ? 'پرداخت ' : 'Charge ').repeat(1500).slice(0, 10000);
+      await body.fill(longDraft);
+      await body.press('End');
+      await bold.focus();
+      await bold.press('Enter');
+      await expect(notice).toBeVisible();
+      await expect(body).toBeFocused();
+      await expect(body).toHaveValue(longDraft);
+      await expect(body).toHaveAttribute('aria-describedby', /ticket-reply-format-limit/);
+      await bulletList.click();
+      await expect(body).toHaveValue(longDraft);
+      if (staff) {
+        await composer.getByRole('radio', { name: tTicketForms('internalNote', locale) }).click();
+        await expect(notice).toHaveCount(0);
+        await expect(body).toHaveValue('');
+        await composer
+          .getByRole('radio', { name: tTicketForms('replyToCustomer', locale) })
+          .click();
+        await expect(body).toHaveValue(longDraft);
+      }
+      const shorter = locale === 'fa' ? 'پرداخت' : 'Charge';
+      await body.fill(shorter);
+      await expect(notice).toHaveCount(0);
+      await body.selectText();
+      await bold.click();
+      await expect(body).toHaveValue(`**${shorter}**`);
+      await expect(body).toBeFocused();
+      expect(state.writes).toHaveLength(0);
+    });
+
     test(`${staff ? 'staff' : 'customer'} keeps unsent ticket replies and attachments (${locale})`, async ({
       page,
     }) => {

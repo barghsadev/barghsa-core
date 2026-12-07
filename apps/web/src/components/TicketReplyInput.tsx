@@ -115,6 +115,7 @@ export function TicketReplyInput({
     [previewFile, setPreviewFile] = useState<File | null>(null),
     [discardScope, setDiscardScope] = useState<string | null>(null);
   const files = fileDrafts[branch];
+  const [formatLimitReached, setFormatLimitReached] = useState(false);
   const setFiles = (next: File[]) => setFileDrafts((old) => ({ ...old, [branch]: next }));
   const linkDraft = linkDrafts[branch];
   const setLinkDraft = (next: LinkDraft | null) =>
@@ -202,7 +203,8 @@ export function TicketReplyInput({
   }, []);
   useEffect(() => {
     form.setValue('body', body);
-  }, [body]);
+    setFormatLimitReached(false);
+  }, [body, branch]);
   useEffect(() => {
     form.setValue('files', files);
   }, [files]);
@@ -263,15 +265,22 @@ export function TicketReplyInput({
     }
   }
 
-  function insert(before: string, after = '') {
+  function applyFormatting(next: string, start: number, end: number) {
     if (locked || coordination?.isLocked()) return;
+    if (next.length > ticketTextLimits.body) {
+      setFormatLimitReached(true);
+      textarea.current?.focus();
+      return;
+    }
+    setLinkDraft(null);
+    selection.current = [start, end];
+    onBodyChange(next);
+  }
+  function insert(before: string, after = '') {
     const start = textarea.current?.selectionStart ?? body.length,
       end = textarea.current?.selectionEnd ?? start,
       next = body.slice(0, start) + before + body.slice(start, end) + after + body.slice(end);
-    if (next.length > ticketTextLimits.body) return;
-    setLinkDraft(null);
-    selection.current = [start + before.length, end + before.length];
-    onBodyChange(next);
+    applyFormatting(next, start + before.length, end + before.length);
   }
   function clearDraft(visibility: 'public' | 'internal') {
     setFileDrafts((old) => ({ ...old, [visibility]: [] }));
@@ -424,7 +433,14 @@ export function TicketReplyInput({
                     disabled={locked}
                     rows={2}
                     dir="auto"
-                    aria-describedby={staff ? 'ticket-reply-visibility' : undefined}
+                    aria-describedby={
+                      [
+                        staff ? 'ticket-reply-visibility' : '',
+                        formatLimitReached ? 'ticket-reply-format-limit' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ') || undefined
+                    }
                     className="min-h-14 max-h-64"
                     value={body}
                     onChange={(e) => {
@@ -471,11 +487,7 @@ export function TicketReplyInput({
                     const before = start && body[start - 1] !== '\n' ? '\n' : '';
                     const formatted = before + '- ' + selected.replaceAll('\n', '\n- ');
                     const next = body.slice(0, start) + formatted + body.slice(end);
-                    if (next.length <= ticketTextLimits.body) {
-                      setLinkDraft(null);
-                      selection.current = [start + before.length + 2, start + formatted.length];
-                      onBodyChange(next);
-                    }
+                    applyFormatting(next, start + before.length + 2, start + formatted.length);
                   },
                 ],
               ] as const
@@ -529,6 +541,11 @@ export function TicketReplyInput({
               </details>
             )}
           </div>
+          {formatLimitReached && (
+            <p id="ticket-reply-format-limit" role="status" className="text-xs text-destructive">
+              {feedback('formatTooLong')}
+            </p>
+          )}
           {editLink && (
             <fieldset
               id="ticket-reply-link-editor"

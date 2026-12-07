@@ -454,7 +454,16 @@ export function TicketIntakeForm({
         name={name}
         render={({ field }) => (
           <FormItem id={'ticket-' + name} className="min-w-0">
-            <FormLabel>{text(label)}</FormLabel>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <FormLabel>{text(label)}</FormLabel>
+              {lengthLimit > 0 && (
+                <RecordCharacterCount
+                  length={field.value.trim().length}
+                  maxLength={lengthLimit}
+                  locale={locale}
+                />
+              )}
+            </div>
             <FormControl>
               {choices ? (
                 <NativeSelect
@@ -492,23 +501,12 @@ export function TicketIntakeForm({
                 />
               )}
             </FormControl>
-            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-              <div className="min-w-0 grow basis-36">
-                {context?.help && (
-                  <FormDescription className={lengthLimit ? 'text-xs' : undefined}>
-                    {context.help}
-                  </FormDescription>
-                )}
-                <FormMessage />
-              </div>
-              {!!lengthLimit && field.value.trim().length > 0 && (
-                <RecordCharacterCount
-                  length={field.value.trim().length}
-                  maxLength={lengthLimit}
-                  locale={locale}
-                />
-              )}
-            </div>
+            {context?.help && (
+              <FormDescription className={lengthLimit ? 'text-xs' : undefined}>
+                {context.help}
+              </FormDescription>
+            )}
+            <FormMessage />
           </FormItem>
         )}
       />
