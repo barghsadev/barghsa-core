@@ -5,7 +5,7 @@ import {
 } from './record-date-time-fixture';
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
 import { t } from '../../../packages/i18n/src/admin-ui';
@@ -148,22 +148,20 @@ test('invoice tools start with searchable recent invoices and preserve manual en
   await expect(choices).toHaveValue(/ABCDEF01/);
   await expect(action).toHaveValue('deadline');
   await enter.click();
+  await expect(manual).toBeFocused();
   await manual.fill(draftId);
   await browse.click();
-  await expect(choices).toBeEnabled();
+  await expect(choices).toBeFocused();
   await enter.click();
   await expect(manual).toHaveValue(draftId);
   await expect(action).toHaveValue('deadline');
   await browse.click();
-  await expect(choices).toHaveValue('');
-  await expect(choices).toBeEnabled();
-  await choices.click();
-  await choices.fill('abcdef01');
-  await invoiceOption.click();
+  await expect(choices).toBeFocused();
+  await expect(choices).toHaveValue(/ABCDEF01/);
   await open.click();
   await expect(page).toHaveURL(`/admin/invoices/${listedId}/deadline`);
   await expect(page.locator('#invoice-deadline-panel')).toBeVisible();
-  expect(reads).toBe(4);
+  expect(reads).toBe(2);
   expect(writes).toEqual([]);
 
   status = 403;
@@ -191,6 +189,7 @@ for (const locale of ['en', 'fa'] as const) {
     const text = (key: Parameters<typeof invoiceToolsText>[0]) => invoiceToolsText(key, locale);
     const calls: URLSearchParams[] = [];
     let olderStatus = 503;
+    let deniedRead: Route | undefined;
     await page.route('**/api/admin/invoices/ledger**', (route) => {
       const query = new URL(route.request().url()).searchParams;
       calls.push(query);
@@ -203,6 +202,10 @@ for (const locale of ['en', 'fa'] as const) {
         });
       }
       expect(Object.fromEntries(query)).toEqual({ beforeAt: stamp, beforeId: recentId });
+      if (olderStatus === 403) {
+        deniedRead = route;
+        return;
+      }
       return route.fulfill({
         status: olderStatus,
         json: { items: [{ ...item, invoiceId: olderId }], nextCursor: null },
@@ -214,6 +217,9 @@ for (const locale of ['en', 'fa'] as const) {
     });
     await page.goto('/admin/invoices/tools');
     const picker = page.locator('#tools-recent-invoice');
+    const manual = page.locator('#tools-invoice-id');
+    const enter = page.getByRole('button', { name: text('enterId'), exact: true });
+    const browse = page.getByRole('button', { name: text('browseRecent'), exact: true });
     const loadOlder = page.getByRole('button', { name: text('loadOlder'), exact: true });
     const retry = page.getByRole('button', { name: text('retryRecent'), exact: true });
     const action = page.locator('#tools-invoice-action');
@@ -238,6 +244,13 @@ for (const locale of ['en', 'fa'] as const) {
     await picker.fill('14850000');
     await expect(page.getByRole('option', { name: new RegExp(recentId, 'i') })).toBeVisible();
     await page.getByRole('option', { name: new RegExp(olderId, 'i') }).click();
+    await enter.press('Enter');
+    await expect(manual).toBeFocused();
+    await expect(picker).toHaveCount(0);
+    await browse.press('Enter');
+    await expect(picker).toBeFocused();
+    await expect(picker).toHaveValue(new RegExp(olderId, 'i'));
+    await expect(loadOlder).toHaveCount(0);
     await open.click();
     await expect(page).toHaveURL(`/admin/invoices/${olderId}/deadline`);
     await expect(page.getByTestId('loaded-invoice-id')).toHaveText(olderId);
@@ -248,6 +261,11 @@ for (const locale of ['en', 'fa'] as const) {
     await picker.click();
     await page.getByRole('option', { name: /01912A81…111111111111/ }).click();
     await loadOlder.click();
+    await expect.poll(() => !!deniedRead).toBe(true);
+    await enter.press('Enter');
+    await expect(manual).toBeFocused();
+    await deniedRead!.fulfill({ status: 403, json: {} });
+    await browse.press('Enter');
     await expect(
       page
         .getByRole('alert')

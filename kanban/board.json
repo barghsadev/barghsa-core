@@ -118120,7 +118120,7 @@
             4214544221153549,
             4362576058766293,
             4090801883742792,
-            3413003606296285,
+            3367968097817928,
             1535147516704961
           ],
           "checks": [
@@ -118895,7 +118895,7 @@
             4214544221153549,
             4362576058766293,
             4090801883742792,
-            3413003606296285,
+            3367968097817928,
             1535147516704961
           ],
           "checks": [
@@ -119673,7 +119673,7 @@
             3464385496536432,
             2493128384624497,
             3695848507832204,
-            757738319871240,
+            3632495187053746,
             2017498889029990,
             1312803571913626,
             1307874496178604,
@@ -124612,7 +124612,7 @@
             876734561838477,
             4214544221153549,
             1945297477966745,
-            757738319871240,
+            3632495187053746,
             3829068240293723
           ],
           "checks": [
@@ -476469,7 +476469,7 @@
             3464385496536432,
             2493128384624497,
             3695848507832204,
-            757738319871240,
+            3632495187053746,
             2017498889029990,
             1312803571913626,
             1307874496178604,
@@ -491657,7 +491657,7 @@
             446122744815210,
             3690124995412237,
             748643203981433,
-            757738319871240,
+            3632495187053746,
             3593104304864304,
             3688916694236040,
             2289871807956067,
@@ -507615,11 +507615,12 @@
             1698565111623695,
             755607720122676,
             2124361845166727,
-            2407043200371130
+            2407043200371130,
+            2715119515155434
           ],
           "source_evidence": [
             4426486251880254,
-            757738319871240,
+            3632495187053746,
             4336739995083235,
             1447861848005394,
             335271907751690,
@@ -507929,7 +507930,8 @@
             2828286047724481,
             4420231772269939,
             1683990450037893,
-            1945297477966745
+            1945297477966745,
+            3367968097817928
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-original-ui-closure",
           "route_matrix": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-original-ui-closure/route-state-receipts.json",
@@ -591436,12 +591438,13 @@
             2145054384916036,
             2123910906195904,
             624233515783639,
-            1992768629781298
+            1992768629781298,
+            2715119515155434
           ],
           "source_evidence": [
             2159854770261409,
             4426486251880254,
-            757738319871240,
+            3632495187053746,
             4336739995083235,
             1964109585856156,
             615219519837566,
@@ -591774,7 +591777,7 @@
             17491757723886,
             4153336002400261,
             2192543520119603,
-            3413003606296285,
+            3367968097817928,
             141309914794810,
             1023490341467821,
             1821062070914407,
@@ -596999,7 +597002,7 @@
             1890353557945799,
             3850184652649851,
             2009290372442275,
-            3413003606296285,
+            3367968097817928,
             1174353948993052,
             791725838579843,
             106867095642915,
@@ -809724,6 +809727,7 @@
       "2637740170613001": "Reconciled the original loading, empty or unavailable, and error states against named conditions on all 98 canonical paths. The matrix distinguishes 91 populated routes, five redirects and two static media views and verifies 282 current source bindings.",
       "1941435335752445": "Verified 48 staff pending and HTTP 503 receipts and 40 applicable authorized-empty surfaces. Two earlier echoing read failures were replaced by the source-bound invoice and wallet safe-error cases. All 11 dashboard owners and the 101 selected independent request sites have scoped evidence.",
       "1067374525672632": "Wallet verification UI and unchanged read/confirmation paths rechecked on current source. /Users/majid/.local/state/barghsa-manual-batches/release-0.5-wallet-verification-controls/proof.json",
+      "2715119515155434": "Invoice Tools retains the selected invoice and loaded pages while the manual ID field is in use. Returning to recent invoices restores keyboard focus to the available lookup without fetching the same pages again. Switching back keeps the manual ID and operation. Browser tests covered exact deadline routes, late denial during manual entry and the clearance of inaccessible invoice selections. Passed 34 Chromium and mobile Safari cases, seven web unit tests, web typecheck, ESLint, the production build and all 224 gzip budgets. Reviewed four before and after captures and scoped Axe and overflow checks in English and Persian through 320 px.",
       "4128203564362420": "Retained source-bound browser coverage for route render fallback, retry, and support references; controller and HTTP integration cover validated redacted payloads and provider delivery failures.",
       "1223348175906445": "One controlled compiled candidate request returned HTTP 204 after Sentry acknowledged the exact event on the staging host network.",
       "4149046332278250": "Authenticated staging Sentry project readback matched event cebc05c1abbf4811aa118e0812018764, support reference cebc05c1-abbf-4811-aa11-8e0812018764 and issue https://barghsa.sentry.io/issues/159740379/?project=4512401311596624.",
@@ -819695,9 +819699,9 @@
         "path": "apps/web/src/lib/invoice-due-period.ts",
         "sha256": "690f541d0da6e6719009ea981362d92919890df84b20b5e8ea56ad298d401582"
       },
-      "3413003606296285": {
+      "3367968097817928": {
         "path": "apps/web/src/pages/AdminInvoiceToolsPage.tsx",
-        "sha256": "38775388378bae30743a46cd886073cefc7c461755ef54554e6326918ee2d967"
+        "sha256": "6781a83c83f9fa2fee12413883e31953e7be773bd84a80cbd65d86701cf454d6"
       },
       "1535147516704961": {
         "path": "packages/shared/src/finance/browser.ts",
@@ -819723,9 +819727,9 @@
         "path": "apps/web/e2e/contract-context.spec.ts",
         "sha256": "0ec13bcfb0d16721d5f8322bf9425c2a4693f6c5e029329ceac27a90b1fc70a2"
       },
-      "757738319871240": {
+      "3632495187053746": {
         "path": "apps/web/e2e/deadline-forms.spec.ts",
-        "sha256": "0ec8ef490cf1b918b69035d8f81961faeacd6291dc9dbdc719c835eba53a7d4a"
+        "sha256": "d29ec8677ea7880309cb27d1fe78ec8521aecdec0d534dcf0a2db0127106948e"
       },
       "2017498889029990": {
         "path": "apps/web/e2e/decision-queue-query.spec.ts",

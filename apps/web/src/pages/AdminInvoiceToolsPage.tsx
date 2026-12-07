@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { Link, useBlocker, useLocation, useNavigate } from '@tanstack/react-router';
 import { Bell, CalendarDays, ChevronRight, FileSearch } from 'lucide-react';
 import { Button, Field, FieldLabel, Input, NativeSelect, Skeleton } from '@barghsa/ui';
@@ -51,9 +59,11 @@ function isRecentInvoice(value: unknown): value is RecentInvoice {
 }
 
 function RecentInvoicePicker({
+  active,
   value,
   onChange,
 }: {
+  active: boolean;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -82,11 +92,12 @@ function RecentInvoicePicker({
   useEffect(() => {
     if (loading || !restoreFocus.current) return;
     restoreFocus.current = false;
-    const active = document.activeElement;
-    if (active !== document.body && !actions.current?.contains(active)) return;
+    if (!active) return;
+    const focused = document.activeElement;
+    if (focused !== document.body && !actions.current?.contains(focused)) return;
     if (failure === 'unavailable') retry.current?.focus();
     else if (rows?.length) document.getElementById(id)?.focus();
-  }, [failure, loading, rows]);
+  }, [active, failure, loading, rows]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -129,6 +140,8 @@ function RecentInvoicePicker({
       });
     return () => controller.abort();
   }, [onChange, read, request]);
+
+  if (!active) return null;
 
   const references = invoiceChoiceReferences((rows ?? []).map(({ invoiceId }) => invoiceId));
   const options = (rows ?? []).map((row) => {
@@ -217,6 +230,13 @@ function InvoiceLocator({ search }: { search: Record<string, unknown> }) {
   const [recent, setRecent] = useState(true);
   const [recentId, setRecentId] = useState('');
   const [manualId, setManualId] = useState('');
+  const choice = useRef<HTMLDivElement>(null);
+  const focusChoice = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusChoice.current) return;
+    focusChoice.current = false;
+    choice.current?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus();
+  }, [recent]);
   const word = (key: string) => t(`admin.invoices.tools.${key}`, locale);
   const options = [
     { value: 'detail', label: t('admin.invoices.ledger.detail', locale) },
@@ -292,8 +312,8 @@ function InvoiceLocator({ search }: { search: Record<string, unknown> }) {
           aria-controls="tools-invoice-choice"
           className="min-h-10 text-primary pointer-coarse:min-h-11"
           onClick={() => {
+            focusChoice.current = true;
             setRecent((value) => !value);
-            setRecentId('');
             setInvalid(false);
           }}
         >
@@ -302,10 +322,9 @@ function InvoiceLocator({ search }: { search: Record<string, unknown> }) {
       </div>
       <form noValidate onSubmit={open} className="space-y-4 p-4 sm:p-5">
         <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div id="tools-invoice-choice" className="min-w-0">
-            {recent ? (
-              <RecentInvoicePicker value={recentId} onChange={setRecentId} />
-            ) : (
+          <div id="tools-invoice-choice" ref={choice} className="min-w-0">
+            <RecentInvoicePicker active={recent} value={recentId} onChange={setRecentId} />
+            {!recent && (
               <Field data-invalid={invalid || undefined}>
                 <FieldLabel htmlFor="tools-invoice-id">
                   {t('admin.invoices.invoiceId', locale)}
