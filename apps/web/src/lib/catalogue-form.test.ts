@@ -13,9 +13,13 @@ import {
 } from './catalogue-form.js';
 import { productFormSchema, priceFormSchema } from './catalogue-form-schemas.js';
 import { catalogueDetail, catalogueProduct, hardwareId } from '../test/catalogue-fixtures.js';
-const messages = Object.fromEntries(
-  Object.keys(productDefaults).map((key) => [key, key])
-) as Record<keyof typeof productDefaults, string>;
+const messages = {
+  ...(Object.fromEntries(Object.keys(productDefaults).map((key) => [key, key])) as Record<
+    keyof typeof productDefaults,
+    string
+  >),
+  unavailableHardware: 'unavailableHardware',
+};
 const context = {
   type: 'saving_plan' as const,
   isNew: true,
@@ -80,15 +84,27 @@ it('requires a positive initial hardware price without changing optional prices 
   const optional = productFormSchema(context, messages, cataloguePrice);
   for (const price of ['', '۰']) expect(optional.safeParse({ ...draft, price }).success).toBe(true);
 });
-it.each([[], [hardwareId, hardwareId], ['withdrawn']].map((hardwareIds) => ({ hardwareIds })))(
-  'requires unique available hardware selections (%j)',
-  ({ hardwareIds }) => {
-    expect(
-      productFormSchema(context, messages, catalogueInteger).safeParse({ ...draft, hardwareIds })
-        .success
-    ).toBe(false);
-  }
-);
+it.each([
+  { hardwareIds: [], message: 'hardwareIds' },
+  { hardwareIds: [hardwareId, hardwareId], message: 'hardwareIds' },
+  { hardwareIds: [hardwareId, 'withdrawn'], message: 'unavailableHardware' },
+  {
+    hardwareIds: Array.from({ length: 101 }, (_, index) => String(index)),
+    message: 'hardwareIds',
+  },
+])('explains invalid hardware selections ($message)', ({ hardwareIds, message }) => {
+  const validated = productFormSchema(
+    {
+      ...context,
+      hardwareIds: [...context.hardwareIds, ...hardwareIds.filter((id) => id !== 'withdrawn')],
+    },
+    messages,
+    catalogueInteger
+  ).safeParse({ ...draft, hardwareIds });
+  expect(validated.success).toBe(false);
+  if (!validated.success)
+    expect(validated.error.issues).toMatchObject([{ path: ['hardwareIds'], message }]);
+});
 it('rejects unavailable categories and accepts the consultation category set', () => {
   const schema = productFormSchema(
     { ...context, type: 'consultation', categories: categoryOptions.consultation },

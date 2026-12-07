@@ -32,49 +32,13 @@ export function contentFormSchema<Draft extends object>(
   });
 }
 
-export function providerFormSchema<Draft extends object>(
-  messages: Record<keyof Draft, string>,
-  invalidFields: (draft: Draft) => (keyof Draft)[]
-) {
-  return custom<Draft>().check((ctx) => {
-    for (const field of invalidFields(ctx.value))
-      ctx.issues.push({
-        code: 'custom',
-        input: ctx.value,
-        path: [String(field)],
-        message: messages[field],
-      });
-  });
-}
-
-export function notificationFormSchema<Draft extends object>(
-  messages: Record<keyof Draft, string>,
-  invalidFields: (draft: Draft) => (keyof Draft)[]
-) {
-  return custom<Draft>().check((ctx) => {
-    for (const field of invalidFields(ctx.value))
-      ctx.issues.push({
-        code: 'custom',
-        input: ctx.value,
-        path: [String(field)],
-        message: messages[field],
-      });
-  });
-}
+export { contentFormSchema as notificationFormSchema, contentFormSchema as providerFormSchema };
 
 export function staffTeamSchema<Draft extends TeamDraft | RoutingDraft>(
   messages: Record<keyof Draft, string>,
   invalidFields: (draft: Draft) => (keyof Draft)[]
 ) {
-  return custom<Draft>().check((ctx) => {
-    for (const field of invalidFields(ctx.value))
-      ctx.issues.push({
-        code: 'custom',
-        input: ctx.value,
-        path: [String(field)],
-        message: messages[field],
-      });
-  });
+  return contentFormSchema(messages, invalidFields);
 }
 
 export function integerSettingsSchema<Draft extends Record<string, string>>(
@@ -133,16 +97,16 @@ export function inventoryFormSchema(
 }
 export function productFormSchema(
   context: { type: ProductType; isNew: boolean; categories: string[]; hardwareIds: string[] },
-  messages: Record<keyof Draft, string>,
+  messages: Record<keyof Draft | 'unavailableHardware', string>,
   integer: (raw: string) => string | null
 ) {
   return custom<Draft>().check((ctx) => {
-    const issue = (field: keyof Draft) =>
+    const issue = (field: keyof Draft, message = messages[field]) =>
       ctx.issues.push({
         code: 'custom',
         input: ctx.value,
         path: [field],
-        message: messages[field],
+        message,
       });
     for (const field of ['titleFa', 'titleEn'] as const)
       if (!ctx.value[field].trim() || ctx.value[field].trim().length > 300) issue(field);
@@ -163,14 +127,18 @@ export function productFormSchema(
       ctx.value.categories.some((value) => !context.categories.includes(value))
     )
       issue('categories');
-    if (
-      context.type === 'saving_plan' &&
-      (!ctx.value.hardwareIds.length ||
-        ctx.value.hardwareIds.length > 100 ||
-        new Set(ctx.value.hardwareIds).size !== ctx.value.hardwareIds.length ||
-        ctx.value.hardwareIds.some((value) => !context.hardwareIds.includes(value)))
-    )
-      issue('hardwareIds');
+    if (context.type === 'saving_plan') {
+      const { hardwareIds } = ctx.value;
+      if (hardwareIds.some((value) => !context.hardwareIds.includes(value))) {
+        issue('hardwareIds', messages.unavailableHardware);
+      } else if (
+        !hardwareIds.length ||
+        hardwareIds.length > 100 ||
+        new Set(hardwareIds).size !== hardwareIds.length
+      ) {
+        issue('hardwareIds');
+      }
+    }
     if (context.type === 'electricity' && ctx.value.configureLimits) {
       const min = catalogueConsumptionBound(ctx.value.minKwh),
         max = catalogueConsumptionBound(ctx.value.maxKwh);

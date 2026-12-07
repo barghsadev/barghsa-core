@@ -287,6 +287,7 @@ for (const locale of ['en', 'fa'] as const) {
 
 test('saving-plan hardware search retains selected equipment and requires unavailable items to be removed', async ({
   page,
+  browserName,
 }) => {
   await setup(page, 'en', false);
   const meter = {
@@ -297,6 +298,10 @@ test('saving-plan hardware search retains selected equipment and requires unavai
     ...catalogueProduct('hardware', secondCatalogueId),
     title: { en: 'Current sensor', fa: 'حسگر جریان' },
   };
+  const temperature = {
+    ...catalogueProduct('hardware', '85000000-0000-4000-8000-000000000005'),
+    title: { en: 'Temperature sensor', fa: 'حسگر دما' },
+  };
   const retired = {
     ...catalogueProduct('hardware', '85000000-0000-4000-8000-000000000004'),
     title: { en: 'Legacy meter', fa: 'کنتور قدیمی' },
@@ -305,7 +310,8 @@ test('saving-plan hardware search retains selected equipment and requires unavai
   const writes: Array<{ hardwareIds: string[] }> = [];
   await page.route('**/api/admin/catalogue/**', (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === base) return route.fulfill({ json: [meter, sensor, retired] });
+    if (url.pathname === base)
+      return route.fulfill({ json: [meter, sensor, temperature, retired] });
     if (url.pathname.endsWith('/rule-references'))
       return route.fulfill({ json: catalogueReferences });
     if (url.pathname.endsWith('/configuration'))
@@ -332,22 +338,27 @@ test('saving-plan hardware search retains selected equipment and requires unavai
   await find.fill('حسگر');
   await expect(add).toBeVisible();
   await expect(chosen).toBeChecked();
-  await add.check();
+  await add.press('Space');
+  await expect(add).toBeChecked();
+  await expect(add).toBeFocused();
+  await expect(equipment.locator('#catalogue-hardware-results').getByRole('checkbox')).toHaveCount(
+    2
+  );
+  // WebKit's default Tab policy skips checkboxes. Option-Tab visits every control.
+  await add.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(equipment.getByRole('checkbox', { name: /Temperature sensor/ })).toBeFocused();
+  await expect(equipment.getByText('3 selected', { exact: true })).toBeVisible();
 
   await find.fill('something else');
   await find.press('Enter');
-  await expect(equipment.getByRole('status')).toHaveText(
-    'No unselected equipment matches your search.'
-  );
+  await expect(equipment.getByRole('status')).toHaveText('No equipment matches your search.');
   await expect(add).toBeChecked();
   await expect(removed).toBeChecked();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const save = page.getByRole('button', { name: 'Save product', exact: true });
   await save.click();
-  await expect(
-    equipment.getByText('Choose at least one available hardware product.')
-  ).toBeVisible();
+  await expect(equipment.getByText('Remove unavailable equipment before saving.')).toBeVisible();
   expect(writes).toEqual([]);
   await removed.press('Space');
   await expect(removed).toHaveCount(0);

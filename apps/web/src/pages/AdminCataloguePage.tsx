@@ -243,7 +243,14 @@ export default function AdminCataloguePage({
     async () => {
       const context = productContext.current;
       const { productFormSchema } = await import('../lib/catalogue-form-schemas.js');
-      return productFormSchema(context, productMessages, cataloguePrice);
+      return productFormSchema(
+        context,
+        {
+          ...productMessages,
+          unavailableHardware: label('unavailablePlanHardware'),
+        },
+        cataloguePrice
+      );
     },
     productDefaults,
     label('validationUnavailable')
