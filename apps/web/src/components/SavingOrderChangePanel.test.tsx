@@ -217,7 +217,10 @@ it.each(['hardwareProductId', 'installationAddressId'] as const)(
       expect(document.activeElement).toBe(field === 'hardwareProductId' ? hardware() : address())
     );
     expect(hardware().value).toBe('Next');
-    expect(address().value).toBe('New street');
+    expect(address().value).toBe('');
+    expect(host.querySelector('#saving-change-address-selected')?.textContent).toContain(
+      'New street'
+    );
     expect(host.textContent).not.toContain('Invalid input');
   }
 );

@@ -234,7 +234,7 @@ it('focuses touched unchanged address then invalid reason while preserving the s
   await settled(() =>
     expect(document.activeElement).toBe(host.querySelector('#saving-amend-reason'))
   );
-  expect(host.querySelector<HTMLInputElement>('#saving-amend-address')!.value).toBe(
+  expect(host.querySelector('#saving-amend-address-selected')?.textContent).toContain(
     savingReplacementAddress.full_address
   );
 });
@@ -300,7 +300,7 @@ it.each(['addressId', 'reason'])(
     expect(host.querySelector<HTMLInputElement>('#saving-amend-reason')!.value).toBe(
       ' Address correction '
     );
-    expect(host.querySelector<HTMLInputElement>('#saving-amend-address')!.value).toBe(
+    expect(host.querySelector('#saving-amend-address-selected')?.textContent).toContain(
       savingReplacementAddress.full_address
     );
   }
@@ -623,7 +623,7 @@ it('preserves raw address choices and reason through an ordinary unchanged autho
   expect(host.querySelector<HTMLInputElement>('#saving-amend-reason')!.value).toBe(
     ' Raw retained reason '
   );
-  expect(host.querySelector<HTMLInputElement>('#saving-amend-address')!.value).toBe(
+  expect(host.querySelector('#saving-amend-address-selected')?.textContent).toContain(
     savingReplacementAddress.full_address
   );
 });
@@ -645,7 +645,7 @@ it('withdraws a currently missing detail read and clears its private draft befor
   expect(host.textContent).toContain('Other customer');
   await click('Retry');
   expect(host.querySelector<HTMLInputElement>('#saving-amend-reason')!.value).toBe('');
-  expect(host.querySelector<HTMLInputElement>('#saving-amend-address')!.value).toBe(
+  expect(host.querySelector('#saving-amend-address-selected')?.textContent).toContain(
     order.addressOptions.find(({ id }) => id === order.installationAddressId)?.fullAddress
   );
   expect(host.querySelector<HTMLInputElement>('#saving-amend-hardware-reason')!.value).toBe('');

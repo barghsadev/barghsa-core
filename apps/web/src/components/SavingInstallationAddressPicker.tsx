@@ -1,12 +1,14 @@
 import type { ComponentProps } from 'react';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingChange } from '@barghsa/i18n/saving-change';
+import { savedAddressPickerLabels } from '@barghsa/i18n/saved-address-picker';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { SelectedServiceAddress } from './SavedServiceAddressPicker.js';
 
 type AddressChoice = { id: string; fullAddress: string; postalCode: string };
 type Props = Omit<
   ComponentProps<typeof CatalogueChoicePicker>,
-  'options' | 'labels' | 'clearLabel'
+  'options' | 'labels' | 'clearLabel' | 'displaySelectedLabel'
 > & {
   addresses: AddressChoice[];
   unavailable: string;
@@ -15,13 +17,17 @@ type Props = Omit<
 export function SavingInstallationAddressPicker({ addresses, unavailable, ...props }: Props) {
   const { id, locale, selected } = props;
   const selectedAddress = addresses.find((address) => address.id === selected);
-  const postalId = selectedAddress ? id + '-postal-code' : undefined;
+  const selectedId = `${id}-selected`;
   const postalLabel = tSaving('postalCode', locale);
   const copy = (key: string) => tSavingChange(key, locale);
   return (
-    <>
+    <div className="min-w-0 space-y-2">
+      {selectedAddress && (
+        <SelectedServiceAddress id={selectedId} address={selectedAddress} locale={locale} />
+      )}
       <CatalogueChoicePicker
         {...props}
+        displaySelectedLabel={!selectedAddress}
         options={addresses.map((address) => ({
           id: address.id,
           title: address.fullAddress,
@@ -29,21 +35,19 @@ export function SavingInstallationAddressPicker({ addresses, unavailable, ...pro
           searchText: address.postalCode,
         }))}
         labels={{
-          search: copy('addressSearch'),
+          search: selectedAddress
+            ? savedAddressPickerLabels(locale).findAnother
+            : copy('addressSearch'),
           noMatches: copy('addressNoMatches'),
           empty: copy('addressEmpty'),
           unavailable,
         }}
         clearLabel={copy('clearAddress')}
         aria-describedby={
-          [props['aria-describedby'], postalId].filter(Boolean).join(' ') || undefined
+          [props['aria-describedby'], selectedAddress && selectedId].filter(Boolean).join(' ') ||
+          undefined
         }
       />
-      {selectedAddress && (
-        <p id={postalId} className="text-xs text-muted-foreground">
-          {postalLabel} <bdi>{selectedAddress.postalCode}</bdi>
-        </p>
-      )}
-    </>
+    </div>
   );
 }

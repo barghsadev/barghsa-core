@@ -13,7 +13,7 @@ export function SelectedServiceAddress({
   locality,
 }: {
   id: string;
-  address: IntakeAddress;
+  address: Pick<IntakeAddress, 'fullAddress' | 'postalCode'> & { mainAddress?: boolean };
   locale: 'en' | 'fa';
   locality?: string | undefined;
 }) {
