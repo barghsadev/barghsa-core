@@ -460,8 +460,20 @@ function OwnedDocumentDetail({
           </p>
           {fileMetadata(document.revision)}
         </div>
-        <DocumentStatusBadge state={document.state} locale={locale} />
+        {!inlineDecision && <DocumentStatusBadge state={document.state} locale={locale} />}
       </div>
+      {inlineDecision && (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-2.5">
+          <div className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{word('decisionCurrentStatus')}</dt>
+            <dd className="mt-1 wrap-anywhere font-medium">{word(document.state)}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{word('decisionNextStatus')}</dt>
+            <dd className="mt-1 wrap-anywhere font-semibold">{word(transitionState[decision])}</dd>
+          </div>
+        </dl>
+      )}
       <p className="text-muted-foreground">{word(`decisionEffect.${decision}`)}</p>
     </div>
   );
@@ -950,7 +962,25 @@ function OwnedDocumentDetail({
             action={action}
             focusSummary={!!decision && (contractFile || draftReview) && !inlineDecision}
             {...(inlineDecision && decision
-              ? { inlineConfirmLabel: word(decision), onPendingChange: setDecisionPending }
+              ? {
+                  inlineConfirmLabel: word(decision),
+                  onPendingChange: setDecisionPending,
+                  inlineBack: recordPage && (
+                    <Link
+                      {...(related
+                        ? relatedDocumentLocation(related, id)
+                        : {
+                            to: '/documents/$documentId/{-$operation}' as const,
+                            params: { documentId: id, operation: undefined },
+                            search: recordSearch,
+                          })}
+                      disabled={decisionPending}
+                      className={buttonVariants({ variant: 'outline' })}
+                    >
+                      {word('cancel')}
+                    </Link>
+                  ),
+                }
               : {})}
             summary={
               inlineDecision ? (

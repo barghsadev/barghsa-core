@@ -313,7 +313,18 @@ test('solar customers can review removal on its own page and cannot open staff a
   });
   await clickOrTap(section.getByRole('link', { name: word('remove'), exact: true }));
   await expect(page).toHaveURL(`${record}/remove`);
-  await expect(details.getByText(original.originalName, { exact: true })).toBeVisible();
+  const confirmation = details.getByRole('form', { name: word('remove'), exact: true });
+  await expect(confirmation.getByText(original.originalName, { exact: true })).toBeVisible();
+  await expect(confirmation.locator('dt')).toHaveText([
+    word('decisionCurrentStatus'),
+    word('decisionNextStatus'),
+  ]);
+  await expect(confirmation.locator('dd')).toHaveText([word('Available'), word('Removed')]);
+  await clickOrTap(confirmation.getByRole('link', { name: word('cancel'), exact: true }));
+  await expect(page).toHaveURL(record);
+  expect(removed).toBe(false);
+  await clickOrTap(details.getByRole('link', { name: word('remove'), exact: true }));
+  await expect(page).toHaveURL(`${record}/remove`);
   await approveRiskConfirmation(page, locale, 'destructive');
   await clickOrTap(details.getByRole('button', { name: word('remove'), exact: true }));
   await clickOrTap(details.getByRole('link', { name: word('backToDocuments'), exact: true }));

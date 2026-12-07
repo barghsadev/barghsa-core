@@ -1046,6 +1046,16 @@ for (const staff of [false, true])
         exact: true,
       });
       await expect(confirmation).toContainText(old.originalName);
+      if (!staff) {
+        await expect(confirmation.locator('dt')).toHaveText([
+          word('decisionCurrentStatus'),
+          word('decisionNextStatus'),
+        ]);
+        await expect(confirmation.locator('dd')).toHaveText([word(old.state), word('Removed')]);
+        await expect(
+          confirmation.getByRole('link', { name: word('cancel'), exact: true })
+        ).toHaveAttribute('href', `${docsRoute}/${old.id}`);
+      }
       await expect(confirm).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'destructive');
       await confirm.click();
