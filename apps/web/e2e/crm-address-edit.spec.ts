@@ -168,12 +168,17 @@ for (const locale of ['fa', 'en'] as const) {
     });
     await edit.click();
     const full = panel.getByLabel(locale === 'fa' ? 'آدرس کامل' : 'Full address', { exact: true });
+    const save = panel.getByRole('button', {
+      name: locale === 'fa' ? 'ذخیره تغییرات' : 'Save Changes',
+      exact: true,
+    });
     await full.fill('Discard this draft');
     await expect(page.getByTestId('crm-address-province-retry')).toBeVisible();
-    await page.getByTestId('crm-address-province-retry').click();
+    await expect(save).toBeEnabled();
+    await page.getByTestId('crm-address-province-retry').press('Enter');
     await expect(
       panel.getByLabel(locale === 'fa' ? 'استان' : 'Province', { exact: true })
-    ).toBeEnabled();
+    ).toBeFocused();
     await expect(full).toHaveValue('Discard this draft');
     await panel
       .getByRole('button', { name: locale === 'fa' ? 'لغو' : 'Cancel', exact: true })
@@ -201,7 +206,16 @@ for (const locale of ['fa', 'en'] as const) {
     await selectAddressLocation(page, province, nextLocation);
     await expect(city).toHaveValue('');
     await expect(page.getByTestId('crm-address-city-retry')).toBeVisible();
-    await page.getByTestId('crm-address-city-retry').click();
+    await expect(panel.getByRole('combobox')).toHaveCount(2);
+    await expect(city).toBeDisabled();
+    await expect(city).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(save).toBeDisabled();
+    await expect(page.getByTestId('crm-address-city-retry')).toHaveAccessibleDescription(
+      tCrmForm('crm.address.cityError', locale)
+    );
+    await page.getByTestId('crm-address-city-retry').press('Enter');
+    await expect(city).toBeFocused();
+    await expect(save).toBeEnabled();
     await city.fill(locale === 'fa' ? 'New place' : 'محل جدید');
     await page.getByRole('option', { name: nextLocation, exact: true }).click();
     await expect(city).toHaveValue(nextLocation);
@@ -209,10 +223,6 @@ for (const locale of ['fa', 'en'] as const) {
     for (const control of [province, city, full, postal])
       await expect(control).toHaveAttribute('aria-required', 'true');
     await postal.fill('0123456789');
-    const save = panel.getByRole('button', {
-      name: locale === 'fa' ? 'ذخیره تغییرات' : 'Save Changes',
-      exact: true,
-    });
     await save.click();
     await expect(postal).toHaveAttribute('aria-invalid', 'true');
     await expect(postal).toHaveAccessibleDescription(

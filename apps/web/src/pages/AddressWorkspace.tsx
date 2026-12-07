@@ -54,6 +54,7 @@ import {
 
 import { useLocale } from '../hooks/useLocale.js';
 import { GeographyPicker, StreetAddressCount } from '../components/GeographyPicker.js';
+import { GeographyLoadError } from '../components/GeographyLoadError.js';
 import { profileName } from '../components/ProfileIdentity.js';
 import { addressWorkspaceText } from './address-workspace-text.js';
 import { type AddressReturn } from '../lib/address-return.js';
@@ -669,6 +670,9 @@ export function AddressWorkspace({
                             }
                             disabled={locked || !provinceOptions.ready}
                             loading={provinceOptions.loading}
+                            aria-describedby={
+                              provinceOptions.error ? 'addresses-field-1-lookup-error' : undefined
+                            }
                             inputRef={field.ref}
                             onBlur={field.onBlur}
                             onChange={(id) => {
@@ -679,6 +683,18 @@ export function AddressWorkspace({
                             }}
                           />
                         </FormControl>
+                        <GeographyLoadError
+                          {...provinceOptions}
+                          locale={locale}
+                          fieldId="addresses-field-1"
+                          testId="address-province-retry"
+                          message={t('settings.addresses.error.loadProvinces', locale)}
+                          retryLabel={t('settings.addresses.retry', locale)}
+                          disabled={locked}
+                          retry={() => {
+                            if (!command.coordination.isLocked()) provinceOptions.retry();
+                          }}
+                        />
                         <FormMessage />
                       </FormItem>
                     )}
@@ -704,6 +720,9 @@ export function AddressWorkspace({
                             hasProvince={!!formProvinceId}
                             disabled={locked || !cityOptions.ready}
                             loading={cityOptions.loading}
+                            aria-describedby={
+                              cityOptions.error ? 'addresses-field-2-lookup-error' : undefined
+                            }
                             inputRef={field.ref}
                             onBlur={field.onBlur}
                             onChange={(id) => {
@@ -711,34 +730,24 @@ export function AddressWorkspace({
                             }}
                           />
                         </FormControl>
+                        <GeographyLoadError
+                          key={formProvinceId}
+                          {...cityOptions}
+                          locale={locale}
+                          fieldId="addresses-field-2"
+                          testId="address-city-retry"
+                          message={t('settings.addresses.error.loadCities', locale)}
+                          retryLabel={t('settings.addresses.retry', locale)}
+                          disabled={locked}
+                          retry={() => {
+                            if (!command.coordination.isLocked()) cityOptions.retry();
+                          }}
+                        />
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                 </div>
-                {(provinceOptions.error || cityOptions.error) && (
-                  <div>
-                    <p role="alert">
-                      {t(
-                        provinceOptions.error
-                          ? 'settings.addresses.error.loadProvinces'
-                          : 'settings.addresses.error.loadCities',
-                        locale
-                      )}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={locked}
-                      onClick={() => {
-                        if (!command.coordination.isLocked())
-                          (provinceOptions.error ? provinceOptions.retry : cityOptions.retry)();
-                      }}
-                    >
-                      {t('settings.addresses.retry', locale)}
-                    </Button>
-                  </div>
-                )}
               </fieldset>
             </RecordEditorSection>
             <RecordEditorSection title={addressWorkspaceText('postalDetails', locale)}>

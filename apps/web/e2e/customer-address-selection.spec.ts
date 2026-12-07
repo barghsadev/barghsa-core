@@ -257,10 +257,11 @@ for (const locale of ['en', 'fa'] as const)
         page.getByRole('alert').filter({ hasText: t(key, locale) });
       await expect(geographyError('settings.addresses.error.loadProvinces')).toBeVisible();
       state.provinceFailed = false;
-      const retry = () =>
-        page.getByRole('button', { name: t('settings.addresses.retry', locale), exact: true });
-      await retry().click();
+      const retry = (kind: 'province' | 'city') =>
+        page.getByTestId(`${surface === 'addresses' ? 'address' : 'profile'}-${kind}-retry`);
+      await retry('province').press('Enter');
       await expect(province).toBeEnabled();
+      await expect(province).toBeFocused();
       await selectAddressLocation(page, province, locale === 'fa' ? 'فارس' : 'Fars');
       await expect(geographyError('settings.addresses.error.loadCities')).toBeVisible();
       await expect(city).toBeDisabled();
@@ -274,19 +275,17 @@ for (const locale of ['en', 'fa'] as const)
               name: crmText('settings.profile.save', locale),
               exact: true,
             });
-      if (surface === 'addresses') await expect(save()).toBeDisabled();
-      else {
-        await save().click();
-        await expect(page.getByRole('dialog')).toHaveCount(0);
-        await expect(city).toHaveAttribute('aria-invalid', 'true');
-        await expect(
-          page.getByRole('alert').filter({ hasText: tSettingsForms('cityIdInvalid', locale) })
-        ).toBeVisible();
-      }
+      await expect(save()).toBeDisabled();
+      await expect(city).not.toHaveAttribute('aria-invalid', 'true');
+      await expect(retry('city')).toHaveAccessibleDescription(
+        t('settings.addresses.error.loadCities', locale)
+      );
       expect(state.writes).toHaveLength(0);
       state.cityInvalid = false;
-      await retry().click();
+      await retry('city').press('Enter');
       await expect(city).toBeEnabled();
+      await expect(city).toBeFocused();
+      await expect(save()).toBeEnabled();
       await selectAddressLocation(page, city, locale === 'fa' ? 'شیراز' : 'Shiraz');
       await expect(full).toHaveValue('Retained address draft');
       await pasteOverlongStreet(page, full);
@@ -380,13 +379,14 @@ for (const locale of ['en', 'fa'] as const)
     page,
   }) => {
     const state = await fixture(page, locale);
-    state.provinceFailed = state.cityInvalid = state.writeFailed = false;
+    state.cityInvalid = state.writeFailed = false;
     state.savedLocationInactive = true;
     await page.goto('/settings/profile/edit');
 
     const locationName = locale === 'fa' ? 'تهران' : 'Tehran';
     await expect(page.locator('#profile-province')).toHaveValue(locationName);
     await expect(page.locator('#profile-city')).toHaveValue(locationName);
+    await expect(page.getByTestId('profile-province-retry')).toBeVisible();
     await page.locator('#profile-title').fill('Updated profile title');
     const saveName = crmText('settings.profile.save', locale);
     await page.getByRole('button', { name: saveName, exact: true }).click();

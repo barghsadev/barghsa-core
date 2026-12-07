@@ -1,4 +1,4 @@
-import { STREET_ADDRESS_LIMIT } from '@barghsa/shared/validation';
+import { STREET_ADDRESS_LIMIT, validatePostalCode } from '@barghsa/shared/validation';
 import { useId, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useWizardForm as useDraftForm } from '../hooks/useWizardForm.js';
@@ -99,7 +99,7 @@ export function CrmAddressEditor({
             path: ['fullAddress'],
             message: messages.fullAddress,
           });
-        if (!/^[1-9][0-9]{9}$/.test(normalizeProfileDigits(values.postalCode.trim())))
+        if (!validatePostalCode(normalizeProfileDigits(values.postalCode.trim())))
           context.addIssue({ code: 'custom', path: ['postalCode'], message: messages.postalCode });
       }),
     {
@@ -128,6 +128,10 @@ export function CrmAddressEditor({
   const postalField = draft.bind('postalCode');
   const postalCode = normalizeProfileDigits(fields.postalCode.trim());
   const disabled = pending !== null || draft.form.formState.isSubmitting;
+  const historicalPair =
+    fields.provinceId === address.provinceId && fields.cityId === address.cityId;
+  const addressLookupPending =
+    !historicalPair && (!provinces.ready || (!!fields.provinceId && !cities.ready));
   const changed = (Object.keys(fields) as (keyof AddressFields)[]).some((key) =>
     key === 'postalCode'
       ? postalCode !== normalizeProfileDigits(address.postalCode.trim())
@@ -206,7 +210,14 @@ export function CrmAddressEditor({
                   inputRef={provinceField.ref}
                   onBlur={provinceField.onBlur}
                   aria-invalid={provinceField['aria-invalid']}
-                  aria-describedby={provinceField['aria-describedby']}
+                  aria-describedby={
+                    [
+                      provinceField['aria-describedby'],
+                      provinces.error && fieldId + '-province-lookup-error',
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
                   options={provinces.options}
                   selected={fields.provinceId}
                   savedLabel={
@@ -226,7 +237,9 @@ export function CrmAddressEditor({
                   {...provinces}
                   message={t('crm.address.provinceError', locale)}
                   locale={locale}
+                  fieldId={fieldId + '-province'}
                   testId="crm-address-province-retry"
+                  disabled={disabled}
                 />
                 {errors.provinceId && (
                   <p
@@ -248,24 +261,27 @@ export function CrmAddressEditor({
                   inputRef={cityField.ref}
                   onBlur={cityField.onBlur}
                   aria-invalid={cityField['aria-invalid']}
-                  aria-describedby={cityField['aria-describedby']}
+                  aria-describedby={
+                    [cityField['aria-describedby'], cities.error && fieldId + '-city-lookup-error']
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
                   options={cities.options}
                   selected={fields.cityId}
                   hasProvince={!!fields.provinceId}
-                  savedLabel={
-                    fields.provinceId === address.provinceId && fields.cityId === address.cityId
-                      ? label(address.cityName)
-                      : undefined
-                  }
+                  savedLabel={historicalPair ? label(address.cityName) : undefined}
                   loading={cities.loading}
                   disabled={disabled || !cities.ready}
                   onChange={draft.field('cityId')[1]}
                 />
                 <GeographyLoadError
+                  key={`lookup-${fields.provinceId}`}
                   {...cities}
                   message={t('crm.address.cityError', locale)}
                   locale={locale}
+                  fieldId={fieldId + '-city'}
                   testId="crm-address-city-retry"
+                  disabled={disabled}
                 />
                 {errors.cityId && (
                   <p id={draft.errorId('cityId')} role="alert" className="text-sm text-destructive">
@@ -348,7 +364,7 @@ export function CrmAddressEditor({
             <Button type="button" variant="outline" onClick={onCancel}>
               {t('crm.profile.edit.cancel', locale)}
             </Button>
-            <Button ref={saveButton} type="submit" disabled={!changed}>
+            <Button ref={saveButton} type="submit" disabled={!changed || addressLookupPending}>
               {t('crm.profile.edit.save', locale)}
             </Button>
           </StickyRecordEditorActions>

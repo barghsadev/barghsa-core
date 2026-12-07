@@ -39888,7 +39888,7 @@
             1629194972123513,
             1051056371697908,
             1569405746425269,
-            48659223776079,
+            4002709935958769,
             2327194856074043
           ],
           "checks": [
@@ -40458,17 +40458,17 @@
             4097873975886547,
             2192543520119603,
             2258714948440049,
-            613456134082390,
+            164705839341214,
             982513125380380,
             1051056371697908,
-            425798110645366,
+            2555715198392858,
             1734181566127045,
             1186994748305408,
-            1531205635980424,
-            48659223776079,
+            141441818330107,
+            4002709935958769,
             680642347142587,
             3137958322736607,
-            3420750456488332,
+            1723128809567676,
             84574014059486,
             1821062070914407,
             1895437524399791,
@@ -43448,18 +43448,18 @@
             4222381979134313,
             4177014092591485,
             2258714948440049,
-            613456134082390,
+            164705839341214,
             982513125380380,
             1051056371697908,
-            425798110645366,
+            2555715198392858,
             1734181566127045,
             1186994748305408,
             2642732775705303,
-            1531205635980424,
-            48659223776079,
+            141441818330107,
+            4002709935958769,
             680642347142587,
             3137958322736607,
-            3420750456488332,
+            1723128809567676,
             2931459995701451,
             84574014059486,
             1821062070914407,
@@ -43471,7 +43471,8 @@
             2108411314002870,
             2628982308281704,
             3767085851383718,
-            1418438462647920
+            1418438462647920,
+            796484605491292
           ],
           "checks": [
             404024137231684,
@@ -43557,7 +43558,8 @@
             3110768406321051,
             1506198682527448,
             1139485426390407,
-            764588199315759
+            764588199315759,
+            3305205902693169
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/customer-address-acceptance",
           "binding_renewal": {
@@ -44265,9 +44267,9 @@
             3480298150520047,
             4181190387907354,
             1051056371697908,
-            1531205635980424,
+            141441818330107,
             1217092197021991,
-            3420750456488332
+            1723128809567676
           ],
           "checks": [
             518029606945794,
@@ -50626,14 +50628,14 @@
             3336780762196242,
             746340631219295,
             3683804559591357,
-            613456134082390,
+            164705839341214,
             4216633188605957,
             982513125380380,
             4426486251880254,
             3817337598802695,
             335271907751690,
             1764979051958502,
-            425798110645366,
+            2555715198392858,
             290687221948065,
             1734181566127045,
             2552150042157209,
@@ -50708,14 +50710,14 @@
             1186994748305408,
             2642732775705303,
             848341217898986,
-            1531205635980424,
-            48659223776079,
+            141441818330107,
+            4002709935958769,
             680642347142587,
             3137958322736607,
             448875248842546,
             1112064359504232,
             2378424252337853,
-            3420750456488332,
+            1723128809567676,
             4330304083498722,
             84574014059486,
             1895437524399791,
@@ -50724,7 +50726,8 @@
             3293710315318015,
             3335372501865090,
             198083607775300,
-            3552405189753062
+            3552405189753062,
+            796484605491292
           ],
           "checks": [
             2409583665016123,
@@ -50821,7 +50824,8 @@
             3747932388734375,
             2717176114546320,
             1392052740815789,
-            1295767603487675
+            1295767603487675,
+            3305205902693169
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/crm-acceptance",
           "limitations": [
@@ -61448,7 +61452,7 @@
             1239934073840097,
             4420231772269939,
             3293710315318015,
-            48659223776079,
+            4002709935958769,
             1308298626403398,
             2758775768646815,
             249116718948216,
@@ -305541,7 +305545,7 @@
             4181190387907354,
             3824906318632623,
             3486433132748027,
-            1531205635980424,
+            141441818330107,
             1217092197021991,
             1308298626403398,
             4190640842854724
@@ -313485,7 +313489,7 @@
             3125634821668364,
             2863937280691628,
             3824906318632623,
-            1531205635980424,
+            141441818330107,
             3022522306373617,
             1217092197021991,
             2108411314002870,
@@ -407650,7 +407654,7 @@
             3464385496536432,
             2493128384624497,
             661132660308776,
-            3420750456488332,
+            1723128809567676,
             1309303390757331,
             2575777232905544,
             873060632969310,
@@ -436901,7 +436905,7 @@
             4275765959346435,
             3540176828902780,
             2541067058995060,
-            425798110645366,
+            2555715198392858,
             4372929545949791,
             1734181566127045,
             1839642951993113,
@@ -440514,7 +440518,7 @@
             4275765959346435,
             3540176828902780,
             2541067058995060,
-            425798110645366,
+            2555715198392858,
             4372929545949791,
             1734181566127045,
             1839642951993113,
@@ -456574,7 +456578,7 @@
             3067460156635444,
             2737568727626480,
             1309875503329690,
-            613456134082390,
+            164705839341214,
             830746336658123,
             4216633188605957,
             4426486251880254,
@@ -456702,7 +456706,7 @@
             2541067058995060,
             4369605592582599,
             2429360148657662,
-            425798110645366,
+            2555715198392858,
             1734181566127045,
             2221899003117184,
             2641468606105645,
@@ -487669,7 +487673,12 @@
             3672242373902568,
             1683990450037893,
             1945297477966745,
-            3420750456488332
+            1723128809567676,
+            164705839341214,
+            2555715198392858,
+            796484605491292,
+            141441818330107,
+            4002709935958769
           ],
           "checks": [
             1523867642405043,
@@ -487786,7 +487795,8 @@
             4188353305600259,
             582463212676205,
             2169667873949822,
-            242273540953342
+            242273540953342,
+            3305205902693169
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -507611,7 +507621,7 @@
             1839642951993113,
             2221899003117184,
             1614427319780447,
-            194202067282381,
+            796484605491292,
             3717970644942387,
             603526436925846,
             2702458894261040,
@@ -555642,7 +555652,7 @@
             3293710315318015,
             3824906318632623,
             1186994748305408,
-            1531205635980424,
+            141441818330107,
             1217092197021991
           ],
           "checks": [
@@ -557090,7 +557100,7 @@
             3399696567996347,
             3824906318632623,
             3486433132748027,
-            1531205635980424,
+            141441818330107,
             1217092197021991,
             1308298626403398
           ],
@@ -591439,7 +591449,7 @@
             2950194915416006,
             106684404323752,
             1614427319780447,
-            194202067282381,
+            796484605491292,
             3717970644942387,
             603526436925846,
             2702458894261040,
@@ -592230,7 +592240,7 @@
             56498046833712,
             2541067058995060,
             2429360148657662,
-            425798110645366,
+            2555715198392858,
             4372929545949791,
             1839642951993113,
             2221899003117184,
@@ -596947,7 +596957,7 @@
             4086667810089925,
             1451388681986064,
             205013165417368,
-            1531205635980424,
+            141441818330107,
             3468297286223520,
             3270593409496284,
             1484013765999887,
@@ -597019,7 +597029,7 @@
             225002018604437,
             183470448146762,
             104854948457985,
-            48659223776079,
+            4002709935958769,
             1598102040776046,
             3898780318521059,
             3718512630844086,
@@ -806895,6 +806905,7 @@
       "1506198682527448": "Saved-address create and edit routes preview the complete street, locality and normalized postal code before the same one-click save. Creation explains the main-address rule without a new profile or address read. Editing explains the preservation of addresses on existing orders. Fields no longer reserve empty validation rows. Tests cover incomplete input, historical locations, server validation, exact retry, ownership, and return to the order draft. Verified 52 Chromium and mobile Safari cases, 21 focused unit tests, 217 gzip budgets and before-and-after screenshots in English and Persian, with additional checks at 320 pixels.",
       "1139485426390407": "Simple electricity checkout saves changed order fields before opening the shared address editor. Failed draft saves keep the customer in checkout. The editor protects unfinished fields and reuses the same idempotency key while recovering uncertain address receipts. A confirmed address returns to checkout and is selected only from the current profile address list. Passed 200 cases across the initial checkout and address suites and 32 focused final cases, including successful reruns of all 12 initial failures, 58 unit tests, typecheck, build, lint and 223 bundle budgets. Reviewed eight captures plus Axe and overflow checks at 320 pixels.",
       "764588199315759": "The shared address form links back to the originating checkout for simple and advanced electricity, savings, and solar. Cancel and the return link protect unsaved address details. Verified that returning preserves the order draft, editing can discard without writing, and a confirmed new address is selected in advanced electricity. Passed 114 browser cases, 23 focused unit tests, 223 bundle budgets, and twelve before-and-after screenshots with 320 px accessibility checks.",
+      "3305205902693169": "Saved address, customer profile and staff address forms put geography recovery beside the unavailable picker. A successful keyboard retry returns focus to that picker and keeps the entered address. Changes that need current options wait for the lookup, while unrelated profile edits and CRM edits that keep the saved location can proceed. Staff postal code validation uses the shared format rule. Browser cases verified exact retry bodies and isolation from late responses, historical names, permission failures and checkout return behavior. Passed 76 Chromium and mobile Safari cases, 31 web unit tests, web typecheck, ESLint, the production build and 224 gzip budgets. Reviewed 12 actual captures and scoped Axe and overflow checks in English and Persian through 320 px.",
       "518029606945794": "Read-only live staging inventory confirms three older solar requests have no signed review, including two household requests. No rows were deleted, rewritten or given invented snapshots. /Users/majid/.local/state/barghsa-manual-batches/staging-legacy-address-inventory/command.json.",
       "3486690702846229": "Four actual PostgreSQL/HTTP intake/history cases pass: both new solar types retain complete copied signed fields and reject stale postcode reviews; old signed receipt replay retains its original hash/data; an unsigned non-household request returns unknown address after its saved address changes and remains inaccessible to another actor. Baseline regression reproduced the false present-day address. api.json.",
       "4389813947142993": "Two targeted downstream document/postal contract-invoice HTTP cases pass; seven other cases deliberately skipped. Existing transaction, audit and replay boundaries unchanged. callers.json.",
@@ -814725,9 +814736,9 @@
         "path": "apps/web/e2e/profile-settings-name.spec.ts",
         "sha256": "561a4ff2917a30d35b9766b85a8a892c5f8bae8e506f71e08efab05b9fb447e8"
       },
-      "48659223776079": {
+      "4002709935958769": {
         "path": "apps/web/src/pages/SettingsProfilePage.tsx",
-        "sha256": "b7d545fc37fc2db0bbd60a9759c57ea2ac9d8bf5000fe5586da8d3d63a068f66"
+        "sha256": "85e7e169c0835428c9a9159f36d2bb9ec368aa30df8c377557cada1aca633878"
       },
       "2327194856074043": {
         "path": "apps/web/src/pages/profile-default-text.ts",
@@ -814745,25 +814756,25 @@
         "path": "apps/web/src/lib/settings-form.ts",
         "sha256": "8c6d9b1724b76b608e308d1e7e92dd14fc128aa1edf56e95d682f18116dfdadf"
       },
-      "613456134082390": {
+      "164705839341214": {
         "path": "apps/web/e2e/crm-address-edit.spec.ts",
-        "sha256": "82659de07466b20f6777ab2429cda0b388cf6c5ed84df4aad549c41e6eff2425"
+        "sha256": "a4d684bb5d9076cb5e183d53d13773b18cb491d6e953eafde89897004e7f4d1a"
       },
-      "425798110645366": {
+      "2555715198392858": {
         "path": "apps/web/src/components/CrmAddressEditor.tsx",
-        "sha256": "54d26718d8f0e568458326097883ffccee568d1d7b37715eb138f85eb834de78"
+        "sha256": "4edb93c41e906b1e93fb867102c0a71dd46e9a6ce2ebd5e1c178873d71783858"
       },
       "1186994748305408": {
         "path": "apps/web/src/lib/settings-form-schemas.ts",
         "sha256": "fc2a9bea687002aac2c6b9b64f34ac49f62aea26cecdb110270caddcc7c7c88f"
       },
-      "1531205635980424": {
+      "141441818330107": {
         "path": "apps/web/src/pages/AddressWorkspace.tsx",
-        "sha256": "1c2cac2dad94cb3a26e766029ebfea96d64d849b1f31beeb47bfeaee62120c5f"
+        "sha256": "60524b6caa085b34b4a987cde9f7ce7d84f152016c749c3a913123f6c3811f04"
       },
-      "3420750456488332": {
+      "1723128809567676": {
         "path": "apps/web/e2e/customer-address-selection.spec.ts",
-        "sha256": "e3a27e9c4d4dbf474850bffd754a1d74801ba048bb709699fc43ff7a46bb83de"
+        "sha256": "9ce941f1a2ed1dba595ea155204ed90831b196b141429d29e256d565d63a7166"
       },
       "4337457445522188": {
         "path": "apps/web/e2e/ticket-forms.spec.ts",
@@ -815128,6 +815139,10 @@
       "1418438462647920": {
         "path": "apps/web/e2e/service-wizard-navigation.spec.ts",
         "sha256": "82c39207ce8b4043b5a5c963ec36117895d149f5519bf5b06ab00f1824fbf221"
+      },
+      "796484605491292": {
+        "path": "apps/web/src/components/GeographyLoadError.tsx",
+        "sha256": "a89f7ddfe2dad65289ac7eaa839e287126c4f5ee15745923808062e70da1b7a5"
       },
       "1699831681776638": {
         "path": "apps/api/src/finance/review-snapshot.service.ts",
@@ -825864,10 +825879,6 @@
       "3778620331385195": {
         "path": "apps/web/src/components/AdminAiSections.tsx",
         "sha256": "2b18fa285f521214cd94e124a7b5cec53d463ecd9cb3414c746054251025b3fe"
-      },
-      "194202067282381": {
-        "path": "apps/web/src/components/GeographyLoadError.tsx",
-        "sha256": "251ad679666fa6c592902bd342d317c7c4041a4630c801d7e177de2132e58b7c"
       },
       "2890003200028701": {
         "path": "apps/web/src/components/RegistrationTermsDialog.tsx",

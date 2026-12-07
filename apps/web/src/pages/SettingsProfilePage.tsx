@@ -42,6 +42,7 @@ import { addressesText } from '@barghsa/i18n/addresses';
 import { stripDigitSeparators } from '../lib/profile-digits.js';
 import { RecordEditorSection, recordEditorGrid } from '../components/RecordEditorLayout.js';
 import { GeographyPicker, StreetAddressCount } from '../components/GeographyPicker.js';
+import { GeographyLoadError } from '../components/GeographyLoadError.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
 import { useProfileContextReset } from '../lib/profile-context.js';
 import {
@@ -232,9 +233,9 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
     proposed: t('crm.profile.edit.proposed', locale),
   };
   const provinces = provinceOptions.options,
-    cities = cityOptions.options,
-    provinceError = provinceOptions.error,
-    cityError = cityOptions.error;
+    cities = cityOptions.options;
+  const addressLookupPending =
+    addressRequired && (!provinceOptions.ready || (!!provinceId && !cityOptions.ready));
   function recovery() {
     return (
       command.phase !== 'ready' && (
@@ -816,6 +817,9 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                             required={addressRequired}
                             loading={provinceOptions.loading}
                             disabled={locked || saving || !provinceOptions.ready}
+                            aria-describedby={
+                              provinceOptions.error ? 'profile-province-lookup-error' : undefined
+                            }
                             inputRef={field.ref}
                             onBlur={field.onBlur}
                             onChange={(id) => {
@@ -825,7 +829,19 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                             }}
                           />
                         </FormControl>
-                        <FormMessage reserveSpace />
+                        <GeographyLoadError
+                          {...provinceOptions}
+                          locale={locale}
+                          fieldId="profile-province"
+                          testId="profile-province-retry"
+                          message={t('settings.addresses.error.loadProvinces', locale)}
+                          retryLabel={t('settings.addresses.retry', locale)}
+                          disabled={locked || saving}
+                          retry={() => {
+                            if (!command.coordination.isLocked()) provinceOptions.retry();
+                          }}
+                        />
+                        <FormMessage reserveSpace={!provinceOptions.error} />
                       </FormItem>
                     )}
                   />
@@ -866,38 +882,30 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
                             onBlur={field.onBlur}
                             onChange={(id) => change('cityId', id)}
                             disabled={locked || saving || !cityOptions.ready}
+                            aria-describedby={
+                              cityOptions.error ? 'profile-city-lookup-error' : undefined
+                            }
                           />
                         </FormControl>
-                        <FormMessage reserveSpace />
+                        <GeographyLoadError
+                          key={provinceId}
+                          {...cityOptions}
+                          locale={locale}
+                          fieldId="profile-city"
+                          testId="profile-city-retry"
+                          message={t('settings.addresses.error.loadCities', locale)}
+                          retryLabel={t('settings.addresses.retry', locale)}
+                          disabled={locked || saving}
+                          retry={() => {
+                            if (!command.coordination.isLocked()) cityOptions.retry();
+                          }}
+                        />
+                        <FormMessage reserveSpace={!cityOptions.error} />
                       </FormItem>
                     )}
                   />
                 </div>
               </div>
-
-              {(provinceError || cityError) && (
-                <div role="alert">
-                  <p>
-                    {t(
-                      provinceError
-                        ? 'settings.addresses.error.loadProvinces'
-                        : 'settings.addresses.error.loadCities',
-                      locale
-                    )}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={locked}
-                    onClick={() => {
-                      if (!command.coordination.isLocked())
-                        (provinceError ? provinceOptions.retry : cityOptions.retry)();
-                    }}
-                  >
-                    {t('settings.addresses.retry', locale)}
-                  </Button>
-                </div>
-              )}
 
               <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.45fr)]">
                 {/* Full address */}
@@ -1000,7 +1008,12 @@ export function SettingsProfilePage({ edit = true }: { edit?: boolean } = {}) {
               >
                 {t('crm.profile.edit.cancel', locale)}
               </Link>
-              <Button ref={saveButton} type="submit" loading={saving} disabled={locked}>
+              <Button
+                ref={saveButton}
+                type="submit"
+                loading={saving}
+                disabled={locked || addressLookupPending}
+              >
                 {t('settings.profile.save', locale)}
               </Button>
             </StickyRecordEditorActions>
