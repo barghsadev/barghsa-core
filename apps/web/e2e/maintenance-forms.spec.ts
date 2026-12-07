@@ -256,9 +256,13 @@ for (const locale of ['en', 'fa'] as const) {
     const standard = page.getByRole('radio', { name: word('standardNotice'), exact: true });
     const custom = page.getByRole('radio', { name: word('writeNotice'), exact: true });
     const publicReason = row().reason!;
+    const number = new Intl.NumberFormat(locale);
+    const usage = (length: number) => `${number.format(length)} / ${number.format(500)}`;
     await expect(custom).toBeChecked();
+    await expect(standard).toHaveAccessibleDescription(word('privateMessageHelp'));
+    await expect(custom).toHaveAccessibleDescription(word('publicMessageHelp'));
     await expect(page.getByLabel(word('reasonEn'), { exact: true })).toHaveAccessibleDescription(
-      tMaintenance('reasonExample', 'en')
+      `${tMaintenance('reasonExample', 'en')} ${usage(publicReason.en.length)}`
     );
     await expect(page.getByLabel(word('owner'), { exact: true })).toHaveAccessibleDescription(
       word('ownerExample')
@@ -268,11 +272,15 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(standard).toBeChecked();
     await expect(page.getByLabel(word('privateReasonEn'), { exact: true })).toHaveValue('');
     const privateReason = { fa: 'دلیل داخلی آزمایشی', en: 'Private fixture rationale' };
-    await page.getByLabel(word('privateReasonFa'), { exact: true }).fill(privateReason.fa);
-    await page.getByLabel(word('privateReasonEn'), { exact: true }).fill(privateReason.en);
-    await expect(
-      page.getByLabel(word('privateReasonEn'), { exact: true })
-    ).toHaveAccessibleDescription(tMaintenance('privateExample', 'en'));
+    const persianRationale = page.getByLabel(word('privateReasonFa'), { exact: true });
+    const englishRationale = page.getByLabel(word('privateReasonEn'), { exact: true });
+    await expect(persianRationale).toHaveAttribute('lang', 'fa');
+    await expect(englishRationale).toHaveAttribute('lang', 'en');
+    await persianRationale.fill(privateReason.fa);
+    await englishRationale.fill(privateReason.en);
+    await expect(englishRationale).toHaveAccessibleDescription(
+      `${tMaintenance('privateExample', 'en')} ${usage(privateReason.en.length)}`
+    );
     const preview = page.getByRole('region', { name: word('publicNotice'), exact: true });
     await expect(
       preview

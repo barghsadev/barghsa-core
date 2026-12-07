@@ -30,6 +30,7 @@ import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { toast } from '../lib/toast-api.js';
 import {
+  RecordCharacterCount,
   RecordEditorActions,
   RecordEditorSection,
   recordEditorField,
@@ -52,6 +53,7 @@ import {
   maintenanceDraft,
   maintenanceErrors,
   maintenancePayload,
+  maintenanceReasonMaxLength,
   matchesMaintenanceReceipt,
   type MaintenanceDraft,
   type MaintenanceRecoveryDraft,
@@ -737,7 +739,6 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                           <div
                             role="radiogroup"
                             aria-label={copy('publicNotice')}
-                            aria-describedby="maintenance-notice-help"
                             ref={field.ref}
                             tabIndex={-1}
                             onBlur={field.onBlur}
@@ -745,6 +746,8 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                           >
                             {(['standardNotice', 'writeNotice'] as const).map((key) => {
                               const publish = key === 'writeNotice';
+                              const labelId = `${statusId}-${key}`;
+                              const helpId = `${labelId}-help`;
                               return (
                                 <label key={key} className={maintenanceChoice}>
                                   <input
@@ -753,8 +756,20 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                                     className="size-4 shrink-0 accent-primary"
                                     checked={field.value === publish}
                                     onChange={() => changeNotice(publish)}
+                                    aria-labelledby={labelId}
+                                    aria-describedby={helpId}
                                   />
-                                  {copy(key)}
+                                  <span className="min-w-0">
+                                    <span id={labelId} className="block">
+                                      {copy(key)}
+                                    </span>
+                                    <span
+                                      id={helpId}
+                                      className="mt-0.5 block text-xs font-normal text-muted-foreground"
+                                    >
+                                      {copy(publish ? 'publicMessageHelp' : 'privateMessageHelp')}
+                                    </span>
+                                  </span>
                                 </label>
                               );
                             })}
@@ -764,46 +779,41 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                       </FormItem>
                     )}
                   />
-                  <p id="maintenance-notice-help" className="text-sm text-muted-foreground">
-                    {copy(draft.publishReason ? 'publicMessageHelp' : 'privateMessageHelp')}
-                  </p>
                   <div className={recordEditorGrid}>
-                    <FormTextarea
-                      control={form.control}
-                      name="reasonFa"
-                      label={copy(draft.publishReason ? 'reasonFa' : 'privateReasonFa')}
-                      description={
-                        <span lang="fa" dir="rtl" className="block">
-                          {tMaintenance(noticeExample, 'fa')}
-                        </span>
-                      }
-                      reserveMessageSpace={false}
-                      inputProps={{
-                        dir: 'rtl',
-                        rows: 2,
-                        className: 'min-h-14 max-h-56 resize-y',
-                        maxLength: 500,
-                        'aria-required': true,
-                      }}
-                    />
-                    <FormTextarea
-                      control={form.control}
-                      name="reasonEn"
-                      label={copy(draft.publishReason ? 'reasonEn' : 'privateReasonEn')}
-                      description={
-                        <span lang="en" dir="ltr" className="block">
-                          {tMaintenance(noticeExample, 'en')}
-                        </span>
-                      }
-                      reserveMessageSpace={false}
-                      inputProps={{
-                        dir: 'ltr',
-                        rows: 2,
-                        className: 'min-h-14 max-h-56 resize-y',
-                        maxLength: 500,
-                        'aria-required': true,
-                      }}
-                    />
+                    {(
+                      [
+                        ['reasonFa', 'privateReasonFa', 'fa', 'rtl'],
+                        ['reasonEn', 'privateReasonEn', 'en', 'ltr'],
+                      ] as const
+                    ).map(([name, privateLabel, language, direction]) => (
+                      <FormTextarea
+                        key={name}
+                        control={form.control}
+                        name={name}
+                        label={copy(draft.publishReason ? name : privateLabel)}
+                        description={
+                          <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+                            <span lang={language} dir={direction} className="min-w-0 grow basis-40">
+                              {tMaintenance(noticeExample, language)}
+                            </span>
+                            <RecordCharacterCount
+                              length={draft[name].length}
+                              maxLength={maintenanceReasonMaxLength}
+                              locale={locale}
+                            />
+                          </span>
+                        }
+                        reserveMessageSpace={false}
+                        inputProps={{
+                          lang: language,
+                          dir: direction,
+                          rows: 2,
+                          className: 'min-h-14 max-h-56 resize-y',
+                          maxLength: maintenanceReasonMaxLength,
+                          'aria-required': true,
+                        }}
+                      />
+                    ))}
                   </div>
                 </RecordEditorSection>
               )}

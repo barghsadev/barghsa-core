@@ -8,6 +8,8 @@ import {
   isMaintenanceCapability,
   type MaintenanceCapability,
 } from './maintenance-capabilities.js';
+
+export const maintenanceReasonMaxLength = 500;
 export interface MaintenanceSetting {
   capability: MaintenanceCapability;
   active: boolean;
@@ -94,7 +96,10 @@ export function maintenanceErrors(
   if (!value.active) return [];
   const invalid: (keyof MaintenanceDraft)[] = [];
   for (const name of ['reasonFa', 'reasonEn', 'owner'] as const)
-    if (!value[name].trim() || value[name].trim().length > (name === 'owner' ? 100 : 500))
+    if (
+      !value[name].trim() ||
+      value[name].trim().length > (name === 'owner' ? 100 : maintenanceReasonMaxLength)
+    )
       invalid.push(name);
   const until = maintenanceDeadline(value.deadline, zone);
   if (!until || !(Date.parse(until) > now)) invalid.push('deadline');
@@ -170,8 +175,8 @@ export function isMaintenanceSetting(value: unknown): value is MaintenanceSettin
     (row.updatedAt === null ? row.version === 0 : instant(row.updatedAt)) &&
     (row.active
       ? !!row.reason &&
-        text(row.reason.fa, 500) &&
-        text(row.reason.en, 500) &&
+        text(row.reason.fa, maintenanceReasonMaxLength) &&
+        text(row.reason.en, maintenanceReasonMaxLength) &&
         text(row.owner, 100) &&
         instant(row.estimatedUntil)
       : row.reason === null && row.owner === null && row.estimatedUntil === null)
