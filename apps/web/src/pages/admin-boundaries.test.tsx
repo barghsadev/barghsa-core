@@ -315,9 +315,13 @@ for (const result of [200, 403, 503, 'network'] as const) {
   );
 }
 
-async function setInput(input: HTMLInputElement, value: string) {
+async function setInput(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  const prototype =
+    input instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+    Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
@@ -479,7 +483,7 @@ it.each([
   for (const [, init] of vi.mocked(fetch).mock.calls) expect(init?.method ?? 'GET').toBe('GET');
 });
 it.each(['', 'text/plain'])(
-  'accepts valid UTF-8 content with type %s and clears it when selection is cancelled',
+  'accepts UTF-8 template content of type %s and requires explicit removal',
   async (type) => {
     await openTemplate();
     await selectTemplateFile({
@@ -491,7 +495,13 @@ it.each(['', 'text/plain'])(
     expect(host.textContent).toContain('agreement.txt');
     expect(host.querySelector('[role=alert]')).toBeNull();
     await selectTemplateFile();
+    expect(host.textContent).toContain('agreement.txt');
+    const remove = host.querySelector<HTMLButtonElement>(
+      'button[aria-label="Remove selected file"]'
+    )!;
+    await act(async () => remove.click());
     expect(host.textContent).not.toContain('agreement.txt');
+    expect(document.activeElement?.textContent).toContain('Choose file');
   }
 );
 it('discards a slow file read after the editor closes', async () => {
@@ -918,7 +928,7 @@ it.each([
   await act(async () =>
     root.render(<QueryProvider>{<ManualInvoiceForm correction={correction} />}</QueryProvider>)
   );
-  await setInput(host.querySelector<HTMLInputElement>('#correction-reason')!, 'Correct invoice');
+  await setInput(host.querySelector<HTMLTextAreaElement>('#correction-reason')!, 'Correct invoice');
   await setInput(host.querySelector<HTMLInputElement>(`[id^="manual-${field}-"]`)!, value);
   expect(host.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(false);
   await approveVisibleConfirmation();
@@ -1045,7 +1055,7 @@ it.each([
   await act(async () =>
     root.render(<QueryProvider>{<ManualInvoiceForm correction={correction} />}</QueryProvider>)
   );
-  await setInput(host.querySelector<HTMLInputElement>('#correction-reason')!, 'Correct invoice');
+  await setInput(host.querySelector<HTMLTextAreaElement>('#correction-reason')!, 'Correct invoice');
   await approveVisibleConfirmation();
   await act(async () => host.querySelector<HTMLButtonElement>('button[type=submit]')!.click());
   await vi.waitFor(() =>
@@ -1422,7 +1432,7 @@ it.each([
       </QueryProvider>
     )
   );
-  await setInput(host.querySelector<HTMLInputElement>('#correction-reason')!, 'Correct amount');
+  await setInput(host.querySelector<HTMLTextAreaElement>('#correction-reason')!, 'Correct amount');
   await act(async () =>
     host.querySelector<HTMLInputElement>('input[name=correction-direction][value=credit]')!.click()
   );

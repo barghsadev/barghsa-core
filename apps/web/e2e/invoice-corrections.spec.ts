@@ -1,7 +1,7 @@
 import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './coverage-fixture';
-import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
+import { formatCurrencyIrr, formatToman } from '@barghsa/i18n/numbers';
 import { tManualInvoice } from '@barghsa/i18n/manual-invoice';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { tInvoiceCorrections as correctionText } from '../../../packages/i18n/src/invoice-corrections';
@@ -295,6 +295,7 @@ for (const locale of ['fa', 'en'] as const)
           await expect(reason).toHaveAttribute('aria-invalid', 'true');
           expect(requests).toHaveLength(0);
           await reason.fill(fa ? 'اصلاح مصرف' : 'Usage correction');
+          await expect(reason).toHaveAttribute('dir', 'auto');
           await expect(reason).toHaveAccessibleDescription(
             correctionText('reasonExample', locale)!
           );
@@ -335,7 +336,11 @@ for (const locale of ['fa', 'en'] as const)
               await page.keyboard.press('ArrowDown');
             }
             await expect(credit ? creditChoice : chargeChoice).toBeChecked();
-            await amount.fill(fa ? '۲۵۰۰۰' : '25000');
+            const groupedAmount = fa ? '۲۵٬۰۰۰' : '25,000';
+            await amount.fill(groupedAmount);
+            await expect(amount).toHaveValue(groupedAmount);
+            const toman = formatToman(25000n, locale, { numberStyle: fa ? 'persian' : 'western' });
+            await expect(amount).toHaveAccessibleDescription(new RegExp(toman));
           }
           const total = formatCurrencyIrr(
             kind === 'replacement' ? 5506n : BigInt(adjustmentAmount),

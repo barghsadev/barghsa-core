@@ -301,11 +301,12 @@ function OwnedManualInvoiceForm({
   authorized.current = financialGate.allowed;
   const submitButton = useRef<HTMLButtonElement>(null);
   const signed = invoiceAdjustmentAmount(amount, direction) ?? 0n;
+  const adjustmentMagnitude = signed < 0n ? -signed : signed;
   const validAdjustment = signed !== 0n && Boolean(reason.trim());
   const calculation =
     correction?.kind === 'adjustment'
       ? validAdjustment
-        ? { lines: [], total: signed < 0n ? -signed : signed }
+        ? { lines: [], total: adjustmentMagnitude }
         : null
       : calculate(lines);
   const lineTotals = new Map(
@@ -1083,6 +1084,7 @@ function OwnedManualInvoiceForm({
               <Textarea
                 id="correction-reason"
                 {...draft.bind('reason')}
+                dir="auto"
                 required
                 aria-required="true"
                 maxLength={1000}
@@ -1180,8 +1182,17 @@ function OwnedManualInvoiceForm({
                     error={draft.errors.amount}
                     message={text('amountInvalid')}
                   />
-                  <p id="correction-amount-hint" className="text-sm text-muted-foreground">
-                    {text('amountHint')}
+                  <p
+                    id="correction-amount-hint"
+                    className="text-sm wrap-anywhere text-muted-foreground"
+                  >
+                    {adjustmentMagnitude > 0n ? (
+                      <bdi className="font-medium tabular-nums text-foreground">
+                        {numbers.reviewMoney(adjustmentMagnitude)}
+                      </bdi>
+                    ) : (
+                      text('amountHint')
+                    )}
                   </p>
                 </Field>
               </>
