@@ -10,6 +10,7 @@ import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-de
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { electricityCorrectionModeText } from '../src/pages/electricity-correction-mode-text';
 import { advancedElectricityFormText } from '../src/lib/advanced-electricity-form-text';
+import { electricitySavedAddressText } from '../src/lib/electricity-saved-address-text';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
 import {
   correctionOrder,
@@ -63,6 +64,105 @@ for (const [locale, theme] of [
   const copy = (key: string) => t(key, locale);
   const staffText = (key: string) => adminText(`admin.electricityOrders.${key}`, locale);
   const number = new Intl.NumberFormat(locale);
+
+  test(`electricity corrections fill an eligible saved address (${locale})`, async ({ page }) => {
+    const { state } = await setupElectricityCorrectionForms(page, locale, theme === 'dark');
+    const otherProvince = '86000000-0000-4000-8000-000000000050';
+    const otherCity = '86000000-0000-4000-8000-000000000051';
+    const currentCity = {
+      id: 'same-city',
+      profileId: correctionProfile,
+      provinceId: correctionProvince,
+      cityId: correctionCity,
+      cityNameEn: 'Tehran',
+      cityNameFa: 'تهران',
+      fullAddress: '24 Bahar Lane',
+      postalCode: '1939876543',
+      mainAddress: true,
+    };
+    const otherAddress = {
+      ...currentCity,
+      id: 'other-city',
+      provinceId: otherProvince,
+      cityId: otherCity,
+      provinceNameEn: 'Alborz',
+      provinceNameFa: 'البرز',
+      cityNameEn: 'Karaj',
+      cityNameFa: 'کرج',
+      fullAddress: '5 Golestan Avenue',
+      postalCode: '3159876543',
+      mainAddress: false,
+    };
+    let reads = 0;
+    await page.route(`**/api/profiles/${correctionProfile}/addresses`, (route) =>
+      route.fulfill({
+        json: {
+          addresses:
+            ++reads === 1
+              ? [{ ...currentCity, profileId: 'other-profile', fullAddress: 'Another profile' }]
+              : [currentCity, otherAddress],
+        },
+      })
+    );
+    await page.route(`**/api/geography/provinces/${otherProvince}/cities`, (route) =>
+      route.fulfill({ status: 503, json: {} })
+    );
+    await page.goto(`/electricity/orders/${correctionOrder}/edit`);
+    const buttonName = electricitySavedAddressText('choose', locale);
+    const draftNote = 'Please deliver to the updated address.';
+    const addressForm = page.getByTestId('electricity-address-correction-form');
+    const changeAddress = addressForm.getByRole('button', { name: buttonName, exact: true });
+    await addressForm.locator('#correction-note').fill(draftNote);
+    expect(reads).toBe(0);
+    await changeAddress.click();
+    await expect(
+      addressForm.getByText(electricitySavedAddressText('loadError', locale), { exact: true })
+    ).toBeVisible();
+    await expect(page.getByText('Another profile', { exact: true })).toHaveCount(0);
+    await expect(addressForm.locator('#correction-note')).toHaveValue(draftNote);
+    await addressForm
+      .getByRole('button', { name: copy('electricity.order.retry'), exact: true })
+      .click();
+    const search = addressForm.getByRole('combobox', { name: buttonName, exact: true });
+    await expect(search).toBeFocused();
+    await expect(page.getByRole('option', { name: otherAddress.fullAddress })).toHaveCount(0);
+    await page.getByRole('option', { name: currentCity.fullAddress }).click();
+    await expect(changeAddress).toBeFocused();
+    await expect(addressForm.locator('#correction-address')).toHaveValue(currentCity.fullAddress);
+    await expect(addressForm.locator('#correction-postal')).toHaveValue(currentCity.postalCode);
+    await expect(addressForm.locator('#correction-note')).toHaveValue(draftNote);
+    expect(state.addressWrites).toEqual([]);
+
+    await correctionTab(page, locale, 'revision').click();
+    const revision = page.getByTestId('electricity-revision-form');
+    await revision.locator('#revision-note').fill(draftNote);
+    expect(reads).toBe(2);
+    await revision.getByRole('button', { name: buttonName, exact: true }).click();
+    const revisionSearch = revision.getByRole('combobox', { name: buttonName, exact: true });
+    await revisionSearch.fill(otherAddress.postalCode);
+    await page.getByRole('option', { name: otherAddress.fullAddress }).click();
+    await expect(revision.locator('#revision-province')).toHaveValue(
+      locale === 'fa' ? otherAddress.provinceNameFa : otherAddress.provinceNameEn
+    );
+    await expect(revision.locator('#revision-city')).toHaveValue(
+      locale === 'fa' ? otherAddress.cityNameFa : otherAddress.cityNameEn
+    );
+    await expect(revision.locator('#revision-address')).toHaveValue(otherAddress.fullAddress);
+    await expect(revision.locator('#revision-postal')).toHaveValue(otherAddress.postalCode);
+    await expect(revision.locator('#revision-note')).toHaveValue(draftNote);
+    expect(state.quotePreviews).toEqual([]);
+    expect(state.revisionWrites).toEqual([]);
+
+    state.quoteMode = 'success';
+    await revision
+      .getByRole('button', { name: copy('electricity.order.revision.preview'), exact: true })
+      .click();
+    await expect(page.getByTestId('electricity-revision-review')).toBeVisible();
+    await expect(page.getByTestId('electricity-revision-review')).toContainText(
+      otherAddress.fullAddress
+    );
+    expect(state.revisionWrites).toEqual([]);
+  });
 
   test(`advanced revision guides delivery dates before quoting (${locale})`, async ({ page }) => {
     const { state } = await setupElectricityCorrectionForms(page, locale, theme === 'dark', true);

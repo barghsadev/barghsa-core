@@ -85,6 +85,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { ElectricityCorrectionTextCount } from '../components/ElectricityCorrectionTextCount.js';
+import { ElectricitySavedAddressFill } from '../components/ElectricitySavedAddressFill.js';
 import { electricityCorrectionResponseExample } from '@barghsa/i18n/electricity-correction-fields';
 import { electricityCorrectionTextLimit } from '../lib/electricity-correction-limits.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
@@ -1256,6 +1257,24 @@ export function ElectricityOrderDetailsPage({
                       </p>
                     </div>
                     <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(10rem,1fr)] sm:px-5">
+                      <div className="sm:col-span-2">
+                        <ElectricitySavedAddressFill
+                          profileId={detail.profileId}
+                          fixedLocation={detail}
+                          locale={locale}
+                          disabled={!!correctionLock.owner}
+                          onSelect={(address) => {
+                            if (correctionLock.owner || scope.current !== scopeKey) return;
+                            correctionForm.setValue('fullAddress', address.fullAddress, {
+                              shouldDirty: true,
+                            });
+                            correctionForm.setValue('postalCode', address.postalCode, {
+                              shouldDirty: true,
+                            });
+                            correctionForm.clearErrors(['fullAddress', 'postalCode']);
+                          }}
+                        />
+                      </div>
                       {(['fullAddress', 'postalCode', 'responseNote'] as const).map((name) => {
                         const id =
                           name === 'fullAddress'

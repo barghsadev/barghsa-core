@@ -6,6 +6,19 @@ export interface IntakeAddress {
   fullAddress: string;
   postalCode: string;
   mainAddress: boolean;
+  provinceNameFa?: unknown;
+  provinceNameEn?: unknown;
+  cityNameFa?: unknown;
+  cityNameEn?: unknown;
+}
+
+export function intakeAddressLabels(address: IntakeAddress, locale: 'en' | 'fa') {
+  const province = locale === 'fa' ? address.provinceNameFa : address.provinceNameEn;
+  const city = locale === 'fa' ? address.cityNameFa : address.cityNameEn;
+  return {
+    province: typeof province === 'string' ? province.trim() : '',
+    city: typeof city === 'string' ? city.trim() : '',
+  };
 }
 
 export function defaultIntakeAddressId(addresses: readonly IntakeAddress[]): string {

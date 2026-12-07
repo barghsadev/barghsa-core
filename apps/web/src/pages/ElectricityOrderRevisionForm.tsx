@@ -34,6 +34,8 @@ import { GeographyPicker } from '../components/GeographyPicker.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { ElectricityCorrectionTextCount } from '../components/ElectricityCorrectionTextCount.js';
+import { ElectricitySavedAddressFill } from '../components/ElectricitySavedAddressFill.js';
+import { intakeAddressLabels, type IntakeAddress } from '../lib/service-intake-records.js';
 import {
   electricityCorrectionResponseExample,
   electricityReturnToReview,
@@ -186,6 +188,10 @@ export function ElectricityOrderRevisionForm({
     ++generation.current;
   }
   const [acceptedScope, setAcceptedScope] = useState(scopeKey);
+  const [savedAddress, setSavedAddress] = useState<{
+    scopeKey: string;
+    address: IntakeAddress;
+  } | null>(null);
   const callbacks = useRef({ onComplete, onDenied });
   callbacks.current = { onComplete, onDenied };
   const [periods, setPeriods] = useState<Array<{ key: PeriodKey; start: string; end: string }>>([]);
@@ -257,7 +263,15 @@ export function ElectricityOrderRevisionForm({
   );
   const provinces = provinceOptions.options,
     cities = cityOptions.options;
+  const savedLocation =
+    savedAddress?.scopeKey === scopeKey &&
+    savedAddress.address.provinceId === provinceId &&
+    savedAddress.address.cityId === cityId
+      ? savedAddress.address
+      : null;
+  const savedLocationLabels = savedLocation ? intakeAddressLabels(savedLocation, locale) : null;
   const locationValid =
+    !!savedLocation ||
     (provinceId === order.provinceId && cityId === order.cityId) ||
     (provinceOptions.ready &&
       cityOptions.ready &&
@@ -326,6 +340,7 @@ export function ElectricityOrderRevisionForm({
     focusEditor.current = false;
     setError(false);
     setDenied(false);
+    setSavedAddress(null);
     setAcceptedScope(scopeKey);
     form.reset(initial());
     return () => {
@@ -985,6 +1000,21 @@ export function ElectricityOrderRevisionForm({
               <legend className="pe-2 text-sm font-semibold">
                 {t('electricity.order.deliveryAddress', locale)}
               </legend>
+              <ElectricitySavedAddressFill
+                key={scopeKey}
+                profileId={order.profileId}
+                locale={locale}
+                disabled={locked}
+                onSelect={(address) => {
+                  if (lock.owner || scope.current !== scopeKey) return;
+                  setSavedAddress({ scopeKey, address });
+                  form.setValue('provinceId', address.provinceId, { shouldDirty: true });
+                  form.setValue('cityId', address.cityId, { shouldDirty: true });
+                  form.setValue('fullAddress', address.fullAddress, { shouldDirty: true });
+                  form.setValue('postalCode', address.postalCode, { shouldDirty: true });
+                  form.clearErrors(['provinceId', 'cityId', 'fullAddress', 'postalCode']);
+                }}
+              />
               <div className="grid gap-3 sm:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -1001,9 +1031,10 @@ export function ElectricityOrderRevisionForm({
                           options={provinces}
                           selected={provinceId}
                           savedLabel={
-                            provinceId && provinceId === order.provinceId
+                            savedLocationLabels?.province ||
+                            (provinceId && provinceId === order.provinceId
                               ? t('electricity.order.revision.currentProvince', locale)
-                              : undefined
+                              : undefined)
                           }
                           loading={provinceOptions.loading}
                           disabled={locked || !provinceOptions.ready}
@@ -1037,9 +1068,10 @@ export function ElectricityOrderRevisionForm({
                           selected={cityId}
                           hasProvince={!!provinceId}
                           savedLabel={
-                            cityId && cityId === order.cityId && provinceId === order.provinceId
+                            savedLocationLabels?.city ||
+                            (cityId && cityId === order.cityId && provinceId === order.provinceId
                               ? t('electricity.order.revision.currentCity', locale)
-                              : undefined
+                              : undefined)
                           }
                           loading={cityOptions.loading}
                           disabled={locked || !cityOptions.ready}

@@ -47,6 +47,8 @@ export function SavedServiceAddressPicker({
   unavailableNoticeId,
   invalid,
   locality,
+  required = true,
+  defaultOpen,
   onChange,
 }: {
   id: string;
@@ -54,11 +56,13 @@ export function SavedServiceAddressPicker({
   addresses: IntakeAddress[];
   selected: string;
   disabled: boolean;
-  field: WizardFieldBinding;
+  field?: Partial<WizardFieldBinding>;
   locale: 'en' | 'fa';
   unavailableNoticeId?: string | undefined;
   invalid?: boolean | undefined;
   locality?: (address: IntakeAddress) => string;
+  required?: boolean;
+  defaultOpen?: boolean;
   onChange: (id: string) => void;
 }) {
   const current = addresses.find((address) => address.id === selected);
@@ -78,14 +82,16 @@ export function SavedServiceAddressPicker({
       <CatalogueChoicePicker
         id={id}
         locale={locale}
-        field={field}
+        {...(field ? { field } : {})}
         selected={current?.id ?? ''}
         displaySelectedLabel={false}
         disabled={disabled}
+        required={required}
+        {...(defaultOpen === undefined ? {} : { defaultOpen })}
         aria-label={label}
-        aria-invalid={invalid ?? field['aria-invalid']}
+        aria-invalid={invalid ?? field?.['aria-invalid']}
         aria-describedby={
-          [unavailableNoticeId, field['aria-describedby'], current && summaryId]
+          [unavailableNoticeId, field?.['aria-describedby'], current && summaryId]
             .filter(Boolean)
             .join(' ') || undefined
         }
