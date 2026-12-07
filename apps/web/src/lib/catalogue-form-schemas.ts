@@ -144,10 +144,8 @@ export function productFormSchema(
         max = catalogueConsumptionBound(ctx.value.maxKwh);
       if (min === null) issue('minKwh');
       if (max === null) issue('maxKwh');
-      if (min !== null && max !== null && !validCatalogueConsumptionRange(min, max)) {
-        issue('minKwh');
-        issue('maxKwh');
-      }
+      if (min !== null && max !== null && !validCatalogueConsumptionRange(min, max))
+        issue(max === '0' ? 'minKwh' : 'maxKwh');
     }
   });
 }

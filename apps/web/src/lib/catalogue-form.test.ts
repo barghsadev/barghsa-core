@@ -131,12 +131,13 @@ it('compares exact electricity bounds and supports an unbounded maximum', () => 
   const parsed = schema.safeParse(limits);
   expect(parsed.success).toBe(false);
   if (!parsed.success)
-    expect(parsed.error.issues.map((issue) => issue.path[0])).toEqual(['minKwh', 'maxKwh']);
+    expect(parsed.error.issues).toMatchObject([{ path: ['maxKwh'], message: 'maxKwh' }]);
   expect(schema.safeParse({ ...limits, maxKwh: '۰' }).success).toBe(true);
   expect(schema.safeParse({ ...limits, maxKwh: '' }).success).toBe(true);
   expect(schema.safeParse({ ...limits, minKwh: '' }).success).toBe(true);
   expect(schema.safeParse({ ...limits, minKwh: '', maxKwh: '' }).success).toBe(false);
   expect(schema.safeParse({ ...limits, minKwh: '0', maxKwh: '0' }).success).toBe(false);
+  expect(schema.safeParse({ ...limits, configureLimits: false }).success).toBe(true);
 });
 it('scheduled price validation rejects missing dates, invalid time and nonexistent wall time', () => {
   const schema = priceFormSchema(

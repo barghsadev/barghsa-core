@@ -213,15 +213,20 @@ for (const locale of ['en', 'fa'] as const) {
       electricityLimits: { minKwh: '100', maxKwh: '0' },
     };
     const writes: (typeof product.electricityLimits)[] = [];
+    const productWrites: Record<string, unknown>[] = [];
     await page.route('**/api/admin/catalogue/**', (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === base) return route.fulfill({ json: [product] });
       if (path.endsWith('/rule-references')) return route.fulfill({ json: catalogueReferences });
       if (route.request().method() !== 'GET') {
         const body = route.request().postDataJSON();
-        const electricityLimits = { minKwh: body.minKwh, maxKwh: body.maxKwh };
-        writes.push(electricityLimits);
-        product = { ...product, electricityLimits };
+        productWrites.push(body);
+        if ('minKwh' in body && 'maxKwh' in body) {
+          const electricityLimits = { minKwh: body.minKwh, maxKwh: body.maxKwh };
+          writes.push(electricityLimits);
+          product = { ...product, electricityLimits };
+        }
+        product = { ...product, title: body.title };
       }
       return route.fulfill({ json: product });
     });
@@ -230,6 +235,8 @@ for (const locale of ['en', 'fa'] as const) {
     const form = page.getByRole('form', { name: label('editor'), exact: true });
     const min = form.getByLabel(label('minKwh'), { exact: true });
     const max = form.getByLabel(label('maxKwh'), { exact: true });
+    const unlimited = form.getByRole('radio', { name: copy.unrestricted, exact: true });
+    const limited = form.getByRole('radio', { name: label('configureLimits'), exact: true });
     const save = form.getByRole('button', { name: label('save'), exact: true });
     const preview = form.getByTestId('consumption-range-preview');
     const dialog = page.getByRole('dialog');
@@ -242,17 +249,22 @@ for (const locale of ['en', 'fa'] as const) {
     const atLeast = (value: bigint) => copy.atLeast.replace('{min}', number.format(value));
     const huge = 9007199254740993n;
 
+    await expect(limited).toBeChecked();
     await expect(max).toHaveValue('');
     await expect(max).toHaveAccessibleDescription(copy.noMaximum);
     await expect(preview).toContainText(atLeast(100n));
     await min.fill(locale === 'fa' ? '۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳' : String(huge));
     await max.fill('300');
     await save.click();
-    await expect(min).toBeFocused();
-    await expect(min).toHaveAttribute('aria-invalid', 'true');
+    await expect(max).toBeFocused();
+    await expect(max).toHaveAccessibleDescription(copy.orderError);
+    await expect(min).not.toHaveAttribute('aria-invalid', 'true');
     await expect(dialog).toHaveCount(0);
     expect(writes).toEqual([]);
 
+    await min.fill('200');
+    await expect(max).not.toHaveAttribute('aria-invalid', 'true');
+    await min.fill(locale === 'fa' ? '۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳' : String(huge));
     await max.clear();
     await expect(preview).toContainText(atLeast(huge));
     await save.click();
@@ -278,10 +290,36 @@ for (const locale of ['en', 'fa'] as const) {
     await confirm.click();
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/admin/catalogue/electricity/${id}$`));
+    await page.getByRole('link', { name: label('editProduct'), exact: true }).click();
+    await expect(max).toHaveValue('750');
+    await unlimited.check();
+    await expect(max).toHaveCount(0);
+    await limited.check();
+    await expect(max).toHaveValue('750');
+    await unlimited.check();
+    await save.click();
+    await expect(review.locator('dd')).toHaveText([upTo, copy.unrestricted]);
+    expect(writes).toHaveLength(2);
+    await confirm.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/admin/catalogue/electricity/${id}$`));
     expect(writes).toEqual([
       { minKwh: String(huge), maxKwh: '0' },
       { minKwh: '0', maxKwh: '750' },
+      { minKwh: '0', maxKwh: '0' },
     ]);
+
+    await page.getByRole('link', { name: label('editProduct'), exact: true }).click();
+    await expect(unlimited).toBeChecked();
+    await expect(max).toHaveCount(0);
+    await form.getByLabel(label('titleEn'), { exact: true }).fill('Electricity supply');
+    await save.click();
+    await expect(review).toHaveCount(0);
+    await confirm.click();
+    await expect(dialog).toHaveCount(0);
+    expect(productWrites).toHaveLength(4);
+    expect(productWrites.at(-1)).not.toHaveProperty('minKwh');
+    expect(productWrites.at(-1)).not.toHaveProperty('maxKwh');
   });
 }
 

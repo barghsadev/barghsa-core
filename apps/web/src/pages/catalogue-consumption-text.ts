@@ -1,6 +1,8 @@
 export const catalogueConsumptionText = {
   en: {
     guidance: 'Enter at least one limit in whole kilowatt-hours.',
+    amountError: 'Enter a whole number of kilowatt-hours using up to 18 digits.',
+    orderError: 'Enter a maximum at least as high as the minimum, or leave it blank.',
     noMinimum: 'Leave blank for no minimum.',
     noMaximum: 'Leave blank for no maximum.',
     range: 'Allowed order quantity',
@@ -13,6 +15,8 @@ export const catalogueConsumptionText = {
   },
   fa: {
     guidance: 'دست‌کم یکی از حدود را به کیلووات‌ساعت و به‌صورت عدد صحیح وارد کنید.',
+    amountError: 'مقدار را به کیلووات‌ساعت، به‌صورت عدد صحیح و حداکثر ۱۸ رقمی وارد کنید.',
+    orderError: 'سقف را برابر یا بیشتر از حداقل وارد کنید یا خالی بگذارید.',
     noMinimum: 'برای حذف حداقل خالی بگذارید.',
     noMaximum: 'برای حذف سقف خالی بگذارید.',
     range: 'مقدار مجاز سفارش',

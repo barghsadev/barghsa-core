@@ -144,9 +144,13 @@ export default function AdminCataloguePage({
   const numbers = useFinancialFormatting(locale);
   const label = (key: string) => tCatalogue(key, locale);
   const consumption = catalogueConsumptionText[locale];
+  function hasConsumptionBounds(
+    limits: Product['electricityLimits'] | undefined
+  ): limits is NonNullable<Product['electricityLimits']> {
+    return !!limits && (limits.minKwh !== '0' || limits.maxKwh !== '0');
+  }
   function consumptionRange(limits: Product['electricityLimits']) {
-    if (!limits || (limits.minKwh === '0' && limits.maxKwh === '0'))
-      return consumption.unrestricted;
+    if (!hasConsumptionBounds(limits)) return consumption.unrestricted;
     const min = numbers.number(BigInt(limits.minKwh));
     const max = numbers.number(BigInt(limits.maxKwh));
     const message =
@@ -230,8 +234,8 @@ export default function AdminCataloguePage({
     categories: label('invalidCategories'),
     hardwareIds: label('invalidHardware'),
     configureLimits: label('invalidLimits'),
-    minKwh: label('invalidLimits'),
-    maxKwh: label('invalidLimits'),
+    minKwh: consumption.amountError,
+    maxKwh: consumption.amountError,
   };
   const priceMessages: Record<keyof PriceDraft, string> = {
     price: label('invalidPrice'),
@@ -277,6 +281,12 @@ export default function AdminCataloguePage({
     draftMin !== null && draftMax !== null && validCatalogueConsumptionRange(draftMin, draftMax)
       ? consumptionRange({ minKwh: draftMin, maxKwh: draftMax })
       : '';
+  const invalidLimitField =
+    draftMin !== null && draftMax !== null && !allowedQuantity
+      ? draftMax === '0'
+        ? 'minKwh'
+        : 'maxKwh'
+      : null;
   function setDraft(value: Draft | null) {
     if (!value) {
       productForm.form.reset(productDefaults);
@@ -349,11 +359,18 @@ export default function AdminCataloguePage({
     };
   }
   function feedback(field: keyof Draft, hint?: ReactNode) {
+    const error = productForm.errors[field];
+    const limitMessage =
+      error?.type === 'custom' && field === invalidLimitField
+        ? field === 'minKwh'
+          ? productMessages.configureLimits
+          : consumption.orderError
+        : undefined;
     return (
       <CatalogueFieldFeedback
         compact
         id={productForm.errorId(field)}
-        error={productForm.errors[field]}
+        error={limitMessage ? { message: limitMessage } : error}
         message={productMessages[field]}
         hint={hint}
       />
@@ -632,7 +649,7 @@ export default function AdminCataloguePage({
           price: '',
           categories: product?.categories ?? [],
           hardwareIds: config?.hardwareIds ?? [],
-          configureLimits: !!product?.electricityLimits,
+          configureLimits: hasConsumptionBounds(product?.electricityLimits),
           minKwh:
             product?.electricityLimits?.minKwh === '0'
               ? ''
@@ -879,9 +896,13 @@ export default function AdminCataloguePage({
           )
             return;
           let limitsReview: CatalogueAction['limitsReview'];
-          if (editor !== 'new' && type === 'electricity' && values.configureLimits) {
-            const minKwh = catalogueConsumptionBound(values.minKwh);
-            const maxKwh = catalogueConsumptionBound(values.maxKwh);
+          if (
+            editor !== 'new' &&
+            type === 'electricity' &&
+            (values.configureLimits || hasConsumptionBounds(detail?.electricityLimits))
+          ) {
+            const minKwh = values.configureLimits ? catalogueConsumptionBound(values.minKwh) : '0';
+            const maxKwh = values.configureLimits ? catalogueConsumptionBound(values.maxKwh) : '0';
             if (minKwh === null || maxKwh === null) return;
             limitsReview = {
               saved: detail?.electricityLimits ?? null,
@@ -1552,18 +1573,28 @@ export default function AdminCataloguePage({
                           )}
                           {type === 'electricity' && (
                             <RecordEditorSection title={label('limits')}>
-                              {!detail?.electricityLimits && (
-                                <label className="mb-3 flex items-center gap-2">
-                                  <input
-                                    type="checkbox"
-                                    checked={draft.configureLimits}
-                                    onChange={(event) =>
-                                      setDraft({ ...draft, configureLimits: event.target.checked })
-                                    }
-                                  />
-                                  {label('configureLimits')}
-                                </label>
-                              )}
+                              <fieldset className={recordEditorGrid}>
+                                <legend className="sr-only">{label('limits')}</legend>
+                                {[false, true].map((limited) => (
+                                  <label
+                                    key={String(limited)}
+                                    className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm has-checked:border-primary/35 has-checked:bg-primary/5"
+                                  >
+                                    <input
+                                      type="radio"
+                                      name="catalogue-limit-mode"
+                                      className="size-4 shrink-0 accent-primary"
+                                      checked={draft.configureLimits === limited}
+                                      onChange={() => {
+                                        setDraft({ ...draft, configureLimits: limited });
+                                        if (!limited)
+                                          productForm.form.clearErrors(['minKwh', 'maxKwh']);
+                                      }}
+                                    />
+                                    {limited ? label('configureLimits') : consumption.unrestricted}
+                                  </label>
+                                ))}
+                              </fieldset>
                               {draft.configureLimits && (
                                 <>
                                   <p className="text-sm text-muted-foreground">
@@ -1580,9 +1611,12 @@ export default function AdminCataloguePage({
                                           {...productForm.bind(field)}
                                           aria-describedby={productForm.errorId(field)}
                                           value={draft[field]}
-                                          onChange={(event) =>
-                                            setDraft({ ...draft, [field]: event.target.value })
-                                          }
+                                          onChange={(event) => {
+                                            setDraft({ ...draft, [field]: event.target.value });
+                                            const other = field === 'minKwh' ? 'maxKwh' : 'minKwh';
+                                            if (productForm.form.getFieldState(other).invalid)
+                                              void productForm.form.trigger(other);
+                                          }}
                                         />
                                         {feedback(
                                           field,
