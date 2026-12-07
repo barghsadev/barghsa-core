@@ -124,6 +124,23 @@ for (const [locale, darkMode] of [
     await expect(change).not.toHaveAttribute('aria-invalid', 'true');
     const upload = page.getByRole('form', { name: word('upload'), exact: true });
     await expect(upload.getByRole('button', { name: word('upload'), exact: true })).toBeEnabled();
+    const dropZone = upload.locator('[data-slot="record-file-drop"]');
+    const pair = await page.evaluateHandle(() => {
+      const transfer = new DataTransfer();
+      for (const name of ['first.txt', 'second.txt']) {
+        transfer.items.add(new File(['Another version'], name, { type: 'text/plain' }));
+      }
+      return transfer;
+    });
+    await dropZone.dispatchEvent('dragover', { dataTransfer: pair });
+    await expect(dropZone).toHaveAttribute('data-dragging', 'true');
+    await dropZone.dispatchEvent('dragleave', { dataTransfer: pair });
+    await expect(dropZone).not.toHaveAttribute('data-dragging');
+    await dropZone.dispatchEvent('drop', { dataTransfer: pair });
+    await pair.dispose();
+    await expect(upload.getByRole('alert')).toContainText(word('fileCountError'));
+    await expect(upload.getByText('terms.txt', { exact: true })).toBeVisible();
+    await expect(upload.getByText('first.txt', { exact: true })).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: word('backToTemplate'), exact: true })
     ).toHaveAttribute('href', details);
@@ -156,6 +173,7 @@ for (const [locale, darkMode] of [
     const review = page.getByRole('dialog');
     await expect(review).toContainText('terms.txt');
     await expect(review).not.toContainText('invalid-replacement.pdf');
+    await expect(review).not.toContainText('first.txt');
     await review.getByRole('button', { name: appText('team.cancel', locale), exact: true }).click();
     await expect(review).toHaveCount(0);
     const attemptsBefore = detailReads;

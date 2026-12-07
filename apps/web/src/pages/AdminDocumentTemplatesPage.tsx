@@ -4,10 +4,10 @@ import {
   RecordEditorDisclosure,
   RecordEditorSection,
   recordEditorSurface,
-  recordFilePicker,
   recordFilePickerAction,
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
+import { RecordFileDropZone } from '../components/RecordFileDropZone.js';
 import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import {
@@ -1214,14 +1214,7 @@ function OwnedAdminDocumentTemplatesPage({
                             name="files"
                             render={({ field }) => (
                               <FormItem id="document-template-files">
-                                <div
-                                  className={recordFilePicker}
-                                  onDragOver={(event) => event.preventDefault()}
-                                  onDrop={(event) => {
-                                    event.preventDefault();
-                                    addFiles([...event.dataTransfer.files]);
-                                  }}
-                                >
+                                <RecordFileDropZone disabled={locked} onFiles={addFiles}>
                                   <div className="relative min-w-0 max-w-full rounded-lg focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 has-[:disabled]:opacity-60">
                                     <FormLabel
                                       className={buttonVariants({
@@ -1259,7 +1252,7 @@ function OwnedAdminDocumentTemplatesPage({
                                     </p>
                                     <p id="document-template-file-help">{word('fileHelp')}</p>
                                   </div>
-                                </div>
+                                </RecordFileDropZone>
                                 <FormMessage />
                                 {!!files.length && (
                                   <ul

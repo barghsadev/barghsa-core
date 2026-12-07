@@ -49,10 +49,10 @@ import {
   RecordEditorSection,
   recordEditorField,
   recordEditorSurface,
-  recordFilePicker,
   recordFilePickerAction,
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
+import { RecordFileDropZone } from '../components/RecordFileDropZone.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import {
   keepRecordFieldVisible,
@@ -90,7 +90,7 @@ type Upload = { fileName: string; contentType: string; content: string };
 type UploadReview = Upload & { size: number; placeholders: string[] };
 type FileError = {
   name: string;
-  reason: 'fileEmptyError' | 'fileSizeError' | 'fileTypeError' | 'fileReadError';
+  reason: 'fileEmptyError' | 'fileSizeError' | 'fileTypeError' | 'fileReadError' | 'fileCountError';
 };
 type TemplateAction = TeamAction & {
   metadataReview?: { base: Draft | null; draft: MetadataPayload; versionCount: number };
@@ -507,7 +507,8 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       }
     }
   }
-  async function readFile(file: File | undefined) {
+  async function readFiles(files: File[]) {
+    const file = files[0];
     if (
       !file ||
       scope.denied ||
@@ -521,6 +522,11 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
       return;
     const generation = ++fileGeneration.current;
     setFileError(null);
+    if (files.length > 1) {
+      setFileError({ name: '', reason: 'fileCountError' });
+      setReading(false);
+      return;
+    }
     const reason =
       file.size === 0
         ? 'fileEmptyError'
@@ -1030,14 +1036,9 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         )}
                       </>
                     )}
-                    <div
-                      className={recordFilePicker}
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        if (!action && !editor.pending && ready)
-                          void readFile(event.dataTransfer.files[0]);
-                      }}
+                    <RecordFileDropZone
+                      disabled={!!action || editor.pending || !ready}
+                      onFiles={(files) => void readFiles(files)}
                     >
                       <Button
                         ref={chooseFileButton}
@@ -1069,11 +1070,11 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         className="hidden"
                         disabled={!!action || editor.pending || uncertain || needsReset}
                         onChange={(event) => {
-                          void readFile(event.target.files?.[0]);
+                          void readFiles(Array.from(event.target.files ?? []));
                           event.target.value = '';
                         }}
                       />
-                    </div>
+                    </RecordFileDropZone>
                     {fileError && (
                       <div
                         ref={upload ? undefined : fileFeedback}
@@ -1081,9 +1082,11 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         role="alert"
                         className="min-w-0 space-y-0.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive wrap-anywhere"
                       >
-                        <p className="font-medium">
-                          <bdi>{fileError.name}</bdi>
-                        </p>
+                        {fileError.name && (
+                          <p className="font-medium">
+                            <bdi>{fileError.name}</bdi>
+                          </p>
+                        )}
                         <p>{label(fileError.reason)}</p>
                         {upload && <p className="text-foreground">{label('keptFileSelection')}</p>}
                       </div>

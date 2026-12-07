@@ -108,7 +108,9 @@ for (const locale of ['en', 'fa'] as const) {
       });
       const title = locale === 'fa' ? 'راهنمای فرایند خدمت' : 'Service process guide';
       const uploadName = 'Customer guide.pdf';
-      await page.goto(path);
+      if (mode === 'new') await page.goto(path);
+      else await page.locator(`main a[href="${path}"]`).click();
+      await expect(page).toHaveURL(path);
       await expect(field).toBeEnabled();
       const heading = word(
         mode === 'version' ? 'publishVersion' : mode === 'edit' ? 'edit' : 'add'
@@ -499,12 +501,18 @@ for (const locale of ['en', 'fa'] as const) {
         Array.from(input.files ?? [], (file) => file.name)
       )
     ).toEqual(['Addendum.pdf']);
-    const appendix = Buffer.from('%PDF-appendix');
-    await upload.setInputFiles({
-      name: 'Appendix.pdf',
-      mimeType: 'application/pdf',
-      buffer: appendix,
-    });
+    const dropZone = form.locator('[data-slot="record-file-drop"]');
+    const appendixContent = '%PDF-appendix';
+    const appendix = await page.evaluateHandle((content) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([content], 'Appendix.pdf', { type: 'application/pdf' }));
+      return transfer;
+    }, appendixContent);
+    await dropZone.dispatchEvent('dragover', { dataTransfer: appendix });
+    await expect(dropZone).toHaveAttribute('data-dragging', 'true');
+    await dropZone.dispatchEvent('drop', { dataTransfer: appendix });
+    await expect(dropZone).not.toHaveAttribute('data-dragging');
+    await appendix.dispose();
     await expect(selected.getByRole('listitem')).toHaveCount(2);
     await expect(selected).toContainText('Addendum.pdf');
     await expect(selected).toContainText('Appendix.pdf');
@@ -569,7 +577,7 @@ for (const locale of ['en', 'fa'] as const) {
                   ...templateFile,
                   id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
                   originalName: 'Appendix.pdf',
-                  sizeBytes: appendix.length,
+                  sizeBytes: Buffer.byteLength(appendixContent),
                   checksum: 'd'.repeat(64),
                 },
               ],
