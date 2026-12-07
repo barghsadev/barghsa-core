@@ -478,6 +478,8 @@ function OwnedNotificationsPage({
   const subjectPlaceholders =
     showEditor && showSubject ? validateTemplate(subject, allowedVariables) : [];
   const bodyPlaceholders = showEditor ? validateTemplate(bodyTemplate, allowedVariables) : [];
+  const bodyHint =
+    channel === 'sms' ? 'smsBodyHint' : channel === 'email' ? 'emailBodyHint' : 'inAppBodyHint';
   const focusDeclaredVariables =
     viewOnly || testSending ? undefined : () => editorForm.form.setFocus('variables');
   const subjectHint =
@@ -2280,6 +2282,7 @@ function OwnedNotificationsPage({
                                   type="text"
                                   id="notification-template-subject"
                                   dir={locale === 'fa' ? 'rtl' : 'ltr'}
+                                  lang={locale}
                                   {...editorForm.bind('subject')}
                                   ref={(element) => {
                                     subjectRef.current = element;
@@ -2325,12 +2328,25 @@ function OwnedNotificationsPage({
                             )}
 
                             <div className={recordEditorField}>
-                              <Label htmlFor="notification-template-bodyTemplate">
-                                {t('admin.notifications.bodyTemplate', uiLocale)}{' '}
-                                <span aria-hidden="true" className="text-destructive">
-                                  *
-                                </span>
-                              </Label>
+                              <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
+                                <Label htmlFor="notification-template-bodyTemplate">
+                                  {t('admin.notifications.bodyTemplate', uiLocale)}{' '}
+                                  <span aria-hidden="true" className="text-destructive">
+                                    *
+                                  </span>
+                                </Label>
+                                <Button
+                                  type="button"
+                                  variant="link"
+                                  size="sm"
+                                  className="min-h-11 px-1 @3xl:hidden"
+                                  onClick={() =>
+                                    document.getElementById('notification-editor-preview')?.focus()
+                                  }
+                                >
+                                  {editorCopy('editorPreviewJump')}
+                                </Button>
+                              </div>
                               <Textarea
                                 id="notification-template-bodyTemplate"
                                 {...editorForm.bind('bodyTemplate')}
@@ -2355,12 +2371,15 @@ function OwnedNotificationsPage({
                                 required
                                 aria-required={!viewOnly || undefined}
                                 dir={locale === 'fa' ? 'rtl' : 'ltr'}
+                                lang={locale}
                               />
                               <p
                                 id="notification-body-hint"
                                 className="text-xs text-muted-foreground"
                               >
-                                {t('admin.notifications.bodyHint', uiLocale)}
+                                <span className="block">{editorCopy(bodyHint)}</span>
+                                {parsedVariables.length === 0 &&
+                                  t('admin.notifications.bodyHint', uiLocale)}
                               </p>
                               <PlaceholderFeedback
                                 id="notification-body-placeholders"
@@ -2456,12 +2475,31 @@ function OwnedNotificationsPage({
                             />
                           </RecordEditorSection>
                         </div>
-                        <RecordEditorSection title={label('preview')}>
+                        <RecordEditorSection
+                          title={label('preview')}
+                          anchorId="notification-editor-preview"
+                        >
+                          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
+                            <p className="text-xs text-muted-foreground">
+                              {channelLabels[channel]} ·{' '}
+                              <bdi lang={locale}>{LOCALE_LABELS[locale]}</bdi>
+                            </p>
+                            <Button
+                              type="button"
+                              variant="link"
+                              size="sm"
+                              className="min-h-11 px-1 @3xl:hidden"
+                              onClick={() => bodyRef.current?.focus()}
+                            >
+                              {editorCopy('editorMessageJump')}
+                            </Button>
+                          </div>
                           <div className="min-w-0 overflow-hidden rounded-lg border bg-muted/25">
                             {channel !== 'sms' && subject.trim() !== '' && (
                               <p
                                 className="border-b px-3 py-2 text-sm text-foreground [overflow-wrap:anywhere]"
                                 dir={locale === 'fa' ? 'rtl' : 'ltr'}
+                                lang={locale}
                               >
                                 {channel === 'email' && (
                                   <span className="font-semibold">{label('subjectLabel')} </span>
@@ -2493,8 +2531,13 @@ function OwnedNotificationsPage({
                               />
                             ) : (
                               <pre
-                                className="px-3 py-2 text-sm whitespace-pre-wrap font-sans text-foreground [overflow-wrap:anywhere]"
+                                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Staff must be able to scroll long previews with the keyboard.
+                                tabIndex={0}
+                                role="region"
+                                aria-label={label('bodyTemplate')}
+                                className="max-h-64 overflow-y-auto overscroll-y-contain px-3 py-2 text-sm whitespace-pre-wrap font-sans text-foreground [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                                 dir={locale === 'fa' ? 'rtl' : 'ltr'}
+                                lang={locale}
                               >
                                 {
                                   renderTemplatePreview(

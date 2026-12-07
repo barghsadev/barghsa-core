@@ -4,6 +4,7 @@ import { crmShell } from './crm-shell-fixture';
 import { mockOppositeNumerals } from './number-preference-fixture';
 import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
 import { t } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 
 const screenshotRoot = process.env['BARGHSA_SCREENSHOT_DIR'] ?? '/tmp';
 for (const locale of ['en', 'fa'] as const)
@@ -136,6 +137,13 @@ for (const locale of ['en', 'fa'] as const)
       await expect(body).toHaveValue(archive.bodyTemplate);
       await body.fill('Private unapplied draft');
       await page.getByRole('button', { name: label('cancel'), exact: true }).click();
+      const leaveDraft = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      await leaveDraft
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
       await expect(page).toHaveURL((url) => url.pathname.endsWith(`/${archive.id}`));
       await page
         .getByRole('main')
@@ -182,15 +190,24 @@ for (const locale of ['en', 'fa'] as const)
       await expect(dialog).toHaveCount(1);
       await dialog.locator('input[type=password]').fill('synthetic-password');
       expect(writes).toBe(1);
-      // WebKit's email preview frames also contribute entries to joint session history.
-      await expect
-        .poll(async () => {
-          if (page.url() !== archivedCatalogueURL) await page.evaluate(() => history.back());
-          return page.url();
-        })
-        .toBe(archivedCatalogueURL);
+      await dialog.getByRole('button', { name: t('team.cancel', locale), exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(body).toHaveValue('Frozen previous scope');
+      await page.getByRole('button', { name: label('cancel'), exact: true }).click();
+      await leaveDraft
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
+      await expect(page).toHaveURL((url) => url.pathname.endsWith(`/${rows[3]!.id}`));
+      await expect(body).toHaveCount(0);
+      await page
+        .getByRole('main')
+        .getByRole('link', { name: label('title'), exact: true })
+        .click();
       await expect(dialog).toHaveCount(0);
       await expandListFilters(root, locale);
+      await expect(status).toHaveValue('draft');
+      await status.selectOption('archived');
+      await expect(page).toHaveURL(archivedCatalogueURL);
       await expect(status).toHaveValue('archived');
       await expect(body).toHaveCount(0);
       expect(stepUps).toBe(0);

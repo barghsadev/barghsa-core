@@ -154,7 +154,36 @@ for (const locale of ['en', 'fa'] as const) {
     const message = editor.getByRole('region', {
       name: notificationFormText('messageContent', locale),
     });
+    const jump = message.getByRole('button', {
+      name: notificationFormText('editorPreviewJump', locale),
+      exact: true,
+    });
+    const back = preview.getByRole('button', {
+      name: notificationFormText('editorMessageJump', locale),
+      exact: true,
+    });
+    const previewHeading = preview.getByRole('heading', {
+      name: t('admin.notifications.preview', locale),
+      exact: true,
+    });
+    await expect(body).toHaveAttribute('lang', locale);
+    await expect(body).toHaveAccessibleDescription(notificationFormText('inAppBodyHint', locale));
+    await body.evaluate((element) => element.setSelectionRange(2, 5));
+    await jump.press('Enter');
+    await expect(previewHeading).toBeFocused();
+    await expect(previewHeading).toBeInViewport();
     await expect(preview.getByText('Notice for user.name', { exact: true })).toBeVisible();
+    await expect(
+      preview.getByText(
+        `${t('admin.notifications.channelInApp', locale)} · ${locale === 'fa' ? 'فارسی' : 'English'}`
+      )
+    ).toBeVisible();
+    await back.press('Enter');
+    await expect(body).toBeFocused();
+    expect(
+      await body.evaluate((element) => [element.selectionStart, element.selectionEnd])
+    ).toEqual([2, 5]);
+    await expect(body).toHaveValue('Hello {{user.name}}');
     const variablesTop = (await variables.boundingBox())!.y;
     expect((await message.boundingBox())!.y).toBeLessThan(variablesTop);
     expect((await preview.boundingBox())!.y).toBeGreaterThan(variablesTop);
@@ -162,6 +191,23 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(editor.getByText(notificationFormText('draftSaveHelp', locale))).toBeVisible();
     await channel.selectOption('sms');
     await expect(destination).toHaveCount(0);
+    const longSms = 'Payment is due tomorrow.\n'.repeat(42);
+    await body.fill(longSms);
+    await expect(body).toHaveAccessibleDescription(notificationFormText('smsBodyHint', locale));
+    await jump.press('Enter');
+    await expect(
+      preview.getByText(
+        `${t('admin.notifications.channelSms', locale)} · ${locale === 'fa' ? 'فارسی' : 'English'}`
+      )
+    ).toBeVisible();
+    const smsPreview = preview.getByRole('region', {
+      name: t('admin.notifications.bodyTemplate', locale),
+      exact: true,
+    });
+    await expect(smsPreview).toHaveAttribute('tabindex', '0');
+    expect(await smsPreview.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+    await back.press('Enter');
+    await expect(body).toHaveValue(longSms);
     await editor.getByRole('button', { name: '{{user.name}}', exact: true }).press('Enter');
     await expect(body).toBeFocused();
     await body.fill('Hello {{user.name}}');
