@@ -158,6 +158,83 @@ for (const locale of ['en', 'fa'] as const) {
     expect(state.orders).toHaveLength(0);
   });
 
+  for (const savedStep of [4, 5]) {
+    test(`advanced electricity opens saved delivery dates for correction (${locale}, step ${savedStep})`, async ({
+      page,
+    }) => {
+      const state = await fixture(page, 'advanced', locale, savedStep);
+      state.draft.data.giftCode = 'AUTUMN-POWER';
+      const resumingReview = savedStep === 5;
+      if (resumingReview) {
+        await page.clock.setFixedTime(new Date('2026-10-06T10:00:00.000Z'));
+      } else {
+        state.draft.data.endAt = '2026-12-11T10:00:00.000Z';
+        await page.route('**/api/electricity/periods/advanced', (route) =>
+          route.fulfill({
+            json: {
+              limits: { leadTimeDays: 0, maxContractDuration: 1 },
+              mandatoryGreenEnabled: false,
+            },
+          })
+        );
+      }
+      const previews: Record<string, unknown>[] = [];
+      await page.route('**/api/electricity/preview/advanced', (route) => {
+        previews.push(route.request().postDataJSON());
+        return route.fallback();
+      });
+
+      await page.goto(`${path('advanced')}?step=${savedStep}`);
+      await expect(page).toHaveURL(/step=1$/);
+      const affectedDate = page.locator(
+        resumingReview ? '#advanced-start-date' : '#advanced-end-date'
+      );
+      const error = advancedElectricityFormText(
+        resumingReview ? 'deliveryStartInPast' : 'deliveryEndAfterLimit',
+        locale
+      );
+      await expect(page.getByText(error, { exact: true })).toBeVisible();
+      await expect(affectedDate).toHaveAttribute('aria-invalid', 'true');
+      expect(state.saves).toHaveLength(0);
+      expect(previews).toHaveLength(0);
+
+      await page
+        .getByRole('button', {
+          name: advancedElectricityFormText('useSuggestedDeliveryDates', locale),
+          exact: true,
+        })
+        .click();
+      await expect(affectedDate).not.toHaveAttribute('aria-invalid', 'true');
+      await button(
+        page,
+        resumingReview ? 'electricity.order.review' : 'electricity.order.next',
+        locale
+      ).click();
+      if (resumingReview) {
+        await expect(page).toHaveURL(/step=5$/);
+        await expect(page.locator('[data-review-section=address]')).toContainText(
+          address.fullAddress
+        );
+      } else {
+        await expect(page).toHaveURL(/step=4$/);
+        await expect(page.getByText(address.fullAddress, { exact: true })).toBeVisible();
+      }
+      expect(state.saves).toHaveLength(1);
+      expect(state.saves[0]).toMatchObject({
+        currentStep: savedStep,
+        data: { addressId: address.id, quantities: { thermal: '100' }, giftCode: 'AUTUMN-POWER' },
+      });
+      await expect
+        .poll(() => previews.at(-1))
+        .toMatchObject({
+          startAt: state.saves[0]!.data.startAt,
+          endAt: state.saves[0]!.data.endAt,
+          giftCode: 'AUTUMN-POWER',
+        });
+      expect(state.orders).toHaveLength(0);
+    });
+  }
+
   test(`advanced electricity removes an unavailable product from a saved review (${locale})`, async ({
     page,
   }) => {

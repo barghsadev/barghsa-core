@@ -374,6 +374,7 @@ export function AdvancedElectricityOrderPage() {
   const [quoted, setQuoted] = useState<{ input: typeof previewInput; price: Quote } | null>(null);
   const [rejectedGiftInput, setRejectedGiftInput] = useState<typeof previewInput | null>(null);
   const [quantityGiftRecovery, setQuantityGiftRecovery] = useState(false);
+  const [resumeAddressAfterDates, setResumeAddressAfterDates] = useState(false);
   const giftQuoteRejected = rejectedGiftInput === previewInput;
   const quote = !unavailableSelection && quoted?.input === previewInput ? quoted.price : null;
   const reviewedAddressAvailable = editingReviewedOrder && !!selectedAddress;
@@ -382,7 +383,9 @@ export function AdvancedElectricityOrderPage() {
   const returnToReview =
     reviewedAddressAvailable &&
     (step === 2 || (reviewingDates && !quoteError && !giftQuoteRejected));
-  const nextStep = returnToReview ? 5 : advancePastPrice(step + 1);
+  const returnToAddress =
+    step === 1 && resumeAddressAfterDates && quantitiesValid && !unavailableSelection;
+  const nextStep = returnToReview ? 5 : returnToAddress ? 4 : advancePastPrice(step + 1);
   const canAdvance =
     validPeriod &&
     ((step === 1 && nextStep !== 5) || (!!quote && quantitiesValid && !quoteError)) &&
@@ -463,6 +466,7 @@ export function AdvancedElectricityOrderPage() {
     const abort = new AbortController();
     wizard.reset();
     setEditingReviewedOrder(false);
+    setResumeAddressAfterDates(false);
     command.current = null;
     completed.current = false;
     resetDraft();
@@ -513,7 +517,8 @@ export function AdvancedElectricityOrderPage() {
         readRevision(draft);
         setAddresses(addresses);
         const restoredAddress = draft.data?.addressId ?? defaultIntakeAddressId(addresses);
-        const suggested = suggestedDeliveryPeriod(options.limits, new Date());
+        const now = new Date();
+        const suggested = suggestedDeliveryPeriod(options.limits, now);
         const restoredStart = draft.data?.startAt
           ? formatJalaliDateTime(new Date(draft.data.startAt))
           : suggested.start;
@@ -537,19 +542,25 @@ export function AdvancedElectricityOrderPage() {
           restoredAddress,
         ]);
         const currentAddressAvailable = addresses.some((address) => address.id === currentAddress);
+        const savedStep = advancePastPrice(draft.currentStep);
+        const repairDates =
+          savedStep > 1 && advancedDeliveryIssue(restoredStart, restoredEnd, options.limits, now);
         const repairQuantity =
-          draft.currentStep > 2 &&
+          savedStep > 2 &&
           hasUnavailableQuantity(products, restoredQuantities, options.mandatoryGreenEnabled);
-        if (repairQuantity) {
-          setEditingReviewedOrder(draft.currentStep === 5 && currentAddressAvailable);
-          wizard.restore(
-            advancedDeliveryIssue(restoredStart, restoredEnd, options?.limits) ? 1 : 2
-          );
-        } else {
-          wizard.restore(
-            draft.currentStep === 5 && !currentAddressAvailable ? 4 : draft.currentStep
-          );
-        }
+        if ((repairDates || repairQuantity) && savedStep === 5 && currentAddressAvailable)
+          setEditingReviewedOrder(true);
+        if (repairDates && (savedStep === 4 || (savedStep === 5 && !currentAddressAvailable)))
+          setResumeAddressAfterDates(true);
+        wizard.restore(
+          repairDates
+            ? 1
+            : repairQuantity
+              ? 2
+              : savedStep === 5 && !currentAddressAvailable
+                ? 4
+                : savedStep
+        );
         setLoadError(false);
         setLoading(false);
       })
@@ -647,6 +658,7 @@ export function AdvancedElectricityOrderPage() {
         savedSignature.current = snapshot;
         if (liveSignature.current !== snapshot) return false;
         if (target !== step) {
+          setResumeAddressAfterDates(false);
           setEditingReviewedOrder((editing) => target <= 2 && (step === 5 || editing));
           await wizard.go(target, step);
         } else toast.success(t('electricity.order.draftSaved', locale));
