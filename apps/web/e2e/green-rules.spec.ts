@@ -174,7 +174,7 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await ttl.fill('14');
     const save = page.getByRole('button', {
-      name: fa ? 'ذخیره مدت نگهداری' : 'Save retention period',
+      name: label('draftTtlSave'),
       exact: true,
     });
     await save.click();

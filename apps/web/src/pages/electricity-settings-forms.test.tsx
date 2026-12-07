@@ -46,7 +46,7 @@ const fields = {
 };
 const buttons = {
   rules: 'Save rules',
-  retention: 'Save retention period',
+  retention: 'Review retention change',
   template: 'Save contract template',
 };
 type Kind = keyof typeof fields;
@@ -269,6 +269,9 @@ it.each(['rules', 'retention', 'template'] as const)(
       expect(field(view.host, kind).getAttribute('aria-invalid')).toBe('true');
       expect(dialog).toBeNull();
       await enterValidValue(view.host, kind);
+      const other = kind === 'rules' ? 'retention' : 'rules';
+      if (kind === 'rules') await act(async () => fill(view.host, 'retention', '14'));
+      expect(button(view.host, buttons[other]).matches(':disabled')).toBe(false);
       await submit(view.host, kind);
       expect(dialog!.action.body).toMatchObject(
         kind === 'rules'
@@ -278,9 +281,7 @@ it.each(['rules', 'retention', 'template'] as const)(
             : { versionId: templateId }
       );
       expect(field(view.host, kind).matches(':disabled')).toBe(true);
-      expect(
-        button(view.host, buttons[kind === 'rules' ? 'retention' : 'rules']).matches(':disabled')
-      ).toBe(true);
+      expect(button(view.host, buttons[other]).matches(':disabled')).toBe(true);
       const captured = dialog!.action;
       await act(async () =>
         view.host

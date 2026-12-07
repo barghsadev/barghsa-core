@@ -413,12 +413,34 @@ for (const locale of ['en', 'fa'] as const)
       ).toHaveAttribute('aria-current', 'page');
       await main.getByRole('link', { name: label('editRetention'), exact: true }).click();
       await expect(ttl).toHaveValue('7');
+      await expect(saveTtl).toBeDisabled();
+      await ttl.fill(' ۷ ');
+      await main
+        .getByRole('form', { name: label('draftTtlTitle'), exact: true })
+        .dispatchEvent('submit');
+      await expect(saveTtl).toBeDisabled();
+      await expect(dialog).toHaveCount(0);
+      expect(writes).toHaveLength(1);
+      const comparison = main.locator('[data-slot="draft-retention-comparison"]');
+      const retention = (days: number) =>
+        label('retentionDaysValue').replace('{days}', new Intl.NumberFormat(locale).format(days));
+      await ttl.fill('3');
+      await expect(comparison).toContainText(retention(7));
+      await expect(comparison).toContainText(retention(3));
+      await expect(comparison).toContainText(label('retentionShorter'));
+      await saveTtl.click();
+      await expect(dialog).toContainText(retention(3));
+      await expect(dialog).toContainText(label('retentionShorter'));
+      await cancel.click();
+      expect(writes).toHaveLength(1);
       await ttl.fill('366');
       await saveTtl.click();
       await expect(ttl).toBeFocused();
       await expect(ttl).toHaveAttribute('aria-invalid', 'true');
       expect(writes).toHaveLength(1);
       await ttl.fill(' ۱۴ ');
+      await expect(comparison).toContainText(retention(14));
+      await expect(comparison).not.toContainText(label('retentionShorter'));
       await saveTtl.click();
       await confirm.click();
       await expect(dialog).toHaveCount(0);
@@ -431,6 +453,7 @@ for (const locale of ['en', 'fa'] as const)
       await confirm.click();
       await expect(dialog).toHaveCount(0);
       await expect(ttl).toHaveValue('14');
+      await expect(saveTtl).toBeDisabled();
       await main.locator('header a[href="/admin/electricity-rules/retention"]').click();
       await page
         .getByRole('main')
@@ -547,11 +570,14 @@ for (const locale of ['en', 'fa'] as const) {
       await page.getByRole('button', { name: label('refresh'), exact: true }).click();
       await expect(ttl).toHaveValue('9');
       release();
-      await expect(
-        page.getByRole('button', { name: label('draftTtlSave'), exact: true })
-      ).toBeEnabled();
+      const reviewRetention = page.getByRole('button', {
+        name: label('draftTtlSave'),
+        exact: true,
+      });
+      await expect(reviewRetention).toBeDisabled();
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      await page.getByRole('button', { name: label('draftTtlSave'), exact: true }).click();
+      await ttl.fill('12');
+      await reviewRetention.click();
       await expect(page.getByRole('dialog')).toBeVisible();
     } finally {
       release();

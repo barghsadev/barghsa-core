@@ -518,9 +518,38 @@ function RetentionEditor({
     rootError = catalogueRootMessage(editor.errors),
     setting = editor.resource.data;
   const body = editor.action?.body;
+  const proposedDays = boundedCatalogueInteger(days, 1, 365);
+  const unchanged = !!setting && proposedDays === setting.days;
+  const formatDays = (value: number) =>
+    label('retentionDaysValue').replace('{days}', numbers.number(value));
+  const compareRetention = (saved: number, proposed: number | null) => (
+    <div data-slot="draft-retention-comparison" className="space-y-2 rounded-lg bg-muted/60 p-3">
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{label('savedValue')}</dt>
+          <dd className="text-base font-semibold">{formatDays(saved)}</dd>
+        </div>
+        {proposed !== null && proposed !== saved && (
+          <div className="min-w-0 border-s ps-3">
+            <dt className="text-xs text-muted-foreground">{label('proposedValue')}</dt>
+            <dd className="text-base font-semibold">{formatDays(proposed)}</dd>
+          </div>
+        )}
+      </dl>
+      {proposed !== null && proposed < saved && (
+        <p className="border-t pt-2 text-xs text-muted-foreground">{label('retentionShorter')}</p>
+      )}
+    </div>
+  );
   return (
     <section aria-label={label('draftTtlTitle')} className="space-y-3">
-      {view === 'edit' && <RecordDraftGuard locale={locale} {...editor.navigation} />}
+      {view === 'edit' && (
+        <RecordDraftGuard
+          locale={locale}
+          {...editor.navigation}
+          dirty={() => !unchanged && editor.navigation.dirty()}
+        />
+      )}
       {showHeading && <h2 className="text-lg font-semibold">{label('draftTtlTitle')}</h2>}
       <CatalogueEditorStatus
         {...editor}
@@ -538,7 +567,7 @@ function RetentionEditor({
             <dl className="space-y-1">
               <dt className="text-sm text-muted-foreground">{label('savedValue')}</dt>
               <dd className="text-lg font-semibold [overflow-wrap:anywhere]">
-                {label('retentionDaysValue').replace('{days}', numbers.number(setting.days))}
+                {formatDays(setting.days)}
               </dd>
             </dl>
           </div>
@@ -551,7 +580,11 @@ function RetentionEditor({
           noValidate
           aria-busy={editor.pending || undefined}
           className={recordEditorSurface}
-          onSubmit={(event) =>
+          onSubmit={(event) => {
+            if (unchanged) {
+              event.preventDefault();
+              return;
+            }
             void editor.submit(event, (draft) => ({
               title: label('draftTtlTitle'),
               description: label('draftTtlConfirm'),
@@ -559,8 +592,8 @@ function RetentionEditor({
               method: 'PUT',
               body: { days: boundedCatalogueInteger(draft.days, 1, 365) },
               forbiddenMessage: label('forbidden'),
-            }))
-          }
+            }));
+          }}
         >
           {rootError && (
             <Alert variant="destructive" className="m-3">
@@ -574,12 +607,6 @@ function RetentionEditor({
             disabled={editor.disabled}
             className="grid min-w-0 items-start gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] sm:px-6"
           >
-            <dl className="rounded-lg bg-muted/60 px-3 py-2 sm:order-last">
-              <dt className="text-xs text-muted-foreground">{label('savedValue')}</dt>
-              <dd className="text-base font-semibold">
-                {label('retentionDaysValue').replace('{days}', numbers.number(setting.days))}
-              </dd>
-            </dl>
             <div className={`${recordEditorField} max-w-40`}>
               <Label htmlFor="electricity-draft-ttl">{label('draftTtlDays')}</Label>
               <Input
@@ -593,6 +620,7 @@ function RetentionEditor({
               />
               {editor.feedback('days', true)}
             </div>
+            {compareRetention(setting.days, proposedDays)}
           </fieldset>
           <RecordEditorActions
             secondary={
@@ -614,7 +642,7 @@ function RetentionEditor({
             <CatalogueSaveButton
               label={label(editor.pending ? 'working' : 'draftTtlSave')}
               pending={editor.pending}
-              disabled={editor.disabled}
+              disabled={editor.disabled || unchanged}
             />
           </RecordEditorActions>
         </form>
@@ -629,23 +657,8 @@ function RetentionEditor({
           onUnconfirmed={editor.onUnconfirmed}
           onValidationError={editor.onValidationError}
           summary={
-            <div className="space-y-3 rounded-lg bg-muted/60 p-3">
-              {setting && validRetention(body) && (
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">{label('savedValue')}</dt>
-                    <dd>
-                      {label('retentionDaysValue').replace('{days}', numbers.number(setting.days))}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{label('proposedValue')}</dt>
-                    <dd className="font-semibold">
-                      {label('retentionDaysValue').replace('{days}', numbers.number(body.days))}
-                    </dd>
-                  </div>
-                </dl>
-              )}
+            <div className="space-y-3">
+              {setting && validRetention(body) && compareRetention(setting.days, body.days)}
               {editor.uncertain && <Alert variant="destructive">{label('unverified')}</Alert>}
             </div>
           }

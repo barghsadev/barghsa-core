@@ -469,7 +469,9 @@ export const fa: Record<string, string> = {
   'admin.green.draftTtlDescription':
     'پیش‌نویس ثبت پروفایل، سفارش برق، صرفه‌جویی و درخواست خورشیدی پس از این مدت از آخرین ذخیره، هنگام مراجعه بعدی پاک می‌شود. پروفایل و سفارش ثبت‌شده حفظ می‌شوند.',
   'admin.green.draftTtlDays': 'روز (۱ تا ۳۶۵)',
-  'admin.green.draftTtlSave': 'ذخیره مدت نگهداری',
+  'admin.green.draftTtlSave': 'بازبینی تغییر مدت نگهداری',
+  'admin.green.retentionShorter':
+    'پس از اعمال این تغییر، پیش‌نویس‌های قدیمی‌تر از مدت جدید ممکن است هنگام مراجعه بعدی منقضی شوند.',
   'admin.green.draftTtlConfirm': 'مدت نگهداری پیش‌نویس همه فرم‌های مشتری تغییر می‌کند.',
   'admin.green.templateTitle': 'قالب قرارداد اولیه برق',
   'admin.green.templateDescription':
@@ -1526,7 +1528,9 @@ export const en: Record<string, string> = {
   'admin.green.draftTtlDescription':
     'Profile setup, electricity, saving and solar drafts expire on their next visit after this period since the last save. Submitted profiles and orders are kept.',
   'admin.green.draftTtlDays': 'Days (1–365)',
-  'admin.green.draftTtlSave': 'Save retention period',
+  'admin.green.draftTtlSave': 'Review retention change',
+  'admin.green.retentionShorter':
+    'After this change, saved drafts older than the new period may expire the next time customers open them.',
   'admin.green.draftTtlConfirm': 'Change how long all customer form drafts are retained.',
   'admin.green.templateTitle': 'Preliminary electricity contract template',
   'admin.green.templateDescription':
