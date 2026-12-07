@@ -101,9 +101,22 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto(path('advanced'));
     const start = page.locator('#advanced-start-date');
     await expect(invalid).toBeVisible();
-    await expect(start).toHaveAccessibleDescription(
-      advancedElectricityFormText('deliveryStartTooSoon', locale)
+    const firstDay = page.locator('#advanced-start-day-hint');
+    await expect(firstDay).toHaveText(
+      advancedElectricityFormText('earliestDeliveryDay', locale).replace(
+        '{date}',
+        locale === 'fa' ? '۱۸ اسفند ۱۴۰۴' : 'Mar 9, 2026'
+      )
     );
+    await expect(start).toHaveAccessibleDescription(
+      `${advancedElectricityFormText('deliveryStartTooSoon', locale)} ${await firstDay.textContent()}`
+    );
+    const day = (gregorian: RegExp, jalali: RegExp) =>
+      page.getByRole('dialog').getByRole('button', { name: locale === 'fa' ? jalali : gregorian });
+    await start.click();
+    await expect(day(/March 8th, 2026/, /۱۷-ام اسفند ۱۴۰۴/)).toBeDisabled();
+    await expect(day(/March 9th, 2026/, /۱۸-ام اسفند ۱۴۰۴/)).toBeEnabled();
+    await page.keyboard.press('Escape');
     await next.click();
     await expect(start).toBeFocused();
     await expect(start).toHaveAttribute('aria-invalid', 'true');
@@ -120,6 +133,17 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(useSuggestedDates).toHaveCount(0);
     await expect(start).toBeFocused();
     await expect(start).not.toHaveAttribute('aria-invalid', 'true');
+    const end = page.locator('#advanced-end-date');
+    await expect(end).toHaveAccessibleDescription(
+      advancedElectricityFormText('latestDeliveryDay', locale).replace(
+        '{date}',
+        locale === 'fa' ? '۱۸ فروردین ۱۴۰۵' : 'Apr 7, 2026'
+      )
+    );
+    await end.click();
+    await expect(day(/April 7th, 2026/, /۱۸-ام فروردین ۱۴۰۵/)).toBeEnabled();
+    await expect(day(/April 8th, 2026/, /۱۹-ام فروردین ۱۴۰۵/)).toBeDisabled();
+    await page.keyboard.press('Escape');
     expect(state.saves).toHaveLength(2);
     await next.click();
     await expect(field(page, 'advanced')).toHaveValue('100');

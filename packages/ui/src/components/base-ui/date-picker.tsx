@@ -171,7 +171,13 @@ function DatePicker({
 
   const dayStart = (date: Date) => startOfDay(new TZDate(date.getTime(), timezone));
   const interval = calendarMode === 'range' ? (value as DateRange | undefined) : undefined;
-  const defaultMonth = calendarMode === 'range' ? interval?.from : (value as Date | undefined);
+  const selectedMonth = calendarMode === 'range' ? interval?.from : (value as Date | undefined);
+  let defaultMonth = selectedMonth;
+  if (minDate || maxDate) {
+    const calendarDay = dayStart(selectedMonth ?? new Date());
+    if (minDate && calendarDay < dayStart(minDate)) defaultMonth = minDate;
+    else if (maxDate && calendarDay > dayStart(maxDate)) defaultMonth = maxDate;
+  }
   const yearNavigation = React.useMemo(() => {
     if (!showYearSelect) return {};
     const now = new TZDate(Date.now(), timezone);

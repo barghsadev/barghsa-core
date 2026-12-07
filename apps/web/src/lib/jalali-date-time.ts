@@ -59,3 +59,17 @@ export function parseJalaliDateTime(value: string): string | null {
   const date = new Date(low * 60_000);
   return key(parts(date)) === target ? date.toISOString() : null;
 }
+
+/** Move a valid Jalali day forward by calendar months, clipping to the destination month. */
+export function jalaliDayAfterMonths(day: string, months: number): Date | undefined {
+  const monthIndex = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1 + months;
+  const year = String(Math.floor(monthIndex / 12)).padStart(4, '0');
+  const month = String((monthIndex % 12) + 1).padStart(2, '0');
+  for (let dayOfMonth = Number(day.slice(8, 10)); dayOfMonth > 0; dayOfMonth--) {
+    const instant = parseJalaliDateTime(
+      `${year}-${month}-${String(dayOfMonth).padStart(2, '0')}T12:00`
+    );
+    if (instant) return new Date(instant);
+  }
+  return undefined;
+}

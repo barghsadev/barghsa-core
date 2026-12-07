@@ -9,6 +9,8 @@ const en = {
   deliveryEndRequired: 'Choose the delivery end date.',
   deliveryEndBeforeStart: 'Choose an end date and time after the start.',
   deliveryEndAfterLimit: 'Move the end earlier to fit the maximum duration below.',
+  earliestDeliveryDay: 'Available from {date}',
+  latestDeliveryDay: 'Available through {date}',
   useSuggestedDeliveryDates: 'Use suggested start and end',
   quantityBundleRequired: 'Enter more than zero kWh for at least one product.',
   quantityFormat: 'Enter a whole number with up to 19 digits, or leave this quantity blank.',
@@ -28,6 +30,8 @@ const fa: typeof en = {
   deliveryEndBeforeStart: 'تاریخ و ساعت پایان را بعد از شروع انتخاب کنید.',
   deliveryEndAfterLimit:
     'پایان را زودتر انتخاب کنید تا مدت قرارداد از سقف درج‌شده در پایین بیشتر نشود.',
+  earliestDeliveryDay: 'قابل انتخاب از {date}',
+  latestDeliveryDay: 'قابل انتخاب تا {date}',
   useSuggestedDeliveryDates: 'استفاده از شروع و پایان پیشنهادی',
   quantityBundleRequired: 'برای حداقل یک محصول، مقداری بیشتر از صفر کیلووات‌ساعت وارد کنید.',
   quantityFormat: 'عدد صحیح با حداکثر ۱۹ رقم وارد کنید یا مقدار این محصول را خالی بگذارید.',

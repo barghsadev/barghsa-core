@@ -51,7 +51,11 @@ import {
 } from './electricity-draft-persistence.js';
 import { useReviewedSubmission } from '../hooks/useReviewedSubmission.js';
 import { SubmissionRecovery } from '../components/SubmissionRecovery.js';
-import { formatJalaliDateTime, parseJalaliDateTime } from '../lib/jalali-date-time.js';
+import {
+  formatJalaliDateTime,
+  jalaliDayAfterMonths,
+  parseJalaliDateTime,
+} from '../lib/jalali-date-time.js';
 import {
   isPositiveElectricityQuantity,
   normalizeElectricityQuantity,
@@ -192,12 +196,16 @@ export function JalaliTimeInput({
   value,
   onChange,
   binding,
+  minDate,
+  maxDate,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   binding?: WizardFieldBinding;
+  minDate?: Date | undefined;
+  maxDate?: Date | undefined;
 }) {
   const locale = useLocale();
   const instant = parseJalaliDateTime(value);
@@ -209,6 +217,9 @@ export function JalaliTimeInput({
       {...(binding ? { onBlur: binding.onBlur } : {})}
       locale={locale}
       timezone="Asia/Tehran"
+      compactLabel
+      minDate={minDate}
+      maxDate={maxDate}
       value={instant ? new Date(instant) : undefined}
       onChange={(date) => onChange(date ? formatJalaliDateTime(date) : '')}
     />
@@ -382,7 +393,24 @@ export function AdvancedElectricityOrderPage() {
     quantities,
     options?.mandatoryGreenEnabled ?? false
   );
-  const periodIssue = invalidPeriod(start, end, options);
+  const now = new Date();
+  const periodIssue = invalidPeriod(start, end, options, now);
+  const permittedStartDay = periodIssue?.field === 'start' ? '' : start.slice(0, 10);
+  const maximumMonths = options?.limits.maxContractDuration;
+  const lastEndDay = useMemo(
+    () =>
+      permittedStartDay && maximumMonths !== undefined
+        ? jalaliDayAfterMonths(permittedStartDay, maximumMonths)
+        : undefined,
+    [permittedStartDay, maximumMonths]
+  );
+  const firstStartDay = options
+    ? new Date(civilDay(now) + (options.limits.leadTimeDays + 0.5) * dayMs)
+    : undefined;
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Tehran' }),
+    [locale]
+  );
   const validPeriod = !periodIssue;
   const canPreview = validPeriod && quantitiesValid && !unavailableSelection;
   const unavailableHint = advancedElectricityFormText('unavailableQuantityHint', locale);
@@ -1020,12 +1048,29 @@ export function AdvancedElectricityOrderPage() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     {(
                       [
-                        { name: 'start', value: start, onChange: setStart },
-                        { name: 'end', value: end, onChange: setEnd },
+                        {
+                          name: 'start',
+                          value: start,
+                          onChange: setStart,
+                          minDate: firstStartDay,
+                          maxDate: undefined,
+                          hint: 'earliestDeliveryDay',
+                          hintDate: firstStartDay,
+                        },
+                        {
+                          name: 'end',
+                          value: end,
+                          onChange: setEnd,
+                          minDate: permittedStartDay && startAt ? new Date(startAt) : undefined,
+                          maxDate: lastEndDay,
+                          hint: 'latestDeliveryDay',
+                          hintDate: lastEndDay,
+                        },
                       ] as const
-                    ).map(({ name, value, onChange }) => {
+                    ).map(({ name, value, onChange, minDate, maxDate, hint, hintDate }) => {
                       const issue = periodIssue?.field === name ? periodIssue : undefined;
                       const errorId = fields.errorId(name);
+                      const hintId = hintDate ? `advanced-${name}-day-hint` : undefined;
                       return (
                         <div key={name} className="min-w-0 space-y-1.5">
                           <JalaliTimeInput
@@ -1033,12 +1078,24 @@ export function AdvancedElectricityOrderPage() {
                             binding={{
                               ...fields.bind(name),
                               'aria-invalid': issue ? true : undefined,
-                              'aria-describedby': issue ? errorId : undefined,
+                              'aria-describedby': issue
+                                ? [errorId, hintId].filter(Boolean).join(' ')
+                                : hintId,
                             }}
                             label={t(`electricity.advanced.${name}`, locale)}
                             value={value}
                             onChange={onChange}
+                            minDate={minDate}
+                            maxDate={maxDate}
                           />
+                          {hintDate && (
+                            <p id={hintId} className="px-1 text-xs text-muted-foreground">
+                              {advancedElectricityFormText(hint, locale).replace(
+                                '{date}',
+                                dateFormatter.format(hintDate)
+                              )}
+                            </p>
+                          )}
                           {issue && (
                             <CatalogueFieldFeedback
                               compact
