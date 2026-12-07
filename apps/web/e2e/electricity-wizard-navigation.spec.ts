@@ -575,6 +575,7 @@ async function fixture(page: Page, mode: Mode, locale: Locale, step = 2) {
     saveGate: null as Promise<void> | null,
     orderGate: null as Promise<void> | null,
     invalidOrder: false,
+    giftDiscountIrR: '0',
     orderBodies: [] as Array<string | null>,
     orderReplies: 0,
   };
@@ -740,6 +741,8 @@ async function fixture(page: Page, mode: Mode, locale: Locale, step = 2) {
   await page.route(`**/api/electricity/preview/${mode}`, (r) => {
     const input = r.request().postDataJSON();
     const quantity = input.totalKwh ?? input.quantities.thermal;
+    const discountIrR = input.giftCode ? state.giftDiscountIrR : '0';
+    const totalIrR = (10000000n - BigInt(discountIrR)).toString();
     return r.fulfill({
       json: {
         reviewDigest: 'a'.repeat(64),
@@ -758,15 +761,15 @@ async function fixture(page: Page, mode: Mode, locale: Locale, step = 2) {
             quantityKwh: quantity,
             unitPriceIrR: '100000',
             subtotalIrR: '10000000',
-            discountIrR: '0',
+            discountIrR,
             vatIrR: '0',
-            totalIrR: '10000000',
+            totalIrR,
           },
         ],
         subtotalIrR: '10000000',
-        discountIrR: '0',
+        discountIrR,
         vatIrR: '0',
-        totalIrR: '10000000',
+        totalIrR,
       },
     });
   });
@@ -1139,6 +1142,7 @@ for (const mode of ['simple', 'advanced'] as const) {
 test('simple electricity applies and clears gift codes on final review', async ({ page }) => {
   const locale = 'en';
   const state = await fixture(page, 'simple', locale, 1);
+  state.giftDiscountIrR = '1000000';
   await page.goto('/electricity/orders/new');
   const review = next(page, 'simple', locale);
   await expect(review).toBeEnabled();
@@ -1160,6 +1164,7 @@ test('simple electricity applies and clears gift codes on final review', async (
   await gift.press('Enter');
   expect((await applying).postDataJSON()).toMatchObject({ giftCode: 'POWER-START' });
   await expect(review).toBeEnabled();
+  await expect(disclosure).toHaveAccessibleDescription(/POWER-START.*Discount.*1,000,000/);
   expect(state.saves).toEqual([]);
   expect(state.orders).toEqual([]);
   await review.click();
@@ -1175,6 +1180,7 @@ test('simple electricity applies and clears gift codes on final review', async (
   await expect(gift).toBeFocused();
   await expect(gift).toHaveValue('POWER-START');
   await gift.fill('POWER-REVISED');
+  await expect(page.locator('#electricity-gift-discount')).toHaveCount(0);
   const replacementHint = t('electricity.order.replacePendingGiftCode', locale);
   await expect(page.getByText(replacementHint, { exact: true })).toBeVisible();
   await expect(submit).toBeDisabled();
@@ -1268,6 +1274,7 @@ test('advanced electricity refreshes the gift quote without an extra apply step'
 }) => {
   const locale = 'en';
   const state = await fixture(page, 'advanced', locale, 3);
+  state.giftDiscountIrR = '1000000';
   let release: (() => void) | undefined;
   await page.route('**/api/electricity/preview/advanced', async (route) => {
     if (route.request().postDataJSON().giftCode !== 'UNAVAILABLE') return route.fallback();
@@ -1315,7 +1322,7 @@ test('advanced electricity refreshes the gift quote without an extra apply step'
     await expect(continueOrder).toBeEnabled();
     await summary.click();
     await expect(gift).toBeHidden();
-    await expect(summary).toHaveAccessibleDescription('POWER-START');
+    await expect(summary).toHaveAccessibleDescription(/POWER-START.*Discount.*1,000,000/);
     await continueOrder.click();
     await expect(page).toHaveURL(/step=5$/);
     const submit = button(page, 'electricity.order.submit', locale);

@@ -1494,7 +1494,6 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                         hardware={selectedHardware}
                         billIdentifier={billIdentifier}
                         address={addresses.find((address) => address.id === addressId)}
-                        appliedGiftCode={quote ? appliedGiftCode : ''}
                         paymentControls={
                           <>
                             {profileId && (
@@ -1509,25 +1508,32 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                 />
                               </div>
                             )}
-                            <CheckoutGiftCode
-                              disclosureId="saving-gift-details"
-                              summary={copy('giftOptional')}
-                              label={copy('giftCode')}
-                              application={{
-                                label: copy('apply'),
-                                applied: appliedGiftCode,
-                                quoteReady: !!quote && !quoting && !quoteError,
-                                apply: (value) => {
-                                  setAppliedGiftCode(value);
-                                  setQuoteRevision((revision) => revision + 1);
-                                  submission.resetPreparation();
-                                },
-                              }}
-                              field={fields.bind('giftCode')}
-                              value={giftCode}
-                              rejected={giftQuoteRejected}
-                              onChange={setGiftCode}
-                            />
+                            <div data-review-section="gift">
+                              <CheckoutGiftCode
+                                disclosureId="saving-gift-details"
+                                summary={copy('giftOptional')}
+                                label={copy('giftCode')}
+                                application={{
+                                  label: copy('apply'),
+                                  applied: appliedGiftCode,
+                                  quoteReady: !!quote && !quoting && !quoteError,
+                                  apply: (value) => {
+                                    setAppliedGiftCode(value);
+                                    setQuoteRevision((revision) => revision + 1);
+                                    submission.resetPreparation();
+                                  },
+                                }}
+                                field={fields.bind('giftCode')}
+                                value={giftCode}
+                                rejected={giftQuoteRejected}
+                                onChange={setGiftCode}
+                                quotedDiscount={
+                                  appliedGiftCode && quote && quote.discountIrR !== '0'
+                                    ? numbers.money(quote.discountIrR)
+                                    : undefined
+                                }
+                              />
+                            </div>
                           </>
                         }
                         agreementConsent={

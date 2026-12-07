@@ -19,14 +19,11 @@ interface Props {
   hardware: Pick<SavingQuote['hardware'], 'title'> | undefined;
   billIdentifier: string;
   address: { fullAddress: string; postalCode: string } | undefined;
-  appliedGiftCode: string;
   paymentControls: ReactNode;
   agreementConsent: ReactNode;
   onEdit: (step: number) => void;
   editDisabled: boolean;
 }
-
-const appliedGiftLabel = { en: 'Applied gift code', fa: 'کد هدیه اعمال‌شده' } as const;
 
 export default function SavingsOrderReview({
   quote,
@@ -39,7 +36,6 @@ export default function SavingsOrderReview({
   hardware,
   billIdentifier,
   address,
-  appliedGiftCode,
   paymentControls,
   agreementConsent,
   onEdit,
@@ -77,22 +73,7 @@ export default function SavingsOrderReview({
           {copy('loading')}
         </p>
       ) : null,
-      following: (
-        <>
-          {paymentControls}
-          {appliedGiftCode && (
-            <dl
-              data-review-section="gift"
-              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg border bg-muted/25 px-3 py-2 text-xs"
-            >
-              <dt className="text-muted-foreground">{appliedGiftLabel[locale]}</dt>
-              <dd className="min-w-0 font-medium wrap-anywhere">
-                <bdi>{appliedGiftCode}</bdi>
-              </dd>
-            </dl>
-          )}
-        </>
-      ),
+      following: paymentControls,
     },
     {
       id: 'plan',

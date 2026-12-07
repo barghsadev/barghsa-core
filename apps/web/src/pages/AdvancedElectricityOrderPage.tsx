@@ -798,6 +798,11 @@ export function AdvancedElectricityOrderPage() {
       maxLength={100}
       focusOnOpen={step === 5}
       onChange={setGiftCode}
+      quotedDiscount={
+        quote && !quoteError && quote.discountIrR !== '0'
+          ? numbers.money(quote.discountIrR)
+          : undefined
+      }
     />
   );
   const statusHeading = <h1 className="sr-only">{title}</h1>;

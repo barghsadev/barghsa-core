@@ -1,7 +1,7 @@
 import { Button, Input } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/workspace';
 import { ChevronDownIcon } from 'lucide-react';
-import { useId, useRef, type ReactNode } from 'react';
+import { useId, useRef } from 'react';
 import { CatalogueFieldFeedback } from './CatalogueEditorFeedback.js';
 import { useLocale } from '../hooks/useLocale.js';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
@@ -24,7 +24,7 @@ export function CheckoutGiftCode({
   disabled,
   focusOnOpen = false,
   rejected = false,
-  children,
+  quotedDiscount,
 }: {
   disclosureId?: string;
   inputId?: string;
@@ -43,7 +43,7 @@ export function CheckoutGiftCode({
   disabled?: boolean;
   focusOnOpen?: boolean;
   rejected?: boolean;
-  children?: ReactNode;
+  quotedDiscount?: string | undefined;
 }) {
   const locale = useLocale();
   const generatedId = useId();
@@ -51,6 +51,7 @@ export function CheckoutGiftCode({
   const id = inputId ?? generatedId;
   const hintId = `${id}-pending`;
   const previewId = `${id}-preview`;
+  const discountId = `${id}-discount`;
   const rejectionId = `${id}-rejected`;
   const code = value.trim();
   const appliedCode = application?.applied ?? '';
@@ -59,6 +60,11 @@ export function CheckoutGiftCode({
   const canApply = !disabled && changed && Boolean(code);
   const hasCode = Boolean(value || appliedCode);
   const preview = changed ? code : code || appliedCode;
+  const discount =
+    preview && !changed && !showRejection && (!application || application.quoteReady)
+      ? quotedDiscount
+      : undefined;
+  const discountLabel = t('electricity.order.discount', locale);
   const pendingMessage =
     !appliedCode || rejected
       ? 'electricity.order.applyGiftFirst'
@@ -103,7 +109,12 @@ export function CheckoutGiftCode({
           id={disclosureId}
           aria-label={summary}
           aria-describedby={
-            [preview && previewId, changed && hintId, showRejection && rejectionId]
+            [
+              preview && previewId,
+              discount && discountId,
+              changed && hintId,
+              showRejection && rejectionId,
+            ]
               .filter(Boolean)
               .join(' ') || undefined
           }
@@ -111,15 +122,22 @@ export function CheckoutGiftCode({
         >
           <span className="min-w-0">
             <span className="block">{summary}</span>
-            {preview && (
-              <span
-                id={previewId}
-                className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground group-open:hidden"
-              >
-                <bdi className="min-w-0 max-w-full truncate">{preview}</bdi>
-                {changed && <span>{t('electricity.order.pendingGiftCode', locale)}</span>}
-              </span>
-            )}
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs">
+              {preview && (
+                <span
+                  id={previewId}
+                  className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-muted-foreground group-open:hidden"
+                >
+                  <bdi className="min-w-0 max-w-full truncate">{preview}</bdi>
+                  {changed && <span>{t('electricity.order.pendingGiftCode', locale)}</span>}
+                </span>
+              )}
+              {discount && (
+                <span id={discountId} className="min-w-0 font-medium text-foreground">
+                  {discountLabel} <bdi className="tabular-nums wrap-anywhere">{discount}</bdi>
+                </span>
+              )}
+            </span>
           </span>
           <ChevronDownIcon
             aria-hidden="true"
@@ -178,13 +196,13 @@ export function CheckoutGiftCode({
             </p>
           )}
           {application && hasCode && !showRejection && (
-            <div className="flex flex-wrap items-center gap-x-2">
-              {!changed && children}
-              {clearButton}
-            </div>
+            <div className="flex justify-end">{clearButton}</div>
           )}
         </div>
       </details>
+      <p role="status" className="sr-only">
+        {discount && `${discountLabel} ${discount}`}
+      </p>
       {showRejection && (
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           <div className="min-w-0 flex-1 basis-40">

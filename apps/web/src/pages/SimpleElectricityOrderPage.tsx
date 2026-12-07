@@ -1274,13 +1274,12 @@ function OwnedSimpleElectricityOrderPage() {
       disabled={submitting}
       focusOnOpen={step === 2}
       onChange={setGiftCode}
-    >
-      {step === 1 && appliedGiftCode && quote && (
-        <p className="text-sm text-primary">
-          {t('electricity.order.discount', locale)}: {numbers.money(quote.discountIrR)}
-        </p>
-      )}
-    </CheckoutGiftCode>
+      quotedDiscount={
+        appliedGiftCode && quote && quote.discountIrR !== '0'
+          ? numbers.money(quote.discountIrR)
+          : undefined
+      }
+    />
   );
 
   const productAvailability =
