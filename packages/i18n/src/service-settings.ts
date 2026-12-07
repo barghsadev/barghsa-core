@@ -60,6 +60,8 @@ export const fa: Record<string, string> = {
   'workflow.days': 'روز',
   'workflow.threshold': 'حداکثر زمان',
   'workflow.unit': 'واحد زمان',
+  'workflow.durationHours': 'تعداد ساعت را به‌صورت عدد صحیح از {min} تا {max} وارد کنید.',
+  'workflow.durationDays': 'تعداد روز را به‌صورت عدد صحیح از {min} تا {max} وارد کنید.',
   'workflow.notification': 'زمان اعلان نخست',
   'workflow.notificationNeedsRule':
     'قاعده ارجاع را فعال کنید یا اعلان هنگام عبور از زمان هدف را انتخاب کنید.',
@@ -83,6 +85,8 @@ export const fa: Record<string, string> = {
   'workflow.noMatchingTeams': 'تیمی مطابق جست‌وجو پیدا نشد.',
   'workflow.noRoles': 'نقشی برای انتخاب وجود ندارد.',
   'workflow.noTeams': 'تیمی برای انتخاب وجود ندارد.',
+  'workflow.chooseAvailableRole': 'یکی از نقش‌های موجود را انتخاب کنید.',
+  'workflow.chooseAvailableTeam': 'یکی از تیم‌های موجود را انتخاب کنید.',
   'workflow.timeout': 'مهلت ارجاع',
   'workflow.timing':
     'مهلت در شرط عبور از هدف از آغاز دوره هشدار محاسبه می‌شود. شرط اولویت تیکت از آخرین فعالیت محاسبه می‌شود و تا عبور از هدف اجرا نمی‌شود. فقط دریافت‌کنندگانی با دسترسی فعلی خواندن اعلان می‌گیرند؛ مالکیت کار منتقل نمی‌شود. زمان انجام سفارش از ثبت اولیه محاسبه می‌شود و فعالیت‌های بعدی آن را تمدید نمی‌کند.',
@@ -263,6 +267,8 @@ export const en: Record<string, string> = {
   'workflow.days': 'Days',
   'workflow.threshold': 'Maximum time',
   'workflow.unit': 'Time unit',
+  'workflow.durationHours': 'Enter a whole number from {min} to {max} hours.',
+  'workflow.durationDays': 'Enter a whole number from {min} to {max} days.',
   'workflow.notification': 'First notification',
   'workflow.notificationNeedsRule':
     'Enable an escalation rule or notify when the target is breached.',
@@ -286,6 +292,8 @@ export const en: Record<string, string> = {
   'workflow.noMatchingTeams': 'No teams match this search.',
   'workflow.noRoles': 'No roles available.',
   'workflow.noTeams': 'No teams available.',
+  'workflow.chooseAvailableRole': 'Choose an available role.',
+  'workflow.chooseAvailableTeam': 'Choose an available team.',
   'workflow.timeout': 'Escalation timeout',
   'workflow.timing':
     'A breach rule waits from the start of its alert episode. A ticket-priority rule waits from last activity and still requires a breached target. Recipients need current read access; escalation does not transfer ownership. Order fulfillment time runs from initial submission and later activity does not extend it.',

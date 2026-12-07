@@ -84,6 +84,8 @@ const basis = (v: ServiceWorkflowView) =>
   JSON.stringify([v.version, serviceWorkflowBasis(v.policy), v.roles, v.teams]);
 type Duration = { value: string; unit: 'hours' | 'days' };
 type Times = Record<ServiceWorkflowKey, { target: Duration; rule: Duration }>;
+const maxHours = 8760;
+const maxDays = maxHours / 24;
 const duration = (hours: number): Duration =>
   hours % 24 === 0
     ? { value: String(hours / 24), unit: 'days' }
@@ -99,10 +101,9 @@ const times = (policy: ServiceWorkflowPolicy): Times =>
     ])
   ) as Times;
 const parse = (d: Duration) => {
-  const n = boundedCatalogueInteger(d.value, 1, 8760);
-  return n !== null && n * (d.unit === 'days' ? 24 : 1) <= 8760
-    ? n * (d.unit === 'days' ? 24 : 1)
-    : null;
+  const inDays = d.unit === 'days';
+  const n = boundedCatalogueInteger(d.value, 1, inDays ? maxDays : maxHours);
+  return n === null ? null : n * (inDays ? 24 : 1);
 };
 export function ServiceWorkflowSettings({
   disabled = false,
@@ -135,9 +136,8 @@ export function ServiceWorkflowSettings({
   const SectionHeading = workflow ? 'h2' : 'h3';
   const [action, setAction] = useState<WorkflowAction | null>(null),
     [pending, setPending] = useState(false);
-  const [invalid, setInvalid] = useState(false),
+  const [reviewAttempted, setReviewAttempted] = useState(false),
     [saved, setSaved] = useState(false);
-  const [invalidField, setInvalidField] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyCursor, setHistoryCursor] = useState<{ version: number; before: number } | null>(
     null
@@ -158,7 +158,7 @@ export function ServiceWorkflowSettings({
     setRaw(times(p));
     setPausedTargets({});
     setPausedRules({});
-    setInvalid(false);
+    setReviewAttempted(false);
     setSaved(false);
   }, []);
   const state = useSettingsSnapshot(path, isServiceWorkflowView, basis, reset, withdraw, onDenied);
@@ -178,67 +178,51 @@ export function ServiceWorkflowSettings({
   }, [busy, onBusyChange]);
   function edit(target: ServiceWorkflowTarget | null) {
     setDraft({ ...draft, [selected]: target });
-    setInvalid(false);
     setSaved(false);
   }
-  function proposal() {
+  function proposal():
+    | { policy: ServiceWorkflowPolicy; key?: never; field?: never }
+    | { policy: null; key: ServiceWorkflowKey; field: string } {
     const p = structuredClone(draft);
-    for (const key of SERVICE_WORKFLOW_KEYS)
-      if (p[key]) {
-        const h = parse(raw[key].target),
-          r = parse(raw[key].rule);
-        if (h === null || (p[key]!.escalation && r === null)) return { policy: null, key };
-        p[key]!.hours = h;
-        if (p[key]!.escalation) p[key]!.escalation!.afterHours = r!;
-        const rule = p[key]!.escalation;
-        const known = (a: WorkflowAudience) =>
-          a.kind === 'any' ||
-          a.kind === 'admins' ||
-          (a.kind === 'role' ? state.current?.roles : state.current?.teams)?.some(
-            (o) => o.id === a.id
-          );
-        if (
-          !isServiceWorkflowPolicy({ ...DEFAULT_SERVICE_WORKFLOWS, [key]: p[key] }) ||
-          (rule && (!known(rule.from) || !known(rule.to)))
-        )
-          return { policy: null, key };
+    const invalid = (key: ServiceWorkflowKey, field: string) => ({ policy: null, key, field });
+    const known = (a: WorkflowAudience) =>
+      a.kind === 'any' ||
+      a.kind === 'admins' ||
+      (a.kind === 'role' ? state.current?.roles : state.current?.teams)?.some((o) => o.id === a.id);
+    for (const key of SERVICE_WORKFLOW_KEYS) {
+      const target = p[key];
+      if (!target) continue;
+      const hours = parse(raw[key].target);
+      if (hours === null) return invalid(key, `workflow-hours-${key}`);
+      target.hours = hours;
+      const rule = target.escalation;
+      if (rule) {
+        if (!known(rule.from)) return invalid(key, 'workflow-from-reference');
+        if (!known(rule.to)) return invalid(key, 'workflow-to-reference');
+        const delay = parse(raw[key].rule);
+        if (delay === null) return invalid(key, `workflow-timeout-${key}`);
+        rule.afterHours = delay;
+      } else if (target.notification === 'escalation') {
+        return invalid(key, 'workflow-notification');
       }
-    return { policy: isServiceWorkflowPolicy(p) ? p : null, key: selected };
+      if (!isServiceWorkflowPolicy({ ...DEFAULT_SERVICE_WORKFLOWS, [key]: target }))
+        return invalid(key, 'workflow-error');
+    }
+    return isServiceWorkflowPolicy(p) ? { policy: p } : invalid(selected, 'workflow-error');
   }
   function prepare() {
     if (blocked || busy || !state.current) return;
-    const { policy, key } = proposal();
+    const { policy, key, field } = proposal();
     if (!policy) {
-      setInvalid(true);
-      if (workflow && workflow !== key) {
-        requestAnimationFrame(() => document.getElementById('workflow-error')?.focus());
-        return;
-      }
-      setSelected(key);
-      const r = draft[key]?.escalation;
-      let id = `workflow-hours-${key}`;
-      if (parse(raw[key].target) !== null) {
-        if (r && parse(raw[key].rule) === null) id = `workflow-timeout-${key}`;
-        else if (r) {
-          for (const side of ['to', 'from'] as const) {
-            const a = r[side];
-            if (
-              (a.kind === 'role' || a.kind === 'team') &&
-              !(a.kind === 'role' ? state.current.roles : state.current.teams).some(
-                (o) => o.id === a.id
-              )
-            )
-              id = `workflow-${side}-reference`;
-          }
-        } else id = 'workflow-notification';
-      }
-      setInvalidField(id);
-      requestAnimationFrame(() => document.getElementById(id)?.focus());
+      setReviewAttempted(true);
+      if (!workflow) setSelected(key);
+      const focusId = workflow && workflow !== key ? 'workflow-error' : field;
+      requestAnimationFrame(() => document.getElementById(focusId)?.focus());
       return;
     }
     captured.current = epoch.current;
     setSaved(false);
-    setInvalid(false);
+    setReviewAttempted(false);
     setAction({
       path,
       method: 'PUT',
@@ -264,7 +248,7 @@ export function ServiceWorkflowSettings({
       return;
     captured.current = epoch.current;
     setSaved(false);
-    setInvalid(false);
+    setReviewAttempted(false);
     setAction({
       path: `${path}/restore`,
       method: 'POST',
@@ -287,7 +271,11 @@ export function ServiceWorkflowSettings({
     : null;
   const rulePaused = !rule && !!pausedRules[selected];
   const notificationNeedsRule = target?.notification === 'escalation' && !rule;
-  const invalidNotification = invalid && invalidField === 'workflow-notification';
+  const reviewedDraft = !overview && state.current ? proposal() : null;
+  const issue = reviewAttempted && reviewedDraft && !reviewedDraft.policy ? reviewedDraft : null;
+  const invalidWorkflow = issue && workflow && issue.key !== workflow ? issue.key : undefined;
+  const invalidField = issue?.key === selected ? issue.field : undefined;
+  const invalidNotification = invalidField === 'workflow-notification';
   const targetHours = target && rule ? parse(raw[selected].target) : null;
   const escalationHours = rule ? parse(raw[selected].rule) : null;
   function formatTiming(hours: number) {
@@ -357,13 +345,14 @@ export function ServiceWorkflowSettings({
   function timeInput(part: 'target' | 'rule', label: string) {
     const id = part === 'target' ? `workflow-hours-${selected}` : `workflow-timeout-${selected}`;
     const value = raw[selected][part];
+    const inDays = value.unit === 'days';
+    const invalidDuration = invalidField === id;
     const change = (next: Duration) => {
       setRaw({ ...raw, [selected]: { ...raw[selected], [part]: next } });
       setSaved(false);
-      setInvalid(false);
     };
     return (
-      <div className="flex min-w-0 flex-wrap items-start gap-3">
+      <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1.5">
         <div className={`${recordEditorField} w-28`}>
           <Label htmlFor={id}>{text(label)}</Label>
           <Input
@@ -372,8 +361,8 @@ export function ServiceWorkflowSettings({
             inputMode="numeric"
             aria-required="true"
             value={value.value}
-            aria-invalid={(invalid && invalidField === id) || undefined}
-            aria-describedby={invalid && invalidField === id ? 'workflow-error' : undefined}
+            aria-invalid={invalidDuration || undefined}
+            aria-describedby={invalidDuration ? `${id}-error` : undefined}
             onChange={(e) => change({ ...value, value: e.target.value })}
           />
         </div>
@@ -393,6 +382,13 @@ export function ServiceWorkflowSettings({
             <option value="days">{text('days')}</option>
           </NativeSelect>
         </div>
+        {invalidDuration && (
+          <p id={`${id}-error`} className="basis-full text-sm text-destructive">
+            {text(inDays ? 'durationDays' : 'durationHours')
+              .replace('{min}', numbers.number(1))
+              .replace('{max}', numbers.number(inDays ? maxDays : maxHours))}
+          </p>
+        )}
       </div>
     );
   }
@@ -404,7 +400,7 @@ export function ServiceWorkflowSettings({
     const nameCounts = new Map<string, number>();
     for (const { name } of options ?? []) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
     const referenceId = `workflow-${side}-reference`;
-    const invalidReference = invalid && invalidField === referenceId;
+    const invalidReference = invalidField === referenceId;
     const update = (audience: WorkflowAudience) =>
       edit({ ...target, escalation: { ...rule, [side]: audience } });
     return (
@@ -453,9 +449,14 @@ export function ServiceWorkflowSettings({
                 unavailable: text('unavailableAudience'),
               }}
               aria-invalid={invalidReference || undefined}
-              aria-describedby={invalidReference ? 'workflow-error' : undefined}
+              aria-describedby={invalidReference ? `${referenceId}-error` : undefined}
               onChange={(id) => update({ ...a, id })}
             />
+            {invalidReference && (
+              <p id={`${referenceId}-error`} className="text-sm text-destructive">
+                {text(role ? 'chooseAvailableRole' : 'chooseAvailableTeam')}
+              </p>
+            )}
           </>
         )}
       </fieldset>
@@ -534,7 +535,6 @@ export function ServiceWorkflowSettings({
       return rows.length ? [{ key, rows }] : [];
     });
   }
-  const reviewedDraft = !overview && state.current ? proposal() : null;
   const savedPolicy = state.current?.policy;
   const proposalPolicy = reviewedDraft?.policy;
   const reviewCopy = {
@@ -550,8 +550,6 @@ export function ServiceWorkflowSettings({
     state.current &&
     serviceWorkflowBasis(proposalPolicy) !== serviceWorkflowBasis(state.current.policy)
   );
-  const invalidWorkflow =
-    invalid && workflow && reviewedDraft?.key !== workflow ? reviewedDraft?.key : undefined;
   return (
     <section className="space-y-4" aria-label={text('title')} dir={locale === 'fa' ? 'rtl' : 'ltr'}>
       {heading && <RecordCommandGuard blocked={() => pending || state.uncertain} />}
@@ -672,7 +670,7 @@ export function ServiceWorkflowSettings({
             prepare();
           }}
         >
-          {invalid && (
+          {(invalidWorkflow || invalidField === 'workflow-error') && (
             <Alert id="workflow-error" tabIndex={-1} variant="destructive" className="m-4">
               {invalidWorkflow ? (
                 <Link
@@ -743,11 +741,7 @@ export function ServiceWorkflowSettings({
                         aria-required="true"
                         aria-invalid={invalidNotification || undefined}
                         aria-describedby={
-                          notificationNeedsRule
-                            ? 'workflow-notification-help'
-                            : invalidNotification
-                              ? 'workflow-error'
-                              : undefined
+                          notificationNeedsRule ? 'workflow-notification-help' : undefined
                         }
                         className="w-full"
                         value={target.notification}
@@ -764,7 +758,11 @@ export function ServiceWorkflowSettings({
                       {notificationNeedsRule && (
                         <p
                           id="workflow-notification-help"
-                          className="text-sm text-muted-foreground"
+                          className={
+                            invalidNotification
+                              ? 'text-sm text-destructive'
+                              : 'text-sm text-muted-foreground'
+                          }
                         >
                           {text('notificationNeedsRule')}
                         </p>
@@ -897,7 +895,7 @@ export function ServiceWorkflowSettings({
             </section>
           )}
           <RecordEditorActions>
-            {(!workflow || hasChanges || invalid || state.changed || state.uncertain) && (
+            {(!workflow || hasChanges || issue || state.changed || state.uncertain) && (
               <Button
                 type="button"
                 variant="outline"

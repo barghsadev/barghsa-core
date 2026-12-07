@@ -331,14 +331,25 @@ for (const width of [390, 1440])
         ).toHaveAttribute('href', workflows);
         await section.getByRole('checkbox', { name: text('enabled'), exact: true }).check();
         const hours = section.locator('#workflow-hours-ticket_urgent');
+        const durationError = (unit: 'hours' | 'days', maximum: number) => {
+          const numbers = new Intl.NumberFormat(locale);
+          return text(unit === 'hours' ? 'durationHours' : 'durationDays')
+            .replace('{min}', numbers.format(1))
+            .replace('{max}', numbers.format(maximum));
+        };
         await expect(hours).toHaveAttribute('aria-required', 'true');
+        await section.locator('#workflow-hours-ticket_urgent-unit').selectOption('hours');
         await hours.fill('1e3');
         await save.click();
         await expect(hours).toBeFocused();
-        await expect(hours).toHaveAccessibleDescription(text('invalid'));
+        await expect(hours).toHaveAccessibleDescription(durationError('hours', 8760));
         expect(writes).toHaveLength(0);
-        await hours.fill('۲');
         await section.locator('#workflow-hours-ticket_urgent-unit').selectOption('days');
+        await hours.fill('۳۶۶');
+        await expect(hours).toHaveAccessibleDescription(durationError('days', 365));
+        await hours.fill('۳۶۵');
+        await expect(hours).not.toHaveAttribute('aria-invalid', 'true');
+        await hours.fill('۲');
         await section.getByRole('checkbox', { name: text('rule'), exact: true }).check();
         await section.locator('#workflow-condition').selectOption('ticket_priority');
         await section.locator('#workflow-from').selectOption('role');
@@ -346,7 +357,7 @@ for (const width of [390, 1440])
         await expect(source).toHaveAttribute('aria-required', 'true');
         await save.click();
         await expect(source).toBeFocused();
-        await expect(source).toHaveAccessibleDescription(text('invalid'));
+        await expect(source).toHaveAccessibleDescription(text('chooseAvailableRole'));
         await source.fill('rev');
         const reviewers = page.getByRole('option', { name: 'Reviewer', exact: true });
         await expect(reviewers).toHaveCount(2);
@@ -358,6 +369,9 @@ for (const width of [390, 1440])
         await section.locator('#workflow-to').selectOption('team');
         const destination = section.locator('#workflow-to-reference');
         await expect(destination).toHaveAttribute('aria-required', 'true');
+        await save.click();
+        await expect(destination).toBeFocused();
+        await expect(destination).toHaveAccessibleDescription(text('chooseAvailableTeam'));
         await destination.fill('000000000001');
         const team = page.getByRole('option', { name: 'Operations', exact: true });
         await expect(team).toHaveCount(1);
@@ -391,6 +405,11 @@ for (const width of [390, 1440])
         );
         await delay.fill('0');
         await expect(timing).toHaveCount(0);
+        await save.click();
+        await expect(delay).toBeFocused();
+        await expect(delay).toHaveAccessibleDescription(durationError('hours', 8760));
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        expect(writes).toHaveLength(0);
         await delay.fill('۳');
         await section.locator('#workflow-condition').selectOption('ticket_priority');
         await section.locator('#workflow-notification').selectOption('breach');
