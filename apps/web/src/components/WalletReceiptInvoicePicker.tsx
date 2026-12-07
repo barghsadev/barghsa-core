@@ -14,7 +14,7 @@ import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 import { isTransactionUuid } from '../lib/bank-receipt-confirmation.js';
 import { decodeFinanceCursor, type FinanceCursor } from '../lib/finance-list-query.js';
 import { ServerQueryError } from '../lib/server-query-client.js';
-import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { CatalogueChoicePicker, type CatalogueChoice } from './CatalogueChoicePicker.js';
 import { invoiceChoiceReferences, invoiceReference } from '../lib/invoice-choice-reference.js';
 import { recordEditorField } from './RecordEditorLayout.js';
 
@@ -123,7 +123,7 @@ export function WalletReceiptInvoicePicker({
   }, [profileId, read, cursor, attempt]);
 
   const references = invoiceChoiceReferences(choices.map(({ invoiceId }) => invoiceId));
-  const options = [
+  const options: CatalogueChoice[] = [
     { id: wallet, title: copy.walletCredit },
     ...choices.map((invoice) => {
       const remaining = remainingForBankReceiptSettlement({
@@ -140,7 +140,8 @@ export function WalletReceiptInvoicePicker({
       const state = t(`invoices.state.${invoice.state}`, locale);
       return {
         id: invoice.invoiceId,
-        title: `${money(remaining)} · ${references.get(invoice.invoiceId)}`,
+        title: references.get(invoice.invoiceId)!,
+        description: money(remaining),
         detail: `${state} · ${dueAt ? copy.invoiceChoiceDue : copy.invoiceChoiceCreated} ${date}`,
         searchText: `${invoice.invoiceId} ${remaining} ${stamp.slice(0, 10)} ${date} ${state}`,
       };
@@ -148,6 +149,7 @@ export function WalletReceiptInvoicePicker({
   ];
   const normalizedValue = value.trim().toLowerCase();
   const matchingOption = options.find(({ id }) => id.toLowerCase() === normalizedValue);
+  const selectedAmount = matchingOption?.description;
 
   return (
     <div className={recordEditorField}>
@@ -173,7 +175,7 @@ export function WalletReceiptInvoicePicker({
         field={{
           ...field,
           'aria-invalid': Boolean(error) || undefined,
-          'aria-describedby': `${id}-hint${error ? ` ${id}-error` : ''}`,
+          'aria-describedby': `${selectedAmount ? `${id}-selection ` : ''}${id}-hint${error ? ` ${id}-error` : ''}`,
         }}
         labels={{
           search: copy.invoiceChoiceSearch,
@@ -183,6 +185,12 @@ export function WalletReceiptInvoicePicker({
         }}
         onChange={(invoiceId) => onValueChange(invoiceId === wallet ? '' : invoiceId)}
       />
+      {selectedAmount && (
+        <p id={`${id}-selection`} className="flex flex-wrap items-baseline gap-x-2 text-xs">
+          <span className="text-muted-foreground">{copy.invoiceChoiceBalance}</span>
+          <bdi className="font-semibold tabular-nums">{selectedAmount}</bdi>
+        </p>
+      )}
       <p id={`${id}-hint`} className="text-xs text-muted-foreground">
         {copy.invoiceChoiceHelp}
       </p>

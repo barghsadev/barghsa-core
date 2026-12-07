@@ -151,11 +151,13 @@ function RecentInvoicePicker({
     const detail = state === stateKey ? date : `${date} · ${state}`;
     return {
       id: row.invoiceId,
-      title: `${money(row.totalAmount)} · ${references.get(row.invoiceId)}`,
+      title: references.get(row.invoiceId)!,
+      description: money(row.totalAmount),
       detail,
       searchText: `${row.invoiceId} ${row.totalAmount} ${row.createdAt.slice(0, 10)} ${detail}`,
     };
   });
+  const selectedAmount = options.find((option) => option.id === value)?.description;
 
   return (
     <Field ref={actions}>
@@ -185,6 +187,7 @@ function RecentInvoicePicker({
           options={options}
           selected={value}
           disabled={!options.length}
+          aria-describedby={selectedAmount ? `${id}-selection` : undefined}
           labels={{
             search: word('chooseRecent'),
             noMatches: word('noMatches'),
@@ -193,6 +196,12 @@ function RecentInvoicePicker({
           }}
           onChange={onChange}
         />
+      )}
+      {selectedAmount && (
+        <p id={`${id}-selection`} className="flex flex-wrap items-baseline gap-x-2 text-xs">
+          <span className="text-muted-foreground">{t('admin.invoices.ledger.amount', locale)}</span>
+          <bdi className="font-semibold tabular-nums">{selectedAmount}</bdi>
+        </p>
       )}
       {failure ? (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

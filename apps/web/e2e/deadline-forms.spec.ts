@@ -12,8 +12,10 @@ import { t } from '../../../packages/i18n/src/admin-ui';
 import { tDuePeriods } from '../../../packages/i18n/src/invoice-due-periods';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { tWorkspace as staffText } from '@barghsa/i18n/workspace-admin';
+import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { defaultReminderOffsetToggles } from '@barghsa/shared/finance';
 import { invoiceToolsText } from '../src/pages/invoice-tools-text';
+import { invoiceReference } from '../src/lib/invoice-choice-reference';
 const invoiceId = '11111111-1111-4111-8111-111111111111';
 const source = {
   invoiceId,
@@ -249,7 +251,12 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(picker).toHaveCount(0);
     await browse.press('Enter');
     await expect(picker).toBeFocused();
-    await expect(picker).toHaveValue(new RegExp(olderId, 'i'));
+    await expect(picker).toHaveValue(invoiceReference(olderId, true));
+    const amount = formatCurrencyIrr(item.totalAmount, locale);
+    await expect(page.locator('#tools-recent-invoice-selection')).toContainText(amount);
+    await expect(picker).toHaveAccessibleDescription(
+      `${staffText('admin.invoices.ledger.amount', locale)} ${amount}`
+    );
     await expect(loadOlder).toHaveCount(0);
     await open.click();
     await expect(page).toHaveURL(`/admin/invoices/${olderId}/deadline`);
@@ -273,6 +280,7 @@ for (const locale of ['en', 'fa'] as const) {
     ).toBeVisible();
     await expect(picker).toHaveValue('');
     await expect(picker).toBeDisabled();
+    await expect(page.locator('#tools-recent-invoice-selection')).toHaveCount(0);
     await expect(open).toBeDisabled();
   });
 }

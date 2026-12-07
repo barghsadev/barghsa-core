@@ -3,6 +3,7 @@ import { test, expect, type Page } from './coverage-fixture';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
 import { confirmFinancialReview } from './confirmation-fixture';
 import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
+import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import {
   enterWalletReceiptInvoiceId,
   openWalletReceiptAction,
@@ -60,9 +61,9 @@ for (const locale of ['en', 'fa'] as const) {
     const candidate = {
       invoiceId,
       profileId: receipt.walletId,
-      state: 'Unpaid',
-      totalAmount: '100000',
-      paidAmount: '0',
+      state: 'PartiallyFunded',
+      totalAmount: '120000',
+      paidAmount: '20000',
       createdAt: '2026-09-01T10:00:00Z',
       dueAt: '2026-09-08T10:00:00Z',
     };
@@ -132,6 +133,14 @@ for (const locale of ['en', 'fa'] as const) {
     expect(reviewed).toHaveLength(reviewCount);
     await option.click();
     await expect(selection).toHaveValue(/222222222222/);
+    const outstanding = formatCurrencyIrr('100000', locale);
+    const selectedBalance = page
+      .locator('[id$="-selection"]')
+      .filter({ hasText: copy.invoiceChoiceBalance });
+    await expect(selectedBalance.getByText(outstanding, { exact: true })).toBeVisible();
+    await expect(selection).toHaveAccessibleDescription(
+      `${copy.invoiceChoiceBalance} ${outstanding} ${copy.invoiceChoiceHelp}`
+    );
     await expect(confirm).toBeEnabled();
     await expect(destination.getByText(invoiceId, { exact: true })).toBeVisible();
     await expect(destination.getByText(copy.walletCredit, { exact: true })).toHaveCount(0);
