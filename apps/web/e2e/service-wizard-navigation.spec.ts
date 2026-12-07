@@ -892,10 +892,19 @@ for (const locale of ['en', 'fa'] as const)
     const opposite = locale === 'en' ? 'fa' : 'en';
     const deviceTitle = { en: 'Industrial load relay', fa: 'رله صنعتی بار' };
     const planTitle = { en: 'Commercial energy audit', fa: 'ممیزی انرژی تجاری' };
+    const planDescription = {
+      en: 'Measure weeknight use and compare demand across operating shifts. Includes a site visit, a written assessment, and a follow-up call to review the findings. Final report includes a load map.',
+      fa: 'مصرف برق شبانه را ثبت کنید و مصرف شیفت‌های کاری را مقایسه کنید. این طرح شامل بازدید، گزارش مکتوب و تماس برای بررسی نتایج است. نقشه بار در گزارش نهایی ارائه می‌شود.',
+    };
+    const deviceDescription = {
+      en: 'The relay monitors the main supply and reports demand to the gateway. Installation requires room in the electrical cabinet and a nearby wired connection. The enclosure is weatherproof.',
+      fa: 'رله مصرف برق ورودی ساختمان را ثبت می‌کند و داده‌ها را به درگاه می‌فرستد. برای نصب به فضای آزاد در تابلو برق و اتصال سیمی در نزدیکی محل نیاز است. جعبه دستگاه ضدآب است.',
+    };
     const device = {
       ...savingPlan.hardware[0]!,
       id: '33333333-3333-4333-8333-333333333334',
       title: deviceTitle,
+      description: deviceDescription,
       stock_tracking: true,
       available_count: 0,
     };
@@ -908,6 +917,7 @@ for (const locale of ['en', 'fa'] as const)
           ...device,
           id: `33333333-3333-4333-8333-33333333334${index}`,
           title: { en: `Controller ${index}`, fa: `کنترل‌گر ${index}` },
+          description: null,
           available_count: 2,
         })),
       ],
@@ -916,6 +926,7 @@ for (const locale of ['en', 'fa'] as const)
       ...savingPlan,
       id: '22222222-2222-4222-8222-222222222223',
       title: planTitle,
+      description: planDescription,
     };
     await page.route('**/api/saving/plans', (route) =>
       route.fulfill({
@@ -927,6 +938,7 @@ for (const locale of ['en', 'fa'] as const)
               ...otherPlan,
               id: `22222222-2222-4222-8222-22222222223${index}`,
               title: { en: `Plan ${index}`, fa: `طرح ${index}` },
+              description: null,
             })),
           ],
         },
@@ -943,7 +955,22 @@ for (const locale of ['en', 'fa'] as const)
     await planSearch.fill(planTitle[opposite].split(' ').reverse().join(' '));
     await expect(plans.getByRole('radio')).toHaveCount(2);
     await expect(currentPlan).toBeChecked();
-    await expect(plans.getByRole('radio', { name: new RegExp(planTitle[locale]) })).toBeVisible();
+    const alternatePlan = plans.getByRole('radio', { name: new RegExp(planTitle[locale]) });
+    await expect(alternatePlan).toBeVisible();
+    const planDetails = plans.getByLabel(
+      `${tSaving('fullDescription', locale)} · ${planTitle[locale]}`,
+      { exact: true }
+    );
+    const planBody = plans.locator('details > p');
+    await expect(planBody).toBeHidden();
+    await planDetails.press('Enter');
+    await expect(planBody).toBeVisible();
+    await expect(planBody).toHaveText(planDescription[locale]);
+    await expect(alternatePlan).not.toBeChecked();
+    await planDetails.press('Space');
+    await expect(planBody).toBeHidden();
+    await planSearch.fill(opposite === 'fa' ? 'نقشه بار' : 'load map');
+    await expect(plans.getByRole('radio')).toHaveCount(2);
     const equipment = page.getByRole('radiogroup', {
       name: tSaving('chooseHardware', locale),
       exact: true,
@@ -958,6 +985,14 @@ for (const locale of ['en', 'fa'] as const)
     await expect(
       equipment.getByRole('radio', { name: new RegExp(deviceTitle[locale]) })
     ).toBeDisabled();
+    const deviceDetails = equipment.getByLabel(
+      `${tSaving('fullDescription', locale)} · ${deviceTitle[locale]}`,
+      { exact: true }
+    );
+    await deviceDetails.press('Enter');
+    await expect(equipment.locator('details > p')).toHaveText(deviceDescription[locale]);
+    await expect(equipment.locator('details > p')).toBeVisible();
+    await expect(currentDevice).toBeChecked();
     await deviceSearch.fill('???');
     await expect(
       page.getByText(tSaving('noMatchingEquipment', locale), { exact: true })

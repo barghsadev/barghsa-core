@@ -27,6 +27,7 @@ import { ValidatedFormWizard } from '../components/ValidatedFormWizard.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { z } from 'zod';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { ChevronDown } from 'lucide-react';
 import {
   lazy,
   Suspense,
@@ -45,6 +46,7 @@ import {
   Input,
   ListSearchInput,
   buttonVariants,
+  cn,
 } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/app';
 import { useWizardStep } from '../hooks/useWizardStep.js';
@@ -123,6 +125,73 @@ function canChooseHardware(hardware: Product | undefined) {
 function onlyHardwareId(plan: Plan | undefined) {
   const choices = plan?.available ? plan.hardware.filter(canChooseHardware) : [];
   return choices.length === 1 ? choices[0]?.id : undefined;
+}
+
+function SavingCatalogueOption({
+  title,
+  price,
+  description,
+  availability,
+  children,
+  locale,
+}: {
+  title: string;
+  price: string;
+  description?: string | undefined;
+  availability?: string | undefined;
+  children: ReactNode;
+  locale: 'en' | 'fa';
+}) {
+  const summaryText = description?.trim().replace(/\s+/gu, ' ') ?? '';
+  const hasDetails = summaryText.length > 96;
+  const descriptionLabel = tSavingIntake('fullDescription', locale);
+
+  return (
+    <div className="min-w-0">
+      <label className={cn(choiceCard, 'pointer-coarse:min-h-11', hasDetails && 'rounded-b-none')}>
+        {children}
+        <span className="min-w-0 flex-1 space-y-1">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <bdi className="text-sm font-medium wrap-anywhere">{title}</bdi>
+            <bdi className="text-sm font-medium wrap-anywhere">{price}</bdi>
+          </span>
+          {availability && (
+            <span className="block text-xs text-muted-foreground">{availability}</span>
+          )}
+          {summaryText && !hasDetails && (
+            <span dir="auto" className="block text-xs wrap-anywhere text-muted-foreground">
+              {summaryText}
+            </span>
+          )}
+        </span>
+      </label>
+      {hasDetails && (
+        <details className="group rounded-b-lg border border-t-0 bg-card">
+          <summary
+            aria-label={`${descriptionLabel} · ${title}`}
+            className="cursor-pointer list-none rounded-b-lg px-3 py-2 text-xs hover:bg-muted/35 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+          >
+            <span
+              dir="auto"
+              className="mb-1 line-clamp-1 wrap-anywhere text-muted-foreground group-open:hidden"
+            >
+              {summaryText}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+              {descriptionLabel}
+              <ChevronDown
+                aria-hidden="true"
+                className="size-3.5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </span>
+          </summary>
+          <p dir="auto" className="border-t px-3 py-2 text-sm whitespace-pre-wrap wrap-anywhere">
+            {description}
+          </p>
+        </details>
+      )}
+    </div>
+  );
 }
 
 function SavingCatalogueChoices<T extends Product>({
@@ -1206,7 +1275,14 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                           labelledBy="saving-plan-title"
                           describedBy={savedPlanUnavailable ? 'saving-plan-unavailable' : undefined}
                           renderItem={(plan) => (
-                            <label key={plan.id} className={choiceCard}>
+                            <SavingCatalogueOption
+                              key={plan.id}
+                              title={title(plan)}
+                              price={plan.price ? numbers.money(plan.price) : copy('unpriced')}
+                              description={plan.description?.[locale]}
+                              availability={!plan.available ? copy('unavailable') : undefined}
+                              locale={locale}
+                            >
                               <input
                                 type="radio"
                                 {...fields.bind('planId')}
@@ -1217,25 +1293,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                 disabled={!plan.available}
                                 onChange={() => choosePlan(plan.id)}
                               />
-                              <span className="min-w-0 flex-1 space-y-1">
-                                <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                                  <span className="text-sm font-medium">{title(plan)}</span>
-                                  <bdi className="text-sm font-medium wrap-anywhere">
-                                    {plan.price ? numbers.money(plan.price) : copy('unpriced')}
-                                  </bdi>
-                                </span>
-                                {!plan.available && (
-                                  <span className="block text-xs font-medium text-muted-foreground">
-                                    {copy('unavailable')}
-                                  </span>
-                                )}
-                                {plan.description?.[locale] && (
-                                  <span className="block text-xs text-muted-foreground">
-                                    {plan.description[locale]}
-                                  </span>
-                                )}
-                              </span>
-                            </label>
+                            </SavingCatalogueOption>
                           )}
                         />
                       </section>
@@ -1266,7 +1324,24 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                               const outOfStock =
                                 !!item.stock_tracking && (item.available_count ?? 0) < 1;
                               return (
-                                <label key={item.id} className={choiceCard}>
+                                <SavingCatalogueOption
+                                  key={item.id}
+                                  title={title(item)}
+                                  price={item.price ? numbers.money(item.price) : copy('unpriced')}
+                                  description={item.description?.[locale]}
+                                  availability={copy(
+                                    item.status !== 'active'
+                                      ? 'unavailable'
+                                      : outOfStock
+                                        ? 'outOfStock'
+                                        : !canChooseHardware(item)
+                                          ? 'unavailable'
+                                          : item.stock_tracking
+                                            ? 'inStock'
+                                            : 'stockPending'
+                                  )}
+                                  locale={locale}
+                                >
                                   <input
                                     type="radio"
                                     name={hardwareBinding.name}
@@ -1280,33 +1355,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                                       setHardwareConfirmed(false);
                                     }}
                                   />
-                                  <span className="min-w-0 flex-1 space-y-1">
-                                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                                      <span className="text-sm font-medium">{title(item)}</span>
-                                      <bdi className="text-sm font-medium wrap-anywhere">
-                                        {item.price ? numbers.money(item.price) : copy('unpriced')}
-                                      </bdi>
-                                    </span>
-                                    {item.description?.[locale] && (
-                                      <span className="block text-xs text-muted-foreground">
-                                        {item.description[locale]}
-                                      </span>
-                                    )}
-                                    <span className="block text-xs text-muted-foreground">
-                                      {copy(
-                                        item.status !== 'active'
-                                          ? 'unavailable'
-                                          : outOfStock
-                                            ? 'outOfStock'
-                                            : !canChooseHardware(item)
-                                              ? 'unavailable'
-                                              : item.stock_tracking
-                                                ? 'inStock'
-                                                : 'stockPending'
-                                      )}
-                                    </span>
-                                  </span>
-                                </label>
+                                </SavingCatalogueOption>
                               );
                             }}
                           />
