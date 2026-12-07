@@ -164,6 +164,14 @@ for (const staff of [false, true])
       await content.getByRole(rowRole, { name: documentRow.originalName, exact: true }).click();
       const detail = main.getByRole('region', { name: word('details'), exact: true });
       await expect(detail.getByRole('heading', { name: documentRow.originalName })).toBeVisible();
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      const discardDraft = leave.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+        exact: true,
+      });
       if (staff) {
         await expect(detail.locator('#document-review-reason')).toHaveCount(0);
         await detail.getByRole('link', { name: word('request-changes'), exact: true }).click();
@@ -173,6 +181,7 @@ for (const staff of [false, true])
         await detail.locator('#document-review-reason').fill('Review draft');
         await expect(detail.locator('#document-review-reason')).toHaveValue('Review draft');
         await main.getByRole('link', { name: word('backToDocument'), exact: true }).click();
+        await discardDraft.click();
       }
       await main.getByRole('link', { name: word('backToDocuments'), exact: true }).click();
       await expect(
@@ -259,6 +268,14 @@ for (const staff of [false, true])
         });
       status = 200;
       await main.getByRole('button', { name: word('cancel'), exact: true }).click();
+      await leave
+        .getByRole('button', { name: formNavigationText('keepEditing', locale), exact: true })
+        .click();
+      await expect(
+        upload.getByRole('listitem').getByText('Draft.pdf', { exact: true })
+      ).toBeVisible();
+      await main.getByRole('button', { name: word('cancel'), exact: true }).click();
+      await discardDraft.click();
       await expect(
         content.getByRole(rowRole, { name: documentRow.originalName, exact: true })
       ).toBeVisible();

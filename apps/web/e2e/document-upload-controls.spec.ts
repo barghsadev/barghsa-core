@@ -71,8 +71,10 @@ for (const staff of [false, true])
         return route.fulfill({ json: { items: [], nextCursor: null } });
       });
       let imagePolicyUnavailable = false;
+      let imagePolicyReads = 0;
       await page.route('**/api/upload/policy/*', (route) => {
         const category = route.request().url().split('/').at(-1)!;
+        if (category === 'image') imagePolicyReads++;
         return imagePolicyUnavailable && category === 'image'
           ? route.fulfill({ status: 503, json: {} })
           : route.fulfill({ json: documentUploadPolicy(category) });
@@ -156,15 +158,22 @@ for (const staff of [false, true])
       const selected = picker.getByRole('listitem').filter({ hasText: 'proof.pdf' });
       imagePolicyUnavailable = true;
       await category.selectOption('image');
-      await expect(form.getByRole('alert')).toContainText(word('policyError'));
+      await expect(picker.getByRole('alert')).toContainText(word('policyError'));
       await expect(picker.getByText(word('policyLoading'), { exact: true })).toHaveCount(0);
-      await expect(choose).toBeDisabled();
+      await expect(input).toBeDisabled();
       await expect(submit).toBeDisabled();
       await expect(selected).toBeVisible();
+      const retryPolicy = picker.getByRole('button', { name: word('retry'), exact: true });
+      await expect(retryPolicy).toHaveAccessibleDescription(word('policyError'));
+      await retryPolicy.press('Enter');
+      await expect.poll(() => imagePolicyReads).toBe(2);
+      await expect(retryPolicy).toBeFocused();
+      await expect(selected).toBeVisible();
       imagePolicyUnavailable = false;
-      await form.getByRole('button', { name: word('retry'), exact: true }).click();
+      await retryPolicy.press('Enter');
       const selectedError = selected.getByRole('alert');
       await expect(choose).toBeEnabled();
+      await expect(choose).toBeFocused();
       await expect(selectedError).toContainText('.pdf');
       await expect(selectedError).toContainText(word('selectedFileUnavailable'));
       await expect(selectedError).not.toContainText(word('keptFileSelection'));
@@ -293,12 +302,11 @@ for (const staff of [false, true])
         const workspace = page.getByRole('main');
         const upload = workspace.getByRole('region', { name: word('upload'), exact: true });
         await expect(upload.getByRole('alert')).toContainText(word('policyError'));
-        await expect(
-          upload.getByRole('button', { name: word('chooseFile'), exact: true })
-        ).toBeDisabled();
-        await upload.getByRole('button', { name: word('retry'), exact: true }).click();
+        await expect(upload.locator('input[type=file]')).toBeDisabled();
+        await upload.getByRole('button', { name: word('retry'), exact: true }).press('Enter');
         const drop = upload.getByRole('button', { name: word('chooseFile'), exact: true });
         await expect(drop).toBeEnabled();
+        await expect(drop).toBeFocused();
         await expect(drop).toHaveAccessibleDescription(/\.pdf/);
         const requirements = upload.locator('[data-slot="file-upload"] p[id$="-rules"]');
         await requirements.evaluate((element) => {

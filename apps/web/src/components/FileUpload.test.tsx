@@ -125,7 +125,8 @@ it.each([null, { ...policy, formats: [] }])(
   async (rules) => {
     await act(async () => root.render(<Picker rules={rules} />));
     await drop([file]);
-    expect(host.querySelector('button')?.disabled).toBe(true);
+    expect(host.querySelector('button')?.getAttribute('aria-disabled')).toBe('true');
+    expect(host.querySelector('input')?.disabled).toBe(true);
     expect(changed).not.toHaveBeenCalled();
   }
 );

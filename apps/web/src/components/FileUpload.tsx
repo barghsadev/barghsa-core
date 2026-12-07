@@ -28,6 +28,7 @@ export function FileUpload({
   onChange,
   policy,
   policyUnavailable = false,
+  onRetryPolicy,
   locale,
   maxFiles = 1,
   disabled = false,
@@ -38,6 +39,7 @@ export function FileUpload({
   onChange: (files: File[]) => void;
   policy: FileUploadPolicy | null;
   policyUnavailable?: boolean;
+  onRetryPolicy?: () => void;
   locale: Locale;
   maxFiles?: number;
   disabled?: boolean;
@@ -57,6 +59,8 @@ export function FileUpload({
     [dragging, setDragging] = useState(false);
   const [previews, setPreviews] = useState<readonly File[]>([]);
   const blocked = disabled || !policy || !policy.formats.length;
+  const retryPolicy = policyUnavailable ? onRetryPolicy : undefined;
+  const noFormats = policy && !policy.formats.length;
   const interpolate = (key: string, values: Record<string, string>) =>
     word(key).replace(/\{([a-zA-Z]+)\}/g, (whole, name: string) => values[name] ?? whole);
   function size(bytes: number) {
@@ -72,9 +76,13 @@ export function FileUpload({
         size: size(policy.maxSizeBytes),
         count: numbers.number(maxFiles),
       })
-    : !policy && !policyUnavailable
-      ? word('policyLoading')
-      : null;
+    : noFormats
+      ? word('noFileFormats')
+      : !policy
+        ? policyUnavailable
+          ? retryPolicy && word('policyError')
+          : word('policyLoading')
+        : null;
   const selectedIssue = policy?.formats.length
     ? validateUploadFiles(value, policy, maxFiles)
     : null;
@@ -160,18 +168,33 @@ export function FileUpload({
           ref={browse}
           type="button"
           variant="outline"
-          disabled={blocked}
+          disabled={disabled || (blocked && !retryPolicy)}
+          focusableWhenDisabled
           aria-describedby={description || undefined}
-          className={recordFilePickerAction}
-          onClick={() => input.current?.click()}
+          className={cn(recordFilePickerAction, 'aria-disabled:opacity-50')}
+          onClick={retryPolicy ?? (() => input.current?.click())}
         >
-          <Upload aria-hidden="true" className="size-4 shrink-0" />
-          {word(maxFiles > 1 ? 'chooseFiles' : value.length ? 'changeSelectedFile' : 'chooseFile')}
+          {!retryPolicy && <Upload aria-hidden="true" className="size-4 shrink-0" />}
+          {word(
+            retryPolicy
+              ? 'retry'
+              : maxFiles > 1
+                ? 'chooseFiles'
+                : value.length
+                  ? 'changeSelectedFile'
+                  : 'chooseFile'
+          )}
         </Button>
         {requirements && (
           <div className={recordFilePickerHelp}>
             {!blocked && <p className="hidden [@media(pointer:fine)]:block">{word('dropHere')}</p>}
-            <p id={`${id}-rules`}>{requirements}</p>
+            <p
+              id={`${id}-rules`}
+              role={policyUnavailable || noFormats ? 'alert' : undefined}
+              className={policyUnavailable || noFormats ? 'text-destructive' : undefined}
+            >
+              {requirements}
+            </p>
           </div>
         )}
       </div>
@@ -186,11 +209,6 @@ export function FileUpload({
             )}
           </AlertDescription>
         </Alert>
-      )}
-      {policy && !policy.formats.length && (
-        <p role="alert" className="text-sm text-destructive">
-          {word('noFileFormats')}
-        </p>
       )}
       <DynamicFieldArray
         className={value.length ? '' : 'hidden'}

@@ -481,18 +481,9 @@ function UploadForm({
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          {policyError && (
-            <Alert variant="destructive" className="space-y-2">
-              <AlertDescription>{word(denied ? 'denied' : 'policyError')}</AlertDescription>
-              {!denied && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setPolicyRetry((value) => value + 1)}
-                >
-                  {word('retry')}
-                </Button>
-              )}
+          {policyError && denied && (
+            <Alert variant="destructive">
+              <AlertDescription>{word('denied')}</AlertDescription>
             </Alert>
           )}
           {!denied && (
@@ -525,6 +516,7 @@ function UploadForm({
                   }}
                   policy={policy}
                   policyUnavailable={policyError}
+                  onRetryPolicy={() => setPolicyRetry((value) => value + 1)}
                   locale={locale}
                   disabled={!!attempt || !!action}
                   onAccessDenied={denyPreview}
