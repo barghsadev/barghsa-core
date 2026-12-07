@@ -148,6 +148,7 @@ function CorrectionRecord({
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [revision, setRevision] = useState(0);
   const [draft, setDraft] = useState<CapturedOutcome | null>(null);
+  const [noteChecked, setNoteChecked] = useState(false);
   const [review, setReview] = useState<(CapturedOutcome & { action: TeamAction }) | null>(null);
   const [held, setHeld] = useState<(CapturedOutcome & { checked: boolean }) | null>(null);
   const [saved, setSaved] = useState(false);
@@ -196,7 +197,9 @@ function CorrectionRecord({
   const earlierNote = Boolean(draft?.note.trim() && !currentDraft);
   const showNoteContext = earlierNote && !held;
   const confirmed = saved || (held?.checked && row?.resolvedAt && row.resolutionNote === held.note);
-  const canReview = phase === 'ready' && showEditor && (!held || held.checked) && !review;
+  const canReview =
+    phase === 'ready' && showEditor && !showNoteContext && (!held || held.checked) && !review;
+  const noteInvalid = canReview && noteChecked && !note.trim();
   const hasUnfinishedNote = showEditor && !confirmed && !review && Boolean(draft?.note.trim());
   const leave = useBlocker({
     shouldBlockFn: ({ current, next }) => hasUnfinishedNote && current.pathname !== next.pathname,
@@ -211,6 +214,7 @@ function CorrectionRecord({
   }, [phase]);
   function refresh() {
     setPhase('loading');
+    setNoteChecked(false);
     setHeld((current) => (current ? { ...current, checked: false } : null));
     setRevision((value) => value + 1);
   }
@@ -306,7 +310,9 @@ function CorrectionRecord({
           {row.resolvedAt ? (
             <div className="space-y-2 border-t px-4 py-4 sm:px-6">
               <h2 className="text-sm font-semibold">{label('note')}</h2>
-              <p className="whitespace-pre-wrap wrap-anywhere text-sm">{row.resolutionNote}</p>
+              <p className="whitespace-pre-wrap wrap-anywhere text-start text-sm" dir="auto">
+                {row.resolutionNote}
+              </p>
               <p className="text-xs text-muted-foreground">
                 {notificationFormText('correctionResolved', locale)}{' '}
                 <time dateTime={row.resolvedAt}>{time.format(row.resolvedAt)}</time>
@@ -316,11 +322,17 @@ function CorrectionRecord({
             <form
               aria-label={label('resolve')}
               className="border-t"
+              noValidate
               onFocus={keepRecordFieldVisible}
               onSubmit={(event) => {
                 event.preventDefault();
+                if (!canReview) return;
                 const outcome = note.trim();
-                if (!canReview || !outcome) return;
+                if (!outcome) {
+                  setNoteChecked(true);
+                  outcomeField.current?.focus();
+                  return;
+                }
                 const captured = { row, note: outcome };
                 setDraft(captured);
                 setReview({
@@ -358,6 +370,7 @@ function CorrectionRecord({
                   rows={2}
                   required
                   aria-required="true"
+                  aria-invalid={noteInvalid || undefined}
                   aria-describedby={`${fieldId}-help${showNoteContext ? ` ${fieldId}-context` : ''}`}
                   autoComplete="off"
                   dir="auto"
@@ -366,13 +379,18 @@ function CorrectionRecord({
                   readOnly={Boolean(held) || phase !== 'ready'}
                   disabled={review !== null}
                   className="min-h-16 max-h-48"
-                  onChange={(event) => setDraft({ row, note: event.target.value })}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDraft({ row, note: value });
+                    if (value.trim()) setNoteChecked(false);
+                  }}
                 />
                 <RecordNoteHelp
                   id={`${fieldId}-help`}
                   length={note.length}
                   maxLength={noteLimit}
                   locale={locale}
+                  invalid={noteInvalid}
                 >
                   {notificationFormText(
                     held && currentDraft ? 'correctionHeldNote' : 'correctionNotePrompt',
@@ -392,7 +410,7 @@ function CorrectionRecord({
                   </Link>
                 }
               >
-                <Button ref={submitButton} type="submit" disabled={!canReview || !note.trim()}>
+                <Button ref={submitButton} type="submit" disabled={!canReview}>
                   {notificationFormText(
                     retryReady ? 'correctionReviewRetry' : 'correctionReview',
                     locale
@@ -462,7 +480,7 @@ function CorrectionRecord({
               </div>
               <div className="border-t pt-2">
                 <dt className="text-xs text-muted-foreground">{label('note')}</dt>
-                <dd className="whitespace-pre-wrap" dir="auto">
+                <dd className="whitespace-pre-wrap text-start" dir="auto">
                   {review.note}
                 </dd>
               </div>

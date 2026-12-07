@@ -269,7 +269,9 @@ for (const locale of ['en', 'fa'] as const) {
     let saved = false,
       calls = 0,
       openRows = [row];
-    const note = fa ? 'اطلاعات تماس بررسی شد' : 'Contact details reviewed';
+    const note = fa
+      ? 'Verified recipient@example.test by phone.'
+      : 'نشانی recipient@example.test تلفنی تأیید شد.';
     const acknowledgment = { ...row, resolvedAt: '2026-09-13T10:00:00Z', resolutionNote: note };
     await page.route('**/api/admin/notifications/customer-corrections?*', (route) => {
       const completed = new URL(route.request().url()).searchParams.get('completed') === 'true';
@@ -326,7 +328,7 @@ for (const locale of ['en', 'fa'] as const) {
     const outcome = panel.getByLabel(copy.note, { exact: true });
     await expect(panel.getByRole('heading', { name: copy.resolve, exact: true })).toBeFocused();
     await expect(save).toBeInViewport({ ratio: 0.99 });
-    await expect(save).toBeDisabled();
+    await expect(save).toBeEnabled();
     await expect(outcome).toHaveAttribute('aria-required', 'true');
     await expect(outcome).toHaveAccessibleDescription(
       notificationFormText('correctionNotePrompt', locale)
@@ -345,7 +347,20 @@ for (const locale of ['en', 'fa'] as const) {
         })
       )
       .toBe(true);
+    await outcome.fill('   ');
+    await save.press('Enter');
+    await expect(outcome).toBeFocused();
+    await expect(outcome).toHaveAttribute('aria-invalid', 'true');
+    await expect(outcome).toHaveAccessibleDescription(
+      notificationFormText('correctionNotePrompt', locale)
+    );
+    await expect(panel.getByRole('alert')).toHaveText(
+      notificationFormText('correctionNotePrompt', locale)
+    );
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(calls).toBe(0);
     await outcome.fill(`  ${note}  `);
+    await expect(outcome).not.toHaveAttribute('aria-invalid', 'true');
     const numbers = new Intl.NumberFormat(locale);
     await expect(outcome.locator('..').locator('bdi')).toHaveText(
       `${numbers.format(note.length + 4)} / ${numbers.format(2000)}`
@@ -428,7 +443,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(panel.getByRole('status').filter({ hasText: savedNotice })).toHaveText(
       savedNotice
     );
-    await expect(panel.getByText(note, { exact: true })).toBeVisible();
+    await expect(panel.getByText(note, { exact: true })).toHaveCSS('direction', fa ? 'ltr' : 'rtl');
     await page.getByRole('link', { name: copy.back, exact: true }).click();
     await panel.getByRole('link', { name: copy.completed, exact: true }).click();
     await expect(panel.getByText(note, { exact: true })).toBeVisible();

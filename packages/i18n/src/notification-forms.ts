@@ -10,7 +10,7 @@ const en = {
     'This draft will replace any active template for the same event, channel and language.',
   draftSaveHelp: 'Saves a draft. Publish it separately to change delivery.',
   correctionNotePrompt:
-    'Staff only. Example: Verified the new email by phone and updated the record.',
+    'Describe the follow-up for staff. Example: Verified the new email by phone.',
   correctionsBack: 'Back to contact corrections',
   correctionsNotifications: 'Back to failed notifications',
   correctionDetails: 'Contact correction',
@@ -123,7 +123,8 @@ const fa: Record<keyof typeof en, string> = {
   publishDraftVersion: 'نسخه پیش‌نویس',
   publishEffect: 'این پیش‌نویس جایگزین قالب فعال همین رویداد، کانال و زبان می‌شود.',
   draftSaveHelp: 'به‌صورت پیش‌نویس ذخیره می‌شود. برای تغییر ارسال، آن را جداگانه منتشر کنید.',
-  correctionNotePrompt: 'ویژه کارکنان. نمونه: ایمیل جدید را تلفنی تأیید و در پرونده ثبت کردم.',
+  correctionNotePrompt:
+    'نتیجهٔ پیگیری را برای کارکنان بنویسید. نمونه: ایمیل جدید را تلفنی تأیید کردم.',
   correctionsBack: 'بازگشت به پیگیری‌های اطلاعات تماس',
   correctionsNotifications: 'بازگشت به پیام‌های ناموفق',
   correctionDetails: 'پیگیری اصلاح اطلاعات تماس',
