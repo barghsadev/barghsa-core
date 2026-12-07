@@ -106,11 +106,11 @@ export const adminFA: I18nDictionary = {
   'admin.electricityIncreases.state.other': 'نیازمند بررسی',
   'admin.electricityIncreases.reason': 'دلیل رد',
   'admin.electricityIncreases.approvalReason': 'دلیل تأیید',
-  'admin.electricityIncreases.approveDate': 'تاریخ شروع پیشنهادی (اختیاری)',
+  'admin.electricityIncreases.approveDate': 'تاریخ شروع جایگزین (اختیاری)',
   'admin.electricityIncreases.requestedStart': 'تاریخ شروع در درخواست',
   'admin.electricityIncreases.amendmentStart': 'تاریخ شروع الحاقیه',
   'admin.electricityIncreases.approveDateHelp':
-    'در صورت خالی‌بودن، تاریخ شروع در پیش‌نمایش مشخص می‌شود.',
+    'برای تعیین خودکار تاریخ شروع در پیش‌نمایش، این بخش را خالی بگذارید.',
   'admin.electricityIncreases.approve': 'تأیید و صدور الحاقیه',
   'admin.electricityIncreases.approveConfirm':
     'الحاقیه با شرایط ثبت‌شده صادر و برای مشتری نمایش داده شود؟',
@@ -213,11 +213,11 @@ export const adminEN: I18nDictionary = {
   'admin.electricityIncreases.state.other': 'Needs review',
   'admin.electricityIncreases.reason': 'Reason for declining',
   'admin.electricityIncreases.approvalReason': 'Approval reason',
-  'admin.electricityIncreases.approveDate': 'Proposed start date (optional)',
+  'admin.electricityIncreases.approveDate': 'Start date override (optional)',
   'admin.electricityIncreases.requestedStart': 'Start date in request',
   'admin.electricityIncreases.amendmentStart': 'Amendment start date',
   'admin.electricityIncreases.approveDateHelp':
-    'Leave blank to use the start date shown in the preview.',
+    'Leave blank to let the preview determine the start date.',
   'admin.electricityIncreases.approve': 'Approve and issue amendment',
   'admin.electricityIncreases.approveConfirm':
     'Issue the amendment with these terms and show it to the customer?',
@@ -254,6 +254,7 @@ const editorMessages = {
       'با تأیید درخواست، الحاقیه برای امضای مشتری ارسال می‌شود. مبلغ تعدیل هنگام امضا محاسبه می‌شود.',
     declineEffect: 'مقدار قرارداد ثابت می‌ماند.',
     approvalReasonUse: 'دلیل تأیید در الحاقیه و سابقه تصمیم ثبت می‌شود.',
+    approvalDatePast: 'تاریخ شروع گذشته است. تاریخ یا ساعت دیرتری انتخاب کنید.',
     declineReasonUse: 'دلیل رد برای مشتری ارسال می‌شود.',
     approvalExample: 'مثلاً ظرفیت تأمین برای دوره باقی‌مانده کافی است.',
     declineExample: 'مثلاً افزایش درخواستی از ظرفیت قابل‌تأمین بیشتر است.',
@@ -265,6 +266,7 @@ const editorMessages = {
       'Approval sends an amendment to the customer for signature. The adjustment is calculated at signing.',
     declineEffect: 'The contracted quantity stays the same.',
     approvalReasonUse: 'Saved with the decision and the amendment.',
+    approvalDatePast: 'The start time has passed. Choose a later date or time.',
     declineReasonUse: 'The customer receives this reason.',
     approvalExample: 'For example, supply capacity is available for the remaining term.',
     declineExample: 'For example, the requested increase exceeds available supply.',

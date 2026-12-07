@@ -2,7 +2,7 @@ import { openManualRecordDateTime } from '../test/record-date-time.js';
 import { QueryComponentProvider } from '../test/query-provider.js';
 import { act, useLayoutEffect, useState, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import type * as ActionModule from '../components/TeamActionDialog.js';
 import type * as UiModule from '@barghsa/ui';
@@ -113,6 +113,10 @@ function ActorRenderProbe({ actor }: { actor: string }) {
   }, [actor]);
   return null;
 }
+beforeEach(() => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-01T00:00:00.000Z'));
+  return () => clock.mockRestore();
+});
 afterEach(async () => {
   if (root) await act(async () => root!.unmount());
   root = undefined;

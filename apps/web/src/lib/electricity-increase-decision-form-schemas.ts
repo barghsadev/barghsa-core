@@ -12,7 +12,7 @@ export function increaseDecisionSchema(
   message: string,
   timezone: string | null,
   reasonMessage = message,
-  boundary?: { periodEnd: string; message: string }
+  boundary?: { periodEnd: string; message: string; notBefore: number; pastMessage: string }
 ) {
   return z.custom<IncreaseDecisionDraft>().check((ctx) => {
     const reason = ctx.value.reason;
@@ -25,13 +25,21 @@ export function increaseDecisionSchema(
     if (decision === 'approve') {
       const date = ctx.value.effectiveDate;
       const instant = typeof date === 'string' ? increaseEffectiveFrom(date, timezone) : null;
-      const tooLate = instant && boundary && Date.parse(instant) >= Date.parse(boundary.periodEnd);
-      if (instant === null || tooLate)
+      const timestamp = instant ? Date.parse(instant) : NaN;
+      const dateError =
+        instant === null
+          ? message
+          : boundary && timestamp < boundary.notBefore
+            ? boundary.pastMessage
+            : boundary && timestamp >= Date.parse(boundary.periodEnd)
+              ? boundary.message
+              : undefined;
+      if (dateError)
         ctx.issues.push({
           code: 'custom',
           input: date,
           path: ['effectiveDate'],
-          message: tooLate ? boundary.message : message,
+          message: dateError,
         });
     }
   });

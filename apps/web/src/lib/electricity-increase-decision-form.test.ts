@@ -64,6 +64,26 @@ it('requires each decision reason and validates only approval dates', () => {
   ).toBe(false);
 });
 
+it('keeps automatic scheduling available and validates explicit starts against delivery', () => {
+  const schema = increaseDecisionSchema('approve', 'date', 'Asia/Tehran', 'reason', {
+    notBefore: Date.parse('2026-10-06T08:30:00.000Z'),
+    periodEnd: '2026-10-06T08:32:00.000Z',
+    pastMessage: 'past',
+    message: 'delivery ended',
+  });
+  const parse = (effectiveDate: string) => schema.safeParse({ effectiveDate, reason: 'Reviewed' });
+  expect(parse('')).toMatchObject({ success: true });
+  expect(parse('2026-10-06T11:59')).toMatchObject({
+    success: false,
+    error: { issues: [{ path: ['effectiveDate'], message: 'past' }] },
+  });
+  expect(parse('2026-10-06T12:00')).toMatchObject({ success: true });
+  expect(parse('2026-10-06T12:02')).toMatchObject({
+    success: false,
+    error: { issues: [{ path: ['effectiveDate'], message: 'delivery ended' }] },
+  });
+});
+
 it('binds complete staff financial reviews to the request and selected decision', () => {
   const { request, decisionReview } = increaseDecisionFixture();
   expect(

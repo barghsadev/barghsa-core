@@ -18,6 +18,7 @@ import {
 } from '../components/StickyRecordEditorActions.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
+import { formatInTimezone } from '@barghsa/i18n/date-time';
 import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
@@ -149,6 +150,7 @@ function IncreaseDecisionEditor({
   const dateUnavailable = decision === 'approve' && !timezone;
   const name = decision === 'approve' ? 'effectiveDate' : 'reason';
   const reasonId = `increase-${decision === 'approve' ? 'approval-' : ''}reason-${request.requestId}`;
+  const requestedStartId = `increase-requested-start-${request.requestId}`;
   const message = formCopy(decision === 'approve' ? 'dateInvalid' : 'reasonInvalid');
   const reasonMessage = formCopy('reasonInvalid');
   const form: DecisionForm = useZodForm<IncreaseDecisionDraft>(
@@ -159,6 +161,8 @@ function IncreaseDecisionEditor({
         ? schemas.increaseDecisionSchema(decision, message, timezone, reasonMessage, {
             periodEnd: request.periodEnd,
             message: accountTimeInputText('beforeDeliveryEnd', locale),
+            notBefore: Date.now(),
+            pastMessage: editorText('approvalDatePast', locale),
           })
         : schemas.inactiveIncreaseDecisionSchema;
     },
@@ -263,6 +267,24 @@ function IncreaseDecisionEditor({
                     className={recordEditorField}
                     id={`increase-effective-${request.requestId}`}
                   >
+                    {timezone && (
+                      <dl
+                        id={requestedStartId}
+                        className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg bg-muted/45 px-3 py-2 text-sm"
+                      >
+                        <dt className="text-muted-foreground">{copy('requestedStart')}</dt>
+                        <dd className="min-w-0 font-medium tabular-nums">
+                          <time dateTime={request.effectiveFrom}>
+                            <bdi>
+                              {formatInTimezone(request.effectiveFrom, timezone, locale, {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                              })}
+                            </bdi>
+                          </time>
+                        </dd>
+                      </dl>
+                    )}
                     <FormLabel>{copy('approveDate')}</FormLabel>
                     <FormControl>
                       <RecordDateTimeField
@@ -270,6 +292,8 @@ function IncreaseDecisionEditor({
                         label={copy('approveDate')}
                         locale={locale}
                         timezone={timezone}
+                        aria-describedby={timezone ? requestedStartId : undefined}
+                        after={Date.now() - 1}
                         deliveryEnd={request.periodEnd}
                         clearable
                         disabled={disabled || dateUnavailable}

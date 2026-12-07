@@ -451,6 +451,7 @@ for (const [locale, theme] of [
         .filter({ hasText: new RegExp(`^${number}$`) });
     };
     await expect(day('2026-10-12')).toBeEnabled();
+    await expect(day('2026-10-05')).toBeDisabled();
     await expect(day('2026-10-13')).toBeDisabled();
     await page.keyboard.press('Escape');
     const date = await manualRecordDateTime(page, dateId);
@@ -465,9 +466,18 @@ for (const [locale, theme] of [
       exact: true,
     });
     await expect(date).toHaveAttribute('max', '2026-10-12');
+    await expect(date).toHaveAttribute('min', '2026-10-06');
+    await expect(approveForm.locator('time[datetime="2026-10-09T08:30:00.000Z"]')).toBeVisible();
     await expect(
       approveForm.locator(`#increase-effective-${increaseRequestId}-delivery-end`)
     ).toBeVisible();
+    await fillManualRecordDateTime(page, dateId, '2026-10-05T12:00');
+    await approve.click();
+    await focusedError(date);
+    await fillManualRecordDateTime(page, dateId, '2026-10-06T11:59');
+    await approve.click();
+    await focusedError(approveForm.locator(`#${dateId}-time`));
+    expect(state.decisionPreviews).toEqual([]);
     await fillManualRecordDateTime(
       page,
       `increase-effective-${increaseRequestId}`,
