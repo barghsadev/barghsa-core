@@ -996,7 +996,10 @@ for (const locale of ['en', 'fa'] as const) {
     status = 200;
     pending = true;
     const item = destructionQueue.items[0]!;
-    const approval = 'Retention expired and the review is complete';
+    const approval = [
+      'Retention expired and the review is complete.',
+      ...Array.from({ length: 6 }, () => 'The document was matched to the corresponding case.'),
+    ].join('\n\n');
     await page.route(`**/api/admin/document-retention/destruction/${item.id}/approve`, (route) => {
       expect(route.request().postDataJSON()).toEqual({ note: approval });
       pending = false;
@@ -1031,6 +1034,18 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(review).toContainText(item.documentId);
     await expect(review).toContainText(word(item.businessRecordType));
     await expect(review.locator('time')).toHaveAttribute('datetime', item.retentionDeadline);
+    await page.setViewportSize({ width: 390, height: 540 });
+    const reviewBody = review.locator('[data-slot="dialog-review-body"]');
+    const footer = review.locator('[data-slot="dialog-footer"]');
+    const heading = review.getByRole('heading', { name: word('destructionApprove'), exact: true });
+    await expect(heading).toBeFocused();
+    await expect(footer).toBeInViewport({ ratio: 0.98 });
+    await expect(footer.locator('button[type=submit]')).toBeDisabled();
+    await reviewBody.focus();
+    await reviewBody.press('PageDown');
+    await expect.poll(() => reviewBody.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await expect(heading).toBeInViewport({ ratio: 0.98 });
+    await expect(footer).toBeInViewport({ ratio: 0.98 });
     await approveRiskConfirmation(page, locale, 'destructive');
     await clickOrTap(review.locator('button[type=submit]'));
     await expect(

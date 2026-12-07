@@ -310,6 +310,18 @@ for (const [locale, theme] of [
       state.previewMode = 'success';
       await submit.click();
       await expect(dialog).toContainText(copy('solarReviewOutcome'));
+      const viewport = page.viewportSize()!;
+      await page.setViewportSize({ width: 390, height: 620 });
+      const reviewBody = dialog.locator('[data-slot="dialog-review-body"]');
+      const footer = dialog.locator('[data-slot="dialog-footer"]');
+      await expect(footer).toBeInViewport({ ratio: 0.98 });
+      await expect(dialog.getByRole('heading').first()).toBeInViewport({ ratio: 0.98 });
+      await expect(confirm()).toBeDisabled();
+      expect(await reviewBody.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+      await reviewBody.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+      await expect(footer).toBeInViewport({ ratio: 0.98 });
+      await expect(dialog.getByRole('heading').first()).toBeInViewport({ ratio: 0.98 });
+      await page.setViewportSize(viewport);
       const input = state.previews.at(-1)!.body;
       expect(input).toEqual({
         profileId: solarProfile,

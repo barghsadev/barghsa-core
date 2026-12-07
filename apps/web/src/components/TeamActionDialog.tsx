@@ -331,43 +331,64 @@ export function TeamActionDialog({
     }
   }
 
+  const reviewLayout = inlineConfirmLabel ? 'space-y-4' : 'flex min-h-0 flex-col';
+  const reviewFooter = 'm-0 shrink-0 flex-row flex-wrap justify-end py-3';
+  const leave = inlineConfirmLabel ? (
+    inlineBack
+  ) : (
+    <Button ref={cancel} type="button" variant="outline" disabled={busy} onClick={onClose}>
+      {t('team.cancel', locale)}
+    </Button>
+  );
+  const heading = !inlineConfirmLabel && (
+    <DialogHeader className="shrink-0 border-b p-4 pe-12">
+      <DialogTitle
+        ref={reviewTitle}
+        tabIndex={focusSummary ? -1 : undefined}
+        className="leading-snug"
+      >
+        {copy.title}
+      </DialogTitle>
+    </DialogHeader>
+  );
+  const reviewBody = (children: ReactNode) =>
+    inlineConfirmLabel ? (
+      children
+    ) : (
+      <section
+        aria-label={copy.title}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Review details must scroll independently with the keyboard.
+        tabIndex={0}
+        data-slot="dialog-review-body"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 scroll-py-4 focus-visible:-outline-offset-2"
+      >
+        <DialogDescription>{copy.description}</DialogDescription>
+        {children}
+      </section>
+    );
   const content = needsOtp ? (
-    <div className="space-y-4">
-      {!inlineConfirmLabel && (
-        <DialogHeader className="pe-10">
-          <DialogTitle
-            ref={reviewTitle}
-            tabIndex={focusSummary ? -1 : undefined}
-            className={focusSummary ? 'w-fit max-w-full rounded-sm' : undefined}
-          >
-            {copy.title}
-          </DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
-        </DialogHeader>
+    <div className={reviewLayout}>
+      {heading}
+      {reviewBody(
+        <>
+          {summary}
+          <ConfirmationFields gate={gate} disabled={busy || confirmationDisabled} />
+          <Suspense fallback={<LoadingStatus>{t('team.working', locale)}</LoadingStatus>}>
+            <StepUpAuthGate
+              disabled={confirmationDisabled || !gate.allowed || busy}
+              {...(onDenied ? { onDenied } : {})}
+              onVerified={async () => {
+                if (!mounted.current || !canConfirm.current || currentAction.current !== action)
+                  return;
+                setNeedsOtp(false);
+                setNeedsPassword(false);
+                await submit(undefined, true);
+              }}
+            />
+          </Suspense>
+        </>
       )}
-      {summary}
-      <ConfirmationFields gate={gate} disabled={busy || confirmationDisabled} />
-      <Suspense fallback={<LoadingStatus>{t('team.working', locale)}</LoadingStatus>}>
-        <StepUpAuthGate
-          disabled={confirmationDisabled || !gate.allowed || busy}
-          {...(onDenied ? { onDenied } : {})}
-          onVerified={async () => {
-            if (!mounted.current || !canConfirm.current || currentAction.current !== action) return;
-            setNeedsOtp(false);
-            setNeedsPassword(false);
-            await submit(undefined, true);
-          }}
-        />
-      </Suspense>
-      {inlineConfirmLabel ? (
-        inlineBack
-      ) : (
-        <DialogFooter>
-          <Button ref={cancel} type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            {t('team.cancel', locale)}
-          </Button>
-        </DialogFooter>
-      )}
+      {inlineConfirmLabel ? leave : <DialogFooter className={reviewFooter}>{leave}</DialogFooter>}
     </div>
   ) : selection && !needsPassword ? (
     selection
@@ -375,76 +396,70 @@ export function TeamActionDialog({
     <form
       aria-label={inlineConfirmLabel ? copy.title : undefined}
       onSubmit={submit}
-      className="space-y-4"
+      className={reviewLayout}
     >
-      {!inlineConfirmLabel && (
-        <DialogHeader className="pe-10">
-          <DialogTitle
-            ref={reviewTitle}
-            tabIndex={focusSummary ? -1 : undefined}
-            className={focusSummary ? 'w-fit max-w-full rounded-sm' : undefined}
-          >
-            {copy.title}
-          </DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
-        </DialogHeader>
-      )}
-      {error && !invalidPassword && <Alert variant="destructive">{error}</Alert>}
-      {summary}
-      <ConfirmationFields gate={gate} disabled={busy || confirmationDisabled} />
-      {needsPassword && (
-        <div className="space-y-2 rounded-xl border bg-muted/25 px-4 py-3">
-          <Label htmlFor="team-step-up-password" className="flex items-center gap-2">
-            <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
-            {t('team.password', locale)}
-          </Label>
-          <Input
-            ref={passwordInput}
-            id="team-step-up-password"
-            type="password"
-            autoComplete="current-password"
-            className="bg-background"
-            required
-            aria-required="true"
-            aria-invalid={invalidPassword || undefined}
-            aria-describedby={invalidPassword ? 'team-step-up-password-error' : undefined}
-            autoFocus={!focusSummary && !destructive && !financial}
-            value={password}
-            disabled={busy}
-            onChange={(event) => {
-              setPassword(event.target.value);
-              if (invalidPassword) {
-                setInvalidPassword(false);
-                setError(null);
-              }
-            }}
-          />
-          {invalidPassword && (
-            <p id="team-step-up-password-error" role="alert" className="text-sm text-destructive">
-              {error}
+      {heading}
+      {reviewBody(
+        <>
+          {error && !invalidPassword && <Alert variant="destructive">{error}</Alert>}
+          {summary}
+          <ConfirmationFields gate={gate} disabled={busy || confirmationDisabled} />
+          {needsPassword && (
+            <div className="space-y-2 rounded-xl border bg-muted/25 px-4 py-3">
+              <Label htmlFor="team-step-up-password" className="flex items-center gap-2">
+                <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
+                {t('team.password', locale)}
+              </Label>
+              <Input
+                ref={passwordInput}
+                id="team-step-up-password"
+                type="password"
+                autoComplete="current-password"
+                className="bg-background"
+                required
+                aria-required="true"
+                aria-invalid={invalidPassword || undefined}
+                aria-describedby={invalidPassword ? 'team-step-up-password-error' : undefined}
+                autoFocus={!focusSummary && !destructive && !financial}
+                value={password}
+                disabled={busy}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (invalidPassword) {
+                    setInvalidPassword(false);
+                    setError(null);
+                  }
+                }}
+              />
+              {invalidPassword && (
+                <p
+                  id="team-step-up-password-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          )}
+          {remaining > 0 && (
+            <p role="status">
+              {t('team.retryAfter', locale).replace('{seconds}', numbers.number(remaining))}
             </p>
           )}
-        </div>
-      )}
-      {remaining > 0 && (
-        <p role="status">
-          {t('team.retryAfter', locale).replace('{seconds}', numbers.number(remaining))}
-        </p>
+        </>
       )}
       <DialogFooter
-        className={inlineConfirmLabel ? 'mx-0 mb-0 bg-transparent px-0 pb-0' : undefined}
+        className={inlineConfirmLabel ? 'mx-0 mb-0 bg-transparent px-0 pb-0' : reviewFooter}
       >
-        {inlineConfirmLabel ? (
-          inlineBack
-        ) : (
-          <Button ref={cancel} type="button" variant="outline" disabled={busy} onClick={onClose}>
-            {t('team.cancel', locale)}
-          </Button>
-        )}
+        {leave}
         <Button
           type="submit"
           aria-busy={busy || undefined}
           autoFocus={focusConfirmation && !needsPassword && !destructive && !financial}
+          className={
+            inlineConfirmLabel ? undefined : 'h-auto min-h-11 max-w-full whitespace-normal py-2'
+          }
           variant={destructive ? 'destructive' : financial ? 'warning' : 'default'}
           disabled={
             confirmationDisabled ||
@@ -480,7 +495,11 @@ export function TeamActionDialog({
     >
       <DialogContent
         size={focusSummary ? 'lg' : 'default'}
-        className="max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]"
+        className={
+          !needsOtp && selection && !needsPassword
+            ? 'max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]'
+            : 'flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 [overflow-wrap:anywhere]'
+        }
         showCloseButton={!busy}
         dir={locale === 'fa' ? 'rtl' : 'ltr'}
         finalFocus={finalFocus}
