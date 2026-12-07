@@ -628,11 +628,19 @@ for (const locale of ['en', 'fa'] as const) {
     await page.route('**/api/upload/*/record', (r) => r.fulfill({ json: {} }));
     await page.goto(`/onboarding/legal/${profileId}?step=4`);
     await expect(page.locator('#document-upload')).toBeEnabled();
-    await page.locator('#document-upload').setInputFiles({
-      name: 'company.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.4\ncompany document'),
+    const drop = page.locator('[data-slot=record-file-drop]:has(#document-upload)');
+    const dropped = await page.evaluateHandle(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(
+        new File(['%PDF-1.4\ncompany document'], 'company.pdf', { type: 'application/pdf' })
+      );
+      return transfer;
     });
+    await drop.dispatchEvent('dragover', { dataTransfer: dropped });
+    await expect(drop).toHaveAttribute('data-dragging', 'true');
+    await drop.dispatchEvent('drop', { dataTransfer: dropped });
+    await expect(drop).not.toHaveAttribute('data-dragging');
+    await dropped.dispose();
     const actions = leaveControls(page, locale);
     await actions.back.click();
     await expect(actions.dialog).toBeVisible();

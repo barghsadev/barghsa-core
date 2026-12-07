@@ -1288,10 +1288,18 @@ function LegalProfileForm({ profileId }: { profileId: string }) {
                   </p>
 
                   <div
-                    className={cn(recordFilePicker, documentDrag && 'border-primary bg-accent')}
+                    data-slot="record-file-drop"
+                    data-dragging={(documentDrag && !documentCapacityFull && !locked) || undefined}
+                    className={recordFilePicker}
                     onDragOver={(event) => {
                       event.preventDefault();
-                      if (!locked && !uploading && !documentCapacityFull && draft.ready)
+                      if (
+                        !locked &&
+                        !uploading &&
+                        !documentCapacityFull &&
+                        draft.ready &&
+                        event.dataTransfer.types.includes('Files')
+                      )
                         setDocumentDrag(true);
                     }}
                     onDragLeave={(event) => {

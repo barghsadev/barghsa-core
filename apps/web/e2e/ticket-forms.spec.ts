@@ -583,7 +583,12 @@ for (const [locale, theme] of [
       transfer.items.add(new File(['%PDF-1.4\n'], 'payment.pdf', { type: 'application/pdf' }));
       return transfer;
     });
-    await intake.locator('div.border-dashed').dispatchEvent('drop', { dataTransfer: dropped });
+    const drop = intake.locator('[data-slot=record-file-drop]');
+    await drop.dispatchEvent('dragover', { dataTransfer: dropped });
+    await expect(drop).toHaveAttribute('data-dragging', 'true');
+    await drop.dispatchEvent('drop', { dataTransfer: dropped });
+    await expect(drop).not.toHaveAttribute('data-dragging');
+    await dropped.dispose();
     await expect(rows).toHaveText(['invoice.pdf', 'payment.pdf']);
     await picker.setInputFiles({
       name: 'notes.txt',

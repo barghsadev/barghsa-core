@@ -732,6 +732,12 @@
   }
 }
 
+[data-slot='record-file-drop'][data-dragging='true'] {
+  border-style: solid;
+  border-color: var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
 /* Keep the mobile text-entry size that prevents Safari from zooming on focus. */
 @media (width < 48rem) {
   :is(input, textarea).text-base {

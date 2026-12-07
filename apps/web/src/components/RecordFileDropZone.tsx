@@ -1,21 +1,24 @@
 import { useState, type ReactNode } from 'react';
+import { cn } from '@barghsa/ui';
 import { recordFilePicker } from './RecordEditorLayout.js';
 
 export function RecordFileDropZone({
   children,
   disabled,
   onFiles,
+  className,
 }: {
   children: ReactNode;
   disabled: boolean;
   onFiles: (files: File[]) => void;
+  className?: string;
 }) {
   const [dragging, setDragging] = useState(false);
   return (
     <div
       data-slot="record-file-drop"
       data-dragging={(dragging && !disabled) || undefined}
-      className={`${recordFilePicker} data-[dragging]:border-solid data-[dragging]:border-primary data-[dragging]:bg-primary/10`}
+      className={cn(recordFilePicker, className)}
       onDragOver={(event) => {
         event.preventDefault();
         if (event.dataTransfer.types.includes('Files')) {

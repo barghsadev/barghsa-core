@@ -107,6 +107,17 @@ for (const staff of [false, true])
       await page.getByRole('link', { name: word('upload'), exact: true }).click();
       const picker = page.locator('[data-slot=file-upload]');
       await expect(picker.getByRole('button', { name: word('chooseFile') })).toBeEnabled();
+      const drop = picker.locator('[data-slot=record-file-drop]');
+      const dragged = await page.evaluateHandle(() => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(['%PDF-1.4'], 'dragged.pdf', { type: 'application/pdf' }));
+        return transfer;
+      });
+      await drop.dispatchEvent('dragover', { dataTransfer: dragged });
+      await expect(drop).toHaveAttribute('data-dragging', 'true');
+      await drop.dispatchEvent('dragleave', { dataTransfer: dragged });
+      await expect(drop).not.toHaveAttribute('data-dragging');
+      await dragged.dispose();
       await picker.locator('input[type=file]').setInputFiles({
         name: 'proof.pdf',
         mimeType: 'application/pdf',

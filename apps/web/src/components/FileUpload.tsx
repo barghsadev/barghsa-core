@@ -119,7 +119,7 @@ export function FileUpload({
   function drop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
-    if (!blocked) choose(Array.from(event.dataTransfer.files));
+    if (!blocked && event.dataTransfer.files.length) choose([...event.dataTransfer.files]);
   }
 
   return (
@@ -146,14 +146,12 @@ export function FileUpload({
         }}
       />
       <div
-        className={cn(
-          recordFilePicker,
-          progress && 'hidden',
-          dragging && 'border-primary bg-accent'
-        )}
+        data-slot="record-file-drop"
+        data-dragging={(dragging && !blocked) || undefined}
+        className={cn(recordFilePicker, progress && 'hidden')}
         onDragOver={(event) => {
           event.preventDefault();
-          if (!blocked) setDragging(true);
+          if (event.dataTransfer.types.includes('Files')) setDragging(!blocked);
         }}
         onDragLeave={(event) => {
           if (

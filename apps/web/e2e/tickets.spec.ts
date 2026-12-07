@@ -1512,7 +1512,12 @@ for (const staff of [false, true])
         data.items.add(new File(['%PDF-1.7\nExtra'], 'dropped.pdf', { type: 'application/pdf' }));
         return data;
       });
-      await composer.locator('div.border-dashed').dispatchEvent('drop', { dataTransfer: dropped });
+      const drop = composer.locator('[data-slot=record-file-drop]');
+      await drop.dispatchEvent('dragover', { dataTransfer: dropped });
+      await expect(drop).toHaveAttribute('data-dragging', 'true');
+      await drop.dispatchEvent('drop', { dataTransfer: dropped });
+      await expect(drop).not.toHaveAttribute('data-dragging');
+      await dropped.dispose();
       const retainedReply = await reply.inputValue();
       await composer
         .getByRole('button', {

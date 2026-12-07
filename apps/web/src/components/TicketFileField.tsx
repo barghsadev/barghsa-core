@@ -8,6 +8,7 @@ import { tTicketForms } from '@barghsa/i18n/ticket-forms';
 import { useFileSelectionKey } from '../hooks/useFileSelectionKey.js';
 import { isAllowedInvoiceReceiptFile } from '../lib/invoice-bank-receipt-fields.js';
 import { FilePreview } from './FilePreview.js';
+import { RecordFileDropZone } from './RecordFileDropZone.js';
 
 export function TicketFileField({
   locale,
@@ -54,13 +55,10 @@ export function TicketFileField({
   }
 
   return (
-    <div
-      className="min-w-0 space-y-2 rounded-lg border border-dashed bg-muted/20 px-2.5 py-1.5"
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => {
-        event.preventDefault();
-        addFiles(Array.from(event.dataTransfer.files));
-      }}
+    <RecordFileDropZone
+      className="block space-y-2 bg-muted/20 px-2.5 py-1.5"
+      disabled={disabled}
+      onFiles={addFiles}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="relative inline-flex min-h-11 max-w-full items-center rounded-md px-2 py-2 text-primary focus-within:ring-2 focus-within:ring-ring hover:bg-muted/50 has-[:disabled]:opacity-60">
@@ -141,6 +139,6 @@ export function TicketFileField({
           onAccessDenied={onAccessDenied}
         />
       )}
-    </div>
+    </RecordFileDropZone>
   );
 }

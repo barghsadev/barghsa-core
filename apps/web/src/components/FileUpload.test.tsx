@@ -90,8 +90,11 @@ for (const locale of ['en', 'fa'] as const)
     expect(changed).toHaveBeenLastCalledWith([]);
     expect(document.activeElement).toBe(host.querySelector('button'));
   });
-it('keeps an accepted draft when multiple dropped files violate the configured count', async () => {
+it('keeps an accepted draft when a drop is empty or exceeds the configured count', async () => {
   await act(async () => root.render(<Picker initial={[file]} />));
+  await drop([]);
+  expect(changed).not.toHaveBeenCalled();
+  expect(host.textContent).toContain('proof.pdf');
   await drop([file, file]);
   expect(host.querySelector('[role=alert]')?.textContent).toContain('up to 1');
   expect(host.querySelector('[role=alert]')?.textContent).toContain(
