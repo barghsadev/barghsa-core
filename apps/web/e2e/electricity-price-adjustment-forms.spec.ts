@@ -22,6 +22,8 @@ import {
   contractId,
   versionId,
   orderId,
+  profileId,
+  periodEnd,
   linkedCreditId,
   defaultPriceInput,
   priceRow,
@@ -33,6 +35,84 @@ import {
 } from './electricity-price-adjustment-form-fixture';
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`price proposal shows changes to its contract while retaining the draft (${locale})`, async ({
+    page,
+  }) => {
+    const state = await setupElectricityPriceAdjustmentForms(page, locale, locale === 'fa');
+    state.auth.context = 'staff';
+    await page.setViewportSize({ width: 320, height: 840 });
+    const contractPath = `/api/staff/electricity/contracts/${contractId}/price-adjustments`;
+    let current = {
+      contractId,
+      profileId,
+      versionId,
+      periodEnd,
+      canPropose: true,
+      canCancel: true,
+      canFinalize: true,
+      blockedByIncrease: false,
+      adjustments: [],
+    };
+    await page.route(
+      (url) => url.pathname === contractPath,
+      (route) =>
+        route.request().method() === 'GET' ? route.fulfill({ json: current }) : route.fallback()
+    );
+    await page.goto(`/admin/electricity-price-adjustments/${contractId}/new`);
+    const form = page.getByTestId('electricity-price-proposal-form');
+    const notice = form.getByTestId('price-proposal-basis-update');
+    const percent = form.locator('#price-percent');
+    const reason = form.locator('#price-reason');
+    const basis = form.locator('#price-basis');
+    const refresh = page.getByRole('button', {
+      name: adminText('admin.electricityPrice.refresh', locale),
+      exact: true,
+    });
+    const review = form.getByRole('button', {
+      name: adminText('admin.electricityPrice.reviewProposal', locale),
+      exact: true,
+    });
+    const contract = form.getByRole('link', { name: editorText('openContractTab', locale) });
+    await expect(contract).toHaveAttribute('href', `/admin/contracts/${contractId}`);
+    await expect(contract).toHaveAttribute('target', '_blank');
+    await percent.fill('5');
+    await reason.fill('Rate update for upcoming deliveries');
+    await basis.fill('Section 4 of the current contract');
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-12T12:00');
+    await expect(notice).toHaveCount(0);
+    current = {
+      ...current,
+      versionId: '86000000-0000-4000-8000-000000000191',
+      periodEnd: '2026-10-11T20:30:00.000Z',
+    };
+    await refresh.click();
+    await expect(notice).toContainText(editorText('proposalBasisChanged', locale));
+    await expect(notice).toContainText(editorText('previousDeliveryEnd', locale));
+    await expect(notice).toContainText(editorText('currentDeliveryEnd', locale));
+    await expect(percent).toHaveValue('5');
+    await expect(reason).toHaveValue('Rate update for upcoming deliveries');
+    await expect(basis).toHaveValue('Section 4 of the current contract');
+    await expectManualRecordDateTime(page, 'price-effective', '2026-10-12T12:00');
+    await review.click();
+    await expect(form.locator('#price-effective')).toBeFocused();
+    await expect(form.getByText(accountTimeInputText('beforeDeliveryEnd', locale))).toBeVisible();
+    expect(state.previews).toEqual([]);
+    await fillManualRecordDateTime(page, 'price-effective', '2026-10-09T12:00');
+    await review.click();
+    await expect.poll(() => state.previews.length).toBe(1);
+    expect(state.previews[0]).toMatchObject({
+      expectedVersionId: current.versionId,
+      contractualBasis: 'Section 4 of the current contract',
+    });
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    current = { ...current, profileId: '86000000-0000-4000-8000-000000000192' };
+    await refresh.click();
+    await expect(notice).toHaveCount(0);
+    await expect(reason).toHaveValue('');
+    await expect(basis).toHaveValue('');
+    expect(state.writes).toEqual([]);
+  });
+
   test(`price proposal protects its draft on both back links (${locale})`, async ({ page }) => {
     const state = await setupElectricityPriceAdjustmentForms(page, locale, locale === 'fa');
     state.auth.context = 'staff';

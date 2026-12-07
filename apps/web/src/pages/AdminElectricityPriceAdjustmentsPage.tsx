@@ -455,6 +455,7 @@ function OwnedAdminElectricityPriceAdjustmentsPage({
         <PriceWorkspace
           key={JSON.stringify([actor, heldContract, view, adjustmentId])}
           contractId={heldContract}
+          canBrowseContracts={!!canBrowseContracts}
           view={view}
           proposalHeading={view === 'new' || decision ? pageHeading : undefined}
           adjustmentId={adjustmentId}
@@ -475,6 +476,7 @@ function OwnedAdminElectricityPriceAdjustmentsPage({
 
 function PriceWorkspace({
   contractId,
+  canBrowseContracts,
   owner,
   control,
   notify,
@@ -487,6 +489,7 @@ function PriceWorkspace({
   onDecisionRecorded,
 }: {
   contractId: string;
+  canBrowseContracts: boolean;
   view?: RecordView | undefined;
   proposalHeading?: ReactNode;
   adjustmentId?: string | undefined;
@@ -514,6 +517,10 @@ function PriceWorkspace({
   currentScope.current = scope;
   const mounted = useRef(false);
   const [data, setData] = useState<StaffPriceState | null>(null);
+  const [draftBasis, setDraftBasis] = useState<Pick<
+    StaffPriceState,
+    'versionId' | 'periodEnd'
+  > | null>(null);
   const [inspectionId, setInspectionId] = useState<string | null>(null);
   const inspected = data?.adjustments.find((row) => row.adjustmentId === inspectionId) ?? null;
   useEffect(() => {
@@ -572,6 +579,7 @@ function PriceWorkspace({
     { defaultValues: emptyDraft, validationUnavailableMessage: formCopy('validationUnavailable') }
   );
   const applyFields = useActionFieldErrors(form, messages, copy('save'));
+  const hasDraft = () => Object.values(form.getValues()).some(Boolean);
   const ownedFields = (fields: unknown[]) => {
     const names: Record<string, keyof PriceDraft> = {
       percentageBps: 'percentage',
@@ -626,6 +634,7 @@ function PriceWorkspace({
     acceptedData.current = null;
     setData(null);
     form.reset(emptyDraft);
+    setDraftBasis(null);
     setError(null);
     setLoadError(kind);
     setLoading(false);
@@ -688,12 +697,20 @@ function PriceWorkspace({
       })
       .then((value) => {
         if (!fresh() || !value) return;
-        if (
-          acceptedData.current &&
-          JSON.stringify(acceptedData.current) !== JSON.stringify(value) &&
-          !writeLocked()
-        )
+        const previous = acceptedData.current;
+        if (previous && JSON.stringify(previous) !== JSON.stringify(value) && !writeLocked()) {
           invalidate();
+          if (previous.profileId !== value.profileId) {
+            form.reset(emptyDraft);
+            setDraftBasis(null);
+          } else if (hasDraft()) {
+            setDraftBasis(
+              (basis) => basis ?? { versionId: previous.versionId, periodEnd: previous.periodEnd }
+            );
+          } else {
+            setDraftBasis(null);
+          }
+        }
         accessDenied.current = false;
         acceptedData.current = value;
         setData(value);
@@ -995,6 +1012,8 @@ function PriceWorkspace({
     data?.adjustments.some((adjustment) => adjustment.status === 'proposed') ?? false;
   const record = adjustmentId ? data?.adjustments[0] : null;
   const quote = record?.calculation.quote;
+  const cutoffChanged =
+    !!draftBasis && !!data && Date.parse(draftBasis.periodEnd) !== Date.parse(data.periodEnd);
   useEffect(() => {
     if (decision && record && !loading && !loadError) confirm(record, decision);
   }, [record, decision, loading, loadError]);
@@ -1089,7 +1108,10 @@ function PriceWorkspace({
           }
           const published = command.operation === 'publish';
           invalidate();
-          if (published) form.reset(emptyDraft);
+          if (published) {
+            form.reset(emptyDraft);
+            setDraftBasis(null);
+          }
           if (published && onPublished) onPublished(receipt.adjustmentId);
           else if (decision && onDecisionRecorded) onDecisionRecorded();
           else setRevision((value) => value + 1);
@@ -1102,7 +1124,7 @@ function PriceWorkspace({
       {view === 'new' && (
         <RecordDraftGuard
           // A verified publication clears the values immediately before routing to its record.
-          dirty={() => Object.values(form.getValues()).some(Boolean)}
+          dirty={hasDraft}
           saving={writeLocked}
           locale={locale}
         />
@@ -1202,6 +1224,44 @@ function PriceWorkspace({
                 }}
               >
                 <RecordEditorSection title={editorText('changeDetails', locale)}>
+                  {draftBasis && (draftBasis.versionId !== data.versionId || cutoffChanged) && (
+                    <div
+                      role="status"
+                      data-testid="price-proposal-basis-update"
+                      className="space-y-2 rounded-md border border-primary/25 bg-primary/5 p-3 text-sm"
+                    >
+                      <p className="font-semibold">{editorText('proposalBasisChanged', locale)}</p>
+                      <p className="text-muted-foreground">
+                        {editorText('proposalBasisChangedHelp', locale)}
+                      </p>
+                      {cutoffChanged && timezone && (
+                        <dl className="grid grid-cols-2 gap-3 text-xs">
+                          <div className="min-w-0">
+                            <dt className="text-muted-foreground">
+                              {editorText('previousDeliveryEnd', locale)}
+                            </dt>
+                            <dd className="font-medium">
+                              {time.format(draftBasis.periodEnd, {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                              })}
+                            </dd>
+                          </div>
+                          <div className="min-w-0">
+                            <dt className="text-muted-foreground">
+                              {editorText('currentDeliveryEnd', locale)}
+                            </dt>
+                            <dd className="font-medium">
+                              {time.format(data.periodEnd, {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                              })}
+                            </dd>
+                          </div>
+                        </dl>
+                      )}
+                    </div>
+                  )}
                   <div className={recordEditorGrid}>
                     <FormField
                       control={form.control}
@@ -1282,6 +1342,18 @@ function PriceWorkspace({
                   title={copy('terms')}
                   description={editorText('customerDisclosure', locale)}
                 >
+                  {canBrowseContracts && (
+                    <Link
+                      to="/admin/contracts/$contractId"
+                      params={{ contractId }}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="touch-action inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      <FileSearch className="size-4 shrink-0" aria-hidden="true" />
+                      {editorText('openContractTab', locale)}
+                    </Link>
+                  )}
                   <div className={recordEditorGrid}>
                     {(
                       [

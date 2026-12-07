@@ -280,7 +280,8 @@ it('reviews the server price before preparing the exact publish command', async 
     };
     await set('#price-percent', '10');
     await openManualRecordDateTime('price-effective');
-    await set('#price-effective', '2026-10-06T12:00');
+    await set('#price-effective', '2026-10-06');
+    await set('#price-effective-time', '12:00');
     await set('#price-reason', 'Tariff change');
     await set('#price-basis', 'Clause 7');
     await approveVisibleConfirmation();
