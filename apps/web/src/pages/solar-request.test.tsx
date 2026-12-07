@@ -157,10 +157,10 @@ it.each([
         completion.blur();
       });
       expect(completion.getAttribute('aria-invalid')).toBe('true');
-      const completionDescriptions = completion.getAttribute('aria-describedby')!.split(' ');
-      expect(completionDescriptions).toHaveLength(2);
-      expect(completionDescriptions).toContain('solar-completion-hint');
-      expect(completionDescriptions.every((id) => document.getElementById(id))).toBe(true);
+      const completionHintId = completion.getAttribute('aria-describedby')!;
+      expect(document.getElementById(completionHintId)?.textContent).toBe(
+        solarIntakeText('completionDateRequired', locale)
+      );
       const manualEntry = Array.from(container.querySelectorAll('button')).find(
         (button) => button.textContent === solarIntakeText('completionDateManual', locale)
       )!;
@@ -182,7 +182,9 @@ it.each([
             );
             date.dispatchEvent(new Event('input', { bubbles: true }));
           });
-          expect(container.querySelector('#solar-completion-hint')?.textContent).toContain(age);
+          const hint = document.getElementById(completionHintId)?.textContent;
+          expect(hint).toContain(age);
+          expect(hint).toContain(solarIntakeText('completionDateFormat', locale));
         }
       } finally {
         vi.useRealTimers();
@@ -191,7 +193,7 @@ it.each([
         (container.querySelector('input[value="non_household"]') as HTMLInputElement).click()
       );
       expect(container.querySelector('#solar-units')).toBeNull();
-      expect(completionDescriptions.every((id) => !document.getElementById(id))).toBe(true);
+      expect(document.getElementById(completionHintId)).toBeNull();
       expect(container.querySelector('#solar-area')).not.toBeNull();
       const addAddress = container.querySelector<HTMLAnchorElement>(
         'a[href^="/settings/addresses/new"]'

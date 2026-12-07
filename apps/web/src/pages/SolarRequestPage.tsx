@@ -13,6 +13,7 @@ import { useAccountUser } from '../hooks/useAccountUser.js';
 import { getProfileContextRevision, useProfileContextRevision } from '../lib/profile-context.js';
 import { SolarRequestReview } from '../components/SolarRequestReview.js';
 import { RecordDescriptionDisclosure } from '../components/RecordSummaryDisclosure.js';
+import { RecordCharacterCount } from '../components/RecordEditorLayout.js';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDownIcon, Info, PlusIcon, RefreshCw } from 'lucide-react';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -289,7 +290,14 @@ export function SolarRequestPage() {
             invalid('propertyForm', solarIntakeText('choosePropertyForm', locale));
           if (!value.structuralFrame)
             invalid('structuralFrame', solarIntakeText('chooseStructuralFrame', locale));
-          if (!completionDateValid(value.buildingCompletionDate)) invalid('buildingCompletionDate');
+          if (!completionDateValid(value.buildingCompletionDate))
+            invalid(
+              'buildingCompletionDate',
+              solarIntakeText(
+                value.buildingCompletionDate ? 'completionDateInvalid' : 'completionDateRequired',
+                locale
+              )
+            );
           if (value.propertyForm === 'apartment' && !unitsValid(value.totalUnits))
             invalid('totalUnits', solarIntakeText('unitsFormat', locale));
         } else {
@@ -351,10 +359,9 @@ export function SolarRequestPage() {
   const completionDateAttributes = {
     ...completionDateField,
     'aria-required': true,
-    'aria-describedby': [completionDateField['aria-describedby'], 'solar-completion-hint']
-      .filter(Boolean)
-      .join(' '),
+    'aria-describedby': 'solar-completion-hint',
   };
+  const completionDateError = fields.errors.buildingCompletionDate?.message;
   const [totalUnits, setTotalUnits] = fields.field('totalUnits');
   const [siteCategory, setSiteCategory] = fields.field('siteCategory');
   const [installationSurface, setInstallationSurface] = fields.field('installationSurface');
@@ -772,6 +779,13 @@ export function SolarRequestPage() {
           new Date(buildingCompletionDate)
         )
       : null;
+  const completionDateHelp =
+    completionDateError ||
+    (manualCompletionDate
+      ? solarIntakeText('completionDateFormat', locale)
+      : age === null
+        ? solarIntakeText('completionDateCalendar', locale)
+        : null);
   const reviewedCompletion = review?.data.submission.buildingCompletionDate;
   const stages = ['requestStage', 'uploadStage', 'verifyStage', 'postalStage', 'finalStage'];
 
@@ -887,7 +901,11 @@ export function SolarRequestPage() {
                       label: copy('structuralFrame'),
                       inlineError: true,
                     },
-                    { name: 'buildingCompletionDate' as const, label: copy('completionDate') },
+                    {
+                      name: 'buildingCompletionDate' as const,
+                      label: copy('completionDate'),
+                      inlineError: true,
+                    },
                     ...(propertyForm === 'apartment'
                       ? [
                           {
@@ -1173,7 +1191,7 @@ export function SolarRequestPage() {
                                 {...completionDateAttributes}
                                 onBlur={blurCompletionDate}
                                 value={buildingCompletionDate}
-                                max={new Date().toISOString().slice(0, 10)}
+                                max={today}
                                 onChange={(event) => setBuildingCompletionDate(event.target.value)}
                                 required
                               />
@@ -1198,34 +1216,38 @@ export function SolarRequestPage() {
                             )}
                             <p
                               id="solar-completion-hint"
-                              className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground"
-                            >
-                              {localizedCompletion && (!manualCompletionDate || locale === 'fa') ? (
-                                <time
-                                  dateTime={buildingCompletionDate}
-                                  className={
-                                    manualCompletionDate ? 'font-medium text-foreground' : 'sr-only'
-                                  }
-                                >
-                                  {localizedCompletion}
-                                </time>
-                              ) : (
-                                age === null &&
-                                solarIntakeText(
-                                  manualCompletionDate
-                                    ? 'completionDateFormat'
-                                    : 'completionDateCalendar',
-                                  locale
-                                )
+                              role={completionDateError ? 'alert' : undefined}
+                              className={cn(
+                                'space-y-0.5 text-xs',
+                                completionDateError ? 'text-destructive' : 'text-muted-foreground'
                               )}
-                              {age !== null && (
-                                <span>
-                                  {age === 0
-                                    ? solarIntakeText('buildingAgeUnderOne', locale)
-                                    : copy('buildingAge').replace(
-                                        '{years}',
-                                        locale === 'fa' ? persianAge.format(age) : String(age)
-                                      )}
+                            >
+                              {completionDateHelp && (
+                                <span className="block">{completionDateHelp}</span>
+                              )}
+                              {!completionDateError && age !== null && (
+                                <span className="flex flex-wrap items-baseline gap-x-2">
+                                  {localizedCompletion &&
+                                    (!manualCompletionDate || locale === 'fa') && (
+                                      <time
+                                        dateTime={buildingCompletionDate}
+                                        className={
+                                          manualCompletionDate
+                                            ? 'font-medium text-foreground'
+                                            : 'sr-only'
+                                        }
+                                      >
+                                        {localizedCompletion}
+                                      </time>
+                                    )}
+                                  <span>
+                                    {age === 0
+                                      ? solarIntakeText('buildingAgeUnderOne', locale)
+                                      : copy('buildingAge').replace(
+                                          '{years}',
+                                          locale === 'fa' ? persianAge.format(age) : String(age)
+                                        )}
+                                  </span>
                                 </span>
                               )}
                             </p>
@@ -1378,33 +1400,29 @@ export function SolarRequestPage() {
                                 aria-label={copy('description')}
                                 rows={2}
                                 dir="auto"
-                                className="min-h-14"
+                                className="max-h-40 min-h-14 resize-y"
                                 maxLength={siteDescriptionLimit}
                                 {...fields.bind('siteDescription')}
-                                aria-describedby={
-                                  descriptionError
-                                    ? fields.errorId('siteDescription')
-                                    : 'solar-site-description-help'
-                                }
+                                aria-describedby={`${fields.errorId('siteDescription')} solar-site-description-count`}
                                 value={siteDescription}
                                 onChange={(e) => setSiteDescription(e.target.value)}
                               />
-                              <p
-                                id={
-                                  descriptionError
-                                    ? fields.errorId('siteDescription')
-                                    : 'solar-site-description-help'
-                                }
-                                role={descriptionError ? 'alert' : undefined}
-                                className={
-                                  descriptionError
-                                    ? 'text-xs text-destructive'
-                                    : 'text-xs text-muted-foreground'
-                                }
-                              >
-                                {descriptionError?.message ??
-                                  solarIntakeText('descriptionExample', locale)}
-                              </p>
+                              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
+                                <CatalogueFieldFeedback
+                                  compact
+                                  id={fields.errorId('siteDescription')}
+                                  error={descriptionError}
+                                  message={invalidField}
+                                  hint={solarIntakeText('descriptionExample', locale)}
+                                />
+                                <span id="solar-site-description-count">
+                                  <RecordCharacterCount
+                                    length={siteDescription.length}
+                                    maxLength={siteDescriptionLimit}
+                                    locale={locale}
+                                  />
+                                </span>
+                              </div>
                             </div>
                           </RecordDescriptionDisclosure>
                         </>

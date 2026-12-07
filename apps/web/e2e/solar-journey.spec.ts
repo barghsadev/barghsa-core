@@ -2,6 +2,7 @@ import { wizardLeaveText } from '@barghsa/i18n/form-navigation';
 import { selectAddressLocation } from './address-location-fixture';
 import { routePostalRecords } from './solar-postal-record-fixture';
 import { setSolarShipmentDate } from './solar-postal-form-fixture';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import { tSolar as solarCopy } from '@barghsa/i18n/solar';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { solarIntakeText } from '@barghsa/i18n/solar-intake';
@@ -598,6 +599,9 @@ for (const locale of ['en', 'fa'] as const)
     await next.click();
     await expect(completion).toBeFocused();
     await expect(completion).toHaveAttribute('aria-invalid', 'true');
+    await expect(completion).toHaveAccessibleDescription(
+      solarIntakeText('completionDateRequired', locale)
+    );
     await completion.click();
     const calendar = page.getByRole('dialog', { name: solarCopy('completionDate', locale) });
     await calendar
@@ -876,6 +880,8 @@ for (const locale of ['en', 'fa'] as const)
     await expect.poll(() => requestStatus).toBe('waiting_for_postal_submission');
 
     operatingContext = 'customer';
+    const shipmentDay = '2026-09-23';
+    await setFixedCalendarTime(page, new Date('2026-09-25T12:00:00Z'));
     await page.goto(`/solar/requests/${requestId}/documents`);
     await expect(
       page.getByText(solarCopy('documentStageUnavailable', locale), { exact: true })
@@ -896,10 +902,9 @@ for (const locale of ['en', 'fa'] as const)
     ).toBeVisible();
     await postal.getByLabel(solarCopy('postalCourier', locale)).fill('Post office');
     await postal.getByLabel(solarCopy('postalTracking', locale)).fill('TRACK-123');
-    const shipmentDay = new Date().toISOString().slice(0, 10);
     await setSolarShipmentDate(
       page,
-      postal.getByLabel(solarCopy('postalSendDate', locale)),
+      postal.getByLabel(solarCopy('postalSendDate', locale), { exact: true }),
       locale,
       shipmentDay
     );
@@ -1214,7 +1219,11 @@ for (const locale of ['en', 'fa'] as const)
           await page.locator('details').filter({ has: notes }).locator('summary').click();
           await notes.fill(siteNotes);
           await expect(notes).toHaveAccessibleDescription(
-            solarIntakeText('descriptionExample', locale)
+            new RegExp(solarIntakeText('descriptionExample', locale))
+          );
+          const format = new Intl.NumberFormat(locale);
+          await expect(page.locator('#solar-site-description-count')).toHaveText(
+            `${format.format(siteNotes.length)} / ${format.format(2000)}`
           );
         } else {
           await page
@@ -1232,6 +1241,9 @@ for (const locale of ['en', 'fa'] as const)
           const manualDate = page.locator('#solar-completion');
           await expect(manualDate).toBeFocused();
           await manualDate.fill('2020-01-01');
+          await expect(manualDate).toHaveAccessibleDescription(
+            new RegExp(solarIntakeText('completionDateFormat', locale))
+          );
           const clearDate = page.getByRole('button', {
             name: solarIntakeText('completionDateClear', locale),
             exact: true,
@@ -1320,7 +1332,7 @@ for (const locale of ['en', 'fa'] as const)
           await expect(notes).toBeFocused();
           await expect(notes).toHaveAttribute('aria-invalid', 'true');
           await expect(notes).toHaveAccessibleDescription(
-            solarIntakeText('descriptionLimit', locale)
+            new RegExp(solarIntakeText('descriptionLimit', locale))
           );
           await notes.fill(siteNotes);
           await notesToggle.click();
@@ -1357,7 +1369,12 @@ for (const locale of ['en', 'fa'] as const)
               exact: true,
             })
             .press('Enter');
+          await completion.fill('2099-01-01');
+          await expect(completion).toHaveAccessibleDescription(
+            solarIntakeText('completionDateInvalid', locale)
+          );
           await completion.fill('2020-01-01');
+          await expect(completion).not.toHaveAttribute('aria-invalid', 'true');
           if (apartments) await expect(page.locator('#solar-units')).toHaveValue(unitsDraft);
         }
         await expect(page.getByLabel(tSolar('address', locale))).toHaveValue(siteAddress.id);
