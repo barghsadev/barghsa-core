@@ -10,11 +10,11 @@ import type { ServiceDraft, ServiceField } from './service-settings-form.js';
 import type { TeamDraft, RoutingDraft } from './staff-team-form.js';
 import {
   catalogueConsumptionBound,
+  productDescriptionMaxLength,
+  productTitleMaxLength,
   validCatalogueConsumptionRange,
-  type Draft,
-  type PriceDraft,
-  type ProductType,
-} from './catalogue-form.js';
+} from './catalogue-product-fields.js';
+import type { Draft, PriceDraft, ProductType } from './catalogue-form.js';
 import type { AgreementDraft, InventoryDraft } from './saving-catalogue-form.js';
 
 export function contentFormSchema<Draft extends object>(
@@ -101,34 +101,37 @@ export function productFormSchema(
   integer: (raw: string) => string | null
 ) {
   return custom<Draft>().check((ctx) => {
+    const draft = ctx.value;
     const issue = (field: keyof Draft, message = messages[field]) =>
       ctx.issues.push({
         code: 'custom',
-        input: ctx.value,
+        input: draft,
         path: [field],
         message,
       });
-    for (const field of ['titleFa', 'titleEn'] as const)
-      if (!ctx.value[field].trim() || ctx.value[field].trim().length > 300) issue(field);
+    for (const field of ['titleFa', 'titleEn'] as const) {
+      const length = draft[field].trim().length;
+      if (!length || length > productTitleMaxLength) issue(field);
+    }
     for (const field of ['descriptionFa', 'descriptionEn'] as const)
-      if (ctx.value[field].length > 4000) issue(field);
+      if (draft[field].length > productDescriptionMaxLength) issue(field);
     if (context.isNew) {
-      const price = integer(ctx.value.price);
+      const price = integer(draft.price);
       if (
         context.type === 'hardware'
           ? price === null || price === '0'
-          : ctx.value.price.trim() && price === null
+          : draft.price.trim() && price === null
       )
         issue('price');
     }
+    const { categories, hardwareIds } = draft;
     if (
-      ctx.value.categories.length > 10 ||
-      new Set(ctx.value.categories).size !== ctx.value.categories.length ||
-      ctx.value.categories.some((value) => !context.categories.includes(value))
+      categories.length > 10 ||
+      new Set(categories).size !== categories.length ||
+      categories.some((value) => !context.categories.includes(value))
     )
       issue('categories');
     if (context.type === 'saving_plan') {
-      const { hardwareIds } = ctx.value;
       if (hardwareIds.some((value) => !context.hardwareIds.includes(value))) {
         issue('hardwareIds', messages.unavailableHardware);
       } else if (
@@ -139,9 +142,9 @@ export function productFormSchema(
         issue('hardwareIds');
       }
     }
-    if (context.type === 'electricity' && ctx.value.configureLimits) {
-      const min = catalogueConsumptionBound(ctx.value.minKwh),
-        max = catalogueConsumptionBound(ctx.value.maxKwh);
+    if (context.type === 'electricity' && draft.configureLimits) {
+      const min = catalogueConsumptionBound(draft.minKwh),
+        max = catalogueConsumptionBound(draft.maxKwh);
       if (min === null) issue('minKwh');
       if (max === null) issue('maxKwh');
       if (min !== null && max !== null && !validCatalogueConsumptionRange(min, max))

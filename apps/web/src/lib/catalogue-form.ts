@@ -1,5 +1,6 @@
-import { normalizeProfileDigits } from './profile-digits.js';
+import { catalogueInteger } from './catalogue-product-fields.js';
 import { normalizeIrrAmountDigits } from './irr-amount-input.js';
+export { catalogueInteger } from './catalogue-product-fields.js';
 export const types = ['consultation', 'electricity', 'hardware', 'saving_plan'] as const;
 export type ProductType = (typeof types)[number];
 export type Product = {
@@ -90,18 +91,8 @@ export const priceDefaults: PriceDraft = {
   date: undefined,
   time: '00:00',
 };
-export function catalogueInteger(raw: string): string | null {
-  const normalized = normalizeProfileDigits(raw).trim();
-  return /^\d{1,18}$/.test(normalized) ? BigInt(normalized).toString() : null;
-}
 export function cataloguePrice(raw: string): string | null {
   return catalogueInteger(normalizeIrrAmountDigits(raw));
-}
-export function catalogueConsumptionBound(raw: string): string | null {
-  return raw.trim() ? catalogueInteger(raw) : '0';
-}
-export function validCatalogueConsumptionRange(min: string, max: string): boolean {
-  return (min !== '0' || max !== '0') && (max === '0' || BigInt(min) <= BigInt(max));
 }
 export function boundedCatalogueInteger(raw: string, min: number, max: number): number | null {
   const value = catalogueInteger(raw);

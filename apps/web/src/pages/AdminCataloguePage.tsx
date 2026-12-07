@@ -4,7 +4,9 @@ import { CommandFeedback } from '../components/CommandFeedback.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
 import { Link } from '@tanstack/react-router';
 import {
+  RecordCharacterCount,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
 } from '../components/RecordEditorLayout.js';
@@ -71,9 +73,7 @@ import {
   requiresLegalConsultationProfile,
   productDefaults,
   priceDefaults,
-  catalogueConsumptionBound,
   cataloguePrice,
-  validCatalogueConsumptionRange,
   validProducts,
   validDetail,
   validReferences,
@@ -90,6 +90,12 @@ import {
   type Draft,
   type PriceDraft,
 } from '../lib/catalogue-form.js';
+import {
+  catalogueConsumptionBound,
+  productDescriptionMaxLength,
+  productTitleMaxLength,
+  validCatalogueConsumptionRange,
+} from '../lib/catalogue-product-fields.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { catalogueConsumptionText } from './catalogue-consumption-text.js';
@@ -1353,9 +1359,16 @@ export default function AdminCataloguePage({
                                 return (
                                   <div key={titleField} className="min-w-0 space-y-1.5">
                                     <div className={recordEditorField}>
-                                      <Label htmlFor={`catalogue-${titleField}`}>
-                                        {label(titleField)}
-                                      </Label>
+                                      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                                        <Label htmlFor={`catalogue-${titleField}`}>
+                                          {label(titleField)}
+                                        </Label>
+                                        <RecordCharacterCount
+                                          length={draft[titleField].trim().length}
+                                          maxLength={productTitleMaxLength}
+                                          locale={locale}
+                                        />
+                                      </div>
                                       <Input
                                         id={`catalogue-${titleField}`}
                                         dir={direction}
@@ -1427,14 +1440,18 @@ export default function AdminCataloguePage({
                                             })
                                           }
                                         />
-                                        <p
-                                          id={`${id}-help`}
-                                          lang={language}
-                                          dir={direction}
-                                          className="mt-1 text-xs text-muted-foreground"
-                                        >
-                                          {tCatalogue(`descriptionExample_${type}`, language)}
-                                        </p>
+                                        <div className="mt-1">
+                                          <RecordNoteHelp
+                                            id={`${id}-help`}
+                                            length={description.length}
+                                            maxLength={productDescriptionMaxLength}
+                                            locale={locale}
+                                          >
+                                            <span lang={language} dir={direction}>
+                                              {tCatalogue(`descriptionExample_${type}`, language)}
+                                            </span>
+                                          </RecordNoteHelp>
+                                        </div>
                                       </div>
                                     </details>
                                     {productForm.errors[descriptionField] &&

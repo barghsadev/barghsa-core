@@ -492,15 +492,27 @@ for (const locale of ['en', 'fa'] as const)
       expect(writes).toEqual([]);
       const raw = '  Updated product  ';
       await title.fill(raw);
+      const number = new Intl.NumberFormat(locale);
+      const counter = (used: number, limit: number) =>
+        `${number.format(used)} / ${number.format(limit)}`;
+      await expect(
+        title.locator('..').getByText(counter(raw.trim().length, 300), { exact: true })
+      ).toBeVisible();
       const description = page.locator('#catalogue-descriptionEn');
-      const disclosure = page.locator('details').filter({ has: description }).locator('summary');
+      const details = page.locator('details').filter({ has: description });
+      const disclosure = details.locator('summary');
       await expect(description).toBeHidden();
       await expect(disclosure).toHaveAccessibleName(label('descriptionEn'));
       await disclosure.press('Enter');
       await expect(description).toHaveValue(catalogueProduct().description.en);
       const example = tCatalogue('descriptionExample_consultation', 'en');
       await expect(description).toHaveAccessibleDescription(example);
+      await description.fill('x'.repeat(4000));
+      await expect(details.getByText(counter(4000, 4000), { exact: true })).toBeVisible();
       await description.fill('x'.repeat(4001));
+      await expect(details.getByText(counter(4001, 4000), { exact: true })).toHaveClass(
+        /text-destructive/
+      );
       await disclosure.press('Enter');
       await expect(description).toBeHidden();
       await page.getByRole('button', { name: label('save'), exact: true }).click();
