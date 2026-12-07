@@ -201,6 +201,11 @@ for (const locale of ['en', 'fa'] as const) {
       const calendar = page.getByRole('grid');
       await expect(calendar.locator('td:has(+ .rdp-today) button')).toBeDisabled();
       await calendar.locator('.rdp-today button').click();
+      await date.press('ArrowDown');
+      await calendar.getByRole('gridcell', { selected: true }).getByRole('button').click();
+      const selectedDate = form.locator('#vat-date-selected-date');
+      await expect(selectedDate).toHaveAttribute('datetime', '2026-11-26');
+      await expect(date).toHaveAttribute('aria-describedby', /vat-date-selected-date/);
       const dateLabel = copy(route.ending ? 'endDate' : 'date');
       const mode = (name: string) =>
         form.getByRole('button', { name: `${dateLabel} · ${name}`, exact: true });

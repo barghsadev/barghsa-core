@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type AriaAttributes, type RefCallback } from 'react';
 import { Button, DatePicker, Input, datePickerCalendarDate } from '@barghsa/ui';
 import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
+import { formatInTimezone } from '@barghsa/i18n/date-time';
 import { recordDateInputValue } from '../lib/record-date-input.js';
 
 export function RecordDateField({
@@ -43,6 +44,8 @@ export function RecordDateField({
   const focusDate = useRef(false);
   const copy = settingsDateEntryText[locale];
   const modeAction = manual ? copy.calendar : copy.manual;
+  const selected = datePickerCalendarDate(value, timezone);
+  const selectedDateId = `${id}-selected-date`;
   useEffect(() => {
     if (!focusDate.current) return;
     focusDate.current = false;
@@ -80,20 +83,39 @@ export function RecordDateField({
           showYearSelect
           disabled={disabled}
           className="min-h-11"
-          value={datePickerCalendarDate(value, timezone)}
+          value={selected}
           minDate={minDate ? datePickerCalendarDate(minDate, timezone) : undefined}
           maxDate={maxDate ? datePickerCalendarDate(maxDate, timezone) : undefined}
-          triggerProps={{ ...feedback, name, ref: inputRef }}
+          triggerProps={{
+            ...feedback,
+            name,
+            ref: inputRef,
+            'aria-describedby':
+              [feedback['aria-describedby'], selected && selectedDateId]
+                .filter(Boolean)
+                .join(' ') || undefined,
+          }}
           {...(onBlur ? { onBlur } : {})}
-          onChange={(date) => onChange(recordDateInputValue(date, timezone))}
+          onChange={(date) => {
+            if (date) onChange(recordDateInputValue(date, timezone));
+          }}
         />
       )}
-      <div className="flex flex-wrap gap-x-3">
+      {!manual && selected && (
+        <time id={selectedDateId} dateTime={value} className="sr-only">
+          {formatInTimezone(selected, timezone, locale, {
+            dateStyle: 'long',
+            calendar: locale === 'fa' ? 'persian' : 'gregory',
+            ...(numerals ? { numberingSystem: numerals } : {}),
+          })}
+        </time>
+      )}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Button
           type="button"
           variant="link"
           size="sm"
-          className="px-0 pointer-coarse:min-h-11"
+          className="px-0 text-xs pointer-coarse:min-h-11"
           disabled={disabled}
           aria-label={`${label} · ${modeAction}`}
           onClick={() => {
@@ -106,9 +128,9 @@ export function RecordDateField({
         {value && (
           <Button
             type="button"
-            variant="link"
+            variant="ghost"
             size="sm"
-            className="px-0 pointer-coarse:min-h-11"
+            className="px-2 text-xs text-muted-foreground pointer-coarse:min-h-11"
             disabled={disabled}
             aria-label={clearLabel ?? `${label} · ${copy.clear}`}
             onClick={() => {

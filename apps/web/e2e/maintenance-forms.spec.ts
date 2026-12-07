@@ -435,8 +435,13 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(
       page.getByRole('group', { name: word('estimatedUntil'), exact: true })
     ).toHaveAttribute('aria-invalid', 'true');
-    for (const field of [date, time])
-      await expect(field).toHaveAccessibleDescription(word('invalidDeadline'));
+    const selectedDate = new Intl.DateTimeFormat(locale, {
+      calendar: locale === 'fa' ? 'persian' : 'gregory',
+      dateStyle: 'long',
+      timeZone: 'Asia/Tehran',
+    }).format(new Date('2099-01-01T00:00:32.000Z'));
+    await expect(date).toHaveAccessibleDescription(`${word('invalidDeadline')} ${selectedDate}`);
+    await expect(time).toHaveAccessibleDescription(word('invalidDeadline'));
     expect(writes).toHaveLength(0);
     await inspect(page, locale, info, 'validation');
     await fa.fill('  پیام تازه مشتری  ');
@@ -444,8 +449,9 @@ for (const locale of ['en', 'fa'] as const) {
     await owner.fill('  Operations  ');
     await time.fill(locale === 'fa' ? '۰۴۱۵' : '04:15');
     await expect(time).toHaveValue('04:15');
-    for (const field of [date, time])
-      await expect(field).toHaveAccessibleDescription(`${word('accountTime')}: Asia/Tehran`);
+    const timeDescription = `${word('accountTime')}: Asia/Tehran`;
+    await expect(date).toHaveAccessibleDescription(`${timeDescription} ${selectedDate}`);
+    await expect(time).toHaveAccessibleDescription(timeDescription);
     await page.locator('form').evaluate((form: HTMLFormElement) => {
       form.requestSubmit();
       form.requestSubmit();

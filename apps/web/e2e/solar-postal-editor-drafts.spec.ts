@@ -32,7 +32,16 @@ for (const locale of ['en', 'fa'] as const) {
     });
     const back = page.getByRole('link', { name: backLabel, exact: true });
     await expect(restore).toHaveCount(0);
+    const date = form.getByRole('combobox', { name: copy('postalArrivalEstimate'), exact: true });
+    await date.press('ArrowDown');
+    await page.getByRole('gridcell', { selected: true }).getByRole('button').click();
+    const selectedDate = form.locator('#postal-arrival-estimate-selected-date');
+    await expect(selectedDate).toHaveAttribute('datetime', state.tracking.estimatedArrivalDate!);
+    await expect(date).toHaveAttribute('aria-describedby', /postal-arrival-estimate-selected-date/);
+    await expect(restore).toHaveCount(0);
     await estimate.click();
+    await expect(selectedDate).toHaveCount(0);
+    await expect(date).toBeFocused();
     await url.fill('https://courier.example/parcel/123');
     await note.fill(raw);
     await expect(restore).toBeInViewport({ ratio: 0.98 });
