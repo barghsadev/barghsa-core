@@ -5,7 +5,9 @@ import type { I18nDictionary, Locale } from './app.js';
 const fa: I18nDictionary = {
   'crm.corrections.changeDetails': 'اطلاعات مورد اصلاح',
   'crm.corrections.attachments': 'مدارک پشتیبان',
-  'crm.evidence.changeFiles': 'تغییر انتخاب مدارک',
+  'crm.evidence.addFiles': 'افزودن مدارک',
+  'crm.evidence.dropFiles': 'یا فایل‌ها را اینجا رها کنید.',
+  'crm.evidence.fileLimit': 'در مجموع حداکثر پنج مدرک انتخاب کنید.',
   'crm.evidence.selectedFiles': 'مدارک انتخاب‌شده',
   'crm.evidence.removeFile': 'حذف مدرک {name}',
   'crm.evidence.checkFile': 'این فایل را بررسی کنید',
@@ -35,7 +37,9 @@ const fa: I18nDictionary = {
 const en: I18nDictionary = {
   'crm.corrections.changeDetails': 'Requested identity change',
   'crm.corrections.attachments': 'Supporting evidence',
-  'crm.evidence.changeFiles': 'Change evidence selection',
+  'crm.evidence.addFiles': 'Add evidence files',
+  'crm.evidence.dropFiles': 'Or drop files here.',
+  'crm.evidence.fileLimit': 'Choose up to five evidence files in total.',
   'crm.evidence.selectedFiles': 'Selected evidence',
   'crm.evidence.removeFile': 'Remove evidence {name}',
   'crm.evidence.checkFile': 'Check this file',

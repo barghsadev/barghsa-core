@@ -223,6 +223,24 @@ for (const [locale, darkMode] of [
     await expect(picker).not.toHaveAccessibleDescription(
       new RegExp(crmText('crm.corrections.invalidFiles', locale))
     );
+    const dropZone = page.locator('[data-slot=record-file-drop]').filter({ has: picker });
+    const dropped = await page.evaluateHandle(() => {
+      const data = new DataTransfer();
+      data.items.add(new File(['Address evidence'], 'address.pdf', { type: 'application/pdf' }));
+      return data;
+    });
+    await dropZone.dispatchEvent('dragover', { dataTransfer: dropped });
+    await expect(dropZone).toHaveAttribute('data-dragging', 'true');
+    await dropZone.dispatchEvent('drop', { dataTransfer: dropped });
+    await expect(dropZone).not.toHaveAttribute('data-dragging');
+    await dropped.dispose();
+    const list = page.getByRole('list', {
+      name: tCorrectionForm('crm.evidence.selectedFiles', locale),
+    });
+    await expect(list.locator('bdi')).toHaveText(['evidence.pdf', 'address.pdf']);
+    await list.getByRole('button', { name: /address\.pdf/ }).press('Enter');
+    await expect(picker).toBeFocused();
+    await expect(list.locator('bdi')).toHaveText(['evidence.pdf']);
     await page.getByRole('link', { name: confirmationText('cancel', locale), exact: true }).click();
     const exit = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
     const keepEditing = exit.getByRole('button', {

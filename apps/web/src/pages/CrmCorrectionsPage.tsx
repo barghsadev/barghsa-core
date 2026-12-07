@@ -32,7 +32,10 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
-import { VerificationEvidencePicker } from '../components/VerificationEvidencePicker.js';
+import {
+  VerificationEvidencePicker,
+  verificationEvidenceLimit,
+} from '../components/VerificationEvidencePicker.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import { RecordChangeReview } from '../components/RecordChangeReview.js';
 import { useLocale } from '../hooks/useLocale.js';
@@ -646,7 +649,8 @@ function Corrections({
     void load();
   }
   const invalidEvidence =
-    files.length > 5 || files.some((file) => !isAllowedInvoiceReceiptFile(file));
+    files.length > verificationEvidenceLimit ||
+    files.some((file) => !isAllowedInvoiceReceiptFile(file));
   const isNationalId = field === 'national_id';
   const isCompanyIdentifier = field === 'national_identifier';
   const isIdentifier = isNationalId || isCompanyIdentifier;
@@ -1072,6 +1076,7 @@ function Corrections({
                     chooseLabel={t('crm.corrections.chooseFiles', locale)}
                     emptyLabel={t('crm.corrections.noFiles', locale)}
                     files={files}
+                    disabled={busy || !!action || !!creationRecovery}
                     error={invalidEvidence ? t('crm.corrections.invalidFiles', locale) : undefined}
                     onChange={(files) => {
                       setFiles(files);

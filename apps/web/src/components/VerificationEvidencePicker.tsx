@@ -1,14 +1,13 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { Button, cn } from '@barghsa/ui';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { tCorrectionForm } from '@barghsa/i18n/crm-correction-forms';
 import type { Locale } from '@barghsa/i18n/app';
 import { isAllowedInvoiceReceiptFile } from '../lib/invoice-bank-receipt-fields.js';
-import {
-  recordFilePicker,
-  recordFilePickerAction,
-  recordFilePickerHelp,
-} from './RecordEditorLayout.js';
+import { recordFilePickerAction, recordFilePickerHelp } from './RecordEditorLayout.js';
+import { RecordFileDropZone } from './RecordFileDropZone.js';
+
+export const verificationEvidenceLimit = 5;
 
 export function VerificationEvidencePicker({
   id,
@@ -21,6 +20,7 @@ export function VerificationEvidencePicker({
   emptyLabel,
   files,
   error,
+  disabled,
   onChange,
 }: {
   id: string;
@@ -33,10 +33,39 @@ export function VerificationEvidencePicker({
   emptyLabel: string;
   files: readonly File[];
   error?: string | undefined;
+  disabled: boolean;
   onChange: (files: File[]) => void;
 }) {
   const picker = useRef<HTMLButtonElement>(null);
+  const [limitExceeded, setLimitExceeded] = useState(false);
   const text = (key: string) => tCorrectionForm('crm.evidence.' + key, locale);
+  const message = limitExceeded ? text('fileLimit') : error;
+
+  function reflectFiles(selected: readonly File[]) {
+    const input = inputRef.current;
+    if (!input) return;
+    if (!selected.length || typeof DataTransfer !== 'function') {
+      input.value = '';
+      return;
+    }
+    const transfer = new DataTransfer();
+    for (const file of selected) transfer.items.add(file);
+    input.files = transfer.files;
+  }
+
+  function addFiles(added: File[], fromPicker = false) {
+    if (disabled || !added.length) return;
+    const selected = [...files, ...added];
+    if (selected.length > verificationEvidenceLimit) {
+      if (fromPicker) reflectFiles(files);
+      setLimitExceeded(true);
+      return;
+    }
+    setLimitExceeded(false);
+    if (!fromPicker || files.length) reflectFiles(selected);
+    onChange(selected);
+  }
+
   return (
     <div className="min-w-0 space-y-2">
       <input
@@ -48,34 +77,37 @@ export function VerificationEvidencePicker({
         aria-required="true"
         multiple
         accept={accept}
-        onChange={(event) => onChange(Array.from(event.target.files ?? []))}
+        disabled={disabled}
+        onChange={(event) => addFiles(Array.from(event.target.files ?? []), true)}
       />
-      <div className={recordFilePicker}>
+      <RecordFileDropZone disabled={disabled} onFiles={addFiles}>
         <Button
           id={pickerId}
           ref={picker}
           type="button"
           variant="outline"
           className={recordFilePickerAction}
-          aria-invalid={!!error || undefined}
-          aria-describedby={[id + '-rules', id + '-selected', error && id + '-error']
+          disabled={disabled}
+          aria-invalid={!!error || (limitExceeded && !files.length) || undefined}
+          aria-describedby={[id + '-rules', id + '-selected', message && id + '-error']
             .filter(Boolean)
             .join(' ')}
           onClick={() => inputRef.current?.click()}
         >
           <Paperclip className="size-4 shrink-0" aria-hidden="true" />
-          {files.length ? text('changeFiles') : chooseLabel}
+          {files.length ? text('addFiles') : chooseLabel}
         </Button>
-        <p id={id + '-rules'} className={recordFilePickerHelp}>
-          {instructions}
-        </p>
-      </div>
+        <div className={recordFilePickerHelp}>
+          <p className="hidden [@media(pointer:fine)]:block">{text('dropFiles')}</p>
+          <p id={id + '-rules'}>{instructions}</p>
+        </div>
+      </RecordFileDropZone>
       <p id={id + '-selected'} className="sr-only" aria-live="polite">
         {files.length ? files.map((file) => file.name).join(' · ') : emptyLabel}
       </p>
-      {error && (
+      {message && (
         <p id={id + '-error'} role="alert" className="text-sm text-destructive">
-          {error}
+          {message}
         </p>
       )}
       {!!files.length && (
@@ -97,9 +129,12 @@ export function VerificationEvidencePicker({
                   className={cn('touch-action size-9 shrink-0', invalid && 'text-destructive')}
                   aria-label={remove}
                   title={remove}
+                  disabled={disabled}
                   onClick={() => {
-                    if (inputRef.current) inputRef.current.value = '';
-                    onChange(files.filter((_, fileIndex) => index !== fileIndex));
+                    const remaining = files.filter((_, fileIndex) => index !== fileIndex);
+                    reflectFiles(remaining);
+                    setLimitExceeded(false);
+                    onChange(remaining);
                     picker.current?.focus();
                   }}
                 >

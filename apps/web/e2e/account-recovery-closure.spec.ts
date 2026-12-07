@@ -553,6 +553,16 @@ for (const locale of ['en', 'fa'] as const) {
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.7\n'),
     });
+    await page.locator('#recovery-evidence').setInputFiles({
+      name: 'extra.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7\nExtra evidence'),
+    });
+    const evidence = page.getByRole('form').getByRole('list');
+    await expect(evidence.locator('bdi')).toHaveText(['evidence.pdf', 'extra.pdf']);
+    await evidence.getByRole('button', { name: /extra\.pdf/ }).press('Enter');
+    await expect(page.locator('#recovery-evidence-picker')).toBeFocused();
+    await expect(evidence.locator('bdi')).toHaveText(['evidence.pdf']);
     await page.getByRole('link', { name: confirmationText('cancel', locale), exact: true }).click();
     const exit = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
     await exit.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
@@ -595,6 +605,19 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     release();
     await expect(create).toBeDisabled();
+    const heldDrop = await page.evaluateHandle(() => {
+      const data = new DataTransfer();
+      data.items.add(
+        new File(['Ignored during recovery'], 'late.pdf', { type: 'application/pdf' })
+      );
+      return data;
+    });
+    const dropZone = page.locator('[data-slot=record-file-drop]:has(#recovery-evidence-picker)');
+    await dropZone.dispatchEvent('dragover', { dataTransfer: heldDrop });
+    await expect(dropZone).not.toHaveAttribute('data-dragging');
+    await dropZone.dispatchEvent('drop', { dataTransfer: heldDrop });
+    await heldDrop.dispose();
+    await expect(evidence.locator('bdi')).toHaveText(['evidence.pdf']);
     await page.getByRole('button', { name: word('retryCreation'), exact: true }).click();
     await expect(
       dialog.getByRole('heading', { name: word('retryCreation'), exact: true })

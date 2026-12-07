@@ -43,7 +43,10 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
-import { VerificationEvidencePicker } from '../components/VerificationEvidencePicker.js';
+import {
+  VerificationEvidencePicker,
+  verificationEvidenceLimit,
+} from '../components/VerificationEvidencePicker.js';
 import { RecoveryProfileField } from '../components/RecoveryProfileField.js';
 import { normalizeProfileDigits } from '../lib/profile-digits.js';
 interface RecoveryAction extends TeamAction {
@@ -182,7 +185,8 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
   const [files, setFiles] = useState<File[]>([]),
     [notes, setNotes] = useState('');
   const invalidEvidence =
-    files.length > 5 || files.some((file) => !isAllowedInvoiceReceiptFile(file));
+    files.length > verificationEvidenceLimit ||
+    files.some((file) => !isAllowedInvoiceReceiptFile(file));
   const [notices, setNotices] = useState(emptyNotices);
   const [action, setAction] = useState<RecoveryAction | null>(null),
     [heldCreation, setHeldCreation] = useState<RecoveryAction | null>(null),
@@ -589,6 +593,7 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                 chooseLabel={text('chooseEvidence')}
                 emptyLabel={text('noEvidence')}
                 files={files}
+                disabled={editorDisabled}
                 error={invalidEvidence ? text('invalidEvidence') : undefined}
                 onChange={setFiles}
               />
