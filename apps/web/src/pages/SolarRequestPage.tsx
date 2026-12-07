@@ -268,8 +268,12 @@ export function SolarRequestPage() {
   const [structuralFrame, setStructuralFrame] = fields.field('structuralFrame');
   const [buildingCompletionDate, setBuildingCompletionDate] =
     fields.field('buildingCompletionDate');
-  const { onBlur: blurCompletionDate, ...completionDateField } =
+  const { onBlur: touchCompletionDate, ...completionDateField } =
     fields.bind('buildingCompletionDate');
+  function blurCompletionDate() {
+    // Changes already validate a touched field. A second value write on blur can interrupt step validation.
+    if (!fields.form.getFieldState('buildingCompletionDate').isTouched) touchCompletionDate();
+  }
   const [manualCompletionDate, setManualCompletionDate] = useState(false);
   const focusCompletionDate = useRef(false);
   useEffect(() => {
@@ -1007,7 +1011,7 @@ export function SolarRequestPage() {
                             </bdi>
                           </span>
                           {selectedSiteAddress.mainAddress && (
-                            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+                            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-foreground">
                               {t('electricity.order.mainAddress', locale)}
                             </span>
                           )}
@@ -1172,21 +1176,43 @@ export function SolarRequestPage() {
                                 </span>
                               )}
                             </p>
-                            <button
-                              type="button"
-                              className="min-h-8 rounded-sm text-xs font-medium text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
-                              onClick={() => {
-                                focusCompletionDate.current = true;
-                                setManualCompletionDate((manual) => !manual);
-                              }}
-                            >
-                              {solarIntakeText(
-                                manualCompletionDate
-                                  ? 'completionDatePicker'
-                                  : 'completionDateManual',
-                                locale
+                            <div className="flex flex-wrap items-center gap-x-4">
+                              <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                className="px-0 text-xs underline pointer-coarse:min-h-11"
+                                onClick={() => {
+                                  focusCompletionDate.current = true;
+                                  setManualCompletionDate((manual) => !manual);
+                                }}
+                              >
+                                {solarIntakeText(
+                                  manualCompletionDate
+                                    ? 'completionDatePicker'
+                                    : 'completionDateManual',
+                                  locale
+                                )}
+                              </Button>
+                              {buildingCompletionDate && (
+                                <Button
+                                  type="button"
+                                  variant="link"
+                                  size="sm"
+                                  className="px-0 text-xs underline pointer-coarse:min-h-11"
+                                  onClick={() => {
+                                    fields.form.setValue('buildingCompletionDate', '', {
+                                      shouldDirty: true,
+                                      shouldTouch: true,
+                                      shouldValidate: true,
+                                    });
+                                    document.getElementById('solar-completion')?.focus();
+                                  }}
+                                >
+                                  {solarIntakeText('completionDateClear', locale)}
+                                </Button>
                               )}
-                            </button>
+                            </div>
                           </div>
                           {propertyForm === 'apartment' && (
                             <div className="min-w-0 space-y-1">

@@ -1209,6 +1209,15 @@ for (const locale of ['en', 'fa'] as const)
           const manualDate = page.locator('#solar-completion');
           await expect(manualDate).toBeFocused();
           await manualDate.fill('2020-01-01');
+          const clearDate = page.getByRole('button', {
+            name: solarIntakeText('completionDateClear', locale),
+            exact: true,
+          });
+          await clearDate.press('Enter');
+          await expect(manualDate).toBeFocused();
+          await expect(manualDate).toHaveValue('');
+          await expect(clearDate).toHaveCount(0);
+          await manualDate.fill('2020-01-01');
         }
         await page.getByRole('link', { name: tSolar('addAddress', locale), exact: true }).click();
         await expect(page).toHaveURL(/\/settings\/addresses\/new\?/);
@@ -1304,6 +1313,25 @@ for (const locale of ['en', 'fa'] as const)
           await expect(frame).toBeFocused();
           await expect(frame).toHaveAttribute('aria-invalid', 'true');
           await frame.selectOption('steel');
+          const completion = page.locator('#solar-completion');
+          await page
+            .getByRole('button', {
+              name: solarIntakeText('completionDateClear', locale),
+              exact: true,
+            })
+            .press('Enter');
+          await expect(completion).toBeFocused();
+          await expect(page.locator('#solar-completion-hint time')).toHaveCount(0);
+          await next.click();
+          await expect(completion).toBeFocused();
+          await expect(completion).toHaveAttribute('aria-invalid', 'true');
+          await page
+            .getByRole('button', {
+              name: solarIntakeText('completionDateManual', locale),
+              exact: true,
+            })
+            .press('Enter');
+          await completion.fill('2020-01-01');
           if (apartments) await expect(page.locator('#solar-units')).toHaveValue(unitsDraft);
         }
         await expect(page.getByLabel(tSolar('address', locale))).toHaveValue(siteAddress.id);

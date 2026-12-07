@@ -146,7 +146,11 @@ it.each([
       const submit = Array.from(container.querySelectorAll('button')).find(
         (button) => button.textContent === (locale === 'fa' ? 'ادامه' : 'Continue')
       )!;
-      expect(submit.disabled).toBe(true);
+      expect(submit.disabled).toBe(false);
+      await act(async () => submit.click());
+      expect(container.querySelector('#solar-structural-frame')?.getAttribute('aria-invalid')).toBe(
+        'true'
+      );
       const completion = container.querySelector<HTMLButtonElement>('#solar-completion')!;
       await act(async () => {
         completion.focus();
@@ -208,7 +212,8 @@ it.each([
       ] as const) {
         const select = container.querySelector<HTMLSelectElement>(`#${id}`)!;
         expect(select.value).toBe('');
-        expect(submit.disabled).toBe(true);
+        await act(async () => submit.click());
+        expect(select.getAttribute('aria-invalid')).toBe('true');
         await act(async () => {
           select.value = value;
           select.dispatchEvent(new Event('change', { bubbles: true }));
