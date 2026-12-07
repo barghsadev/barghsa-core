@@ -201,22 +201,30 @@ for (const locale of ['en', 'fa'] as const) {
     await crmShell(page, locale);
     const label = (key: string) => t(`admin.roles.${key}`, locale);
     const name = locale === 'fa' ? 'سارا احمدی' : 'Sara Ahmadi';
+    const otherName = locale === 'fa' ? 'سارا مرادی' : 'Sara Moradi';
     let permissionReads = 0;
+    let retryReady!: () => void;
+    const retryResponse = new Promise<void>((resolve) => {
+      retryReady = resolve;
+    });
     const searches: string[] = [];
     await page.route('**/api/admin/staff/search?*', (route) => {
       searches.push(new URL(route.request().url()).searchParams.get('q')!);
       return route.fulfill({
         json: {
-          items: [{ userId: 'selected', username: 'sara@example.test', name }],
+          items: [
+            { userId: 'selected', username: 'sara@example.test', name },
+            { userId: 'other', username: 'other@example.test', name: otherName },
+          ],
           hasMore: false,
         },
       });
     });
-    await page.route('**/api/admin/users/selected/effective-permissions', (route) => {
+    await page.route('**/api/admin/users/selected/effective-permissions', async (route) => {
       permissionReads++;
-      return permissionReads === 1
-        ? route.fulfill({ status: 503, json: {} })
-        : route.fulfill({ json: result('selected') });
+      if (permissionReads === 1) return route.fulfill({ status: 503, json: {} });
+      await retryResponse;
+      return route.fulfill({ json: result('selected') });
     });
     await page.goto('/admin/roles/effective');
     const field = page.getByRole('searchbox', { name: label('lookup.searchLabel'), exact: true });
@@ -227,17 +235,31 @@ for (const locale of ['en', 'fa'] as const) {
     const match = page.getByRole('button', { name: new RegExp(name) });
     await expect(match).toContainText('sara@example.test');
     expect(searches).toEqual([name.slice(0, 4)]);
+    await field.press('ArrowDown');
+    await expect(match).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('button', { name: new RegExp(otherName) })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(match).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('ArrowDown');
     expect(permissionReads).toBe(0);
-    await match.focus();
     await page.keyboard.press('Enter');
     const heading = page.getByRole('heading', { name, exact: true });
-    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
     await expect(
       page.getByRole('alert').filter({ hasText: label('user.lookup.failed') })
     ).toBeVisible();
-    await page.getByRole('button', { name: label('retry'), exact: true }).click();
-    await expect(heading).toBeFocused();
+    try {
+      await page.getByRole('button', { name: label('retry'), exact: true }).click();
+      await expect(heading).toBeFocused();
+      await field.focus();
+    } finally {
+      retryReady();
+    }
     await expect(page.getByTestId('effective-permissions')).toContainText('tickets:read');
+    await expect(field).toBeFocused();
     expect(permissionReads).toBe(2);
   });
 }

@@ -145,8 +145,9 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
   const [permLoading, setPermLoading] = useState(false);
   const [permError, setPermError] = useState<string | null>(null);
   useEffect(() => {
-    if (effective && effective.userId === selectedAccount?.userId) accountHeading.current?.focus();
-  }, [effective, selectedAccount]);
+    // Move focus when the result button disappears, before the permission read completes.
+    if (selectedAccount) accountHeading.current?.focus();
+  }, [selectedAccount]);
 
   const deny = useCallback(() => {
     catalogueRequest.current?.abort();
@@ -262,6 +263,7 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
     if (lookupOwner.current || forbidden) return;
     const owner = {};
     lookupOwner.current = owner;
+    if (account === selectedAccount) accountHeading.current?.focus();
     setSelectedAccount(account);
     void readEffective(account.userId, owner);
   }
@@ -683,7 +685,7 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
                           <h2
                             ref={accountHeading}
                             tabIndex={-1}
-                            className="text-base font-semibold"
+                            className="w-fit rounded-sm text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                           >
                             <bdi>{selectedAccount.name || selectedAccount.username}</bdi>
                           </h2>

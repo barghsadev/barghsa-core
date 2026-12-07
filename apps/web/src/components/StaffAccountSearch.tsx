@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Button, Label, ListSearchInput, LoadingStatus } from '@barghsa/ui';
 import { staffQueryJson, useStaffQueryRead } from '../hooks/useStaffQueryRead.js';
@@ -47,6 +47,8 @@ export function StaffAccountSearch({
   onSessionEnded: () => void;
 }) {
   const id = useId();
+  const searchField = useRef<HTMLInputElement>(null);
+  const resultsList = useRef<HTMLUListElement>(null);
   const read = useStaffQueryRead('profiles');
   const [text, setText] = useState('');
   const [retry, setRetry] = useState(0);
@@ -58,6 +60,8 @@ export function StaffAccountSearch({
   const query = text.trim();
   const canSearch = query.length >= 2;
   const result = reply?.query === query && reply.owner === read ? reply.data : null;
+  const hasSelectableResults =
+    !disabled && result && typeof result !== 'string' && result.items.length > 0;
 
   useEffect(() => {
     if (!canSearch) return;
@@ -87,17 +91,48 @@ export function StaffAccountSearch({
     };
   }, [canSearch, onSessionEnded, query, read, retry]);
 
+  function moveFocus(event: KeyboardEvent<HTMLInputElement | HTMLButtonElement>) {
+    const { key, currentTarget } = event;
+    if (
+      (key !== 'ArrowDown' && key !== 'ArrowUp') ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing
+    )
+      return;
+
+    let next: HTMLElement | null | undefined;
+    if (currentTarget instanceof HTMLInputElement) {
+      if (key === 'ArrowDown')
+        next = resultsList.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    } else {
+      const row = currentTarget.closest('li');
+      const adjacent = key === 'ArrowDown' ? row?.nextElementSibling : row?.previousElementSibling;
+      next =
+        adjacent?.querySelector<HTMLButtonElement>('button:not(:disabled)') ??
+        (key === 'ArrowUp' ? searchField.current : null);
+    }
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+  }
+
   return (
     <div className="min-w-0 space-y-2">
       <Label htmlFor={id}>{copy('lookup.searchLabel')}</Label>
       <ListSearchInput
+        ref={searchField}
         id={id}
         label={copy('lookup.searchLabel')}
         placeholder={copy('lookup.placeholder')}
         aria-describedby={`${id}-help`}
+        aria-keyshortcuts={hasSelectableResults ? 'ArrowDown' : undefined}
         autoComplete="off"
         maxLength={100}
         value={text}
+        onKeyDown={moveFocus}
         onChange={(event) => {
           const next = event.target.value;
           if (next.trim() !== query) setReply(null);
@@ -139,6 +174,7 @@ export function StaffAccountSearch({
           ) : (
             <>
               <ul
+                ref={resultsList}
                 aria-label={copy('lookup.searchLabel')}
                 className="max-h-72 divide-y overflow-y-auto rounded-lg border"
               >
@@ -148,7 +184,8 @@ export function StaffAccountSearch({
                       type="button"
                       variant="ghost"
                       disabled={disabled}
-                      className="h-auto min-h-12 w-full justify-between rounded-none px-3 py-2 text-start whitespace-normal"
+                      className="h-auto min-h-12 w-full justify-between rounded-none px-3 py-2 text-start whitespace-normal focus-visible:ring-inset focus-visible:ring-offset-0"
+                      onKeyDown={moveFocus}
                       onClick={() => {
                         setText('');
                         setReply(null);
