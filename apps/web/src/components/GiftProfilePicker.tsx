@@ -1,6 +1,7 @@
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { useEffect, useRef, useState } from 'react';
 import { LoadingStatus, Button, Input, Label } from '@barghsa/ui';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 export interface GiftProfileOption {
   id: string;
   title: string;
@@ -26,17 +27,20 @@ function isProfileOptions(value: unknown): value is GiftProfileOption[] {
 }
 export function GiftProfilePicker({
   ids,
+  locale,
   onChange,
   label,
   onDenied,
   onKnownProfiles,
 }: {
   ids: string[];
+  locale: 'en' | 'fa';
   onChange?: (ids: string[]) => void;
   label: (key: string) => string;
   onDenied?: () => void;
   onKnownProfiles?: (rows: GiftProfileOption[]) => void;
 }) {
+  const numbers = useNumberFormatting(locale);
   const [search, setSearch] = useState(''),
     [query, setQuery] = useState(''),
     [searchRevision, setSearchRevision] = useState(0),
@@ -86,7 +90,7 @@ export function GiftProfilePicker({
     const abort = new AbortController();
     const requestedIds = selectedIds ? selectedIds.split(',') : [];
     setSelectedError(false);
-    setSelected([]);
+    setSelected((rows) => rows.filter((row) => requestedIds.includes(row.id)));
     setSelectedLoading(requestedIds.length > 0);
     const batches: string[][] = [];
     for (let i = 0; i < requestedIds.length; i += 200) {
@@ -153,7 +157,8 @@ export function GiftProfilePicker({
       </section>
     );
   const chosen = new Set(ids);
-  const matches = options.filter((row) => !chosen.has(row.id));
+  const matchingIds = new Set(options.map((row) => row.id));
+  const selectedOutsideMatches = ids.filter((id) => !matchingIds.has(id));
   const applySearch = () => {
     setQuery(search.trim());
     setSearchRevision((value) => value + 1);
@@ -161,7 +166,6 @@ export function GiftProfilePicker({
   const renderChoice = (id: string) => {
     const row = byId.get(id);
     const checked = chosen.has(id);
-    const inputId = `gift-profile-option-${id}`;
     return (
       <label
         key={id}
@@ -169,23 +173,22 @@ export function GiftProfilePicker({
       >
         <input
           type="checkbox"
-          id={inputId}
           className="size-4 shrink-0 accent-primary"
           checked={checked}
           disabled={row?.archived && !checked}
           onChange={(event) => {
             const input = event.currentTarget;
-            const retainFocus = document.activeElement === input;
-            if (row && input.checked) onKnownProfiles?.([row]);
+            if (row && input.checked) {
+              setSelected((rows) => [...rows.filter((profile) => profile.id !== row.id), row]);
+              onKnownProfiles?.([row]);
+            }
+            if (
+              !input.checked &&
+              (!matchingIds.has(id) || row?.archived) &&
+              document.activeElement === input
+            )
+              searchInput.current?.focus();
             onChange(input.checked ? [...ids, id] : ids.filter((value) => value !== id));
-            if (retainFocus)
-              requestAnimationFrame(() => {
-                if (!searchInput.current) return;
-                const next = document.getElementById(inputId);
-                const target =
-                  next instanceof HTMLInputElement && !next.disabled ? next : searchInput.current;
-                target.focus();
-              });
           }}
         />
         <span className="min-w-0 text-sm wrap-anywhere">
@@ -229,6 +232,30 @@ export function GiftProfilePicker({
           {label('profileHelp')}
         </p>
       </div>
+      <section className="space-y-1">
+        <div className="flex min-h-6 flex-wrap items-baseline justify-between gap-x-2">
+          <h3 className="text-xs font-semibold">{label('profileMatches')}</h3>
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {label('profileSelectedCount').replace('{count}', numbers.number(ids.length))}
+          </p>
+        </div>
+        {options.length > 0 && (
+          <div className="max-h-64 divide-y overflow-y-auto">
+            {options.map((row) => renderChoice(row.id))}
+          </div>
+        )}
+        <div aria-live="polite">
+          {!loading && !error && options.length === 0 && (
+            <p className="text-sm text-muted-foreground">{label('noProfiles')}</p>
+          )}
+        </div>
+      </section>
+      {selectedOutsideMatches.length > 0 && (
+        <section className="space-y-1 rounded-lg bg-muted/40 p-2">
+          <h3 className="px-2 text-xs font-semibold">{label('chosenProfiles')}</h3>
+          <div className="max-h-56 overflow-y-auto">{selectedOutsideMatches.map(renderChoice)}</div>
+        </section>
+      )}
       {(loading || selectedLoading) && <LoadingStatus>{label('loading')}</LoadingStatus>}
       {(error || selectedError) && (
         <div role="alert" className="space-y-2">
@@ -245,27 +272,6 @@ export function GiftProfilePicker({
           </Button>
         </div>
       )}
-      {ids.length > 0 && (
-        <section className="space-y-1 rounded-lg bg-muted/40 p-2">
-          <h3 className="px-2 text-xs font-semibold">{label('chosenProfiles')}</h3>
-          <div className="max-h-56 overflow-y-auto">{ids.map(renderChoice)}</div>
-        </section>
-      )}
-      <section className="space-y-1">
-        <h3 className="text-xs font-semibold">{label('profileMatches')}</h3>
-        {matches.length > 0 && (
-          <div className="max-h-64 divide-y overflow-y-auto">
-            {matches.map((row) => renderChoice(row.id))}
-          </div>
-        )}
-        <div aria-live="polite">
-          {!loading && !error && matches.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {label(options.length === 0 ? 'noProfiles' : 'allMatchesSelected')}
-            </p>
-          )}
-        </div>
-      </section>
     </fieldset>
   );
 }

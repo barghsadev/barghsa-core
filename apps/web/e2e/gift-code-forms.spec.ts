@@ -177,6 +177,11 @@ for (const locale of ['en', 'fa'] as const) {
       profileType: 'LEGAL',
       archived: false,
     };
+    const secondProfile = {
+      ...profile,
+      id: '22222222-2222-4222-8222-222222222222',
+      title: 'Second customer',
+    };
     const searches: string[] = [];
     const selectedReads: string[] = [];
     const writes: string[] = [];
@@ -226,11 +231,21 @@ for (const locale of ['en', 'fa'] as const) {
     await expect.poll(() => first !== undefined).toBe(true);
     await expect(picker.getByRole('status')).toHaveText(word('loading'));
     await expect(empty).toHaveCount(0);
-    await first!.fulfill({ json: [profile] });
+    await first!.fulfill({ json: [profile, secondProfile] });
     const choice = picker.getByRole('checkbox', { name: /Fixture customer/ });
-    await choice.check();
+    const secondChoice = picker.getByRole('checkbox', { name: /Second customer/ });
+    const resultOffset = () =>
+      secondChoice.evaluate(
+        (input) =>
+          input.getBoundingClientRect().top - input.closest('fieldset')!.getBoundingClientRect().top
+      );
+    const initialOffset = await resultOffset();
+    await choice.press('Space');
+    await expect(choice).toBeChecked();
+    await expect(choice).toBeFocused();
     await expect.poll(() => selectedFirst !== undefined).toBe(true);
     await expect(picker.getByRole('status')).toHaveText(word('loading'));
+    expect(await resultOffset()).toBeCloseTo(initialOffset, 0);
     await selectedFirst!.fulfill({
       status: 503,
       json: { message: 'Private selected lookup error' },

@@ -83,9 +83,9 @@ const fa: Record<string, string> = {
   'admin.gifts.individual': 'حقیقی',
   'admin.gifts.archived': 'بایگانی‌شده',
   'admin.gifts.noProfiles': 'پروفایلی یافت نشد.',
-  'admin.gifts.chosenProfiles': 'پروفایل‌های انتخاب‌شده',
+  'admin.gifts.chosenProfiles': 'انتخاب‌شده خارج از این نتایج',
   'admin.gifts.profileMatches': 'نتایج جست‌وجو',
-  'admin.gifts.allMatchesSelected': 'همه نتیجه‌های جست‌وجو انتخاب شده‌اند.',
+  'admin.gifts.profileSelectedCount': '{count} انتخاب‌شده',
   'admin.gifts.totalLimit': 'حداکثر مصرف کل',
   'admin.gifts.perProfileLimit': 'حداکثر مصرف هر پروفایل',
   'admin.gifts.usageHelp':
@@ -247,9 +247,9 @@ const en: Record<string, string> = {
   'admin.gifts.individual': 'Individual',
   'admin.gifts.archived': 'Archived',
   'admin.gifts.noProfiles': 'No profiles found.',
-  'admin.gifts.chosenProfiles': 'Selected profiles',
+  'admin.gifts.chosenProfiles': 'Selected outside these results',
   'admin.gifts.profileMatches': 'Search results',
-  'admin.gifts.allMatchesSelected': 'All matching profiles are already selected.',
+  'admin.gifts.profileSelectedCount': '{count} selected',
   'admin.gifts.totalLimit': 'Total usage limit',
   'admin.gifts.perProfileLimit': 'Per-profile usage limit',
   'admin.gifts.usageHelp':

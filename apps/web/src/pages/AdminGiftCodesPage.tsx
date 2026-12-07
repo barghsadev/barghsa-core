@@ -1087,6 +1087,7 @@ export default function AdminGiftCodesPage({
                             'profileIds',
                             <GiftProfilePicker
                               ids={draft.profileIds}
+                              locale={locale}
                               onChange={(profileIds) => updateDraft({ ...draft, profileIds })}
                               onKnownProfiles={rememberProfiles}
                               onDenied={scope.deny}
@@ -1449,6 +1450,7 @@ export default function AdminGiftCodesPage({
                   {stats.code.eligibility === 'profile' && (
                     <GiftProfilePicker
                       ids={stats.code.profileIds}
+                      locale={locale}
                       label={label}
                       onDenied={scope.deny}
                     />
