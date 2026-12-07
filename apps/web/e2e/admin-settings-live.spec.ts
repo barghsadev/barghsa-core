@@ -3457,9 +3457,7 @@ for (const locale of ['en', 'fa'] as const) {
       mimeType: 'image/svg+xml',
       buffer: Buffer.from('<svg/>'),
     });
-    await expect(page.getByRole('alert')).toContainText(
-      brandingText('faviconUploadFailed', locale)
-    );
+    await expect(page.getByRole('alert')).toContainText(brandingText('invalidImage', locale));
     const bytes = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
       'base64'
@@ -3505,15 +3503,15 @@ for (const locale of ['en', 'fa'] as const) {
       .poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalWidth))
       .toBe(1);
     await settleLiveRequests();
+    await expect(page).toHaveURL(/\/admin\/branding$/);
     await page.reload();
     await expect(preview).toHaveAttribute(
       'src',
       draft.config.faviconUrl.replace('/public/', '/admin/')
     );
-    await preview.scrollIntoViewIfNeeded();
     await page
-      .getByRole('region', { name: locale === 'fa' ? 'آیکون مرورگر' : 'Browser icon', exact: true })
-      .filter({ has: upload })
+      .getByRole('region', { name: brandingText('brandImages', locale), exact: true })
+      .filter({ has: preview })
       .screenshot({
         path: testInfo.outputPath(`favicon-private-${locale}.png`),
       });

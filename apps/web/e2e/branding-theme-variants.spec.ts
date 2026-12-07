@@ -154,28 +154,75 @@ for (const locale of ['fa', 'en'] as const) {
       brandingText('darkPrimaryColor', locale)
     );
     await page.getByRole('textbox', { name: hex, exact: true }).fill('#abcdef');
-    await page
-      .getByLabel(brandingText('uploadDarkLogo', locale), { exact: true })
-      .setInputFiles({ name: 'dark.png', mimeType: 'image/png', buffer: png });
-    await expect(page.getByAltText(brandingText('darkLogoPreview', locale))).toHaveAttribute(
-      'src',
-      /^blob:/
+    const lightLogo = page.getByRole('region', {
+      name: brandingText('lightLogo', locale),
+      exact: true,
+    });
+    const darkLogo = page.getByRole('region', {
+      name: brandingText('darkLogo', locale),
+      exact: true,
+    });
+    const favicon = page.getByRole('region', {
+      name: brandingText('browserIcon', locale),
+      exact: true,
+    });
+    const dropZone = darkLogo.locator('[data-slot=record-file-drop]');
+    const darkTrigger = dropZone.getByRole('button');
+    const preview = darkLogo.getByAltText(brandingText('darkLogoPreview', locale));
+    const transfer = await page.evaluateHandle(
+      (bytes) => {
+        const data = new DataTransfer();
+        const source = new Uint8Array(bytes);
+        data.items.add(new File([source], 'dark.png', { type: 'image/png' }));
+        data.items.add(new File([source], 'extra.png', { type: 'image/png' }));
+        return data;
+      },
+      [...png]
     );
+    uploadReceiver.holdResponses = true;
+    try {
+      await lightLogo.locator('[data-slot=record-file-drop]').dispatchEvent('drop', {
+        dataTransfer: transfer,
+      });
+      await expect(lightLogo.getByRole('alert')).toHaveText(brandingText('singleImage', locale));
+      expect(uploads).toHaveLength(0);
+      await transfer.evaluate((data) => data.items.remove(1));
+      await darkTrigger.focus();
+      await dropZone.dispatchEvent('dragover', { dataTransfer: transfer });
+      await expect(dropZone).toHaveAttribute('data-dragging', 'true');
+      await dropZone.dispatchEvent('drop', { dataTransfer: transfer });
+      await expect(dropZone).not.toHaveAttribute('data-dragging');
+      await expect.poll(() => uploadReceiver.uploads.length).toBe(1);
+      await expect(darkTrigger).toBeDisabled();
+      const faviconDrop = favicon.locator('[data-slot=record-file-drop]');
+      await expect(faviconDrop.getByRole('button')).toBeDisabled();
+      await faviconDrop.dispatchEvent('drop', { dataTransfer: transfer });
+      expect(uploads).toHaveLength(1);
+    } finally {
+      uploadReceiver.holdResponses = false;
+      uploadReceiver.release();
+      await transfer.dispose();
+    }
+    await expect(preview).toHaveAttribute('src', /^blob:/);
+    await expect(darkTrigger).toBeFocused();
+    await expect(
+      favicon.getByRole('button', {
+        name: brandingText('uploadFavicon', locale),
+        exact: true,
+      })
+    ).toBeEnabled();
+    await expect(lightLogo.getByRole('alert')).toHaveText(brandingText('singleImage', locale));
     expect(uploadReceiver.uploads).toHaveLength(1);
     const received = uploadReceiver.uploads[0]!;
     expect(received.method).toBe('PUT');
     expect(received.headers['if-none-match']).toBe('*');
     expect(received.body).toEqual(png);
-    const darkLogo = page.getByRole('region', {
-      name: brandingText('darkLogo', locale),
-      exact: true,
-    });
-    const preview = darkLogo.getByAltText(brandingText('darkLogoPreview', locale));
     const previousPreview = await preview.getAttribute('src');
     await darkLogo
       .getByLabel(brandingText('uploadDarkLogo', locale), { exact: true })
       .setInputFiles({ name: 'failed.png', mimeType: 'image/png', buffer: png });
     await expect(darkLogo.getByRole('alert')).toContainText('failed.png');
+    await expect(darkLogo.getByRole('alert')).toContainText(brandingText('imageKept', locale));
     await expect(darkLogo.getByText('dark.png', { exact: true })).toBeVisible();
     await expect(preview).toHaveAttribute('src', previousPreview!);
     await expect(page.locator('html')).toHaveCSS('--primary', brandSettings.primaryColor);
