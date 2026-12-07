@@ -13,6 +13,7 @@ export const policyTypes = [
   'rate_limit',
 ] as const;
 export type PolicyType = (typeof policyTypes)[number];
+export const policyListItemMaxLength = 200;
 export interface KnowledgeDraft {
   id?: string;
   title: string;
@@ -140,7 +141,11 @@ export function invalidPolicyFields(value: PolicyDraft, kind: PolicyKind): (keyo
       errors.push('windowSeconds');
   } else {
     const entries = items(value.items);
-    if (!entries.length || entries.length > 200 || entries.some((item) => item.length > 200))
+    if (
+      !entries.length ||
+      entries.length > 200 ||
+      entries.some((item) => item.length > policyListItemMaxLength)
+    )
       errors.push('items');
   }
   return errors;

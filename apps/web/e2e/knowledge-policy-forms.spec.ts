@@ -236,6 +236,26 @@ for (const locale of ['en', 'fa'] as const)
       expect(kbWrites).toHaveLength(0);
       await secondAddress.fill('https://two.example.test');
       await expect(secondAddress).not.toHaveAttribute('aria-invalid', 'true');
+      await button(copy('editPastedList')).click();
+      const pasted = page.locator('textarea#kb-source-url');
+      const firstWebAddress = 'https://one.example.test';
+      const brokenWebAddress = 'http://two.example.test';
+      const fixedWebAddress = 'https://two.example.test';
+      await pasted.fill([firstWebAddress, '', brokenWebAddress].join('\n'));
+      await button(kbText('save')).click();
+      await expect(pasted).toBeFocused();
+      await expect(page.locator('#kb-source-url-line-error')).toHaveText(
+        copy('listInvalidWebLine').replace('{number}', number.format(3))
+      );
+      await expect(pasted).toHaveAttribute('aria-describedby', /kb-source-url-line-error/);
+      await button(copy('selectListLine')).click();
+      await expect(pasted).toBeFocused();
+      await expect(pasted).toHaveValue([firstWebAddress, '', brokenWebAddress].join('\n'));
+      await page.keyboard.insertText(fixedWebAddress);
+      await expect(pasted).toHaveValue([firstWebAddress, '', fixedWebAddress].join('\n'));
+      await expect(page.locator('#kb-source-url-line-error')).toHaveCount(0);
+      await button(copy('editIndividualItems')).click();
+      expect(kbWrites).toHaveLength(0);
       await api.check();
       await expect(source).toHaveValue('https://api.example.test/help');
       await webPages.check();

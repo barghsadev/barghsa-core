@@ -4,7 +4,7 @@ import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { knowledgePolicyFormText } from '@barghsa/i18n/knowledge-policy-forms';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
-import { httpsUrl } from '../lib/knowledge-policy-form.js';
+import { httpsUrl, policyListItemMaxLength } from '../lib/knowledge-policy-form.js';
 import { RecordNoteHelp } from './RecordEditorLayout.js';
 
 /** Present the same draft as individual entries or as a pasteable list. */
@@ -46,15 +46,20 @@ export function RecordListField({
   const excess = Math.max(0, entries.length - limit);
   const [editingBulk, setEditingBulk] = useState(false);
   const bulk = editingBulk || lines.length > limit;
-  const invalidRows =
-    invalid && urls && !bulk ? lines.map((line) => !!line.trim() && !httpsUrl(line.trim())) : [];
+  const invalidRows = invalid
+    ? lines.map((line) => {
+        const item = line.trim();
+        return item !== '' && (urls ? !httpsUrl(item) : item.length > policyListItemMaxLength);
+      })
+    : [];
   const firstInvalidRow = invalidRows.indexOf(true);
   const focusRow = Math.max(0, firstInvalidRow);
   const rowErrors = firstInvalidRow < 0 ? [invalid] : invalidRows;
   const focusId = useRef<string | null>(null);
   const helpId = `${id}-help`;
   const guidanceId = guidance ? `${id}-guidance` : undefined;
-  const describedBy = [descriptionId, guidanceId, helpId].filter(Boolean).join(' ');
+  const lineErrorId = bulk && firstInvalidRow >= 0 ? `${id}-line-error` : undefined;
+  const describedBy = [lineErrorId, descriptionId, guidanceId, helpId].filter(Boolean).join(' ');
   const guidanceAndHelp = [guidanceId, helpId].filter(Boolean).join(' ');
   const rowId = (index: number) => (index === 0 ? id : `${id}-${index + 1}`);
   useEffect(() => {
@@ -75,6 +80,42 @@ export function RecordListField({
     focusId.current = id;
     if (bulk) onChange(entries.join('\n'));
     setEditingBulk(!bulk);
+  }
+
+  function selectInvalidLine() {
+    const field = document.getElementById(id);
+    if (!(field instanceof HTMLTextAreaElement) || firstInvalidRow < 0) return;
+    const start = lines
+      .slice(0, firstInvalidRow)
+      .reduce((offset, line) => offset + line.length + 1, 0);
+    field.focus();
+    field.setSelectionRange(start, start + lines[firstInvalidRow]!.length);
+    if (field.scrollHeight <= field.clientHeight) return;
+
+    // WebKit can select a line without scrolling it into view.
+    const style = getComputedStyle(field);
+    const measure = document.createElement('div');
+    Object.assign(measure.style, {
+      position: 'fixed',
+      visibility: 'hidden',
+      boxSizing: 'border-box',
+      width: `${field.clientWidth}px`,
+      paddingLeft: style.paddingLeft,
+      paddingRight: style.paddingRight,
+      paddingTop: style.paddingTop,
+      font: style.font,
+      lineHeight: style.lineHeight,
+      letterSpacing: style.letterSpacing,
+      whiteSpace: style.whiteSpace,
+      overflowWrap: style.overflowWrap,
+      wordBreak: style.wordBreak,
+      tabSize: style.tabSize,
+      direction: style.direction,
+    });
+    measure.textContent = field.value.slice(0, start) + '\u200b';
+    document.body.append(measure);
+    field.scrollTop = measure.getBoundingClientRect().height - field.clientHeight / 2;
+    measure.remove();
   }
 
   function pasteRows(event: ClipboardEvent<HTMLInputElement>, index: number) {
@@ -109,6 +150,18 @@ export function RecordListField({
         <p id={guidanceId} className="text-sm text-muted-foreground">
           {guidance}
         </p>
+      )}
+      {lineErrorId && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p id={lineErrorId} className="text-sm text-destructive">
+            {copy(urls ? 'listInvalidWebLine' : 'listLongItemLine')
+              .replace('{number}', number(firstInvalidRow + 1))
+              .replace('{limit}', number(policyListItemMaxLength))}
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={selectInvalidLine}>
+            {copy('selectListLine')}
+          </Button>
+        </div>
       )}
       {bulk ? (
         <Textarea

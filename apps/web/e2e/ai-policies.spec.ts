@@ -89,6 +89,34 @@ for (const locale of ['en', 'fa'])
     await expect(bulkItems.locator('..').getByRole('alert')).toBeVisible();
     const individual = page.getByRole('button', { name: listText('editIndividualItems') });
     await expect(individual).toBeDisabled();
+    const longItem = 'Service policy clarification '.repeat(8).trim();
+    const draftLines = [
+      ...Array.from({ length: 30 }, (_, index) => `Example topic ${index + 1}`),
+      'Meter readings',
+      '',
+      longItem,
+      'Extra',
+    ];
+    const errorLine = draftLines.indexOf(longItem);
+    await bulkItems.fill(draftLines.join('\n'));
+    await page.getByRole('button', { name: fa ? 'ذخیره' : 'Save', exact: true }).click();
+    const number = new Intl.NumberFormat(locale);
+    await expect(page.locator('#policy-items-line-error')).toHaveText(
+      listText('listLongItemLine')
+        .replace('{number}', number.format(errorLine + 1))
+        .replace('{limit}', number.format(200))
+    );
+    await bulkItems.evaluate((field) => {
+      field.scrollTop = 0;
+    });
+    await page.getByRole('button', { name: listText('selectListLine'), exact: true }).click();
+    await expect(bulkItems).toBeFocused();
+    await expect.poll(() => bulkItems.evaluate((field) => field.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.insertText('Billing');
+    draftLines[errorLine] = 'Billing';
+    await expect(bulkItems).toHaveValue(draftLines.join('\n'));
+    await expect(page.locator('#policy-items-line-error')).toHaveCount(0);
+    expect(attempts).toHaveLength(0);
     await bulkItems.fill('Meter readings\n\nBilling\nExtra');
     await expect(bulkItems.locator('..').getByRole('alert')).toHaveCount(0);
     await individual.click();
