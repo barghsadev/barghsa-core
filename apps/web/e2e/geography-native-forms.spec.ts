@@ -322,20 +322,40 @@ for (const locale of ['en', 'fa'] as const) {
     const duplicate = 'کرج\tKaraj';
     const last = 'نظرآباد\tNazarabad';
     const raw = [first, '', duplicate, last].join('\n');
-    const paste = (value: string) =>
+    const paste = (value: string, replace = true) =>
       source.evaluate(
-        (node: HTMLTextAreaElement, text) => {
+        (node: HTMLTextAreaElement, { text, replace }) => {
           node.focus();
-          node.select();
+          node.setSelectionRange(replace ? 0 : node.value.length, node.value.length);
           const clipboardData = new DataTransfer();
           clipboardData.setData('text/plain', text);
-          node.dispatchEvent(
+          return !node.dispatchEvent(
             new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
           );
         },
-        value.replaceAll('\n', '\r\n')
+        { text: value.replaceAll('\n', '\r\n'), replace }
       );
 
+    const number = new Intl.NumberFormat(locale);
+    const usage = (count: number) =>
+      t('importRowUsage')
+        .replace('{count}', number.format(count))
+        .replace('{limit}', number.format(200));
+    const overLimit = Array(201).fill(first).join('\n');
+    await source.fill(overLimit);
+    await expect(form.getByText(usage(201), { exact: true })).toBeVisible();
+    await expect(form.getByText(t('importTooManyRows'), { exact: true })).toBeVisible();
+    await form.getByRole('button', { name: t('importCities'), exact: true }).click();
+    await expect(source).toBeFocused();
+    await expect(source).toHaveValue(overLimit);
+    expect(writes).toEqual([]);
+
+    await source.fill(first);
+    expect(await paste('x'.repeat(41001))).toBe(true);
+    await expect(source).toHaveValue(first);
+    await expect(form.getByText(t('importPasteTooLong'), { exact: true })).toBeVisible();
+    expect(await paste('x'.repeat(41000), false)).toBe(true);
+    await expect(source).toHaveValue(first);
     await paste(first);
     await expect(source).toBeHidden();
     await rowAction('importRemoveRow', 1).press('Enter');
@@ -356,6 +376,8 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(table).toContainText(t('importDuplicate'));
     await showSource.click();
     await expect(source).toHaveValue(raw);
+    await expect(form.getByText(usage(3), { exact: true })).toBeVisible();
+    await expect(form.getByText(t('importPasteTooLong'), { exact: true })).toHaveCount(0);
     await form.getByRole('button', { name: t('importHideSource'), exact: true }).click();
     await rowAction('importRemoveRow', 3).click();
     expect(writes).toEqual([]);

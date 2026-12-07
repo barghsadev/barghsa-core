@@ -15,14 +15,18 @@ export function validGeographyName(value: string, field: 'nameFa' | 'nameEn') {
 
 type CityRowIssue = 'importColumns' | 'invalidFa' | 'invalidEn' | 'importDuplicate';
 
-export function inspectCityRows(text: string) {
-  if (text.length > 41000) return null;
+export const cityImportMaxRows = 200;
+export const cityImportMaxTextLength = 41000;
+
+export function inspectCityBatch(text: string) {
+  if (text.length > cityImportMaxTextLength) return { count: 0, rows: null };
   const rows = text
     .split(/\r?\n/)
     .flatMap((line, index) => (line.trim() ? [{ line, number: index + 1 }] : []));
-  if (!rows.length || rows.length > 200) return null;
+  const count = rows.length;
+  if (!count || count > cityImportMaxRows) return { count, rows: null };
   const names = new Set<string>();
-  return rows.map(({ line, number }) => {
+  const inspected = rows.map(({ line, number }) => {
     const cells = line.split('\t').map((cell) => cell.trim());
     const [nameFa = '', nameEn = ''] = cells;
     let issue: CityRowIssue | null = null;
@@ -33,10 +37,11 @@ export function inspectCityRows(text: string) {
     else names.add(nameEn);
     return { number, nameFa, nameEn, issue };
   });
+  return { count, rows: inspected };
 }
 
 export function parseCityRows(text: string): { nameFa: string; nameEn: string }[] | null {
-  const rows = inspectCityRows(text);
+  const { rows } = inspectCityBatch(text);
   if (!rows || rows.some((row) => row.issue)) return null;
   return rows.map(({ nameFa, nameEn }) => ({ nameFa, nameEn }));
 }

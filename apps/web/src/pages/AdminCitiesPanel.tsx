@@ -60,7 +60,9 @@ import type { ListQueryBinding } from '../hooks/useListQuery.js';
 import { useWizardForm } from '../hooks/useWizardForm.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import {
-  inspectCityRows,
+  cityImportMaxRows,
+  cityImportMaxTextLength,
+  inspectCityBatch,
   parseCityRows,
   validGeographyName,
 } from '../lib/geography-form-values.js';
@@ -75,7 +77,7 @@ import {
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
 
-type CityImportRow = NonNullable<ReturnType<typeof inspectCityRows>>[number];
+type CityImportRow = NonNullable<ReturnType<typeof inspectCityBatch>['rows']>[number];
 
 function CityImportRowEditor({
   row,
@@ -205,6 +207,7 @@ export function ImportCitiesDialog({
   const field = useRef<HTMLTextAreaElement>(null);
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const [sourceOpen, setSourceOpen] = useState(true);
+  const [pasteTooLong, setPasteTooLong] = useState(false);
   const [editingRow, setEditingRow] = useState<number | null>(null);
   const [removedRow, setRemovedRow] = useState<{
     text: string;
@@ -262,7 +265,8 @@ export function ImportCitiesDialog({
       native.form.setFocus('rows');
     }
   }, [busy, native.errors, native.form, sourceOpen]);
-  const preview = useMemo(() => inspectCityRows(text), [text]);
+  const { count, rows: preview } = useMemo(() => inspectCityBatch(text), [text]);
+  const rowsOverLimit = count > cityImportMaxRows;
   const issues = preview?.filter((row) => row.issue).length ?? 0;
   const rootError = catalogueRootMessage(native.errors);
   function toggleSource(open: boolean) {
@@ -270,11 +274,18 @@ export function ImportCitiesDialog({
     requestAnimationFrame(() => (open ? field.current : previewHeading.current)?.focus());
   }
   function pasteRows(event: ClipboardEvent<HTMLTextAreaElement>) {
-    if (!standalone || inFlight.current || editingRow !== null) return;
+    if (inFlight.current || editingRow !== null) return;
     const input = event.currentTarget;
-    if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return;
     const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
-    const rows = pasted.includes('\t') ? inspectCityRows(pasted) : null;
+    const retainedLength = input.value.length - (input.selectionEnd - input.selectionStart);
+    if (retainedLength + pasted.length > cityImportMaxTextLength) {
+      event.preventDefault();
+      setPasteTooLong(true);
+      return;
+    }
+    setPasteTooLong(false);
+    if (!standalone || retainedLength !== 0) return;
+    const rows = pasted.includes('\t') ? inspectCityBatch(pasted).rows : null;
     if (!rows) return;
     event.preventDefault();
     setRemovedRow(null);
@@ -301,7 +312,7 @@ export function ImportCitiesDialog({
     const lines = text.split('\n');
     lines[row.number - 1] = `${nameFa}\t${nameEn}`;
     const next = lines.join('\n');
-    const nextRows = inspectCityRows(next);
+    const { rows: nextRows } = inspectCityBatch(next);
     const updated = nextRows?.find((candidate) => candidate.number === row.number);
     if (!nextRows || !updated) return 'importInvalid';
     if (updated.issue) return updated.issue;
@@ -319,6 +330,7 @@ export function ImportCitiesDialog({
   }
 
   function replaceSource(next: string) {
+    setPasteTooLong(false);
     native.form.clearErrors('rows');
     setRejectedRows(false);
     setError(null);
@@ -330,7 +342,7 @@ export function ImportCitiesDialog({
     const lines = text.split('\n');
     lines.splice(row.number - 1, 1);
     const next = lines.join('\n');
-    const remaining = inspectCityRows(next);
+    const { rows: remaining } = inspectCityBatch(next);
     setRemovedRow({ text, number: row.number, sourceOpen });
     replaceSource(next);
     const adjacent =
@@ -479,15 +491,21 @@ export function ImportCitiesDialog({
               rows={4}
               dir="ltr"
               className="max-h-56 min-h-24 overflow-auto leading-6 whitespace-pre [tab-size:4]"
-              maxLength={41000}
+              maxLength={cityImportMaxTextLength}
               disabled={busy}
               readOnly={editingRow !== null}
               onBlur={() => {
                 if (!native.isPending()) native.bind('rows').onBlur();
               }}
-              aria-invalid={!!rowsError || undefined}
+              aria-invalid={rowsOverLimit || !!rowsError || undefined}
               aria-describedby={
-                [standalone && 'city-import-format', rowsError && native.errorId('rows')]
+                [
+                  standalone && 'city-import-format',
+                  'city-import-row-count',
+                  rowsOverLimit && 'city-import-row-limit',
+                  pasteTooLong && 'city-import-paste-error',
+                  !rowsOverLimit && rowsError && native.errorId('rows'),
+                ]
                   .filter(Boolean)
                   .join(' ') || undefined
               }
@@ -495,18 +513,40 @@ export function ImportCitiesDialog({
               onPaste={pasteRows}
               onChange={(event) => {
                 if (!inFlight.current && event.target.value !== text) {
+                  setPasteTooLong(false);
                   setRemovedRow(null);
                   setRejectedRows(false);
                   setText(event.target.value);
                 }
               }}
             />
-            <CatalogueFieldFeedback
-              id={native.errorId('rows')}
-              error={rowsError}
-              message={t('importInvalid')}
-              compact
-            />
+            <p
+              id="city-import-row-count"
+              className={
+                rowsOverLimit ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'
+              }
+            >
+              {t('importRowUsage')
+                .replace('{count}', number(count))
+                .replace('{limit}', number(cityImportMaxRows))}
+            </p>
+            {rowsOverLimit ? (
+              <p id="city-import-row-limit" role="status" className="text-sm text-destructive">
+                {t('importTooManyRows')}
+              </p>
+            ) : (
+              <CatalogueFieldFeedback
+                id={native.errorId('rows')}
+                error={rowsError}
+                message={t('importInvalid')}
+                compact
+              />
+            )}
+            {pasteTooLong && (
+              <p id="city-import-paste-error" role="alert" className="text-sm text-destructive">
+                {t('importPasteTooLong')}
+              </p>
+            )}
           </Field>
         </div>
         {!standalone && preview && !issues && (

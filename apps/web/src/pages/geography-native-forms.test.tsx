@@ -186,6 +186,12 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await click(t('importCities'));
     await fill('city-import-rows', Array.from({ length: 201 }, () => 'شهر\tCity').join('\n'));
+    expect(input('city-import-rows').getAttribute('aria-describedby')?.split(' ')).toContain(
+      'city-import-row-limit'
+    );
+    expect(document.getElementById('city-import-row-limit')?.textContent).toBe(
+      t('importTooManyRows')
+    );
     await submit();
     await settled(() =>
       expect(input('city-import-rows').getAttribute('aria-invalid')).toBe('true')
@@ -215,9 +221,11 @@ for (const locale of ['en', 'fa'] as const) {
     });
     expect(input('city-import-rows').getAttribute('aria-invalid')).toBe('true');
     expect(
-      document.getElementById(input('city-import-rows').getAttribute('aria-describedby')!)
-        ?.textContent
-    ).toBe(t('importInvalid'));
+      input('city-import-rows')
+        .getAttribute('aria-describedby')
+        ?.split(' ')
+        .map((id) => document.getElementById(id)?.textContent)
+    ).toContain(t('importInvalid'));
     await fill('city-import-rows', `${draft}\n شهر سوم\t Third City`);
     await settled(() =>
       expect(input('city-import-rows').getAttribute('aria-invalid')).not.toBe('true')
