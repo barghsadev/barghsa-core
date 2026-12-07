@@ -5,6 +5,7 @@ import { queryKeys } from '../lib/query-keys.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { OrderWalletBalance } from './OrderWalletBalance.js';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { ChevronDownIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import {
   Alert,
   AlertDescription,
@@ -22,6 +23,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  useFieldArray,
   useZodForm,
   type FieldPath,
 } from '@barghsa/ui/form';
@@ -162,6 +164,7 @@ function OwnedSolarContractForm({
       validationUnavailableMessage: fieldCopy('validationUnavailable'),
     }
   );
+  const invoiceLines = useFieldArray({ control: form.control, name: 'invoiceLines' });
   const names: Partial<Record<FieldPath<SolarContractDraft>, string>> = {
     source: messages.source,
     title: messages.title,
@@ -472,24 +475,22 @@ function OwnedSolarContractForm({
     name: FieldPath<SolarContractDraft>,
     id: string,
     label: string,
-    help: string,
+    help: string | { id: string },
     kind: 'input' | 'textarea' | 'checkbox' = 'input'
   ) => {
     const percent = name.endsWith('vatPercent');
     const numeric =
       name === 'fixedAmount' || name.endsWith('unitPrice') || name.endsWith('quantity') || percent;
+    const descriptionId = typeof help === 'string' ? undefined : help.id;
     return (
       <FormField
         key={name}
         control={form.control}
         name={name}
         render={({ field }) => (
-          <FormItem
-            id={id}
-            className={kind === 'checkbox' ? `${recordEditorField} self-end` : recordEditorField}
-          >
+          <FormItem id={id} className={recordEditorField}>
             {kind === 'checkbox' ? (
-              <FormLabel className="flex min-h-11 items-center gap-2 rounded-lg bg-muted/50 px-2.5">
+              <FormLabel className="flex min-h-11 items-center gap-2">
                 <FormControl>
                   <input
                     type="checkbox"
@@ -499,6 +500,7 @@ function OwnedSolarContractForm({
                     onBlur={field.onBlur}
                     checked={field.value === true}
                     disabled={locked}
+                    aria-describedby={descriptionId}
                     onChange={(event) => field.onChange(event.target.checked)}
                   />
                 </FormControl>
@@ -530,20 +532,23 @@ function OwnedSolarContractForm({
                       disabled={locked}
                       dir={numeric ? 'ltr' : undefined}
                       inputMode={percent ? 'decimal' : numeric ? 'numeric' : undefined}
+                      aria-describedby={descriptionId}
                     />
                   )}
                 </FormControl>
               </>
             )}
-            <FormDescription>
-              {name === 'fixedAmount' && fixedAmount !== null ? (
-                <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
-                  {formatCurrencyIrr(fixedAmount, locale)}
-                </bdi>
-              ) : (
-                help
-              )}
-            </FormDescription>
+            {typeof help === 'string' && (
+              <FormDescription>
+                {name === 'fixedAmount' && fixedAmount !== null ? (
+                  <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
+                    {formatCurrencyIrr(fixedAmount, locale)}
+                  </bdi>
+                ) : (
+                  help
+                )}
+              </FormDescription>
+            )}
             <FormMessage />
           </FormItem>
         )}
@@ -693,86 +698,128 @@ function OwnedSolarContractForm({
               title={copy('solarInvoiceLines')}
               description={fieldCopy('lineHelp')}
             >
-              {draft.invoiceLines.map((line, index) => (
-                <fieldset
-                  key={index}
-                  className="@container min-w-0 space-y-2.5 rounded-lg border px-3 pb-3"
-                >
-                  <legend className="px-1 text-sm font-medium">
-                    {fieldCopy('invoiceLine')} {(index + 1).toLocaleString(locale)}
-                  </legend>
-                  {renderField(
-                    `invoiceLines.${index}.description`,
-                    `solar-contract-line-${index}-description`,
-                    copy('solarInvoiceDescription'),
-                    `${fieldCopy('descriptionHelp')} ${fieldCopy('lineExample')}.`
-                  )}
-                  <div className="grid min-w-0 grid-cols-2 gap-3 @xl:grid-cols-4">
-                    {renderField(
-                      `invoiceLines.${index}.quantity`,
-                      `solar-contract-line-${index}-quantity`,
-                      copy('solarInvoiceQuantity'),
-                      fieldCopy('quantityHelp')
-                    )}
-                    {renderField(
-                      `invoiceLines.${index}.unitPrice`,
-                      `solar-contract-line-${index}-unit-price`,
-                      copy('solarInvoicePrice'),
-                      fieldCopy('priceHelp')
-                    )}
-                    {renderField(
-                      `invoiceLines.${index}.vatPercent`,
-                      `solar-contract-line-${index}-vat-rate`,
-                      copy('solarInvoiceVat'),
-                      fieldCopy('vatHelp')
-                    )}
-                    {renderField(
-                      `invoiceLines.${index}.isTaxable`,
-                      `solar-contract-line-${index}-taxable`,
-                      copy('solarInvoiceTaxable'),
-                      fieldCopy('taxableHelp'),
-                      'checkbox'
-                    )}
-                  </div>
-                  {draft.invoiceLines.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      data-testid={`solar-contract-remove-line-${index}`}
-                      disabled={locked}
-                      onClick={() => {
-                        if (!command.current) {
-                          form.setValue(
-                            'invoiceLines',
-                            form
-                              .getValues()
-                              .invoiceLines.filter((_, position) => position !== index),
-                            { shouldDirty: true }
-                          );
-                          form.clearErrors('invoiceLines');
-                        }
-                      }}
-                    >
-                      {copy('solarRemoveLine')}
-                    </Button>
-                  )}
-                </fieldset>
-              ))}
+              <details className="group min-w-0">
+                <summary className="flex w-fit min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm text-primary focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+                  <ChevronDownIcon aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
+                  {fieldCopy('lineEntryHelp')}
+                </summary>
+                <ul className="space-y-1 ps-5 text-sm text-muted-foreground">
+                  <li id="solar-line-description-description">
+                    {fieldCopy('descriptionHelp')} {fieldCopy('lineExample')}.
+                  </li>
+                  <li id="solar-line-unit-price-description">{fieldCopy('priceHelp')}</li>
+                  <li id="solar-line-quantity-description">{fieldCopy('quantityHelp')}</li>
+                  <li id="solar-line-vat-description">{fieldCopy('vatHelp')}</li>
+                  <li id="solar-line-taxable-description">{fieldCopy('taxableHelp')}</li>
+                </ul>
+              </details>
+              {invoiceLines.fields.map(({ id }, index) => {
+                const row = draftTotals?.lines[index];
+                const lineNumber = number(index + 1);
+                const title = `${fieldCopy('invoiceLine')} ${lineNumber}`;
+                const removeLabel = `${copy('solarRemoveLine')} ${lineNumber}`;
+                return (
+                  <fieldset key={id} className="@container min-w-0 rounded-lg border">
+                    <legend className="sr-only">{title}</legend>
+                    <div className="flex min-h-11 items-center justify-between gap-2 rounded-t-lg border-b bg-muted/30 px-3">
+                      <span aria-hidden className="text-sm font-medium">
+                        {title}
+                      </span>
+                      {invoiceLines.fields.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-muted-foreground pointer-coarse:size-11"
+                          aria-label={removeLabel}
+                          title={removeLabel}
+                          data-testid={`solar-contract-remove-line-${index}`}
+                          disabled={locked}
+                          onClick={() => {
+                            if (preparingRef.current || command.current) return;
+                            const destination = Math.min(index, invoiceLines.fields.length - 2);
+                            invoiceLines.remove(index);
+                            form.clearErrors('invoiceLines');
+                            requestAnimationFrame(() =>
+                              form.setFocus(`invoiceLines.${destination}.description`)
+                            );
+                          }}
+                        >
+                          <Trash2Icon aria-hidden />
+                        </Button>
+                      )}
+                    </div>
+                    <div className="space-y-2.5 px-3 py-2.5">
+                      {renderField(
+                        `invoiceLines.${index}.description`,
+                        `solar-contract-line-${index}-description`,
+                        copy('solarInvoiceDescription'),
+                        { id: 'solar-line-description-description' }
+                      )}
+                      <div className="grid min-w-0 grid-cols-2 gap-2 @min-[26rem]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                        <div className="col-span-2 min-w-0 @min-[26rem]:col-span-1">
+                          {renderField(
+                            `invoiceLines.${index}.unitPrice`,
+                            `solar-contract-line-${index}-unit-price`,
+                            copy('solarInvoicePrice'),
+                            { id: 'solar-line-unit-price-description' }
+                          )}
+                        </div>
+                        {renderField(
+                          `invoiceLines.${index}.quantity`,
+                          `solar-contract-line-${index}-quantity`,
+                          copy('solarInvoiceQuantity'),
+                          { id: 'solar-line-quantity-description' }
+                        )}
+                        {renderField(
+                          `invoiceLines.${index}.vatPercent`,
+                          `solar-contract-line-${index}-vat-rate`,
+                          copy('solarInvoiceVat'),
+                          { id: 'solar-line-vat-description' }
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 rounded-b-lg border-t bg-muted/25 px-3">
+                      {renderField(
+                        `invoiceLines.${index}.isTaxable`,
+                        `solar-contract-line-${index}-taxable`,
+                        copy('solarInvoiceTaxable'),
+                        { id: 'solar-line-taxable-description' },
+                        'checkbox'
+                      )}
+                      {row && (
+                        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 py-2 text-sm">
+                          <span className="text-muted-foreground">
+                            {fieldCopy('lineTotalWithVat')}
+                          </span>
+                          <bdi
+                            className="font-medium tabular-nums wrap-anywhere"
+                            data-testid={`solar-contract-line-${index}-total`}
+                          >
+                            {formatCurrencyIrr(
+                              BigInt(row.lineTotal) + BigInt(row.vatAmount),
+                              locale
+                            )}
+                          </bdi>
+                        </p>
+                      )}
+                    </div>
+                  </fieldset>
+                );
+              })}
               <Button
                 type="button"
                 variant="outline"
                 data-testid="solar-contract-add-line"
-                disabled={locked || draft.invoiceLines.length >= 100}
+                disabled={locked || invoiceLines.fields.length >= 100}
                 onClick={() => {
-                  if (!command.current)
-                    form.setValue(
-                      'invoiceLines',
-                      [...form.getValues().invoiceLines, emptySolarInvoice()],
-                      { shouldDirty: true }
-                    );
+                  if (preparingRef.current || command.current) return;
+                  invoiceLines.append(emptySolarInvoice(), {
+                    focusName: `invoiceLines.${invoiceLines.fields.length}.description`,
+                  });
                 }}
               >
+                <PlusIcon aria-hidden />
                 {copy('solarAddLine')}
               </Button>
               {draftTotals && (

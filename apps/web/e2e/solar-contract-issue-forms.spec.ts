@@ -201,6 +201,9 @@ for (const [locale, theme] of [
       const unitPrice = kind === 'template' ? templateUnitPrice : typedNumber('00005');
       await line(0, 'unit-price').fill(unitPrice);
       await line(0, 'vat-rate').fill(typedNumber(kind === 'template' ? '9.25' : '10'));
+      await expect(line(0, 'unit-price')).toHaveAccessibleDescription(
+        tSolarContract('priceHelp', locale)
+      );
       for (const name of ['description', 'quantity', 'unit-price', 'vat-rate'])
         await expect(line(0, name)).toHaveAttribute('aria-required', 'true');
       await expect(line(0, 'taxable')).not.toHaveAttribute('aria-required', 'true');
@@ -210,22 +213,37 @@ for (const [locale, theme] of [
       );
       if (kind === 'document') {
         await page.getByTestId('solar-contract-add-line').click();
+        await expect(line(1, 'description')).toBeFocused();
         await line(1, 'description').fill('  Non-taxable permit  ');
         await line(1, 'quantity').fill('2');
         await line(1, 'unit-price').fill('10');
         await line(1, 'vat-rate').fill('50');
         await line(1, 'taxable').uncheck();
         await page.getByTestId('solar-contract-add-line').click();
+        await expect(line(2, 'description')).toBeFocused();
         await line(2, 'description').fill('  Commissioning  ');
         await line(2, 'quantity').fill('1');
         await line(2, 'unit-price').fill('100');
         await line(2, 'vat-rate').fill('9');
         await line(2, 'taxable').check();
+        await page.getByTestId('solar-contract-add-line').click();
+        await expect(line(3, 'description')).toBeFocused();
+        await line(3, 'description').fill('Remove this line');
+        await page.getByTestId('solar-contract-remove-line-3').press('Enter');
+        await expect(line(2, 'description')).toBeFocused();
+        await expect(line(2, 'description')).toHaveValue('  Commissioning  ');
+        await expect(line(2, 'unit-price')).toHaveValue('100');
+        await expect(line(3, 'description')).toHaveCount(0);
       }
       const draftTotal = form.locator('dl').getByRole('definition').last();
       await line(0, 'taxable').check();
       await expect(draftTotal).toHaveText(
         formatCurrencyIrr(kind === 'template' ? '273125' : '146', locale)
+      );
+      await expect(form.getByTestId(/^solar-contract-line-\d+-total$/)).toHaveText(
+        (kind === 'template' ? ['273125'] : ['17', '20', '109']).map((amount) =>
+          formatCurrencyIrr(amount, locale)
+        )
       );
       await line(0, 'unit-price').fill('invalid');
       await expect(draftTotal).toHaveCount(0);
