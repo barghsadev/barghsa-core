@@ -324,7 +324,7 @@ it('discards a delayed consultation fee review after selecting another request',
   const { container, close } = await mount(Consultation);
   try {
     await act(async () => button(container, 'First buyer').click());
-    await act(async () => button(container, 'Issue fee offer and invoice').click());
+    await act(async () => button(container, 'Review fee').click());
     await vi.waitFor(async () => {
       await act(async () => {});
       expect(finish).toBeDefined();
@@ -333,7 +333,7 @@ it('discards a delayed consultation fee review after selecting another request',
     await act(async () => finish!(Response.json(review)));
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(container.querySelector('[aria-pressed="true"]')?.textContent).toContain('Older buyer');
-    expect(button(container, 'Issue fee offer and invoice').disabled).toBe(false);
+    expect(button(container, 'Review fee').disabled).toBe(false);
   } finally {
     await close();
   }

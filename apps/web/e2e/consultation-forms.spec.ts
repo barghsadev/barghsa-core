@@ -790,6 +790,17 @@ for (const [locale, theme] of settings) {
     await fee.fill('700000');
     await offerScope.fill('  Independent fee scope  ');
     await deliverables.fill('  Independent fee deliverables  ');
+    const feeMessages = page
+      .getByTestId('consultation-fee-form')
+      .locator('details')
+      .filter({ hasText: copy('decisionCustomerMessages') });
+    await expect(feeMessages).toHaveCount(1);
+    await expect(feeMessages.getByText(response, { exact: true })).toBeHidden();
+    await feeMessages.locator('summary').press('Enter');
+    await expect(feeMessages.getByText(brief, { exact: true })).toBeVisible();
+    await expect(feeMessages.getByText(response, { exact: true })).toBeVisible();
+    await expect(offerScope).toHaveValue('  Independent fee scope  ');
+    await feeMessages.locator('summary').press('Enter');
     await backToRequest.click();
     await openDecision('request-info');
     const messages = page.locator('details').filter({ hasText: copy('decisionCustomerMessages') });

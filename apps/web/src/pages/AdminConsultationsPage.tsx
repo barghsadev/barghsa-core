@@ -5,6 +5,7 @@ import {
   RecordCharacterCount,
   RecordEditorActions,
   RecordEditorDisclosure,
+  RecordEditorSection,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import {
@@ -1489,6 +1490,32 @@ function OwnedAdminConsultationsPage({
         (event) =>
           event.actor_type === 'customer' && event.status !== 'submitted' && event.reason?.trim()
       );
+  const editorMessages =
+    routedEditor && (customerBrief?.reason || customerResponse?.reason) ? (
+      <RecordEditorDisclosure label={copy('decisionCustomerMessages')}>
+        <dl className="divide-y rounded-lg border bg-card px-3">
+          {(
+            [
+              ['customerResponse', customerResponse],
+              ['customerBrief', customerBrief],
+            ] as const
+          ).map(
+            ([key, message]) =>
+              message?.reason && (
+                <div key={key} className="space-y-1 py-2.5 text-sm">
+                  <dt className="font-medium">{copy(key)}</dt>
+                  <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                    {message.reason}
+                  </dd>
+                  <dd className="text-xs text-muted-foreground">
+                    <time dateTime={message.created_at}>{time.format(message.created_at)}</time>
+                  </dd>
+                </div>
+              )
+          )}
+        </dl>
+      </RecordEditorDisclosure>
+    ) : null;
   const detailHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (requestId && current?.id) detailHeading.current?.focus();
@@ -2363,7 +2390,10 @@ function OwnedAdminConsultationsPage({
                             )}
                           </div>
                         )}
-                        <div className="space-y-3 px-4 py-4 sm:px-6">
+                        {feeEditor && editorMessages && (
+                          <div className="border-b">{editorMessages}</div>
+                        )}
+                        <RecordEditorSection title={feeCopy('feeAndDeadline')}>
                           <div className="grid gap-3 sm:grid-cols-2">
                             {feeField(
                               'fee',
@@ -2378,42 +2408,44 @@ function OwnedAdminConsultationsPage({
                               'deadlineHelp'
                             )}
                           </div>
-                          <div className="space-y-3 border-t pt-3">
-                            {current.status !== 'offer_accepted' && (
-                              <div className="grid gap-3 sm:grid-cols-2">
-                                {feeField(
-                                  'scope',
-                                  'consultation-scope',
-                                  copy('scope'),
-                                  'scopeHelp'
-                                )}
-                                {feeField(
-                                  'deliverables',
-                                  'consultation-deliverables',
-                                  copy('deliverables'),
-                                  'deliverablesHelp'
-                                )}
-                              </div>
-                            )}
-                            {(current.status === 'offer_accepted' || current.invoice_id) &&
-                              feeField(
-                                'reason',
-                                'consultation-offer-reason',
-                                copy(
-                                  current.status === 'offer_accepted'
-                                    ? 'adjustmentReason'
-                                    : 'replaceReason'
-                                ),
-                                current.status === 'offer_accepted'
-                                  ? 'paidReasonHelp'
-                                  : 'reasonHelp'
+                        </RecordEditorSection>
+                        {current.status !== 'offer_accepted' && (
+                          <RecordEditorSection title={feeCopy('workAndDeliverables')}>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              {feeField('scope', 'consultation-scope', copy('scope'), 'scopeHelp')}
+                              {feeField(
+                                'deliverables',
+                                'consultation-deliverables',
+                                copy('deliverables'),
+                                'deliverablesHelp'
                               )}
+                            </div>
+                          </RecordEditorSection>
+                        )}
+                        {(current.status === 'offer_accepted' || current.invoice_id) && (
+                          <div className="px-4 py-4 sm:px-6">
+                            {feeField(
+                              'reason',
+                              'consultation-offer-reason',
+                              copy(
+                                current.status === 'offer_accepted'
+                                  ? 'adjustmentReason'
+                                  : 'replaceReason'
+                              ),
+                              current.status === 'offer_accepted' ? 'paidReasonHelp' : 'reasonHelp'
+                            )}
                           </div>
-                          {feeForm.formState.errors.root && (
-                            <Alert variant="destructive">{feeCopy('validationUnavailable')}</Alert>
-                          )}
-                          {reviewLoading && <LoadingStatus>{feeCopy('checking')}</LoadingStatus>}
-                        </div>
+                        )}
+                        {(feeForm.formState.errors.root || reviewLoading) && (
+                          <div className="space-y-2 px-4 py-3 sm:px-6">
+                            {feeForm.formState.errors.root && (
+                              <Alert variant="destructive">
+                                {feeCopy('validationUnavailable')}
+                              </Alert>
+                            )}
+                            {reviewLoading && <LoadingStatus>{feeCopy('checking')}</LoadingStatus>}
+                          </div>
+                        )}
                         <StickyRecordEditorActions>
                           {feeDraft &&
                             hasFeeDraft(
@@ -2452,34 +2484,8 @@ function OwnedAdminConsultationsPage({
                         {copy('feeEditorUnavailable')}
                       </p>
                     )}
-                  {routedEditor && (customerBrief?.reason || customerResponse?.reason) && (
-                    <div className={recordEditorSurface}>
-                      <RecordEditorDisclosure label={copy('decisionCustomerMessages')}>
-                        <dl className="divide-y rounded-lg border bg-card px-3">
-                          {(
-                            [
-                              ['customerResponse', customerResponse],
-                              ['customerBrief', customerBrief],
-                            ] as const
-                          ).map(
-                            ([key, message]) =>
-                              message?.reason && (
-                                <div key={key} className="space-y-1 py-2.5 text-sm">
-                                  <dt className="font-medium">{copy(key)}</dt>
-                                  <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                                    {message.reason}
-                                  </dd>
-                                  <dd className="text-xs text-muted-foreground">
-                                    <time dateTime={message.created_at}>
-                                      {time.format(message.created_at)}
-                                    </time>
-                                  </dd>
-                                </div>
-                              )
-                          )}
-                        </dl>
-                      </RecordEditorDisclosure>
-                    </div>
+                  {editorMessages && (!feeEditor || !canEditFee) && (
+                    <div className={recordEditorSurface}>{editorMessages}</div>
                   )}
                   {!routedEditor && (
                     <>

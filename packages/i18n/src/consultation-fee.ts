@@ -14,6 +14,8 @@ export const en: Record<string, string> = {
   increase: 'Increase from the paid fee',
   decrease: 'Decrease from the paid fee',
   reviewFee: 'Review fee',
+  feeAndDeadline: 'Fee and deadline',
+  workAndDeliverables: 'Work and deliverables',
   draft: 'Draft',
   resetDraft: 'Reset fee draft',
   replacementHelp:
@@ -45,6 +47,8 @@ export const fa: Record<string, string> = {
   increase: 'افزایش نسبت به هزینه پرداخت‌شده',
   decrease: 'کاهش نسبت به هزینه پرداخت‌شده',
   reviewFee: 'بازبینی هزینه',
+  feeAndDeadline: 'هزینه و مهلت',
+  workAndDeliverables: 'شرح خدمات و خروجی‌ها',
   draft: 'پیش‌نویس',
   resetDraft: 'بازنشانی پیش‌نویس هزینه',
   replacementHelp:
