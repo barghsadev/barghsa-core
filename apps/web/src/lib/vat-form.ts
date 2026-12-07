@@ -21,7 +21,7 @@ export interface VatDraft {
   productId: string;
   rateId: string;
   scheduled: boolean;
-  date: Date | undefined;
+  date: string;
   time: string;
 }
 export interface VatFormContext {
@@ -29,7 +29,7 @@ export interface VatFormContext {
   categories: readonly string[];
   productIds: string[];
   rateIds: string[];
-  resolveDate: (date: Date, hours: number, minutes: number) => Date | undefined;
+  resolveDate: (date: string, hours: number, minutes: number) => Date | undefined;
   scheduleError?: (
     draft: VatDraft,
     instant: string
@@ -41,7 +41,7 @@ export const vatDefaults: VatDraft = {
   productId: '',
   rateId: '',
   scheduled: false,
-  date: undefined,
+  date: '',
   time: '00:00',
 };
 /** Decimal text is converted exactly; fractional basis points are never rounded. */

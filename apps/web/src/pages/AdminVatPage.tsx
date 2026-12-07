@@ -2,7 +2,9 @@ import { CalendarX as TableCalendarXIcon } from 'lucide-react';
 import { TableActionIcon } from '../components/TableActionIcon.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
 import { CatalogueChoicePicker } from '../components/CatalogueChoicePicker.js';
+import { RecordDateField } from '../components/RecordDateField.js';
 import { RecordTimeInput } from '../components/RecordTimeInput.js';
+import { recordDateInputValue } from '../lib/record-date-input.js';
 import { RecordChangeReview, type ChangeReviewRow } from '../components/RecordChangeReview.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -12,8 +14,8 @@ import {
   Badge,
   Button,
   buttonVariants,
-  DatePicker,
   datePickerAtTime,
+  datePickerCalendarDate,
   datePickerDayBounds,
   Input,
   Label,
@@ -385,7 +387,10 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
     categories,
     productIds: products.map((row) => row.id),
     rateIds: rates.map((row) => row.id),
-    resolveDate: (value, hours, minutes) => datePickerAtTime(value, hours, minutes, zone),
+    resolveDate: (value, hours, minutes) => {
+      const day = datePickerCalendarDate(value, zone);
+      return day ? datePickerAtTime(day, hours, minutes, zone) : undefined;
+    },
     scheduleError: (values, instant) => {
       const after = scheduleBoundary(values);
       if (!after || Date.parse(instant) > Date.parse(after)) return;
@@ -396,8 +401,9 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
     },
   };
   const proposedInstant = scheduled ? vatDraftInstant(draft.form.getValues(), context) : undefined;
+  const validSchedule = proposedInstant && !context.scheduleError?.(draft.values, proposedInstant);
   const overrideStart =
-    editor?.kind === 'override' && (!scheduled || proposedInstant)
+    editor?.kind === 'override' && (!scheduled || validSchedule)
       ? proposedInstant
         ? new Date(proposedInstant)
         : new Date()
@@ -501,7 +507,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
       frozenBasis.current = null;
       setAction(null);
       if (work.current.scheduled) {
-        setDate(undefined);
+        setDate('');
         draft.form.clearErrors(['date', 'time']);
         setInvalidDate(true);
       }
@@ -913,6 +919,9 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
   const endingEditor = editor?.kind === 'endRate' || editor?.kind === 'endOverride';
   const dateLabel = label(endingEditor ? 'endDate' : 'date');
   const scheduleAfter = scheduled ? scheduleBoundary(draft.values) : undefined;
+  const scheduleDay = scheduleAfter
+    ? recordDateInputValue(new Date(scheduleAfter), zone)
+    : undefined;
   const timeBinding = draft.bind('time');
   const formPage = page?.view === 'create' || page?.view === 'end';
   const pageTitle = !page
@@ -1302,9 +1311,12 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                       ))}
                     </div>
                     {scheduled && (
-                      <div className="grid min-w-0 gap-2 rounded-lg bg-muted/45 p-3 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-x-5">
+                      <div className="grid min-w-0 gap-2 rounded-lg bg-muted/45 p-3 min-[375px]:grid-cols-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-x-5">
                         {scheduleAfter && (
-                          <p id="vat-after" className="text-xs text-muted-foreground sm:col-span-2">
+                          <p
+                            id="vat-after"
+                            className="text-xs text-muted-foreground min-[375px]:col-span-2"
+                          >
                             {label('scheduleAfter')}{' '}
                             <time dateTime={scheduleAfter}>
                               <bdi>{dateText(scheduleAfter)}</bdi>
@@ -1313,31 +1325,29 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                         )}
                         <div className={recordEditorField}>
                           <Label htmlFor="vat-date">{dateLabel}</Label>
-                          <DatePicker
+                          <RecordDateField
                             id="vat-date"
-                            className="min-h-11 min-w-0"
-                            onBlur={dateBinding.onBlur}
-                            triggerProps={{
-                              ref: dateBinding.ref,
-                              name: dateBinding.name,
-                              'aria-required': true,
-                              'aria-invalid': invalidDate || dateBinding['aria-invalid'],
-                              'aria-describedby':
-                                [
-                                  scheduleAfter && 'vat-after',
-                                  invalidDate
-                                    ? 'vat-zone-date-error'
-                                    : dateBinding['aria-describedby'],
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ') || undefined,
-                            }}
+                            name={dateBinding.name}
+                            inputRef={dateBinding.ref}
+                            aria-required="true"
+                            aria-invalid={invalidDate || dateBinding['aria-invalid']}
+                            aria-describedby={
+                              [
+                                scheduleAfter && 'vat-after',
+                                invalidDate
+                                  ? 'vat-zone-date-error'
+                                  : dateBinding['aria-describedby'],
+                              ]
+                                .filter(Boolean)
+                                .join(' ') || undefined
+                            }
                             label={dateLabel}
                             placeholder={label('chooseDate')}
                             locale={locale}
                             timezone={zone}
-                            minDate={scheduleAfter ? new Date(scheduleAfter) : undefined}
-                            {...(date ? { value: date } : {})}
+                            disabled={editorLocked}
+                            minDate={scheduleDay}
+                            value={date}
                             onChange={(value) => {
                               setDate(value);
                               setInvalidDate(false);
@@ -1355,6 +1365,7 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                           <RecordTimeInput
                             id="vat-time"
                             {...timeBinding}
+                            onBlur={undefined}
                             aria-describedby={
                               [scheduleAfter && 'vat-after', timeBinding['aria-describedby']]
                                 .filter(Boolean)

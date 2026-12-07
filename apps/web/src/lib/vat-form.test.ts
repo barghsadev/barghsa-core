@@ -69,7 +69,7 @@ it('rejects skipped timezone times on the composite date control', () => {
     productId: 'p',
     rateId: 'r',
     scheduled: true,
-    date: new Date(),
+    date: '2026-03-08',
     time: '02:30',
   });
   expect(result.success).toBe(false);

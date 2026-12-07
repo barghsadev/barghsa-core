@@ -26,9 +26,9 @@ export function vatFormSchema(
       if (!context.rateIds.includes(ctx.value.rateId)) issue('rateId');
     }
     if (ctx.value.scheduled) {
-      if (!ctx.value.date || !Number.isFinite(ctx.value.date.getTime())) issue('date');
+      if (!ctx.value.date) issue('date');
       if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(ctx.value.time)) issue('time');
-      else if (ctx.value.date && Number.isFinite(ctx.value.date.getTime())) {
+      else if (ctx.value.date) {
         const instant = parse.instant(ctx.value, context);
         if (!instant) issue('date');
         else {

@@ -6,6 +6,8 @@ import { fullNavigation } from './navigation-fixture';
 import { tVat } from '../../../packages/i18n/src/vat';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import { t as workspaceText } from '@barghsa/i18n/workspace';
 import {
   vatRate,
@@ -157,10 +159,11 @@ for (const locale of ['en', 'fa'] as const) {
     { kind: 'rate', path: `/admin/vat/rates/${electricityVatRate.id}/end`, ending: true },
     { kind: 'override', path: `/admin/vat/overrides/${vatOverride.id}/end`, ending: true },
   ]) {
-    test(`VAT schedule corrects the saved start boundary at ${route.path} (${locale})`, async ({
+    test(`VAT schedule corrects the date and time at the saved start boundary on ${route.path} (${locale})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 390, height: 844 });
+      await setFixedCalendarTime(page, new Date('2026-11-26T12:00:00Z'));
       await setup(page, locale, locale === 'fa');
       await catalogue(page);
       await page.route('**/api/admin/finance/vat', (request) =>
@@ -181,8 +184,6 @@ for (const locale of ['en', 'fa'] as const) {
         exact: true,
       });
       await expect(timing).toBeEnabled();
-      // Initialize the account timezone class with the real Date constructor.
-      await page.clock.setFixedTime(new Date('2026-11-26T12:00:00Z'));
       if (!route.ending && route.kind === 'rate') {
         await form.locator('#vat-percent').fill('7.25');
       } else if (!route.ending) {
@@ -200,11 +201,28 @@ for (const locale of ['en', 'fa'] as const) {
       const calendar = page.getByRole('grid');
       await expect(calendar.locator('td:has(+ .rdp-today) button')).toBeDisabled();
       await calendar.locator('.rdp-today button').click();
+      const dateLabel = copy(route.ending ? 'endDate' : 'date');
+      const mode = (name: string) =>
+        form.getByRole('button', { name: `${dateLabel} · ${name}`, exact: true });
+      await mode(settingsDateEntryText[locale].manual).click();
+      await expect(date).toBeFocused();
+      await expect(date).toHaveAttribute('min', '2026-11-26');
+      await expect(date).toHaveValue('2026-11-26');
+      await date.fill('2026-11-25');
       await time.fill(locale === 'fa' ? '۱۵۰۰' : '15:00');
       const submit = form.getByRole('button', {
         name: copy(route.ending ? 'end' : 'save'),
         exact: true,
       });
+      await submit.click();
+      await expect(date).toBeFocused();
+      await expect(date).toHaveAccessibleDescription(
+        new RegExp(`${copy('scheduleAfter')}.*${copy('scheduleLaterDate')}`)
+      );
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await date.fill('2026-11-26');
+      await mode(settingsDateEntryText[locale].calendar).click();
+      await expect(date).toBeFocused();
       await submit.click();
       await expect(time).toBeFocused();
       await expect(time).toHaveAttribute('aria-invalid', 'true');
