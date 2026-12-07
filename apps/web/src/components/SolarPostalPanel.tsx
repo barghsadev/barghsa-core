@@ -12,7 +12,6 @@ import {
   useId,
   useRef,
   useState,
-  type AriaAttributes,
   type ComponentProps,
   type FormEvent,
   type ReactNode,
@@ -22,15 +21,14 @@ import {
   Alert,
   AlertDescription,
   Button,
-  DatePicker,
   Input,
   ListRefreshButton,
   StatusBadge,
   buttonVariants,
-  datePickerCalendarDate,
 } from '@barghsa/ui';
 import { RecordDetailSkeleton } from './RecordSkeleton.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { RecordDateField } from './RecordDateField.js';
 import { CompactFieldFeedback } from './CompactFieldFeedback.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
@@ -95,23 +93,6 @@ function savedShipment(postal: Postal | null): ShipmentDraft {
     sendDate: postal?.send_date?.slice(0, 10) ?? '',
     receiptImageId: postal?.receipt_image_id ?? '',
   };
-}
-
-function ShipmentCalendar({
-  'aria-invalid': invalid,
-  'aria-describedby': describedBy,
-  ...props
-}: ComponentProps<typeof DatePicker> & Pick<AriaAttributes, 'aria-invalid' | 'aria-describedby'>) {
-  return (
-    <DatePicker
-      {...props}
-      triggerProps={{
-        ...props.triggerProps,
-        'aria-invalid': invalid,
-        'aria-describedby': describedBy,
-      }}
-    />
-  );
 }
 
 export function SolarPostalPanel(props: Parameters<typeof OwnedSolarPostalPanel>[0]) {
@@ -753,32 +734,23 @@ function OwnedSolarPostalPanel({
                                   </Link>
                                 )}
                               </div>
-                            ) : name === 'sendDate' && locale === 'fa' ? (
+                            ) : name === 'sendDate' ? (
                               <FormControl>
-                                <ShipmentCalendar
+                                <RecordDateField
+                                  id={id}
+                                  name={field.name}
                                   label={copy(label)}
                                   locale={locale}
-                                  timezone="UTC"
-                                  value={datePickerCalendarDate(field.value, 'UTC')}
-                                  maxDate={datePickerCalendarDate(today, 'UTC')}
-                                  showYearSelect
-                                  compactLabel
-                                  className="min-h-11"
+                                  startInManualMode={locale === 'en'}
+                                  maxDate={today}
+                                  value={field.value}
                                   disabled={sending || unconfirmed}
-                                  triggerProps={{
-                                    name: field.name,
-                                    ref: field.ref,
-                                    'aria-required': true,
-                                  }}
+                                  aria-required="true"
+                                  inputRef={field.ref}
                                   onBlur={field.onBlur}
-                                  onChange={(date) => {
+                                  onChange={(value) => {
                                     ++editGeneration.current;
-                                    // The Jalali picker returns the selected day at browser-local midnight.
-                                    field.onChange(
-                                      date
-                                        ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-                                        : ''
-                                    );
+                                    field.onChange(value);
                                   }}
                                 />
                               </FormControl>
@@ -788,8 +760,6 @@ function OwnedSolarPostalPanel({
                                   {...field}
                                   disabled={sending || unconfirmed}
                                   aria-required="true"
-                                  type={name === 'sendDate' ? 'date' : 'text'}
-                                  max={name === 'sendDate' ? today : undefined}
                                   dir={name === 'courier' ? 'auto' : 'ltr'}
                                   onChange={(event) => {
                                     ++editGeneration.current;

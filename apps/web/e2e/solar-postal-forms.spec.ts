@@ -7,6 +7,7 @@ import { t } from '@barghsa/i18n/app';
 import { documentText } from '@barghsa/i18n/documents';
 import { tSolar } from '@barghsa/i18n/solar';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 import {
   jalaliDay,
   postalReceipt,
@@ -15,6 +16,7 @@ import {
 } from './solar-postal-form-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { checkRoutePresentation } from './route-presentation';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 
 test.use({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Tehran' });
 const settings = [
@@ -146,7 +148,7 @@ for (const [locale, theme] of settings) {
   test(`solar postal customer form retains captured shipment and recovers by fresh read (${locale}, ${theme})`, async ({
     page,
   }, info) => {
-    await page.clock.setFixedTime(new Date('2026-09-25T02:00:00Z'));
+    await setFixedCalendarTime(page, new Date('2026-09-25T02:00:00Z'));
     const { state, persistShipment, customerState, firstSolar, olderSolar } =
       await setupSolarPostalForms(page, locale, theme === 'dark', true);
     await page.goto(`/solar/requests/${firstSolar}/shipment`);
@@ -178,6 +180,23 @@ for (const [locale, theme] of settings) {
       await expect(date).toHaveAttribute('max', '2026-09-25');
     }
     await setSolarShipmentDate(page, date, locale, '2026-09-23');
+    const dateModes = settingsDateEntryText[locale];
+    const useDateMode = (mode: 'manual' | 'calendar') =>
+      form.getByRole('button', {
+        name: `${copy('postalSendDate')} · ${dateModes[mode]}`,
+        exact: true,
+      });
+    if (locale === 'en') await useDateMode('calendar').click();
+    await useDateMode('manual').click();
+    await expect(date).toBeFocused();
+    await expect(date).toHaveAttribute('max', '2026-09-25');
+    await expect(date).toHaveValue('2026-09-23');
+    await date.fill('2026-09-26');
+    await submit.click();
+    await focusedError(date);
+    expect(state.shipmentWrites).toEqual([]);
+    await date.fill('2026-09-23');
+    if (locale === 'fa') await useDateMode('calendar').click();
     await courier.fill('C'.repeat(101));
     await tracking.fill('T'.repeat(201));
     await submit.click();

@@ -1,28 +1,13 @@
 import { RefreshCw } from 'lucide-react';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { RecordDateField } from './RecordDateField.js';
 import { SolarUpdateTextCount } from './SolarUpdateTextCount.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../lib/query-keys.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type AriaAttributes,
-  type ComponentProps,
-  type FormEvent,
-} from 'react';
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  DatePicker,
-  Input,
-  Textarea,
-  datePickerCalendarDate,
-} from '@barghsa/ui';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Alert, AlertDescription, Button, Input, Textarea } from '@barghsa/ui';
 import {
   Form,
   FormControl,
@@ -40,7 +25,7 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { withCsrf } from '../lib/csrf.js';
-import { postalCalendarDate, postalDateInput } from '../lib/solar-postal-tracking.js';
+import { postalCalendarDate } from '../lib/solar-postal-tracking.js';
 import {
   confirmedSolarTracking,
   definitiveSolarTrackingRejection,
@@ -67,24 +52,6 @@ import { readWithDeadline } from '../lib/server-query-client.js';
 
 import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
 
-function TrackingDateControl({
-  id,
-  'aria-invalid': invalid,
-  'aria-describedby': describedBy,
-  ...props
-}: ComponentProps<typeof DatePicker> & Pick<AriaAttributes, 'aria-invalid' | 'aria-describedby'>) {
-  return (
-    <DatePicker
-      {...props}
-      {...(id ? { id } : {})}
-      triggerProps={{
-        ...props.triggerProps,
-        'aria-invalid': invalid,
-        'aria-describedby': describedBy,
-      }}
-    />
-  );
-}
 interface Proposal {
   review: SolarTrackingReview;
   action: TeamAction;
@@ -529,7 +496,6 @@ function OwnedSolarPostalTrackingEditor({
   }
   const locked =
     preparing || commandPending || form.formState.isSubmitting || !!proposal || unconfirmed;
-  const estimate = form.watch('estimatedArrivalDate');
   const Heading = editorPage ? 'h2' : 'h3';
   const message = (name: keyof SolarTrackingDraft) =>
     editorPage ? (
@@ -636,53 +602,32 @@ function OwnedSolarPostalTrackingEditor({
                       name="estimatedArrivalDate"
                       render={({ field }) => (
                         <FormItem id="postal-arrival-estimate" className={recordEditorField}>
-                          <FormLabel id="postal-arrival-estimate-label">
-                            {copy('postalArrivalEstimate')}
-                          </FormLabel>
+                          <FormLabel>{copy('postalArrivalEstimate')}</FormLabel>
                           <FormControl>
-                            <TrackingDateControl
+                            <RecordDateField
+                              id="postal-arrival-estimate"
+                              name={field.name}
+                              label={copy('postalArrivalEstimate')}
                               locale={locale}
                               timezone={time.timezone}
                               disabled={locked || time.status !== 'ready'}
-                              {...(field.value
-                                ? { value: datePickerCalendarDate(field.value, time.timezone) }
-                                : {})}
-                              {...(shownDetail.sendDate
-                                ? {
-                                    minDate: datePickerCalendarDate(
-                                      shownDetail.sendDate,
-                                      time.timezone
-                                    ),
-                                  }
-                                : {})}
-                              triggerProps={{
-                                ref: field.ref,
-                                name: field.name,
-                                'aria-labelledby': 'postal-arrival-estimate-label',
-                              }}
+                              value={field.value}
+                              minDate={shownDetail.sendDate ?? undefined}
+                              clearLabel={copy('postalClearEstimate')}
+                              inputRef={field.ref}
                               onBlur={field.onBlur}
                               onChange={(value) => {
-                                field.onChange(postalDateInput(value, time.timezone));
+                                if (value) field.onChange(value);
+                                else {
+                                  form.setValue('estimatedArrivalDate', '', {
+                                    shouldDirty: true,
+                                    shouldTouch: true,
+                                    shouldValidate: true,
+                                  });
+                                }
                               }}
                             />
                           </FormControl>
-                          {estimate && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={locked}
-                              onClick={() => {
-                                form.setValue('estimatedArrivalDate', '', {
-                                  shouldDirty: true,
-                                  shouldTouch: true,
-                                  shouldValidate: true,
-                                });
-                              }}
-                            >
-                              {copy('postalClearEstimate')}
-                            </Button>
-                          )}
                           <FormDescription>{copy('postalEstimateHelp')}</FormDescription>
                           {message('estimatedArrivalDate')}
                         </FormItem>

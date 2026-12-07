@@ -12,6 +12,7 @@ import {
 } from './solar-postal-form-fixture';
 import { test, expect, pdfPreviewImage } from './upload-fixture';
 import { productionManifest } from './production-manifest';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 
 for (const locale of ['en', 'fa'] as const) {
   for (const staff of [false, true]) {
@@ -124,7 +125,7 @@ for (const locale of ['en', 'fa'] as const) {
     page,
     uploadReceiver,
   }) => {
-    await page.clock.setFixedTime(new Date('2026-09-25T02:00:00Z'));
+    await setFixedCalendarTime(page, new Date('2026-09-25T02:00:00Z'));
     const copy = (key: string) => tSolar(key, locale);
     const docs = (key: string) => documentText(key, locale);
     const { firstSolar, olderSolar, state } = await setupSolarPostalForms(

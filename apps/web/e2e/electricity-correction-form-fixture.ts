@@ -2,6 +2,7 @@ import type { Page, Route } from '@playwright/test';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { fullNavigation } from './navigation-fixture';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 
 export const correctionProfile = '86000000-0000-4000-8000-000000000001';
 export const correctionOrder = '86000000-0000-4000-8000-000000000002';
@@ -212,19 +213,7 @@ export async function setupElectricityCorrectionForms(
   advanced = false
 ) {
   await setupCatalogueForms(page, locale, dark);
-  if (advanced) {
-    await page.clock.setFixedTime(new Date('2026-10-03T12:00:00.000Z'));
-    await page.addInitScript(() => {
-      // Playwright's fixed Date returns a base Date from super(), losing TZDate getters.
-      const clock = Date;
-      const native = Date.prototype.constructor;
-      window.Date = new Proxy(clock, {
-        construct(target, args, newTarget) {
-          return Reflect.construct(native, args.length ? args : [target.now()], newTarget);
-        },
-      });
-    });
-  }
+  if (advanced) await setFixedCalendarTime(page, new Date('2026-10-03T12:00:00.000Z'));
   const state = {
     context: 'customer' as 'staff' | 'customer',
     actor: 'correction-buyer',

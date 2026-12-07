@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { postalCalendarDate, postalDateInput, publicPostalUrl } from './solar-postal-tracking.js';
+import { recordDateInputValue } from './record-date-input.js';
+import { postalCalendarDate, publicPostalUrl } from './solar-postal-tracking.js';
 it('formats a recorded day in Gregorian or Persian without timezone drift', () => {
   expect(postalCalendarDate('2026-01-05', 'en')).toBe('5 January 2026');
   expect(postalCalendarDate('2026-01-05', 'fa')).toBe(
@@ -12,7 +13,8 @@ it('formats a recorded day in Gregorian or Persian without timezone drift', () =
   );
   expect(postalCalendarDate('2026-02-30', 'en')).toBeNull();
   expect(postalCalendarDate(null, 'fa')).toBeNull();
-  expect(postalDateInput(new Date('2026-01-04T21:00:00Z'), 'Asia/Tehran')).toBe('2026-01-05');
+  expect(recordDateInputValue(new Date('2026-01-04T21:00:00Z'), 'Asia/Tehran')).toBe('2026-01-05');
+  expect(recordDateInputValue(new Date('2026-01-04T21:00:00Z'), 'UTC')).toBe('2026-01-04');
 });
 it.each([
   'javascript:alert(1)',

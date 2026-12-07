@@ -29,18 +29,6 @@ export function postalCalendarDate(value: string | null, locale: 'fa' | 'en') {
   }).format(instant);
 }
 
-export function postalDateInput(value: Date | undefined, timezone: string) {
-  if (!value) return '';
-  const parts = new Intl.DateTimeFormat('en-GB-u-ca-gregory-nu-latn', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(value);
-  const part = (type: string) => parts.find((p) => p.type === type)?.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
-}
-
 /** Only public HTTPS links can be opened, including when reading legacy data. */
 export function publicPostalUrl(value: string | null) {
   if (!value || value.length > 2000 || /\s/.test(value)) return null;

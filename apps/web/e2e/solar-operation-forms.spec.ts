@@ -1,6 +1,7 @@
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { feedbackText } from '@barghsa/i18n/feedback';
+import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 import { productionManifest } from './production-manifest';
 import type { Locator, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -116,6 +117,27 @@ for (const [locale, theme] of [
     await region.screenshot({
       path: info.outputPath(`solar-tracking-form-${locale}-${theme}.png`),
     });
+
+    const estimate = page.locator('#postal-arrival-estimate');
+    const dateModes = settingsDateEntryText[locale];
+    const useDateMode = (mode: 'manual' | 'calendar') =>
+      region.getByRole('button', {
+        name: `${copy('postalArrivalEstimate')} · ${dateModes[mode]}`,
+        exact: true,
+      });
+    await useDateMode('manual').click();
+    await expect(estimate).toBeFocused();
+    await expect(estimate).toHaveAttribute('min', '2026-09-23');
+    await expect(estimate).toHaveValue('2026-09-26');
+    await estimate.fill('2026-09-22');
+    await review.click();
+    await focusedError(estimate);
+    expect(state.trackingPreviews).toHaveLength(2);
+    await estimate.fill('2026-09-27');
+    await useDateMode('calendar').click();
+    await expect(estimate).toBeFocused();
+    await useDateMode('manual').click();
+    await expect(estimate).toHaveValue('2026-09-27');
 
     state.trackingReviewMode = 'held';
     await region.getByRole('button', { name: copy('postalClearEstimate'), exact: true }).click();
