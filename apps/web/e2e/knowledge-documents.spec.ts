@@ -147,6 +147,7 @@ for (const locale of ['en', 'fa'] as const)
         search = page.locator('#kb-file-search'),
         file = page.locator('#kb-new-document');
       await expect(selected).toHaveAttribute('aria-required', 'true');
+      await expect(selected).toHaveAttribute('placeholder', copy('findUpload'));
       await expect(file).toHaveAttribute('aria-required', 'true');
       await expect(search).not.toHaveAttribute('aria-required', 'true');
       await button(label('attach')).click();
@@ -171,8 +172,12 @@ for (const locale of ['en', 'fa'] as const)
       const option = page.getByRole('option', { name: guide.fileName, exact: true });
       await expect(page.getByRole('option')).toHaveCount(1);
       const size = new Intl.NumberFormat(locale === 'fa' ? 'en-US' : 'fa-IR').format(1.6);
-      const detail = `TXT · ${copy('documentKilobytes').replace('{value}', size)}`;
+      const fileSize = copy('documentKilobytes').replace('{value}', size);
+      const detail = `TXT · ${fileSize}`;
       await expect(option).toHaveAccessibleDescription(detail);
+      await selected.fill(`${fileSize} TXT`);
+      await expect(option).toBeVisible();
+      await expect(page.getByRole('option')).toHaveCount(1);
       await selected.press('Enter');
       await expect(selected).toHaveValue(guide.fileName);
       expect(libraryReads).toBe(readsBeforeLocalSearch);

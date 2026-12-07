@@ -130,10 +130,13 @@ for (const locale of ['en', 'fa'] as const) {
     await selection.fill(locale === 'fa' ? '۱۰۰۰۰۰' : '100000');
     await expect(other).toHaveCount(0);
     await expect(option).toBeVisible();
+    const outstanding = formatCurrencyIrr('100000', locale);
+    await selection.fill(outstanding);
+    await expect(option).toBeVisible();
+    await expect(other).toHaveCount(0);
     expect(reviewed).toHaveLength(reviewCount);
     await option.click();
     await expect(selection).toHaveValue(/222222222222/);
-    const outstanding = formatCurrencyIrr('100000', locale);
     const selectedBalance = page
       .locator('[id$="-selection"]')
       .filter({ hasText: copy.invoiceChoiceBalance });

@@ -68,7 +68,9 @@ export function CatalogueChoicePicker({
   const matches =
     !remoteSearch && terms.length
       ? options.filter((option) => {
-          const text = catalogueSearchText(`${option.title} ${option.searchText ?? ''}`);
+          const text = catalogueSearchText(
+            `${option.title} ${option.description ?? ''} ${option.detail ?? ''} ${option.searchText ?? ''}`
+          );
           return terms.every((term) => text.includes(term));
         })
       : options;
