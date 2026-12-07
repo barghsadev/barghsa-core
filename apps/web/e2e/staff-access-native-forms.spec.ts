@@ -115,6 +115,62 @@ for (const locale of ['en', 'fa'] as const) {
 }
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`temporary-password staff accounts show and submit the sign-in number (${locale})`, async ({
+    page,
+  }) => {
+    await crmShell(page, locale);
+    const label = (key: string) => t(`admin.staff.${key}`, locale);
+    await page.route('**/api/admin/staff-access', (route) => route.fulfill({ json: staffAccess }));
+    await page.route('**/api/admin/staff-role-options', (route) =>
+      route.fulfill({ json: staffRoles })
+    );
+    await page.route('**/api/admin/staff?*', (route) =>
+      route.fulfill({ json: { items: [staffUser], total: 1 } })
+    );
+    const usernames: string[] = [];
+    await page.route('**/api/admin/users/create-staff', (route) => {
+      usernames.push(route.request().postDataJSON().username);
+      return route.fulfill({
+        status: 400,
+        json: { error: { code: 'VALIDATION:INPUT:INVALID', fields: ['firstName'] } },
+      });
+    });
+
+    await page.goto('/admin/users/new');
+    const form = page.getByRole('form', { name: label('create'), exact: true });
+    const activation = form.getByRole('radiogroup');
+    const username = form.locator('#staff-username');
+    const firstName = form.locator('#staff-firstName');
+    const create = form.getByRole('button', { name: label('create'), exact: true });
+    const review = page.getByRole('dialog');
+    const localNumber = locale === 'fa' ? '۰۹۱۲۱۲۳۴۵۶۷' : '09121234567';
+    const signInNumber = '+989121234567';
+    await firstName.fill('Mina');
+    await form.locator('#staff-lastName').fill('Rezaei');
+    await username.fill(localNumber);
+    await create.click();
+    await expect(username).toBeFocused();
+    await expect(username).toHaveAccessibleDescription(label('invalidActivation'));
+    await expect(review).toHaveCount(0);
+    expect(usernames).toEqual([]);
+
+    await activation.getByRole('radio', { name: label('tempPassword'), exact: true }).check();
+    await expect(username).toHaveValue(localNumber);
+    await expect(username).toHaveAccessibleDescription(
+      staffAccessText('signInNumber', locale) + ' ' + signInNumber
+    );
+    await create.click();
+    await expect(review.getByText(signInNumber, { exact: true })).toBeVisible();
+    expect(usernames).toEqual([]);
+    await review
+      .getByRole('button', { name: locale === 'fa' ? 'تأیید' : 'Confirm', exact: true })
+      .click();
+    await expect(review).toHaveCount(0);
+    await expect(firstName).toBeFocused();
+    await expect(username).toHaveValue(localNumber);
+    expect(usernames).toEqual([signInNumber]);
+  });
+
   test(`staff forms keep drafts, link errors and focus after validation (${locale})`, async ({
     page,
   }, testInfo) => {

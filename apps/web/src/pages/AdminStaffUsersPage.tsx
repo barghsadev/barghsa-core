@@ -60,6 +60,7 @@ import {
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
 import type { StaffCreationDraft, StaffRoleDraft } from '../lib/staff-access-form-schemas.js';
+import { normalizeRecoveryUsername } from '../lib/auth-username.js';
 import { STAFF_ROLE_REASON_LIMIT } from '../lib/staff-access-limits.js';
 import { catalogueSearchText } from '../lib/profile-digits.js';
 
@@ -185,6 +186,22 @@ export default function AdminStaffUsersPage({
     label('validationUnavailable')
   );
   const draft = createForm.values;
+  const signIn =
+    draft.activationMethod === 'tempPassword' && normalizeRecoveryUsername(draft.username);
+  const usernameHint =
+    signIn && signIn.formatted ? (
+      <>
+        {staffAccessText('signInNumber', locale)}{' '}
+        <bdi dir="ltr" className="whitespace-nowrap font-medium text-foreground">
+          {signIn.normalized}
+        </bdi>
+      </>
+    ) : (
+      staffAccessText(
+        draft.activationMethod === 'link' ? 'emailExample' : 'usernameExample',
+        locale
+      )
+    );
   const createDirty = createForm.form.formState.isDirty;
   const roleDirty = useRef(false);
   roleDirty.current = roleForm.form.formState.isDirty;
@@ -640,7 +657,7 @@ export default function AdminStaffUsersPage({
         const value = createForm.form.getValues();
         const body = {
           ...value,
-          username: value.username.trim().toLowerCase(),
+          username: normalizeRecoveryUsername(value.username).normalized,
           firstName: value.firstName.trim(),
           lastName: value.lastName.trim(),
           roleIds: [...value.roleIds],
@@ -1615,16 +1632,7 @@ export default function AdminStaffUsersPage({
                           id={createForm.errorId(field)}
                           error={createForm.errors[field]}
                           message={createMessages[field]}
-                          hint={
-                            field === 'username'
-                              ? staffAccessText(
-                                  draft.activationMethod === 'link'
-                                    ? 'emailExample'
-                                    : 'usernameExample',
-                                  locale
-                                )
-                              : undefined
-                          }
+                          hint={field === 'username' ? usernameHint : undefined}
                         />
                       </div>
                     ))}

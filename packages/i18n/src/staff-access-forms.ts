@@ -1,7 +1,8 @@
 const en = {
   usernameTooLong: 'Enter up to 255 characters for the email or mobile number.',
   emailExample: 'For example, name@example.com',
-  usernameExample: 'For example, name@example.com or +989121234567',
+  usernameExample: 'Use an email, an Iranian mobile starting with 09, or include the country code.',
+  signInNumber: 'Sign-in number',
   searchRoles: 'Search roles',
   selectedRoleCount: '{count} selected',
   noMatchingRoles: 'No roles match this search.',
@@ -13,7 +14,8 @@ const en = {
 const fa: Record<keyof typeof en, string> = {
   usernameTooLong: 'ایمیل یا شماره موبایل باید حداکثر ۲۵۵ نویسه باشد.',
   emailExample: 'برای نمونه، name@example.com',
-  usernameExample: 'برای نمونه، name@example.com یا ‎+989121234567',
+  usernameExample: 'ایمیل، شماره موبایل ایرانی با پیش‌شماره ۰۹ یا شماره موبایل با کد کشور.',
+  signInNumber: 'شماره ورود به حساب',
   searchRoles: 'جست‌وجوی نقش‌ها',
   selectedRoleCount: '{count} انتخاب‌شده',
   noMatchingRoles: 'نقشی مطابق با جست‌وجو پیدا نشد.',

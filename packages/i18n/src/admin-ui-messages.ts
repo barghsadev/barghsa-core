@@ -23,7 +23,8 @@ export const fa: Record<string, string> = {
   'admin.walletLedger.title': 'گردش کیف پول',
   'admin.walletLedger.back': 'بررسی مغایرت‌ها',
   'admin.walletLedger.description': 'تراکنش‌های این پروفایل را برای بررسی مغایرت مالی مرور کنید.',
-  'admin.staff.invalidUsername': 'ایمیل معتبر یا شماره موبایل با کد کشور وارد کنید.',
+  'admin.staff.invalidUsername':
+    'ایمیل معتبر، شماره موبایل ایرانی یا شماره موبایل با کد کشور وارد کنید.',
   'admin.staff.invalidName': 'نام را بین ۱ تا ۱۰۰ نویسه وارد کنید.',
   'admin.staff.invalidRoles': 'فقط نقش‌های موجود را انتخاب کنید.',
   'admin.staff.invalidActivation': 'ارسال پیوند فعال‌سازی به ایمیل معتبر نیاز دارد.',
@@ -1076,7 +1077,8 @@ export const en: Record<string, string> = {
   'admin.walletLedger.back': 'Reconciliation',
   'admin.walletLedger.description':
     'Review this profile’s transactions to investigate a financial mismatch.',
-  'admin.staff.invalidUsername': 'Enter a valid email or mobile number with country code.',
+  'admin.staff.invalidUsername':
+    'Enter a valid email, an Iranian mobile number, or a mobile number with its country code.',
   'admin.staff.invalidName': 'Enter a name between 1 and 100 characters.',
   'admin.staff.invalidRoles': 'Select only available roles.',
   'admin.staff.invalidActivation': 'Activation links require a valid email address.',

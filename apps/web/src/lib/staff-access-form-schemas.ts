@@ -1,4 +1,5 @@
 import { z } from 'zod/mini';
+import { normalizeRecoveryUsername } from './auth-username.js';
 import {
   STAFF_NAME_LIMIT,
   STAFF_ROLE_REASON_LIMIT,
@@ -31,12 +32,13 @@ export function staffCreationSchema(
         path: [field],
         message,
       });
-    const username = value.username.trim().toLowerCase();
-    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username);
-    if (username.length > STAFF_USERNAME_LIMIT) issue('username', usernameTooLong);
-    else if (value.activationMethod === 'link' && !email)
+    const username = value.username.trim();
+    const { type, normalized } = normalizeRecoveryUsername(username);
+    if (Math.max(username.length, normalized.length) > STAFF_USERNAME_LIMIT)
+      issue('username', usernameTooLong);
+    else if (value.activationMethod === 'link' && type !== 'email')
       issue('username', messages.activationMethod);
-    else if (!email && !/^\+[1-9]\d{6,14}$/.test(username)) issue('username');
+    else if (!type) issue('username');
     for (const field of ['firstName', 'lastName'] as const)
       if (!value[field].trim() || value[field].trim().length > STAFF_NAME_LIMIT) issue(field);
     if (value.roleIds.length > 50 || value.roleIds.some((id) => !availableRoles.includes(id)))
