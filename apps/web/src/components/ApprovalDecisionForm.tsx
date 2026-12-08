@@ -57,7 +57,7 @@ export function ApprovalDecisionForm({
         .check(
           z.refine(
             (reason) =>
-              reason.trim().length > 0 && reason.trim().length <= APPROVAL_REVIEW_REASON_MAX_LENGTH,
+              reason.trim().length > 0 && reason.length <= APPROVAL_REVIEW_REASON_MAX_LENGTH,
             message
           )
         ),
@@ -65,6 +65,8 @@ export function ApprovalDecisionForm({
     { reason: initialReason }
   );
   const [reason, setReason] = draft.field('reason');
+  const overLimit = reason.length > APPROVAL_REVIEW_REASON_MAX_LENGTH;
+  const invalidReason = overLimit || Boolean(draft.errors.reason);
   const applyServerErrors = useActionFieldErrors(draft.form, { reason: message }, message);
   const [inlineRejection, setInlineRejection] = useState(Boolean(initialReason));
   const rejecting = rejectionRoute?.active ?? inlineRejection;
@@ -130,11 +132,11 @@ export function ApprovalDecisionForm({
                 binding.ref(element);
               }}
               aria-required="true"
+              aria-invalid={invalidReason || undefined}
               aria-describedby={draft.errorId('reason')}
               required
               rows={2}
               dir="auto"
-              maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
               className="max-h-56 min-h-14 resize-y"
               disabled={draftDisabled || draft.form.formState.isSubmitting}
               value={reason}
@@ -148,10 +150,10 @@ export function ApprovalDecisionForm({
               length={reason.length}
               maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
               locale={locale}
-              invalid={!!draft.errors.reason}
+              invalid={invalidReason}
             >
-              {draft.errors.reason
-                ? (draft.errors.reason.message ?? message)
+              {invalidReason
+                ? (draft.errors.reason?.message ?? message)
                 : `${label('rejectionHelp')} ${label('rejectExample')}`}
             </RecordNoteHelp>
           </div>

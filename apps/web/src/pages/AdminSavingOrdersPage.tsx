@@ -1,5 +1,5 @@
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
-import { TableCellDetails } from '../components/HistoryTable.js';
+import { TableCellDetails } from '../components/TableCellDetails.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, Navigate, notFound } from '@tanstack/react-router';
@@ -278,6 +278,7 @@ export default function AdminSavingOrdersPage({
   const time = useAccountTime(locale);
   const money = useNumberFormatting(locale);
   const copy = savingStaffCopy(locale);
+  const detailField = (id: string, value: ReactNode) => ({ id, label: copy(id), value });
   const statusLabel = (value: string) =>
     copy(
       value === 'awaiting_staff_review'
@@ -1079,17 +1080,9 @@ export default function AdminSavingOrdersPage({
                   <div className="text-sm">
                     <TableCellDetails
                       fields={[
-                        { id: 'bill', label: copy('staffBill'), value: detail.billIdentifier },
-                        {
-                          id: 'equipment',
-                          label: copy('stepHardware'),
-                          value: detail.hardwareTitle[locale],
-                        },
-                        {
-                          id: 'address',
-                          label: copy('staffAddress'),
-                          value: detail.addressSnapshot.full_address,
-                        },
+                        detailField('staffBill', detail.billIdentifier),
+                        detailField('stepHardware', detail.hardwareTitle[locale]),
+                        detailField('staffAddress', detail.addressSnapshot.full_address),
                       ]}
                     />
                   </div>
@@ -1100,21 +1093,9 @@ export default function AdminSavingOrdersPage({
                     </div>
                     <TableCellDetails
                       fields={[
-                        {
-                          id: 'total',
-                          label: copy('staffTotal'),
-                          value: money.money(detail.totalIrR),
-                        },
-                        {
-                          id: 'paid',
-                          label: copy('staffPaid'),
-                          value: money.money(detail.paidIrR),
-                        },
-                        {
-                          id: 'contract',
-                          label: copy('staffContract'),
-                          value: copy(detail.contractState),
-                        },
+                        detailField('staffTotal', money.money(detail.totalIrR)),
+                        detailField('staffPaid', money.money(detail.paidIrR)),
+                        detailField('staffContract', copy(detail.contractState)),
                       ]}
                     />
                   </div>
@@ -1237,19 +1218,21 @@ function SavingStageSummary({
         </dl>
         <SavingFulfillmentSite site={stage} />
         <dl className="space-y-3 text-sm">
-          <div className="min-w-0 space-y-1">
-            <dt className="text-muted-foreground">{copy('staffStageReviewNote')}</dt>
-            <dd className="whitespace-pre-wrap wrap-anywhere text-start" dir="auto">
-              {stage.explanation}
-            </dd>
-          </div>
-          {stage.handoverDescription && (
-            <div className="min-w-0 space-y-1">
-              <dt className="text-muted-foreground">{copy('staffHandover')}</dt>
-              <dd className="whitespace-pre-wrap wrap-anywhere text-start" dir="auto">
-                {stage.handoverDescription}
-              </dd>
-            </div>
+          {(
+            [
+              ['staffStageReviewNote', stage.explanation],
+              ['staffHandover', stage.handoverDescription],
+            ] as const
+          ).map(
+            ([label, value]) =>
+              (label === 'staffStageReviewNote' || value) && (
+                <div key={label} className="min-w-0 space-y-1">
+                  <dt className="text-muted-foreground">{copy(label)}</dt>
+                  <dd className="whitespace-pre-wrap wrap-anywhere text-start" dir="auto">
+                    {value}
+                  </dd>
+                </div>
+              )
           )}
         </dl>
         <dl className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-2 text-sm tabular-nums">

@@ -309,9 +309,9 @@ export function SolarRequestPage() {
             invalid('siteRelationship', solarIntakeText('chooseSiteRelationship', locale));
           if (!areaValid(value.usableAreaSqm))
             invalid('usableAreaSqm', solarIntakeText('areaFormat', locale));
-          if (value.siteDescription.length > siteDescriptionLimit)
-            invalid('siteDescription', solarIntakeText('descriptionLimit', locale));
         }
+        if (value.siteDescription.length > siteDescriptionLimit)
+          invalid('siteDescription', solarIntakeText('descriptionLimit', locale));
         if (!value.gridType) invalid('gridType', solarIntakeText('chooseGridType', locale));
         if (
           value.gridType === 'on_grid' &&
@@ -375,7 +375,11 @@ export function SolarRequestPage() {
   const siteAddressField = fields.bind('siteAddressId');
   const [siteRelationship, setSiteRelationship] = fields.field('siteRelationship');
   const [siteDescription, setSiteDescription] = fields.field('siteDescription');
-  const descriptionError = fields.errors.siteDescription;
+  const descriptionOverLimit = siteDescription.length > siteDescriptionLimit;
+  const descriptionLimit = solarIntakeText('descriptionLimit', locale);
+  const descriptionError = descriptionOverLimit
+    ? { message: descriptionLimit }
+    : fields.errors.siteDescription;
   const [gridType, setGridType] = fields.field('gridType');
   const [billIdentifier, setBillIdentifier] = fields.field('billIdentifier');
   const [agreementAccepted, setAgreementAccepted] = fields.field('agreementAccepted');
@@ -506,6 +510,7 @@ export function SolarRequestPage() {
   const fingerprint = JSON.stringify([profileId, currentDraft, agreementAccepted]);
   const connection = JSON.stringify([profileId, siteAddressId, gridType, billIdentifier]);
   const propertyValid = (value: SolarDraft) =>
+    value.siteDescription.length <= siteDescriptionLimit &&
     addresses.some((address) => address.id === value.siteAddressId) &&
     (value.buildingType === 'non_household'
       ? value.siteCategory !== '' &&
@@ -572,6 +577,7 @@ export function SolarRequestPage() {
       protection.busy ||
       protection.blocker.status === 'blocked' ||
       protection.saveError ||
+      descriptionOverLimit ||
       submission.unconfirmed ||
       submitting
     )
@@ -587,11 +593,18 @@ export function SolarRequestPage() {
     protection.blocker.status,
     protection.saveError,
     protection.save,
+    descriptionOverLimit,
     submission.unconfirmed,
     submitting,
   ]);
 
   async function saveNow(): Promise<boolean> {
+    if (descriptionOverLimit) {
+      const input = document.getElementById('solar-site-description');
+      input?.closest('details')?.setAttribute('open', '');
+      input?.focus();
+      return false;
+    }
     const saved = await protection.save();
     if (saved) setDraftSaved(true);
     return saved;
@@ -795,15 +808,17 @@ export function SolarRequestPage() {
         <Suspense fallback={<p role="status">{copy('loading')}</p>}>
           <LeaveDialog
             onSave={saveNow}
-            saveDisabled={submission.unconfirmed}
+            saveDisabled={submission.unconfirmed || descriptionOverLimit}
             working={protection.busy || fields.pending}
             workingLabel={copy('submitting')}
             errorMessage={
               submission.unconfirmed
                 ? copy('submissionUnconfirmed')
-                : draftSaveError || protection.saveError
-                  ? copy('draftSaveError')
-                  : undefined
+                : descriptionOverLimit
+                  ? descriptionLimit
+                  : draftSaveError || protection.saveError
+                    ? copy('draftSaveError')
+                    : undefined
             }
             onStay={() => protection.blocker.reset?.()}
             onLeave={() => protection.blocker.proceed?.()}
@@ -937,12 +952,16 @@ export function SolarRequestPage() {
                       label: copy('relationship'),
                       inlineError: true,
                     },
+                  ]),
+              ...(buildingType === 'non_household' || descriptionOverLimit
+                ? [
                     {
                       name: 'siteDescription' as const,
                       label: copy('description'),
                       inlineError: true,
                     },
-                  ]),
+                  ]
+                : []),
             ],
             [
               { name: 'gridType', label: copy('gridType'), inlineError: true },
@@ -1387,45 +1406,47 @@ export function SolarRequestPage() {
                             error={fields.errors.siteRelationship}
                             message={solarIntakeText('chooseSiteRelationship', locale)}
                           />
-                          <RecordDescriptionDisclosure
-                            className="col-span-full"
-                            title={copy('description')}
-                            value={siteDescription}
-                            hint={solarIntakeText('descriptionExample', locale)}
-                            invalid={!!descriptionError}
-                          >
-                            <div className="min-w-0 space-y-1">
-                              <Textarea
-                                id="solar-site-description"
-                                aria-label={copy('description')}
-                                rows={2}
-                                dir="auto"
-                                className="max-h-40 min-h-14 resize-y"
-                                maxLength={siteDescriptionLimit}
-                                {...fields.bind('siteDescription')}
-                                aria-describedby={`${fields.errorId('siteDescription')} solar-site-description-count`}
-                                value={siteDescription}
-                                onChange={(e) => setSiteDescription(e.target.value)}
-                              />
-                              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
-                                <CatalogueFieldFeedback
-                                  compact
-                                  id={fields.errorId('siteDescription')}
-                                  error={descriptionError}
-                                  message={invalidField}
-                                  hint={solarIntakeText('descriptionExample', locale)}
-                                />
-                                <span id="solar-site-description-count">
-                                  <RecordCharacterCount
-                                    length={siteDescription.length}
-                                    maxLength={siteDescriptionLimit}
-                                    locale={locale}
-                                  />
-                                </span>
-                              </div>
-                            </div>
-                          </RecordDescriptionDisclosure>
                         </>
+                      )}
+                      {(buildingType === 'non_household' || descriptionOverLimit) && (
+                        <RecordDescriptionDisclosure
+                          className="col-span-full"
+                          title={copy('description')}
+                          value={siteDescription}
+                          hint={solarIntakeText('descriptionExample', locale)}
+                          invalid={!!descriptionError}
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <Textarea
+                              id="solar-site-description"
+                              aria-label={copy('description')}
+                              rows={2}
+                              dir="auto"
+                              className="max-h-40 min-h-14 resize-y"
+                              {...fields.bind('siteDescription')}
+                              aria-invalid={descriptionError ? true : undefined}
+                              aria-describedby={`${fields.errorId('siteDescription')} solar-site-description-count`}
+                              value={siteDescription}
+                              onChange={(e) => setSiteDescription(e.target.value)}
+                            />
+                            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
+                              <CatalogueFieldFeedback
+                                compact
+                                id={fields.errorId('siteDescription')}
+                                error={descriptionError}
+                                message={invalidField}
+                                hint={solarIntakeText('descriptionExample', locale)}
+                              />
+                              <span id="solar-site-description-count">
+                                <RecordCharacterCount
+                                  length={siteDescription.length}
+                                  maxLength={siteDescriptionLimit}
+                                  locale={locale}
+                                />
+                              </span>
+                            </div>
+                          </div>
+                        </RecordDescriptionDisclosure>
                       )}
                     </CardContent>
                   </Card>

@@ -263,6 +263,14 @@ for (const linked of [false, true]) {
         );
         expect(writes).toEqual([]);
         await expect(page.getByRole('dialog')).toHaveCount(0);
+        const tooLong = 'a'.repeat(APPROVAL_REVIEW_REASON_MAX_LENGTH) + ' retained ending';
+        await field.fill(tooLong);
+        await expect(field).toHaveValue(tooLong);
+        await expect(field).toHaveAttribute('aria-invalid', 'true');
+        await reject.click();
+        await expect(field).toBeFocused();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        expect(writes).toEqual([]);
         const raw = '  Evidence mismatch  ';
         await field.fill(raw);
         const digits = new Intl.NumberFormat(locale);

@@ -1217,6 +1217,19 @@ for (const locale of ['en', 'fa'] as const)
           const notes = page.locator('#solar-site-description');
           await expect(notes).toBeHidden();
           await page.locator('details').filter({ has: notes }).locator('summary').click();
+          const tooLong = 'a'.repeat(2000) + ' retained ending';
+          await notes.fill(tooLong);
+          await expect(notes).toHaveValue(tooLong);
+          await expect(notes).toHaveAttribute('aria-invalid', 'true');
+          if (retryAddressRead) {
+            await page.clock.fastForward(1201);
+            expect(draft).toBeNull();
+          }
+          await page
+            .getByRole('button', { name: tSolar('saveDraft', locale), exact: true })
+            .click();
+          await expect(notes).toBeFocused();
+          expect(draft).toBeNull();
           await notes.fill(siteNotes);
           await expect(notes).toHaveAccessibleDescription(
             new RegExp(solarIntakeText('descriptionExample', locale))

@@ -199,7 +199,8 @@ function CorrectionRecord({
   const confirmed = saved || (held?.checked && row?.resolvedAt && row.resolutionNote === held.note);
   const canReview =
     phase === 'ready' && showEditor && !showNoteContext && (!held || held.checked) && !review;
-  const noteInvalid = canReview && noteChecked && !note.trim();
+  const noteOverLimit = note.length > noteLimit;
+  const noteInvalid = noteOverLimit || (canReview && noteChecked && !note.trim());
   const hasUnfinishedNote = showEditor && !confirmed && !review && Boolean(draft?.note.trim());
   const leave = useBlocker({
     shouldBlockFn: ({ current, next }) => hasUnfinishedNote && current.pathname !== next.pathname,
@@ -328,7 +329,7 @@ function CorrectionRecord({
                 event.preventDefault();
                 if (!canReview) return;
                 const outcome = note.trim();
-                if (!outcome) {
+                if (!outcome || noteOverLimit) {
                   setNoteChecked(true);
                   outcomeField.current?.focus();
                   return;
@@ -374,7 +375,6 @@ function CorrectionRecord({
                   aria-describedby={`${fieldId}-help${showNoteContext ? ` ${fieldId}-context` : ''}`}
                   autoComplete="off"
                   dir="auto"
-                  maxLength={noteLimit}
                   value={note}
                   readOnly={Boolean(held) || phase !== 'ready'}
                   disabled={review !== null}
@@ -393,7 +393,11 @@ function CorrectionRecord({
                   invalid={noteInvalid}
                 >
                   {notificationFormText(
-                    held && currentDraft ? 'correctionHeldNote' : 'correctionNotePrompt',
+                    noteOverLimit
+                      ? 'correctionNoteLimit'
+                      : held && currentDraft
+                        ? 'correctionHeldNote'
+                        : 'correctionNotePrompt',
                     locale
                   )}
                 </RecordNoteHelp>

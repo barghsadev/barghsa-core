@@ -11,6 +11,7 @@ const en = {
   draftSaveHelp: 'Saves a draft. Publish it separately to change delivery.',
   correctionNotePrompt:
     'Describe the follow-up for staff. Example: Verified the new email by phone.',
+  correctionNoteLimit: 'Shorten the follow-up note to 2,000 characters or fewer.',
   correctionsBack: 'Back to contact corrections',
   correctionsNotifications: 'Back to failed notifications',
   correctionDetails: 'Contact correction',
@@ -132,6 +133,7 @@ const fa: Record<keyof typeof en, string> = {
   draftSaveHelp: 'به‌صورت پیش‌نویس ذخیره می‌شود. برای تغییر ارسال، آن را جداگانه منتشر کنید.',
   correctionNotePrompt:
     'نتیجهٔ پیگیری را برای کارکنان بنویسید. نمونه: ایمیل جدید را تلفنی تأیید کردم.',
+  correctionNoteLimit: 'یادداشت پیگیری را به ۲٬۰۰۰ نویسه یا کمتر کوتاه کنید.',
   correctionsBack: 'بازگشت به پیگیری‌های اطلاعات تماس',
   correctionsNotifications: 'بازگشت به پیام‌های ناموفق',
   correctionDetails: 'پیگیری اصلاح اطلاعات تماس',

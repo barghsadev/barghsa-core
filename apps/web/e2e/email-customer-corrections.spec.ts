@@ -359,6 +359,16 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(calls).toBe(0);
+    const tooLong = 'a'.repeat(2000) + ' retained ending';
+    await outcome.fill(tooLong);
+    await expect(outcome).toHaveValue(tooLong);
+    await expect(outcome).toHaveAccessibleDescription(
+      notificationFormText('correctionNoteLimit', locale)
+    );
+    await save.click();
+    await expect(outcome).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(calls).toBe(0);
     await outcome.fill(`  ${note}  `);
     await expect(outcome).not.toHaveAttribute('aria-invalid', 'true');
     const numbers = new Intl.NumberFormat(locale);
