@@ -232,6 +232,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(key).toHaveAccessibleDescription(providerFormText('smsCopyKey', locale));
     await expect(originalTemplate).toBeHidden();
     await expect(template).toBeHidden();
+    await expect(disclosure).toContainText('code → CODE');
     await form.getByRole('button', { name: text('addMapping'), exact: true }).click();
     await expect(
       form.getByRole('combobox', { name: `${text('event')} 3`, exact: true })

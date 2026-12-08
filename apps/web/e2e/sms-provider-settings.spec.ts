@@ -203,6 +203,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(parameter).toBeFocused();
     await expect(parameter).toHaveValue('');
     await parameter.fill('CODE');
+    await expect(parameter).toHaveAccessibleDescription(
+      providerFormText('smsParameterHint', locale)
+    );
     await panel.getByRole('button', { name: text('save'), exact: true }).click();
     await expect(panel.getByRole('alert').filter({ hasText: text('unavailable') })).toBeVisible();
     await expect(
@@ -393,7 +396,16 @@ for (const locale of ['en', 'fa'] as const) {
       locale
     );
     await page.getByRole('textbox', { name: `${text('template')} 1`, exact: true }).fill('42');
-    await page.getByRole('combobox', { name: `${text('variable')} 1.1`, exact: true }).fill('code');
+    const firstVariable = page.getByRole('combobox', {
+      name: `${text('variable')} 1.1`,
+      exact: true,
+    });
+    await panel.getByRole('button', { name: text('addVariable'), exact: true }).click();
+    await expect(firstVariable).toBeFocused();
+    await expect(
+      page.getByRole('textbox', { name: `${text('parameter')} 1.2`, exact: true })
+    ).toHaveCount(0);
+    await firstVariable.fill('code');
     await page.getByRole('textbox', { name: `${text('parameter')} 1.1`, exact: true }).fill('CODE');
     await panel.getByRole('button', { name: text('save'), exact: true }).click();
     await expect(panel.getByRole('alert').filter({ hasText: text('unavailable') })).toBeVisible();

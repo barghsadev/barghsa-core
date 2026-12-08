@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest';
 import Email from './AdminEmailProvidersPage.js';
 import { t } from '@barghsa/i18n/admin-ui';
+import { smsProviderText } from '@barghsa/i18n/providers';
 import Sms from './AdminSmsProvidersPage.js';
 vi.mock('../hooks/useLocale.js', () => ({ useLocale: () => 'en' }));
 vi.mock('../hooks/useTimezone.js', () => ({
@@ -290,7 +291,9 @@ it('SMS mapping errors keep variable rows and focus the invalid template ID', as
     await act(async () => {});
     expect(document.activeElement?.getAttribute('aria-label')).toBe('SMS.ir template ID 1');
   });
-  expect(host.querySelector('input[aria-label="Template variable 1.1"]')).not.toBeNull();
+  expect(
+    host.querySelector(`input[aria-label="${smsProviderText('variable', 'en')} 1.1"]`)
+  ).not.toBeNull();
   const alert = document.activeElement?.closest('details')?.querySelector('[role="alert"]');
   expect(alert?.textContent).toBe('Enter a template ID greater than zero.');
   expect(document.activeElement?.getAttribute('aria-describedby')?.split(' ')).toContain(alert?.id);

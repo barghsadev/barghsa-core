@@ -714,6 +714,19 @@ export default function AdminSmsProvidersPage({
       form.form.getValues('mappings').map((m) => (m.id === id ? { ...m, ...change } : m))
     );
   }
+  function addMappingVariable(record: Mapping, internal = '') {
+    const blank = record.variables.find((entry) => !entry.internal && !entry.parameter);
+    const pair = { ...(blank ?? variable()), internal };
+    if (!blank || internal)
+      changeMapping(record.id, {
+        variables: blank
+          ? record.variables.map((entry) => (entry.id === blank.id ? pair : entry))
+          : [...record.variables, pair],
+      });
+    requestAnimationFrame(() =>
+      mappingControl(record.id, `${internal ? 'parameter' : 'variable'}-${pair.id}`)?.focus()
+    );
+  }
   function navigateEditor(selection: ProviderSelection | undefined, replace = false) {
     address.current = providerSelectionKey(selection);
     requested.current.restore = false;
@@ -1288,6 +1301,10 @@ export default function AdminSmsProvidersPage({
                 const unusedVariables = variableChoices.filter(
                   (name) => !m.variables.some((entry) => entry.internal.trim() === name)
                 );
+                const [firstPair, ...otherPairs] = m.variables.filter(
+                  (entry) => entry.internal.trim() && entry.parameter.trim()
+                );
+                const parameterHintId = `${id}-parameter-hint`;
                 return (
                   <SmsMappingCard
                     key={m.id}
@@ -1308,6 +1325,18 @@ export default function AdminSmsProvidersPage({
                               {' '}
                               · {text('template')} <bdi dir="ltr">{m.template}</bdi>
                             </>
+                          )}
+                          {firstPair && (
+                            <span className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2">
+                              <bdi dir="ltr" className="min-w-0 truncate font-mono">
+                                {firstPair.internal.trim()} → {firstPair.parameter.trim()}
+                              </bdi>
+                              {otherPairs.length > 0 &&
+                                providerFormText('smsMorePairs', locale).replace(
+                                  '{count}',
+                                  number(otherPairs.length)
+                                )}
+                            </span>
                           )}
                         </span>
                       )
@@ -1420,6 +1449,9 @@ export default function AdminSmsProvidersPage({
                       >
                         {text('variablesHint')}
                       </p>
+                      <p id={parameterHintId} className="text-xs text-muted-foreground">
+                        {providerFormText('smsParameterHint', locale)}
+                      </p>
                       {eventsReady &&
                         events.includes(m.event) &&
                         !templateVariables.error &&
@@ -1436,22 +1468,7 @@ export default function AdminSmsProvidersPage({
                                 size="sm"
                                 className="max-w-full bg-primary/10 text-primary hover:bg-primary/15"
                                 aria-label={`${text('addVariable')} ${name}`}
-                                onClick={() => {
-                                  const blank = m.variables.find(
-                                    (entry) => !entry.internal && !entry.parameter
-                                  );
-                                  const pair = { ...(blank ?? variable()), internal: name };
-                                  changeMapping(m.id, {
-                                    variables: blank
-                                      ? m.variables.map((entry) =>
-                                          entry.id === blank.id ? pair : entry
-                                        )
-                                      : [...m.variables, pair],
-                                  });
-                                  requestAnimationFrame(() =>
-                                    document.getElementById(`${id}-parameter-${pair.id}`)?.focus()
-                                  );
-                                }}
+                                onClick={() => addMappingVariable(m, name)}
                               >
                                 <TablePlusIcon aria-hidden="true" />
                                 <bdi dir="ltr" className="min-w-0 truncate font-mono text-xs">
@@ -1496,7 +1513,7 @@ export default function AdminSmsProvidersPage({
                               id={`${id}-parameter-${v.id}`}
                               dir="ltr"
                               aria-label={`${text('parameter')} ${index + 1}.${vi + 1}`}
-                              {...feedback(`parameter-${v.id}`)}
+                              {...feedback(`parameter-${v.id}`, parameterHintId)}
                               value={v.parameter}
                               maxLength={255}
                               required
@@ -1534,9 +1551,7 @@ export default function AdminSmsProvidersPage({
                         aria-describedby={feedback('add-variable')['aria-describedby']}
                         type="button"
                         variant="ghost"
-                        onClick={() =>
-                          changeMapping(m.id, { variables: [...m.variables, variable()] })
-                        }
+                        onClick={() => addMappingVariable(m)}
                       >
                         <TablePlusIcon aria-hidden="true" />
                         {text('addVariable')}
