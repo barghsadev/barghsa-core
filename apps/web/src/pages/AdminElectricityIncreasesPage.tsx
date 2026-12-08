@@ -224,39 +224,48 @@ function IncreaseDecisionEditor({
             <FormField
               control={form.control}
               name="reason"
-              render={({ field }) => (
-                <FormItem id={reasonId} className={`${recordEditorField} max-w-prose`}>
-                  <FormLabel>
-                    {copy(decision === 'approve' ? 'approvalReason' : 'reason')}
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      onBlur={undefined}
-                      aria-required="true"
-                      aria-describedby={`${reasonId}-description`}
-                      rows={2}
-                      dir="auto"
-                      className="min-h-14 max-h-36 resize-y border-border"
-                      disabled={disabled || dateUnavailable}
-                      onChange={(event) => {
-                        field.onChange(event);
-                        if (decision === 'approve') onApprovalReason?.(event.target.value);
-                        else onDraft(event.target.value);
-                      }}
-                    />
-                  </FormControl>
-                  <RecordNoteHelp
-                    id={`${reasonId}-description`}
-                    locale={locale}
-                    length={field.value.trim().length}
-                    maxLength={INCREASE_DECISION_REASON_MAX_LENGTH}
-                  >
-                    {`${editorText(decision === 'approve' ? 'approvalReasonUse' : 'declineReasonUse', locale)} ${editorText(decision === 'approve' ? 'approvalExample' : 'declineExample', locale)}`}
-                  </RecordNoteHelp>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field, fieldState }) => {
+                const length = field.value.trim().length;
+                const overLimit = length > INCREASE_DECISION_REASON_MAX_LENGTH;
+                const showWarning = overLimit && !fieldState.error;
+                return (
+                  <FormItem id={reasonId} className={`${recordEditorField} max-w-prose`}>
+                    <FormLabel>
+                      {copy(decision === 'approve' ? 'approvalReason' : 'reason')}
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        onBlur={undefined}
+                        aria-required="true"
+                        aria-invalid={overLimit || undefined}
+                        aria-describedby={`${reasonId}-description`}
+                        rows={2}
+                        dir="auto"
+                        className="min-h-14 max-h-36 resize-y border-border"
+                        disabled={disabled || dateUnavailable}
+                        onChange={(event) => {
+                          field.onChange(event);
+                          if (decision === 'approve') onApprovalReason?.(event.target.value);
+                          else onDraft(event.target.value);
+                        }}
+                      />
+                    </FormControl>
+                    <RecordNoteHelp
+                      id={`${reasonId}-description`}
+                      locale={locale}
+                      length={length}
+                      maxLength={INCREASE_DECISION_REASON_MAX_LENGTH}
+                      invalid={showWarning}
+                    >
+                      {showWarning
+                        ? reasonMessage
+                        : `${editorText(decision === 'approve' ? 'approvalReasonUse' : 'declineReasonUse', locale)} ${editorText(decision === 'approve' ? 'approvalExample' : 'declineExample', locale)}`}
+                    </RecordNoteHelp>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
             {decision === 'approve' && (
               <FormField

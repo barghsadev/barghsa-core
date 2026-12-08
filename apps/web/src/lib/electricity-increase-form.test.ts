@@ -36,7 +36,7 @@ it('preserves exact percentage arithmetic and clamps the signed bigint limit', (
 });
 it('accepts a 19-digit quantity with raw surrounding space intact', () => {
   const schema = electricityIncreaseSchema(
-    { format: 'format', range: 'range' },
+    { format: 'format', below: 'below', above: 'above' },
     '9000000000000000000',
     '9223372036854775807'
   );
@@ -47,7 +47,7 @@ it.each(['', '0', '0120', '1.2', '-120', '10000000000000000000'])(
   'rejects the actual wire-invalid quantity %s on its owned field',
   (raw) => {
     const result = electricityIncreaseSchema(
-      { format: 'format', range: 'range' },
+      { format: 'format', below: 'below', above: 'above' },
       '100',
       '120'
     ).safeParse({ requestedKwh: raw });
@@ -58,14 +58,18 @@ it.each(['', '0', '0120', '1.2', '-120', '10000000000000000000'])(
       ]);
   }
 );
-it.each(['100', '99', '121'])('uses the policy range message for whole quantity %s', (raw) => {
+it.each([
+  ['100', 'below'],
+  ['99', 'below'],
+  ['121', 'above'],
+])('uses the matching contract limit for whole quantity %s', (raw, message) => {
   const result = electricityIncreaseSchema(
-    { format: 'format', range: 'range' },
+    { format: 'format', below: 'below', above: 'above' },
     '100',
     '120'
   ).safeParse({ requestedKwh: raw });
   expect(result.success).toBe(false);
-  if (!result.success) expect(result.error.issues[0]?.message).toBe('range');
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message);
 });
 it('requires the actual complete persisted row and complete read envelope', () => {
   expect(increaseRow(requestRow())).toBe(true);

@@ -160,7 +160,9 @@ it.each(['en', 'fa'] as const)(
     expect(input().getAttribute('aria-invalid')).not.toBe('true');
     await act(async () => input().dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
     await vi.waitFor(() => expect(input().getAttribute('aria-invalid')).toBe('true'));
-    expect(host.textContent).toContain(t('electricity.increaseForm.quantityRange', locale));
+    expect(host.textContent).toContain(
+      t('electricity.increaseForm.quantityTooHigh', locale).replace('{max}', '120')
+    );
     expect(input().getAttribute('aria-describedby')).toContain(
       'electricity-increase-kwh-description'
     );

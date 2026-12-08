@@ -8,7 +8,11 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
-import { adminText, editorText } from '@barghsa/i18n/electricity-increase-decision-forms';
+import {
+  adminText,
+  editorText,
+  t as increaseDecisionText,
+} from '@barghsa/i18n/electricity-increase-decision-forms';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { accountTimeInputText } from '@barghsa/i18n/account-time-input';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
@@ -218,6 +222,21 @@ for (const [locale, theme] of [
     await expect(additional).toHaveText(/—/);
     await submit.click();
     await focusedError(quantity);
+    await expect(
+      form.getByText(
+        copy('electricity.increaseForm.quantityTooHigh').replace('{max}', formatNumber(12, locale)),
+        { exact: true }
+      )
+    ).toBeVisible();
+    await quantity.fill('10');
+    await submit.click();
+    await focusedError(quantity);
+    await expect(
+      form.getByText(
+        copy('electricity.increaseForm.quantityTooLow').replace('{min}', formatNumber(11, locale)),
+        { exact: true }
+      )
+    ).toBeVisible();
     expect(state.requestWrites).toEqual([]);
     const overlong = '1234567890123456789012';
     await quantity.fill(overlong);
@@ -572,13 +591,22 @@ for (const [locale, theme] of [
         `increase-${approving ? 'approval-' : ''}reason-${increaseRequestId}`
       );
       if (approving) await fillManualRecordDateTime(page, dateId, start);
+      const preview = form.getByRole('button', {
+        name: staffText(approving ? 'previewApproval' : 'previewRejection'),
+        exact: true,
+      });
+      const longReason = `  ${'ر'.repeat(1001)}  `;
+      await note.fill(longReason);
+      await expect(note).toHaveAttribute('aria-invalid', 'true');
+      await expect(note).toHaveAccessibleDescription(
+        increaseDecisionText('electricity.increaseDecisionForm.reasonInvalid', locale)
+      );
+      await preview.click();
+      await focusedError(note);
+      await expect(note).toHaveValue(longReason);
+      expect(state.decisionPreviews).toHaveLength(0);
       await note.fill('Capacity reviewed for the requested period.');
-      await expect(
-        form.getByRole('button', {
-          name: staffText(approving ? 'previewApproval' : 'previewRejection'),
-          exact: true,
-        })
-      ).toBeInViewport();
+      await expect(preview).toBeInViewport();
 
       await back.click();
       await expect(page).toHaveURL(record);

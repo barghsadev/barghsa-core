@@ -12,7 +12,8 @@ export const fa: I18nDictionary = {
   'electricity.increaseForm.openRequest': 'درخواست افزایش مقدار برق',
   'electricity.increaseForm.requestUnavailable':
     'فعلاً نمی‌توانید برای این سفارش درخواست افزایش بدهید.',
-  'electricity.increaseForm.quantityRange': 'مقدار کل را در محدوده نمایش‌داده‌شده وارد کنید.',
+  'electricity.increaseForm.quantityTooLow': 'مقدار کل جدید باید دست‌کم {min} کیلووات‌ساعت باشد.',
+  'electricity.increaseForm.quantityTooHigh': 'حداکثر مقدار کل این قرارداد {max} کیلووات‌ساعت است.',
   'electricity.increaseForm.validationUnavailable': 'اعتبارسنجی در دسترس نیست. دوباره تلاش کنید.',
   'electricity.increaseForm.uncertain':
     'نتیجه تأیید نشد. پیش از تغییر، درخواست ثبت‌شده را دوباره ارسال کنید.',
@@ -81,7 +82,8 @@ export const en: I18nDictionary = {
   'electricity.increaseForm.backToOrder': 'Back to electricity order',
   'electricity.increaseForm.openRequest': 'Request an electricity increase',
   'electricity.increaseForm.requestUnavailable': 'This order can’t accept a new increase request.',
-  'electricity.increaseForm.quantityRange': 'Enter a total within the range shown above.',
+  'electricity.increaseForm.quantityTooLow': 'Enter a new total of at least {min} kWh.',
+  'electricity.increaseForm.quantityTooHigh': 'The maximum total for this contract is {max} kWh.',
   'electricity.increaseForm.validationUnavailable': 'Validation is unavailable. Try again.',
   'electricity.increaseForm.uncertain':
     'The result could not be confirmed. Retry the captured request before changing it.',

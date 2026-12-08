@@ -4,7 +4,7 @@ import { isPositiveElectricityQuantity, validIncreaseQuantity } from './electric
 
 export const inactiveIncreaseSchema = z.custom<ElectricityIncreaseDraft>();
 export function electricityIncreaseSchema(
-  messages: { format: string; range: string },
+  messages: { format: string; below: string; above: string },
   original: string,
   maximum: string
 ) {
@@ -22,7 +22,7 @@ export function electricityIncreaseSchema(
         code: 'custom',
         path: ['requestedKwh'],
         input: raw,
-        message: messages.range,
+        message: BigInt(raw.trim()) > BigInt(maximum) ? messages.above : messages.below,
       });
   });
 }

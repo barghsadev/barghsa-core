@@ -6,6 +6,7 @@ import {
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { setupCatalogueForms } from './catalogue-form-fixture';
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import { adminText as t } from '@barghsa/i18n/electricity-increase-decision-forms';
 import { t as appText } from '@barghsa/i18n/app';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
@@ -37,6 +38,9 @@ for (const locale of ['en', 'fa'] as const)
             { value, locale }
           );
 
+        if (lane === 'pending') {
+          await setFixedCalendarTime(page, new Date('2026-10-06T08:30:00.000Z'));
+        }
         await setupCatalogueForms(page, locale, dark, {
           numberStyle: locale === 'fa' ? 'western' : 'persian',
         });

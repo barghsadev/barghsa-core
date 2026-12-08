@@ -127,16 +127,24 @@ export function ElectricityIncreasePanel({
       const current = dataRef.current;
       const raw = form.getValues().requestedKwh;
       const schemas = await import('../lib/electricity-increase-form-schemas.js');
-      return token === generation.current &&
-        current &&
-        current === dataRef.current &&
-        raw === form.getValues().requestedKwh
-        ? schemas.electricityIncreaseSchema(
-            { format: copy('quantityInvalid'), range: copy('quantityRange') },
-            current.originalKwh,
-            maximumIncreaseQuantity(current.originalKwh, current.maxPercentage)
-          )
-        : schemas.inactiveIncreaseSchema;
+      if (
+        token !== generation.current ||
+        !current ||
+        current !== dataRef.current ||
+        raw !== form.getValues().requestedKwh
+      )
+        return schemas.inactiveIncreaseSchema;
+      const minimum = BigInt(current.originalKwh) + 1n;
+      const maximum = maximumIncreaseQuantity(current.originalKwh, current.maxPercentage);
+      return schemas.electricityIncreaseSchema(
+        {
+          format: copy('quantityInvalid'),
+          below: copy('quantityTooLow').replace('{min}', numbers.irrDigits(minimum)),
+          above: copy('quantityTooHigh').replace('{max}', numbers.irrDigits(maximum)),
+        },
+        current.originalKwh,
+        maximum
+      );
     },
     {
       defaultValues: { requestedKwh: '' },
