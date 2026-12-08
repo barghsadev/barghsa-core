@@ -8,6 +8,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import { t } from '@barghsa/i18n/app';
 import { tSolar } from '@barghsa/i18n/solar';
 import { tSolarContract } from '@barghsa/i18n/solar-contract';
+import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { contractText } from '@barghsa/i18n/contracts';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
@@ -287,6 +288,27 @@ for (const [locale, theme] of [
       await expect(field('text')).toHaveValue('  ' + terms + '  ');
       await expect(line(0, 'unit-price')).toHaveValue(unitPrice);
       await field('title').fill('  Solar installation agreement  ');
+      const draftPreview = form.locator('summary').filter({
+        hasText: tContractAuthoring('previewDraftTerms', locale),
+      });
+      const previewTerms = form.getByRole('region', {
+        name: tContractAuthoring('proposedTerms', locale),
+        exact: true,
+      });
+      await expect(previewTerms).toBeHidden();
+      await draftPreview.press('Enter');
+      await expect(draftPreview).toBeFocused();
+      await expect(form.getByText('Solar installation agreement', { exact: true })).toBeVisible();
+      await expect(previewTerms).toBeVisible();
+      expect(await previewTerms.locator('p').textContent()).toBe(terms);
+      await expect(
+        form.getByText(tSolarContract('templateDraftPreviewHelp', locale), { exact: true })
+      ).toHaveCount(kind === 'template' ? 1 : 0);
+      await expect(field('text')).toHaveValue('  ' + terms + '  ');
+      expect(state.previews).toEqual([]);
+      expect(state.writes).toEqual([]);
+      await draftPreview.press('Enter');
+      await expect(previewTerms).toBeHidden();
       if (kind === 'template') {
         const oversizedTerms = 'ش'.repeat(33_000);
         const count = form.getByTestId('solar-contract-content-size');
@@ -433,10 +455,15 @@ for (const [locale, theme] of [
       await expect(dialog).toContainText(formatCurrencyIrr(quoted.data.totals.total, locale));
       await expect(dialog).toContainText('7 ' + copy('solarReviewDaysAfterIssue'));
       await dialog.getByText(copy('solarContractText'), { exact: true }).click();
-      await expect(dialog).toContainText(terms);
-      await expect(dialog.getByText(terms, { exact: false })).toHaveCSS('direction', 'ltr');
-      if (kind === 'template')
-        await expect(dialog).toContainText('Rendered template source terms.');
+      const reviewedTerms = dialog.getByRole('region', {
+        name: copy('solarContractText'),
+        exact: true,
+      });
+      await expect(reviewedTerms).toBeVisible();
+      expect(await reviewedTerms.locator('p').textContent()).toBe(
+        kind === 'template' ? 'Rendered template source terms.\n\n' + terms : terms
+      );
+      await expect(reviewedTerms.locator('p')).toHaveCSS('direction', 'ltr');
       await expect(dialog).toContainText(contractText('prerequisite.signature', locale));
       await expect(dialog).toContainText(contractText('mandatoryRequirement', locale));
 

@@ -61,6 +61,7 @@ import {
 } from '../lib/solar-contract-form.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
+import { ContractDraftTermsPreview } from './ContractDraftTermsPreview.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   StickyRecordEditorActions,
@@ -70,6 +71,7 @@ import {
 import {
   RecordCharacterCount,
   RecordEditorSection,
+  RecordTextDisclosure,
   recordEditorField,
   recordEditorGrid,
 } from './RecordEditorLayout.js';
@@ -677,6 +679,16 @@ function OwnedSolarContractForm({
                 fieldCopy('termsExample'),
                 'textarea'
               )}
+              <ContractDraftTermsPreview
+                locale={locale}
+                title={draft.title.trim()}
+                terms={draft.text.trim()}
+                description={
+                  draft.source.startsWith('template:')
+                    ? fieldCopy('templateDraftPreviewHelp')
+                    : undefined
+                }
+              />
               {renderField(
                 'changeDescription',
                 'solar-contract-reason',
@@ -1076,12 +1088,10 @@ function OwnedSolarContractForm({
                     notice={
                       <>
                         <p>{copy('solarReviewOutcome')}</p>
-                        <details className="mt-2">
-                          <summary className="cursor-pointer">{copy('solarContractText')}</summary>
-                          <p dir="auto" className="mt-2 whitespace-pre-wrap break-words">
-                            {review.data.template?.text ?? review.data.text}
-                          </p>
-                        </details>
+                        <RecordTextDisclosure
+                          label={copy('solarContractText')}
+                          text={review.data.template?.text ?? review.data.text}
+                        />
                       </>
                     }
                   />
