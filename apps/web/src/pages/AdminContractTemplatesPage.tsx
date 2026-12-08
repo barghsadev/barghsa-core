@@ -59,7 +59,7 @@ import {
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
-import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
+import { RecordDescriptionDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
 import { extractContractTemplatePlaceholders } from '@barghsa/shared/admin';
 import type {
@@ -205,6 +205,9 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
   const metadataDirty = editor.form.formState.isDirty;
   const verifiedReceipt = useRef(false);
   const draft = selected && showEditor ? editor.values : null;
+  const descriptionLength = draft?.description.length ?? 0;
+  const descriptionWarning =
+    descriptionLength > descriptionMaxLength ? messages.description : undefined;
   const setDraft = (value: Draft) => {
     for (const field of ['name', 'description', 'status'] as const)
       editor.form.setValue(field, value[field], {
@@ -454,6 +457,9 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft || !selected || !ready || actionRef.current || validationBusy.current) return;
+    const descriptionSection = event.currentTarget.querySelector<HTMLDetailsElement>(
+      'details:has(#template-description)'
+    );
     const generation = workGeneration.current;
     validationBusy.current = true;
     editor.setValidationPending(true);
@@ -466,6 +472,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
         (errors) => {
           // Safari needs the fieldset's unlocked DOM commit before native focus.
           if (generation === workGeneration.current) {
+            if (errors.description && descriptionSection) descriptionSection.open = true;
             const field = (['name', 'description', 'status'] as const).find(
               (field) => errors[field]
             );
@@ -793,18 +800,12 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                           />
                         )}
                       </div>
-                      <RecordSummaryDisclosure
+                      <RecordDescriptionDisclosure
                         title={label('description')}
-                        summary={
-                          <span className="block group-open:hidden">
-                            {draft.description.trim() ? (
-                              <bdi className="block truncate">{draft.description.trim()}</bdi>
-                            ) : (
-                              label('descriptionHelp')
-                            )}
-                          </span>
-                        }
-                        invalid={!!editor.errors.description}
+                        value={draft.description}
+                        hint={label('descriptionHelp')}
+                        warning={descriptionWarning}
+                        invalid={!!editor.errors.description && !descriptionWarning}
                       >
                         <div className={recordEditorField}>
                           <Label htmlFor="template-description" className="sr-only">
@@ -822,7 +823,6 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                             ]
                               .filter(Boolean)
                               .join(' ')}
-                            maxLength={descriptionMaxLength}
                             value={draft.description}
                             onChange={(event) =>
                               setDraft({ ...draft, description: event.target.value })
@@ -832,11 +832,17 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                             id="template-description-help"
                             className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground"
                           >
-                            <span className="min-w-0 grow basis-40">
-                              {label('descriptionHelp')} {label('descriptionExample')}
-                            </span>{' '}
+                            {descriptionWarning && !editor.errors.description ? (
+                              <span className="min-w-0 grow basis-40 text-destructive">
+                                {descriptionWarning}
+                              </span>
+                            ) : (
+                              <span className="min-w-0 grow basis-40">
+                                {label('descriptionHelp')} {label('descriptionExample')}
+                              </span>
+                            )}{' '}
                             <RecordCharacterCount
-                              length={draft.description.length}
+                              length={descriptionLength}
                               maxLength={descriptionMaxLength}
                               locale={locale}
                             />
@@ -850,7 +856,7 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                             />
                           )}
                         </div>
-                      </RecordSummaryDisclosure>
+                      </RecordDescriptionDisclosure>
                     </RecordEditorSection>
                     {selected !== 'new' && (
                       <RecordEditorSection title={label('availability')}>

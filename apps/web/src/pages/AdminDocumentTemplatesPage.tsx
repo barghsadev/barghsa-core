@@ -8,7 +8,7 @@ import {
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
 import { RecordFileDropZone } from '../components/RecordFileDropZone.js';
-import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
+import { RecordDescriptionDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import {
   StickyRecordEditorActions,
@@ -188,6 +188,11 @@ function OwnedAdminDocumentTemplatesPage({
   );
   const draft =
     metadataView && editing && (selected !== null || rows !== null) ? metadata.watch() : null;
+  const descriptionLength = draft?.description.trim().length ?? 0;
+  const descriptionWarning =
+    descriptionLength > documentTemplateDescriptionMaxLength
+      ? word('descriptionInvalid')
+      : undefined;
   const { retainedFileIds: retained, files } = version.watch();
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const selectedFileList = useRef<HTMLUListElement>(null);
@@ -425,29 +430,38 @@ function OwnedAdminDocumentTemplatesPage({
       (selected && detailState !== 'ready')
     )
       return;
+    const descriptionSection = event.currentTarget.querySelector<HTMLDetailsElement>(
+      'details:has(#document-template-description)'
+    );
     owner.current = 'metadata';
     setValidating(true);
     const generation = linkGeneration.current;
     try {
-      await metadata.handleSubmit((values) => {
-        if (accessDenied.current || generation !== linkGeneration.current) return;
-        const body = {
-          title: values.title.trim(),
-          description: values.description.trim(),
-          category: values.category,
-        };
-        if (selected && metadataReceipt(detail, body, selected)) return;
-        captured.current = { kind: 'metadata', draft: body, base: detail, selected, generation };
-        setAction({
-          title: word(selected ? 'reviewEdit' : 'reviewCreate'),
-          description: word('confirmSave'),
-          path: `/api/admin/document-templates${selected ? `/${selected}` : ''}`,
-          method: selected ? 'PUT' : 'POST',
-          body,
-          successStatus: selected ? 200 : 201,
-          forbiddenMessage: word('denied'),
-        });
-      })(event);
+      await metadata.handleSubmit(
+        (values) => {
+          if (accessDenied.current || generation !== linkGeneration.current) return;
+          const body = {
+            title: values.title.trim(),
+            description: values.description.trim(),
+            category: values.category,
+          };
+          if (selected && metadataReceipt(detail, body, selected)) return;
+          captured.current = { kind: 'metadata', draft: body, base: detail, selected, generation };
+          setAction({
+            title: word(selected ? 'reviewEdit' : 'reviewCreate'),
+            description: word('confirmSave'),
+            path: `/api/admin/document-templates${selected ? `/${selected}` : ''}`,
+            method: selected ? 'PUT' : 'POST',
+            body,
+            successStatus: selected ? 200 : 201,
+            forbiddenMessage: word('denied'),
+          });
+        },
+        (errors) => {
+          if (generation === linkGeneration.current && errors.description && descriptionSection)
+            descriptionSection.open = true;
+        }
+      )(event);
     } finally {
       if (generation === linkGeneration.current) {
         setValidating(false);
@@ -1044,18 +1058,12 @@ function OwnedAdminDocumentTemplatesPage({
                           }}
                         />
                       </div>
-                      <RecordSummaryDisclosure
+                      <RecordDescriptionDisclosure
                         title={word('details')}
-                        summary={
-                          <span className="block group-open:hidden">
-                            {draft.description.trim() ? (
-                              <bdi className="block truncate">{draft.description.trim()}</bdi>
-                            ) : (
-                              word('descriptionHelp')
-                            )}
-                          </span>
-                        }
-                        invalid={!!metadata.formState.errors.description}
+                        value={draft.description}
+                        hint={word('descriptionHelp')}
+                        warning={descriptionWarning}
+                        invalid={!!metadata.formState.errors.description && !descriptionWarning}
                       >
                         <FormTextarea
                           control={metadata.control}
@@ -1063,12 +1071,18 @@ function OwnedAdminDocumentTemplatesPage({
                           label={<span className="sr-only">{word('details')}</span>}
                           description={
                             <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                              <span className="min-w-0 grow basis-40">
-                                {word('descriptionHelp')}{' '}
-                                {word(`${draft.category}DescriptionExample`)}
-                              </span>{' '}
+                              {descriptionWarning && !metadata.formState.errors.description ? (
+                                <span className="min-w-0 grow basis-40 text-destructive">
+                                  {descriptionWarning}
+                                </span>
+                              ) : (
+                                <span className="min-w-0 grow basis-40">
+                                  {word('descriptionHelp')}{' '}
+                                  {word(`${draft.category}DescriptionExample`)}
+                                </span>
+                              )}{' '}
                               <RecordCharacterCount
-                                length={draft.description.length}
+                                length={descriptionLength}
                                 maxLength={documentTemplateDescriptionMaxLength}
                                 locale={locale}
                               />
@@ -1079,12 +1093,11 @@ function OwnedAdminDocumentTemplatesPage({
                           reserveMessageSpace={false}
                           inputProps={{
                             className: 'max-h-40 min-h-14 resize-y',
-                            maxLength: documentTemplateDescriptionMaxLength,
                             dir: 'auto',
                             rows: 2,
                           }}
                         />
-                      </RecordSummaryDisclosure>
+                      </RecordDescriptionDisclosure>
                     </RecordEditorSection>
                     {detail && changedMetadata.length > 0 && (
                       <RecordEditorDisclosure label={word('compareChanges')}>

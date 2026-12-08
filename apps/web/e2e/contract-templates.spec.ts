@@ -6,6 +6,7 @@ import {
   templateVersion,
 } from '../src/test/contract-settings-fixtures';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
+import { contentFormText } from '@barghsa/i18n/content-forms';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/admin-ui';
 
@@ -165,14 +166,32 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(status).toHaveAccessibleDescription(label('inactiveUse'));
     const description = page.locator('#template-description');
     const descriptionSection = page.locator('details').filter({ has: description });
-    await descriptionSection.locator('summary').click();
+    const descriptionToggle = descriptionSection.locator('summary');
+    await descriptionToggle.click();
     const count = (length: number) =>
       `${length.toLocaleString(locale)} / ${(2000).toLocaleString(locale)}`;
     await expect(
       descriptionSection.getByText(count(contractTemplate.description.length))
     ).toBeVisible();
-    await description.fill('x'.repeat(2000));
+    const atLimit = 'x'.repeat(2000);
+    await description.fill('');
+    await description.focus();
+    await page.keyboard.insertText(atLimit + ' final instruction');
+    const descriptionError = contentFormText('description', locale);
+    await expect(description).toHaveValue(atLimit + ' final instruction');
+    await expect(description).toHaveAccessibleDescription(
+      new RegExp(descriptionError.replaceAll('.', '\\.'))
+    );
+    await descriptionToggle.click();
+    await expect(descriptionToggle).toHaveAccessibleDescription(descriptionError);
+    await expect(description).toBeHidden();
+    await page.getByRole('button', { name: label('save'), exact: true }).click();
+    await expect(description).toBeFocused();
+    await expect(description).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await description.fill(atLimit);
     await expect(descriptionSection.getByText(count(2000))).toBeVisible();
+    await expect(description).not.toHaveAttribute('aria-invalid', 'true');
     await expect(description).toBeFocused();
     await description.fill('');
     await page.getByRole('button', { name: label('save'), exact: true }).click();

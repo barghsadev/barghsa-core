@@ -2,6 +2,7 @@ import { expandListFilters, test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { documentTemplateText } from '@barghsa/i18n/document-templates';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/admin-ui';
 import { templateRow, templateDetail } from '../src/test/document-list-fixtures';
 import { notificationTemplate } from '../src/test/content-catalogue-fixtures';
@@ -85,10 +86,22 @@ for (const locale of ['en', 'fa'] as const)
       const main = page.getByRole('main');
       const title = page.locator('#document-template-title');
       const summary = page.getByRole('textbox', { name: word('changeSummary'), exact: true });
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      const discard = leave.getByRole('button', {
+        name: formNavigationText('discardDraft', locale),
+      });
+      const backToRecord = main.getByRole('link', { name: templateRow.title, exact: true });
       await title.fill('Private metadata');
       await expect(summary).toHaveCount(0);
       expect(params(page).get('q')).toBe('Agreement');
-      await main.getByRole('link', { name: templateRow.title, exact: true }).click();
+      await backToRecord.click();
+      await leave.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
+      await expect(title).toHaveValue('Private metadata');
+      await backToRecord.click();
+      await discard.click();
       await main.getByRole('link', { name: word('title'), exact: true }).click();
       await expect(title).toHaveCount(0);
       await expect(list.getByRole('link', { name: templateRow.title, exact: true })).toBeVisible();
@@ -122,7 +135,8 @@ for (const locale of ['en', 'fa'] as const)
         mimeType: 'application/pdf',
         buffer: Buffer.from('%PDF-draft'),
       });
-      await main.getByRole('link', { name: templateRow.title, exact: true }).click();
+      await backToRecord.click();
+      await discard.click();
       await main.getByRole('link', { name: word('title'), exact: true }).click();
       await list.getByRole('link', { name: 'Another agreement', exact: true }).click();
       await expect(
@@ -211,6 +225,10 @@ for (const locale of ['en', 'fa'] as const)
       await expect(exactContent.locator(':scope > [role="alert"]')).toHaveCount(0);
       await expect(body).toHaveValue('Private message draft');
       await main.getByRole('link', { name: word('view'), exact: true }).click();
+      await page
+        .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale), exact: true })
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
       await main.getByRole('link', { name: word('title'), exact: true }).click();
       await expect(body).toHaveCount(0);
       await expandListFilters(main, locale);

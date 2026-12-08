@@ -54,10 +54,12 @@ export function RecordSummaryDisclosure({
 export function RecordDescriptionDisclosure({
   value,
   hint,
+  warning,
   ...props
 }: Omit<ComponentProps<typeof RecordSummaryDisclosure>, 'summary'> & {
   value: string;
   hint: string;
+  warning?: string | undefined;
 }) {
   const preview = value.trim();
   return (
@@ -65,7 +67,13 @@ export function RecordDescriptionDisclosure({
       {...props}
       summary={
         <span className="block group-open:hidden">
-          {preview ? <bdi className="block truncate">{preview}</bdi> : hint}
+          {warning ? (
+            <span className="text-destructive">{warning}</span>
+          ) : preview ? (
+            <bdi className="block truncate">{preview}</bdi>
+          ) : (
+            hint
+          )}
         </span>
       }
     />

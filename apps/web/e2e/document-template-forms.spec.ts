@@ -108,8 +108,9 @@ for (const locale of ['en', 'fa'] as const) {
       });
       const title = locale === 'fa' ? 'راهنمای فرایند خدمت' : 'Service process guide';
       const uploadName = 'Customer guide.pdf';
-      if (mode === 'new') await page.goto(path);
-      else await page.locator(`main a[href="${path}"]`).click();
+      const openEditor = page.locator(`main a[href="${path}"]`);
+      if (mode === 'new') await page.locator(`main header a[href="${list}"]`).first().click();
+      await openEditor.click();
       await expect(page).toHaveURL(path);
       await expect(field).toBeEnabled();
       const heading = word(
@@ -148,7 +149,7 @@ for (const locale of ['en', 'fa'] as const) {
       await discard.click();
       await expect(page).toHaveURL(back);
       await expect(form).toHaveCount(0);
-      await page.goto(path);
+      await openEditor.click();
       await expect(field).toHaveValue(original);
       await cancel.click();
       await expect(page).toHaveURL(back);
@@ -322,15 +323,25 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(title).toBeFocused();
     expect(requests).toHaveLength(0);
     await title.fill('  قرارداد مشتری  ');
-    await details.evaluate((field) => field.removeAttribute('maxlength'));
-    await details.fill('x'.repeat(2001));
+    await details.fill('');
+    await details.focus();
+    const pasted = '  ' + 'x'.repeat(2000) + '!  ';
+    await page.keyboard.insertText(pasted);
+    await expect(details).toHaveValue(pasted);
     await expect(form.getByText(count(2001), { exact: true })).toBeVisible();
+    await expect(details).toHaveAccessibleDescription(
+      new RegExp(word('descriptionInvalid').replaceAll('.', '\\.'))
+    );
     await descriptionToggle.click();
     await expect(details).toBeHidden();
+    await expect(descriptionToggle).toHaveAccessibleDescription(word('descriptionInvalid'));
     await form.getByRole('button', { name: word('save'), exact: true }).click();
     await expect(details).toBeFocused();
     await expect(details).toHaveAttribute('aria-invalid', 'true');
     expect(requests).toHaveLength(0);
+    await details.fill('  ' + 'x'.repeat(2000) + '  ');
+    await expect(form.getByText(count(2000), { exact: true })).toBeVisible();
+    await expect(details).not.toHaveAttribute('aria-invalid', 'true');
     await category.selectOption('invoice');
     await details.fill('');
     await form.getByRole('button', { name: word('save'), exact: true }).click();
