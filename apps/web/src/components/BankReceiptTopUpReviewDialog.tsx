@@ -4,7 +4,8 @@ import type { BankReceiptTopUpReview } from '@barghsa/shared/finance';
 import { t } from '@barghsa/i18n/workspace';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { ReceiptDepositDate } from './ReceiptDepositDate.js';
-import { ReceiptReviewDisclosure } from './ReceiptReviewDisclosure.js';
+import { FinancialReviewDisclosure } from './FinancialReviewDisclosure.js';
+import { receiptReviewDetails } from '../lib/receipt-review-text.js';
 import type { ReactNode } from 'react';
 
 export default function BankReceiptTopUpReviewDialog({
@@ -70,8 +71,8 @@ export default function BankReceiptTopUpReviewDialog({
         }}
         notice={<p>{t('wallet.page.receiptReviewCreditRule', locale)}</p>}
       >
-        <ReceiptReviewDisclosure
-          locale={locale}
+        <FinancialReviewDisclosure
+          label={receiptReviewDetails[locale]}
           rows={[
             ...(review.data.bankName
               ? [

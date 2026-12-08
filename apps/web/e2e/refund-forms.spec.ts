@@ -211,12 +211,21 @@ for (const locale of ['en', 'fa'] as const)
       const dialog = page.getByRole('dialog'),
         confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
       await expect(dialog).toContainText(word('review'));
+      await expect(dialog.getByText(word('requestAmount'), { exact: true })).toBeInViewport();
+      await expect(
+        dialog.getByText(contractText('cancellation.wallet', locale), { exact: true })
+      ).toBeInViewport();
       await expect(
         dialog
           .getByText(word('availableAfter'), { exact: true })
           .locator('..')
           .getByRole('definition')
       ).toContainText(formatCurrencyIrr(available - 4025n, locale));
+      const details = dialog.locator('details');
+      await expect(details.getByText(invoiceId, { exact: true })).toBeHidden();
+      await details.locator('summary').press('Enter');
+      await expect(details.getByText(invoiceId, { exact: true })).toBeVisible();
+      await expect(dialog.getByRole('checkbox')).toBeInViewport();
       await expect(amount).toBeDisabled();
       await expect(confirm).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'financial');
@@ -400,6 +409,8 @@ for (const locale of ['en', 'fa'] as const)
       await expect(reference).toHaveValue('  BANK-123  ');
       await panel.getByRole('button', { name: editor.reviewTransfer, exact: true }).click();
       const confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
+      await expect(dialog.getByText('BANK-123', { exact: true })).toBeVisible();
+      await expect(dialog.getByText(shared('targetState'), { exact: true })).toBeVisible();
       await expect(confirm).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'financial');
       for (let index = 0; index < 2; index++) {

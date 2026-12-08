@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
-import { receiptReviewDetails } from '../lib/receipt-review-text.js';
 
-export function ReceiptReviewDisclosure({
-  locale,
+export function FinancialReviewDisclosure({
+  label,
   rows,
 }: {
-  locale: 'en' | 'fa';
+  label: string;
   rows: { id: string; label: string; value: ReactNode }[];
 }) {
   if (!rows.length) return null;
@@ -13,7 +12,7 @@ export function ReceiptReviewDisclosure({
   return (
     <details className="border-t px-4">
       <summary className="cursor-pointer rounded-sm py-3 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring">
-        {receiptReviewDetails[locale]}
+        {label}
       </summary>
       <dl className="divide-y pb-2 text-sm">
         {rows.map(({ id, label, value }) => (

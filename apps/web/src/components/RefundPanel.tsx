@@ -1098,6 +1098,8 @@ function RefundWorkspace({
       {action && (
         <TeamActionDialog
           risk="financial"
+          pinConfirmation
+          focusSummary
           action={action}
           summary={
             <>
