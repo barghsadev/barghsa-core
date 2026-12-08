@@ -37,7 +37,9 @@ import { ContractDraftChoices } from './ContractDraftChoices.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   RecordCharacterCount,
+  RecordEditorDisclosure,
   RecordEditorSection,
+  RecordTextPreview,
   recordEditorField,
   recordEditorGrid,
 } from './RecordEditorLayout.js';
@@ -157,6 +159,9 @@ export default function DraftForm({
     .replace('{limit}', numbers.number(contractContentMaxBytes));
   const dirty = form.formState.isDirty;
   const changed = !existing || serializedContent !== JSON.stringify(original);
+  const savedTerms = typeof original.text === 'string' ? original.text : '';
+  const proposedTerms = typeof content.text === 'string' ? content.text : '';
+  const compareDraftTerms = !!savedTerms.trim() && proposedTerms !== savedTerms;
   const draftValue = parseContractCommercialValue(content.commercialValue);
   const body = command.action?.body;
   const capturedContent =
@@ -493,6 +498,38 @@ export default function DraftForm({
             )}
             {textField('title', 'titleField')}
             {textField('text', 'draftTerms', 'termsHelp')}
+            {(proposedTerms.trim() || compareDraftTerms) && (
+              <RecordEditorDisclosure label={copy('previewDraftTerms')} className="m-0 sm:mx-0">
+                {typeof content.title === 'string' && content.title.trim() && (
+                  <p
+                    dir="auto"
+                    className="mb-3 text-start font-semibold whitespace-pre-wrap wrap-anywhere"
+                  >
+                    {content.title}
+                  </p>
+                )}
+                <div className={compareDraftTerms ? recordEditorGrid : undefined}>
+                  {compareDraftTerms && (
+                    <div className={recordEditorField}>
+                      <p className="text-sm font-medium">{copy('savedTerms')}</p>
+                      <RecordTextPreview label={copy('savedTerms')} text={savedTerms} />
+                    </div>
+                  )}
+                  <div className={recordEditorField}>
+                    {compareDraftTerms && (
+                      <p className="text-sm font-medium">{copy('proposedTerms')}</p>
+                    )}
+                    {proposedTerms.trim() ? (
+                      <RecordTextPreview label={copy('proposedTerms')} text={proposedTerms} />
+                    ) : (
+                      <p className="rounded-md bg-muted/30 p-4 text-sm text-muted-foreground">
+                        {copy('emptyDraftText')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </RecordEditorDisclosure>
+            )}
           </RecordEditorSection>
           <RecordEditorSection
             title={copy('contractValue')}

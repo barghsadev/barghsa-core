@@ -33,6 +33,54 @@ const keyPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f
 const uuidPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 for (const locale of ['en', 'fa'] as const) {
+  for (const mode of ['new', 'edit', 'amendments/new'] as const) {
+    test(`contract ${mode} previews draft terms while editing (${locale})`, async ({ page }) => {
+      const fixture = await setupContractAuthoring(page, locale, locale === 'fa');
+      if (mode === 'amendments/new') fixture.acceptCurrent();
+      await page.goto(
+        mode === 'new' ? '/admin/contracts/new' : `/admin/contracts/${draftContractId}/${mode}`
+      );
+      const copy = (key: string) => tContractAuthoring(key, locale);
+      const section = page
+        .getByTestId('contract-draft-form')
+        .getByRole('region', { name: copy('termsSection'), exact: true });
+      const terms = section.locator('textarea[name=text]');
+      const title = section.locator('input[name=title]');
+      const preview = section.locator('summary').filter({ hasText: copy('previewDraftTerms') });
+      const proposed = section.getByRole('region', { name: copy('proposedTerms'), exact: true });
+      const saved = section.getByRole('region', { name: copy('savedTerms'), exact: true });
+      const paragraphs =
+        locale === 'fa'
+          ? 'بازه ارائه خدمت یک ماه است.\n\nهزینه براساس مصرف محاسبه می‌شود.'
+          : 'The service period is one month.\n\nCharges are based on consumption.';
+      const draftTitle = locale === 'fa' ? 'قرارداد ارائه خدمت' : 'Service agreement';
+      const entered = `  ${paragraphs}\n  `;
+      if (mode === 'new') await expect(preview).toHaveCount(0);
+      await title.fill(`  ${draftTitle}  `);
+      await terms.fill(entered);
+      await expect(proposed).toBeHidden();
+      await preview.press('Enter');
+      await expect(preview).toBeFocused();
+      await expect(section.getByText(draftTitle, { exact: true })).toBeVisible();
+      await expect(proposed).toBeVisible();
+      expect(await proposed.locator('p').textContent()).toBe(paragraphs);
+      if (mode === 'new') {
+        await expect(saved).toHaveCount(0);
+      } else {
+        await expect(saved).toHaveText(originalContent.text);
+        await terms.fill('');
+        await expect(saved).toBeVisible();
+        await expect(section.getByText(copy('emptyDraftText'), { exact: true })).toBeVisible();
+        await terms.fill(entered);
+      }
+      await expect(terms).toHaveValue(entered);
+      await preview.press('Enter');
+      await expect(proposed).toBeHidden();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(fixture.state.writes).toEqual([]);
+    });
+  }
+
   test(`service dates retain the selected instant after a timezone change (${locale})`, async ({
     page,
   }) => {
