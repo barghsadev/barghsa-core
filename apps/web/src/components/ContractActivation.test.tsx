@@ -9,6 +9,7 @@ import { ContractActivationRules } from './ContractActivationRules.js';
 import type { TeamAction } from './TeamActionDialog.js';
 vi.mock('@tanstack/react-router', () => ({
   useBlocker: () => undefined,
+  useRouter: () => undefined,
   Link: ({
     children,
     to,

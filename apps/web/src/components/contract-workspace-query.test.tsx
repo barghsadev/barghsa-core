@@ -10,6 +10,7 @@ import { ContractRefundQueue } from './ContractRefundQueue.js';
 import { ContractActivationRules } from './ContractActivationRules.js';
 vi.mock('@tanstack/react-router', () => ({
   useBlocker: () => undefined,
+  useRouter: () => undefined,
   Link: ({ children }: { children: ReactNode }) => <a href="/contracts">{children}</a>,
 }));
 vi.mock('../hooks/useLocale.js', () => ({ useLocale: () => 'en' }));

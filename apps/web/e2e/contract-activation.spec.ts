@@ -3,6 +3,7 @@ import { checkChoiceTarget } from './route-presentation';
 import { en, fa } from '../../../packages/i18n/src/contracts';
 import { t } from '../../../packages/i18n/src/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 for (const locale of ['en', 'fa'] as const) {
   test(
@@ -107,8 +108,24 @@ for (const locale of ['en', 'fa'] as const) {
       ).toContainText(tContractAuthoring('noAdditionalActivationRules', locale));
       await main.getByRole('link', { name: edit(words.savings), exact: true }).click();
       await expect(page).toHaveURL(base + '/savings/edit?state=Active');
-      await expect(main.getByRole('group', { name: words.savings, exact: true })).toBeVisible();
-      await main.getByRole('link', { name: back, exact: true }).click();
+      const savingRules = main.getByRole('group', { name: words.savings, exact: true });
+      const savingStart = savingRules.getByRole('checkbox', {
+        name: words['rule.serviceStartRequired'],
+        exact: true,
+      });
+      await savingStart.check();
+      await savingRules.getByRole('link', { name: confirmationText('cancel', locale) }).click();
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(savingStart).toBeChecked();
+      await page.evaluate(() => history.back());
+      await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+      await expect(page).toHaveURL(base + '?state=Active');
+      expect(attempts).toHaveLength(0);
       await main.getByRole('link', { name: edit(words.solar), exact: true }).click();
       await expect(page).toHaveURL(base + '/solar/edit?state=Active');
       await expect(
@@ -133,6 +150,13 @@ for (const locale of ['en', 'fa'] as const) {
       await group.getByRole('button', { name: review }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByRole('heading', { name: words.saveActivationRules })).toBeFocused();
+      const comparison = dialog.getByRole('region', {
+        name: tContractAuthoring('rulesChanged', locale),
+      });
+      await expect(comparison).toContainText(tContractAuthoring('contextSaved', locale));
+      await expect(comparison).toContainText(tContractAuthoring('contextProposed', locale));
+      await expect(comparison).toContainText(tContractAuthoring('ruleOptional', locale));
+      await expect(comparison).toContainText(tContractAuthoring('ruleRequired', locale));
       await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
       await dialog.locator('input[type=password]').fill('Test-password');
       await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();

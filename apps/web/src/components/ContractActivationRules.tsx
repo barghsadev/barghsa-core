@@ -18,13 +18,19 @@ import { useLocale } from '../hooks/useLocale.js';
 
 import type { ContractActivationRule } from '../lib/contracts.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
-import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
+import { RecordChangeReview } from './RecordChangeReview.js';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
   StickyRecordEditorActions,
 } from './StickyRecordEditorActions.js';
 const fields = ['signatureRequired', 'paymentRequired', 'serviceStartRequired'] as const;
+const requirementLabels = {
+  signatureRequired: 'prerequisite.signature',
+  paymentRequired: 'prerequisite.initialPayment',
+  serviceStartRequired: 'prerequisite.serviceStart',
+};
 const activationRuleServices = ['electricity', 'savings', 'solar'] as const;
 const recordRoute = '/admin/contracts/$contractId/{-$action}/{-$item}';
 const overviewParams = { contractId: 'activation-rules', action: undefined, item: undefined };
@@ -76,11 +82,12 @@ export function ContractActivationRules(props: View) {
 }
 function OwnedRulesEditor({ service, search = {} }: View) {
   const locale = useLocale(),
-    word = (key: string) => contractText(key, locale);
+    word = (key: string) => contractText(key, locale),
+    copy = (key: string) => tContractAuthoring(key, locale);
   const heading = useRef<HTMLHeadingElement>(null);
   const reviewButton = useRef<HTMLButtonElement>(null);
   const editTitle = (type: ContractActivationRule['serviceType']) =>
-    tContractAuthoring('editActivationRules', locale).replace('{service}', word(type));
+    copy('editActivationRules').replace('{service}', word(type));
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const [drafts, setDrafts] = useState<ContractActivationRule[]>([]),
     [busy, setBusy] = useState(false),
@@ -170,7 +177,11 @@ function OwnedRulesEditor({ service, search = {} }: View) {
     <section className={`mx-auto w-full min-w-0 space-y-4 ${service ? 'max-w-2xl' : 'max-w-5xl'}`}>
       {service ? (
         <>
-          <RecordCommandGuard blocked={() => action !== null} />
+          <RecordDraftGuard
+            locale={locale}
+            dirty={() => Boolean(changed)}
+            saving={() => action !== null}
+          />
           <Link
             to={recordRoute}
             params={overviewParams}
@@ -282,6 +293,7 @@ function OwnedRulesEditor({ service, search = {} }: View) {
                     const mandatory =
                       (row.serviceType === 'solar' && field === 'signatureRequired') ||
                       (row.serviceType === 'electricity' && field === 'paymentRequired');
+                    const labelId = `activation-rule-${field}`;
                     return (
                       <label
                         key={field}
@@ -289,6 +301,8 @@ function OwnedRulesEditor({ service, search = {} }: View) {
                       >
                         <input
                           type="checkbox"
+                          aria-labelledby={labelId}
+                          aria-describedby={mandatory ? `${labelId}-fixed` : undefined}
                           className="size-4 shrink-0 accent-primary"
                           checked={row[field]}
                           disabled={!data.canEdit || mandatory}
@@ -303,9 +317,12 @@ function OwnedRulesEditor({ service, search = {} }: View) {
                           }
                         />
                         <span className="min-w-0 font-medium">
-                          {word('rule.' + field)}
+                          <span id={labelId}>{word('rule.' + field)}</span>
                           {mandatory ? (
-                            <span className="block text-xs font-normal text-muted-foreground">
+                            <span
+                              id={`${labelId}-fixed`}
+                              className="block text-xs font-normal text-muted-foreground"
+                            >
                               {word('mandatoryRequirement')}
                             </span>
                           ) : null}
@@ -355,27 +372,20 @@ function OwnedRulesEditor({ service, search = {} }: View) {
           summary={
             <>
               {saved && (
-                <section className="space-y-2 rounded-lg border bg-muted/25 p-3">
-                  <h3 className="text-sm font-medium">
-                    {tContractAuthoring('rulesChanged', locale)}
+                <section aria-labelledby="activation-rules-comparison" className="space-y-2">
+                  <h3 id="activation-rules-comparison" className="text-sm font-medium">
+                    {copy('rulesChanged')}
                   </h3>
-                  <dl className="space-y-1.5 text-sm">
-                    {fields
+                  <RecordChangeReview
+                    copy={{ saved: copy('contextSaved'), proposed: copy('contextProposed') }}
+                    rows={fields
                       .filter((field) => saved[field] !== action.body[field])
-                      .map((field) => (
-                        <div
-                          key={field}
-                          className="flex flex-wrap items-baseline justify-between gap-1"
-                        >
-                          <dt>{word('rule.' + field)}</dt>
-                          <dd>
-                            {tContractAuthoring('ruleChange', locale)
-                              .replace('{before}', word(saved[field] ? 'yes' : 'no'))
-                              .replace('{after}', word(action.body[field] ? 'yes' : 'no'))}
-                          </dd>
-                        </div>
-                      ))}
-                  </dl>
+                      .map((field) => ({
+                        label: word(requirementLabels[field]),
+                        saved: copy(saved[field] ? 'ruleRequired' : 'ruleOptional'),
+                        proposed: copy(action.body[field] ? 'ruleRequired' : 'ruleOptional'),
+                      }))}
+                  />
                 </section>
               )}
               {requiredRead !== null && (
