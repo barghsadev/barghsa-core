@@ -255,6 +255,12 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
   );
   const invalidContact = (draftChecked || (contactTouched && !!contact)) && !normalizedContact;
   const profileId = draft.profileId.trim().toLowerCase();
+  const reason = draft.reason.trim();
+  const reviewNotes = notes.trim();
+  const reasonTooLong = reason.length > recoveryNoteLimit;
+  const notesTooLong = reviewNotes.length > recoveryNoteLimit;
+  const reasonMissing = draftChecked && !reason;
+  const noteTooLong = text('noteTooLong').replace('{limit}', number(recoveryNoteLimit));
   const editorDisabled = busy || !!action || !!heldCreation || scope.denied;
   function changeProfile(id: string, title?: string) {
     if (uuidPattern.test(profileId) && profileId !== id.trim().toLowerCase()) {
@@ -280,14 +286,13 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
       return;
     setDraftChecked(true);
     const supportReference = draft.supportReference.trim();
-    const reason = draft.reason.trim();
     const invalidField = !uuidPattern.test(profileId)
       ? '#recovery-profileId, #recovery-profile-search'
       : !normalizedContact
         ? '#recovery-newLogin'
         : !supportReference
           ? '#recovery-supportReference'
-          : !reason
+          : !reason || reasonTooLong
             ? '#recovery-reason'
             : null;
     if (invalidField || !normalizedContact) {
@@ -402,13 +407,17 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
   );
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!data || !canReview || !notes.trim()) return;
+    if (!data || !canReview) return;
     const decision = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
     if (decision !== 'reject' && !(decision === 'approve' && data.state === 'open')) return;
+    if (!reviewNotes || notesTooLong) {
+      event.currentTarget.querySelector<HTMLTextAreaElement>('#recovery-notes')?.focus();
+      return;
+    }
     command(
       decision,
-      { decision: decision === 'approve' ? 'approved' : 'rejected', notes: notes.trim() },
-      [{ label: text('notes'), value: notes.trim() }]
+      { decision: decision === 'approve' ? 'approved' : 'rejected', notes: reviewNotes },
+      [{ label: text('notes'), value: reviewNotes }]
     );
   }
   function complete(event: FormEvent<HTMLFormElement>) {
@@ -566,9 +575,8 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                   id="recovery-reason"
                   required
                   aria-required="true"
-                  aria-invalid={(draftChecked && !draft.reason.trim()) || undefined}
+                  aria-invalid={reasonTooLong || reasonMissing || undefined}
                   aria-describedby="recovery-reason-help"
-                  maxLength={recoveryNoteLimit}
                   dir="auto"
                   rows={2}
                   className="min-h-14 max-h-56 resize-y"
@@ -577,11 +585,15 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                 />
                 <RecordNoteHelp
                   id="recovery-reason-help"
-                  length={draft.reason.length}
+                  length={reason.length}
                   maxLength={recoveryNoteLimit}
                   locale={locale}
+                  invalid={reasonTooLong || reasonMissing}
                 >
-                  {text('reasonExample')} {text('noteVisibility')}
+                  {reasonTooLong
+                    ? noteTooLong
+                    : text(reasonMissing ? 'reasonRequired' : 'reasonExample')}{' '}
+                  {text('noteVisibility')}
                 </RecordNoteHelp>
               </div>
               <VerificationEvidencePicker
@@ -917,22 +929,23 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                   id="recovery-notes"
                   required
                   aria-required="true"
+                  aria-invalid={notesTooLong || undefined}
                   aria-describedby="recovery-review-notes-help"
                   className="min-h-14 max-h-56 resize-y"
                   dir="auto"
                   rows={2}
-                  maxLength={recoveryNoteLimit}
                   value={notes}
                   disabled={blocked}
                   onChange={(event) => setNotes(event.target.value)}
                 />
                 <RecordNoteHelp
                   id="recovery-review-notes-help"
-                  length={notes.length}
+                  length={reviewNotes.length}
                   maxLength={recoveryNoteLimit}
                   locale={locale}
+                  invalid={notesTooLong}
                 >
-                  {text('noteExample')} {text('noteVisibility')}
+                  {notesTooLong ? noteTooLong : text('noteExample')} {text('noteVisibility')}
                 </RecordNoteHelp>
               </div>
             </RecordEditorSection>
@@ -942,12 +955,12 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                 type="submit"
                 value="reject"
                 variant="outline"
-                disabled={blocked || !notes.trim()}
+                disabled={blocked || !reviewNotes}
               >
                 {text('reject')}
               </Button>
               {data.state === 'open' && (
-                <Button type="submit" value="approve" disabled={blocked || !notes.trim()}>
+                <Button type="submit" value="approve" disabled={blocked || !reviewNotes}>
                   {text('approve')}
                 </Button>
               )}

@@ -17,6 +17,8 @@ const id = '22222222-2222-4222-8222-222222222222',
   profileId = '11111111-1111-4111-8111-111111111111',
   challengeId = '33333333-3333-4333-8333-333333333333';
 for (const locale of ['en', 'fa'] as const) {
+  const number = new Intl.NumberFormat(locale);
+  const fullExplanation = `  ${'x'.repeat(2000)}!  `;
   test(`claimant verifies only the new contact with pre-login CSRF and retains failed input (${locale})`, async ({
     page,
   }) => {
@@ -326,11 +328,28 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(notes).toHaveAccessibleDescription(
       `${word('noteExample')} ${word('noteVisibility')}`
     );
-    await expect(notes).toHaveAttribute('maxlength', '2000');
     const approve = page.getByRole('button', { name: word('approve'), exact: true });
     await expect(approve).toBeDisabled();
+    await notes.focus();
+    await page.keyboard.insertText(fullExplanation);
+    await expect(notes).toHaveValue(fullExplanation);
+    await expect(notes).toHaveAccessibleDescription(
+      `${word('noteTooLong').replace('{limit}', number.format(2000))} ${word('noteVisibility')}`
+    );
+    await expect(notes).toHaveAttribute('aria-invalid', 'true');
+    const reject = page.getByRole('button', { name: word('reject'), exact: true });
+    for (const decision of [approve, reject]) {
+      await decision.click();
+      await expect(notes).toBeFocused();
+      await expect(notes).toHaveValue(fullExplanation);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    expect(reviews).toEqual([]);
     await notes.fill('  Independent review  ');
-    await expect(notes.locator('..').locator('bdi')).toHaveText(/^(?:22|۲۲) \/ (?:2,000|۲٬۰۰۰)$/);
+    await expect(notes).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(notes.locator('..').locator('bdi')).toHaveText(
+      `${number.format(18)} / ${number.format(2000)}`
+    );
     const exit = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
     const keepEditing = exit.getByRole('button', {
       name: formNavigationText('keepEditing', locale),
@@ -546,7 +565,6 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(reason).toHaveAccessibleDescription(
       `${word('reasonExample')} ${word('noteVisibility')}`
     );
-    await expect(reason).toHaveAttribute('maxlength', '2000');
     await expect(reason.locator('..').locator('bdi')).toHaveText(/^(?:16|۱۶) \/ (?:2,000|۲٬۰۰۰)$/);
     await page.locator('#recovery-evidence').setInputFiles({
       name: 'evidence.pdf',
@@ -577,6 +595,18 @@ for (const locale of ['en', 'fa'] as const) {
     expect(uploads).toBe(0);
     expect(submissions).toEqual([]);
     await contact.fill(locale === 'fa' ? '۰۹۱۲۱۲۳۴۵۶۷' : replacement);
+    await reason.fill('');
+    await reason.focus();
+    await page.keyboard.insertText(fullExplanation);
+    await expect(reason).toHaveValue(fullExplanation);
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    await create.click();
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveValue(fullExplanation);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(uploads).toBe(0);
+    expect(submissions).toEqual([]);
+    await reason.fill('Identity checked');
     await create.click();
     const dialog = page.getByRole('dialog');
     const confirm = dialog.getByRole('button', {
