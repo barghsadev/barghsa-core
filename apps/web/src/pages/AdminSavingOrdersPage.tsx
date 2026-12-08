@@ -19,7 +19,6 @@ import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
-import { SavingAddressCard } from '../components/SavingFulfillmentSite.js';
 import { SavingTextCount } from '../components/SavingTextCount.js';
 import { SavingFulfillmentHistory } from '../components/SavingFulfillmentProgress.js';
 import type { SavingFulfillmentEvent } from '../lib/saving-fulfillment.js';
@@ -136,6 +135,11 @@ const SavingStaffOperationForm = lazy(() =>
 const SavingInstallationAddressPicker = lazy(() =>
   import('../components/SavingInstallationAddressPicker.js').then((module) => ({
     default: module.SavingInstallationAddressPicker,
+  }))
+);
+const SavingAddressCard = lazy(() =>
+  import('../components/SavingFulfillmentSite.js').then((module) => ({
+    default: module.SavingAddressCard,
   }))
 );
 interface Order {

@@ -142,6 +142,122 @@ for (const locale of ['en', 'fa'] as const) {
     expect(writes).toBe(1);
   });
 
+  for (const { kind, firstVersion } of [
+    { kind: 'contract', firstVersion: false },
+    { kind: 'standalone', firstVersion: true },
+  ]) {
+    test(`retention preserves a draft when the saved ${kind} policy changes (${locale})`, async ({
+      page,
+    }) => {
+      await shell(page, locale, true);
+      const root = '/admin/documents/governance/retention';
+      const policyPath = '**/api/admin/document-retention/policies';
+      const policy = {
+        id: '44444444-4444-4444-8444-444444444444',
+        businessRecordType: kind,
+        retentionYears: 10,
+        legalHold: false,
+        approvalNote: 'System default',
+        effectiveDate: documentRow.createdAt,
+      };
+      const current = { ...policy, id: 'new-current-version', retentionYears: 8 };
+      const approvalNote = 'Reviewed change under GOV-2026-041';
+      const body = { retentionYears: 12, legalHold: true, approvalNote };
+      const receipt = { ...current, ...body, id: 'confirmed-version' };
+      const policyVersions = [firstVersion ? [] : [policy], [current], [receipt]];
+      const writes: unknown[] = [];
+      await page.route(policyPath, (route) =>
+        route.fulfill({
+          json: {
+            canManage: true,
+            policies: policyVersions[writes.length],
+          },
+        })
+      );
+      await page.route(`${policyPath}/${kind}`, (route) => {
+        expect(route.request().method()).toBe('PUT');
+        writes.push(route.request().postDataJSON());
+        return route.fulfill({ json: writes.length === 1 ? {} : receipt });
+      });
+
+      await page.goto(`${root}/${kind}`);
+      const editor = page.getByRole('region', { name: word('retentionPolicies'), exact: true });
+      const form = editor.getByRole('form', { name: word('retentionSettings'), exact: true });
+      const years = form.getByLabel(word('retentionYears'), { exact: true });
+      const hold = form.getByLabel(word('policyHold'), { exact: true });
+      const note = form.getByLabel(word('approvalNote'), { exact: true });
+      const cancel = form.getByRole('link', { name: word('cancel'), exact: true });
+      const review = page.getByRole('dialog');
+      const confirm = review.getByRole('button', {
+        name: appText('team.confirm', locale),
+        exact: true,
+      });
+      await expect(years).toHaveValue('10');
+      await years.fill(locale === 'fa' ? '۱۲' : '12');
+      await clickOrTap(hold);
+      await note.fill(approvalNote);
+      await clickOrTap(form.getByRole('button', { name: word('reviewRetention'), exact: true }));
+      await clickOrTap(confirm);
+      const check = editor.getByRole('button', {
+        name: confirmationText('checkStatus', locale),
+        exact: true,
+      });
+      await expect(check).toBeVisible();
+      await clickOrTap(check);
+
+      await expect(form.getByRole('alert')).toContainText(word('retentionVersionChanged'));
+      await expect(years).toHaveValue('12');
+      await expect(hold).toBeChecked();
+      await expect(note).toHaveValue(approvalNote);
+      await clickOrTap(cancel);
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      await clickOrTap(
+        leave.getByRole('button', { name: formNavigationText('keepEditing', locale), exact: true })
+      );
+      expect(writes).toEqual([body]);
+
+      if (firstVersion) {
+        await clickOrTap(
+          form.getByRole('button', {
+            name: formNavigationText('discardDraft', locale),
+            exact: true,
+          })
+        );
+        await expect(years).toBeFocused();
+        await expect(years).toHaveValue('8');
+        await expect(hold).not.toBeChecked();
+        await expect(note).toHaveValue('');
+        await expect(form.getByRole('alert')).toHaveCount(0);
+        expect(writes).toEqual([body]);
+      } else {
+        await clickOrTap(
+          form.getByRole('button', { name: word('reviewLatestRetention'), exact: true })
+        );
+        const version = review
+          .getByText(word('retentionSavedVersion'), { exact: true })
+          .locator('..');
+        await expect(version).toContainText(
+          word('retentionDuration').replace('{years}', new Intl.NumberFormat(locale).format(8))
+        );
+        await expect(review.getByText(approvalNote, { exact: true })).toBeVisible();
+        expect(writes).toEqual([body]);
+        await clickOrTap(confirm);
+        await expect(
+          editor.getByRole('status').filter({ hasText: word('policyUpdated') })
+        ).toBeVisible();
+        await expect(years).toHaveValue('12');
+        await expect(hold).toBeChecked();
+        await expect(note).toHaveValue('');
+        expect(writes).toEqual([body, body]);
+      }
+      await clickOrTap(cancel);
+      await expect(page).toHaveURL(root);
+    });
+  }
+
   test(`staff selects the receiving profile inside the document upload (${locale})`, async ({
     page,
   }) => {

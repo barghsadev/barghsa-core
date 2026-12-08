@@ -8,6 +8,7 @@ import { Link } from '@tanstack/react-router';
 import {
   Alert,
   AlertDescription,
+  AlertTitle,
   Button,
   Field,
   FieldLabel,
@@ -16,6 +17,7 @@ import {
 } from '@barghsa/ui';
 import { documentRetentionText } from '@barghsa/i18n/document-retention';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { DocumentRequestError } from '../lib/documents.js';
@@ -49,6 +51,12 @@ type PolicyChange = TeamAction & {
   kind: string;
   previous: Pick<Policy, 'id' | 'retentionYears' | 'legalHold'> | undefined;
   body: Pick<Policy, 'retentionYears' | 'legalHold' | 'approvalNote'>;
+};
+type PolicyDraft = {
+  base: Policy | undefined;
+  years: string;
+  held: boolean;
+  note: string;
 };
 export const retentionKinds = [
   'contract',
@@ -120,16 +128,32 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [reload, setReload] = useState(0);
   const [kind, setKind] = useState(location?.recordId ?? 'contract');
-  const [yearsDraft, setYearsDraft] = useState('10');
-  const [held, setHeld] = useState(false);
-  const [note, setNote] = useState('');
+  const [draft, setDraft] = useState<PolicyDraft | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [saved, setSaved] = useState(false);
   const [action, setAction] = useState<PolicyChange | null>(null);
   const current = data?.policies.find((item) => item.businessRecordType === kind);
-  const version = current?.id;
-  const savedYears = current?.retentionYears;
-  const savedHold = current?.legalHold;
+  const hasDraft =
+    draft !== null &&
+    (parseRecordNumber(draft.years) !== (draft.base?.retentionYears ?? 10) ||
+      draft.held !== (draft.base?.legalHold ?? false) ||
+      !!draft.note.trim());
+  const versionChanged =
+    draft !== null &&
+    (draft.base?.id !== current?.id ||
+      draft.base?.retentionYears !== current?.retentionYears ||
+      draft.base?.legalHold !== current?.legalHold);
+  const needsLatestReview = hasDraft && versionChanged;
+  const editor =
+    draft && (!versionChanged || hasDraft)
+      ? draft
+      : {
+          base: current,
+          years: String(current?.retentionYears ?? 10),
+          held: current?.legalHold ?? false,
+          note: '',
+        };
+  const { years: yearsDraft, held, note } = editor;
   const years = parseRecordNumber(yearsDraft);
   const validYears = Number.isInteger(years) && years >= 1 && years <= 100;
   const noteLength = note.trim().length;
@@ -141,9 +165,19 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
   const duration = (years: number) =>
     word('retentionDuration').replace('{years}', numbers.number(years));
   const holdStatus = (held: boolean) => word(held ? 'policyHoldOn' : 'policyHoldOff');
-  const draftChanged = (validYears && years !== savedYears) || held !== savedHold;
-  const hasDraft =
-    yearsDraft !== String(savedYears ?? 10) || held !== (savedHold ?? false) || !!note.trim();
+  const draftChanged =
+    (validYears && years !== current?.retentionYears) || held !== current?.legalHold;
+  const reviewLabel = needsLatestReview ? 'reviewLatestRetention' : 'reviewRetention';
+
+  function clearDraft() {
+    setDraft(null);
+    setAttempted(false);
+  }
+
+  function changeDraft(change: Partial<Omit<PolicyDraft, 'base'>>) {
+    setDraft({ ...editor, ...change });
+    setSaved(false);
+  }
 
   function versionComparison(
     previous: PolicyChange['previous'],
@@ -189,14 +223,17 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
           !response.policies.every(validPolicy)
         )
           throw new Error('Invalid retention policy list');
+        if (!response.canManage) clearDraft();
         setData(response);
         setError(false);
         setUnconfirmed(false);
       })
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) {
-          if (failure instanceof DocumentRequestError && [401, 403].includes(failure.status))
+          if (failure instanceof DocumentRequestError && [401, 403].includes(failure.status)) {
+            clearDraft();
             setData(null);
+          }
           setError(true);
         }
       })
@@ -205,14 +242,8 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
       });
     return () => controller.abort();
   }, [reload, readDocument]);
-  useEffect(() => {
-    setYearsDraft(String(savedYears ?? 10));
-    setHeld(savedHold ?? false);
-    setNote('');
-    setAttempted(false);
-  }, [kind, version, savedYears, savedHold]);
-
   function select(next: string) {
+    clearDraft();
     setKind(next);
     setSaved(false);
   }
@@ -246,7 +277,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
       {editing && (
         <RecordDraftGuard
           locale={locale}
-          dirty={() => !!data?.canManage && !saved && !unconfirmed && hasDraft}
+          dirty={() => !!data?.canManage && hasDraft}
           saving={() => !!action}
         />
       )}
@@ -362,6 +393,27 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
             className={editing ? recordEditorFormSurface : recordEditorSurface}
           >
             <RecordEditorSection title={word('retentionSettings')}>
+              {needsLatestReview && (
+                <Alert className="gap-1">
+                  <AlertTitle>{word('retentionVersionChanged')}</AlertTitle>
+                  <AlertDescription>{word('retentionReviewLatestHelp')}</AlertDescription>
+                  <div className="mt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-auto min-h-8 whitespace-normal"
+                      disabled={loading || error || unconfirmed || !!action}
+                      onClick={() => {
+                        clearDraft();
+                        yearsInput.current?.focus();
+                      }}
+                    >
+                      {formNavigationText('discardDraft', locale)}
+                    </Button>
+                  </div>
+                </Alert>
+              )}
               <p id="retention-duration-help" className="text-sm text-muted-foreground">
                 {word(retentionPolicyHelp(kind))}
               </p>
@@ -384,10 +436,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                         : 'retention-duration-help'
                     }
                     value={yearsDraft}
-                    onChange={(value) => {
-                      setYearsDraft(value);
-                      setSaved(false);
-                    }}
+                    onChange={(value) => changeDraft({ years: value })}
                   />
                   {attempted && !validYears && (
                     <p id="retention-years-error" role="alert" className="text-sm text-destructive">
@@ -402,10 +451,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                       className="size-4 shrink-0 accent-primary"
                       checked={held}
                       aria-describedby="retention-hold-help"
-                      onChange={(event) => {
-                        setHeld(event.target.checked);
-                        setSaved(false);
-                      }}
+                      onChange={(event) => changeDraft({ held: event.target.checked })}
                     />
                     {word('policyHold')}
                   </label>
@@ -413,7 +459,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                     {word('policyHoldHelp')}
                   </p>
                 </div>
-                {draftChanged && (
+                {(draftChanged || needsLatestReview) && (
                   <section aria-label={word('reviewRetention')} className="sm:col-span-2">
                     {versionComparison(current, {
                       retentionYears: validYears ? years : null,
@@ -430,10 +476,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                     example={word('policyExample')}
                     value={note}
                     invalid={attempted && !validNote}
-                    onChange={(value) => {
-                      setNote(value);
-                      setSaved(false);
-                    }}
+                    onChange={(value) => changeDraft({ note: value })}
                   />
                 </div>
               </div>
@@ -454,7 +497,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
               }
             >
               <Button type="submit" disabled={loading || error || unconfirmed || !!action}>
-                {word(location ? 'reviewRetention' : 'savePolicy')}
+                {word(location || needsLatestReview ? reviewLabel : 'savePolicy')}
               </Button>
             </EditorActions>
           </form>
@@ -465,7 +508,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
         <TeamActionDialog
           action={action}
           summary={
-            location && (
+            (location || needsLatestReview) && (
               <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-medium">{word(action.kind)}</p>
                 <p className="text-muted-foreground">{word(retentionPolicyHelp(action.kind))}</p>
@@ -482,6 +525,7 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
           onClose={() => setAction(null)}
           onDenied={() => {
             setAction(null);
+            clearDraft();
             setData(null);
             setError(true);
           }}
@@ -499,6 +543,19 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
               receipt.approvalNote !== action.body.approvalNote
             )
               throw new Error('Retention policy receipt mismatch');
+            clearDraft();
+            setData(
+              (previous) =>
+                previous && {
+                  ...previous,
+                  policies: [
+                    ...previous.policies.filter(
+                      (policy) => policy.businessRecordType !== action.kind
+                    ),
+                    receipt,
+                  ],
+                }
+            );
             setSaved(true);
             setReload((value) => value + 1);
           }}

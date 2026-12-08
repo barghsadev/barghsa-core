@@ -29,6 +29,10 @@ const en = {
   savePolicy: 'Save new policy version',
   policyUpdated: 'Policy saved as a new version.',
   retentionChangeWarning: 'A policy change affects all documents of this type.',
+  retentionVersionChanged: 'The saved policy has changed',
+  retentionReviewLatestHelp:
+    'Check that your legal approval still applies before saving this draft.',
+  reviewLatestRetention: 'Review against current version',
 };
 const fa: Record<keyof typeof en, string> = {
   setRetention: 'تعیین سیاست',
@@ -58,6 +62,9 @@ const fa: Record<keyof typeof en, string> = {
   savePolicy: 'ثبت نسخه جدید سیاست',
   policyUpdated: 'سیاست به‌عنوان نسخه جدید ثبت شد.',
   retentionChangeWarning: 'تغییر سیاست بر همه مدارک این نوع اثر می‌گذارد.',
+  retentionVersionChanged: 'سیاست ثبت‌شده تغییر کرده است',
+  retentionReviewLatestHelp: 'پیش از ثبت این پیش‌نویس، اعتبار تأیید واحد حقوقی را بررسی کنید.',
+  reviewLatestRetention: 'بررسی در مقایسه با نسخهٔ فعلی',
 };
 
 export function documentRetentionText(key: string, locale: 'en' | 'fa') {
