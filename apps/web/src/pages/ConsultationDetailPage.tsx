@@ -198,6 +198,7 @@ export function ConsultationDetailPage({
   const [revision, setRevision] = useState(0);
   const [decisionReview, setDecisionReview] = useState<ConsultationOfferReview | null>(null);
   const decisionTitle = useRef<HTMLHeadingElement>(null);
+  const decisionTrigger = useRef<HTMLButtonElement | null>(null);
   const [offerRecovery, setOfferRecovery] = useState<{
     review: ConsultationOfferReview;
     checked: boolean;
@@ -491,7 +492,7 @@ export function ConsultationDetailPage({
     );
   }
 
-  async function beginDecision(decision: 'accept' | 'decline') {
+  async function beginDecision(decision: 'accept' | 'decline', trigger: HTMLButtonElement) {
     if (
       actionPending.current ||
       informationForm.isSubmissionPending() ||
@@ -531,6 +532,7 @@ export function ConsultationDetailPage({
         review.data.serviceTitle[locale] !== current.product_snapshot.title[locale]
       )
         throw new Error('Offer review differs from displayed offer');
+      decisionTrigger.current = trigger;
       setDecisionReview(review);
     } catch {
       if (capturedGeneration === generation.current) {
@@ -553,7 +555,17 @@ export function ConsultationDetailPage({
           BigInt(reviewedOffer.invoice.totalAmount) - BigInt(reviewedOffer.invoice.paidAmount)
         ).toString()
       : null;
-  const reviewAmount = amountDue ?? reviewedOffer?.fee;
+  const cancelledInvoice = reviewedOffer?.outcome === 'cancel_unpaid_invoice';
+  const reviewAmount =
+    amountDue ??
+    (cancelledInvoice ? reviewedOffer?.invoice.totalAmount : reviewedOffer?.invoice.paidAmount);
+  const reviewAmountLabel = copy(
+    cancelledInvoice
+      ? 'decisionReviewInvoiceToCancel'
+      : amountDue === null
+        ? 'decisionReviewAlreadyPaid'
+        : 'decisionReviewAmountDue'
+  );
   const reviewBreakdown: { label: string; amount: string }[] = [];
   if (reviewedOffer) {
     const { invoice, fee, previousFee } = reviewedOffer;
@@ -563,7 +575,7 @@ export function ConsultationDetailPage({
     }
     if (invoice.totalAmount !== reviewAmount)
       reviewBreakdown.push({ label: 'decisionReviewInvoiceAmount', amount: invoice.totalAmount });
-    if (invoice.paidAmount !== '0')
+    if (invoice.paidAmount !== '0' && amountDue !== null)
       reviewBreakdown.push({ label: 'decisionReviewAlreadyPaid', amount: invoice.paidAmount });
   }
   const financialGate = useRiskConfirmation(
@@ -1048,7 +1060,7 @@ export function ConsultationDetailPage({
                   request.has_paid_invoice ||
                   !canReviewOffer('decline')
                 }
-                onClick={() => void beginDecision('decline')}
+                onClick={(event) => void beginDecision('decline', event.currentTarget)}
               >
                 {copy('reviewDecline')}
               </Button>
@@ -1056,7 +1068,7 @@ export function ConsultationDetailPage({
                 <Button
                   type="button"
                   disabled={sending || offerExpired || !canReviewOffer('accept')}
-                  onClick={() => void beginDecision('accept')}
+                  onClick={(event) => void beginDecision('accept', event.currentTarget)}
                 >
                   {copy('reviewAcceptance')}
                 </Button>
@@ -1269,13 +1281,23 @@ export function ConsultationDetailPage({
         >
           <DialogContent
             dir={locale === 'fa' ? 'rtl' : 'ltr'}
-            className="max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto p-4 sm:max-w-lg sm:p-6"
+            closeLabel={copy('decisionReviewDismiss')}
+            className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
             initialFocus={decisionTitle}
+            finalFocus={() => {
+              const trigger = decisionTrigger.current;
+              return trigger?.isConnected && !trigger.disabled ? trigger : true;
+            }}
           >
-            <DialogHeader>
+            <DialogHeader className="shrink-0 px-4 pt-4 pb-3 pe-12 sm:ps-6">
               <DialogTitle ref={decisionTitle} tabIndex={-1}>
                 {copy('decisionReviewTitle')}
               </DialogTitle>
+            </DialogHeader>
+            <div
+              data-testid="consultation-decision-scroll"
+              className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6"
+            >
               <DialogDescription className="rounded-lg bg-muted px-3 py-2 text-start text-foreground">
                 {copy(
                   reviewedOffer?.outcome === 'cancel_unpaid_invoice'
@@ -1285,107 +1307,107 @@ export function ConsultationDetailPage({
                       : 'decisionReviewPaymentOutcome'
                 )}
               </DialogDescription>
-            </DialogHeader>
-            {decisionReview && reviewedOffer && reviewAmount !== undefined && (
-              <>
-                <section
-                  aria-label={copy('savedOffer')}
-                  className="min-w-0 space-y-3 rounded-lg border p-3"
-                >
-                  <div className="space-y-2 rounded-md bg-primary/5 p-3">
-                    <p dir="auto" className="text-sm font-semibold wrap-anywhere">
-                      {reviewedOffer.serviceTitle[locale]}
-                    </p>
-                    <dl>
-                      <dt className="text-muted-foreground">
-                        {copy(amountDue === null ? 'fee' : 'decisionReviewAmountDue')}
-                      </dt>
-                      <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 wrap-anywhere tabular-nums">
-                        <bdi className="min-w-0 text-xl font-semibold">
-                          {numbers.money(reviewAmount)}
-                        </bdi>
-                        <bdi className="min-w-0 text-sm text-muted-foreground">
-                          {formatToman(reviewAmount, locale, { numberStyle: numbers.numberStyle })}{' '}
-                          {confirmationText('toman', locale)}
-                        </bdi>
-                      </dd>
-                    </dl>
-                  </div>
-                  {reviewBreakdown.length > 0 && (
-                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 px-1 text-sm">
-                      {reviewBreakdown.map(({ label, amount }) => (
-                        <div key={label} className="min-w-0">
-                          <dt className="text-muted-foreground">{copy(label)}</dt>
-                          <dd className="mt-1 font-medium wrap-anywhere tabular-nums">
-                            <bdi>{numbers.money(amount)}</bdi>
+              {decisionReview && reviewedOffer && reviewAmount !== undefined && (
+                <>
+                  <section
+                    aria-label={copy('savedOffer')}
+                    className="min-w-0 space-y-3 rounded-lg border p-3"
+                  >
+                    <div className="space-y-2 rounded-md bg-primary/5 p-3">
+                      <p dir="auto" className="text-sm font-semibold wrap-anywhere">
+                        {reviewedOffer.serviceTitle[locale]}
+                      </p>
+                      <dl>
+                        <dt className="text-muted-foreground">{reviewAmountLabel}</dt>
+                        <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 wrap-anywhere tabular-nums">
+                          <bdi className="min-w-0 text-xl font-semibold">
+                            {numbers.money(reviewAmount)}
+                          </bdi>
+                          <bdi className="min-w-0 text-sm text-muted-foreground">
+                            {formatToman(reviewAmount, locale, {
+                              numberStyle: numbers.numberStyle,
+                            })}{' '}
+                            {confirmationText('toman', locale)}
+                          </bdi>
+                        </dd>
+                      </dl>
+                    </div>
+                    {reviewBreakdown.length > 0 && (
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 px-1 text-sm">
+                        {reviewBreakdown.map(({ label, amount }) => (
+                          <div key={label} className="min-w-0">
+                            <dt className="text-muted-foreground">{copy(label)}</dt>
+                            <dd className="mt-1 font-medium wrap-anywhere tabular-nums">
+                              <bdi>{numbers.money(amount)}</bdi>
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                    <details className="group border-t">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-1 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                        {copy('details')}
+                        <ChevronDownIcon
+                          aria-hidden="true"
+                          className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                        />
+                      </summary>
+                      <dl className="grid min-w-0 grid-cols-1 gap-3 px-1 py-2 text-sm">
+                        <div className="min-w-0">
+                          <dt className="font-medium">{copy('scope')}</dt>
+                          <dd className="mt-1 min-w-0 px-1">
+                            <bdi
+                              dir="auto"
+                              className="block text-start whitespace-pre-line wrap-anywhere"
+                            >
+                              {reviewedOffer.scope}
+                            </bdi>
                           </dd>
                         </div>
-                      ))}
-                    </dl>
-                  )}
-                  <details className="group border-t">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-1 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                      {copy('details')}
-                      <ChevronDownIcon
-                        aria-hidden="true"
-                        className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                        <div className="min-w-0">
+                          <dt className="font-medium">{copy('deliverables')}</dt>
+                          <dd className="mt-1 min-w-0 px-1">
+                            <bdi
+                              dir="auto"
+                              className="block text-start whitespace-pre-line wrap-anywhere"
+                            >
+                              {reviewedOffer.deliverables}
+                            </bdi>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">{copy('offerValidUntil')}</dt>
+                          <dd>
+                            <time dateTime={reviewedOffer.validUntil}>
+                              {time.format(reviewedOffer.validUntil)}
+                            </time>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">{copy('decisionReviewInvoice')}</dt>
+                          <dd className="wrap-anywhere">
+                            <bdi dir="ltr">{reviewedOffer.invoice.id}</bdi>
+                          </dd>
+                        </div>
+                      </dl>
+                    </details>
+                  </section>
+                  {amountDue !== null && amountDue !== '0' && (
+                    <div className="rounded-md border px-3 py-2 [&_button]:self-start">
+                      <OrderWalletBalance
+                        profileId={decisionReview.scope.profileId}
+                        total={reviewedOffer.invoice.totalAmount}
+                        paid={reviewedOffer.invoice.paidAmount}
+                        invoiceId={reviewedOffer.invoice.id}
+                        scopeKey={decisionReview.hash}
                       />
-                    </summary>
-                    <dl className="grid min-w-0 grid-cols-1 gap-3 px-1 pb-2 text-sm">
-                      <div className="min-w-0">
-                        <dt className="font-medium">{copy('scope')}</dt>
-                        <dd className="mt-1 min-w-0 px-1">
-                          <bdi
-                            dir="auto"
-                            className="block text-start whitespace-pre-line wrap-anywhere"
-                          >
-                            {reviewedOffer.scope}
-                          </bdi>
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium">{copy('deliverables')}</dt>
-                        <dd className="mt-1 min-w-0 px-1">
-                          <bdi
-                            dir="auto"
-                            className="block text-start whitespace-pre-line wrap-anywhere"
-                          >
-                            {reviewedOffer.deliverables}
-                          </bdi>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">{copy('offerValidUntil')}</dt>
-                        <dd>
-                          <time dateTime={reviewedOffer.validUntil}>
-                            {time.format(reviewedOffer.validUntil)}
-                          </time>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">{copy('decisionReviewInvoice')}</dt>
-                        <dd className="wrap-anywhere">
-                          <bdi dir="ltr">{reviewedOffer.invoice.id}</bdi>
-                        </dd>
-                      </div>
-                    </dl>
-                  </details>
-                </section>
-                {amountDue !== null && amountDue !== '0' && (
-                  <div className="rounded-md border px-3 py-2 [&_button]:self-start">
-                    <OrderWalletBalance
-                      profileId={decisionReview.scope.profileId}
-                      total={reviewedOffer.invoice.totalAmount}
-                      paid={reviewedOffer.invoice.paidAmount}
-                      invoiceId={reviewedOffer.invoice.id}
-                      scopeKey={decisionReview.hash}
-                    />
-                  </div>
-                )}
-              </>
-            )}
-            <ConfirmationFields gate={financialGate} disabled={sending} />
-            <DialogFooter className="grid grid-cols-2 gap-2 [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal sm:flex">
+                    </div>
+                  )}
+                </>
+              )}
+              <ConfirmationFields gate={financialGate} disabled={sending} />
+            </div>
+            <DialogFooter className="m-0 grid shrink-0 grid-cols-2 gap-2 sm:flex sm:px-6 [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal">
               <Button
                 type="button"
                 variant="outline"

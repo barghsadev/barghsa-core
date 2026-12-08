@@ -675,6 +675,11 @@ for (const locale of ['en', 'fa'] as const)
     await expect(
       declineReview.getByText(consultationCopy('decisionReviewCancelOutcome', alternate))
     ).toBeInViewport();
+    await expect(
+      declineReview.getByRole('term').filter({
+        hasText: consultationCopy('decisionReviewInvoiceToCancel', alternate),
+      })
+    ).toBeInViewport();
     // Contrast must be measured after the shared dialog's fade-in finishes.
     await expect(declineReview).toHaveCSS('opacity', '1');
     const scan = await new AxeBuilder({ page })
@@ -685,6 +690,7 @@ for (const locale of ['en', 'fa'] as const)
     await declineReview
       .getByRole('button', { name: consultationCopy('decisionReviewClose', alternate) })
       .click();
+    await expect(decline).toBeFocused();
     await switchLanguage(page, alternate, touch);
     await page.getByRole('button', { name: consultationCopy('reviewAcceptance', locale) }).click();
     const review = page.getByRole('dialog', {
@@ -695,11 +701,12 @@ for (const locale of ['en', 'fa'] as const)
       review.getByText(consultationCopy('decisionReviewPaymentOutcome', locale))
     ).toBeInViewport();
     await expect(review.getByText(scope.value, { exact: true })).toBeHidden();
+    const accept = review.getByRole('button', { name: consultationCopy('acceptOffer', locale) });
     const details = review.getByText(consultationCopy('details', locale), { exact: true });
     await details.press('Enter');
+    await expect(accept).toBeInViewport({ ratio: 1 });
     await expectOfferTextFits(page, review, fields);
     await details.press('Enter');
-    const accept = review.getByRole('button', { name: consultationCopy('acceptOffer', locale) });
     await expect(accept).toBeDisabled();
     await approveRiskConfirmation(page, locale, 'financial');
     await accept.click();

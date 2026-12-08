@@ -152,6 +152,7 @@ const en: Record<string, string> = {
   decisionReviewInvoice: 'Invoice',
   decisionReviewPreviousFee: 'Previously agreed fee',
   decisionReviewInvoiceAmount: 'Amount on this invoice',
+  decisionReviewInvoiceToCancel: 'Unpaid invoice amount',
   decisionReviewAmountDue: 'Due on this invoice',
   decisionReviewAlreadyPaid: 'Paid on this invoice',
   decisionReviewCancelOutcome: 'Declining cancels this unpaid invoice. No payment will be taken.',
@@ -159,6 +160,7 @@ const en: Record<string, string> = {
   decisionReviewPaymentOutcome:
     'Accepting opens the invoice, where you can review payment options.',
   decisionReviewClose: 'Back to offer',
+  decisionReviewDismiss: 'Close offer review',
   decisionUnconfirmed:
     'The offer decision is unconfirmed. Check the current request. If the same offer is still pending, you can review the same decision again.',
   complete: 'Mark completed',
@@ -372,6 +374,7 @@ const fa: Record<string, string> = {
   decisionReviewInvoice: 'صورتحساب',
   decisionReviewPreviousFee: 'هزینه توافق‌شده پیشین',
   decisionReviewInvoiceAmount: 'مبلغ این صورتحساب',
+  decisionReviewInvoiceToCancel: 'مبلغ صورتحساب پرداخت‌نشده',
   decisionReviewAmountDue: 'مانده قابل پرداخت این صورتحساب',
   decisionReviewAlreadyPaid: 'پرداخت‌شده برای این صورتحساب',
   decisionReviewCancelOutcome:
@@ -380,6 +383,7 @@ const fa: Record<string, string> = {
   decisionReviewPaymentOutcome:
     'با پذیرش، صورتحساب باز می‌شود و می‌توانید گزینه‌های پرداخت را بررسی کنید.',
   decisionReviewClose: 'بازگشت به پیشنهاد',
+  decisionReviewDismiss: 'بستن بررسی پیشنهاد',
   decisionUnconfirmed:
     'نتیجه تصمیم درباره پیشنهاد تأیید نشده است. وضعیت فعلی درخواست را بررسی کنید. اگر همان پیشنهاد هنوز در انتظار تصمیم است، می‌توانید همان تصمیم را دوباره بررسی کنید.',
   complete: 'ثبت تکمیل مشاوره',
