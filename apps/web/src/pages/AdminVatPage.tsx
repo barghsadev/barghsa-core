@@ -41,6 +41,8 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import {
   CHARGE_CATEGORIES,
   PRODUCT_OVERRIDE_CATEGORY,
+  isChargeCategory,
+  resolveVatRate,
   vatWindowStatus,
   type VatConfigDto,
   type VatProductOverrideDto,
@@ -178,12 +180,16 @@ function commandBasis(
   const id = command.path.split('/').at(-2);
   if (command.path.includes('/overrides/')) {
     const row = overrides.find((v) => v.id === id);
+    const category = products.find((product) => product.id === row?.productId)?.type;
     return JSON.stringify({
       row: financialBasis(row),
       rate: financialBasis(rates.find((v) => v.id === row?.vatConfigId)),
+      category,
+      categoryRates: sorted(rates.filter((v) => v.category === category)),
     });
   }
-  return JSON.stringify(financialBasis(rates.find((v) => v.id === id)));
+  const category = rates.find((v) => v.id === id)?.category;
+  return JSON.stringify(sorted(rates.filter((v) => v.category === category)));
 }
 /** Accept a captured write or the service's documented same-open-version no-op. */
 function matchesReceipt(
@@ -624,6 +630,34 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
     hasZone ? new Date(value).toLocaleString(locale, { timeZone: zone }) : label('timezoneLoading');
   const changeDateText = (value: string) => `${dateText(value)} · ${zone}`;
   const percentText = (basis: number) => numbers.percent(basis / 10000);
+  function endImpact(ending: VatConfigDto | VatProductOverrideDto, at: Date): ChangeReviewRow {
+    const productOverride = 'productId' in ending;
+    const category = productOverride
+      ? products.find((product) => product.id === ending.productId)?.type
+      : ending.category;
+    if (!productOverride && category === PRODUCT_OVERRIDE_CATEGORY) {
+      return {
+        label: label('linkedOverrides'),
+        proposed: label('linkedOverridesEndImpact'),
+      };
+    }
+    if (!isChargeCategory(category)) {
+      return { label: label('rateAfterEnd'), proposed: label('categoryUnavailable') };
+    }
+    // The catalogue lists the newest windows first, as the invoice lookup does.
+    const next = rates.find(
+      (row) =>
+        row.id !== ending.id &&
+        row.category === category &&
+        vatWindowStatus(row.effectiveFrom, row.effectiveUntil, at) === 'current'
+    );
+    const result = resolveVatRate(null, next?.rateBasisPoints ?? null);
+    return {
+      label: label('rateAfterEnd'),
+      proposed: `${percentText(result.rateBasisPoints)} · ${label(`category.${category}`)}`,
+      hint: result.source === 'fallback_zero' ? label('zeroRate') : label('categoryRateEndImpact'),
+    };
+  }
   function overrideStatus(row: VatProductOverrideDto) {
     const rate = rates.find((value) => value.id === row.vatConfigId);
     if (!rate) return 'expired';
@@ -689,7 +723,8 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
               { label: label('scope'), proposed: editor.title },
               { label: label('endingRate'), proposed: percentText(record.rateBasisPoints) },
               { label: label('date'), proposed: changeDateText(record.effectiveFrom) },
-              { label: label('ends'), proposed: effective }
+              { label: label('ends'), proposed: effective },
+              endImpact(record, instant ? new Date(instant) : new Date())
             );
           } else if (editor.kind === 'rate') {
             const rateBasisPoints = vatBasisPoints(values.percent);
@@ -850,6 +885,10 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
         ? rates.find((row) => row.id === editor.id)
         : overrides.find((row) => row.id === editor.id)
       : undefined;
+  const endingImpact =
+    ending && (!scheduled || validSchedule)
+      ? endImpact(ending, proposedInstant ? new Date(proposedInstant) : new Date())
+      : null;
   const scopeRate = rates.find(
     (row) =>
       row.category === category &&
@@ -1486,6 +1525,20 @@ export default function AdminVatPage({ workspace }: { workspace?: VatWorkspace }
                             </dd>
                           )}
                         </div>
+                        {endingImpact && (
+                          <div
+                            data-testid="vat-ending-impact"
+                            className="col-span-full min-w-0 space-y-0.5 border-t bg-muted/35 px-3 py-2.5"
+                          >
+                            <dt className="text-muted-foreground">{endingImpact.label}</dt>
+                            <dd className="wrap-anywhere font-semibold tabular-nums">
+                              {endingImpact.proposed}
+                            </dd>
+                            {endingImpact.hint && (
+                              <dd className="text-xs text-muted-foreground">{endingImpact.hint}</dd>
+                            )}
+                          </div>
+                        )}
                       </dl>
                       {unchangedDraft && (
                         <p className="mt-2 text-sm text-muted-foreground">

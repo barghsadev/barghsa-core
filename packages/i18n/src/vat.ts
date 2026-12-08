@@ -70,6 +70,13 @@ const fa: Record<string, string> = {
   'admin.vat.zeroRate': 'نرخ پیش‌فرض در نبود نرخ محصول و دسته',
   'admin.vat.proposedRate': 'نرخ پیشنهادی',
   'admin.vat.endingRate': 'نرخ در حال پایان',
+  'admin.vat.rateAfterEnd': 'نرخ دسته پس از پایان',
+  'admin.vat.categoryRateEndImpact':
+    'در فاکتور، نرخ اختصاصی فعال محصول می‌تواند اولویت داشته باشد.',
+  'admin.vat.categoryUnavailable': 'دسته محصول برای پیش‌نمایش نرخ در دسترس نیست.',
+  'admin.vat.linkedOverrides': 'نرخ‌های اختصاصی وابسته',
+  'admin.vat.linkedOverridesEndImpact':
+    'با پایان این بازه، فاکتورهای جدید دیگر از نرخ‌های اختصاصی وابسته به این نرخ استفاده نمی‌کنند.',
   'admin.vat.ends': 'زمان پایان',
   'admin.vat.date': 'تاریخ اجرا',
   'admin.vat.time': 'ساعت اجرا',
@@ -190,6 +197,13 @@ const en: Record<string, string> = {
   'admin.vat.zeroRate': 'Fallback when no product or category rate applies',
   'admin.vat.proposedRate': 'Proposed rate',
   'admin.vat.endingRate': 'Rate being ended',
+  'admin.vat.rateAfterEnd': 'Category rate after the end',
+  'admin.vat.categoryRateEndImpact':
+    'An active product override can take precedence on an invoice.',
+  'admin.vat.categoryUnavailable': 'The product category is unavailable for this preview.',
+  'admin.vat.linkedOverrides': 'Linked product overrides',
+  'admin.vat.linkedOverridesEndImpact':
+    'New invoices stop using overrides linked to this rate when its window closes.',
   'admin.vat.ends': 'Ends at',
   'admin.vat.date': 'Effective date',
   'admin.vat.time': 'Effective time',

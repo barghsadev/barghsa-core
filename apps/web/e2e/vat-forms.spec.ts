@@ -574,3 +574,43 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(writes).toBe(0);
   });
+
+test('ending a product override previews the category window at the chosen end time', async ({
+  page,
+}) => {
+  await setFixedCalendarTime(page, new Date('2026-11-26T11:30:00Z'));
+  await setup(page, 'en', false);
+  await catalogue(page);
+  const changeAt = '2026-11-26T13:30:00.000Z';
+  const next = {
+    ...vatRate,
+    id: '01900000-0000-7000-8000-000000000005',
+    rateBasisPoints: 700,
+    effectiveFrom: changeAt,
+    status: 'scheduled',
+  };
+  await page.route('**/api/admin/finance/vat', (route) =>
+    route.fulfill({ json: [next, { ...vatRate, effectiveUntil: changeAt }, electricityVatRate] })
+  );
+  await page.goto(`/admin/vat/overrides/${vatOverride.id}/end`);
+  const form = page.getByRole('form', { name: tVat('admin.vat.editor', 'en'), exact: true });
+  const impact = form.getByTestId('vat-ending-impact');
+  await expect(impact.getByText('9% · Hardware', { exact: true })).toBeVisible();
+
+  await form.getByRole('radio', { name: 'Schedule the end date' }).check();
+  await expect(impact).toHaveCount(0);
+  const date = form.getByRole('combobox', { name: 'End date', exact: true });
+  await date.click();
+  await page.getByRole('grid').locator('.rdp-today button').click();
+  const time = form.locator('#vat-time');
+  await time.fill('16:59');
+  await expect(impact).toContainText('9% · Hardware');
+  await time.fill('17:00');
+  await expect(impact).toContainText('7% · Hardware');
+
+  await form.getByRole('button', { name: tVat('admin.vat.end', 'en'), exact: true }).click();
+  const review = page.getByRole('dialog', { name: tVat('admin.vat.reviewEnd', 'en') });
+  await expect(review.getByText('7% · Hardware', { exact: true })).toBeVisible();
+  await expect(review).toContainText('5:00:00 PM · Asia/Tehran');
+  await expect(review).not.toContainText('9% · Hardware');
+});
