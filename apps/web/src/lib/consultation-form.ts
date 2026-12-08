@@ -1,3 +1,5 @@
+export const consultationBriefLimit = 2000;
+
 export interface ConsultationIntakeDraft {
   productId: string;
   brief: string;

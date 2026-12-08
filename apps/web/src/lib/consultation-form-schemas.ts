@@ -1,6 +1,7 @@
 import { z } from 'zod/mini';
 import {
   consultationUuid,
+  consultationBriefLimit,
   type ConsultationIntakeDraft,
   type ConsultationReasonDraft,
 } from './consultation-form.js';
@@ -16,7 +17,10 @@ export function intakeSchema(messages: Record<keyof ConsultationIntakeDraft, str
         path: ['productId'],
         message: messages.productId,
       });
-    if (typeof ctx.value?.brief !== 'string' || ctx.value.brief.trim().length > 2000)
+    if (
+      typeof ctx.value?.brief !== 'string' ||
+      ctx.value.brief.trim().length > consultationBriefLimit
+    )
       ctx.issues.push({
         code: 'custom',
         input: ctx.value?.brief,

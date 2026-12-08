@@ -30,6 +30,7 @@ export type TemplateVersionDraft = {
   changeSummary: string;
 };
 export const documentTemplateDescriptionMaxLength = 2000;
+export const documentTemplateSummaryMaxLength = 500;
 export const emptyTemplateMetadata = (
   category: TemplateCategory = 'general'
 ): TemplateMetadata => ({
@@ -86,7 +87,8 @@ export function versionErrors(
   latest: TemplateFile[]
 ): (keyof TemplateVersionDraft)[] {
   const invalid: (keyof TemplateVersionDraft)[] = [];
-  if (value.changeSummary.trim().length > 500) invalid.push('changeSummary');
+  if (value.changeSummary.trim().length > documentTemplateSummaryMaxLength)
+    invalid.push('changeSummary');
   const selection = inspectTemplateVersionFiles(value, latest);
   if (selection.retainedCount !== value.retainedFileIds.length) invalid.push('retainedFileIds');
   if (!selection.filesValid) invalid.push('files');
@@ -194,7 +196,8 @@ export function versionReceipt(
     version.id === previous?.id ||
     version.versionNumber !== (previous?.versionNumber ?? 0) + 1 ||
     value.versionCount !== base.versionCount + 1 ||
-    version.changeSummary !== draft.changeSummary.trim() ||
+    // Browsers serialize multipart text fields with CRLF line endings.
+    version.changeSummary.replace(/\r\n/g, '\n') !== draft.changeSummary.trim() ||
     !Array.isArray(version.files) ||
     version.files.length !== draft.files.length + draft.retainedFileIds.length
   )

@@ -469,7 +469,10 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(upload).toHaveAccessibleName(word('chooseFiles'));
     await expect(upload).toHaveAccessibleDescription(word('fileHelp'));
     const summary = page.locator('#document-template-summary');
-    await expect(summary).toHaveAccessibleDescription(word('changeSummaryHelp'));
+    const numbers = new Intl.NumberFormat(locale);
+    await expect(summary).toHaveAccessibleDescription(
+      `${word('changeSummaryHelp')} ${numbers.format(0)} / ${numbers.format(500)}`
+    );
     const retained = form.getByRole('checkbox');
     await expect(upload).not.toHaveAttribute('aria-required', 'true');
     await retained.uncheck();
@@ -479,6 +482,23 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(upload).toBeFocused();
     await retained.check();
     await expect(upload).not.toHaveAttribute('aria-required', 'true');
+    const pasted =
+      'Updated the equipment charges and payment schedule. '.repeat(11).slice(0, 500) + ' END';
+    await summary.focus();
+    await page.keyboard.insertText(pasted);
+    await expect(summary).toHaveValue(pasted);
+    await expect(summary).toHaveAttribute('aria-invalid', 'true');
+    await expect(summary).toHaveAccessibleDescription(new RegExp(word('summaryInvalid')));
+    await expect(
+      summary
+        .locator('..')
+        .getByText(`${numbers.format(pasted.length)} / ${numbers.format(500)}`, { exact: true })
+    ).toBeVisible();
+    await form.getByRole('button', { name: word('publishVersion'), exact: true }).click();
+    await expect(summary).toBeFocused();
+    await expect(summary).toHaveValue(pasted);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await summary.clear();
     const bytes = Buffer.from('%PDF-new-version');
     await upload.focus();
     const chooserPromise = page.waitForEvent('filechooser');
@@ -532,7 +552,9 @@ for (const locale of ['en', 'fa'] as const) {
         Array.from(input.files ?? [], (file) => file.name)
       )
     ).toEqual(['Addendum.pdf', 'Appendix.pdf']);
-    await summary.fill('  الحاقیه قرارداد  ');
+    const summaryDraft = '  الحاقیه قرارداد\nجدول هزینه‌ها  ';
+    const summaryOnWire = summaryDraft.trim().replace(/\n/g, '\r\n');
+    await summary.fill(summaryDraft);
     const commands: string[] = [];
     let releaseVersion!: () => void;
     const versionPending = new Promise<void>((resolve) => {
@@ -553,7 +575,7 @@ for (const locale of ['en', 'fa'] as const) {
         expect(body).toContain('Appendix.pdf');
         expect(body).not.toContain('TERMS.pdf');
         expect(body).toContain(templateFile.id);
-        expect(body).toContain('الحاقیه قرارداد');
+        expect(body).toContain(summaryOnWire);
         if (commands.length === 1)
           return route.fulfill({ status: 403, json: { requiresStepUp: true } });
         if (!stepUp) throw new Error('Write attempted without step-up');
@@ -574,7 +596,7 @@ for (const locale of ['en', 'fa'] as const) {
               ...templateDetail.versions[0],
               id: '99999999-9999-4999-8999-999999999999',
               versionNumber: 2,
-              changeSummary: 'الحاقیه قرارداد',
+              changeSummary: summaryOnWire,
               files: [
                 templateFile,
                 {
@@ -619,7 +641,7 @@ for (const locale of ['en', 'fa'] as const) {
     }
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText(word('uncertain'), { exact: true })).toBeVisible();
-    await expect(summary).toHaveValue('  الحاقیه قرارداد  ');
+    await expect(summary).toHaveValue(summaryDraft);
     await expect(upload).toBeDisabled();
     expect(await upload.evaluate((input: HTMLInputElement) => input.files?.[0]?.name)).toBe(
       'Addendum.pdf'

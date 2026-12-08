@@ -72,6 +72,7 @@ import {
 } from '../lib/template-catalogue-routes.js';
 import {
   documentTemplateDescriptionMaxLength,
+  documentTemplateSummaryMaxLength,
   emptyTemplateMetadata as blank,
   emptyTemplateVersion,
   inspectTemplateVersionFiles,
@@ -193,7 +194,9 @@ function OwnedAdminDocumentTemplatesPage({
     descriptionLength > documentTemplateDescriptionMaxLength
       ? word('descriptionInvalid')
       : undefined;
-  const { retainedFileIds: retained, files } = version.watch();
+  const { retainedFileIds: retained, files, changeSummary } = version.watch();
+  const summaryLength = changeSummary.trim().length;
+  const summaryTooLong = summaryLength > documentTemplateSummaryMaxLength;
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const selectedFileList = useRef<HTMLUListElement>(null);
   const revealAddedFile = useRef(false);
@@ -1316,15 +1319,39 @@ function OwnedAdminDocumentTemplatesPage({
                               </FormItem>
                             )}
                           />
-                          <FormInput
+                          <FormTextarea
                             control={version.control}
                             name="changeSummary"
                             label={word('changeSummary')}
-                            description={word('changeSummaryHelp')}
+                            description={
+                              <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                {summaryTooLong ? (
+                                  !version.formState.errors.changeSummary && (
+                                    <span className="min-w-0 grow basis-40 text-destructive">
+                                      {word('summaryInvalid')}
+                                    </span>
+                                  )
+                                ) : (
+                                  <span className="min-w-0 grow basis-40">
+                                    {word('changeSummaryHelp')}
+                                  </span>
+                                )}{' '}
+                                <RecordCharacterCount
+                                  length={summaryLength}
+                                  maxLength={documentTemplateSummaryMaxLength}
+                                  locale={locale}
+                                />
+                              </span>
+                            }
                             id="document-template-summary"
                             disabled={locked}
                             reserveMessageSpace={false}
-                            inputProps={{ maxLength: 500, dir: 'auto' }}
+                            inputProps={{
+                              dir: 'auto',
+                              rows: 2,
+                              className: 'min-h-14 max-h-36 resize-y',
+                              'aria-invalid': summaryTooLong || undefined,
+                            }}
                           />
                         </RecordEditorSection>
                         {view === 'publish' && (
@@ -1439,7 +1466,7 @@ function OwnedAdminDocumentTemplatesPage({
                               </time>
                             </div>
                             {version.changeSummary ? (
-                              <p className="text-sm" dir="auto">
+                              <p className="text-sm whitespace-pre-wrap wrap-anywhere" dir="auto">
                                 {version.changeSummary}
                               </p>
                             ) : null}

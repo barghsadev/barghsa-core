@@ -283,6 +283,19 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(englishRationale).toHaveAccessibleDescription(
       `${tMaintenance('privateExample', 'en')} ${usage(privateReason.en.length)}`
     );
+    const longRationale =
+      'Reviewing the service after maintenance. '.repeat(15).slice(0, 500) + ' END';
+    await englishRationale.fill('');
+    await page.keyboard.insertText(longRationale);
+    await expect(englishRationale).toHaveValue(longRationale);
+    await expect(englishRationale).toHaveAttribute('aria-invalid', 'true');
+    await expect(englishRationale).toHaveAccessibleDescription(
+      `${word('invalidReason')} ${usage(longRationale.length)}`
+    );
+    await custom.check();
+    await standard.check();
+    await expect(englishRationale).toHaveValue(longRationale);
+    await englishRationale.fill(privateReason.en);
     const preview = page.getByRole('region', { name: word('publicNotice'), exact: true });
     await expect(
       preview
@@ -313,6 +326,13 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByLabel(word('reasonFa'), { exact: true })).toHaveValue(publicReason.fa);
     await expect(page.getByLabel(word('reasonEn'), { exact: true })).toHaveValue(publicReason.en);
     const customReason = page.getByLabel(word('reasonFa'), { exact: true });
+    const longNotice = 'در حال بازبینی خدمت هستیم. '.repeat(22).slice(0, 500) + ' پایان';
+    await customReason.fill('');
+    await page.keyboard.insertText(longNotice);
+    await expect(customReason).toHaveValue(longNotice);
+    await expect(
+      preview.getByText(tMaintenance('invalidReason', 'fa'), { exact: true })
+    ).toBeVisible();
     await customReason.fill('خرید برق فردا در دسترس است.');
     await expect(preview.getByText('خرید برق فردا در دسترس است.', { exact: true })).toBeVisible();
     await standard.check();
@@ -424,6 +444,16 @@ for (const locale of ['en', 'fa'] as const) {
     expect(writes).toHaveLength(0);
     for (const field of [fa, en, owner, date, time])
       await expect(field).toHaveAttribute('aria-required', 'true');
+    const pasted =
+      'صورت‌حساب‌ها پس از به‌روزرسانی بررسی می‌شوند. '.repeat(15).slice(0, 500) + ' پایان';
+    await fa.fill('');
+    await page.keyboard.insertText(pasted);
+    await expect(fa).toHaveValue(pasted);
+    await expect(fa).toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: word('save'), exact: true }).click();
+    await expect(fa).toBeFocused();
+    await expect(fa).toHaveValue(pasted);
+    expect(writes).toHaveLength(0);
     await fa.fill(' ');
     await en.fill(' ');
     await owner.fill(' ');

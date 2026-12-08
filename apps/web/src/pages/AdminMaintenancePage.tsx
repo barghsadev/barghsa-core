@@ -142,6 +142,12 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
   const noticeExample = draft.publishReason ? 'reasonExample' : 'privateExample';
   const noticeLanguage = previewLanguage ?? locale;
   const noticeDirection = noticeLanguage === 'fa' ? 'rtl' : 'ltr';
+  const customNotice = (noticeLanguage === 'fa' ? draft.reasonFa : draft.reasonEn).trim();
+  const proposedNotice = !draft.publishReason
+    ? standardMaintenanceNotice[noticeLanguage]
+    : customNotice.length > maintenanceReasonMaxLength
+      ? tMaintenance('invalidReason', noticeLanguage)
+      : customNotice || tMaintenance('messagePending', noticeLanguage);
   const latest = selected ? settings.find((row) => row.capability === selected.capability) : null;
   const stale = !!selected && !!latest && JSON.stringify(latest) !== JSON.stringify(selected);
   const zoneChanged = time.status === 'ready' && draftZone !== time.timezone;
@@ -794,35 +800,51 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                         ['reasonFa', 'privateReasonFa', 'fa', 'rtl'],
                         ['reasonEn', 'privateReasonEn', 'en', 'ltr'],
                       ] as const
-                    ).map(([name, privateLabel, language, direction]) => (
-                      <FormTextarea
-                        key={name}
-                        control={form.control}
-                        name={name}
-                        label={copy(draft.publishReason ? name : privateLabel)}
-                        description={
-                          <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-                            <span lang={language} dir={direction} className="min-w-0 grow basis-40">
-                              {tMaintenance(noticeExample, language)}
+                    ).map(([name, privateLabel, language, direction]) => {
+                      const length = draft[name].trim().length;
+                      const tooLong = length > maintenanceReasonMaxLength;
+                      return (
+                        <FormTextarea
+                          key={name}
+                          control={form.control}
+                          name={name}
+                          label={copy(draft.publishReason ? name : privateLabel)}
+                          description={
+                            <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+                              {tooLong ? (
+                                !form.formState.errors[name] && (
+                                  <span className="min-w-0 grow basis-40 text-destructive">
+                                    {copy('invalidReason')}
+                                  </span>
+                                )
+                              ) : (
+                                <span
+                                  lang={language}
+                                  dir={direction}
+                                  className="min-w-0 grow basis-40"
+                                >
+                                  {tMaintenance(noticeExample, language)}
+                                </span>
+                              )}{' '}
+                              <RecordCharacterCount
+                                length={length}
+                                maxLength={maintenanceReasonMaxLength}
+                                locale={locale}
+                              />
                             </span>
-                            <RecordCharacterCount
-                              length={draft[name].length}
-                              maxLength={maintenanceReasonMaxLength}
-                              locale={locale}
-                            />
-                          </span>
-                        }
-                        reserveMessageSpace={false}
-                        inputProps={{
-                          lang: language,
-                          dir: direction,
-                          rows: 2,
-                          className: 'min-h-14 max-h-56 resize-y',
-                          maxLength: maintenanceReasonMaxLength,
-                          'aria-required': true,
-                        }}
-                      />
-                    ))}
+                          }
+                          reserveMessageSpace={false}
+                          inputProps={{
+                            lang: language,
+                            dir: direction,
+                            rows: 2,
+                            className: 'min-h-14 max-h-36 resize-y',
+                            'aria-invalid': tooLong || undefined,
+                            'aria-required': true,
+                          }}
+                        />
+                      );
+                    })}
                   </div>
                 </RecordEditorSection>
               )}
@@ -856,12 +878,7 @@ export default function AdminMaintenancePage({ workspace }: { workspace?: Worksp
                               dir={noticeDirection}
                               className="whitespace-pre-wrap wrap-anywhere text-start"
                             >
-                              {draft.publishReason
-                                ? (noticeLanguage === 'fa'
-                                    ? draft.reasonFa
-                                    : draft.reasonEn
-                                  ).trim() || tMaintenance('messagePending', noticeLanguage)
-                                : standardMaintenanceNotice[noticeLanguage]}
+                              {proposedNotice}
                             </p>
                             {proposedDeadline && (
                               <p className="text-muted-foreground">

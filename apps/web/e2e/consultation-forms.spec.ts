@@ -245,8 +245,9 @@ for (const [locale, theme] of settings) {
       await expect(briefToggle).toHaveAccessibleDescription(briefCopy('example'));
       await briefToggle.press('Enter');
       await expect(brief).toHaveAccessibleName(briefCopy('label'));
+      const numbers = new Intl.NumberFormat(locale);
       await expect(brief).toHaveAccessibleDescription(
-        `${briefCopy('help')} ${briefCopy('example')}`
+        `${briefCopy('help')} ${briefCopy('example')} ${numbers.format(0)} / ${numbers.format(2000)}`
       );
       await briefToggle.click();
       await expect(brief).toBeHidden();
@@ -343,7 +344,10 @@ for (const [locale, theme] of settings) {
       locale === 'fa' ? 'کم کردن مصرف برق کارگاه' : 'Reduce workshop electricity use';
     await briefToggle.click();
     await brief.fill(description);
-    await expect(brief).toHaveAccessibleDescription(`${briefCopy('help')} ${briefCopy('example')}`);
+    const numbers = new Intl.NumberFormat(locale);
+    await expect(brief).toHaveAccessibleDescription(
+      `${briefCopy('help')} ${briefCopy('example')} ${numbers.format(description.length)} / ${numbers.format(2000)}`
+    );
     await confirm.check();
     state.products = [alternateProduct];
     await page.getByRole('button', { name: copy('refreshProducts'), exact: true }).click();
@@ -416,11 +420,17 @@ for (const [locale, theme] of settings) {
     expect(state.intakeWrites).toEqual([]);
     await confirmation.check();
     await briefToggle.click();
-    await description.evaluate((field) => field.removeAttribute('maxlength'));
-    await description.fill('x'.repeat(2001));
+    const pasted = 'Review workshop electricity usage. '.repeat(65).slice(0, 2000) + ' END';
+    await description.focus();
+    await page.keyboard.insertText(pasted);
+    await expect(description).toHaveValue(pasted);
+    await expect(description).toHaveAttribute('aria-invalid', 'true');
     await briefToggle.click();
+    await expect(description).toBeHidden();
+    await expect(briefToggle).toHaveAccessibleDescription(briefCopy('invalid'));
     await submit.click();
     await focusedError(description);
+    await expect(description).toHaveValue(pasted);
     expect(state.intakeWrites).toEqual([]);
     await description.clear();
     await briefToggle.click();

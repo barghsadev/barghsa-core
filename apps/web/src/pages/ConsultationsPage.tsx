@@ -18,6 +18,7 @@ import {
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
 import { RecordDescriptionDisclosure } from '../components/RecordSummaryDisclosure.js';
+import { RecordCharacterCount } from '../components/RecordEditorLayout.js';
 import {
   useHistoryFilterDraft,
   type HistoryFilterSelection,
@@ -60,6 +61,7 @@ import { useActionFieldErrors } from '../hooks/useActionFieldErrors.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import {
   consultationIntakeReceipt,
+  consultationBriefLimit,
   definitiveConsultationRejection,
   emptyConsultationIntake,
   type ConsultationIntakeDraft,
@@ -261,6 +263,8 @@ function ConsultationWorkspace({
   );
   const selectedProductId = intake.watch('productId');
   const brief = intake.watch('brief');
+  const briefLength = brief.trim().length;
+  const briefTooLong = briefLength > consultationBriefLimit;
   const profileConfirmed = intake.watch('confirm');
   const [profileRead, setProfileRead] = useState({
     owner: identity,
@@ -705,6 +709,12 @@ function ConsultationWorkspace({
     const capturedGeneration = generation.current;
     const capturedCatalogue = catalogueRevision.current;
     const capturedProfile = profile.id;
+    if (briefTooLong) {
+      const disclosure = event.currentTarget
+        .querySelector('#consultation-brief')
+        ?.closest('details');
+      if (disclosure) disclosure.open = true;
+    }
     void intake.handleSubmit(async (draft) => {
       if (
         !currentContext() ||
@@ -1199,7 +1209,8 @@ function ConsultationWorkspace({
                             title={briefCopy('label')}
                             value={brief}
                             hint={briefCopy('example')}
-                            invalid={!!intake.formState.errors.brief}
+                            warning={briefTooLong ? briefCopy('invalid') : undefined}
+                            invalid={!!intake.formState.errors.brief && !briefTooLong}
                             initiallyOpen={briefRecovery === 'reenter'}
                           >
                             <FormTextarea
@@ -1207,13 +1218,32 @@ function ConsultationWorkspace({
                               name="brief"
                               id="consultation-brief"
                               label={<span className="sr-only">{briefCopy('label')}</span>}
-                              description={`${briefCopy('help')} ${briefCopy('example')}`}
+                              description={
+                                <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                  {briefTooLong ? (
+                                    !intake.formState.errors.brief && (
+                                      <span className="min-w-0 grow basis-40 text-destructive">
+                                        {briefCopy('invalid')}
+                                      </span>
+                                    )
+                                  ) : (
+                                    <span className="min-w-0 grow basis-40">
+                                      {briefCopy('help')} {briefCopy('example')}
+                                    </span>
+                                  )}{' '}
+                                  <RecordCharacterCount
+                                    length={briefLength}
+                                    maxLength={consultationBriefLimit}
+                                    locale={locale}
+                                  />
+                                </span>
+                              }
                               reserveMessageSpace={false}
                               inputProps={{
                                 dir: 'auto',
                                 rows: 2,
-                                maxLength: 2000,
-                                className: 'min-h-14 max-h-56 resize-y',
+                                className: 'min-h-14 max-h-36 resize-y',
+                                'aria-invalid': briefTooLong || undefined,
                               }}
                               disabled={
                                 submitting ||

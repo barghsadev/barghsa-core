@@ -69,7 +69,11 @@ it('rejects malformed template rows, version metadata and nested render inputs',
 
 it('rejects missing, malformed and unrelated file receipts without clearing a captured publication', () => {
   const base = templateDetail as DocumentTemplate;
-  const draft = { retainedFileIds: [templateFile.id], files: [], changeSummary: 'Retained terms' };
+  const draft = {
+    retainedFileIds: [templateFile.id],
+    files: [],
+    changeSummary: 'Retained terms\nUpdated charges',
+  };
   const receipt = {
     ...base,
     versionCount: 2,
@@ -78,7 +82,7 @@ it('rejects missing, malformed and unrelated file receipts without clearing a ca
         ...base.versions![0],
         id: '99999999-9999-4999-8999-999999999999',
         versionNumber: 2,
-        changeSummary: draft.changeSummary,
+        changeSummary: draft.changeSummary.replace(/\n/g, '\r\n'),
         files: [templateFile],
       },
     ],
