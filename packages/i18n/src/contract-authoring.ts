@@ -51,6 +51,8 @@ export const en: Record<string, string> = {
   serviceDates: 'Service dates',
   startDateHelp: 'Leave blank for an open start date.',
   endDateHelp: 'Leave blank for an open end date, or choose a time after the start.',
+  contextDatesConverted: 'Your selected service times are now displayed in the current timezone.',
+  contextDateNeedsReview: 'Choose this date and time again in the current timezone.',
   initialInvoice: 'Initial invoice',
   noLinkedInvoice: 'No initial invoice',
   contextSaved: 'Saved',
@@ -134,6 +136,9 @@ export const fa: Record<string, string> = {
   serviceDates: 'تاریخ‌های خدمت',
   startDateHelp: 'برای شروع بدون تاریخ مشخص، این قسمت را خالی بگذارید.',
   endDateHelp: 'خالی بگذارید یا زمانی پس از شروع انتخاب کنید.',
+  contextDatesConverted:
+    'زمان‌های انتخاب‌شده برای ارائه خدمت اکنون در منطقه زمانی فعلی نمایش داده می‌شوند.',
+  contextDateNeedsReview: 'این تاریخ و ساعت را دوباره در منطقه زمانی فعلی انتخاب کنید.',
   initialInvoice: 'صورتحساب اولیه',
   noLinkedInvoice: 'بدون صورتحساب اولیه',
   contextSaved: 'ذخیره‌شده',

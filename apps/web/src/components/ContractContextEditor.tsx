@@ -15,7 +15,10 @@ import {
   contractAuthoringSource,
   contractContextScope,
   contractContextBody,
+  contractServiceDateFields,
+  rebaseContractServiceDates,
   type ContractContextValues,
+  type ContractServiceDateDraft,
 } from '../lib/contract-authoring-form.js';
 import { contractNoteMaxLength } from '../lib/contract-authoring-limits.js';
 import type {
@@ -116,6 +119,7 @@ function Editor({
   current.current = scope;
   const [displayZone, setDisplayZone] = useState(initialZone),
     [withdrawn, setWithdrawn] = useState(false);
+  const dateDraft = useRef<ContractServiceDateDraft>({ anchors: {}, needsReview: [] });
   const alive = useRef(true),
     zone = useRef<string | null>(null);
   zone.current = time.status === 'ready' ? time.timezone : null;
@@ -129,7 +133,8 @@ function Editor({
         capturedZone &&
         zone.current === capturedZone
         ? schema.contractContextSchema(
-            (values) => contractContextBody(context, values, capturedZone),
+            (values) =>
+              contractContextBody(context, values, capturedZone, dateDraft.current.anchors),
             copy
           )
         : schema.inactiveContractContextSchema;
@@ -178,17 +183,26 @@ function Editor({
   }, []);
   useEffect(() => {
     if (time.status !== 'ready' || time.timezone === displayZone || command.locked) return;
-    for (const field of ['serviceStartsAt', 'serviceEndsAt'] as const)
-      if (form.getValues(field) === isoToDatetimeLocal(context[field], displayZone))
-        form.setValue(field, isoToDatetimeLocal(context[field], time.timezone));
+    const { dates, draft } = rebaseContractServiceDates(
+      context,
+      form.getValues(),
+      { from: displayZone, to: time.timezone },
+      dateDraft.current
+    );
+    dateDraft.current = draft;
+    if (draft.needsReview.length) form.clearErrors(draft.needsReview);
+    for (const field of contractServiceDateFields) form.setValue(field, dates[field]);
     setDisplayZone(time.timezone);
   }, [time.status, time.timezone, displayZone, command.locked]);
   const values = form.watch(),
     changed =
-      values.serviceStartsAt !== isoToDatetimeLocal(context.serviceStartsAt, displayZone) ||
-      values.serviceEndsAt !== isoToDatetimeLocal(context.serviceEndsAt, displayZone) ||
-      values.initialInvoiceId.trim().toLowerCase() !== (context.initialInvoiceId ?? '');
-  const dirty = changed || !!values.changeDescription.trim();
+      contractServiceDateFields.some(
+        (field) =>
+          values[field] !== isoToDatetimeLocal(context[field], displayZone) ||
+          !!dateDraft.current.anchors[field]
+      ) || values.initialInvoiceId.trim().toLowerCase() !== (context.initialInvoiceId ?? '');
+  const needsDateReview = dateDraft.current.needsReview.length > 0;
+  const dirty = changed || needsDateReview || !!values.changeDescription.trim();
   async function save(event: FormEvent) {
     event.preventDefault();
     const capturedZone = zone.current;
@@ -196,6 +210,7 @@ function Editor({
       !actor ||
       withdrawn ||
       current.current !== scope ||
+      needsDateReview ||
       !capturedZone ||
       displayZone !== capturedZone ||
       !command.begin()
@@ -227,7 +242,12 @@ function Editor({
             body: {
               expectedVersionId: version.id,
               content: version.content,
-              activationContext: contractContextBody(context, valid, capturedZone),
+              activationContext: contractContextBody(
+                context,
+                valid,
+                capturedZone,
+                dateDraft.current.anchors
+              ),
               changeDescription: valid.changeDescription.trim(),
               idempotencyKey: crypto.randomUUID(),
             },
@@ -289,32 +309,53 @@ function Editor({
             <p className="text-sm text-muted-foreground">
               {word('contextTimezone')} · <bdi>{displayZone}</bdi>
             </p>
+            {Object.keys(dateDraft.current.anchors).length > 0 && (
+              <Alert role="status">
+                <AlertDescription>{copy('contextDatesConverted')}</AlertDescription>
+              </Alert>
+            )}
             <div className={recordEditorGrid}>
               {dates.map(([name, id, label, help, validation]) => (
                 <FormField
                   key={name}
                   control={form.control}
                   name={name}
-                  render={({ field, fieldState }) => (
-                    <FormItem id={id}>
-                      <FormLabel>{word(label)}</FormLabel>
-                      <FormControl>
-                        <RecordDateTimeField
-                          {...field}
-                          label={word(label)}
-                          locale={locale}
-                          timezone={displayZone}
-                          disabled={disabled}
-                          clearable
+                  render={({ field, fieldState }) => {
+                    const needsReview = dateDraft.current.needsReview.includes(name);
+                    const validationMessage = copy(
+                      needsReview ? 'contextDateNeedsReview' : validation
+                    );
+                    return (
+                      <FormItem id={id}>
+                        <FormLabel>{word(label)}</FormLabel>
+                        <FormControl>
+                          <RecordDateTimeField
+                            {...field}
+                            label={word(label)}
+                            locale={locale}
+                            timezone={displayZone}
+                            disabled={disabled}
+                            clearable
+                            aria-invalid={needsReview || fieldState.invalid || undefined}
+                            onChange={(next) => {
+                              if (next !== field.value) {
+                                delete dateDraft.current.anchors[name];
+                                dateDraft.current.needsReview =
+                                  dateDraft.current.needsReview.filter((field) => field !== name);
+                              }
+                              field.onChange(next);
+                            }}
+                          />
+                        </FormControl>
+                        <CompactFieldFeedback
+                          help={copy(help)}
+                          validationMessage={validationMessage}
+                          immediateMessage={needsReview ? validationMessage : undefined}
+                          invalid={needsReview || fieldState.invalid}
                         />
-                      </FormControl>
-                      <CompactFieldFeedback
-                        help={copy(help)}
-                        validationMessage={copy(validation)}
-                        invalid={fieldState.invalid}
-                      />
-                    </FormItem>
-                  )}
+                      </FormItem>
+                    );
+                  }}
                 />
               ))}
             </div>
@@ -380,7 +421,13 @@ function Editor({
             <Button
               type="submit"
               loading={command.preparing}
-              disabled={!changed || command.locked || disabled || zone.current !== displayZone}
+              disabled={
+                !changed ||
+                needsDateReview ||
+                command.locked ||
+                disabled ||
+                zone.current !== displayZone
+              }
             >
               {word('saveContext')}
             </Button>
@@ -414,23 +461,28 @@ function Editor({
           focusSummary
           summary={
             reviewed && (
-              <RecordChangeReview
-                copy={{ saved: copy('contextSaved'), proposed: copy('contextProposed') }}
-                rows={[
-                  ...dates.map(([name, , label]) => ({
-                    label: word(label),
-                    saved: displayDate(context[name]),
-                    proposed: displayDate(reviewed.activationContext[name]),
-                  })),
-                  {
-                    label: copy('initialInvoice'),
-                    saved: context.initialInvoiceId ?? copy('noLinkedInvoice'),
-                    proposed:
-                      reviewed.activationContext.initialInvoiceId ?? copy('noLinkedInvoice'),
-                  },
-                  { label: word('contextReason'), proposed: reviewed.changeDescription },
-                ]}
-              />
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  {word('contextTimezone')} · <bdi>{displayZone}</bdi>
+                </p>
+                <RecordChangeReview
+                  copy={{ saved: copy('contextSaved'), proposed: copy('contextProposed') }}
+                  rows={[
+                    ...dates.map(([name, , label]) => ({
+                      label: word(label),
+                      saved: displayDate(context[name]),
+                      proposed: displayDate(reviewed.activationContext[name]),
+                    })),
+                    {
+                      label: copy('initialInvoice'),
+                      saved: context.initialInvoiceId ?? copy('noLinkedInvoice'),
+                      proposed:
+                        reviewed.activationContext.initialInvoiceId ?? copy('noLinkedInvoice'),
+                    },
+                    { label: word('contextReason'), proposed: reviewed.changeDescription },
+                  ]}
+                />
+              </div>
             )
           }
         />

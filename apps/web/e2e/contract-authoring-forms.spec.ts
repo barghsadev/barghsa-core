@@ -1,5 +1,6 @@
 import {
   expectManualRecordDateTime,
+  fillManualRecordDateTime,
   manualRecordDateTime,
   selectRecordDateTime,
 } from './record-date-time-fixture';
@@ -32,6 +33,80 @@ const keyPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f
 const uuidPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`service dates retain the selected instant after a timezone change (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupContractAuthoring(page, locale, locale === 'fa');
+    const form = page.getByTestId('contract-context-form');
+    const end = 'contract-context-end';
+    const start = 'contract-context-start';
+    await page.goto(`/admin/contracts/${draftContractId}/service-dates`);
+    await manualRecordDateTime(page, start);
+    await fillManualRecordDateTime(page, end, '2030-01-04T00:30');
+    const reason = 'Revised end time';
+    await page.locator('#contract-context-reason').fill(reason);
+    state.timezone = 'America/New_York';
+    await page.evaluate(() => window.dispatchEvent(new Event('barghsa:timezone-changed')));
+    await expect(
+      form
+        .getByRole('status')
+        .filter({ hasText: tContractAuthoring('contextDatesConverted', locale) })
+    ).toBeVisible();
+    await expectManualRecordDateTime(page, start, '2030-01-02T03:00');
+    await expectManualRecordDateTime(page, end, '2030-01-03T16:00');
+    await expect(page.locator('#contract-context-reason')).toHaveValue(reason);
+    await form.locator('button[type=submit]').click();
+    const review = page.getByRole('dialog');
+    await expect(review).toContainText('America/New_York');
+    await expect(review.getByText(reason, { exact: true })).toBeVisible();
+    expect(state.writes).toEqual([]);
+    await review
+      .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
+      .click();
+    await expect.poll(() => state.writes.length).toBe(1);
+    expect(state.writes[0]!.body.activationContext).toEqual({
+      initialInvoiceId: invoiceId,
+      serviceStartsAt: '2030-01-02T08:00:45.678Z',
+      serviceEndsAt: '2030-01-03T21:00:00.000Z',
+    });
+    await expect(review).toHaveCount(0);
+  });
+
+  test(`service dates require a new selection for a time that did not exist (${locale})`, async ({
+    page,
+  }) => {
+    const { state } = await setupContractAuthoring(page, locale, locale === 'fa');
+    state.timezone = 'America/New_York';
+    const form = page.getByTestId('contract-context-form');
+    const start = 'contract-context-start';
+    await page.goto(`/admin/contracts/${draftContractId}/service-dates`);
+    await fillManualRecordDateTime(page, start, '2027-03-14T02:30');
+    await page.locator('#contract-context-reason').fill('Correct the start time');
+    state.timezone = 'UTC';
+    await page.evaluate(() => window.dispatchEvent(new Event('barghsa:timezone-changed')));
+    await expectManualRecordDateTime(page, start, '2027-03-14T02:30');
+    const prompt = tContractAuthoring('contextDateNeedsReview', locale);
+    await expect(form.getByRole('alert').filter({ hasText: prompt })).toBeVisible();
+    await expect(page.locator(`#${start}-time`)).toHaveAccessibleDescription(new RegExp(prompt));
+    const save = form.locator('button[type=submit]');
+    await expect(save).toBeDisabled();
+    await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(state.writes).toEqual([]);
+    await page.locator(`#${start}-time`).fill('03:30');
+    await expect(save).toBeEnabled();
+    await save.click();
+    const review = page.getByRole('dialog');
+    await review
+      .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
+      .click();
+    await expect.poll(() => state.writes.length).toBe(1);
+    expect(state.writes[0]!.body.activationContext).toMatchObject({
+      serviceStartsAt: '2027-03-14T03:30:00.000Z',
+      serviceEndsAt: '2030-01-03T08:00:45.678Z',
+    });
+  });
+
   for (const mode of ['new', 'edit', 'amendments/new', 'service-dates'] as const) {
     test(`contract ${mode} asks before leaving an unsaved form (${locale})`, async ({ page }) => {
       const fixture = await setupContractAuthoring(page, locale, true);

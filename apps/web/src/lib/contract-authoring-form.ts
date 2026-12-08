@@ -5,7 +5,7 @@ import {
   type ContractVersion,
 } from './contracts.js';
 import { sameContractEvidence } from './contract-review-signature-form.js';
-import { datetimeLocalToIso, isoToDatetimeLocal } from './due-at-override.js';
+import { deadlineInstant, isoToDatetimeLocal } from './due-at-override.js';
 import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 export const authoringUuid = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -37,6 +37,15 @@ export type ContractContextValues = {
   serviceEndsAt: string;
   changeDescription: string;
 };
+export const contractServiceDateFields = ['serviceStartsAt', 'serviceEndsAt'] as const;
+type ContractServiceDateField = (typeof contractServiceDateFields)[number];
+type ContractDateAnchors = Partial<
+  Record<ContractServiceDateField, { wallTime: string; instant: string }>
+>;
+export type ContractServiceDateDraft = {
+  anchors: ContractDateAnchors;
+  needsReview: ContractServiceDateField[];
+};
 export function contractDraftContent(
   original: Record<string, unknown>,
   values: ContractDraftValues
@@ -64,23 +73,44 @@ export function contractDraftContent(
 export function contractContextBody(
   context: ContractActivationData,
   values: ContractContextValues,
-  timezone: string
+  timezone: string,
+  anchors: ContractDateAnchors = {}
 ) {
+  const date = (field: ContractServiceDateField) => {
+    const anchor = anchors[field];
+    return anchor?.wallTime === values[field]
+      ? anchor.instant
+      : deadlineInstant(values[field], { dueAt: context[field], timezone });
+  };
   return {
     initialInvoiceId: values.initialInvoiceId.trim().toLowerCase() || null,
-    serviceStartsAt:
-      values.serviceStartsAt === isoToDatetimeLocal(context.serviceStartsAt, timezone)
-        ? context.serviceStartsAt
-        : values.serviceStartsAt
-          ? datetimeLocalToIso(values.serviceStartsAt, timezone)
-          : null,
-    serviceEndsAt:
-      values.serviceEndsAt === isoToDatetimeLocal(context.serviceEndsAt, timezone)
-        ? context.serviceEndsAt
-        : values.serviceEndsAt
-          ? datetimeLocalToIso(values.serviceEndsAt, timezone)
-          : null,
+    serviceStartsAt: date('serviceStartsAt'),
+    serviceEndsAt: date('serviceEndsAt'),
   };
+}
+
+export function rebaseContractServiceDates(
+  context: ContractActivationData,
+  values: ContractContextValues,
+  timezone: { from: string; to: string },
+  previous: ContractServiceDateDraft
+) {
+  const instants = contractContextBody(context, values, timezone.from, previous.anchors);
+  const dates = { serviceStartsAt: values.serviceStartsAt, serviceEndsAt: values.serviceEndsAt };
+  const draft: ContractServiceDateDraft = { anchors: {}, needsReview: [...previous.needsReview] };
+  for (const field of contractServiceDateFields) {
+    if (draft.needsReview.includes(field) || !dates[field]) continue;
+    const instant = instants[field];
+    const converted = isoToDatetimeLocal(instant, timezone.to);
+    if (!instant || !converted) {
+      draft.needsReview.push(field);
+      continue;
+    }
+    dates[field] = converted;
+    // The converted minute may occur twice in the new timezone during a DST fold.
+    if (instant !== context[field]) draft.anchors[field] = { wallTime: converted, instant };
+  }
+  return { dates, draft };
 }
 export type ContractAuthoringEvidence = {
   kind: 'create' | 'revise' | 'amendment' | 'context';

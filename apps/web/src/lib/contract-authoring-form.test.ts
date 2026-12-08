@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import {
   contractDraftContent,
   contractContextBody,
+  rebaseContractServiceDates,
   contractAuthoringOptions,
   contractActivationData,
   matchedContractAuthoringReceipt,
@@ -79,6 +80,60 @@ it('preserves exact original seconds and validates native timezone/DST/end order
       serviceEndsAt: '2026-09-21T03:30',
     }).success
   ).toBe(false);
+});
+it('retains the exact selected instant when a converted clock time occurs twice', () => {
+  const saved = { ...context, serviceStartsAt: null, serviceEndsAt: null };
+  const raw = {
+    initialInvoiceId: '',
+    serviceStartsAt: '2027-11-07T06:30',
+    serviceEndsAt: '',
+    changeDescription: 'Retain the selected instant',
+  };
+  const first = rebaseContractServiceDates(
+    saved,
+    raw,
+    { from: 'UTC', to: 'America/New_York' },
+    { anchors: {}, needsReview: [] }
+  );
+  expect(first.dates.serviceStartsAt).toBe('2027-11-07T01:30');
+  expect(
+    contractContextBody(saved, { ...raw, ...first.dates }, 'America/New_York', first.draft.anchors)
+      .serviceStartsAt
+  ).toBe('2027-11-07T06:30:00.000Z');
+  const again = rebaseContractServiceDates(
+    saved,
+    { ...raw, ...first.dates },
+    { from: 'America/New_York', to: 'Asia/Tehran' },
+    first.draft
+  );
+  expect(again.dates.serviceStartsAt).toBe('2027-11-07T10:00');
+  expect(again.dates.serviceEndsAt).toBe('');
+});
+
+it('leaves a previously nonexistent time unresolved when another timezone makes it valid', () => {
+  const saved = { ...context, serviceStartsAt: null };
+  const raw = {
+    initialInvoiceId: '',
+    serviceStartsAt: '2027-03-14T02:30',
+    serviceEndsAt: '',
+    changeDescription: 'Review daylight saving time',
+  };
+  const first = rebaseContractServiceDates(
+    saved,
+    raw,
+    { from: 'America/New_York', to: 'UTC' },
+    { anchors: {}, needsReview: [] }
+  );
+  expect(first.dates.serviceStartsAt).toBe(raw.serviceStartsAt);
+  expect(first.draft.needsReview).toEqual(['serviceStartsAt']);
+  const again = rebaseContractServiceDates(
+    saved,
+    raw,
+    { from: 'UTC', to: 'Asia/Tehran' },
+    first.draft
+  );
+  expect(again.dates).toEqual(first.dates);
+  expect(again.draft).toEqual(first.draft);
 });
 it('enforces original int8/commercial/UTF8 rules while accepting structured imported title and zero', () => {
   const schema = contractDraftSchema(
