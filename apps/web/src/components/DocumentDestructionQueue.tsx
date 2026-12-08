@@ -9,13 +9,10 @@ import {
   Alert,
   AlertDescription,
   Button,
-  Field,
-  FieldLabel,
   ListPage,
   ListRefreshButton,
   PageLoading,
   StatusBadge,
-  Textarea,
   buttonVariants,
 } from '@barghsa/ui';
 import { documentText } from '@barghsa/i18n/documents';
@@ -24,7 +21,8 @@ import { useAccountTime } from '../hooks/useAccountTime.js';
 import { DocumentRequestError } from '../lib/documents.js';
 import { staffOrderId } from '../lib/staff-order-list-query.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
-import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
+import { DocumentGovernanceNote, documentGovernanceNoteLimit } from './DocumentGovernanceNote.js';
+import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   keepRecordFieldVisible,
@@ -174,7 +172,8 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
       !data.items.some((item) => item.id === selected.id && item.status === 'pending_approval')
     )
       return;
-    if (note.trim().length < 3) {
+    const cleanedNote = note.trim();
+    if (cleanedNote.length < 3 || cleanedNote.length > documentGovernanceNoteLimit) {
       setInvalid(true);
       noteInput.current?.focus();
       return;
@@ -187,7 +186,7 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
       description: word('destructionWarning'),
       path: `/api/admin/document-retention/destruction/${selected.id}/approve`,
       method: 'POST',
-      body: { note: note.trim() },
+      body: { note: cleanedNote },
       forbiddenMessage: word('denied'),
       conflictMessage: word('conflict'),
     });
@@ -412,45 +411,19 @@ function OwnedDocumentDestructionQueue({ location }: { location?: Location | und
               <p className="max-w-prose rounded-md border border-destructive/20 bg-danger-soft px-3 py-2 text-sm text-destructive">
                 {word('destructionWarning')}
               </p>
-              <Field className="max-w-prose gap-1.5" data-invalid={invalid || undefined}>
-                <FieldLabel htmlFor="destruction-note">
-                  {word('destructionApprovalNote')}
-                </FieldLabel>
-                <Textarea
-                  id="destruction-note"
-                  ref={noteInput}
-                  value={note}
-                  maxLength={1000}
-                  rows={2}
-                  dir="auto"
-                  className="max-h-56 min-h-14 resize-y"
-                  onChange={(event) => {
-                    setNote(event.target.value);
-                    if (event.target.value.trim().length >= 3) setInvalid(false);
-                  }}
-                  required
-                  aria-required="true"
-                  aria-invalid={invalid || undefined}
-                  aria-describedby={
-                    invalid
-                      ? 'destruction-note-error destruction-note-help'
-                      : 'destruction-note-help'
-                  }
-                />
-                <RecordNoteHelp
-                  id="destruction-note-help"
-                  length={note.length}
-                  maxLength={1000}
-                  locale={locale}
-                >
-                  {word('destructionExample')}
-                </RecordNoteHelp>
-                {invalid && (
-                  <p id="destruction-note-error" role="alert" className="text-sm text-destructive">
-                    {word('legalReasonLength')}
-                  </p>
-                )}
-              </Field>
+              <DocumentGovernanceNote
+                id="destruction-note"
+                inputRef={noteInput}
+                locale={locale}
+                label={word('destructionApprovalNote')}
+                example={word('destructionExample')}
+                value={note}
+                invalid={invalid}
+                onChange={(value) => {
+                  setNote(value);
+                  if (value.trim().length >= 3) setInvalid(false);
+                }}
+              />
             </div>
             <EditorActions
               secondary={

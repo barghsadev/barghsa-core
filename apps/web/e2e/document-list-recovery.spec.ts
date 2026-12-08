@@ -18,6 +18,25 @@ import {
   destructionQueue,
 } from '../src/test/document-list-fixtures.js';
 
+async function checkOverlongGovernanceNote(
+  page: Page,
+  note: Locator,
+  review: Locator,
+  error: string
+) {
+  const draft = `${'x'.repeat(998)} audit reference`;
+  await note.fill('');
+  await note.focus();
+  await page.keyboard.insertText(draft);
+  await expect(note).toHaveValue(draft);
+  await expect(note).toHaveAttribute('aria-invalid', 'true');
+  await expect(note).toHaveAccessibleDescription(error);
+  await clickOrTap(review);
+  await expect(note).toBeFocused();
+  await expect(note).toHaveValue(draft);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 async function selectHoldExpiryDay(
   page: Page,
   date: Locator,
@@ -643,6 +662,12 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(years).toHaveValue('12');
     await expect(years).not.toHaveAttribute('aria-invalid', 'true');
     await expect(note).toHaveAttribute('aria-invalid', 'true');
+    await checkOverlongGovernanceNote(
+      page,
+      note,
+      save,
+      `${word('legalReasonTooLong')} ${word('policyExample')}`
+    );
     await note.fill('Reviewed by legal');
     await clickOrTap(save);
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -691,6 +716,7 @@ for (const locale of ['en', 'fa'] as const) {
     await clickOrTap(holds.getByRole('link', { name: word('newHold'), exact: true }));
     expect(new URL(page.url()).pathname).toBe(`/admin/documents/${documentRow.id}/holds/new`);
     const reason = holds.getByRole('textbox', { name: word('holdReason'), exact: true });
+    const reviewHold = holds.getByRole('button', { name: word('reviewHold'), exact: true });
     const expiry = holds.getByRole('checkbox', { name: word('setHoldExpiry'), exact: true });
     const date = holds.getByRole('combobox', { name: word('holdExpiryDate'), exact: true });
     const time = holds.getByLabel(word('holdExpiryTime'), { exact: true });
@@ -705,18 +731,24 @@ for (const locale of ['en', 'fa'] as const) {
     await selectHoldExpiryDay(page, date, new Date().toISOString(), locale);
     await time.fill('00:00');
     await reason.fill('  ');
-    await clickOrTap(holds.getByRole('button', { name: word('reviewHold'), exact: true }));
+    await clickOrTap(reviewHold);
     await expect(reason).toHaveAccessibleDescription(
       `${word('legalReasonLength')} ${word('holdExample')}`
     );
     await expect(time).toHaveAccessibleDescription(word('holdExpiryError'));
-    await reason.fill('Preserve the sealed original');
     await clickOrTap(expiry);
+    await checkOverlongGovernanceNote(
+      page,
+      reason,
+      reviewHold,
+      `${word('legalReasonTooLong')} ${word('holdExample')}`
+    );
+    await reason.fill('Preserve the sealed original');
     await expect(reason).not.toHaveAttribute('aria-invalid', 'true');
     await expect(date).toBeHidden();
     await expect(time).toBeHidden();
     await expect(expiry).toHaveAccessibleDescription(word('holdUntilReleased'));
-    await clickOrTap(holds.getByRole('button', { name: word('reviewHold'), exact: true }));
+    await clickOrTap(reviewHold);
     const holdReview = page.getByRole('dialog');
     await expect(holdReview).toContainText('Preserve the sealed original');
     await expect(holdReview).toContainText(documentRow.originalName);
@@ -732,11 +764,18 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(reason).toHaveCount(0);
     await expect(release).toHaveAttribute('aria-required', 'true');
     await expect(release).not.toHaveAttribute('aria-invalid', 'true');
-    await clickOrTap(holds.getByRole('button', { name: word('reviewRelease'), exact: true }));
+    const reviewRelease = holds.getByRole('button', { name: word('reviewRelease'), exact: true });
+    await clickOrTap(reviewRelease);
     await expect(release).toHaveAccessibleDescription(
       `${word('legalReasonLength')} ${word('releaseExample')}`
     );
     await expect(release).toHaveAttribute('aria-invalid', 'true');
+    await checkOverlongGovernanceNote(
+      page,
+      release,
+      reviewRelease,
+      `${word('legalReasonTooLong')} ${word('releaseExample')}`
+    );
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(writes).toEqual([]);
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
@@ -951,15 +990,22 @@ for (const locale of ['en', 'fa'] as const) {
     await clickOrTap(content.getByRole('button', { name: word('retry'), exact: true }));
     await clickOrTap(content.getByRole('link', { name: word('destructionApprove'), exact: true }));
     const note = list.getByRole('textbox', { name: word('destructionApprovalNote'), exact: true });
+    const reviewApproval = list
+      .locator('form')
+      .getByRole('button', { name: word('destructionReview'), exact: true });
     await expect(note).toHaveAttribute('aria-required', 'true');
     await note.fill('  ');
-    await clickOrTap(
-      list.locator('form').getByRole('button', { name: word('destructionReview'), exact: true })
-    );
+    await clickOrTap(reviewApproval);
     await expect(note).toHaveAccessibleDescription(
       `${word('legalReasonLength')} ${word('destructionExample')}`
     );
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await checkOverlongGovernanceNote(
+      page,
+      note,
+      reviewApproval,
+      `${word('legalReasonTooLong')} ${word('destructionExample')}`
+    );
     await note.fill('Legal approval draft');
     await expect(note).toHaveAccessibleDescription(word('destructionExample'));
     await expect(note).not.toHaveAttribute('aria-invalid', 'true');

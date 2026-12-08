@@ -12,7 +12,7 @@ import { supportText } from '@barghsa/i18n/loading-feedback';
 import { useOwnedDocumentRead } from '../hooks/useOwnedDocumentRead.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useAccountUser } from '../hooks/useAccountUser.js';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
   AlertDescription,
@@ -33,7 +33,7 @@ import { useProfileContextRevision } from '../lib/profile-context.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
-import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import type { TeamAction } from './TeamActionDialog.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import type { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
@@ -62,6 +62,9 @@ const transitionState: Record<DocumentAction, BusinessDocument['state']> = {
   remove: 'Removed',
 };
 const reasonRequiredActions = new Set<DocumentAction>(['reject', 'request-changes', 'quarantine']);
+const TeamActionDialog = lazy(() =>
+  import('./TeamActionDialog.js').then((module) => ({ default: module.TeamActionDialog }))
+);
 type Transition = TeamAction & {
   target: { id: string; profileId: string; revision: number; state: BusinessDocument['state'] };
   body: { expectedRevision: number; idempotencyKey: string; reason?: string };
@@ -958,90 +961,92 @@ function OwnedDocumentDetail({
       )}
       {action ? (
         <div className={inlineDecision ? `${recordEditorSurface} p-4 sm:p-5` : undefined}>
-          <TeamActionDialog
-            action={action}
-            focusSummary={!!decision && (contractFile || draftReview) && !inlineDecision}
-            {...(inlineDecision && decision
-              ? {
-                  inlineConfirmLabel: word(decision),
-                  onPendingChange: setDecisionPending,
-                  inlineBack: recordPage && (
-                    <Link
-                      {...(related
-                        ? relatedDocumentLocation(related, id)
-                        : {
-                            to: '/documents/$documentId/{-$operation}' as const,
-                            params: { documentId: id, operation: undefined },
-                            search: recordSearch,
-                          })}
-                      disabled={decisionPending}
-                      className={buttonVariants({ variant: 'outline' })}
-                    >
-                      {word('cancel')}
-                    </Link>
-                  ),
-                }
-              : {})}
-            summary={
-              inlineDecision ? (
-                <>
-                  {decisionContext}
-                  {decisionRecordContext}
-                  {previewButton}
-                  {previewContent}
-                </>
-              ) : (
-                decision && (
+          <Suspense fallback={<PageLoading label={word('loading')} />}>
+            <TeamActionDialog
+              action={action}
+              focusSummary={!!decision && (contractFile || draftReview) && !inlineDecision}
+              {...(inlineDecision && decision
+                ? {
+                    inlineConfirmLabel: word(decision),
+                    onPendingChange: setDecisionPending,
+                    inlineBack: recordPage && (
+                      <Link
+                        {...(related
+                          ? relatedDocumentLocation(related, id)
+                          : {
+                              to: '/documents/$documentId/{-$operation}' as const,
+                              params: { documentId: id, operation: undefined },
+                              search: recordSearch,
+                            })}
+                        disabled={decisionPending}
+                        className={buttonVariants({ variant: 'outline' })}
+                      >
+                        {word('cancel')}
+                      </Link>
+                    ),
+                  }
+                : {})}
+              summary={
+                inlineDecision ? (
                   <>
+                    {decisionContext}
                     {decisionRecordContext}
-                    {(contractFile || draftReview) && fileMetadata(action.body.expectedRevision)}
-                    <dl className="space-y-2 text-sm">
-                      <div>
-                        <dt className="text-muted-foreground">{word('decisionNextStatus')}</dt>
-                        <dd>{word(action.target.state)}</dd>
-                      </div>
-                      {action.body.reason && (
-                        <div>
-                          <dt className="text-muted-foreground">{decisionLabel}</dt>
-                          <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
-                            {action.body.reason}
-                          </dd>
-                        </div>
-                      )}
-                    </dl>
+                    {previewButton}
+                    {previewContent}
                   </>
+                ) : (
+                  decision && (
+                    <>
+                      {decisionRecordContext}
+                      {(contractFile || draftReview) && fileMetadata(action.body.expectedRevision)}
+                      <dl className="space-y-2 text-sm">
+                        <div>
+                          <dt className="text-muted-foreground">{word('decisionNextStatus')}</dt>
+                          <dd>{word(action.target.state)}</dd>
+                        </div>
+                        {action.body.reason && (
+                          <div>
+                            <dt className="text-muted-foreground">{decisionLabel}</dt>
+                            <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
+                              {action.body.reason}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </>
+                  )
                 )
-              )
-            }
-            onClose={() => setAction(null)}
-            onDenied={withdrawDenied}
-            onUnconfirmed={() => {
-              withdraw();
-              unconfirmed.current = action;
-              setNeedsRead(true);
-            }}
-            onSuccess={async (result) => {
-              const receipt = result as Partial<BusinessDocument> | null;
-              const target = action.target;
-              if (
-                !receipt ||
-                receipt.id !== target.id ||
-                receipt.profileId !== target.profileId ||
-                receipt.revision !== target.revision ||
-                receipt.state !== target.state ||
-                (related && !relatedDocumentMatches(receipt, related))
-              )
-                throw new Error('Document transition receipt mismatch');
-              setAction(null);
-              unconfirmed.current = null;
-              setReason('');
-              if (decision) setRecordedState(target.state);
-              setDecisionPending(false);
-              if (!inlineDecision && !(related && decision)) setReload((value) => value + 1);
-              onChanged?.();
-              return confirmationText('recorded', locale);
-            }}
-          />
+              }
+              onClose={() => setAction(null)}
+              onDenied={withdrawDenied}
+              onUnconfirmed={() => {
+                withdraw();
+                unconfirmed.current = action;
+                setNeedsRead(true);
+              }}
+              onSuccess={async (result) => {
+                const receipt = result as Partial<BusinessDocument> | null;
+                const target = action.target;
+                if (
+                  !receipt ||
+                  receipt.id !== target.id ||
+                  receipt.profileId !== target.profileId ||
+                  receipt.revision !== target.revision ||
+                  receipt.state !== target.state ||
+                  (related && !relatedDocumentMatches(receipt, related))
+                )
+                  throw new Error('Document transition receipt mismatch');
+                setAction(null);
+                unconfirmed.current = null;
+                setReason('');
+                if (decision) setRecordedState(target.state);
+                setDecisionPending(false);
+                if (!inlineDecision && !(related && decision)) setReload((value) => value + 1);
+                onChanged?.();
+                return confirmationText('recorded', locale);
+              }}
+            />
+          </Suspense>
         </div>
       ) : null}
     </section>

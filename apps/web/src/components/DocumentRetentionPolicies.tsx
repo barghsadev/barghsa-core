@@ -12,7 +12,6 @@ import {
   Field,
   FieldLabel,
   NativeSelect,
-  Textarea,
   buttonVariants,
 } from '@barghsa/ui';
 import { documentRetentionText } from '@barghsa/i18n/document-retention';
@@ -21,10 +20,10 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { DocumentRequestError } from '../lib/documents.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import { DocumentGovernanceNote, documentGovernanceNoteLimit } from './DocumentGovernanceNote.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
-  RecordNoteHelp,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 import {
@@ -133,7 +132,8 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
   const savedHold = current?.legalHold;
   const years = parseRecordNumber(yearsDraft);
   const validYears = Number.isInteger(years) && years >= 1 && years <= 100;
-  const validNote = note.trim().length >= 3 && note.trim().length <= 1000;
+  const noteLength = note.trim().length;
+  const validNote = noteLength >= 3 && noteLength <= documentGovernanceNoteLimit;
   const directory = location && !location.recordId;
   const editing = !!location?.recordId;
   const EditorActions = editing ? StickyRecordEditorActions : RecordEditorActions;
@@ -421,46 +421,21 @@ function OwnedDocumentRetentionPolicies({ location }: { location?: Location | un
                     })}
                   </section>
                 )}
-                <Field
-                  className="max-w-prose gap-1.5 sm:col-span-2"
-                  data-invalid={(attempted && !validNote) || undefined}
-                >
-                  <FieldLabel htmlFor="retention-note">{word('approvalNote')}</FieldLabel>
-                  <Textarea
+                <div className="sm:col-span-2">
+                  <DocumentGovernanceNote
                     id="retention-note"
-                    ref={noteInput}
-                    maxLength={1000}
-                    rows={2}
-                    dir="auto"
-                    className="max-h-56 min-h-14 resize-y"
+                    inputRef={noteInput}
+                    locale={locale}
+                    label={word('approvalNote')}
+                    example={word('policyExample')}
                     value={note}
-                    onChange={(event) => {
-                      setNote(event.target.value);
+                    invalid={attempted && !validNote}
+                    onChange={(value) => {
+                      setNote(value);
                       setSaved(false);
                     }}
-                    required
-                    aria-required="true"
-                    aria-invalid={(attempted && !validNote) || undefined}
-                    aria-describedby={
-                      attempted && !validNote
-                        ? 'retention-note-error retention-note-help'
-                        : 'retention-note-help'
-                    }
                   />
-                  <RecordNoteHelp
-                    id="retention-note-help"
-                    length={note.length}
-                    maxLength={1000}
-                    locale={locale}
-                  >
-                    {word('policyExample')}
-                  </RecordNoteHelp>
-                  {attempted && !validNote && (
-                    <p id="retention-note-error" role="alert" className="text-sm text-destructive">
-                      {word('legalReasonLength')}
-                    </p>
-                  )}
-                </Field>
+                </div>
               </div>
             </RecordEditorSection>
             <EditorActions

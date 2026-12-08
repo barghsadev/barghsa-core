@@ -9,10 +9,8 @@ import {
   AlertDescription,
   Button,
   Field,
-  FieldLabel,
   LoadingStatus,
   StatusBadge,
-  Textarea,
   buttonVariants,
 } from '@barghsa/ui';
 import { documentText } from '@barghsa/i18n/documents';
@@ -25,10 +23,10 @@ import type { TeamAction } from './TeamActionDialog.js';
 import { RecordCommandGuard } from './RecordCommandGuard.js';
 import type { RecordDraftGuard } from './RecordDraftGuard.js';
 import type { HoldExpiryFields } from './LegalHoldExpiryDatePicker.js';
+import { DocumentGovernanceNote, documentGovernanceNoteLimit } from './DocumentGovernanceNote.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
-  RecordNoteHelp,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 import {
@@ -42,7 +40,6 @@ type HoldLocation = { page: 'summary' | DocumentHoldPage; search: Record<string,
 const holdsRoute = '/admin/documents/$documentId/{-$section}/{-$action}/{-$holdId}';
 const ExpiryDatePicker = lazy(() => import('./LegalHoldExpiryDatePicker.js'));
 const HoldReviewDialog = lazy(() => import('./DocumentHoldReviewDialog.js'));
-const maxNoteLength = 1000;
 
 type Hold = {
   id: string;
@@ -195,7 +192,8 @@ function OwnedDocumentLegalHolds({
     if (!data?.canManage || error || action || needsCheck || recorded) return;
     const expiry = expiryEnabled ? (holdExpiry.current?.read() ?? null) : null;
     const cleanedReason = reason.trim();
-    const reasonInvalid = cleanedReason.length < 3 || cleanedReason.length > maxNoteLength;
+    const reasonInvalid =
+      cleanedReason.length < 3 || cleanedReason.length > documentGovernanceNoteLimit;
     const expiryInvalid = expiryEnabled && (!expiry || Date.parse(expiry) <= Date.now());
     setInvalidReason(reasonInvalid);
     setInvalidExpiry(expiryInvalid);
@@ -238,7 +236,7 @@ function OwnedDocumentLegalHolds({
     )
       return;
     const note = releaseDraft.note.trim();
-    if (note.length < 3 || note.length > maxNoteLength) {
+    if (note.length < 3 || note.length > documentGovernanceNoteLimit) {
       setReleaseDraft({ ...releaseDraft, invalid: true });
       releaseNote.current?.focus();
       return;
@@ -296,47 +294,22 @@ function OwnedDocumentLegalHolds({
         className={surface}
       >
         <RecordEditorSection title={word('releaseSettings')} description={word('releaseEffect')}>
-          <Field className="max-w-prose gap-1.5" data-invalid={releaseDraft.invalid || undefined}>
-            <FieldLabel htmlFor="hold-release-note">{word('releaseNote')}</FieldLabel>
-            <Textarea
-              id="hold-release-note"
-              ref={releaseNote}
-              value={releaseDraft.note}
-              maxLength={maxNoteLength}
-              rows={2}
-              dir="auto"
-              className="max-h-56 min-h-14 resize-y"
-              onChange={(event) => {
-                const note = event.target.value;
-                setReleaseDraft({
-                  ...releaseDraft,
-                  note,
-                  invalid: releaseDraft.invalid && note.trim().length < 3,
-                });
-              }}
-              required
-              aria-required="true"
-              aria-invalid={releaseDraft.invalid || undefined}
-              aria-describedby={
-                releaseDraft.invalid
-                  ? 'hold-release-note-error hold-release-note-help'
-                  : 'hold-release-note-help'
-              }
-            />
-            <RecordNoteHelp
-              id="hold-release-note-help"
-              length={releaseDraft.note.length}
-              maxLength={maxNoteLength}
-              locale={locale}
-            >
-              {word('releaseExample')}
-            </RecordNoteHelp>
-            {releaseDraft.invalid && (
-              <p id="hold-release-note-error" role="alert" className="text-sm text-destructive">
-                {word('legalReasonLength')}
-              </p>
-            )}
-          </Field>
+          <DocumentGovernanceNote
+            id="hold-release-note"
+            inputRef={releaseNote}
+            locale={locale}
+            label={word('releaseNote')}
+            example={word('releaseExample')}
+            value={releaseDraft.note}
+            invalid={releaseDraft.invalid}
+            onChange={(note) =>
+              setReleaseDraft({
+                ...releaseDraft,
+                note,
+                invalid: releaseDraft.invalid && note.trim().length < 3,
+              })
+            }
+          />
         </RecordEditorSection>
         <EditorActions secondary={cancel}>
           {!page && (
@@ -445,41 +418,19 @@ function OwnedDocumentLegalHolds({
               )}
             </p>
           </Field>
-          <Field className="max-w-prose gap-1.5" data-invalid={invalidReason || undefined}>
-            <FieldLabel htmlFor="hold-reason">{word('holdReason')}</FieldLabel>
-            <Textarea
-              id="hold-reason"
-              ref={holdReason}
-              value={reason}
-              maxLength={maxNoteLength}
-              rows={2}
-              dir="auto"
-              className="max-h-56 min-h-14 resize-y"
-              onChange={(event) => {
-                setReason(event.target.value);
-                if (event.target.value.trim().length >= 3) setInvalidReason(false);
-              }}
-              required
-              aria-required="true"
-              aria-invalid={invalidReason || undefined}
-              aria-describedby={
-                invalidReason ? 'hold-reason-error hold-reason-help' : 'hold-reason-help'
-              }
-            />
-            <RecordNoteHelp
-              id="hold-reason-help"
-              length={reason.length}
-              maxLength={maxNoteLength}
-              locale={locale}
-            >
-              {word('holdExample')}
-            </RecordNoteHelp>
-            {invalidReason && (
-              <p id="hold-reason-error" role="alert" className="text-sm text-destructive">
-                {word('legalReasonLength')}
-              </p>
-            )}
-          </Field>
+          <DocumentGovernanceNote
+            id="hold-reason"
+            inputRef={holdReason}
+            locale={locale}
+            label={word('holdReason')}
+            example={word('holdExample')}
+            value={reason}
+            invalid={invalidReason}
+            onChange={(value) => {
+              setReason(value);
+              if (value.trim().length >= 3) setInvalidReason(false);
+            }}
+          />
         </div>
       </RecordEditorSection>
       <EditorActions secondary={cancel}>
