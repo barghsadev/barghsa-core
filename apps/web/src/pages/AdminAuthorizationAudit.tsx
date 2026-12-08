@@ -106,7 +106,7 @@ function AuditFilters({
         <AuditFilterFields
           draft={draft}
           invalid={invalid}
-          onChange={(key, value) => setDraft((current) => ({ ...current, [key]: value }))}
+          onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
         />
       </Suspense>
     </ListFilterPanel>

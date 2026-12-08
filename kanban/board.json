@@ -78847,7 +78847,7 @@
             3932396740283983,
             3251946890722404,
             1212323920962655,
-            4177298025637876
+            197173772247242
           ],
           "checks": [
             2778811955530937,
@@ -91652,7 +91652,7 @@
             982236009655331,
             2596356661688333,
             3518144179999531,
-            4177298025637876,
+            197173772247242,
             3027288453982499,
             252388092401315,
             1898997639133458,
@@ -96590,7 +96590,7 @@
             1026419847754339,
             421581094072269,
             3002877751004301,
-            4177298025637876,
+            197173772247242,
             968666570007402,
             4303380417270551,
             587481159469981
@@ -96929,7 +96929,7 @@
             1026419847754339,
             421581094072269,
             3002877751004301,
-            4177298025637876
+            197173772247242
           ],
           "checks": [
             2390078680481008,
@@ -110984,7 +110984,7 @@
             3236461854499048,
             1690399583641041,
             982236009655331,
-            4177298025637876,
+            197173772247242,
             4486911852157298,
             1952583392361818,
             2230718426650789,
@@ -119849,7 +119849,7 @@
             129984130954665,
             3236461854499048,
             1690399583641041,
-            4177298025637876
+            197173772247242
           ],
           "checks": [
             4292745633246739,
@@ -124771,7 +124771,7 @@
             3014846962615430,
             1945297477966745,
             2718060359085626,
-            4177298025637876
+            197173772247242
           ],
           "checks": [
             3703301413059405,
@@ -126354,7 +126354,7 @@
             3637881552183026,
             3236461854499048,
             1690399583641041,
-            4177298025637876,
+            197173772247242,
             616871284385792,
             4453633411390802,
             3450690814692417,
@@ -136879,7 +136879,7 @@
             941963363957197,
             1956855520331581,
             3723059154975806,
-            4177298025637876,
+            197173772247242,
             2312606766406175,
             3869888115352479,
             974430934913080,
@@ -384523,7 +384523,7 @@
             4293095711654192,
             2533343860675332,
             1658213882748986,
-            4177298025637876
+            197173772247242
           ],
           "checks": [
             4123442529586778,
@@ -396884,14 +396884,16 @@
             4071938258687069,
             1935265036825118,
             1946319332269535,
-            4053825554552621,
+            1331832303615223,
             977879993717279,
             324943309396360,
             2114845937206359,
             982758726566698,
-            4177298025637876,
+            197173772247242,
             4446198983849344,
-            2192543520119603
+            2192543520119603,
+            3790778383732808,
+            471978785193055
           ],
           "checks": [
             2045269031567683,
@@ -396903,7 +396905,8 @@
             3175983088388938,
             4001011493356895,
             2007711430603789,
-            3870323334109038
+            3870323334109038,
+            4121307789506889
           ],
           "source_renewals": [
             4456856390749098,
@@ -437577,7 +437580,7 @@
             680642347142587,
             3346947152587215,
             2133923039016395,
-            4177298025637876,
+            197173772247242,
             577877733607250,
             3406324480815637,
             1090928319084103,
@@ -441194,7 +441197,7 @@
             680642347142587,
             3346947152587215,
             2133923039016395,
-            4177298025637876,
+            197173772247242,
             577877733607250,
             3406324480815637,
             1090928319084103,
@@ -538397,7 +538400,11 @@
             1858230821281818,
             2192543520119603,
             3335822441177966,
-            738324130165064
+            738324130165064,
+            3790778383732808,
+            471978785193055,
+            1331832303615223,
+            197173772247242
           ],
           "checks": [
             359326483649273,
@@ -538486,7 +538493,8 @@
             1047931288274119,
             1698565111623695,
             3630097875199725,
-            755607720122676
+            755607720122676,
+            4121307789506889
           ],
           "criterion_result": "Existing DateRangeFilter offers today/last7/current/previous-month/custom with two localized pickers. Presets follow account timezone and displayed Jalali/Gregorian calendar; validated API bounds remain ISO with exclusive end. Original exact-date and disabled-field assertions retained.",
           "limitations": [
@@ -577243,7 +577251,7 @@
             4435973790809349,
             3494248114611099,
             4068806859317034,
-            4177298025637876,
+            197173772247242,
             1998816172774429,
             876734561838477,
             4498029475224212,
@@ -592555,7 +592563,7 @@
             982236009655331,
             1630160564972253,
             4090758011093296,
-            4177298025637876,
+            197173772247242,
             17491757723886,
             4153336002400261,
             2192543520119603,
@@ -593626,7 +593634,7 @@
             1253585833353990,
             3518144179999531,
             1281868800915589,
-            4177298025637876,
+            197173772247242,
             1966941879823373,
             837420416914918,
             2816114171548278,
@@ -593673,7 +593681,10 @@
             4462449274023520,
             1824061313406599,
             4452879541324297,
-            1535245792766494
+            1535245792766494,
+            3790778383732808,
+            471978785193055,
+            1331832303615223
           ],
           "checks": [
             998259225949799,
@@ -594044,7 +594055,8 @@
             3120854182945624,
             3406035463969200,
             490194583576318,
-            3233502650619691
+            3233502650619691,
+            4121307789506889
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-performance-evidence-acceptance/acceptance-proof.json",
           "scope_dispositions": [
@@ -597985,7 +597997,8 @@
             755607720122676,
             2407043200371130,
             368084830734632,
-            1987183126531504
+            1987183126531504,
+            4121307789506889
           ],
           "source_evidence": [
             3290833259383967,
@@ -598072,7 +598085,7 @@
             1484013765999887,
             1604276662826668,
             3350899422243981,
-            4053825554552621,
+            1331832303615223,
             3746563493520091,
             1677047486947727,
             1215210940507198,
@@ -598166,7 +598179,10 @@
             3280036197936369,
             1722703410391309,
             2618118275918915,
-            2492871563672867
+            2492871563672867,
+            3790778383732808,
+            471978785193055,
+            197173772247242
           ],
           "source_renewals": [
             3925861316508921,
@@ -810137,6 +810153,7 @@
       "2045269031567683": "The compiled API regression verifies that the actual persisted denial can be read through the dashboard endpoint, that customer and scoped staff cannot read it, and that only the authorized administrator gets the navigation item.",
       "16615592424331": "All 23 targeted web cases passed across the viewer, admin settings navigation, layout and account context. The initial local disk error interrupted discovery. A serial run passed 20 cases and the interrupted layout suite passed its two cases separately after disposing of generated API output. The revised viewer suite passed ten cases, including the account and navigation authority reset.",
       "3561635454089037": "The viewer exercises the same bounded response contract, displays the stored decision fields and clears details on a 403. API, worker and web type checks, shared package exports, contract drift, changed-file lint, navigation and formatting passed.",
+      "4121307789506889": "The authorization audit drawer offers Today and Last 7 days using the shared date preset calculation with inclusive UTC day bounds. The buttons update only the draft range. Actor and action remain selected, Cancel discards the draft, and Apply requests the exact dates. Verified 4 browser regressions and 8 responsive checks including Axe at 320 px in Chromium and Mobile Safari, one live dev preset check, 5 unit tests, production build, lint, typecheck and 227 gzip budgets. Verified before-and-after captures in Persian and English.",
       "3489151190334730": "The reusable activeProfileSql(permission) query resolves the server-selected profile against the current actor, archived state, owner or active Legal-profile agent role and operation-specific capability. The existing parameterized invoice, wallet, contract and document callers apply that profile scope to the requested resource identifier. The transaction paths recheck current session and scope where authority may change.",
       "3878569422265850": "The prior owner-approved profile selection design remains effective. All 190 focused tests passed across the current staff policy, admin boundary, profile and agent guard, and customer invoice tests. No product code changed.",
       "2678826998335789": "Staff or staff-eligible status alone does not grant a domain operation. The session resolves current grants, and the staff authorization checks require the operation capability, the explicit wildcard grant or current administrator authority. The current administrator and contract transaction paths retain their independent step-up and revocation checks.",
@@ -818380,9 +818397,9 @@
         "path": "packages/shared/src/notifications/notification-registry.test.ts",
         "sha256": "25b37799a814249f0e3d1bfdf30d08954b60bad430ce8a0b99eb77d5ee0c8fbb"
       },
-      "4177298025637876": {
+      "197173772247242": {
         "path": "packages/i18n/src/workspace-admin-messages.ts",
-        "sha256": "531d33474e1126037938e1fcdf6436250d82895d3b5e72913f2dc86e2688ec0b"
+        "sha256": "078404e6c2991ce435db3dbff16320bf81fc0e663a4de59ee053bcae9c7aca9a"
       },
       "1358098993346670": {
         "path": "apps/web/e2e/notification-panel-query.spec.ts",
@@ -824892,9 +824909,9 @@
         "path": "apps/web/src/lib/admin-settings-navigation.ts",
         "sha256": "4ef77e8ae88bc4853f958167c4d51da20d789d83ddb62b80a67c336fec422b91"
       },
-      "4053825554552621": {
+      "1331832303615223": {
         "path": "apps/web/src/pages/AdminAuthorizationAudit.tsx",
-        "sha256": "7f93653267d25712a88e5ce8c9b6b12cb7a86adf5e6d01dca82ad8ccbf59d7a3"
+        "sha256": "365d62eca33a28e94bd69e40e72bd510a969e485c594495d22484d27a4fce82f"
       },
       "2114845937206359": {
         "path": "apps/web/src/routes/admin/authorization-audit.index.tsx",
@@ -824903,6 +824920,14 @@
       "4446198983849344": {
         "path": "packages/shared/src/admin/config-audit.ts",
         "sha256": "b5f9ac42ff72f2bce3502c375723c77867acea947623554350028b486bfd00f0"
+      },
+      "3790778383732808": {
+        "path": "apps/web/e2e/authorization-audit.spec.ts",
+        "sha256": "9c7d979abb86e6002fa39282be09d36e260c8f4f704834b394cca63c5f6d4546"
+      },
+      "471978785193055": {
+        "path": "apps/web/src/components/AuthorizationAuditFilterFields.tsx",
+        "sha256": "9c9dbda90808a7bd89d654175db0c09c9d886eac17b292d3017c6e95d2031080"
       },
       "1297323718104768": {
         "path": "apps/api/src/profiles/profiles.guard.test.ts",

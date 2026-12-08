@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
+import { t as workspaceText } from '@barghsa/i18n/workspace';
 import { test, expect } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 
@@ -78,7 +79,7 @@ for (const locale of ['en', 'fa'] as const) {
     await openFilters();
     await expect(actor).toBeVisible();
     // Initialize the calendar's Date subclasses before Playwright replaces Date.
-    await page.clock.setFixedTime(new Date('2026-09-30T12:00:00Z'));
+    await page.clock.setFixedTime(new Date('2026-09-30T23:40:00Z'));
     await actor.fill('discard this draft');
     await cancel.click();
     await openFilters();
@@ -105,6 +106,37 @@ for (const locale of ['en', 'fa'] as const) {
     expect(reads.at(-1)?.get('from')).toBe('2026-09-30');
     expect(reads.at(-1)?.get('actor')).toBe(event.actorId);
     expect(reads.at(-1)?.get('action')).toBe('POST');
+    await openFilters();
+    await expect(actor).toHaveValue(event.actorId);
+    await expect(action).toHaveValue('POST');
+    const today = drawer.getByRole('button', {
+      name: workspaceText('historyDates.today', locale),
+      exact: true,
+    });
+    const week = drawer.getByRole('button', {
+      name: workspaceText('historyDates.last7', locale),
+      exact: true,
+    });
+    await expect(today).toHaveAttribute('aria-pressed', 'true');
+    const readsBeforePreset = reads.length;
+    await week.press('Enter');
+    await expect(week).toHaveAttribute('aria-pressed', 'true');
+    await expect(actor).toHaveValue(event.actorId);
+    await expect(action).toHaveValue('POST');
+    expect(reads).toHaveLength(readsBeforePreset);
+    await cancel.click();
+    await openFilters();
+    await expect(today).toHaveAttribute('aria-pressed', 'true');
+    await week.click();
+    await apply.click();
+    await expect.poll(() => reads.at(-1)?.get('from')).toBe('2026-09-24');
+    expect(Object.fromEntries(reads.at(-1)!)).toEqual({
+      scope: 'authorization',
+      actor: event.actorId,
+      action: 'POST',
+      from: '2026-09-24',
+      through: '2026-09-30',
+    });
     await link.click();
     await expect(page).toHaveURL((url) => url.pathname === `${path}/${eventId}`);
     const proof = page.getByText('review-trace', { exact: true });
@@ -136,7 +168,7 @@ for (const locale of ['en', 'fa'] as const) {
       .toEqual({
         scope: 'authorization',
         actor: event.actorId,
-        from: '2026-09-30',
+        from: '2026-09-24',
         through: '2026-09-30',
       });
     await page

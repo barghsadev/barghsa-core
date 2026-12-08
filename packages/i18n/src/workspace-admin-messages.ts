@@ -114,6 +114,8 @@ export const fa: Record<string, string> = {
   'admin.audit.authorization.filter.action': 'عملیات',
   'admin.audit.authorization.filter.from': 'از تاریخ (UTC)',
   'admin.audit.authorization.filter.through': 'تا تاریخ (UTC)',
+  'admin.audit.authorization.filter.periodHelp':
+    'بازه بر اساس UTC است و هر دو روز انتخاب‌شده را شامل می‌شود.',
   'admin.audit.authorization.filter.loading': 'در حال بارگذاری فیلترها…',
   'admin.audit.authorization.filter.example.actor': 'staff-operator',
   'admin.audit.authorization.filter.example.action': 'POST',
@@ -1029,6 +1031,7 @@ export const en: Record<string, string> = {
   'admin.audit.authorization.filter.action': 'Action',
   'admin.audit.authorization.filter.from': 'From date (UTC)',
   'admin.audit.authorization.filter.through': 'Through date (UTC)',
+  'admin.audit.authorization.filter.periodHelp': 'Dates use UTC and include both selected days.',
   'admin.audit.authorization.filter.loading': 'Loading filters…',
   'admin.audit.authorization.filter.example.actor': 'staff-operator',
   'admin.audit.authorization.filter.example.action': 'POST',
