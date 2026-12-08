@@ -48,7 +48,13 @@ import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { tGift } from '@barghsa/i18n/gifts';
-import { GIFT_CODE_CATEGORIES, MAX_GIFT_IRR, type GiftCodeDto } from '@barghsa/shared/promotions';
+import {
+  GIFT_CODE_CATEGORIES,
+  GIFT_CODE_PATTERN,
+  MAX_GIFT_IRR,
+  normalizeGiftCode,
+  type GiftCodeDto,
+} from '@barghsa/shared/promotions';
 import { useTimezone } from '../hooks/useTimezone.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
@@ -190,6 +196,8 @@ export default function AdminGiftCodesPage({
   >({});
   const [hiddenProfileIds, setHiddenProfileIds] = useState<string[]>([]);
   const draft = editing ? form.watch() : null;
+  const normalizedCode = normalizeGiftCode(draft?.code ?? '');
+  const validCode = GIFT_CODE_PATTERN.test(normalizedCode);
   const draftDirty = form.formState.isDirty;
   const alternate =
     draft && alternateAmounts[draft.discountType === 'fixed_irr' ? 'percentage' : 'fixed_irr'];
@@ -963,14 +971,15 @@ export default function AdminGiftCodesPage({
                             label={label('code')}
                             description={
                               <>
-                                {label('codeHelp')}{' '}
-                                <bdi className="whitespace-nowrap">WORKSHOP-25</bdi>
+                                {label(validCode ? 'customerCode' : 'codeHelp')}{' '}
+                                <bdi className="font-medium wrap-anywhere">
+                                  {validCode ? normalizedCode : 'WORKSHOP-25'}
+                                </bdi>
                               </>
                             }
                             disabled={locked}
                             inputProps={{
                               dir: 'ltr',
-                              maxLength: 64,
                               'aria-required': true,
                               spellCheck: false,
                               autoCapitalize: 'characters',

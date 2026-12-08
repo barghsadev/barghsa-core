@@ -427,14 +427,16 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(code).toBeFocused();
     expect(writes).toHaveLength(0);
     await inspect(page, locale, info, 'validation');
-    for (const invalidCode of ['A', '-SALE', 'SALE%']) {
+    for (const invalidCode of ['A', '-SALE', 'SALE%', 'SPRING-25'.repeat(8)]) {
       await code.fill(invalidCode);
+      await expect(code).toHaveValue(invalidCode);
       await form.getByRole('button', { name: word('save'), exact: true }).click();
       await expect(code).toHaveAttribute('aria-invalid', 'true');
       await expect(code).toBeFocused();
       expect(writes).toHaveLength(0);
     }
     await code.fill('  exact  ');
+    await expect(code).toHaveAccessibleDescription(`${word('customerCode')} EXACT`);
     const exactIrr = '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳';
     await value.fill(exactIrr);
     const type = form.locator('#gift-type');
@@ -592,6 +594,18 @@ for (const locale of ['en', 'fa'] as const) {
     });
     await page.getByRole('link', { name: `${word('edit')} CODE00`, exact: true }).click();
     const form = page.getByRole('form', { name: word('editor'), exact: true });
+    const code = form.locator('#gift-code');
+    await expect(code).toHaveAccessibleDescription(`${word('customerCode')} CODE00`);
+    const tooLong = 'SPRING-25'.repeat(8);
+    await code.fill(tooLong);
+    await expect(code).toHaveValue(tooLong);
+    await form.getByRole('button', { name: word('save'), exact: true }).click();
+    await expect(code).toBeFocused();
+    await expect(code).toHaveAccessibleDescription(new RegExp(word('invalidCode')));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await code.fill(' code00 ');
+    await expect(code).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(code).toHaveAccessibleDescription(`${word('customerCode')} CODE00`);
     const perProfileLimit = form.locator('#gift-perProfileLimit');
     const usageSummary = form.getByRole('region', { name: word('usageLimits') }).locator('summary');
     await expect(usageSummary).toContainText(word('perProfileLimit'));
