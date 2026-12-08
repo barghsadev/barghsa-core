@@ -26,6 +26,9 @@ export const en = {
   financialReviewError:
     'The review could not be loaded. Close this dialog and refresh before trying again.',
   paymentNow: 'Payment collected now',
+  initialInvoiceBalance: 'Initial invoice balance',
+  reviewActivationDetails: 'Activation and cancellation terms',
+  reviewLinkedInvoiceDetails: 'Initial invoice details',
   documentChecksum: 'Document checksum',
   publishedAt: 'Published on',
 
@@ -389,6 +392,9 @@ export const fa: Record<keyof typeof en, string> = {
   financialReviewError:
     'اطلاعات بررسی بارگذاری نشد. این پنجره را ببندید و پیش از تلاش دوباره صفحه را تازه‌سازی کنید.',
   paymentNow: 'مبلغ دریافتی در این اقدام',
+  initialInvoiceBalance: 'مانده صورتحساب اولیه',
+  reviewActivationDetails: 'شرایط فعال‌سازی و لغو',
+  reviewLinkedInvoiceDetails: 'جزئیات صورتحساب اولیه',
   documentChecksum: 'اثر انگشت مدرک',
   publishedAt: 'تاریخ انتشار',
 

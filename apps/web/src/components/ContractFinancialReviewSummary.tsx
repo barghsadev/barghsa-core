@@ -6,6 +6,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { invoiceFinancialReviewRows } from './InvoiceFinancialReviewRows.js';
 import { ContractTerms } from './ContractTerms.js';
+import { RecordEditorDisclosure } from './RecordEditorLayout.js';
 
 export function ContractFinancialReviewSummary({
   review,
@@ -20,11 +21,11 @@ export function ContractFinancialReviewSummary({
   const numbers = useFinancialFormatting(locale);
   const word = (key: string) => contractText(key, locale);
   const data = review.data;
+  const invoice = data.initialInvoice;
+  const collected = { label: word('paymentNow'), value: numbers.reviewMoney(data.payment.amount) };
   const Heading = standalone ? 'h2' : 'h3';
   const date = (value: string | null) => (value === null ? word('noValue') : formatDate(value));
   const rows = [
-    { id: 'profile', label: word('draftProfile'), value: data.profile.title || data.profile.id },
-    { id: 'version', label: word('version'), value: numbers.number(data.contract.versionNumber) },
     { id: 'published', label: word('publishedAt'), value: formatDate(data.contract.publishedAt) },
     ...(['signatureRequired', 'paymentRequired', 'serviceStartRequired'] as const).map((key) => ({
       id: key,
@@ -59,6 +60,87 @@ export function ContractFinancialReviewSummary({
           )}
         </p>
       ) : null}
+      <FinancialReviewSummary
+        title={word('financialReview')}
+        heading={Heading}
+        compact
+        totalFirst
+        rows={[
+          {
+            id: 'profile',
+            label: word('draftProfile'),
+            value: data.profile.title || data.profile.id,
+          },
+          {
+            id: 'version',
+            label: word('version'),
+            value: numbers.number(data.contract.versionNumber),
+          },
+        ]}
+        {...(invoice
+          ? {
+              totalContent: (
+                <dl className="grid gap-3 divide-y border-b bg-muted px-4 py-3 sm:grid-cols-2 sm:divide-y-0">
+                  {[
+                    collected,
+                    {
+                      label: word('initialInvoiceBalance'),
+                      value: numbers.reviewMoney(invoice.invoice.remainingAmount),
+                    },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="min-w-0 space-y-1 not-last:pb-3 sm:not-last:pb-0">
+                      <dt className="text-sm font-semibold">{label}</dt>
+                      <dd className="break-words text-xl font-semibold tabular-nums">
+                        <bdi>{value}</bdi>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ),
+            }
+          : { total: collected })}
+        notice={
+          <>
+            <p>{word('financialReviewNotice')}</p>
+            {!invoice && <p className="mt-1.5">{word('initialInvoiceMissing')}</p>}
+          </>
+        }
+      >
+        <div className="divide-y border-t">
+          <RecordEditorDisclosure
+            label={word('reviewActivationDetails')}
+            className="mx-3 my-0 sm:mx-4"
+          >
+            <dl className="divide-y px-1 text-sm">
+              {rows.map(({ id, label, value }) => (
+                <div key={id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="min-w-0 font-medium wrap-anywhere">
+                    <bdi>{value}</bdi>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </RecordEditorDisclosure>
+          {invoice && (
+            <RecordEditorDisclosure
+              label={word('reviewLinkedInvoiceDetails')}
+              className="mx-3 my-0 sm:mx-4"
+            >
+              <FinancialReviewSummary
+                title={word('initialInvoiceLinked')}
+                heading={Heading}
+                compact
+                rows={invoiceFinancialReviewRows(invoice, locale, numbers, formatDate)}
+                total={{
+                  label: invoiceText('remaining', locale),
+                  value: numbers.reviewMoney(invoice.invoice.remainingAmount),
+                }}
+              />
+            </RecordEditorDisclosure>
+          )}
+        </div>
+      </FinancialReviewSummary>
       {data.signature && (
         <div className="grid gap-2.5 sm:grid-cols-2">
           {[data.signature.originalDocument, data.signature.signedDocument].map(
@@ -85,33 +167,10 @@ export function ContractFinancialReviewSummary({
           )}
         </div>
       )}
-      <FinancialReviewSummary
-        title={word('financialReview')}
-        heading={Heading}
-        compact={standalone}
-        totalFirst={standalone}
-        rows={rows}
-        total={{ label: word('paymentNow'), value: numbers.reviewMoney('0') }}
-        notice={word('financialReviewNotice')}
-      />
-      <section aria-label={word('terms')}>
-        <Heading className="font-semibold">{word('terms')}</Heading>
+      <section aria-label={word('terms')} className="space-y-3 rounded-xl border bg-card p-4">
+        <Heading className="text-sm font-semibold">{word('terms')}</Heading>
         <ContractTerms value={data.contract.content} />
       </section>
-      {data.initialInvoice ? (
-        <FinancialReviewSummary
-          title={word('initialInvoiceLinked')}
-          heading={Heading}
-          compact={standalone}
-          rows={invoiceFinancialReviewRows(data.initialInvoice, locale, numbers, formatDate)}
-          total={{
-            label: invoiceText('remaining', locale),
-            value: numbers.reviewMoney(data.initialInvoice.invoice.remainingAmount),
-          }}
-        />
-      ) : (
-        <p>{word('initialInvoiceMissing')}</p>
-      )}
     </div>
   );
 }

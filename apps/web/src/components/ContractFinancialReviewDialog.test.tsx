@@ -248,8 +248,13 @@ it('shows the exact linked invoice amount separately from the zero payment', asy
     vi.fn(async () => new Response(JSON.stringify(value)))
   );
   await render(actionFor(value));
-  expect(host.textContent).toContain('9007199254740993 IRR');
-  expect(host.textContent).toContain('Payment collected now0 IRR');
+  const amounts = host.querySelector('dl');
+  expect([...amounts!.querySelectorAll('dt')].map((item) => item.textContent)).toEqual([
+    en.paymentNow,
+    en.initialInvoiceBalance,
+  ]);
+  expect(amounts?.querySelectorAll('dd')[0]?.textContent).toContain('0 IRR');
+  expect(amounts?.querySelectorAll('dd')[1]?.textContent).toContain('9007199254740993 IRR');
 });
 
 it('uses the complete captured review without another preview and forwards exact-retry ownership callbacks', async () => {

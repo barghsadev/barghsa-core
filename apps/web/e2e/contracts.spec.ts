@@ -253,6 +253,18 @@ for (const locale of ['en', 'fa'] as const)
         }
         await expect(acceptance.getByRole('checkbox')).toHaveCount(1);
         await expect(acceptance.getByText(words.paymentNow, { exact: true })).toBeInViewport();
+        await expect(
+          acceptance.getByText(words.initialInvoiceMissing, { exact: true })
+        ).toBeVisible();
+        const activation = acceptance.locator('summary').filter({
+          hasText: words.reviewActivationDetails,
+        });
+        const rule = acceptance.getByText(words['rule.signatureRequired'], { exact: true });
+        await expect(rule).toBeHidden();
+        await activation.press('Enter');
+        await expect(rule).toBeVisible();
+        await activation.press('Enter');
+        await expect(rule).toBeHidden();
         await reviewedContract.check();
       } else {
         await detail.getByRole('button', { name: words.publish, exact: true }).click();

@@ -53,8 +53,8 @@ async function fieldCapture(field: Locator, path: string) {
   await region.screenshot({ path });
 }
 async function outcomeCapture(page: Page, region: Locator, path: string) {
-  const total = region.locator(':scope > dl').last(),
-    notice = region.locator(':scope > div').last();
+  const total = region.locator(':scope > dl').first(),
+    notice = region.locator(':scope > div').first();
   await notice.scrollIntoViewIfNeeded();
   const a = await total.boundingBox(),
     b = await notice.boundingBox();

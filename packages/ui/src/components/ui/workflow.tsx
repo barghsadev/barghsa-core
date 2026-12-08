@@ -290,20 +290,25 @@ export function FinancialReviewSummary({
   title,
   rows,
   total,
+  totalContent,
   notice,
   heading: Heading = 'h3',
   compact = false,
   totalFirst = false,
+  children,
 }: {
   title: string;
   rows: { id: string; label: string; value: ReactNode }[];
-  total: { label: string; value: ReactNode };
   notice?: ReactNode;
   heading?: 'h2' | 'h3';
   compact?: boolean;
   totalFirst?: boolean;
-}) {
-  const totalRow = (
+  children?: ReactNode;
+} & (
+  | { total: { label: string; value: ReactNode }; totalContent?: never }
+  | { total?: never; totalContent: ReactNode }
+)) {
+  const totalRow = total ? (
     <dl
       className={cn(
         totalFirst ? 'border-b' : 'border-t',
@@ -318,6 +323,8 @@ export function FinancialReviewSummary({
         </dd>
       </div>
     </dl>
+  ) : (
+    totalContent
   );
   return (
     <section aria-label={title} className="overflow-hidden rounded-xl border bg-card">
@@ -347,6 +354,7 @@ export function FinancialReviewSummary({
           {notice}
         </div>
       ) : null}
+      {children}
     </section>
   );
 }
