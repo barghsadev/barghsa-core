@@ -53,12 +53,13 @@ export const AgentPromptTextarea = forwardRef<
   );
   const typography =
     'w-full whitespace-pre-wrap break-words border p-3 font-sans text-sm leading-6 [tab-size:2] [scrollbar-gutter:stable]';
+  const direction = props.dir === 'auto' && value === '' ? undefined : props.dir;
   return (
     <div className="relative min-w-0">
       <pre
         ref={backdrop}
         aria-hidden="true"
-        dir={props.dir}
+        dir={direction}
         style={Object.fromEntries(
           Object.entries(palette).map(([name, value]) => [`--syntax-${name}`, value])
         )}
@@ -82,9 +83,10 @@ export const AgentPromptTextarea = forwardRef<
       <textarea
         {...props}
         data-slot="agent-prompt"
+        dir={direction}
         ref={ref}
         value={value}
-        className={`relative block max-h-[65svh] min-h-28 resize-none rounded-lg border-input bg-transparent text-transparent caret-foreground selection:bg-muted selection:text-foreground placeholder:text-muted-foreground placeholder-shown:[direction:inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground aria-invalid:border-destructive forced-colors:text-[CanvasText] ${typography} ${className}`}
+        className={`relative block max-h-[65svh] min-h-28 resize-none rounded-lg border-input bg-transparent text-transparent caret-foreground selection:bg-muted selection:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground aria-invalid:border-destructive forced-colors:text-[CanvasText] ${typography} ${className}`}
         onScroll={(event) => {
           if (backdrop.current) {
             backdrop.current.scrollTop = event.currentTarget.scrollTop;

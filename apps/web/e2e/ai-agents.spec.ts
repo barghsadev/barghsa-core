@@ -183,6 +183,16 @@ for (const locale of ['en', 'fa'] as const)
       name: aiAgentFormText('promptInsertExample', locale),
       exact: true,
     });
+    const example = page.locator('summary').filter({
+      hasText: aiAgentFormText('promptViewExample', locale),
+    });
+    await expect(prompt).toHaveCSS('direction', fa ? 'rtl' : 'ltr');
+    await expect(insertExample).toBeHidden();
+    await example.press('Enter');
+    await expect(example.locator('..').locator('pre')).toHaveText(
+      aiAgentFormText('promptExample', locale)
+    );
+    await expect(prompt).toHaveValue('');
     await insertExample.press('Enter');
     await expect(prompt).toBeFocused();
     await expect(prompt).toHaveValue(aiAgentFormText('promptExample', locale));
@@ -194,6 +204,11 @@ for (const locale of ['en', 'fa'] as const)
       aiAgentFormText('promptExample', locale)
     ).join('\n\n');
     await prompt.fill(longerPrompt);
+    await example.press('Enter');
+    await expect(example.locator('..').locator('pre')).toBeVisible();
+    await expect(insertExample).toHaveCount(0);
+    await expect(prompt).toHaveValue(longerPrompt);
+    await example.press('Enter');
     const compactHeight = await prompt.evaluate((field) => field.clientHeight);
     await expect(largerEditor).toHaveAttribute('aria-pressed', 'false');
     await largerEditor.press('Enter');

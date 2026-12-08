@@ -47,6 +47,7 @@ import {
   catalogueRootMessage,
 } from '../components/CatalogueEditorFeedback.js';
 import {
+  RecordEditorDisclosure,
   RecordEditorSection,
   recordEditorField,
   recordEditorGrid,
@@ -992,39 +993,50 @@ function OwnedAiAgentsPage({
                     <div className={recordEditorField}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Label htmlFor="agent-system-prompt">{label('systemPrompt')}</Label>
-                        <div className="flex flex-wrap items-center gap-1">
-                          {!draft.systemPrompt && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="min-h-9 px-2"
-                              onClick={() => {
-                                form.field('systemPrompt')[1](
-                                  (value) => value || copy('promptExample')
-                                );
-                                form.form.setFocus('systemPrompt');
-                              }}
-                            >
-                              {copy('promptInsertExample')}
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="min-h-9 border-border px-2 aria-pressed:border-primary/50 aria-pressed:bg-primary/10"
-                            aria-controls="agent-system-prompt"
-                            aria-pressed={promptExpanded}
-                            onClick={() => setPromptExpanded((expanded) => !expanded)}
-                          >
-                            {copy('promptLargerEditor')}
-                          </Button>
-                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="min-h-9 border-border px-2 aria-pressed:border-primary/50 aria-pressed:bg-primary/10"
+                          aria-controls="agent-system-prompt"
+                          aria-pressed={promptExpanded}
+                          onClick={() => setPromptExpanded((expanded) => !expanded)}
+                        >
+                          {copy('promptLargerEditor')}
+                        </Button>
                       </div>
                       <p id="agent-prompt-guidance" className="pb-1 text-sm text-muted-foreground">
                         {copy('promptGuidance')}
                       </p>
+                      <RecordEditorDisclosure
+                        label={copy('promptViewExample')}
+                        className="m-0 sm:mx-0"
+                      >
+                        <pre
+                          dir="auto"
+                          className="rounded-md bg-muted/40 p-3 font-sans text-sm whitespace-pre-wrap wrap-anywhere"
+                        >
+                          {copy('promptExample')}
+                        </pre>
+                        {!draft.systemPrompt && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="mt-2 min-h-9"
+                            onClick={(event) => {
+                              form.field('systemPrompt')[1](
+                                (value) => value || copy('promptExample')
+                              );
+                              const example = event.currentTarget.closest('details');
+                              if (example) example.open = false;
+                              form.form.setFocus('systemPrompt');
+                            }}
+                          >
+                            {copy('promptInsertExample')}
+                          </Button>
+                        )}
+                      </RecordEditorDisclosure>
                       <AgentPromptTextarea
                         {...form.bind('systemPrompt')}
                         id="agent-system-prompt"

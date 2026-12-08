@@ -42,6 +42,7 @@ const en = {
   instructions: 'Agent behavior',
   promptGuidance:
     'Describe what the agent should do, which sources to use, and when to ask for clarification.',
+  promptViewExample: 'Example instructions',
   promptInsertExample: 'Insert example',
   promptLargerEditor: 'Larger editor',
   promptExample:
@@ -114,6 +115,7 @@ const fa: Record<keyof typeof en, string> = {
   editAgent: 'ویرایش عامل',
   instructions: 'رفتار عامل',
   promptGuidance: 'بنویسید عامل چه کاری انجام دهد، از چه منابعی استفاده کند و چه زمانی سؤال بپرسد.',
+  promptViewExample: 'نمونه دستورالعمل',
   promptInsertExample: 'درج نمونه',
   promptLargerEditor: 'ویرایشگر بزرگ‌تر',
   promptExample:
