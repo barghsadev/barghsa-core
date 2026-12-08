@@ -3,6 +3,8 @@ import type { Locale } from './app.js';
 export const en: Record<string, string> = {
   bodyInvalid: 'Enter a message of 1 to 10,000 characters.',
   bodyHelp: 'Up to 10,000 characters.',
+  reviewMessage: 'Review message',
+  postInternalNote: 'Post internal note',
   resetChanges: 'Reset changes',
   otherDraft: 'Draft kept for {audience}',
   bodyPrompt: 'Ask a question or share an update about this order.',
@@ -29,6 +31,8 @@ export const en: Record<string, string> = {
 export const fa: Record<string, string> = {
   bodyInvalid: 'پیام باید بین ۱ تا ۱۰٬۰۰۰ نویسه باشد.',
   bodyHelp: 'حداکثر ۱۰٬۰۰۰ نویسه.',
+  reviewMessage: 'بازبینی پیام',
+  postInternalNote: 'ثبت یادداشت داخلی',
   resetChanges: 'بازنشانی تغییرات',
   otherDraft: 'پیش‌نویس برای «{audience}» نگه داشته شد',
   bodyPrompt: 'درباره این سفارش بپرسید یا اطلاعات تازه‌ای بنویسید.',

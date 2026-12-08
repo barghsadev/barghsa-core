@@ -11,7 +11,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import { RefreshCw, Send } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { LoadingStatus, Button, Textarea } from '@barghsa/ui';
 import {
   Form,
@@ -123,8 +123,8 @@ function CommentWorkspace({
   const profileRevision = useProfileContextRevision();
   const querySequence = useRef(0);
   const locale = useLocale();
-  const copy = (key: string) =>
-    kind === 'saving' ? tSaving(key, locale) : t(`electricity.comments.${key}`, locale);
+  const electricityCopy = (key: string) => t(`electricity.comments.${key}`, locale);
+  const copy = (key: string) => (kind === 'saving' ? tSaving(key, locale) : electricityCopy(key));
   const formCopy = (key: string) => tOrderComments(key, locale);
   const staffVisibility = kind === 'electricity' && staff;
   const fixedAudience = staff && !staffVisibility;
@@ -384,7 +384,7 @@ function CommentWorkspace({
       ])
     );
   }
-  function send() {
+  function reviewMessage() {
     if (!active() || locked() || reading.current || loading || error || denied.current) return;
     preparing.current = true;
     setBusy(true);
@@ -403,8 +403,12 @@ function CommentWorkspace({
           uncertain: false,
           rejected: false,
           action: {
-            title: copy('sendComment'),
+            title: formCopy('reviewMessage'),
             description: copy('confirmComment'),
+            confirmLabel:
+              staffVisibility && draft.visibility === 'internal'
+                ? formCopy('postInternalNote')
+                : electricityCopy('sendComment'),
             path: base,
             method: 'POST',
             successStatus: 200,
@@ -515,7 +519,7 @@ function CommentWorkspace({
             onFocus={keepRecordFieldVisible}
             onSubmit={(event) => {
               event.preventDefault();
-              send();
+              reviewMessage();
             }}
           >
             {(fixedAudience || staffVisibility) && (
@@ -619,15 +623,13 @@ function CommentWorkspace({
                       disabled={loading || !!error || frozen || busy}
                       aria-busy={busy || undefined}
                     >
-                      {busy ? (
+                      {busy && (
                         <span
                           aria-hidden="true"
                           className="size-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-current border-t-transparent"
                         />
-                      ) : (
-                        <Send className="rtl:-scale-x-100" aria-hidden="true" />
                       )}
-                      {copy('sendComment')}
+                      {formCopy('reviewMessage')}
                     </Button>
                   </StickyRecordEditorActions>
                 </>
@@ -694,25 +696,27 @@ function CommentWorkspace({
         <Suspense fallback={<LoadingStatus>{formCopy('checking')}</LoadingStatus>}>
           <TeamActionDialog
             action={action}
+            focusSummary
             summary={
-              <div className="space-y-2 rounded-lg border bg-muted/25 p-3">
-                {staffVisibility && (
-                  <p className="text-sm">
-                    <span className="text-muted-foreground">{copy('visibility')}</span>{' '}
-                    <strong>{copy(command.visibility)}</strong>
-                  </p>
-                )}
-                {fixedAudience && (
-                  <p className="text-sm text-muted-foreground">
-                    {formCopy('staffPublicVisibility')}
-                  </p>
-                )}
+              <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
+                <div
+                  data-testid="order-message-audience"
+                  className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b bg-muted/45 px-3 py-2.5 text-sm"
+                >
+                  <span className="text-muted-foreground">{electricityCopy('visibility')}</span>
+                  <strong className="font-semibold">
+                    {electricityCopy(
+                      staffVisibility && command.visibility === 'internal' ? 'internal' : 'public'
+                    )}
+                  </strong>
+                </div>
                 <div
                   role="region"
                   aria-label={copy('writeComment')}
                   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to review long messages.
                   tabIndex={0}
-                  className="max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere text-sm"
+                  dir="auto"
+                  className="max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   {command.body}
                 </div>

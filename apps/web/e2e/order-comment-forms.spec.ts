@@ -5,7 +5,6 @@ import { t } from '@barghsa/i18n/app';
 import { t as staffText } from '@barghsa/i18n/admin-ui';
 import { tOrderComments } from '@barghsa/i18n/order-comments';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
-import { tSaving } from '@barghsa/i18n/saving';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
 import { completeOtp } from './otp-step-up-fixture';
@@ -106,8 +105,10 @@ for (const [locale, theme] of [
         const publicMessage = 'We will confirm a start date soon.';
         await body.fill(publicMessage);
         state.writeMode = 'success';
-        await form.getByRole('button', { name: copy('sendComment'), exact: true }).click();
-        const review = page.getByRole('dialog', { name: copy('sendComment'), exact: true });
+        await form.getByRole('button', { name: common('reviewMessage'), exact: true }).click();
+        const review = page.getByRole('dialog', { name: common('reviewMessage'), exact: true });
+        await expect(review.getByRole('heading')).toBeFocused();
+        await expect(review.getByTestId('order-message-audience')).toContainText(copy('public'));
         await expect(review).toContainText(publicMessage);
         await expect(review).not.toContainText(draft);
         await review.locator('button[type=submit]').click();
@@ -160,7 +161,7 @@ for (const [locale, theme] of [
     const section = page.getByTestId('order-comments');
     const form = section.getByTestId('order-comment-form');
     const body = page.locator('#electricity-comment-customer');
-    const send = form.getByRole('button', { name: copy('sendComment'), exact: true });
+    const reviewButton = form.getByRole('button', { name: common('reviewMessage'), exact: true });
     const history = section.locator('ol');
     await expect(section.locator('ol>li')).toHaveCount(50);
     expect(discussionLoads).toHaveLength(1);
@@ -182,14 +183,14 @@ for (const [locale, theme] of [
       `${common('electricityCustomerPrompt')} ${common('bodyHelp')}`
     );
     await expect(body).not.toHaveAttribute('aria-invalid', 'true');
-    await send.click();
-    await expect(send).toBeDisabled();
+    await reviewButton.click();
+    await expect(reviewButton).toBeDisabled();
     await form.dispatchEvent('submit');
     expect(state.writes).toEqual([]);
     release();
     await focusedError(body);
     await body.fill('x'.repeat(10001));
-    await send.click();
+    await reviewButton.click();
     await focusedError(body);
     expect(state.writes).toEqual([]);
     await body.fill('  Existing <script> reply  ');
@@ -224,7 +225,7 @@ for (const [locale, theme] of [
     expect(state.reads.at(-1)).toEqual(failedPage);
     expect(state.reads.at(-1)!.before).toBe(state.threads.get(electricityOrder)![2]!.id);
     await expect(body).toHaveValue('  Existing <script> reply  ');
-    await send.click();
+    await reviewButton.click();
     let dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('region', { name: copy('writeComment') })).toHaveText(
       'Existing <script> reply'
@@ -245,7 +246,7 @@ for (const [locale, theme] of [
       .locator('..')
       .screenshot({ path: info.outputPath(`comment-customer-${locale}-${theme}.png`) });
     state.writeMode = 'held';
-    await send.click();
+    await reviewButton.click();
     dialog = page.getByRole('dialog');
     await dialog.locator('button[type=submit]').click();
     await expect.poll(() => !!state.writeRoute).toBe(true);
@@ -306,8 +307,8 @@ for (const [locale, theme] of [
     );
     await checkRoutePresentation(page, info, locale);
     await expect(body).toHaveValue('  Saving customer <script> message  ');
-    const send = form.getByRole('button', { name: tSaving('sendComment', locale), exact: true });
-    await send.click();
+    const reviewButton = form.getByRole('button', { name: common('reviewMessage'), exact: true });
+    await reviewButton.click();
     const dialog = page.getByRole('dialog');
     await dialog.locator('button[type=submit]').click();
     await expect(body).toHaveValue('');
@@ -342,20 +343,20 @@ for (const [locale, theme] of [
       name: copy('internal'),
       exact: true,
     });
-    let send = form.getByRole('button', { name: copy('sendComment'), exact: true });
+    let reviewButton = form.getByRole('button', { name: common('reviewMessage'), exact: true });
     await expect(section).toContainText('PRIVATE_INTERNAL_NOTE');
     await expect(body).toHaveAttribute('aria-required', 'true');
     await expect(customerAndStaff).toHaveAttribute('required', '');
     await expect(customerAndStaff).not.toBeChecked();
     await expect(staffOnly).not.toBeChecked();
-    await send.click();
-    await expect(send).toBeDisabled();
+    await reviewButton.click();
+    await expect(reviewButton).toBeDisabled();
     await form.dispatchEvent('submit');
     expect(state.writes).toEqual([]);
     release();
     await focusedError(body);
     await body.fill('  Private <script> reply  ');
-    await send.click();
+    await reviewButton.click();
     await focusedError(customerAndStaff, visibility);
     await expect(body).toHaveValue('  Private <script> reply  ');
     expect(state.writes).toEqual([]);
@@ -369,9 +370,12 @@ for (const [locale, theme] of [
       `${common('staffInternalPrompt')} ${common('bodyHelp')}`
     );
     state.writeMode = 'owned-visibility';
-    await send.click();
+    await reviewButton.click();
     let dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(copy('internal'), { exact: true })).toBeVisible();
+    await expect(dialog.getByTestId('order-message-audience')).toContainText(copy('internal'));
+    await expect(
+      dialog.getByRole('button', { name: common('postInternalNote'), exact: true })
+    ).toBeEnabled();
     await expect(dialog.getByRole('region', { name: copy('writeComment') })).toHaveText(
       'Private <script> reply'
     );
@@ -390,7 +394,7 @@ for (const [locale, theme] of [
     await form.screenshot({ path: info.outputPath(`comment-staff-${locale}-${theme}.png`) });
     state.writeMode = 'held';
     state.needsStepUp = true;
-    await send.click();
+    await reviewButton.click();
     dialog = page.getByRole('dialog');
     await dialog.locator('button[type=submit]').click();
     await completeOtp(dialog, locale);
@@ -468,16 +472,19 @@ for (const [locale, theme] of [
     await expect(body).toHaveAccessibleDescription(
       `${common('staffPublicVisibility')} ${common('savingStaffPrompt')} ${common('bodyHelp')}`
     );
-    send = form.getByRole('button', { name: tSaving('sendComment', locale), exact: true });
-    await send.click();
+    reviewButton = form.getByRole('button', { name: common('reviewMessage'), exact: true });
+    await reviewButton.click();
     dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(common('staffPublicVisibility'), { exact: true })).toBeVisible();
+    await expect(dialog.getByTestId('order-message-audience')).toContainText(copy('public'));
+    await expect(
+      dialog.getByRole('button', { name: copy('sendComment'), exact: true })
+    ).toBeEnabled();
     await dialog.locator('button[type=submit]').click();
     await expect(dialog).toHaveCount(0);
     await focusedError(body);
     await expect(body).toHaveValue('  Saving expert reply  ');
     state.writeMode = 'success';
-    await send.click();
+    await reviewButton.click();
     dialog = page.getByRole('dialog');
     await dialog.locator('button[type=submit]').click();
     await expect(body).toHaveValue('');
