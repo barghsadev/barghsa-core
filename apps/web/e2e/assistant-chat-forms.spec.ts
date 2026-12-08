@@ -5,6 +5,7 @@ import { assistantChatFormText } from '@barghsa/i18n/assistant-chat-forms';
 import { test, expect, type Locator, type Page } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { mockOppositeNumerals } from './number-preference-fixture';
+import { fullNavigation } from './navigation-fixture';
 const id = '01900000-0000-7000-8000-000000000001';
 const duplicateId = '01900000-0000-7000-8000-000000000002';
 async function selectTestAgent(chat: Locator) {
@@ -72,6 +73,7 @@ async function setup(page: Page, kind: 'customer' | 'admin', locale: 'fa' | 'en'
           isStaff: false,
           operatingContext: 'profile',
           requiresTosAcceptance: false,
+          navigation: fullNavigation('customer'),
         },
       })
     );
@@ -93,6 +95,9 @@ async function setup(page: Page, kind: 'customer' | 'admin', locale: 'fa' | 'en'
         },
       })
     );
+    await page.route('**/api/invitations/pending', (route) =>
+      route.fulfill({ json: { invitations: [] } })
+    );
     await page.route('**/api/ai/knowledge/availability', (route) =>
       route.fulfill({
         json: {
@@ -104,6 +109,47 @@ async function setup(page: Page, kind: 'customer' | 'admin', locale: 'fa' | 'en'
       })
     );
   }
+}
+for (const locale of ['en', 'fa'] as const) {
+  test(`${locale}: the short guide page keeps the composer above navigation`, async ({
+    page,
+    baseURL,
+  }) => {
+    await setup(page, 'customer', locale, baseURL!);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.route('**/api/ai/knowledge/questions', (route) => route.fulfill({ json: answer }));
+    await page.goto('/ai');
+    const main = page.getByRole('main');
+    const chat = main.getByRole('region', {
+      name: appText('assistant.title', locale),
+      exact: true,
+    });
+    const input = chat.getByRole('textbox');
+    const send = chat.getByRole('button', { name: appText('assistant.send', locale), exact: true });
+    const log = chat.getByRole('log');
+    await expect(input).toBeInViewport({ ratio: 1 });
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await expect(log).toHaveJSProperty('scrollTop', 0);
+    await log.press('End');
+    await expect.poll(() => log.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await input.fill('How do I pay my invoice?');
+    await send.click();
+    await expect(log).toContainText(answer.reply);
+    await expect(input).toHaveValue('');
+    await expect(input).toBeInViewport({ ratio: 1 });
+    const suggestions = appText('assistant.suggestions', locale);
+    const disclosure = log.locator('summary').filter({ hasText: suggestions });
+    await disclosure.press('Enter');
+    const prompts = log.getByRole('group', { name: suggestions });
+    await expect(prompts).toBeVisible();
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await prompts.getByRole('button').first().click();
+    await expect(input).toBeFocused();
+    await expect(input).not.toHaveValue('');
+    await expect(prompts).toBeHidden();
+    await expect(main).toHaveJSProperty('scrollTop', 0);
+  });
 }
 for (const kind of ['customer', 'admin'] as const)
   for (const locale of ['en', 'fa'] as const) {

@@ -160,7 +160,7 @@ function OwnedKnowledgeAssistantPanel({
   }, [profileId, slotKey, reset]);
   useEffect(() => {
     const log = transcript.current;
-    if (open && log) log.scrollTop = log.scrollHeight;
+    if (open && log) log.scrollTop = turns.length || error ? log.scrollHeight : 0;
   }, [open, turns, busy, error]);
 
   async function send(payload: PendingRequest, newQuestion = false) {
@@ -407,6 +407,7 @@ function OwnedKnowledgeAssistantPanel({
       setServerMessageError(false);
       setRetry(null);
       setError(null);
+      if (embedded && promptDisclosure.current) promptDisclosure.current.open = false;
       input.current?.focus();
     },
   };
@@ -414,14 +415,28 @@ function OwnedKnowledgeAssistantPanel({
   const messageError = serverMessageError ? { message: copy('question') } : form.errors.message;
   const messageField = form.bind('message');
   const lastAnswer = turns.at(-1)?.answer;
+  const followUpPrompts = turns.length > 0 && (
+    <ChatPromptSuggestions {...promptChoices} disclosureRef={promptDisclosure} />
+  );
   const conversation = (
     <>
       <div
         ref={transcript}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
         role="log"
         aria-live="polite"
+        aria-label={label('title')}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollable transcripts need a keyboard focus target.
+        tabIndex={0}
       >
+        {embedded && (
+          <p
+            id={questionScopeId}
+            className="max-w-prose rounded-lg bg-muted/45 px-3 py-2 text-sm text-muted-foreground"
+          >
+            {label('scope')}
+          </p>
+        )}
         {turns.length === 0 && (
           <ChatWelcome
             greeting={profileName ? label('welcomeNamed').replace('{name}', profileName) : null}
@@ -514,6 +529,7 @@ function OwnedKnowledgeAssistantPanel({
             )}
           </div>
         ))}
+        {embedded && followUpPrompts}
         {busy && (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             <span aria-hidden="true" className="flex gap-1">
@@ -642,9 +658,7 @@ function OwnedKnowledgeAssistantPanel({
               <Wallet className="size-4" aria-hidden="true" />
               {label('account.action')}
             </button>
-            {turns.length > 0 && (
-              <ChatPromptSuggestions {...promptChoices} disclosureRef={promptDisclosure} />
-            )}
+            {!embedded && followUpPrompts}
           </div>
         </ChatInput>
       </form>
@@ -653,27 +667,29 @@ function OwnedKnowledgeAssistantPanel({
   if (embedded)
     return (
       <section
-        className="flex h-[calc(100dvh-12rem)] min-h-[35rem] max-h-[56rem] flex-col overflow-hidden rounded-xl border bg-card shadow-sm"
+        className="flex h-full min-h-80 max-h-[56rem] flex-col overflow-hidden rounded-xl border bg-card shadow-sm"
         dir={locale === 'fa' ? 'rtl' : 'ltr'}
         aria-label={label('title')}
       >
         <header className="shrink-0 border-b bg-muted/25 px-4 py-3 sm:px-5">
-          <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <h1 className="flex items-center gap-2 text-lg font-semibold">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
               <BookOpenText className="size-4 shrink-0 text-primary" aria-hidden="true" />
               {label('title')}
             </h1>
-            <Link to="/tickets/new" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            <Link
+              to="/tickets/new"
+              aria-label={serviceFeedback('support', locale)}
+              title={serviceFeedback('support', locale)}
+              className={buttonVariants({
+                variant: 'ghost',
+                className: 'size-11 shrink-0 sm:w-auto',
+              })}
+            >
               <MessageSquareText aria-hidden="true" />
-              {serviceFeedback('support', locale)}
+              <span className="hidden sm:inline">{serviceFeedback('support', locale)}</span>
             </Link>
           </div>
-          <p
-            id={questionScopeId}
-            className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground"
-          >
-            {label('scope')}
-          </p>
         </header>
         {conversation}
       </section>

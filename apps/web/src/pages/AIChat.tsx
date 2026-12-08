@@ -13,6 +13,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import KnowledgeAssistantPanel from '../components/KnowledgeAssistantPanel.js';
 import { MaintenanceBoundary } from '../components/MaintenanceNotice.js';
+import './assistant-page.css';
 
 type Availability = AssistantAvailability;
 
@@ -97,7 +98,8 @@ function OwnedAIChat() {
 
   return (
     <div
-      className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6"
+      data-assistant-page=""
+      className="mx-auto h-full w-full max-w-4xl"
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {(status === 'loading' ||

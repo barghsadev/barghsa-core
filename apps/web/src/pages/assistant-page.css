@@ -1,0 +1,4 @@
+.app-content > .responsive-container:has(> [data-assistant-page]) {
+  box-sizing: border-box;
+  block-size: 100%;
+}
