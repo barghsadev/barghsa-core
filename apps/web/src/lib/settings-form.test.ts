@@ -91,8 +91,13 @@ describe('settings forms confirm actual authorized receipts before clearing draf
   it('removes postal grouping separators while preserving letters, signs and extra digits', () => {
     expect(stripDigitSeparators(' ۱۲۳۴۵ — ۶۷۸۹۰ ')).toBe('۱۲۳۴۵۶۷۸۹۰');
     expect(stripDigitSeparators('١٢ ٣٤ ٥٦-٧٨٩٠')).toBe('١٢٣٤٥٦٧٨٩٠');
+    expect(stripDigitSeparators('\u2066۲۳۴۵۶٬۷۸۹۰۱\u2069')).toBe('۲۳۴۵۶۷۸۹۰۱');
+    expect(stripDigitSeparators('\u200e23456,78901')).toBe('2345678901');
+    expect(stripDigitSeparators('12345\u200f – \u200e67890')).toBe('1234567890');
     expect(stripDigitSeparators('23456-789012')).toBe('23456789012');
     expect(stripDigitSeparators('-12345-67890')).toBe('-1234567890');
+    expect(stripDigitSeparators('01234,56789')).toBe('0123456789');
+    expect(stripDigitSeparators('12345٫67890')).toBe('12345٫67890');
     expect(stripDigitSeparators('postal 12345-67890')).toBe('postal 1234567890');
   });
 

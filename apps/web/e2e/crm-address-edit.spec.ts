@@ -232,7 +232,8 @@ for (const locale of ['fa', 'en'] as const) {
       locale === 'fa' ? 'کد پستی ۱۰ رقمی' : '10-digit postal code'
     );
     expect(writes).toEqual([]);
-    await postal.fill(locale === 'fa' ? '۲۳۴۵۶ - ۷۸۹۰۱' : '23456-78901');
+    await postal.fill(locale === 'fa' ? '\u2066۲۳۴۵۶٬۷۸۹۰۱\u2069' : '\u200e23456,78901');
+    await expect(postal).toHaveValue(locale === 'fa' ? '۲۳۴۵۶۷۸۹۰۱' : '2345678901');
     await pasteOverlongStreet(page, full);
     await save.click();
     await expect(full).toBeFocused();

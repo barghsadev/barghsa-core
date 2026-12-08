@@ -5,9 +5,12 @@ export function normalizeProfileDigits(value: string): string {
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
 }
 
-/** Remove grouping separators between digits without discarding other input. */
+/** Remove copied direction marks and digit grouping without discarding other input. */
 export function stripDigitSeparators(value: string): string {
-  return value.trim().replace(/([0-9۰-۹٠-٩])[\s\p{Pd}]+(?=[0-9۰-۹٠-٩])/gu, '$1');
+  return value
+    .replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .trim()
+    .replace(/([0-9۰-۹٠-٩])[\s\p{Pd},٬]+(?=[0-9۰-۹٠-٩])/gu, '$1');
 }
 
 export function catalogueSearchText(value: string) {

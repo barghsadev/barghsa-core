@@ -970,7 +970,7 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(input).toHaveAttribute('aria-required', 'true');
     }
     await page.locator('#fullAddress').fill(individual.fullAddress);
-    await page.locator('#postalCode').fill('۱۲۳۴۵ – ۶۷۸۹۰');
+    await page.locator('#postalCode').fill('\u2066۱۲۳۴۵٬۶۷۸۹۰\u2069');
     await next(page, locale);
     await expect(page.locator('fieldset:not([hidden]) > section')).toContainText('Saved Street');
     await expect(page.locator('fieldset:not([hidden]) > section')).toContainText('1234567890');
@@ -1158,7 +1158,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(postal).toHaveAccessibleDescription(
       t('onboarding.legal.required.postalCode', locale)
     );
-    await postal.fill(locale === 'fa' ? '۱۲۳۴۵-۶۷۸۹۰' : '12345-67890');
+    await postal.fill(locale === 'fa' ? '\u2066۱۲۳۴۵٬۶۷۸۹۰\u2069' : '\u200e12345,67890');
     await next(page, locale);
     await next(page, locale);
     expect(state.submissions).toHaveLength(0);

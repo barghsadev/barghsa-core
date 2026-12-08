@@ -363,7 +363,8 @@ for (const locale of ['en', 'fa'] as const) {
     for (const field of addressFields)
       await expect(field).not.toHaveAttribute('aria-required', 'true');
     await full.fill('  Retained main address  ');
-    await postal.fill(locale === 'fa' ? '۲۳۴۵۶۷۸۹۰۱' : '2345678901');
+    await postal.fill(locale === 'fa' ? '\u2066۲۳۴۵۶٬۷۸۹۰۱\u2069' : '\u200e23456,78901');
+    await expect(postal).toHaveValue(locale === 'fa' ? '۲۳۴۵۶۷۸۹۰۱' : '2345678901');
     await national.fill(locale === 'fa' ? '۱۰۱۲۳-۴۵۶۷۸۹' : '10123-456789');
     await expect(national).toHaveValue(locale === 'fa' ? '۱۰۱۲۳۴۵۶۷۸۹' : '10123456789');
     await expect(national).toHaveAccessibleDescription(
@@ -642,7 +643,8 @@ for (const locale of ['en', 'fa'] as const) {
     );
 
     await full.fill('  First saved address  ');
-    await postal.fill(locale === 'fa' ? '۲۳۴۵۶۷۸۹۰۱' : '2345678901');
+    await postal.fill(locale === 'fa' ? '\u2066۲۳۴۵۶٬۷۸۹۰۱\u2069' : '\u200e23456,78901');
+    await expect(postal).toHaveValue(locale === 'fa' ? '۲۳۴۵۶۷۸۹۰۱' : '2345678901');
     await expect(postal).toHaveAccessibleDescription(tSettingsForms('postalCodeHelp', locale));
     state.ownedFields = ['postalCode'];
     state.modes.create = 'owned';

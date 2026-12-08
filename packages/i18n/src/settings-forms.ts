@@ -1,4 +1,5 @@
 import type { Locale } from './app.js';
+import { addressesText } from './addresses.js';
 export const en: Record<string, string> = {
   titleInvalid: 'Enter a title of up to 50 characters.',
   personalTitleHelp: 'Optional title before your name, such as Dr. or Eng. Up to 50 characters.',
@@ -19,7 +20,7 @@ export const en: Record<string, string> = {
   cityIdInvalid: 'Select an available city in this province.',
   fullAddressInvalid: 'Enter an address of 1–500 characters.',
   postalCodeInvalid: 'Enter a valid ten-digit postal code.',
-  postalCodeHelp: 'Enter or paste the 10-digit code.',
+  postalCodeHelp: addressesText('postalCodeFormat', 'en'),
   validationUnavailable: 'Validation is unavailable. Please try again.',
   uncertain: 'This save could not be confirmed. Review the captured request before editing.',
   retryOriginal: 'Retry captured settings request',
@@ -58,7 +59,7 @@ export const fa: Record<string, string> = {
   cityIdInvalid: 'یک شهر در دسترس از همین استان انتخاب کنید.',
   fullAddressInvalid: 'آدرس را با ۱ تا ۵۰۰ نویسه وارد کنید.',
   postalCodeInvalid: 'کد پستی معتبر ده‌رقمی وارد کنید.',
-  postalCodeHelp: 'کد ۱۰ رقمی را وارد یا جای‌گذاری کنید.',
+  postalCodeHelp: addressesText('postalCodeFormat', 'fa'),
   validationUnavailable: 'اعتبارسنجی در دسترس نیست. دوباره تلاش کنید.',
   uncertain: 'این ذخیره تأیید نشد. پیش از ویرایش، درخواست ثبت‌شده را بررسی کنید.',
   retryOriginal: 'ارسال دوباره درخواست تنظیمات ثبت‌شده',
