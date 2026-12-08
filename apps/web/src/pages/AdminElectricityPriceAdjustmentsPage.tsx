@@ -10,6 +10,7 @@ import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordDateTimeField } from '../components/RecordDateTimeField.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
+import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import {
   RecordEditorDisclosure,
   RecordEditorSection,
@@ -1371,34 +1372,44 @@ function PriceWorkspace({
                         key={name}
                         control={form.control}
                         name={name}
-                        render={({ field }) => (
-                          <FormItem id={id} className={recordEditorField}>
-                            <FormLabel>
-                              {name === 'reason' ? editorText('reasonLabel', locale) : copy(name)}
-                            </FormLabel>
-                            <FormControl>
-                              <Textarea
-                                {...field}
-                                onBlur={undefined}
-                                aria-required="true"
-                                aria-describedby={`${id}-description`}
-                                dir="auto"
-                                rows={2}
-                                className="min-h-14 max-h-36 resize-y"
-                                disabled={frozen}
-                              />
-                            </FormControl>
-                            <RecordNoteHelp
-                              id={`${id}-description`}
-                              locale={locale}
-                              length={field.value.trim().length}
-                              maxLength={PRICE_PROPOSAL_NOTE_LIMITS[name]}
-                            >
-                              {formCopy(help)} {editorText(example, locale)}
-                            </RecordNoteHelp>
-                            <FormMessage />
-                          </FormItem>
-                        )}
+                        render={({ field, fieldState }) => {
+                          const length = field.value.trim().length;
+                          const limit = PRICE_PROPOSAL_NOTE_LIMITS[name];
+                          const overLimit = length > limit;
+                          const showWarning = overLimit && !fieldState.error;
+                          return (
+                            <FormItem id={id} className={recordEditorField}>
+                              <FormLabel>
+                                {name === 'reason' ? editorText('reasonLabel', locale) : copy(name)}
+                              </FormLabel>
+                              <FormControl>
+                                <Textarea
+                                  {...field}
+                                  onBlur={undefined}
+                                  aria-required="true"
+                                  aria-invalid={overLimit || undefined}
+                                  aria-describedby={`${id}-description`}
+                                  dir="auto"
+                                  rows={2}
+                                  className="min-h-14 max-h-36 resize-y"
+                                  disabled={frozen}
+                                />
+                              </FormControl>
+                              <RecordNoteHelp
+                                id={`${id}-description`}
+                                locale={locale}
+                                length={length}
+                                maxLength={limit}
+                                invalid={showWarning}
+                              >
+                                {showWarning
+                                  ? messages[name]
+                                  : `${formCopy(help)} ${editorText(example, locale)}`}
+                              </RecordNoteHelp>
+                              <FormMessage />
+                            </FormItem>
+                          );
+                        }}
                       />
                     ))}
                   </div>
@@ -1789,26 +1800,13 @@ function PriceWorkspace({
                 </dd>
               </div>
             </dl>
-            <dl className="grid gap-x-6 gap-y-2 text-sm @min-[34rem]:grid-cols-2">
-              <div className="min-w-0 @min-[34rem]:col-span-2">
-                <dt className="text-muted-foreground">{copy('effective')}</dt>
-                <dd className="font-medium">
-                  <DateCell value={record.effectiveFrom} format={(value) => time.format(value)} />
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-muted-foreground">{copy('reason')}</dt>
-                <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
-                  {record.reason}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-muted-foreground">{copy('basis')}</dt>
-                <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
-                  {record.contractualBasis}
-                </dd>
-              </div>
+            <dl className="text-sm">
+              <dt className="text-muted-foreground">{copy('effective')}</dt>
+              <dd className="font-medium">
+                <DateCell value={record.effectiveFrom} format={(value) => time.format(value)} />
+              </dd>
             </dl>
+            <PriceDecisionTerms record={record} locale={locale} />
             {!decisionReady && <p role="status">{copy('decisionUnavailable')}</p>}
           </RecordEditorSection>
           <RecordEditorDisclosure label={copy('viewCalculation')}>
@@ -1976,6 +1974,57 @@ function PriceWorkspace({
       ) : null}
       {!decision && actionPanel}
     </ListPage>
+  );
+}
+
+function PriceDecisionTerms({
+  record,
+  locale,
+}: {
+  record: ElectricityPriceAdjustmentRow;
+  locale: 'en' | 'fa';
+}) {
+  const copy = (key: string) => t(`admin.electricityPrice.${key}`, locale);
+  const previewLength = 160;
+  const terms = [
+    { key: 'reason', value: record.reason },
+    { key: 'basis', value: record.contractualBasis },
+  ];
+  const content = (
+    <dl className="grid gap-x-6 gap-y-2 text-sm @min-[34rem]:grid-cols-2">
+      {terms.map(({ key, value }) => (
+        <div key={key} className="min-w-0">
+          <dt className="text-muted-foreground">{copy(key)}</dt>
+          <dd dir="auto" className="wrap-anywhere whitespace-pre-wrap">
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+  if (!terms.some(({ value }) => value.length > previewLength || value.split('\n', 4).length > 3))
+    return content;
+  return (
+    <RecordSummaryDisclosure
+      title={copy('terms')}
+      summary={
+        <span className="grid gap-x-4 gap-y-0.5 group-open:hidden @min-[34rem]:grid-cols-2">
+          {terms.map(({ key, value }) => {
+            const text = value.trim().replace(/\s+/g, ' ');
+            const preview =
+              text.length > previewLength ? `${text.slice(0, previewLength).trimEnd()}…` : text;
+            return (
+              <span key={key} className="line-clamp-1">
+                <span className="font-medium">{copy(key)}</span> <bdi dir="auto">{preview}</bdi>
+              </span>
+            );
+          })}
+        </span>
+      }
+      invalid={false}
+    >
+      {content}
+    </RecordSummaryDisclosure>
   );
 }
 

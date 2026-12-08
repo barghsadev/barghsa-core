@@ -64,6 +64,8 @@ vi.mock('../components/TeamActionDialog.js', () => ({
 }));
 let container: HTMLDivElement, root: Root;
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-03T12:00:00.000Z'));
   document.documentElement.lang = 'en';
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   window.history.replaceState(
@@ -81,6 +83,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   window.history.replaceState({}, '', '/');
 });
 async function click(label: string) {

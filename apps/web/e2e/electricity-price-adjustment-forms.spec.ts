@@ -17,6 +17,7 @@ import { adminText, editorText, t as priceFormText } from '@barghsa/i18n/electri
 import { test, expect } from './coverage-fixture';
 import { fullNavigation } from './navigation-fixture';
 import {
+  adjustmentId,
   creditAdjustmentId,
   cancelledAdjustmentId,
   contractId,
@@ -35,6 +36,45 @@ import {
 } from './electricity-price-adjustment-form-fixture';
 
 for (const locale of ['en', 'fa'] as const) {
+  for (const decision of ['finalize', 'cancel'] as const) {
+    test(`price ${decision} keeps long proposal terms within reach (${locale})`, async ({
+      page,
+    }) => {
+      const state = await setupElectricityPriceAdjustmentForms(page, locale, locale === 'fa');
+      state.auth.context = 'staff';
+      await page.setViewportSize({ width: 390, height: 820 });
+      const copy = (key: string) => adminText(`admin.electricityPrice.${key}`, locale);
+      const reason = 'The electricity supply tariff changed for upcoming deliveries. '
+        .repeat(13)
+        .trim();
+      const contractualBasis =
+        'The rate schedule in Section 4 applies from the new effective date. '.repeat(24).trim();
+      state.rows.push(priceRow({ ...defaultPriceInput, reason, contractualBasis }));
+      await page.goto(
+        `/admin/electricity-price-adjustments/${contractId}/${adjustmentId}/${decision}`
+      );
+      const panel = page.locator('[data-slot="electricity-price-decision"]');
+      const action = panel.getByRole('form', { name: copy(decision), exact: true });
+      await expect(action.locator('button[type=submit]')).toBeDisabled();
+      const terms = panel.locator('summary').filter({ hasText: copy('terms') });
+      const reasonText = panel.getByText(reason, { exact: true });
+      const basisText = panel.getByText(contractualBasis, { exact: true });
+      await expect(reasonText).toBeHidden();
+      await expect(basisText).toBeHidden();
+      const compactHeight = await panel.evaluate((node) => node.getBoundingClientRect().height);
+      await terms.press('Enter');
+      await expect(reasonText).toBeVisible();
+      await expect(basisText).toBeVisible();
+      const expandedHeight = await panel.evaluate((node) => node.getBoundingClientRect().height);
+      expect(expandedHeight - compactHeight).toBeGreaterThan(200);
+      await terms.press('Enter');
+      await expect(reasonText).toBeHidden();
+      await expect(basisText).toBeHidden();
+      await expect(action.locator('button[type=submit]')).toBeDisabled();
+      expect(state.writes).toEqual([]);
+    });
+  }
+
   test(`price proposal shows changes to its contract while retaining the draft (${locale})`, async ({
     page,
   }) => {
@@ -383,6 +423,20 @@ for (const [locale, theme] of [
     await expect(basis).toHaveAccessibleDescription(
       `${priceFormText('electricity.priceForm.basisHelp', locale)} ${editorText('basisExample', locale)}`
     );
+    const longReason = `  ${'ر'.repeat(1001)}  `;
+    const longBasis = `  ${'ب'.repeat(2001)}  `;
+    await reason.fill(longReason);
+    await basis.fill(longBasis);
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    await expect(basis).toHaveAttribute('aria-invalid', 'true');
+    await expect(reason).toHaveAccessibleDescription(
+      priceFormText('electricity.priceForm.reasonInvalid', locale)
+    );
+    await expect(basis).toHaveAccessibleDescription(
+      priceFormText('electricity.priceForm.basisInvalid', locale)
+    );
+    await reason.fill(`  ${draftReason}  `);
+    await basis.fill('  Contract clause 7  ');
     await review.click();
     await focusedError(percentage);
     expect(state.previews).toEqual([]);
@@ -401,7 +455,6 @@ for (const [locale, theme] of [
     await expectManualRecordDateTime(page, 'price-effective', '2026-10-09T');
     expect(state.previews).toEqual([]);
     await clock.fill('12:00');
-    const longReason = `  ${'ر'.repeat(1001)}  `;
     await reason.fill(longReason);
     await review.click();
     await focusedError(reason);
@@ -414,6 +467,12 @@ for (const [locale, theme] of [
     );
     expect(state.previews).toEqual([]);
     await reason.fill(`  ${draftReason}  `);
+    await basis.fill(longBasis);
+    await review.click();
+    await focusedError(basis);
+    await expect(basis).toHaveValue(longBasis);
+    expect(state.previews).toEqual([]);
+    await basis.fill('  Contract clause 7  ');
     await expect(basis.locator('..').locator('bdi')).toHaveText(
       `${number('Contract clause 7'.length)} / ${number(2000)}`
     );
