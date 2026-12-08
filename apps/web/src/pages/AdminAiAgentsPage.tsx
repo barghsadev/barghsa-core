@@ -958,6 +958,7 @@ function OwnedAiAgentsPage({
                       label={label('description')}
                       hint={copy('descriptionPlaceholder')}
                       binding={form.bind('description')}
+                      register={form.form.register}
                       errorId={form.errorId('description')}
                       error={form.errors.description}
                       message={messages.description}

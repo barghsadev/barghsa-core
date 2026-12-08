@@ -253,6 +253,14 @@ for (const locale of ['en', 'fa'] as const)
     const draftDescription = 'Keep unsent team description';
     const number = new Intl.NumberFormat(locale);
     const descriptionHelp = `${text('descriptionExample')} ${number.format(draftDescription.length)} / ${number.format(2000)}`;
+    const pasted = 'Coordinate meter and invoice requests. '.repeat(60).slice(0, 2000) + ' END';
+    await description.fill('');
+    await page.keyboard.insertText(pasted);
+    await expect(description).toHaveValue(pasted);
+    await expect(description).toHaveAttribute('aria-invalid', 'true');
+    await expect(
+      form.getByRole('alert').filter({ hasText: text('invalidDescription') })
+    ).toBeVisible();
     await description.fill(draftDescription);
     await expect(description).toHaveAccessibleDescription(descriptionHelp);
     await expect.poll(() => memberReads).toBe(1);

@@ -1,47 +1,61 @@
 import { Label, Textarea } from '@barghsa/ui';
+import { useCallback, type RefCallback } from 'react';
 import { useLocale } from '../hooks/useLocale.js';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 import { CatalogueFieldFeedback } from './CatalogueEditorFeedback.js';
 import { RecordCharacterCount, recordEditorField } from './RecordEditorLayout.js';
-import { RecordSummaryDisclosure } from './RecordSummaryDisclosure.js';
+import { RecordDescriptionDisclosure } from './RecordSummaryDisclosure.js';
 
 export function CatalogueDescriptionField({
   id,
   label,
   hint,
   binding,
+  register,
   errorId,
   error,
   message,
   value,
   onChange,
   maxLength,
-  allowOverLimit = false,
 }: {
   id: string;
   label: string;
   hint: string;
   binding: WizardFieldBinding;
+  register: (name: 'description') => { ref: RefCallback<Pick<HTMLElement, 'focus'>> };
   errorId: string;
   error: { message?: string | undefined } | undefined;
   message: string;
   value: string;
   onChange: (value: string) => void;
   maxLength: number;
-  allowOverLimit?: boolean;
 }) {
   const locale = useLocale();
   const countId = `${id}-count`;
-  const preview = value.trim();
+  const tooLong = value.length > maxLength;
+  const descriptionRef = useCallback(
+    (element: HTMLTextAreaElement | null) =>
+      register('description').ref(
+        element
+          ? {
+              focus: () => {
+                const disclosure = element.closest('details');
+                if (disclosure) disclosure.open = true;
+                element.focus();
+              },
+            }
+          : null
+      ),
+    [register]
+  );
   return (
-    <RecordSummaryDisclosure
+    <RecordDescriptionDisclosure
       title={label}
-      summary={
-        <span className="block group-open:hidden">
-          {preview ? <bdi className="block truncate">{preview}</bdi> : hint}
-        </span>
-      }
-      invalid={!!error}
+      value={value}
+      hint={hint}
+      warning={error?.message ?? (error || tooLong ? message : undefined)}
+      invalid={false}
     >
       <div className={recordEditorField}>
         <Label htmlFor={id} className="sr-only">
@@ -49,12 +63,13 @@ export function CatalogueDescriptionField({
         </Label>
         <Textarea
           {...binding}
+          ref={descriptionRef}
           id={id}
+          aria-invalid={tooLong || binding['aria-invalid']}
           aria-describedby={`${errorId} ${countId}`}
           dir="auto"
           rows={2}
           className="max-h-40 min-h-14 resize-y"
-          maxLength={allowOverLimit ? undefined : maxLength}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -62,7 +77,7 @@ export function CatalogueDescriptionField({
           <CatalogueFieldFeedback
             compact
             id={errorId}
-            error={error}
+            error={error ?? (tooLong ? { message } : undefined)}
             message={message}
             hint={hint}
           />
@@ -71,6 +86,6 @@ export function CatalogueDescriptionField({
           </span>
         </div>
       </div>
-    </RecordSummaryDisclosure>
+    </RecordDescriptionDisclosure>
   );
 }

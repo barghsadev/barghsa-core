@@ -1182,13 +1182,13 @@ export default function AdminStaffTeamsPage({
                           label={label('teamDescription')}
                           hint={label('descriptionExample')}
                           binding={teamForm.bind('description')}
+                          register={registerTeam}
                           errorId={teamForm.errorId('description')}
                           error={teamForm.errors.description}
                           message={teamMessages.description}
                           value={draft.description}
                           onChange={(description) => setDraft({ ...draft, description })}
                           maxLength={staffTeamDescriptionMaxLength}
-                          allowOverLimit
                         />
                         <div className="space-y-3 border-t pt-3">
                           <div className={recordEditorField}>

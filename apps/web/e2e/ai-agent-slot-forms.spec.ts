@@ -95,10 +95,16 @@ for (const locale of ['en', 'fa'] as const)
       await expect(description).toHaveAccessibleDescription(
         `${copy('descriptionPlaceholder')} ${descriptionCount(aiAgent.description.length)}`
       );
-      await description.evaluate((field) => field.removeAttribute('maxlength'));
-      await description.fill('x'.repeat(2001));
+      const pasted = 'Policy and tariff guidance. '.repeat(80).slice(0, 2000) + 'x';
+      await description.fill('');
+      await page.keyboard.insertText(pasted);
+      await expect(description).toHaveValue(pasted);
       await expect(page.locator('#agent-description-count')).toHaveText(descriptionCount(2001));
+      await expect(description).toHaveAccessibleDescription(
+        `${copy('description')} ${descriptionCount(2001)}`
+      );
       await descriptionToggle.click();
+      await expect(descriptionToggle).toHaveAccessibleDescription(copy('description'));
       await button(agentText('save')).click();
       await expect(description).toBeFocused();
       await expect(description).toHaveAttribute('aria-invalid', 'true');

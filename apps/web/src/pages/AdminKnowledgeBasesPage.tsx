@@ -1243,6 +1243,7 @@ function OwnedKnowledgeBasesPage({
                         kind === 'knowledge-bases' ? 'knowledgeDescription' : 'groupDescription'
                       )}
                       binding={form.bind('description')}
+                      register={form.form.register}
                       errorId={form.errorId('description')}
                       error={form.errors.description}
                       message={messages.description}

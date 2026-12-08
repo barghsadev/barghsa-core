@@ -1,4 +1,5 @@
 import { test, expect } from './coverage-fixture';
+import type { Locator } from '@playwright/test';
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { cookieResponse } from './cookie-response';
@@ -45,6 +46,29 @@ for (const locale of ['en', 'fa'] as const)
         const dialog = page.getByRole('dialog');
         await dialog.locator('button[type=submit]').click();
         await expect(dialog).toHaveCount(0);
+      };
+      const verifyDescriptionLimit = async (
+        field: Locator,
+        disclosure: Locator,
+        saveName: string,
+        original: string
+      ) => {
+        const pasted = 'Knowledge and policy for billing. '.repeat(65).slice(0, 2000) + ' END';
+        await field.fill('');
+        await page.keyboard.insertText(pasted);
+        await expect(field).toHaveValue(pasted);
+        await expect(field).toHaveAttribute('aria-invalid', 'true');
+        await expect(field).toHaveAccessibleDescription(
+          `${copy('description')} ${descriptionCount(pasted)}`
+        );
+        await disclosure.click();
+        await expect(disclosure).toHaveAccessibleDescription(copy('description'));
+        await button(saveName).click();
+        await expect(field).toBeFocused();
+        await expect(field).toHaveValue(pasted);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await field.fill(original);
+        await expect(field).not.toHaveAttribute('aria-invalid', 'true');
       };
       let kb: Record<string, unknown> = { ...knowledgeBase },
         kbStatus = 200,
@@ -107,6 +131,13 @@ for (const locale of ['en', 'fa'] as const)
       await expect(kbDescription).toHaveAccessibleDescription(
         `${copy('knowledgeDescription')} ${descriptionCount(knowledgeBase.description)}`
       );
+      await verifyDescriptionLimit(
+        kbDescription,
+        kbDescriptionToggle,
+        kbText('save'),
+        knowledgeBase.description
+      );
+      expect(kbWrites).toHaveLength(0);
       await kbDescriptionToggle.click();
       const kbTitle = page.locator('#kb-title'),
         size = page.locator('#kb-chunk-size'),
@@ -339,6 +370,13 @@ for (const locale of ['en', 'fa'] as const)
       await expect(policyDescription).toHaveAccessibleDescription(
         `${copy('policyDescription')} ${descriptionCount(policyEntry.description)}`
       );
+      await verifyDescriptionLimit(
+        policyDescription,
+        policyDescriptionToggle,
+        policyText('save'),
+        policyEntry.description
+      );
+      expect(policyWrites).toHaveLength(0);
       await policyDescriptionToggle.click();
       const priority = page.locator('#policy-priority'),
         enabled = page.getByRole('checkbox', { name: policyText('enabled'), exact: true });
@@ -532,6 +570,13 @@ for (const locale of ['en', 'fa'] as const)
         await expect(description).toHaveAccessibleDescription(
           `${copy('groupDescription')} ${descriptionCount('Group description')}`
         );
+        await verifyDescriptionLimit(
+          description,
+          descriptionToggle,
+          group.text('save'),
+          'Group description'
+        );
+        expect(writes).toHaveLength(0);
         await descriptionToggle.click();
         await expect(descriptionToggle).toHaveAccessibleDescription('Group description');
         await button(group.text('save')).click();
