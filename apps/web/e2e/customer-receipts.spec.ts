@@ -5,6 +5,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { feedbackText } from '@barghsa/i18n/feedback';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t } from '@barghsa/i18n/app';
+import { t as workspaceCopy } from '@barghsa/i18n/workspace';
 import { formatCurrencyIrr, formatNumber } from '@barghsa/i18n/numbers';
 import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 import {
@@ -1274,8 +1275,19 @@ for (const locale of ['en', 'fa'] as const)
       await input.fill('250');
       await submit.click();
       const dialog = page.getByRole('dialog');
-      await expect(dialog.getByText(walletNames[locale], { exact: true })).toBeVisible();
-      await expect(dialog.getByText(profileId, { exact: true })).toBeVisible();
+      const details = dialog.locator('summary').filter({
+        hasText: workspaceCopy('wallet.page.reviewDetails', locale),
+      });
+      const reviewedProfileId = dialog.getByText(profileId, { exact: true });
+      await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
+      await expect(dialog.getByText(walletNames[locale], { exact: true })).toBeInViewport();
+      await expect(reviewedProfileId).toBeHidden();
+      await details.press('Enter');
+      await expect(reviewedProfileId).toBeVisible();
+      await expect(details.locator('..')).toContainText(formatCurrencyIrr('500', locale));
+      await expect(dialog.getByRole('checkbox')).toBeInViewport({ ratio: 0.99 });
+      await details.press('Enter');
+      await expect(reviewedProfileId).toBeHidden();
       await expect(dialog.getByText(otherWalletName, { exact: true })).toHaveCount(0);
       await expect(dialog).toHaveCSS('opacity', '1');
       const confirm = dialog.getByRole('button', {

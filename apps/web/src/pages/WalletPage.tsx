@@ -835,7 +835,7 @@ function CustomerWalletPage({
             <Suspense fallback={reviewLoading}>
               <OnlineTopUpReviewDialog
                 review={onlineReview}
-                destination={reviewDestination(onlineReview.data.profileId)}
+                destinationName={onlineReview.data.profileId === profileId ? walletName : null}
                 locale={locale}
                 loading={onlineBusy}
                 onCancel={() => setOnlineReview(null)}
