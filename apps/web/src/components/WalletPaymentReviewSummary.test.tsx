@@ -77,9 +77,13 @@ it.each([true, false])(
     );
     expect(host.textContent).toContain(formatCurrencyIrr(vat, 'en'));
     expect(host.textContent).toContain(formatPercent(taxable ? 0.09 : 0, 'en'));
-    expect(host.querySelector('dl:last-of-type dd')?.textContent).toBe(
+    const amounts = host.querySelector('dl')!;
+    expect(amounts.querySelector('dt')?.textContent).toBe('Amount to debit');
+    expect(amounts.querySelector('dd')?.textContent).toBe(
       `${formatCurrencyIrr('104000', 'en')} · 10,400\u00a0toman`
     );
-    expect(host.textContent).toContain(formatCurrencyIrr('96000', 'en'));
+    expect(amounts.querySelectorAll('dd')[1]?.textContent).toContain(
+      formatCurrencyIrr('96000', 'en')
+    );
   }
 );

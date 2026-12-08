@@ -15,7 +15,6 @@ import { WalletPaymentReviewSummary } from './WalletPaymentReviewSummary.js';
 import { WalletFundingPrompt } from './WalletFundingPrompt.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
-import './wallet-invoice-payment.css';
 const TeamActionDialog = lazy(() =>
   import('./TeamActionDialog.js').then((module) => ({ default: module.TeamActionDialog }))
 );
@@ -100,13 +99,12 @@ function OwnedWalletInvoicePaymentPanel({
   const [result, setResult] = useState<{ amount: string; transactionId: string } | null>(null),
     [refreshError, setRefreshError] = useState(false);
   useCommandFeedback({ success: result ? text('paid') : null, operation: invoiceId });
-  const dialogAmount = intent ? numbers.money(intent.remainingAmount) : '';
   const paymentAction = useMemo(
     () =>
       intent
         ? {
             title: t('confirm', locale),
-            description: t('description', locale).replace('{amount}', dialogAmount),
+            description: t('description', locale),
             path: `/api/invoices/${intent.invoiceId}/wallet-payment`,
             method: 'POST' as const,
             body: {
@@ -118,7 +116,7 @@ function OwnedWalletInvoicePaymentPanel({
             forbiddenMessage: t('denied', locale),
           }
         : null,
-    [intent, locale, dialogAmount]
+    [intent, locale]
   );
   useEffect(() => {
     if (!eligible) {
@@ -305,23 +303,18 @@ function OwnedWalletInvoicePaymentPanel({
           <TeamActionDialog
             risk="financial"
             focusSummary
+            pinConfirmation
             confirmationDisabled={time.status !== 'ready'}
             action={paymentAction}
             finalFocus={() => receiptHeading.current ?? paymentButton.current}
             summary={
-              <div
-                className="wallet-payment-review space-y-3"
-                role="region"
-                aria-label={text('reviewContent')}
-                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The review scrolls independently and needs keyboard access.
-                tabIndex={0}
-              >
+              <>
                 {time.notice}
                 {unconfirmed && (
                   <p className="text-sm text-muted-foreground">{text('retryHint')}</p>
                 )}
                 <WalletPaymentReviewSummary review={intent.review} formatDate={time.format} />
-              </div>
+              </>
             }
             onClose={() => setOpen(false)}
             onUnconfirmed={() => setUnconfirmed(true)}

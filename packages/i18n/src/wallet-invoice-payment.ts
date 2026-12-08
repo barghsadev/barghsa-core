@@ -1,7 +1,7 @@
 const en = {
   title: 'Pay from wallet',
   reviewTitle: 'Review this payment',
-  reviewContent: 'Payment details',
+  invoiceReviewDetails: 'Invoice and contract details',
   profile: 'Profile',
   invoice: 'Invoice',
   service: 'Service',
@@ -43,8 +43,7 @@ const en = {
   loadError: 'Could not check the invoice and wallet. Try again.',
   unavailable: 'The invoice cannot be paid from the available wallet balance right now.',
   confirm: 'Confirm wallet payment',
-  description:
-    'Pay {amount} from your wallet. Review the invoice and conditions below before confirming.',
+  description: 'Confirming debits the remaining invoice amount from this wallet.',
   conflict: 'The invoice or wallet changed. Close this dialog and review the latest amount.',
   denied: 'Your payment access is unavailable. Sign in again and check the active profile.',
   retryHint: 'Retry to check the outcome of the same payment request.',
@@ -57,7 +56,7 @@ const en = {
 const fa: Record<keyof typeof en, string> = {
   title: 'پرداخت از کیف پول',
   reviewTitle: 'بررسی این پرداخت',
-  reviewContent: 'جزئیات پرداخت',
+  invoiceReviewDetails: 'جزئیات فاکتور و قرارداد',
   profile: 'پروفایل',
   invoice: 'فاکتور',
   service: 'خدمت',
@@ -98,8 +97,7 @@ const fa: Record<keyof typeof en, string> = {
   loadError: 'بررسی فاکتور و کیف پول ممکن نشد. دوباره تلاش کنید.',
   unavailable: 'در حال حاضر پرداخت این فاکتور از موجودی قابل استفاده کیف پول ممکن نیست.',
   confirm: 'تأیید پرداخت از کیف پول',
-  description:
-    'مبلغ {amount} از کیف پول پرداخت شود. پیش از تأیید، فاکتور و شرایط زیر را بررسی کنید.',
+  description: 'با تأیید، مانده فاکتور از این کیف پول برداشت می‌شود.',
   conflict: 'فاکتور یا کیف پول تغییر کرده است. این پنجره را ببندید و مبلغ فعلی را بررسی کنید.',
   denied: 'دسترسی پرداخت شما در دسترس نیست. دوباره وارد شوید و پروفایل فعال را بررسی کنید.',
   retryHint: 'برای مشخص شدن نتیجه، همین درخواست پرداخت را دوباره ارسال کنید.',

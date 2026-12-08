@@ -63,6 +63,7 @@ export function TeamActionDialog({
   selection,
   summary,
   confirmationDisabled = false,
+  pinConfirmation = false,
   focusConfirmation = false,
   focusSummary = false,
   inlineConfirmLabel,
@@ -97,6 +98,7 @@ export function TeamActionDialog({
   financialAcknowledgement?: string;
   summary?: ReactNode;
   confirmationDisabled?: boolean;
+  pinConfirmation?: boolean;
   toastErrors?: boolean;
   onDenied?: (status?: 401 | 403, code?: string) => void;
   onValidationError?: (fields: unknown[]) => boolean;
@@ -332,6 +334,8 @@ export function TeamActionDialog({
   }
 
   const reviewLayout = inlineConfirmLabel ? 'space-y-4' : 'flex min-h-0 flex-col';
+  const pinnedConfirmation = pinConfirmation && !inlineConfirmLabel && financial && !needsPassword;
+  const confirmation = <ConfirmationFields gate={gate} disabled={busy || confirmationDisabled} />;
   const leave = inlineConfirmLabel ? (
     inlineBack
   ) : (
@@ -360,7 +364,7 @@ export function TeamActionDialog({
       {reviewBody(
         <>
           {summary}
-          <ConfirmationFields gate={gate} disabled={busy || confirmationDisabled} />
+          {confirmation}
           <Suspense fallback={<LoadingStatus>{t('team.working', locale)}</LoadingStatus>}>
             <StepUpAuthGate
               disabled={confirmationDisabled || !gate.allowed || busy}
@@ -391,7 +395,7 @@ export function TeamActionDialog({
         <>
           {error && !invalidPassword && <Alert variant="destructive">{error}</Alert>}
           {summary}
-          <ConfirmationFields gate={gate} disabled={busy || confirmationDisabled} />
+          {!pinnedConfirmation && confirmation}
           {needsPassword && (
             <div className="space-y-2 rounded-xl border bg-muted/25 px-4 py-3">
               <Label htmlFor="team-step-up-password" className="flex items-center gap-2">
@@ -437,8 +441,17 @@ export function TeamActionDialog({
           )}
         </>
       )}
+      {pinnedConfirmation && (
+        <div className="shrink-0 border-t bg-muted/50 px-4 pt-3">{confirmation}</div>
+      )}
       <DialogFooter
-        className={inlineConfirmLabel ? 'mx-0 mb-0 bg-transparent px-0 pb-0' : undefined}
+        className={
+          inlineConfirmLabel
+            ? 'mx-0 mb-0 bg-transparent px-0 pb-0'
+            : pinnedConfirmation
+              ? 'border-t-0'
+              : undefined
+        }
       >
         {leave}
         <Button

@@ -368,6 +368,19 @@ for (const locale of ['fa', 'en'] as const) {
         })
       );
       await expect(dialog).toContainText('Customer profile');
+      for (const key of ['paymentTotal', 'after'] as const) {
+        await expect(dialog.getByText(walletText(key, locale), { exact: true })).toBeInViewport();
+      }
+      const details = dialog.locator('summary').filter({
+        hasText: walletText('invoiceReviewDetails', locale),
+      });
+      const reviewedInvoice = dialog.getByText(invoiceId, { exact: true });
+      await expect(reviewedInvoice).toBeHidden();
+      await details.press('Enter');
+      await expect(reviewedInvoice).toBeVisible();
+      await expect(dialog.getByRole('checkbox')).toBeInViewport({ ratio: 0.99 });
+      await details.press('Enter');
+      await expect(reviewedInvoice).toBeHidden();
       await expect(
         dialog.getByRole('button', { name: t('team.confirm', locale), exact: true })
       ).toBeDisabled();
@@ -518,7 +531,7 @@ for (const locale of ['fa', 'en'] as const)
       await expect(dialog).toContainText('Customer profile');
       await expect(dialog).toContainText(fa ? 'مالیات بر ارزش افزوده' : 'VAT');
       const reviewViewport = dialog.getByRole('region', {
-        name: walletText('reviewContent', locale),
+        name: walletText('confirm', locale),
         exact: true,
       });
       const cancel = dialog.getByRole('button', { name: fa ? 'انصراف' : 'Cancel', exact: true });

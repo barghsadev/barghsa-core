@@ -7,6 +7,7 @@ import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { invoiceFinancialReviewRows } from './InvoiceFinancialReviewRows.js';
 import { ContractTerms } from './ContractTerms.js';
 import { RecordEditorDisclosure } from './RecordEditorLayout.js';
+import { FinancialReviewAmounts } from './FinancialReviewAmounts.js';
 
 export function ContractFinancialReviewSummary({
   review,
@@ -80,22 +81,15 @@ export function ContractFinancialReviewSummary({
         {...(invoice
           ? {
               totalContent: (
-                <dl className="grid gap-3 divide-y border-b bg-muted px-4 py-3 sm:grid-cols-2 sm:divide-y-0">
-                  {[
+                <FinancialReviewAmounts
+                  amounts={[
                     collected,
                     {
                       label: word('initialInvoiceBalance'),
                       value: numbers.reviewMoney(invoice.invoice.remainingAmount),
                     },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="min-w-0 space-y-1 not-last:pb-3 sm:not-last:pb-0">
-                      <dt className="text-sm font-semibold">{label}</dt>
-                      <dd className="break-words text-xl font-semibold tabular-nums">
-                        <bdi>{value}</bdi>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                  ]}
+                />
               ),
             }
           : { total: collected })}
