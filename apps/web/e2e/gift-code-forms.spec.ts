@@ -468,6 +468,19 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(totalLimit).toHaveAttribute('aria-invalid', 'true');
     expect(writes).toHaveLength(0);
     await totalLimit.fill('٢');
+    const perProfileLimit = form.locator('#gift-perProfileLimit');
+    const usageHint = word('profileLimitedByTotal').replace(
+      '{count}',
+      new Intl.NumberFormat(locale).format(2)
+    );
+    await perProfileLimit.fill('5');
+    await expect(perProfileLimit).toHaveAccessibleDescription(`${word('usageHelp')} ${usageHint}`);
+    await usageSummary.press('Enter');
+    await expect(usageSummary).toContainText(usageHint);
+    await usageSummary.press('Enter');
+    await perProfileLimit.fill('2');
+    await expect(perProfileLimit).toHaveAccessibleDescription(word('usageHelp'));
+    await perProfileLimit.fill('');
     await minimum.fill('1,005');
     await expect(minimum).toHaveAccessibleDescription(
       word('tomanEquivalent').replace('{amount}', locale === 'fa' ? '۱۰۰٫۵' : '100.5')
@@ -603,7 +616,19 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(form.getByText(word('capSubtotal'))).toHaveCount(0);
     await value.fill('۱۲٫۳۴');
     await expect(form.getByText(word('capSubtotal'))).toBeVisible();
+    await cap.fill('9,223,372,036,854,775,807');
+    await value.fill('100');
+    await expect(form.getByText(word('capSubtotal'))).toBeVisible();
+    await value.fill('99.99');
+    const capHint = form.getByText(word('capBeyondSubtotalRange'), { exact: true });
+    await expect(capHint).toBeVisible();
+    await expect(form.getByText(word('capSubtotal'))).toHaveCount(0);
     await cap.fill('9,007,199,254,740,993');
+    await value.fill('0.01');
+    await expect(capHint).toBeVisible();
+    await value.fill('۱۲٫۳۴');
+    await expect(capHint).toHaveCount(0);
+    await expect(form.getByText(word('capSubtotal'))).toBeVisible();
     await type.selectOption('fixed_irr');
     await expect(value).toHaveValue(initialAmount);
     await type.selectOption('percentage');

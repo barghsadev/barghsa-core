@@ -65,6 +65,8 @@ const fa: Record<string, string> = {
   'admin.gifts.percentageWarning':
     'پیش از فعال‌سازی کد درصدی، سقف مبلغ و محدودیت‌های مصرف را بررسی کنید.',
   'admin.gifts.capSubtotal': 'جمع اقلام مجاز برای رسیدن به سقف تخفیف',
+  'admin.gifts.capBeyondSubtotalRange':
+    'با این درصد، حتی در بیشترین جمع مجاز اقلام مشمول، تخفیف به سقف نمی‌رسد.',
   'admin.gifts.eligibility': 'افراد مجاز',
   'admin.gifts.public': 'عمومی',
   'admin.gifts.eligibilityPublicHelp':
@@ -90,6 +92,8 @@ const fa: Record<string, string> = {
   'admin.gifts.perProfileLimit': 'حداکثر مصرف هر پروفایل',
   'admin.gifts.usageHelp':
     'برای برداشتن هر محدودیت، فیلد آن را خالی بگذارید. سقف مصرف کل برای همهٔ پروفایل‌ها اعمال می‌شود.',
+  'admin.gifts.profileLimitedByTotal':
+    'با این سقف کل، هر پروفایل حداکثر {count} بار می‌تواند از کد استفاده کند.',
   'admin.gifts.unlimited': 'نامحدود',
   'admin.gifts.minimum': 'حداقل مبلغ سفارش (ریال)',
   'admin.gifts.categories': 'دسته‌های مجاز',
@@ -233,6 +237,8 @@ const en: Record<string, string> = {
   'admin.gifts.percentageWarning':
     'Before activating a percentage code, check its amount cap and usage limits.',
   'admin.gifts.capSubtotal': 'Eligible subtotal needed to reach the cap',
+  'admin.gifts.capBeyondSubtotalRange':
+    'At this rate, the discount stays below the cap even at the largest supported eligible subtotal.',
   'admin.gifts.eligibility': 'Eligibility',
   'admin.gifts.public': 'Public',
   'admin.gifts.eligibilityPublicHelp':
@@ -257,6 +263,8 @@ const en: Record<string, string> = {
   'admin.gifts.perProfileLimit': 'Per-profile usage limit',
   'admin.gifts.usageHelp':
     'Leave either limit blank to remove that cap. The total limit still applies across all profiles.',
+  'admin.gifts.profileLimitedByTotal':
+    'With this total limit, each profile can use the code up to {count} times.',
   'admin.gifts.unlimited': 'Unlimited',
   'admin.gifts.minimum': 'Minimum order amount (IRR)',
   'admin.gifts.categories': 'Eligible categories',

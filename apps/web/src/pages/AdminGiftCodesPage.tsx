@@ -48,7 +48,7 @@ import { RecordDetailSkeleton } from '../components/RecordSkeleton.js';
 import { RecordListSkeleton } from '../components/RecordListSkeleton.js';
 import { OperationalQueueTable } from '../components/OperationalQueueTable.js';
 import { tGift } from '@barghsa/i18n/gifts';
-import { GIFT_CODE_CATEGORIES, type GiftCodeDto } from '@barghsa/shared/promotions';
+import { GIFT_CODE_CATEGORIES, MAX_GIFT_IRR, type GiftCodeDto } from '@barghsa/shared/promotions';
 import { useTimezone } from '../hooks/useTimezone.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
@@ -580,10 +580,20 @@ export default function AdminGiftCodesPage({
     );
   const canRender = !scope.denied && (loadList ? catalogue.rows !== null : !!editor);
   const capSubtotal = draft?.discountType === 'percentage' ? giftCapSubtotal(draft) : null;
+  const capBeyondSubtotalRange = capSubtotal !== null && capSubtotal > MAX_GIFT_IRR;
+  const usageCounts = draft && {
+    totalLimit: giftUsageLimit(draft.totalLimit),
+    perProfileLimit: giftUsageLimit(draft.perProfileLimit),
+  };
+  const totalLimit = usageCounts?.totalLimit;
+  const perProfileLimit = usageCounts?.perProfileLimit;
+  const profileLimitHint =
+    totalLimit && perProfileLimit && perProfileLimit > totalLimit
+      ? label('profileLimitedByTotal').replace('{count}', numbers.number(totalLimit))
+      : undefined;
   const limitSummary = draft
     ? usageLimitFields.flatMap((field) => {
-        const value =
-          field === 'minimum' ? giftIrrAmount(draft.minimum) : giftUsageLimit(draft[field]);
+        const value = field === 'minimum' ? giftIrrAmount(draft.minimum) : usageCounts?.[field];
         return value
           ? [
               {
@@ -945,13 +955,12 @@ export default function AdminGiftCodesPage({
                     <fieldset disabled={locked} className="min-w-0">
                       <legend className="sr-only">{label('editor')}</legend>
                       <RecordEditorSection title={label('discount')}>
-                        <div className={`${recordEditorGrid} min-[375px]:grid-cols-2`}>
+                        <div className={recordEditorGrid}>
                           <FormInput
                             control={form.control}
                             name="code"
                             id="gift-code"
                             label={label('code')}
-                            itemClassName="max-sm:col-span-full"
                             description={
                               <>
                                 {label('codeHelp')}{' '}
@@ -971,7 +980,7 @@ export default function AdminGiftCodesPage({
                             control={form.control}
                             name="discountType"
                             render={({ field }) => (
-                              <FormItem id="gift-type" className="max-sm:col-span-full">
+                              <FormItem id="gift-type">
                                 <FormLabel>{label('type')}</FormLabel>
                                 <FormControl>
                                   <NativeSelect
@@ -1012,9 +1021,6 @@ export default function AdminGiftCodesPage({
                                 ? amountDescription(draft.value)
                                 : label('percentHelp')
                             }
-                            itemClassName={
-                              draft.discountType === 'fixed_irr' ? 'max-sm:col-span-full' : ''
-                            }
                             disabled={locked}
                             inputProps={{
                               inputMode:
@@ -1047,7 +1053,12 @@ export default function AdminGiftCodesPage({
                             className="space-y-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
                           >
                             <p>{label('percentageWarning')}</p>
-                            {capSubtotal !== null && (
+                            {capBeyondSubtotalRange && (
+                              <p className="border-t pt-2 text-foreground">
+                                {label('capBeyondSubtotalRange')}
+                              </p>
+                            )}
+                            {capSubtotal !== null && !capBeyondSubtotalRange && (
                               <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t pt-2">
                                 <dt>{label('capSubtotal')}</dt>
                                 <dd className="font-medium text-foreground tabular-nums wrap-anywhere">
@@ -1170,12 +1181,17 @@ export default function AdminGiftCodesPage({
                                     {form.formState.errors[limitError]?.message}
                                   </span>
                                 ) : limitSummary.length ? (
-                                  limitSummary.map(({ field, value }) => (
-                                    <span key={field} className="wrap-anywhere">
-                                      {label(field)}{' '}
-                                      <bdi className="font-medium text-foreground">{value}</bdi>
-                                    </span>
-                                  ))
+                                  <>
+                                    {limitSummary.map(({ field, value }) => (
+                                      <span key={field} className="wrap-anywhere">
+                                        {label(field)}{' '}
+                                        <bdi className="font-medium text-foreground">{value}</bdi>
+                                      </span>
+                                    ))}
+                                    {profileLimitHint && (
+                                      <span className="basis-full">{profileLimitHint}</span>
+                                    )}
+                                  </>
                                 ) : (
                                   <span>
                                     {label('unlimited')} · {label('noMinimum')}
@@ -1200,6 +1216,9 @@ export default function AdminGiftCodesPage({
                                   name={field}
                                   id={`gift-${field}`}
                                   label={label(field)}
+                                  description={
+                                    field === 'perProfileLimit' ? profileLimitHint : undefined
+                                  }
                                   disabled={locked}
                                   reserveMessageSpace={false}
                                   inputProps={{
