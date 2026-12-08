@@ -577,10 +577,19 @@ for (const locale of ['fa', 'en'] as const) {
         name: tCrmForm('crm.profile.action.review', locale),
       });
       await expect(review).toBeDisabled();
-      await form.getByRole('textbox').fill('  Lost device  ');
-      await expect(form.getByRole('textbox').locator('..').locator('bdi')).toContainText(
-        /1,000|۱٬۰۰۰|1000|۱۰۰۰/
+      const reason = form.getByRole('textbox');
+      const pastedReason = `${'x'.repeat(995)} CRM-0417`;
+      await reason.focus();
+      await page.keyboard.insertText(pastedReason);
+      await expect(reason).toHaveValue(pastedReason);
+      await expect(reason).toHaveAttribute('aria-invalid', 'true');
+      await expect(form.getByRole('alert')).toHaveText(
+        tCrmForm('crm.profile.action.reasonTooLong', locale)
       );
+      await expect(review).toBeDisabled();
+      expect(bodies).toEqual([]);
+      await reason.fill('  Lost device  ');
+      await expect(reason.locator('..').locator('bdi')).toContainText(/1,000|۱٬۰۰۰|1000|۱۰۰۰/);
       await review.click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
@@ -1389,6 +1398,12 @@ for (const locale of ['fa', 'en'] as const)
       await expect(reason).toHaveAccessibleName(t('crm.profile.archivedReason', locale));
       await expect(reason).toHaveAttribute('aria-required', 'true');
       await reason.fill('Closure requested');
+      const progress = (count: number) =>
+        tCrmForm('crm.profile.action.archiveProgress', locale)
+          .replace('{checked}', count.toLocaleString(locale))
+          .replace('{total}', (3).toLocaleString(locale));
+      await expect(form.getByRole('status')).toHaveText(progress(0));
+      let checked = 0;
       for (const checkbox of await form.getByRole('checkbox').all()) {
         await expect(review).toBeDisabled();
         await expect(checkbox).toHaveAccessibleName(/\S/);
@@ -1396,6 +1411,7 @@ for (const locale of ['fa', 'en'] as const)
         await checkbox.focus();
         await checkbox.press('Space');
         await expect(checkbox).toBeChecked();
+        await expect(form.getByRole('status')).toHaveText(progress(++checked));
       }
       await reason.fill('  ');
       await expect(review).toBeDisabled();

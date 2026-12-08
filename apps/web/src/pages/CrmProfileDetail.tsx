@@ -270,6 +270,7 @@ const TAB_DEFS: TabDef[] = [
 ];
 
 export type CrmProfileAction = 'archive' | 'force-password-change' | 'expire-sessions';
+const profileActionReasonLimit = 1000;
 const profileActions = {
   'force-password-change': { kind: 'password', title: 'crm.profile.admin.forcePasswordChange' },
   'expire-sessions': { kind: 'sessions', title: 'crm.profile.admin.expireSessions' },
@@ -867,7 +868,14 @@ function CrmProfileDetailContent({
         disabled={!!pendingAction}
         onReview={() => {
           const reason = profileActionReason.trim();
-          if (!allowed || !reason || pendingAction || actionSuccess) return;
+          if (
+            !allowed ||
+            !reason ||
+            reason.length > profileActionReasonLimit ||
+            pendingAction ||
+            actionSuccess
+          )
+            return;
           queueAction(
             {
               risk: 'destructive',
@@ -1895,11 +1903,14 @@ function CrmProfileActionForm({
   onReview: () => void;
   review: ReactNode;
 }) {
-  const reasonLimit = 1000;
+  const { number } = useNumberFormatting(locale);
   const heading = useRef<HTMLHeadingElement>(null);
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const checks = action === 'archive' ? ['availability', 'history', 'account'] : [];
-  const canReview = !!reason.trim() && checks.every((key) => acknowledged.includes(key));
+  const reasonLength = reason.trim().length;
+  const reasonTooLong = reasonLength > profileActionReasonLimit;
+  const canReview =
+    reasonLength > 0 && !reasonTooLong && checks.every((key) => acknowledged.includes(key));
   useEffect(() => heading.current?.focus({ preventScroll: true }), [result]);
   return (
     <section className="mx-auto max-w-xl space-y-3" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
@@ -1935,8 +1946,18 @@ function CrmProfileActionForm({
             </div>
             {checks.length > 0 && (
               <fieldset className="min-w-0 divide-y rounded-lg border px-3">
-                <legend className="px-1 text-sm font-medium">
-                  {tCrmForm('crm.profile.action.archiveChecks', locale)}
+                <legend className="max-w-full px-1 text-sm font-medium">
+                  <span className="inline-flex flex-wrap items-baseline gap-x-2">
+                    {tCrmForm('crm.profile.action.archiveChecks', locale)}
+                    <span
+                      role="status"
+                      className="text-xs font-normal tabular-nums text-muted-foreground"
+                    >
+                      {tCrmForm('crm.profile.action.archiveProgress', locale)
+                        .replace('{checked}', number(acknowledged.length))
+                        .replace('{total}', number(checks.length))}
+                    </span>
+                  </span>
                 </legend>
                 {checks.map((key) => (
                   <label
@@ -1963,29 +1984,38 @@ function CrmProfileActionForm({
                 ))}
               </fieldset>
             )}
-            <div className={recordEditorField}>
+            <div className={`${recordEditorField} max-w-prose`}>
               <Label htmlFor="crm-action-reason">{reasonLabel}</Label>
               <Textarea
                 id="crm-action-reason"
                 rows={2}
-                maxLength={reasonLimit}
                 required
                 aria-required="true"
-                aria-describedby="crm-action-reason-help"
+                aria-invalid={reasonTooLong || undefined}
+                aria-describedby={
+                  reasonTooLong
+                    ? 'crm-action-reason-error crm-action-reason-help'
+                    : 'crm-action-reason-help'
+                }
                 value={reason}
                 onChange={(event) => onReasonChange(event.target.value)}
                 disabled={disabled}
-                className="min-h-14 resize-y"
+                className="min-h-14 max-h-36 resize-y"
                 dir="auto"
               />
               <RecordNoteHelp
                 id="crm-action-reason-help"
                 locale={locale}
-                length={reason.length}
-                maxLength={reasonLimit}
+                length={reasonLength}
+                maxLength={profileActionReasonLimit}
               >
                 {`${tCrmForm('crm.profile.action.reasonAuditHelp', locale)} ${tCrmForm(`crm.profile.action.${action}.example`, locale)}`}
               </RecordNoteHelp>
+              {reasonTooLong && (
+                <p id="crm-action-reason-error" role="alert" className="text-sm text-destructive">
+                  {tCrmForm('crm.profile.action.reasonTooLong', locale)}
+                </p>
+              )}
             </div>
           </div>
           <RecordEditorActions>

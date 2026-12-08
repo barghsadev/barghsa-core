@@ -30,8 +30,10 @@ const fa: I18nDictionary = {
   'crm.profile.action.activeSessionsAtLoad': 'نشست‌های فعال هنگام بارگذاری',
   'crm.profile.action.reason': 'دلیل اقدام',
   'crm.profile.action.reasonAuditHelp': 'این دلیل در سوابق ممیزی ثبت می‌شود.',
+  'crm.profile.action.reasonTooLong': 'دلیل اقدام را به حداکثر ۱٬۰۰۰ نویسه کوتاه کنید.',
   'crm.profile.action.review': 'مرور پیش از تأیید',
   'crm.profile.action.archiveChecks': 'تأیید اثرهای بایگانی',
+  'crm.profile.action.archiveProgress': '{checked} از {total} مورد تأیید شد',
   'crm.profile.action.archive.effect':
     'پروفایل از دسترس مشتری خارج می‌شود. سوابق کاری باز یا محدودیت مالکیت ممکن است مانع بایگانی شوند.',
   'crm.profile.action.archive.example': 'مثلاً مشتری درخواست بسته شدن این پروفایل را داده است.',
@@ -72,8 +74,10 @@ const en: I18nDictionary = {
   'crm.profile.action.activeSessionsAtLoad': 'Active sessions at last load',
   'crm.profile.action.reason': 'Reason for action',
   'crm.profile.action.reasonAuditHelp': 'This reason is recorded in the audit log.',
+  'crm.profile.action.reasonTooLong': 'Shorten the reason to 1,000 characters or fewer.',
   'crm.profile.action.review': 'Review action',
   'crm.profile.action.archiveChecks': 'Confirm what archiving does',
+  'crm.profile.action.archiveProgress': '{checked} of {total} checked',
   'crm.profile.action.archive.effect':
     'The customer will lose access to this profile. Open business records or ownership restrictions may prevent archiving.',
   'crm.profile.action.archive.example': 'For example, the customer asked to close this profile.',
