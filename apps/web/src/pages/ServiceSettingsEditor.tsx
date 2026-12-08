@@ -22,6 +22,7 @@ import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { RecordSummaryDisclosure } from '../components/RecordSummaryDisclosure.js';
 import { AuditLogViewer } from '../components/AuditLogViewer.js';
 import {
+  CatalogueDraftRecovery,
   CatalogueEditorStatus,
   SettingsValueSkeleton,
   CatalogueSaveButton,
@@ -68,6 +69,7 @@ const definitions = {
     values: (value: ServiceSettings) => serviceValues('escalation', value),
   },
 };
+const serviceHours = (value: string) => boundedCatalogueInteger(value, 1, 8760);
 export type ServiceSettingsView = 'overview' | 'edit' | 'history';
 
 export function ServiceSettingsEditor({
@@ -106,6 +108,7 @@ export function ServiceSettingsEditor({
     messages,
     label,
     retainChangedDraft: () => true,
+    normalizeDraftField: (_, value) => (typeof value === 'string' ? serviceHours(value) : value),
     schema: async () => {
       const { serviceSettingsSchema } = await import('../lib/catalogue-form-schemas.js');
       return serviceSettingsSchema(fields, messages, boundedCatalogueInteger);
@@ -114,10 +117,12 @@ export function ServiceSettingsEditor({
   const refreshButton = useRef<HTMLButtonElement>(null);
   const refresh = editor.refresh;
   const currentValues = editor.resource.data ? definition.values(editor.resource.data) : null;
+  const comparingDraft = editor.stale && !editor.draftRecoveryDisabled;
   const differs = (field: ServiceField, values: ServiceDraft) =>
     !!currentValues &&
     (currentValues[field.enabled] !== values[field.enabled] ||
-      currentValues[field.hours] !== values[field.hours] ||
+      (values[field.enabled] &&
+        serviceHours(currentValues[field.hours]) !== serviceHours(values[field.hours])) ||
       (kind === 'escalation' && currentValues[field.email] !== values[field.email]));
   const dirty = fields.some((field) => differs(field, editor.values));
   const serviceName = (type: (typeof SERVICE_RESPONSE_TARGET_TYPES)[number]) =>
@@ -161,7 +166,7 @@ export function ServiceSettingsEditor({
   };
   const timingSummary = (field: ServiceField) => {
     if (!editor.values[field.enabled]) return label('disabled');
-    const hours = boundedCatalogueInteger(editor.values[field.hours], 1, 8760);
+    const hours = serviceHours(editor.values[field.hours]);
     if (hours === null) return tServiceSettings('admin.timing.checkHours', locale);
     return `${numbers.number(hours)} ${tServiceSettings('admin.timing.hourUnit', locale)}`;
   };
@@ -202,7 +207,6 @@ export function ServiceSettingsEditor({
         refresh={refresh}
         busy={editor.pending}
       />
-      {editor.stale && <Alert variant="destructive">{label('stale')}</Alert>}
       {currentValues && savedView && (
         <section
           aria-labelledby={`${kind}-saved-settings`}
@@ -279,19 +283,16 @@ export function ServiceSettingsEditor({
           }
           actions={
             <>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={
-                  editor.busy ||
-                  editor.uncertain ||
-                  editor.resource.loading ||
-                  editor.resource.error
-                }
-                onClick={editor.resetToCurrent}
-              >
-                {label('reset')}
-              </Button>
+              {!editor.stale && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={editor.draftRecoveryDisabled}
+                  onClick={editor.resetToCurrent}
+                >
+                  {label('reset')}
+                </Button>
+              )}
               <CatalogueSaveButton
                 label={
                   showComparison && !editor.pending
@@ -304,12 +305,13 @@ export function ServiceSettingsEditor({
             </>
           }
         >
+          <CatalogueDraftRecovery locale={locale} {...editor} className="mb-3" />
           {root && <Alert variant="destructive">{root}</Alert>}
           <p id={rangeId} className="mb-3 text-sm text-muted-foreground">
             {label('range')} {kind === 'escalation' && label('inApp')}
           </p>
           <fieldset
-            disabled={editor.disabled}
+            disabled={editor.disabled && !comparingDraft}
             className={`m-0 grid min-w-0 gap-y-3 border-0 p-0 ${
               !showComparison && kind === 'targets' ? 'gap-x-5 sm:grid-cols-2' : ''
             }`}
@@ -361,6 +363,7 @@ export function ServiceSettingsEditor({
                               aria-label={`${label('enabled')} — ${title(field)}`}
                               {...editor.bind(field.enabled)}
                               checked={enabled}
+                              disabled={comparingDraft}
                               onChange={(event) => {
                                 setEnabled(event.target.checked);
                                 if (!event.target.checked) editor.form.clearErrors(field.hours);
@@ -380,6 +383,7 @@ export function ServiceSettingsEditor({
                                   {...binding}
                                   className="w-24 min-w-0 tabular-nums"
                                   disabled={!enabled}
+                                  readOnly={comparingDraft}
                                   inputMode="numeric"
                                   dir="ltr"
                                   value={hours}
@@ -424,7 +428,7 @@ export function ServiceSettingsEditor({
                                 type="checkbox"
                                 aria-label={`${label('email')} — ${title(field)}`}
                                 {...editor.bind(field.email)}
-                                disabled={!enabled}
+                                disabled={!enabled || comparingDraft}
                                 checked={email}
                                 onChange={(event) => setEmail(event.target.checked)}
                               />

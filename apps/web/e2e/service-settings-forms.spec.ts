@@ -23,7 +23,13 @@ for (const locale of ['en', 'fa'] as const)
         wrongReceipt = false,
         verified = false;
       const policy = () => ({
-        ticket: null,
+        ticket:
+          hours === 24
+            ? null
+            : {
+                level2: { delayHours: 96, channels: ['in_app'] },
+                level3: { delayHours: null, channels: ['in_app'] },
+              },
         verification_case: null,
         consultation: {
           level2: { delayHours: hours, channels: emailEnabled ? ['in_app', 'email'] : ['in_app'] },
@@ -130,11 +136,21 @@ for (const locale of ['en', 'fa'] as const)
       await expect(input).toHaveValue(raw);
       await expect(save).toBeDisabled();
       await expect(refresh).toBeFocused();
-      await expect(page.getByRole('alert').filter({ hasText: text('stale') })).toBeVisible();
-      await form.getByRole('button', { name: text('reset'), exact: true }).click();
-      await expect(input).toHaveValue('48');
-      await input.fill(raw);
-      await email.check();
+      const recovery = form.getByRole('alert').filter({
+        hasText: formNavigationText('savedSettingsChanged', locale),
+      });
+      await expect(recovery).toBeVisible();
+      await expect(input).toHaveAttribute('readonly', '');
+      await expect(email).toBeChecked();
+      await expect(email).toBeDisabled();
+      await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+      await expect(dialog).toHaveCount(0);
+      await recovery
+        .getByRole('button', { name: formNavigationText('keepChanges', locale) })
+        .click();
+      await expect(input).toHaveValue(raw);
+      await expect(email).toBeChecked();
+      await expect(page.locator('#escalation-ticketLevel2')).toHaveValue('96');
       await save.click();
       wrongReceipt = true;
       dialog = page.getByRole('dialog');
@@ -154,7 +170,10 @@ for (const locale of ['en', 'fa'] as const)
       await expect(input).toHaveValue('72');
       await expect(save).toBeDisabled();
       expect(writes.at(-1)).toEqual({
-        ticket: null,
+        ticket: {
+          level2: { delayHours: 96, channels: ['in_app'] },
+          level3: { delayHours: null, channels: ['in_app'] },
+        },
         verification_case: null,
         consultation: {
           level2: { delayHours: 72, channels: ['in_app', 'email'] },

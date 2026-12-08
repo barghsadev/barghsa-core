@@ -6,6 +6,7 @@ import { ServiceSettingsEditor } from './ServiceSettingsEditor.js';
 import Page from './AdminServiceTargetsPage.js';
 import AdminOperationalRetentionPage from './AdminOperationalRetentionPage.js';
 import { tServiceSettings as text } from '@barghsa/i18n/service-settings';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { retentionText } from '@barghsa/i18n/operational-retention';
 import { defaultOperationalRetention } from '@barghsa/shared/admin';
 import type { TeamAction } from '../components/TeamActionDialog.js';
@@ -293,7 +294,7 @@ for (const item of cases) {
       expect(fetch).toHaveBeenCalledTimes(1);
     }
   );
-  it(`${item.kind}: failed or unchanged reads keep a proposal; changed reads require reset`, async () => {
+  it(`${item.kind}: failed or unchanged reads keep a proposal; changed reads prompt for recovery`, async () => {
     read = item.initial;
     await act(async () =>
       root.render(<QueryProvider>{<ServiceSettingsEditor kind={item.kind} />}</QueryProvider>)
@@ -313,15 +314,28 @@ for (const item of cases) {
     await refresh();
     expect(host.querySelector('[data-testid=confirmation]')).toBeNull();
     expect(input(item.selector).value).toBe('72');
-    expect(input(item.selector).matches(':disabled')).toBe(true);
+    expect(input(item.selector).readOnly).toBe(true);
     await act(async () => old.onSuccess(item.saved));
     expect(input(item.selector).value).toBe('72');
-    const reset = [...host.querySelectorAll<HTMLButtonElement>('button')].find((node) =>
-      node.textContent!.startsWith('Reset to current')
+    const reset = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (node) => node.textContent === formNavigationText('discardDraft', 'en')
     )!;
     await act(async () => reset.click());
     expect(input(item.selector).value).toBe('48');
+    expect(input(item.selector).readOnly).toBe(false);
     expect(input(item.selector).matches(':disabled')).toBe(false);
+  });
+  it(`${item.kind}: formatting-only drafts follow refreshed hours`, async () => {
+    read = item.initial;
+    await act(async () =>
+      root.render(<QueryProvider>{<ServiceSettingsEditor kind={item.kind} />}</QueryProvider>)
+    );
+    await fill(item.selector, ' ۲۴ ');
+    expect(host.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
+    read = item.changed;
+    await refresh();
+    expect(input(item.selector).value).toBe('48');
+    expect(host.textContent).not.toContain(formNavigationText('savedSettingsChanged', 'en'));
   });
   it(`${item.kind}: unverified acknowledgement blocks a retry, and verified save resets cleanly`, async () => {
     read = item.initial;

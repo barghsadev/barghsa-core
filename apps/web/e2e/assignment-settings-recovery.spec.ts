@@ -2,6 +2,7 @@ import { test, expect } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import {
   assignmentAgent as agent,
   otherAssignmentAgent as other,
@@ -48,6 +49,7 @@ for (const locale of ['en', 'fa'] as const)
           agentFailed = false,
           agentReads = 0,
           reads = 0;
+        let savedTargets: unknown;
         await page.route('**/api/admin/agents', (route) => {
           agentReads++;
           return route.fulfill({ status: agentFailed ? 503 : 200, json: [agent, other] });
@@ -60,7 +62,8 @@ for (const locale of ['en', 'fa'] as const)
           if (route.request().method() !== 'GET') {
             if (domain === 'targets' && targetVerified) {
               targetSaved = true;
-              return route.fulfill({ json: route.request().postDataJSON() });
+              savedTargets = route.request().postDataJSON();
+              return route.fulfill({ json: savedTargets });
             }
             return route.fulfill({ status: 403, json: { requiresStepUp: true } });
           }
@@ -75,7 +78,7 @@ for (const locale of ['en', 'fa'] as const)
                       : row
                   )
                 : {
-                    ticket: 24,
+                    ticket: changed ? 36 : 24,
                     verification_case: null,
                     consultation: targetSaved ? 72 : changed ? 48 : 24,
                   },
@@ -144,7 +147,11 @@ for (const locale of ['en', 'fa'] as const)
         changed = true;
         await dialog.getByRole('button', { name: refresh, exact: true }).click();
         await expect(dialog).toHaveCount(0);
-        await expect(page.getByRole('alert').filter({ hasText: text('stale') })).toBeVisible();
+        const alert = page.getByRole('alert').filter({
+          hasText:
+            domain === 'slots' ? text('stale') : formNavigationText('savedSettingsChanged', locale),
+        });
+        await expect(alert).toBeVisible();
         await expect(input).toHaveValue(domain === 'slots' ? agent.title : '72');
         await expect(form.locator('button[type=submit]')).toBeDisabled();
         await expect(page.getByRole('button', { name: refresh, exact: true })).toBeFocused();
@@ -163,12 +170,16 @@ for (const locale of ['en', 'fa'] as const)
           path: info.outputPath(`assignment-${domain}-${locale}-${theme}-${info.project.name}.png`),
           fullPage: true,
         });
-        await form
-          .getByRole('button', { name: text('reset'), exact: domain === 'targets' })
-          .click();
-        await expect(input).toHaveValue(domain === 'slots' ? '' : '48');
+        const keep = domain === 'targets' && theme === 'light';
+        const reset =
+          domain === 'slots'
+            ? text('reset')
+            : formNavigationText(keep ? 'keepChanges' : 'discardDraft', locale);
+        await form.getByRole('button', { name: reset, exact: domain === 'targets' }).click();
+        await expect(input).toHaveValue(domain === 'slots' ? '' : keep ? '72' : '48');
         if (domain === 'targets') {
-          await input.fill('72');
+          await expect(page.locator('#target-ticket')).toHaveValue('36');
+          if (!keep) await input.fill('72');
           await form.locator('button[type=submit]').click();
           await confirm.click();
           await dialog.locator('input[type=password]').fill('synthetic-password');
@@ -176,6 +187,7 @@ for (const locale of ['en', 'fa'] as const)
           await expect(dialog).toHaveCount(0);
           await expect(input).toHaveValue('72');
           await expect(form.locator('button[type=submit]')).toBeDisabled();
+          expect(savedTargets).toEqual({ ticket: 36, verification_case: null, consultation: 72 });
           const saved = page.locator('[data-sonner-toast][data-type="success"][data-front="true"]');
           await expect(saved).toBeVisible();
           await expect(saved).toHaveCSS('opacity', '1');

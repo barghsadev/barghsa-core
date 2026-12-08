@@ -12,16 +12,18 @@ export function CatalogueDraftRecovery({
   draftRecoveryDisabled,
   keepDraft,
   resetToCurrent,
+  className,
 }: {
   locale: 'fa' | 'en';
   stale: boolean;
   draftRecoveryDisabled: boolean;
   keepDraft: () => void;
   resetToCurrent: () => void;
+  className?: string;
 }) {
   if (!stale) return null;
   return (
-    <Alert className="mx-4 my-3 w-auto gap-1 sm:mx-6">
+    <Alert className={`w-auto gap-1 ${className ?? 'mx-4 my-3 sm:mx-6'}`}>
       <AlertTitle>{formNavigationText('savedSettingsChanged', locale)}</AlertTitle>
       <AlertDescription>{formNavigationText('reconcileSettingsDraft', locale)}</AlertDescription>
       <div className="mt-1 flex flex-wrap gap-2">
