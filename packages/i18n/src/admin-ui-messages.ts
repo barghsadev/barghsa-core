@@ -496,6 +496,7 @@ export const fa: Record<string, string> = {
   'admin.reconciliation.tableTitle': 'نتیجه‌های مغایرت مالی',
   'admin.reconciliation.invalidChoice': 'گزینه معتبر را انتخاب کنید.',
   'admin.reconciliation.invalidNote': 'توضیح را با ۱ تا ۱۰۰۰ نویسه وارد کنید.',
+  'admin.reconciliation.noteOverflow': 'برای بازبینی تصمیم، توضیح را کوتاه‌تر کنید.',
   'admin.reconciliation.validationUnavailable':
     'اعتبارسنجی بارگذاری نشد. پیش‌نویس حفظ شده است؛ دوباره تلاش کنید.',
   'admin.reconciliation.unconfirmed':
@@ -1555,6 +1556,7 @@ export const en: Record<string, string> = {
   'admin.reconciliation.tableTitle': 'Reconciliation results',
   'admin.reconciliation.invalidChoice': 'Choose a valid option.',
   'admin.reconciliation.invalidNote': 'Enter 1–1000 characters.',
+  'admin.reconciliation.noteOverflow': 'Shorten the note to review this decision.',
   'admin.reconciliation.validationUnavailable':
     'Validation could not load. Your draft is preserved; retry.',
   'admin.reconciliation.unconfirmed':

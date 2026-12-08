@@ -175,12 +175,29 @@ for (const locale of ['en', 'fa'] as const) {
         locale === 'fa'
           ? ' اختلاف را با دفتر گردش بررسی کردم. '
           : ' Checked the difference against the ledger. ';
+      const review = form.getByRole('button', {
+        name: s.word(verb === 'close' ? 'reviewClosure' : 'reviewResolution'),
+        exact: true,
+      });
       await form
         .locator('summary')
         .filter({ hasText: s.word('balanceEvidence') })
         .click();
+      await note.focus();
+      const pasted = `  ${'x'.repeat(1000)}!  `;
+      await page.keyboard.insertText(pasted);
+      await expect(note).toHaveValue(pasted);
+      await expect(note).toHaveAccessibleDescription(
+        `${s.word('noteOverflow')} ${noteUsage(1001)}`
+      );
+      await review.click();
+      await expect(note).toBeFocused();
+      await expect(note).toHaveAttribute('aria-invalid', 'true');
+      await expect(note).toHaveValue(pasted);
+      await expect(s.dialog()).toHaveCount(0);
       await note.fill(draft);
-      await expect(form.getByText(noteUsage(draft.length), { exact: true })).toBeVisible();
+      await expect(note).not.toHaveAttribute('aria-invalid', 'true');
+      await expect(form.getByText(noteUsage(draft.trim().length), { exact: true })).toBeVisible();
       if (verb === 'close') {
         const saved = form.locator('summary').filter({ hasText: s.word('resolution') });
         await expect(saved).toContainText('The bank statement and ledger match.');
@@ -329,7 +346,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(note).toBeFocused();
     await expect(note).toHaveAttribute('aria-invalid', 'true');
     await expect(note).toHaveAccessibleDescription(
-      `${s.word('resolutionHelp')} ${s.word('noteExample')} ${noteUsage(2)} ${s.word('invalidNote')}`
+      `${s.word('resolutionHelp')} ${s.word('noteExample')} ${noteUsage(0)} ${s.word('invalidNote')}`
     );
     await expect(note).toHaveValue('  ');
     expect(writes).toEqual([{ verb: 'investigate', body: {} }]);

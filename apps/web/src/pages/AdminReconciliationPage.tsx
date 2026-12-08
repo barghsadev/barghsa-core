@@ -118,15 +118,22 @@ function ReconciliationNavigationGuard({ shouldBlock }: { shouldBlock: () => boo
   return null;
 }
 
-function ReconciliationNoteCount({ locale }: { locale: 'en' | 'fa' }) {
+function ReconciliationNoteGuidance({ locale, help }: { locale: 'en' | 'fa'; help: string }) {
   const { control } = useFormContext<ReconciliationNoteDraft>();
   const note = useWatch({ control, name: 'note' });
+  const length = note.trim().length;
+  const overLimit = length > reconciliationNoteMaxLength;
   return (
-    <RecordCharacterCount
-      length={note.length}
-      maxLength={reconciliationNoteMaxLength}
-      locale={locale}
-    />
+    <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <span className={`min-w-0 grow basis-48${overLimit ? ' text-destructive' : ''}`}>
+        {overLimit ? t('admin.reconciliation.noteOverflow', locale) : help}
+      </span>
+      <RecordCharacterCount
+        length={length}
+        maxLength={reconciliationNoteMaxLength}
+        locale={locale}
+      />
+    </span>
   );
 }
 
@@ -926,15 +933,14 @@ function OwnedReconciliation({ queries, recordId, recordVerb, recordSearch }: Re
                   id="rex-note"
                   label={recordVerb ? noteLabel(recordVerb) : label('note')}
                   description={
-                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <span className="min-w-0 grow basis-48">{`${noteHelp} ${noteExample}`}</span>
-                      <ReconciliationNoteCount locale={locale} />
-                    </span>
+                    <ReconciliationNoteGuidance
+                      locale={locale}
+                      help={`${noteHelp} ${noteExample}`}
+                    />
                   }
                   // Blur validation can run between pointer down and click on the review action.
                   itemClassName={'max-w-prose [&_[data-slot=form-message]]:min-h-[1lh]'}
                   inputProps={{
-                    maxLength: reconciliationNoteMaxLength,
                     rows: 2,
                     dir: 'auto',
                     className: 'min-h-14 max-h-56 resize-y',
