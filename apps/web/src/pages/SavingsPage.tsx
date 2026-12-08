@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { tSaving } from '@barghsa/i18n/saving';
+import { SavingAgreementTerms } from '../components/SavingAgreementTerms.js';
 import {
   Badge,
   Button,
@@ -194,9 +195,11 @@ export function SavingsPage() {
                       <summary className="cursor-pointer font-medium wrap-anywhere pointer-coarse:min-h-11 pointer-coarse:py-2">
                         {copy('agreement')}: <bdi>{plan.agreement.title}</bdi>
                       </summary>
-                      <p dir="auto" className="mt-3 whitespace-break-spaces wrap-anywhere text-sm">
-                        {plan.agreement.body}
-                      </p>
+                      <SavingAgreementTerms
+                        body={plan.agreement.body}
+                        bodyLabel={plan.agreement.title}
+                        className="mt-3"
+                      />
                     </details>
                   ) : (
                     <p className="text-sm text-muted-foreground">{copy('noAgreement')}</p>

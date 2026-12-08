@@ -2,13 +2,15 @@ export function SavingAgreementTerms({
   title,
   body,
   bodyLabel,
+  className = '',
 }: {
-  title: string;
+  title?: string;
   body: string;
   bodyLabel: string;
+  className?: string;
 }) {
   return (
-    <div className="space-y-2 text-sm">
+    <div className={`space-y-2 text-sm ${className}`}>
       {title && (
         <p dir="auto" className="font-medium wrap-anywhere">
           {title}
@@ -19,7 +21,7 @@ export function SavingAgreementTerms({
           aria-label={title || bodyLabel}
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to scroll long agreements.
           tabIndex={0}
-          className="max-h-80 overflow-y-auto rounded-md bg-muted/30 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="max-h-72 overflow-y-auto rounded-md bg-muted/30 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <p dir="auto" className="whitespace-break-spaces wrap-anywhere">
             {body}

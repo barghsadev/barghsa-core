@@ -12,6 +12,7 @@ import { queryKeys } from '../lib/query-keys.js';
 import { OrderWalletBalance } from './OrderWalletBalance.js';
 import { SavingReviewPrice } from './SavingReviewPrice.js';
 import { ChevronDownIcon } from 'lucide-react';
+import { SavingAgreementTerms } from './SavingAgreementTerms.js';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, type HistoryState } from '@tanstack/react-router';
 import { LoadingStatus, Button } from '@barghsa/ui';
@@ -792,16 +793,18 @@ function ChangeWorkspace(props: Props & { scope: string; currentScope: RefObject
           </div>
           <div className={recordEditorSurface}>
             <details className="group border-b">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                <bdi>{reviewQuote.agreement.title}</bdi>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                <bdi className="min-w-0 wrap-anywhere">{reviewQuote.agreement.title}</bdi>
                 <ChevronDownIcon
                   aria-hidden="true"
                   className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
                 />
               </summary>
-              <p dir="auto" className="px-4 pb-3 whitespace-pre-wrap wrap-anywhere">
-                {reviewQuote.agreement.body}
-              </p>
+              <SavingAgreementTerms
+                body={reviewQuote.agreement.body}
+                bodyLabel={reviewQuote.agreement.title}
+                className="px-4 pb-3"
+              />
             </details>
             <div className="space-y-3 p-4 [&_button]:self-start">
               <OrderWalletBalance

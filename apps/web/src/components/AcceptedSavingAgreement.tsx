@@ -1,4 +1,5 @@
 import { tSaving } from '@barghsa/i18n/saving';
+import { SavingAgreementTerms } from './SavingAgreementTerms.js';
 
 export function AcceptedSavingAgreement({
   snapshot,
@@ -9,6 +10,7 @@ export function AcceptedSavingAgreement({
   updated: boolean;
   locale: 'en' | 'fa';
 }) {
+  const label = tSaving('acceptedAgreement', locale);
   return (
     <section className="space-y-3">
       {updated && (
@@ -18,11 +20,9 @@ export function AcceptedSavingAgreement({
       )}
       <details className="rounded-md border p-4">
         <summary className="cursor-pointer font-medium pointer-coarse:min-h-11 pointer-coarse:py-2">
-          {tSaving('acceptedAgreement', locale)}
+          {label}
         </summary>
-        <p dir="auto" className="mt-3 whitespace-break-spaces wrap-anywhere text-sm">
-          {snapshot}
-        </p>
+        <SavingAgreementTerms body={snapshot} bodyLabel={label} className="mt-3" />
       </details>
     </section>
   );

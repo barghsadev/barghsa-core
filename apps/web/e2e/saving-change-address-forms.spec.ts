@@ -91,6 +91,45 @@ for (const [locale, theme] of [
 ] as const) {
   const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
   const formCopy = (key: string) => tSavingChange(key, locale);
+  test(`saving revision keeps confirmation near long agreement terms (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 740 });
+    const clause =
+      locale === 'fa'
+        ? 'دسترسی به محل نصب با خریدار است.'
+        : 'The buyer provides access to the installation site.';
+    const body = Array.from({ length: 35 }, (_, index) => `${index + 1}. ${clause}`).join('\n\n');
+    const { state } = await setupSavingChangeAddressForms(page, locale, false, body);
+    state.customerQuoteMode = 'success';
+    await page.goto(`/savings/orders/${savingChangeOrder}/edit`);
+    await clickMatchingOption(
+      page,
+      page.locator('#saving-change-hardware'),
+      replacementTitle[locale],
+      replacementTitle[locale]
+    );
+    await page.getByRole('button', { name: copy('previewChange'), exact: true }).click();
+    const quote = page.getByTestId('saving-change-quote');
+    const title = 'Accepted saving terms';
+    const disclosure = quote.locator('summary').filter({ hasText: title });
+    const reader = quote.getByRole('region', { name: title });
+    const confirm = quote.getByRole('button', { name: copy('confirmChange'), exact: true });
+    await expect(reader).toBeHidden();
+    await disclosure.press('Enter');
+    await disclosure.press('Tab');
+    await expect(reader).toBeFocused();
+    expect(await reader.locator('p').textContent()).toBe(body);
+    await reader.press('End');
+    await expect
+      .poll(() => reader.evaluate((node) => node.scrollTop + node.clientHeight))
+      .toBeGreaterThanOrEqual(await reader.evaluate((node) => node.scrollHeight - 1));
+    const termTop = (await disclosure.boundingBox())!.y;
+    const confirmTop = (await confirm.boundingBox())!.y;
+    expect(confirmTop - termTop).toBeLessThan(740);
+    await expect(confirm).toBeDisabled();
+    expect(state.customerWrites).toEqual([]);
+  });
   test(`saving revision adds an address without losing the equipment choice (${locale})`, async ({
     page,
   }) => {

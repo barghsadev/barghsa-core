@@ -85,7 +85,8 @@ export const changeHardware = [
 export function savingChangeQuote(
   hardwareProductId = replacementHardware,
   installationAddressId = replacementAddress,
-  addresses = changeAddresses
+  addresses = changeAddresses,
+  agreementBody = 'Saving agreement body.'
 ) {
   const changed = hardwareProductId === replacementHardware;
   const publicQuote = {
@@ -96,7 +97,7 @@ export function savingChangeQuote(
     agreement: {
       versionId: changeAgreement,
       title: 'Accepted saving terms',
-      body: 'Saving agreement body.',
+      body: agreementBody,
     },
     lines: [
       {
@@ -304,7 +305,8 @@ type WriteMode = 'held' | 'foreign' | 'malformed' | 'success' | 'denied' | 'miss
 export async function setupSavingChangeAddressForms(
   page: Page,
   locale: 'en' | 'fa',
-  staff: boolean
+  staff: boolean,
+  agreementBody?: string
 ) {
   await setupCatalogueForms(page, locale, locale === 'fa');
   const stepUp = { verified: false, requests: [] as Array<{ password: string }> };
@@ -366,7 +368,12 @@ export async function setupSavingChangeAddressForms(
       savingOrderId: savingChangeOrder,
       contractVersionId: changedVersion,
       invoiceId: changeInvoice,
-      ...savingChangeQuote(command.hardwareProductId, command.installationAddressId),
+      ...savingChangeQuote(
+        command.hardwareProductId,
+        command.installationAddressId,
+        changeAddresses,
+        agreementBody
+      ),
     };
   }
   function persistCustomer(command: CustomerCommand) {
@@ -478,7 +485,7 @@ export async function setupSavingChangeAddressForms(
                 agreement: {
                   versionId: changeAgreement,
                   title: 'Accepted saving terms',
-                  body: 'Saving agreement body.',
+                  body: agreementBody ?? 'Saving agreement body.',
                   effectiveFrom: null,
                 },
               },
@@ -536,7 +543,8 @@ export async function setupSavingChangeAddressForms(
     const quote = savingChangeQuote(
       selection.hardwareProductId,
       selection.installationAddressId,
-      state.customerAddresses
+      state.customerAddresses,
+      agreementBody
     );
     return route.fulfill({
       status: 201,
