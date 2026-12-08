@@ -5,6 +5,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { staffAccessText } from '@barghsa/i18n/staff-access-forms';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { staffAccess, staffRoles, staffUser } from '../src/test/staff-directory-fixtures';
 
@@ -542,6 +543,11 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     const dialog = page.getByRole('dialog'),
       confirm = dialog.getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true });
+    await expect(dialog.getByRole('heading')).toBeFocused();
+    const review = dialog.getByTestId('staff-account-action-review');
+    await expect(review).toContainText(staffAccessText('activationRecipient', locale));
+    await expect(review.getByText('pending@example.test', { exact: true })).toBeVisible();
+    await expect(review.locator('time')).toHaveAttribute('datetime', '2026-01-01T00:00:00Z');
     await confirm.click();
     await expect(confirm).toBeDisabled();
     await expect(dialog.getByRole('status')).toContainText(fa ? 'ثانیه' : 'seconds');
@@ -608,6 +614,11 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     await disable.click();
+    await expect(dialog.getByRole('heading')).toBeFocused();
+    const review = dialog.getByTestId('staff-account-action-review');
+    await expect(review.getByText(staffUser.username, { exact: true })).toBeVisible();
+    await expect(review.getByText(text('active'), { exact: true })).toBeVisible();
+    await expect(review.getByText(text('disabled'), { exact: true })).toBeVisible();
     await expect(confirm).toBeDisabled();
     await approveRiskConfirmation(page, locale, 'destructive');
     await confirm.click();

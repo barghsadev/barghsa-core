@@ -46,6 +46,7 @@ import {
 } from '@barghsa/ui';
 import { TeamActionDialog, type TeamAction } from '../components/TeamActionDialog.js';
 import {
+  StaffAccountActionReview,
   StaffAccountSaveReview,
   type StaffAccountReview,
 } from '../components/StaffAccountSaveReview.js';
@@ -1027,7 +1028,7 @@ export default function AdminStaffUsersPage({
                   target: staff,
                   pageOffset: offset,
                   title: label('resendActivation'),
-                  description: `${staff.username}. ${label('resendHelp')}`,
+                  description: label('resendHelp'),
                   path: `/api/admin/users/${encodeURIComponent(staff.userId)}/resend-activation`,
                   method: 'POST',
                   forbiddenMessage: label('forbidden'),
@@ -1067,7 +1068,7 @@ export default function AdminStaffUsersPage({
                   pageOffset: offset,
                   risk: 'destructive',
                   title: label('disable'),
-                  description: `${name(staff)} (${staff.username}). ${label('disableHelp')}`,
+                  description: label('disableHelp'),
                   path: `/api/admin/staff/${encodeURIComponent(staff.userId)}/disable`,
                   method: 'POST',
                   forbiddenMessage: label('forbidden'),
@@ -1791,11 +1792,27 @@ export default function AdminStaffUsersPage({
       {action && (
         <TeamActionDialog
           action={action}
-          focusSummary={action.kind === 'create' || action.kind === 'roles'}
+          focusSummary
           summary={
             action.kind === 'create' || action.kind === 'roles' ? (
               <StaffAccountSaveReview review={action.review} />
-            ) : null
+            ) : (
+              <StaffAccountActionReview
+                kind={action.kind}
+                name={name(action.target)}
+                username={action.target.username}
+                previousExpiry={
+                  action.kind === 'activation' &&
+                  action.target.activationExpiresAt &&
+                  Number.isFinite(Date.parse(action.target.activationExpiresAt))
+                    ? {
+                        iso: action.target.activationExpiresAt,
+                        display: time.format(action.target.activationExpiresAt),
+                      }
+                    : undefined
+                }
+              />
+            )
           }
           confirmationDisabled={
             action.pageOffset !== offset ||

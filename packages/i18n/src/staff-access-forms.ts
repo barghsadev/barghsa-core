@@ -9,6 +9,10 @@ const en = {
   roleDraftStale: 'The saved account changed. Loading the current roles will clear this draft.',
   reloadRoles: 'Load current roles',
   availableRoles: 'Available roles',
+  activationRecipient: 'Activation recipient',
+  previousActivationExpiry: 'Previous link expiry',
+  currentStatus: 'Current status',
+  statusAfterConfirmation: 'After confirmation',
 };
 
 const fa: Record<keyof typeof en, string> = {
@@ -23,6 +27,10 @@ const fa: Record<keyof typeof en, string> = {
     'حساب ذخیره‌شده تغییر کرده است. با بارگذاری نقش‌های فعلی، این پیش‌نویس پاک می‌شود.',
   reloadRoles: 'بارگذاری نقش‌های فعلی',
   availableRoles: 'نقش‌های در دسترس',
+  activationRecipient: 'گیرنده پیوند فعال‌سازی',
+  previousActivationExpiry: 'انقضای پیوند قبلی',
+  currentStatus: 'وضعیت فعلی',
+  statusAfterConfirmation: 'پس از تأیید',
 };
 
 export function staffAccessText(key: keyof typeof en, locale: 'en' | 'fa') {

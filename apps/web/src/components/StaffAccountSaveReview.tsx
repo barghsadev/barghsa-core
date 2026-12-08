@@ -1,25 +1,88 @@
 import { t } from '@barghsa/i18n/admin-ui';
+import { staffAccessText } from '@barghsa/i18n/staff-access-forms';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { RecordSummaryDisclosure } from './RecordSummaryDisclosure.js';
 
 type ReviewRole = { id: string; name: string; description: string };
+type ReviewIdentity = { name: string; username: string };
 
-export type StaffAccountReview = { name: string; username: string } & (
-  | { kind: 'create'; activation: string; selected: ReviewRole[] }
-  | {
-      kind: 'roles';
-      added: ReviewRole[];
-      removed: ReviewRole[];
-      retained: ReviewRole[];
-      reason: string;
-    }
-);
+export type StaffAccountReview = ReviewIdentity &
+  (
+    | { kind: 'create'; activation: string; selected: ReviewRole[] }
+    | {
+        kind: 'roles';
+        added: ReviewRole[];
+        removed: ReviewRole[];
+        retained: ReviewRole[];
+        reason: string;
+      }
+  );
 
 const reviewText = {
   en: { rolesAfterSaving: 'Roles after saving', noChanges: 'The assigned roles stay the same.' },
   fa: { rolesAfterSaving: 'نقش‌ها پس از ذخیره', noChanges: 'نقش‌های حساب بدون تغییر می‌مانند.' },
 } as const;
+
+function StaffReviewIdentity({ name, username }: ReviewIdentity) {
+  return (
+    <dd className="wrap-anywhere">
+      {name && name !== username && <bdi className="block font-medium">{name}</bdi>}
+      <bdi className="block">{username}</bdi>
+    </dd>
+  );
+}
+
+export function StaffAccountActionReview({
+  kind,
+  name,
+  username,
+  previousExpiry,
+}: ReviewIdentity & {
+  kind: 'activation' | 'disable';
+  previousExpiry?: { iso: string; display: string } | undefined;
+}) {
+  const locale = useLocale();
+  const copy = (key: Parameters<typeof staffAccessText>[0]) => staffAccessText(key, locale);
+
+  return (
+    <dl
+      data-testid="staff-account-action-review"
+      className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/25 p-3 text-sm"
+    >
+      <div className="col-span-full min-w-0">
+        <dt className="text-xs text-muted-foreground">
+          {kind === 'activation'
+            ? copy('activationRecipient')
+            : t('admin.staff.accountTitle', locale)}
+        </dt>
+        <StaffReviewIdentity name={name} username={username} />
+      </div>
+      {kind === 'activation' && previousExpiry && (
+        <div className="col-span-full min-w-0 border-t pt-3">
+          <dt className="text-xs text-muted-foreground">{copy('previousActivationExpiry')}</dt>
+          <dd>
+            <time dateTime={previousExpiry.iso} className="wrap-anywhere">
+              <bdi>{previousExpiry.display}</bdi>
+            </time>
+          </dd>
+        </div>
+      )}
+      {kind === 'disable' && (
+        <>
+          <div className="min-w-0 rounded-md bg-background/70 px-2.5 py-2">
+            <dt className="text-xs text-muted-foreground">{copy('currentStatus')}</dt>
+            <dd className="font-medium">{t('admin.staff.active', locale)}</dd>
+          </div>
+          <div className="min-w-0 rounded-md bg-destructive/10 px-2.5 py-2">
+            <dt className="text-xs text-muted-foreground">{copy('statusAfterConfirmation')}</dt>
+            <dd className="font-medium text-destructive">{t('admin.staff.disabled', locale)}</dd>
+          </div>
+        </>
+      )}
+    </dl>
+  );
+}
 
 function RoleNames({ roles }: { roles: ReviewRole[] }) {
   return (
@@ -60,12 +123,7 @@ export function StaffAccountSaveReview({ review }: { review: StaffAccountReview 
       <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/25 p-3">
         <div className={review.kind === 'create' ? 'min-w-0' : 'col-span-2 min-w-0'}>
           <dt className="text-xs text-muted-foreground">{label('accountTitle')}</dt>
-          <dd className="wrap-anywhere">
-            {review.name && review.name !== review.username && (
-              <bdi className="block font-medium">{review.name}</bdi>
-            )}
-            <bdi className="block">{review.username}</bdi>
-          </dd>
+          <StaffReviewIdentity name={review.name} username={review.username} />
         </div>
         {review.kind === 'create' && (
           <div className="min-w-0">
