@@ -10,6 +10,7 @@ import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tSavingOperations } from '@barghsa/i18n/saving-operations';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { confirmationText } from '@barghsa/i18n/confirmation';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { test, expect } from './coverage-fixture';
 import { checkRoutePresentation } from './route-presentation';
@@ -151,9 +152,13 @@ for (const [locale, theme] of [
     await backToSavingOrder(page, locale).click();
     state.decisionMode = 'success';
     await action(page, 'staffApprove').click();
-    await expect(page.getByRole('dialog')).toContainText(
-      copy('staffReviewOutcome.publish_contract')
-    );
+    const approvalReview = page.getByRole('dialog');
+    await expect(
+      approvalReview.getByText(copy('staffReviewOutcome.publish_contract'), { exact: true })
+    ).toBeInViewport();
+    await expect(
+      approvalReview.getByText(copy('staffTotal'), { exact: true }).locator('..').locator('dd')
+    ).toContainText(formatCurrencyIrr(first.totalIrR, locale));
     await approveRiskConfirmation(page, locale, 'financial');
     await inspect(page, page.getByRole('dialog'), '[role="dialog"]', confirm(page));
     state.decisionWriteMode = 'held';
@@ -245,9 +250,36 @@ for (const [locale, theme] of [
     await expect(form(page).getByRole('alert')).toContainText(copy('staffReviewError'));
     state.decisionMode = 'success';
     await action(page, 'staffReject').click();
-    await expect(page.getByRole('dialog')).toContainText(
-      copy(`staffReviewOutcome.${locale === 'en' ? 'refund_obligation' : 'cancel_invoice'}`)
-    );
+    const rejectionReview = page.getByRole('dialog');
+    await expect(
+      rejectionReview.getByText(
+        copy(`staffReviewOutcome.${locale === 'en' ? 'refund_obligation' : 'cancel_invoice'}`),
+        { exact: true }
+      )
+    ).toBeInViewport();
+    if (locale === 'en') {
+      await expect(
+        rejectionReview
+          .getByText(copy('staffReviewRefund'), { exact: true })
+          .locator('..')
+          .locator('dd')
+      ).toContainText(
+        formatCurrencyIrr(BigInt(second.paidIrR) - BigInt(second.refundedIrR), locale)
+      );
+    }
+    const termsToggle = rejectionReview.locator('summary').filter({
+      hasText: workspaceCopy('recordTable.orderTerms', locale),
+    });
+    const terms = termsToggle.locator('..');
+    await expect(terms.getByText(copy('staffInvoice'), { exact: true })).toBeHidden();
+    await termsToggle.press('Enter');
+    await expect(terms.getByText(copy('staffInvoice'), { exact: true })).toBeVisible();
+    await expect(
+      rejectionReview.getByRole('checkbox', {
+        name: confirmationText('acknowledge', locale),
+        exact: true,
+      })
+    ).toBeInViewport();
     const agreement = page.getByRole('region', {
       name: copy('staffStageReviewAgreement'),
       exact: true,

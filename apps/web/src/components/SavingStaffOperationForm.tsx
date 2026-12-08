@@ -851,6 +851,7 @@ function OwnedSavingStaffOperationForm({
         <TeamActionDialog
           action={action}
           focusSummary
+          pinConfirmation={command.intent.kind === 'decision'}
           summary={command.summary}
           onClose={() => close(command, action)}
           onValidationError={() => false}

@@ -12,6 +12,7 @@ import {
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 import { SavingAddressCard, SavingFulfillmentSite } from './SavingFulfillmentSite.js';
+import { FinancialReviewDisclosure } from './FinancialReviewDisclosure.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 
@@ -149,22 +150,30 @@ export function SavingStaffOperationSummary({ review }: { review: SavingOperatio
   if (review.kind === 'stage') return <SavingStageSummary review={review} />;
   const decision = review.value.data;
   const row = (id: string, value: ReactNode) => ({ id, label: copy(id), value });
+  const hasRefund = decision.refundAmount !== '0';
+  const total = row('staffTotal', money.money(decision.invoiceTotal));
   const rows = [
-    row('customer', decision.customerName),
+    row('staffReviewOutcome', copy(`staffReviewOutcome.${decision.outcome}`)),
+    ...(hasRefund ? [total] : []),
+    row('staffPaid', money.money(decision.paidAmount)),
     row('staffReviewProfile', decision.profileName),
+    ...(decision.customerName === decision.profileName
+      ? []
+      : [row('customer', decision.customerName)]),
     row('staffBill', decision.billIdentifier),
     row('stepHardware', decision.hardwareTitle[locale]),
-    row('staffAddress', String(decision.addressSnapshot.full_address ?? '')),
-    row('staffReviewContractVersion', money.number(decision.versionNumber)),
-    row('staffInvoice', t(`invoices.state.${decision.invoiceState}`, locale)),
-    row('staffPaid', money.money(decision.paidAmount)),
     ...(decision.refundedAmount !== '0'
       ? [row('staffReviewRefunded', money.money(decision.refundedAmount))]
       : []),
     ...(decision.pendingRefundAmount !== '0'
       ? [row('staffReviewPendingRefund', money.money(decision.pendingRefundAmount))]
       : []),
-    row('staffReviewOutcome', copy(`staffReviewOutcome.${decision.outcome}`)),
+    ...(decision.releasesGiftCode ? [row('giftCode', copy('staffReviewGiftRelease'))] : []),
+  ];
+  const details = [
+    row('staffAddress', String(decision.addressSnapshot.full_address ?? '')),
+    row('staffReviewContractVersion', money.number(decision.versionNumber)),
+    row('staffInvoice', t(`invoices.state.${decision.invoiceState}`, locale)),
     ...reviewPriceLines(decision.pricingSnapshot).map((line, index) => ({
       id: `price-${index}`,
       label: line.title[locale],
@@ -185,33 +194,33 @@ export function SavingStaffOperationSummary({ review }: { review: SavingOperatio
         </span>
       ),
     })),
-    ...(decision.refundAmount !== '0'
-      ? [row('staffReviewRefund', money.money(decision.refundAmount))]
-      : []),
-    ...(decision.releasesGiftCode ? [row('giftCode', copy('staffReviewGiftRelease'))] : []),
   ];
   return (
     <FinancialReviewSummary
       title={copy('staffReviewTitle')}
+      compact
+      totalFirst
       rows={rows}
-      total={{
-        label: copy('staffTotal'),
-        value: money.money(decision.invoiceTotal),
-      }}
+      total={hasRefund ? row('staffReviewRefund', money.money(decision.refundAmount)) : total}
       notice={
-        <>
-          {decision.reason && (
-            <p dir="auto" className="mb-2 whitespace-pre-wrap wrap-anywhere">
+        decision.reason && (
+          <dl className="space-y-1 text-sm">
+            <dt className="font-medium">{t('invoices.activity.rejectionReason', locale)}</dt>
+            <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
               {decision.reason}
-            </p>
-          )}
-          <RecordTextDisclosure
-            text={decision.agreementSnapshot}
-            label={copy('staffStageReviewAgreement')}
-          />
-        </>
+            </dd>
+          </dl>
+        )
       }
-    />
+    >
+      <FinancialReviewDisclosure label={t('recordTable.orderTerms', locale)} rows={details} />
+      <div className="border-t px-4 py-2.5">
+        <RecordTextDisclosure
+          text={decision.agreementSnapshot}
+          label={copy('staffStageReviewAgreement')}
+        />
+      </div>
+    </FinancialReviewSummary>
   );
 }
 
