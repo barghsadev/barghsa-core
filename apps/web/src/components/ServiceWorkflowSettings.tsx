@@ -1,7 +1,7 @@
 import { CommandFeedback } from './CommandFeedback.js';
 import { RecordListSkeleton } from './RecordListSkeleton.js';
 import { SettingsValueSkeleton } from './CatalogueEditorFeedback.js';
-import { RecordCommandGuard } from './RecordCommandGuard.js';
+import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -105,6 +105,16 @@ const parse = (d: Duration) => {
   const n = boundedCatalogueInteger(d.value, 1, inDays ? maxDays : maxHours);
   return n === null ? null : n * (inDays ? 24 : 1);
 };
+function workflowDraftBasis(policy: ServiceWorkflowPolicy, raw: Times, key: ServiceWorkflowKey) {
+  const target = policy[key];
+  const escalation = target?.escalation;
+  const values = raw[key];
+  return JSON.stringify([
+    serviceWorkflowBasis(policy),
+    target && (parse(values.target) ?? values.target),
+    escalation && (parse(values.rule) ?? values.rule),
+  ]);
+}
 export function ServiceWorkflowSettings({
   disabled = false,
   onBusyChange,
@@ -124,6 +134,7 @@ export function ServiceWorkflowSettings({
     structuredClone(DEFAULT_SERVICE_WORKFLOWS)
   );
   const [raw, setRaw] = useState<Times>(() => times(DEFAULT_SERVICE_WORKFLOWS));
+  const savedDraftBasis = useRef<string | null>(null);
   const [pausedTargets, setPausedTargets] = useState<
     Partial<Record<ServiceWorkflowKey, ServiceWorkflowTarget>>
   >({});
@@ -152,15 +163,20 @@ export function ServiceWorkflowSettings({
     setAction(null);
     setPending(false);
   }, []);
-  const reset = useCallback((v: ServiceWorkflowView | null) => {
-    const p = v?.policy ?? structuredClone(DEFAULT_SERVICE_WORKFLOWS);
-    setDraft(p);
-    setRaw(times(p));
-    setPausedTargets({});
-    setPausedRules({});
-    setReviewAttempted(false);
-    setSaved(false);
-  }, []);
+  const reset = useCallback(
+    (v: ServiceWorkflowView | null) => {
+      const policy = v?.policy ?? structuredClone(DEFAULT_SERVICE_WORKFLOWS);
+      const values = times(policy);
+      savedDraftBasis.current = v && workflow ? workflowDraftBasis(policy, values, workflow) : null;
+      setDraft(policy);
+      setRaw(values);
+      setPausedTargets({});
+      setPausedRules({});
+      setReviewAttempted(false);
+      setSaved(false);
+    },
+    [workflow]
+  );
   const state = useSettingsSnapshot(path, isServiceWorkflowView, basis, reset, withdraw, onDenied);
   const version = state.current?.version ?? 0;
   const before =
@@ -550,9 +566,19 @@ export function ServiceWorkflowSettings({
     state.current &&
     serviceWorkflowBasis(proposalPolicy) !== serviceWorkflowBasis(state.current.policy)
   );
+  const draftDirty =
+    !!workflow &&
+    savedDraftBasis.current !== null &&
+    workflowDraftBasis(draft, raw, workflow) !== savedDraftBasis.current;
   return (
     <section className="space-y-4" aria-label={text('title')} dir={locale === 'fa' ? 'rtl' : 'ltr'}>
-      {heading && <RecordCommandGuard blocked={() => pending || state.uncertain} />}
+      {heading && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => draftDirty}
+          saving={() => busy || state.uncertain}
+        />
+      )}
       <header className="flex min-w-0 items-end justify-between gap-3">
         {heading ?? (
           <div className="min-w-0 space-y-1">
@@ -895,7 +921,7 @@ export function ServiceWorkflowSettings({
             </section>
           )}
           <RecordEditorActions>
-            {(!workflow || hasChanges || issue || state.changed || state.uncertain) && (
+            {(!workflow || draftDirty || issue || state.changed || state.uncertain) && (
               <Button
                 type="button"
                 variant="outline"

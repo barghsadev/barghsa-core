@@ -7,6 +7,7 @@ import { tServiceSettings } from '@barghsa/i18n/service-settings';
 import { t } from '@barghsa/i18n/admin-ui';
 import { loginFormText } from '@barghsa/i18n/login-forms';
 import { feedbackText } from '@barghsa/i18n/feedback';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 
 const workflows = '/admin/service-targets/workflows';
 const urgent = `${workflows}/ticket_urgent`;
@@ -27,7 +28,7 @@ for (const locale of ['en', 'fa'] as const) {
           email: true,
           escalation: {
             condition: 'ticket_priority',
-            from: { kind: 'role', id: 'reviewer' },
+            from: { id: 'reviewer', kind: 'role' },
             to: { kind: 'team', id: team.id },
             afterHours: 5,
             email: true,
@@ -80,9 +81,37 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(
       response.getByRole('checkbox', { name: text('email'), exact: true })
     ).toBeChecked();
-    await editor.getByRole('button', { name: text('reset'), exact: true }).click();
+    const reset = editor.getByRole('button', { name: text('reset'), exact: true });
+    await reset.click();
     await expect(timeout).toHaveValue('5');
     await expect(review).toBeDisabled();
+
+    const back = editor.getByRole('link', { name: text('backToWorkflows'), exact: true });
+    const leave = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
+    const keep = leave.getByRole('button', { name: formNavigationText('keepEditing', locale) });
+    await timeout.fill('');
+    await expect(reset).toBeEnabled();
+    await back.click();
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(timeout).toHaveValue('');
+    await back.click();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+    await expect(page).toHaveURL(workflows);
+
+    await editor.locator(`a[href="${urgent}"]`).click();
+    await expect(timeout).toHaveValue('5');
+    const source = editor.locator('#workflow-from');
+    await source.selectOption('any');
+    await source.selectOption('role');
+    await editor.locator('#workflow-from-reference').click();
+    await page.getByRole('option', { name: 'Support reviewer', exact: true }).click();
+    await expect(reset).toHaveCount(0);
+    await editor.locator('#workflow-hours-ticket_urgent-unit').selectOption('hours');
+    await editor.locator('#workflow-hours-ticket_urgent').fill(locale === 'fa' ? '۴۸' : '48');
+    await expect(reset).toHaveCount(0);
+    await back.click();
+    await expect(page).toHaveURL(workflows);
   });
 
   test(`staff reviews and activates a previous workflow version (${locale})`, async ({ page }) => {
