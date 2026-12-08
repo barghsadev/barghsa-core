@@ -32,8 +32,8 @@ for (const locale of ['fa', 'en'] as const)
         backgroundColor: '#f4f7f2',
         darkBackgroundColor: '#14211a',
         fontFamily: 'tahoma',
-        borderRadiusRem: 0.5,
-        spacingScale: 1.125,
+        borderRadiusRem: 0.6,
+        spacingScale: 1.08,
         logoUrl: null,
         faviconUrl: null,
         darkMode,
@@ -83,8 +83,8 @@ for (const locale of ['fa', 'en'] as const)
         page.getByRole('textbox', { name: brandingText('appTitle', locale), exact: true })
       ).toHaveCount(0);
       await expect(page.locator('html')).toHaveCSS('--app-font', 'Tahoma');
-      await expect(page.locator('html')).toHaveCSS('--radius', '0.5rem');
-      await expect(page.locator('html')).toHaveCSS('--spacing', '0.28125rem');
+      await expect(page.locator('html')).toHaveCSS('--radius', '0.6rem');
+      await expect(page.locator('html')).toHaveCSS('--spacing', '0.27rem');
       await expect(page.locator('body')).toHaveCSS(
         'background-color',
         darkMode ? 'rgb(20, 33, 26)' : 'rgb(244, 247, 242)'
@@ -125,6 +125,34 @@ for (const locale of ['fa', 'en'] as const)
         name: settingsText('admin.settings.draft', locale),
         exact: true,
       });
+      const radius = page.getByRole('combobox', { name: brandingText('borderRadius', locale) });
+      const spacing = page.getByRole('combobox', { name: brandingText('spacingScale', locale) });
+      await expect(radius).toHaveValue('0.6');
+      await expect(spacing).toHaveValue('1.08');
+      await expect(radius).toHaveAccessibleDescription(brandingText('cornerHelp', locale));
+      await expect(spacing).toHaveAccessibleDescription(brandingText('spacingHelp', locale));
+      await radius.selectOption('1.25');
+      await spacing.selectOption('1.125');
+      await expect(spacing.locator('option:checked')).toHaveText(
+        brandingText('spacingComfortable', locale).replace(
+          '{value}',
+          new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(
+            1.125
+          )
+        )
+      );
+      await expect(savedPreview.locator(':scope > div')).toHaveAttribute(
+        'style',
+        /border-radius: 1\.25rem/
+      );
+      await expect(savedPreview.locator('[style="padding: 1.125rem;"]')).toHaveCount(1);
+      await expect(page.locator('html')).toHaveCSS('--radius', '0.6rem');
+      await expect(page.locator('html')).toHaveCSS('--spacing', '0.27rem');
+      await radius.selectOption('0.6');
+      await spacing.selectOption('1.08');
+      await expect(
+        page.getByRole('button', { name: brandingText('save', locale), exact: true })
+      ).toBeDisabled();
       const slogan = page.getByLabel(brandingText('slogan', locale), { exact: true });
       await expect(slogan).toHaveAccessibleDescription(brandingText('sloganHint', locale));
       const overlong = (locale === 'fa' ? 'ش' : 'a').repeat(201);

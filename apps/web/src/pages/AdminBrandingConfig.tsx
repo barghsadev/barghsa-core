@@ -89,6 +89,13 @@ import { authIntroMessages } from '../components/auth-intro-copy.js';
 // ---------------------------------------------------------------------------
 
 const DEFAULT_CONFIG = DEFAULT_BRAND_CONFIG;
+const cornerPresets = [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5];
+const spacingPresets = new Map<number, Parameters<typeof brandingText>[0]>([
+  [0.875, 'spacingCompact'],
+  [1, 'spacingStandard'],
+  [1.125, 'spacingComfortable'],
+  [1.25, 'spacingSpacious'],
+]);
 
 const brandNames = [
   { key: 'appTitle', id: 'adminbrandingconfig-field-2', language: 'en', direction: 'ltr' },
@@ -1425,11 +1432,11 @@ export default function AdminBrandingConfig({
                   <p className="text-xs text-muted-foreground">{text('backgroundHint')}</p>
                 </section>
 
-                <section className="min-w-0 space-y-3 px-4 py-4 sm:px-6">
+                <section className="@container min-w-0 space-y-3 px-4 py-4 sm:px-6">
                   <h2 id="branding-section-shapeAndType" tabIndex={-1} className={sectionHeading}>
                     {text('shapeAndType')}
                   </h2>
-                  <div className={recordEditorGrid}>
+                  <div className="grid min-w-0 gap-3 @min-[29rem]:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
                     <div className={recordEditorField}>
                       <label htmlFor="branding-font-family">{text('fontFamily')}</label>
                       <NativeSelect
@@ -1446,35 +1453,67 @@ export default function AdminBrandingConfig({
                       <label htmlFor="branding-border-radius">{text('borderRadius')}</label>
                       <NativeSelect
                         id="branding-border-radius"
+                        aria-describedby="branding-border-radius-help"
                         value={config.borderRadiusRem}
                         onChange={(event) =>
                           updateConfig('borderRadiusRem', Number(event.target.value))
                         }
                         className="w-full"
                       >
-                        {[0, 0.25, 0.5, 0.75, 1, 1.25, 1.5].map((value) => (
-                          <option key={value} value={value}>
-                            {value} rem
-                          </option>
-                        ))}
+                        {[
+                          ...new Set([
+                            ...cornerPresets,
+                            savedAppearance.borderRadiusRem,
+                            config.borderRadiusRem,
+                          ]),
+                        ].map((value) => {
+                          const size = numbers.number(value, { maximumFractionDigits: 6 });
+                          const label =
+                            value === 0
+                              ? text('cornerSquare')
+                              : !cornerPresets.includes(value)
+                                ? text('cornerCustom')
+                                : text('cornerSize');
+                          return (
+                            <NativeSelectOption key={value} value={value}>
+                              {label.replace('{value}', size)}
+                            </NativeSelectOption>
+                          );
+                        })}
                       </NativeSelect>
+                      <p id="branding-border-radius-help" className="text-xs text-muted-foreground">
+                        {text('cornerHelp')}
+                      </p>
                     </div>
                     <div className={recordEditorField}>
                       <label htmlFor="branding-spacing-scale">{text('spacingScale')}</label>
                       <NativeSelect
                         id="branding-spacing-scale"
+                        aria-describedby="branding-spacing-scale-help"
                         value={config.spacingScale}
                         onChange={(event) =>
                           updateConfig('spacingScale', Number(event.target.value))
                         }
                         className="w-full"
                       >
-                        {[0.875, 1, 1.125, 1.25].map((value) => (
-                          <option key={value} value={value}>
-                            {Math.round(value * 100)}%
-                          </option>
+                        {[
+                          ...new Set([
+                            ...spacingPresets.keys(),
+                            savedAppearance.spacingScale,
+                            config.spacingScale,
+                          ]),
+                        ].map((value) => (
+                          <NativeSelectOption key={value} value={value}>
+                            {text(spacingPresets.get(value) ?? 'spacingCustom').replace(
+                              '{value}',
+                              numbers.percent(value, { maximumFractionDigits: 4 })
+                            )}
+                          </NativeSelectOption>
                         ))}
                       </NativeSelect>
+                      <p id="branding-spacing-scale-help" className="text-xs text-muted-foreground">
+                        {text('spacingHelp')}
+                      </p>
                     </div>
                   </div>
                   {!validConfig && !invalidIdentity && (
