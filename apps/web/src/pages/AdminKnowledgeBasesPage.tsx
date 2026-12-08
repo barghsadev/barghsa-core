@@ -112,7 +112,11 @@ interface Entry {
   documentCount?: number;
   memberCount?: number;
 }
-type DocumentReview = KnowledgeDocumentCommand & { fileName: string; baseTitle: string };
+type DocumentReview = KnowledgeDocumentCommand & {
+  fileName: string;
+  baseTitle: string;
+  lastDocument?: boolean;
+};
 type IndexReview = { title: string; source: string; state: string };
 type KnowledgeAction = TeamAction & { indexReview?: IndexReview };
 interface Detail extends Entry {
@@ -252,7 +256,7 @@ function draftFor(entry?: Entry): Draft {
   };
 }
 type CataloguePageProps = {
-  workspace?: CatalogueRecordWorkspace;
+  workspace?: CatalogueRecordWorkspace & { showDocuments?: () => void };
   initialKind?: KnowledgeCatalogueKind;
   focusCategory?: boolean;
   onKindChange?: (value: KnowledgeCatalogueKind) => void;
@@ -953,6 +957,8 @@ function OwnedKnowledgeBasesPage({
       storageKey: document.storageKey,
       fileName: document.fileName,
       baseTitle: source.title,
+      lastDocument:
+        (source.sourceType ?? 'document') === 'document' && source.documents?.length === 1,
       expected: 'absent',
       choicesRequired: false,
     };
@@ -978,7 +984,19 @@ function OwnedKnowledgeBasesPage({
   const actionReadIssue = list.error || choices.error || selectedRead.error || selectedRead.loading;
   const submitted = action?.body === formCapture.current?.body ? formCapture.current : null;
   const actionContext = reviewedDocument ? (
-    reviewDocument(reviewedDocument)
+    <div className="space-y-2.5">
+      {reviewDocument(reviewedDocument)}
+      <div
+        data-testid="kb-document-index-impact"
+        className="space-y-1 rounded-lg border bg-muted/45 px-3 py-2.5 text-sm"
+      >
+        <p className="font-medium">{copy('documentIndexReset')}</p>
+        <p className="text-muted-foreground">
+          {reviewedDocument.lastDocument && `${copy('indexNoFiles')} `}
+          {copy('documentIndexNext')}
+        </p>
+      </div>
+    </div>
   ) : reviewedMembership ? (
     <CatalogueMembershipReview
       command={reviewedMembership}
@@ -2298,7 +2316,7 @@ function OwnedKnowledgeBasesPage({
         <Suspense fallback={<p role="status">{label('loading')}</p>}>
           <TeamActionDialog
             action={action}
-            focusSummary={!!submitted}
+            focusSummary={!!submitted || !!reviewedDocument}
             confirmationDisabled={
               operationUncertain ||
               commandDisabled(action.path, action.body) ||
@@ -2391,6 +2409,11 @@ function OwnedKnowledgeBasesPage({
                 document.owner?.verified('');
                 setAction(null);
                 onPendingChange(false);
+                if (document.expected === 'absent' && workspace?.showDocuments) {
+                  toast.success(copy('documentDetached'));
+                  workspace.showDocuments();
+                  return;
+                }
                 setNotice(true);
                 list.retry();
                 return;

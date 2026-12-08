@@ -211,6 +211,10 @@ for (const locale of ['en', 'fa'] as const)
       let dialog = page.getByRole('dialog');
       await expect(dialog).toContainText(guide.fileName);
       await expect(dialog).toContainText(kb.title);
+      await expect(dialog.getByRole('heading', { name: label('attach') })).toBeFocused();
+      await expect(dialog.getByTestId('kb-document-index-impact')).toContainText(
+        copy('documentIndexNext')
+      );
       await dialog.locator('button[type=submit]').click();
       await dialog.locator('input[type=password]').fill('Document-password-123!');
       await dialog.locator('button[type=submit]').click();
@@ -225,11 +229,15 @@ for (const locale of ['en', 'fa'] as const)
       await button(`${label('detach')} Guide.txt`).click();
       await expect(dialog).toContainText(guide.fileName);
       await expect(dialog).toContainText(kb.title);
+      await expect(dialog.getByRole('heading', { name: label('detach') })).toBeFocused();
+      await expect(dialog.getByTestId('kb-document-index-impact')).toContainText(
+        copy('indexNoFiles')
+      );
       await expect(page.getByRole('dialog').locator('button[type=submit]')).toBeDisabled();
       await approveRiskConfirmation(page, locale, 'destructive');
       await page.getByRole('dialog').locator('button[type=submit]').click();
+      await expect(page).toHaveURL(documentsPath);
       await expect(button(`${label('detach')} Guide.txt`)).toHaveCount(0);
-      await page.getByRole('link', { name: label('documents'), exact: true }).click();
       await addDocument.click();
       await uploadMethod.click();
       await button(label('upload')).click();

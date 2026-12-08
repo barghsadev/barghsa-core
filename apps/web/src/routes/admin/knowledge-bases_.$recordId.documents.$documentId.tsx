@@ -18,7 +18,17 @@ function KnowledgeDocumentRoute() {
       workspace={{
         view: adding ? 'add-document' : 'document',
         recordId,
-        ...(adding ? {} : { documentId }),
+        ...(adding
+          ? {}
+          : {
+              documentId,
+              showDocuments: () =>
+                void navigate({
+                  to: '/admin/knowledge-bases/$recordId/{-$action}',
+                  params: { recordId, action: 'documents' },
+                  replace: true,
+                }),
+            }),
         showRecord: (id, replace = false) =>
           void navigate({
             to: '/admin/knowledge-bases/$recordId/{-$action}',
