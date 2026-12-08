@@ -1,5 +1,7 @@
 import { parseRecordNumber } from './record-number.js';
 
+export const agentPromptLimit = 8000;
+
 export interface Ref {
   id: string;
   title: string;
@@ -186,7 +188,7 @@ export function invalidAgentFields(draft: Draft, options: Options): (keyof Draft
   if (draft.description.length > 2000) invalid.push('description');
   if (!uuid(draft.modelId) || !options.models.some((v) => v.id === draft.modelId))
     invalid.push('modelId');
-  if (draft.systemPrompt.length > 8000) invalid.push('systemPrompt');
+  if (draft.systemPrompt.length > agentPromptLimit) invalid.push('systemPrompt');
   const temperature = parseRecordNumber(draft.temperature);
   const maxTokens = parseRecordNumber(draft.maxTokens);
   if (

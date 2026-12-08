@@ -28,8 +28,11 @@ export function promptParts(value: string) {
 }
 export const AgentPromptTextarea = forwardRef<
   HTMLTextAreaElement,
-  TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }
->(function AgentPromptTextarea({ value, className = '', onScroll, ...props }, ref) {
+  TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string; highlight?: boolean }
+>(function AgentPromptTextarea(
+  { value, className = '', highlight = true, onScroll, ...props },
+  ref
+) {
   const { brandConfig, resolvedTheme } = useBrandConfig();
   const dark = resolvedTheme === 'dark';
   const background = dark ? brandConfig.darkBackgroundColor : brandConfig.backgroundColor;
@@ -44,7 +47,10 @@ export const AgentPromptTextarea = forwardRef<
     [dark, background]
   );
   const backdrop = useRef<HTMLPreElement>(null);
-  const parts = useMemo(() => promptParts(value), [value]);
+  const parts = useMemo(
+    () => (highlight ? promptParts(value) : [{ text: value, color: '' }]),
+    [value, highlight]
+  );
   const typography =
     'w-full whitespace-pre-wrap break-words border p-3 font-sans text-sm leading-6 [tab-size:2] [scrollbar-gutter:stable]';
   return (

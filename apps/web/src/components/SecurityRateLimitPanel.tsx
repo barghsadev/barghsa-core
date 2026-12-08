@@ -193,6 +193,8 @@ export default function SecurityRateLimitPanel({
   const durationInvalid = operation === 'set' && !inRange(duration, 5, 1440);
   const reasonInvalid =
     operation !== 'keep' && !inRange(message.length, minReasonLength, maxReasonLength);
+  const reasonTooLong = message.length > maxReasonLength;
+  const showReasonError = reasonTooLong || (reviewAttempted && reasonInvalid);
   const range = (min: number, max: number) =>
     text('otpRange').replace('{min}', numbers.number(min)).replace('{max}', numbers.number(max));
   const storedTemporary = emergency?.active ? emergency.limit : null;
@@ -536,11 +538,10 @@ export default function SecurityRateLimitPanel({
                   id="security-rate-reason"
                   required
                   minLength={minReasonLength}
-                  maxLength={maxReasonLength}
                   dir="auto"
                   rows={2}
-                  className="min-h-14 max-h-56 resize-y bg-card"
-                  aria-invalid={(reviewAttempted && reasonInvalid) || undefined}
+                  className="min-h-14 max-h-36 resize-y bg-card"
+                  aria-invalid={showReasonError || undefined}
                   aria-describedby="security-rate-reason-help"
                   value={reason}
                   onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
@@ -548,17 +549,16 @@ export default function SecurityRateLimitPanel({
                 <RecordNoteHelp
                   id="security-rate-reason-help"
                   locale={locale}
-                  length={reason.length}
+                  length={message.length}
                   maxLength={maxReasonLength}
-                  invalid={reviewAttempted && reasonInvalid}
+                  invalid={showReasonError}
                 >
-                  {text(
-                    operation === 'clear' ? 'rateLimitClearReasonHelp' : 'rateLimitSetReasonHelp'
-                  )}{' '}
-                  {text('rateLimitReasonMinimum').replace(
-                    '{count}',
-                    numbers.number(minReasonLength)
-                  )}
+                  {reasonTooLong
+                    ? text('rateLimitReasonMaximum').replace(
+                        '{count}',
+                        numbers.number(maxReasonLength)
+                      )
+                    : `${text(operation === 'clear' ? 'rateLimitClearReasonHelp' : 'rateLimitSetReasonHelp')} ${text('rateLimitReasonMinimum').replace('{count}', numbers.number(minReasonLength))}`}
                 </RecordNoteHelp>
               </div>
             )}

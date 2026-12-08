@@ -41,6 +41,14 @@ it('highlights Markdown source without making HTML or links interactive', async 
     await act(async () => textarea.dispatchEvent(new Event('scroll', { bubbles: true })));
     expect(pre.scrollTop).toBe(48);
     expect(pre.scrollLeft).toBe(12);
+    await act(async () =>
+      root.render(
+        <AgentPromptTextarea value={source} highlight={false} readOnly aria-label="Instructions" />
+      )
+    );
+    expect(textarea.value).toBe(source);
+    expect(pre.textContent?.replace(/\u200b$/, '')).toBe(source);
+    expect(pre.querySelectorAll('span[class*=text-]')).toHaveLength(0);
   } finally {
     await act(async () => root.unmount());
     host.remove();

@@ -87,6 +87,7 @@ import {
   rowBasis,
   eligible,
   agentDraftFor,
+  agentPromptLimit,
   invalidAgentFields,
   agentBody,
   matchesAgentReceipt,
@@ -107,8 +108,6 @@ const agentDependencyRoutes = {
   policies: '/admin/policies/$recordId/{-$action}',
   policyGroups: '/admin/policies/groups/$recordId/{-$action}',
 } as const;
-const promptLimit = 8000;
-
 export default function AdminAiAgentsPage({ workspace }: { workspace?: AgentWorkspace } = {}) {
   const actor = useAccountUser();
   const contextRevision = useProfileContextRevision();
@@ -178,6 +177,9 @@ function OwnedAiAgentsPage({
     [focusEpoch, setFocusEpoch] = useState(0);
   const [promptExpanded, setPromptExpanded] = useState(false);
   const draft = draftOpen ? form.values : null;
+  const promptTooLong = !!draft && draft.systemPrompt.length > agentPromptLimit;
+  const promptError =
+    form.errors.systemPrompt ?? (promptTooLong ? { message: messages.systemPrompt } : undefined);
   const resetForm = form.form.reset,
     register = form.form.register;
   const setDraft = useCallback(
@@ -1026,31 +1028,33 @@ function OwnedAiAgentsPage({
                       <AgentPromptTextarea
                         {...form.bind('systemPrompt')}
                         id="agent-system-prompt"
-                        maxLength={promptLimit}
                         value={draft.systemPrompt}
+                        highlight={!promptTooLong}
                         dir="auto"
                         rows={promptExpanded ? 12 : 4}
-                        aria-describedby={
-                          form.errors.systemPrompt
-                            ? `${form.errorId('systemPrompt')} agent-prompt-guidance agent-prompt-help agent-prompt-count`
-                            : 'agent-prompt-guidance agent-prompt-help agent-prompt-count'
-                        }
+                        aria-invalid={!!promptError || undefined}
+                        aria-describedby={`agent-prompt-guidance ${form.errorId('systemPrompt')} agent-prompt-count`}
                         onChange={(event) => form.field('systemPrompt')[1](event.target.value)}
                       />
-                      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 pt-1 text-xs text-muted-foreground">
-                        <p id="agent-prompt-help">{copy('promptHelp')}</p>
-                        <p id="agent-prompt-count" className="tabular-nums">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-1 text-xs text-muted-foreground">
+                        <CatalogueFieldFeedback
+                          compact
+                          id={form.errorId('systemPrompt')}
+                          error={promptError}
+                          message={messages.systemPrompt}
+                          hint={copy('promptHelp')}
+                        />
+                        <p
+                          id="agent-prompt-count"
+                          className={
+                            promptTooLong ? 'tabular-nums text-destructive' : 'tabular-nums'
+                          }
+                        >
                           {copy('promptCount')
                             .replace('{used}', numbers.number(draft.systemPrompt.length))
-                            .replace('{limit}', numbers.number(promptLimit))}
+                            .replace('{limit}', numbers.number(agentPromptLimit))}
                         </p>
                       </div>
-                      <CatalogueFieldFeedback
-                        compact
-                        id={form.errorId('systemPrompt')}
-                        error={form.errors.systemPrompt}
-                        message={messages.systemPrompt}
-                      />
                     </div>
                   </RecordEditorSection>
                   <RecordEditorSection

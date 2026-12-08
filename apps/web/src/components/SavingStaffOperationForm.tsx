@@ -15,7 +15,7 @@ import {
 } from './StickyRecordEditorActions.js';
 import { SavingTextCount } from './SavingTextCount.js';
 import { SavingFulfillmentSite } from './SavingFulfillmentSite.js';
-import { TableCellDetails } from './HistoryTable.js';
+import { TableCellDetails } from './TableCellDetails.js';
 import {
   savingOperationPath,
   savingOperations,

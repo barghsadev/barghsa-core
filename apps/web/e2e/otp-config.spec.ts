@@ -97,6 +97,23 @@ for (const locale of ['en', 'fa'] as const) {
     const temporary = panel.getByLabel(text('rateLimitEmergencyValue'), { exact: true });
     const duration = panel.getByLabel(text('rateLimitMinutes'), { exact: true });
     const reasonField = panel.getByLabel(text('rateLimitReason'), { exact: true });
+    const verifyOverLimitReason = async () => {
+      const original = `  ${reason.repeat(20).slice(0, 300)} end  `;
+      await reasonField.fill('');
+      await page.keyboard.insertText(original);
+      await expect(reasonField).toHaveValue(original);
+      await expect(reasonField).toHaveAttribute('aria-invalid', 'true');
+      await expect(reasonField).toHaveAccessibleDescription(
+        text('rateLimitReasonMaximum').replace('{count}', number(300))
+      );
+      const beforeReview = writes.length;
+      await review.click();
+      await expect(reasonField).toBeFocused();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(writes).toHaveLength(beforeReview);
+      await reasonField.fill(`  ${reason.repeat(20).slice(0, 300).trim()}  `);
+      await expect(reasonField).not.toHaveAttribute('aria-invalid', 'true');
+    };
     await temporary.fill('12');
     await duration.fill('4');
     await reasonField.fill('   Test   ');
@@ -122,6 +139,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(reasonField).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(writes).toEqual([]);
+    await verifyOverLimitReason();
     await reasonField.fill(reason);
     await expect(reasonField).not.toHaveAttribute('aria-invalid', 'true');
     const reasonMinimum = text('rateLimitReasonMinimum');
@@ -183,6 +201,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(reasonField).toHaveAccessibleDescription(
       `${text('rateLimitClearReasonHelp')} ${reasonMinimum.replace('{count}', minimum)}`
     );
+    await verifyOverLimitReason();
     await reasonField.fill(reason);
     await review.click();
     await expect(dialog.getByText(text('rateLimitNoTemporary'), { exact: true })).toBeVisible();

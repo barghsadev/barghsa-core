@@ -157,6 +157,21 @@ for (const locale of ['en', 'fa'] as const)
       ).toEqual([0, 4]);
       await largerEditor.click();
       await expect(largerEditor).toHaveAttribute('aria-pressed', 'false');
+      const longPrompt =
+        '# Instructions\n- Give the invoice reference.\n'.repeat(190).slice(0, 8000) +
+        '\nFinal instruction';
+      await prompt.fill('');
+      await page.keyboard.insertText(longPrompt);
+      await expect(prompt).toHaveValue(longPrompt);
+      await expect(prompt).toHaveAttribute('aria-invalid', 'true');
+      await expect(prompt).toHaveAccessibleDescription(new RegExp(copy('systemPrompt')));
+      await button(agentText('save')).click();
+      await expect(prompt).toBeFocused();
+      await expect(prompt).toHaveValue(longPrompt);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(agentWrites).toHaveLength(0);
+      await prompt.fill(aiDetail.systemPrompt);
+      await expect(prompt).not.toHaveAttribute('aria-invalid', 'true');
       await expect(max).not.toHaveAttribute('aria-required', 'true');
       await expect(inheritMax).toHaveCount(0);
       await expect(inheritTemperature).toHaveCount(0);
