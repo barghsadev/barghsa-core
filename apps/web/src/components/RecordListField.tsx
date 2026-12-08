@@ -46,21 +46,20 @@ export function RecordListField({
   const excess = Math.max(0, entries.length - limit);
   const [editingBulk, setEditingBulk] = useState(false);
   const bulk = editingBulk || lines.length > limit;
-  const invalidRows = invalid
-    ? lines.map((line) => {
-        const item = line.trim();
-        return item !== '' && (urls ? !httpsUrl(item) : item.length > policyListItemMaxLength);
-      })
-    : [];
-  const firstInvalidRow = invalidRows.indexOf(true);
+  const invalidLine = (line: string) => {
+    const item = line.trim();
+    return item !== '' && (urls ? !httpsUrl(item) : item.length > policyListItemMaxLength);
+  };
+  const invalidRows = !bulk && invalid ? lines.map(invalidLine) : [];
+  const firstInvalidRow = bulk ? lines.findIndex(invalidLine) : invalidRows.indexOf(true);
   const focusRow = Math.max(0, firstInvalidRow);
   const rowErrors = firstInvalidRow < 0 ? [invalid] : invalidRows;
   const focusId = useRef<string | null>(null);
   const helpId = `${id}-help`;
   const guidanceId = guidance ? `${id}-guidance` : undefined;
   const lineErrorId = bulk && firstInvalidRow >= 0 ? `${id}-line-error` : undefined;
-  const describedBy = [lineErrorId, descriptionId, guidanceId, helpId].filter(Boolean).join(' ');
   const guidanceAndHelp = [guidanceId, helpId].filter(Boolean).join(' ');
+  const describedBy = [lineErrorId, descriptionId, guidanceAndHelp].filter(Boolean).join(' ');
   const rowId = (index: number) => (index === 0 ? id : `${id}-${index + 1}`);
   useEffect(() => {
     if (!focusId.current) return;
@@ -151,18 +150,6 @@ export function RecordListField({
           {guidance}
         </p>
       )}
-      {lineErrorId && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p id={lineErrorId} className="text-sm text-destructive">
-            {copy(urls ? 'listInvalidWebLine' : 'listLongItemLine')
-              .replace('{number}', number(firstInvalidRow + 1))
-              .replace('{limit}', number(policyListItemMaxLength))}
-          </p>
-          <Button type="button" variant="outline" size="sm" onClick={selectInvalidLine}>
-            {copy('selectListLine')}
-          </Button>
-        </div>
-      )}
       {bulk ? (
         <Textarea
           id={id}
@@ -172,7 +159,7 @@ export function RecordListField({
           className="max-h-48 resize-y"
           dir={urls ? 'ltr' : 'auto'}
           aria-required="true"
-          aria-invalid={invalid || excess > 0 || undefined}
+          aria-invalid={invalid || excess > 0 || !!lineErrorId || undefined}
           aria-describedby={describedBy}
           onBlur={onBlur}
           onChange={(event) => {
@@ -251,6 +238,24 @@ export function RecordListField({
             {copy(urls ? 'addSourceAddress' : 'addPolicyItem')}
           </Button>
         </>
+      )}
+      {lineErrorId && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p id={lineErrorId} className="text-sm text-destructive">
+            {copy(urls ? 'listInvalidWebLine' : 'listLongItemLine')
+              .replace('{number}', number(firstInvalidRow + 1))
+              .replace('{limit}', number(policyListItemMaxLength))}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-describedby={lineErrorId}
+            onClick={selectInvalidLine}
+          >
+            {copy('selectListLine')}
+          </Button>
+        </div>
       )}
       <RecordNoteHelp
         id={helpId}

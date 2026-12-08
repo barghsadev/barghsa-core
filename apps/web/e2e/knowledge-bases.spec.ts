@@ -65,6 +65,30 @@ for (const locale of ['en', 'fa'])
         exact: true,
       })
       .check();
+    await page
+      .getByRole('button', {
+        name: knowledgePolicyFormText('editPastedList', fa ? 'fa' : 'en'),
+        exact: true,
+      })
+      .click();
+    const bulkAddresses = page.locator('textarea#kb-source-url');
+    const individual = page.getByRole('button', {
+      name: knowledgePolicyFormText('editIndividualItems', fa ? 'fa' : 'en'),
+      exact: true,
+    });
+    await bulkAddresses.fill('https://example.org/guide\nhttp://example.org/faq');
+    const firstIssue = page.locator('#kb-source-url-line-error');
+    await expect(bulkAddresses).toBeFocused();
+    await expect(firstIssue).toHaveText(
+      knowledgePolicyFormText('listInvalidWebLine', fa ? 'fa' : 'en').replace(
+        '{number}',
+        fa ? '2' : '۲'
+      )
+    );
+    await expect(bulkAddresses).toHaveAttribute('aria-invalid', 'true');
+    await bulkAddresses.fill('https://example.org/guide');
+    await expect(firstIssue).toHaveCount(0);
+    await individual.click();
     const firstAddress = page.getByLabel(
       knowledgePolicyFormText('sourceWebAddresses', fa ? 'fa' : 'en'),
       { exact: true }
@@ -75,7 +99,6 @@ for (const locale of ['en', 'fa'])
       (_, index) => `https://example.org/faq/${index + 1}`
     );
     expect(await pasteText(firstAddress, addresses.join('\n'))).toBe(true);
-    const bulkAddresses = page.locator('textarea#kb-source-url');
     await expect(bulkAddresses).toBeFocused();
     await expect(bulkAddresses).toHaveValue(['https://example.org/guide', ...addresses].join('\n'));
     const field = bulkAddresses.locator('..');
@@ -87,10 +110,6 @@ for (const locale of ['en', 'fa'])
     await expect(field.getByText(fa ? '21 / 20' : '۲۱ / ۲۰', { exact: true })).toBeVisible();
     await expect(bulkAddresses).toHaveAttribute('aria-invalid', 'true');
     await expect(bulkAddresses).toHaveAccessibleDescription(new RegExp(help));
-    const individual = page.getByRole('button', {
-      name: knowledgePolicyFormText('editIndividualItems', fa ? 'fa' : 'en'),
-      exact: true,
-    });
     await expect(individual).toBeDisabled();
     await bulkAddresses.fill(addresses.join('\n'));
     await expect(individual).toBeEnabled();
