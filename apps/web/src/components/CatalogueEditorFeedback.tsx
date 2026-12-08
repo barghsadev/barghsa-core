@@ -14,6 +14,7 @@ export function CatalogueDraftRecovery({
   resetToCurrent,
   className,
   title = formNavigationText('savedSettingsChanged', locale),
+  description = formNavigationText('reconcileSettingsDraft', locale),
 }: {
   locale: 'fa' | 'en';
   stale: boolean;
@@ -22,12 +23,13 @@ export function CatalogueDraftRecovery({
   resetToCurrent: () => void;
   className?: string;
   title?: string;
+  description?: string;
 }) {
   if (!stale) return null;
   return (
     <Alert className={`w-auto gap-1 ${className ?? 'mx-4 my-3 sm:mx-6'}`}>
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{formNavigationText('reconcileSettingsDraft', locale)}</AlertDescription>
+      <AlertDescription>{description}</AlertDescription>
       <div className="mt-1 flex flex-wrap gap-2">
         {(
           [

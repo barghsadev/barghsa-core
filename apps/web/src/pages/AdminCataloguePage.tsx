@@ -129,6 +129,13 @@ type PriceComparisonBasis = {
   label: 'currentPrice' | 'priceBeforeChange' | 'latestPriceVersion';
 };
 
+const openPrice = (product: Detail | null) =>
+  product?.priceHistory.find((version) => version.effectiveUntil === null);
+function priceDraftBasis(product: Detail | null) {
+  const version = openPrice(product);
+  return JSON.stringify([product?.price, version?.id, version?.price, version?.effectiveFrom]);
+}
+
 export default function AdminCataloguePage({
   queries,
   initialType = 'consultation',
@@ -212,13 +219,14 @@ export default function AdminCataloguePage({
     [detail, setDetail] = useState<Detail | null>(null);
   const requiresInitialPrice = type === 'hardware' && editor === 'new';
   const initialPriceLabel = requiresInitialPrice ? 'initialHardwarePrice' : 'initialPrice';
-  const openPriceVersion = detail?.priceHistory.find((version) => version.effectiveUntil === null);
+  const openPriceVersion = openPrice(detail);
   const systemRequiresLegalProfile =
     type === 'consultation' && requiresLegalConsultationProfile([], detail?.systemKey);
   const [hasDraft, setHasDraft] = useState(false);
   const [productRecovery, setProductRecovery] = useState<Draft | null>(null);
   const productDraftBase = useRef(productDefaults);
-  const verifiedProductReceipt = useRef(false);
+  const verifiedEditorReceipt = useRef(false);
+  const [priceRecovery, setPriceRecovery] = useState(false);
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'denied'>('loading'),
     [revision, setRevision] = useState(0);
   const [listRevision, setListRevision] = useState(0);
@@ -470,6 +478,10 @@ export default function AdminCataloguePage({
       live.current.hardwareState === 'ready');
   const productDraftDirty = () =>
     productDraftDiffers(productDraftBase.current, productForm.form.getValues());
+  const priceDraftDirty = () => {
+    const values = priceForm.form.getValues();
+    return values.price.length > 0 || values.scheduled;
+  };
   function resolveProductDraft(keepEdits: boolean) {
     if (!productRecovery || blocked || !ready()) return;
     const merged = keepEdits
@@ -480,6 +492,16 @@ export default function AdminCataloguePage({
     productForm.form.reset(productRecovery);
     if (merged) setDraft(merged);
     setProductRecovery(null);
+  }
+  function resolvePriceDraft(keepEdits: boolean) {
+    if (!priceRecovery || blocked || !ready() || preference.status !== 'ready') return;
+    generation.current++;
+    if (keepEdits) priceForm.form.clearErrors();
+    else {
+      priceForm.form.reset(priceDefaults);
+      setInvalidDate(false);
+    }
+    setPriceRecovery(false);
   }
   useEffect(
     () => () => {
@@ -523,6 +545,10 @@ export default function AdminCataloguePage({
   }
   const zone = preference.timezone;
   const proposedPrice = cataloguePrice(price);
+  const proposedStart =
+    scheduled && preference.status === 'ready'
+      ? priceInstant({ price, scheduled, date, time }, zone)
+      : null;
   const priceDayLimit =
     scheduled &&
     openPriceVersion &&
@@ -530,9 +556,6 @@ export default function AdminCataloguePage({
     proposedPrice !== openPriceVersion.price
       ? recordDateInputValue(new Date(openPriceVersion.effectiveFrom), zone)
       : undefined;
-  const priceTimingDescription = priceDayLimit
-    ? 'catalogue-price-timezone catalogue-price-bound'
-    : 'catalogue-price-timezone';
   function priceStartsTooEarly(amount: string | null, effectiveAt: number) {
     return (
       openPriceVersion &&
@@ -540,6 +563,18 @@ export default function AdminCataloguePage({
       effectiveAt <= Date.parse(openPriceVersion.effectiveFrom)
     );
   }
+  const priceTimeConflict =
+    !priceForm.errors.date &&
+    proposedPrice !== null &&
+    proposedStart !== null &&
+    priceStartsTooEarly(proposedPrice, Date.parse(proposedStart));
+  const priceTimingDescription = [
+    'catalogue-price-timezone',
+    priceDayLimit && 'catalogue-price-bound',
+    priceTimeConflict && 'catalogue-price-time-conflict',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   function priceComparisonBasis(
     currentPrice: string | null,
@@ -560,9 +595,8 @@ export default function AdminCataloguePage({
     const amount = proposedPrice;
     if (amount === null) return null;
     const now = Date.now();
-    const effectiveFrom = scheduled ? priceInstant({ price, scheduled, date, time }, zone) : null;
-    if (scheduled && !effectiveFrom) return null;
-    const effectiveAt = effectiveFrom ? Date.parse(effectiveFrom) : now;
+    if (scheduled && !proposedStart) return null;
+    const effectiveAt = proposedStart ? Date.parse(proposedStart) : now;
     if (priceStartsTooEarly(amount, effectiveAt)) return null;
     const basis = priceComparisonBasis(detail.price, effectiveAt, now);
     const difference = priceDifference(basis.amount, amount);
@@ -680,9 +714,20 @@ export default function AdminCataloguePage({
       if (source.current?.scope !== scopeKey || source.current.basis !== nextBasis) {
         generation.current++;
         setAction(null);
-        priceForm.form.reset(priceDefaults);
-        setPriceOpen(false);
-        setInvalidDate(false);
+        if (
+          view === 'price' &&
+          source.current?.scope === scopeKey &&
+          requiredRead === null &&
+          priceDraftDirty()
+        ) {
+          if (priceDraftBasis(product) !== priceDraftBasis(live.current.detail))
+            setPriceRecovery(true);
+        } else {
+          priceForm.form.reset(priceDefaults);
+          setPriceOpen(false);
+          setInvalidDate(false);
+          setPriceRecovery(false);
+        }
         const nextDraft: Draft = {
           titleFa: product?.title.fa ?? '',
           titleEn: product?.title.en ?? '',
@@ -856,7 +901,8 @@ export default function AdminCataloguePage({
     setSaved(false);
     setUncertainCreate(false);
     setProductRecovery(null);
-    verifiedProductReceipt.current = false;
+    setPriceRecovery(false);
+    verifiedEditorReceipt.current = false;
     priceForm.form.reset(priceDefaults);
     setAction(null);
     setDraft(null);
@@ -1085,6 +1131,7 @@ export default function AdminCataloguePage({
     if (
       !detail ||
       !ready() ||
+      priceRecovery ||
       preference.status !== 'ready' ||
       productForm.isPending() ||
       priceForm.isPending() ||
@@ -1225,11 +1272,17 @@ export default function AdminCataloguePage({
       className={`mx-auto flex w-full min-w-0 flex-col gap-4 ${taskView ? 'max-w-3xl' : 'max-w-6xl'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
-      {productRoute && state !== 'denied' && (
+      {(productRoute || view === 'price') && state !== 'denied' && (
         <RecordDraftGuard
           locale={locale}
-          dirty={() => !verifiedProductReceipt.current && productDraftDirty()}
-          saving={() => !verifiedProductReceipt.current && (blocked || productForm.isPending())}
+          dirty={() =>
+            !verifiedEditorReceipt.current &&
+            (view === 'price' ? priceDraftDirty() : productDraftDirty())
+          }
+          saving={() =>
+            !verifiedEditorReceipt.current &&
+            (blocked || productForm.isPending() || priceForm.isPending())
+          }
         />
       )}
       {!delegatedHeading && (
@@ -2043,7 +2096,18 @@ export default function AdminCataloguePage({
                             onFocus={keepRecordFieldVisible}
                             className={recordEditorFormSurface}
                           >
-                            <fieldset disabled={blocked} className="min-w-0">
+                            <CatalogueDraftRecovery
+                              locale={locale}
+                              title={label('savedPriceChanged')}
+                              description={label('priceDraftRecovery')}
+                              stale={priceRecovery}
+                              draftRecoveryDisabled={
+                                blocked || !ready() || preference.status !== 'ready'
+                              }
+                              keepDraft={() => resolvePriceDraft(true)}
+                              resetToCurrent={() => resolvePriceDraft(false)}
+                            />
+                            <fieldset disabled={blocked || priceRecovery} className="min-w-0">
                               <legend className="sr-only">{label('priceEditor')}</legend>
                               <RecordEditorSection title={label('priceEditor')}>
                                 <div className={`${recordEditorGrid} items-start gap-y-3`}>
@@ -2154,6 +2218,14 @@ export default function AdminCataloguePage({
                                     {priceDayLimit && (
                                       <p id="catalogue-price-bound">{label('sameDayPriceTime')}</p>
                                     )}
+                                    {priceTimeConflict && (
+                                      <p
+                                        id="catalogue-price-time-conflict"
+                                        className="text-destructive"
+                                      >
+                                        {label('priceBeforeLatest')}
+                                      </p>
+                                    )}
                                   </div>
                                 )}
                                 {scheduled && (
@@ -2168,7 +2240,7 @@ export default function AdminCataloguePage({
                                         placeholder={label('chooseDate')}
                                         locale={locale}
                                         timezone={zone}
-                                        disabled={blocked}
+                                        disabled={blocked || priceRecovery}
                                         minDate={priceDayLimit}
                                         value={date}
                                         aria-required="true"
@@ -2229,32 +2301,38 @@ export default function AdminCataloguePage({
                                     priceForm.errors.root.message}
                                 </p>
                               )}
-                              <StickyRecordEditorActions>
-                                {view === 'price' && !blocked ? (
-                                  <Link
-                                    to="/admin/catalogue/$category/$productId"
-                                    params={{ category: type, productId: detail.id }}
-                                    search={routeSearch}
-                                    className={buttonVariants({ variant: 'ghost' })}
-                                  >
-                                    {label('cancel')}
-                                  </Link>
-                                ) : (
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => setPriceOpen(false)}
-                                  >
-                                    {label('cancel')}
-                                  </Button>
-                                )}
-                                <CatalogueSaveButton
-                                  label={label(priceForm.pending ? 'working' : 'savePrice')}
-                                  pending={priceForm.pending}
-                                  disabled={!ready() || preference.status !== 'ready'}
-                                />
-                              </StickyRecordEditorActions>
                             </fieldset>
+                            <StickyRecordEditorActions>
+                              {view === 'price' && !blocked ? (
+                                <Link
+                                  to="/admin/catalogue/$category/$productId"
+                                  params={{ category: type, productId: detail.id }}
+                                  search={routeSearch}
+                                  className={buttonVariants({ variant: 'ghost' })}
+                                >
+                                  {label('cancel')}
+                                </Link>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  disabled={blocked}
+                                  onClick={() => setPriceOpen(false)}
+                                >
+                                  {label('cancel')}
+                                </Button>
+                              )}
+                              <CatalogueSaveButton
+                                label={label(priceForm.pending ? 'working' : 'savePrice')}
+                                pending={priceForm.pending}
+                                disabled={
+                                  blocked ||
+                                  priceRecovery ||
+                                  !ready() ||
+                                  preference.status !== 'ready'
+                                }
+                              />
+                            </StickyRecordEditorActions>
                           </form>
                         )}
                         <div className="min-w-0 space-y-2 rounded-xl border bg-card px-4 py-4 sm:px-6">
@@ -2688,7 +2766,7 @@ export default function AdminCataloguePage({
             if (view && (view === 'new' || view === 'edit' || view === 'price')) {
               const id = view === 'new' && validDetail(result) ? result.id : selected?.id;
               if (id) {
-                verifiedProductReceipt.current = kind === 'product';
+                verifiedEditorReceipt.current = kind === 'product' || kind === 'price';
                 onRecordSaved?.(id);
               }
             } else {

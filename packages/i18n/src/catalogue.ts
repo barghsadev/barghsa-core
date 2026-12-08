@@ -154,6 +154,9 @@ const en: Record<string, string> = {
   latestScheduledPrice: 'Latest scheduled price',
   priceAlreadyScheduled: 'A future price is already scheduled. Choose a date and time after it.',
   priceBeforeLatest: 'Choose an effective date and time after the latest recorded price starts.',
+  savedPriceChanged: 'The saved price changed',
+  priceDraftRecovery:
+    'Your amount and timing are still here. Review the latest price before continuing.',
   sameDayPriceTime: 'If you use the same day, choose a time after the latest price starts.',
   date: 'Effective date',
   time: 'Effective time',
@@ -414,6 +417,9 @@ const fa: Record<string, string> = {
   priceAlreadyScheduled:
     'قیمتی برای آینده ثبت شده است. تاریخ و ساعتی پس از زمان اجرای آن انتخاب کنید.',
   priceBeforeLatest: 'تاریخ و ساعتی پس از شروع اجرای آخرین قیمت ثبت‌شده انتخاب کنید.',
+  savedPriceChanged: 'قیمت ثبت‌شده تغییر کرده است',
+  priceDraftRecovery:
+    'مبلغ و زمان پیشنهادی شما حفظ شده‌اند. قبل از ادامه، آخرین قیمت را بررسی کنید.',
   sameDayPriceTime: 'اگر تاریخ اجرا همان روز است، ساعتی پس از شروع آخرین قیمت انتخاب کنید.',
   date: 'تاریخ اجرا',
   time: 'ساعت اجرا',

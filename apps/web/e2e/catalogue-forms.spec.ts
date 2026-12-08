@@ -951,6 +951,143 @@ test('catalogue scheduled prices reject DST gaps, invalidate changed zones and v
   ]);
 });
 
+for (const locale of ['en', 'fa'] as const) {
+  for (const type of catalogueTypes) {
+    test(`rechecks a ${type} schedule after a newer price is loaded (${locale})`, async ({
+      page,
+    }) => {
+      await setFixedCalendarTime(page, new Date('2027-01-15T08:00:00Z'));
+      await setup(page, locale, locale === 'fa');
+      const label = (key: string) => tCatalogue(key, locale);
+      const early = {
+        id: 'early',
+        price: '1250000',
+        effectiveFrom: '2027-01-16T11:30:00.000Z',
+        effectiveUntil: null,
+      };
+      const latest = {
+        id: 'latest',
+        price: '1400000',
+        effectiveFrom: '2027-01-17T11:30:00.000Z',
+        effectiveUntil: null,
+      };
+      let record = { ...catalogueDetail(type), priceHistory: [early] };
+      let references = catalogueReferences;
+      const writes: unknown[] = [];
+      await page.route(`**${base}/${id}`, (route) => route.fulfill({ json: record }));
+      await page.route(`**${base}/${id}/rule-references`, (route) =>
+        route.fulfill({ json: references })
+      );
+      await page.route(`**/api/admin/catalogue/saving-plans/${id}/configuration`, (route) =>
+        route.fulfill({ json: catalogueConfig })
+      );
+      await page.route(`**${base}/${id}/prices`, (route) => {
+        const body = route.request().postDataJSON();
+        writes.push(body);
+        record = { ...record, priceHistory: [{ id: 'confirmed', ...body, effectiveUntil: null }] };
+        return route.fulfill({ json: record });
+      });
+      await page.goto(`/admin/catalogue/${type}/${id}/prices/new`);
+      const form = page.getByRole('form', { name: label('priceEditor'), exact: true });
+      const field = form.locator('#catalogue-price');
+      const date = form.locator('#catalogue-date');
+      const time = form.locator('#catalogue-time');
+      const save = form.getByRole('button', { name: label('savePrice'), exact: true });
+      const refresh = page.getByRole('button', { name: label('refresh'), exact: true });
+      const raw = locale === 'fa' ? '۱٬۶۰۰٬۰۰۵' : '1,600,005';
+      const recovery = form.getByRole('alert').filter({ hasText: label('savedPriceChanged') });
+      await form.getByRole('radio', { name: label('schedule'), exact: true }).check();
+      await field.fill(raw);
+      await form
+        .getByRole('button', {
+          name: `${label('date')} · ${settingsDateEntryText[locale].manual}`,
+          exact: true,
+        })
+        .click();
+      await date.fill('2027-01-17');
+      await time.fill('14:00');
+      await form.getByRole('link', { name: label('cancel'), exact: true }).click();
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+      });
+      await leave.getByRole('button', { name: formNavigationText('keepEditing', locale) }).click();
+      await expect(field).toHaveValue(raw);
+      await expect(date).toHaveValue('2027-01-17');
+
+      const refreshed = page.waitForResponse((response) =>
+        response.url().endsWith(`${base}/${id}/rule-references`)
+      );
+      references = { ...catalogueReferences, vatOverride: true };
+      await refresh.click();
+      await refreshed;
+      await expect(save).toBeEnabled();
+      await expect(field).toHaveValue(raw);
+      await expect(recovery).toHaveCount(0);
+
+      record = { ...record, priceHistory: [latest] };
+      await refresh.click();
+      await expect(recovery).toBeVisible();
+      await expect(form.locator('time')).toHaveAttribute('datetime', latest.effectiveFrom);
+      await expect(field).toHaveValue(raw);
+      await expect(date).toHaveValue('2027-01-17');
+      await expect(time).toHaveValue('14:00');
+      await expect(save).toBeDisabled();
+      await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(writes).toEqual([]);
+
+      await recovery
+        .getByRole('button', { name: formNavigationText('keepChanges', locale) })
+        .click();
+      await expect(date).toHaveAccessibleDescription(new RegExp(label('priceBeforeLatest')));
+      await save.click();
+      await expect(date).toBeFocused();
+      await expect(date).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(writes).toEqual([]);
+      await time.fill('15:30');
+      await save.click();
+      const review = page.getByRole('dialog');
+      await expect(review.locator('time')).toHaveAttribute('datetime', '2027-01-17T12:00:00.000Z');
+      await expect(
+        review.getByText(label('priceBeforeChange'), { exact: true }).locator('..')
+      ).toContainText(new Intl.NumberFormat(locale).format(1400000));
+      await review
+        .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
+        .click();
+      await expect(page).toHaveURL(`/admin/catalogue/${type}/${id}`);
+      expect(writes).toEqual([{ price: '1600005', effectiveFrom: '2027-01-17T12:00:00.000Z' }]);
+    });
+  }
+}
+
+test('discarding a price draft leaves the refreshed current price in view', async ({ page }) => {
+  await setup(page, 'en', false);
+  await reads(page);
+  let record = catalogueDetail();
+  await page.route(`**${base}/${id}`, (route) => {
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({ json: record });
+  });
+  await page.goto(`/admin/catalogue/consultation/${id}/prices/new`);
+  const form = page.getByRole('form', { name: 'Price editor', exact: true });
+  const field = form.locator('#catalogue-price');
+  const recovery = form.getByRole('alert').filter({ hasText: 'The saved price changed' });
+  await field.fill('18,000');
+  record = { ...record, price: '17000' };
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(recovery).toBeVisible();
+  await expect(field).toHaveValue('18,000');
+  await expect(form.getByRole('radio', { name: 'Apply after confirmation' })).toBeChecked();
+  await recovery.getByRole('button', { name: 'Discard changes', exact: true }).click();
+  await expect(field).toHaveValue('');
+  await expect(form.getByText('Current price', { exact: true }).locator('..')).toContainText(
+    '17,000'
+  );
+  await form.getByRole('link', { name: 'Cancel', exact: true }).click();
+  await expect(page).toHaveURL(`/admin/catalogue/consultation/${id}`);
+});
+
 test('electricity prices offer direct date entry and preserve the same-price scheduling path in Persian', async ({
   page,
 }) => {
