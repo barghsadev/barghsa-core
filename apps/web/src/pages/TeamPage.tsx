@@ -569,11 +569,14 @@ function TeamMembers({
   const inviteDestination = invitationDestination(username);
   const [role, setRole] = invitation.field('role');
   const [message, setMessage] = invitation.field('message');
+  const messageError =
+    message.length > invitationMessageLimit
+      ? t('team.messageTooLong', locale)
+      : invitation.errors.message?.message;
   const messageDisclosure = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    if (invitation.errors.message && messageDisclosure.current)
-      messageDisclosure.current.open = true;
-  }, [invitation.errors.message]);
+    if (messageError && messageDisclosure.current) messageDisclosure.current.open = true;
+  }, [messageError]);
   const resetInvitation = invitation.form.reset;
   const invitationFieldErrors = useActionFieldErrors(
     invitation.form,
@@ -779,6 +782,7 @@ function TeamMembers({
   async function invite(event: FormEvent) {
     event.preventDefault();
     if (!ready || !team || invitationPending.current || inviteRecovery) return;
+    if (messageError && messageDisclosure.current) messageDisclosure.current.open = true;
     const version = generation.current,
       epoch = scope.version;
     const current = () =>
@@ -1230,11 +1234,11 @@ function TeamMembers({
               rows={2}
               dir="auto"
               className="min-h-14 max-h-56 resize-y"
-              maxLength={invitationMessageLimit}
               value={message}
+              aria-invalid={Boolean(messageError) || undefined}
               aria-describedby={[
                 'invite-message-hint',
-                invitation.errors.message ? invitation.errorId('message') : null,
+                messageError ? invitation.errorId('message') : null,
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -1249,13 +1253,13 @@ function TeamMembers({
             >
               {word('messageHint')} {word('messageExample')}
             </RecordNoteHelp>
-            {invitation.errors.message && (
+            {messageError && (
               <p
                 id={invitation.errorId('message')}
                 role="alert"
                 className="text-sm text-destructive"
               >
-                {invitation.errors.message.message}
+                {messageError}
               </p>
             )}
           </div>

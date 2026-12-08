@@ -129,6 +129,18 @@ for (const locale of ['en', 'fa'] as const)
       await username.fill(enteredUsername);
       await expect(dialog.getByText('+989121234567', { exact: true })).toBeVisible();
       await messageToggle.click();
+      const overLimitMessage = 'a'.repeat(1000) + ' retained ending';
+      await message.fill(overLimitMessage);
+      await expect(message).toHaveValue(overLimitMessage);
+      await expect(message).toHaveAttribute('aria-invalid', 'true');
+      await expect(message).toHaveAccessibleDescription(
+        `${t('team.messageHint', locale)} ${t('team.messageExample', locale)} ${t('team.messageTooLong', locale)}`
+      );
+      await messageToggle.click();
+      await expect(message).toBeHidden();
+      await submit.click();
+      await expect(message).toBeFocused();
+      expect(bodies).toHaveLength(0);
       await message.fill('Retained invitation note');
       await expect(message).toHaveAccessibleDescription(
         `${t('team.messageHint', locale)} ${t('team.messageExample', locale)}`

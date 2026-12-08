@@ -63,7 +63,7 @@ export function notificationVariableIssues(rows: NotificationVariable[]): (Varia
     if (seen.has(name)) return 'variableDuplicate';
     seen.add(name);
     if (name.length > NOTIFICATION_VARIABLE_NAME_LIMIT) return 'variableNameTooLong';
-    if ((description?.trim().length ?? 0) > NOTIFICATION_VARIABLE_DESCRIPTION_LIMIT)
+    if ((description?.length ?? 0) > NOTIFICATION_VARIABLE_DESCRIPTION_LIMIT)
       return 'variableDescriptionTooLong';
     return null;
   });

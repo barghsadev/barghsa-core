@@ -80,6 +80,7 @@ const fa: Record<string, string> = {
   'team.invalidRole': 'یک نقش معتبر انتخاب کنید.',
   'team.invalidRoles': 'حداقل یک نقش معتبر انتخاب کنید؛ هر نقش فقط یک بار.',
   'team.invalidMessage': 'پیام باید حداکثر ۱۰۰۰ نویسه داشته باشد و شامل نویسه نامعتبر نباشد.',
+  'team.messageTooLong': 'پیام را به ۱٬۰۰۰ نویسه یا کمتر کوتاه کنید.',
   'team.invalidInvitation':
     'ایمیل یا شماره موبایل معتبر وارد کنید. نمی\u200cتوانید خودتان را دعوت کنید.',
 
@@ -243,6 +244,7 @@ const en: Record<string, string> = {
   'team.invalidRole': 'Choose a valid role.',
   'team.invalidRoles': 'Choose at least one valid role, without duplicates.',
   'team.invalidMessage': 'Use no more than 1000 characters and no null characters.',
+  'team.messageTooLong': 'Shorten the message to 1,000 characters or fewer.',
   'team.invalidInvitation': 'Enter a valid email or mobile number. You cannot invite yourself.',
 
   'team.refreshProfiles': 'Refresh profile',

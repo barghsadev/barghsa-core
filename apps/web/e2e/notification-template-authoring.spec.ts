@@ -220,6 +220,17 @@ for (const locale of ['en', 'fa'] as const) {
     await body.fill('Hello {{user.name}}');
     await channel.selectOption('in_app');
     await expect(title).toHaveValue('Notice for {{user.name}}');
+    const overLimitDescription = 'a'.repeat(500) + ' retained ending';
+    await variableDescription.fill(overLimitDescription);
+    await expect(variableDescription).toHaveValue(overLimitDescription);
+    await expect(variableDescription).toHaveAttribute('aria-invalid', 'true');
+    await expect(
+      editor.getByText(notificationFormText('variableDescriptionTooLong', locale))
+    ).toBeVisible();
+    await editor.locator('button[type=submit]').click();
+    await expect(variableDescription).toBeFocused();
+    expect(saved).toBeNull();
+    await variableDescription.fill(description);
     await add.click();
     await name.last().fill('user.name');
     await editor.locator('button[type=submit]').click();

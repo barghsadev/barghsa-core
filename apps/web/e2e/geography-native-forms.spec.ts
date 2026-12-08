@@ -371,6 +371,13 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(form.getByText(t('importPasteTooLong'), { exact: true })).toBeVisible();
     expect(await paste('x'.repeat(41000), false)).toBe(true);
     await expect(source).toHaveValue(first);
+    const importButton = form.getByRole('button', { name: t('importCities'), exact: true });
+    await expect(importButton).toBeDisabled();
+    await form.dispatchEvent('submit');
+    expect(writes).toEqual([]);
+    await form.getByRole('button', { name: t('importKeepDraft'), exact: true }).click();
+    await expect(importButton).toBeEnabled();
+    await expect(source).toBeFocused();
     await paste(first);
     await expect(source).toBeHidden();
     await rowAction('importRemoveRow', 1).press('Enter');

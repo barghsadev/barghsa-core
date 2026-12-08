@@ -10,6 +10,7 @@ import { Plus, X } from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@barghsa/ui';
 import { notificationFormText, type NotificationFormKey } from '@barghsa/i18n/notification-forms';
 import type { Locale } from '@barghsa/i18n/app';
+import { RecordCharacterCount } from './RecordEditorLayout.js';
 import {
   NOTIFICATION_VARIABLE_DESCRIPTION_LIMIT,
   NOTIFICATION_VARIABLE_LIMIT,
@@ -111,7 +112,9 @@ export function NotificationVariableFields({
           {rows.map((row, index) => {
             const id = `${prefix}-${row.rowId}`;
             const issue = issues[index];
-            const target = issue === 'variableDescriptionTooLong' ? 'description' : 'name';
+            const nameIssue = issue !== 'variableDescriptionTooLong' ? issue : undefined;
+            const description = row.description ?? '';
+            const overLimit = description.length > NOTIFICATION_VARIABLE_DESCRIPTION_LIMIT;
             const accessibleName = copy('variableRow').replace(
               '{number}',
               numbers.number(index + 1)
@@ -132,10 +135,8 @@ export function NotificationVariableFields({
                       spellCheck={false}
                       dir="ltr"
                       disabled={disabled}
-                      aria-invalid={Boolean(issue && target === 'name') || undefined}
-                      aria-describedby={
-                        issue && target === 'name' ? `${id}-error ${nameHelpId}` : nameHelpId
-                      }
+                      aria-invalid={Boolean(nameIssue) || undefined}
+                      aria-describedby={nameIssue ? `${id}-error ${nameHelpId}` : nameHelpId}
                       maxLength={NOTIFICATION_VARIABLE_NAME_LIMIT}
                       value={row.name}
                       onBlur={onBlur}
@@ -151,17 +152,34 @@ export function NotificationVariableFields({
                       dir="auto"
                       className="min-h-11 max-h-28 resize-y bg-card py-2.5"
                       disabled={disabled}
-                      aria-invalid={Boolean(issue && target === 'description') || undefined}
+                      aria-invalid={overLimit || undefined}
                       aria-describedby={
-                        issue && target === 'description'
-                          ? `${id}-error ${descriptionHelpId}`
+                        overLimit
+                          ? `${id}-description-error ${descriptionHelpId}`
                           : descriptionHelpId
                       }
-                      maxLength={NOTIFICATION_VARIABLE_DESCRIPTION_LIMIT}
-                      value={row.description ?? ''}
+                      value={description}
                       onBlur={onBlur}
                       onChange={(event) => update(row.rowId, { description: event.target.value })}
                     />
+                    {description && (
+                      <div className="flex flex-wrap items-baseline justify-end gap-x-2">
+                        {overLimit && (
+                          <p
+                            id={`${id}-description-error`}
+                            role="alert"
+                            className="me-auto text-xs text-destructive"
+                          >
+                            {copy('variableDescriptionTooLong')}
+                          </p>
+                        )}
+                        <RecordCharacterCount
+                          length={description.length}
+                          maxLength={NOTIFICATION_VARIABLE_DESCRIPTION_LIMIT}
+                          locale={locale}
+                        />
+                      </div>
+                    )}
                   </div>
                   <Button
                     type="button"
@@ -178,9 +196,9 @@ export function NotificationVariableFields({
                   >
                     <X aria-hidden="true" />
                   </Button>
-                  {issue && (
+                  {nameIssue && (
                     <p id={`${id}-error`} className="col-span-full text-xs text-destructive">
-                      {copy(issue)}
+                      {copy(nameIssue)}
                     </p>
                   )}
                 </div>

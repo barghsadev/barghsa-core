@@ -364,7 +364,7 @@ export function ImportCitiesDialog({
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || inFlight.current || !readReady || editingRow !== null) return;
+    if (busy || inFlight.current || !readReady || editingRow !== null || pasteTooLong) return;
     if (nextCorrection) {
       setEditingRow(nextCorrection.number);
       return;
@@ -436,7 +436,7 @@ export function ImportCitiesDialog({
             : t(busy ? 'saving' : 'importCities')
         }
         pending={busy}
-        disabled={busy || !readReady || editingRow !== null}
+        disabled={busy || !readReady || editingRow !== null || pasteTooLong}
       />
     </>
   );
@@ -555,9 +555,24 @@ export function ImportCitiesDialog({
               />
             )}
             {pasteTooLong && (
-              <p id="city-import-paste-error" role="alert" className="text-sm text-destructive">
-                {t('importPasteTooLong')}
-              </p>
+              <div className="space-y-1.5">
+                <p id="city-import-paste-error" role="alert" className="text-sm text-destructive">
+                  {t('importPasteTooLong')}
+                </p>
+                {text.trim() && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setPasteTooLong(false);
+                      field.current?.focus();
+                    }}
+                  >
+                    {t('importKeepDraft')}
+                  </Button>
+                )}
+              </div>
             )}
           </Field>
         </div>
@@ -609,7 +624,7 @@ export function ImportCitiesDialog({
               className="min-h-10 px-0"
               aria-controls="city-import-source"
               aria-expanded={sourceOpen}
-              disabled={busy || editingRow !== null}
+              disabled={busy || editingRow !== null || pasteTooLong}
               onClick={() => toggleSource(!sourceOpen)}
             >
               {t(sourceOpen ? 'importHideSource' : 'importShowSource')}

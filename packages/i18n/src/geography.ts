@@ -25,6 +25,7 @@ const en = {
   importRowUsage: '{count} of {limit} rows',
   importTooManyRows: 'Remove rows or split the list into smaller batches before importing.',
   importPasteTooLong: 'The pasted text is too long. The draft was kept. Paste a smaller batch.',
+  importKeepDraft: 'Keep previous list',
   importShowSource: 'Edit pasted text',
   importHideSource: 'Hide pasted text',
   importInvalid: 'Enter 1–200 rows with valid Persian and English names separated by a tab.',
@@ -127,6 +128,7 @@ const fa: Record<keyof typeof en, string> = {
   importTooManyRows:
     'برای ورود گروهی، تعدادی ردیف حذف کنید یا فهرست را به بخش‌های کوچک‌تر تقسیم کنید.',
   importPasteTooLong: 'متن بیش از حد طولانی است. پیش‌نویس حفظ شد. تعداد کمتری ردیف بچسبانید.',
+  importKeepDraft: 'حفظ فهرست قبلی',
   importShowSource: 'ویرایش متن چسبانده‌شده',
   importHideSource: 'پنهان کردن متن چسبانده‌شده',
   importInvalid: '۱ تا ۲۰۰ ردیف با نام فارسی و انگلیسی معتبر و جداکننده تب وارد کنید.',
