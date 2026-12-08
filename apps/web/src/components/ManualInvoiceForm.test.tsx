@@ -288,8 +288,12 @@ it('revalidates a zero aggregate without losing a valid raw description', async 
   await mount();
   await fill();
   await set(input('price'), '۰');
+  expect(host.textContent).toContain('The invoice total is zero.');
   await click(reviewInvoice);
-  await vi.waitFor(() => expect(host.textContent).toContain('Add 1 to 100 valid lines'));
+  await vi.waitFor(() =>
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('The invoice total is zero.')
+  );
+  expect(reviews).toHaveLength(0);
   await set(input('price'), '۴۰');
   await vi.waitFor(() => expect(host.querySelector('[role=alert]')).toBeNull());
   await issue();

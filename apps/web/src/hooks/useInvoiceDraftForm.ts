@@ -17,6 +17,8 @@ export function useInvoiceDraftForm(
     reason: text('reasonInvalid'),
     amount: text('amountInvalid'),
     lines: text('linesInvalid'),
+    totalZero: text('totalZero'),
+    totalLimit: text('totalLimit'),
     description: text('descriptionInvalid'),
     quantity: text('quantityInvalid'),
     unitPrice: text('priceInvalid'),

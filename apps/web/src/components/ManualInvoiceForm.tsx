@@ -54,7 +54,7 @@ import {
   blankInvoiceLine as blankLine,
   invoiceAdjustmentAmount,
   invoiceLineValues,
-  calculateInvoiceDraft as calculate,
+  inspectInvoiceDraft,
   maxInvoiceIrr as maxIrr,
   type InvoiceDraftLine as DraftLine,
 } from '../lib/invoice-draft.js';
@@ -303,12 +303,17 @@ function OwnedManualInvoiceForm({
   const signed = invoiceAdjustmentAmount(amount, direction) ?? 0n;
   const adjustmentMagnitude = signed < 0n ? -signed : signed;
   const validAdjustment = signed !== 0n && Boolean(reason.trim());
+  const invoiceDraft = correction?.kind === 'adjustment' ? null : inspectInvoiceDraft(lines);
   const calculation =
     correction?.kind === 'adjustment'
       ? validAdjustment
         ? { lines: [], total: adjustmentMagnitude }
         : null
-      : calculate(lines);
+      : invoiceDraft?.calculation;
+  const totalIssue =
+    invoiceDraft?.issue === 'totalZero' || invoiceDraft?.issue === 'totalLimit'
+      ? text(invoiceDraft.issue)
+      : undefined;
   const lineTotals = new Map(
     lines.flatMap((line) => {
       const values = invoiceLineValues(line);
@@ -318,6 +323,7 @@ function OwnedManualInvoiceForm({
   const lineError = [draft.errors.lines?.message, draft.errors.lines?.root?.message].find(
     (message): message is string => typeof message === 'string'
   );
+  const formLineError = lineError === totalIssue ? undefined : lineError;
 
   function changeLock(value: boolean) {
     setLocked(value);
@@ -761,11 +767,12 @@ function OwnedManualInvoiceForm({
       await draft.form.handleSubmit(async (values) => {
         if (!live.current) return;
         const rows = values.lineOrder.map((id) => values.lines[id]!);
-        const calculated = correction?.kind === 'adjustment' ? null : calculate(rows);
+        const calculated =
+          correction?.kind === 'adjustment' ? null : inspectInvoiceDraft(rows).calculation;
         const value =
           correction?.kind === 'adjustment'
             ? invoiceAdjustmentAmount(values.amount, values.direction)
-            : calculated!.total;
+            : (calculated?.total ?? null);
         if (value === null) return;
         submittedTotal.current = (value < 0n ? -value : value).toString();
         submittedLineIds.current = [...values.lineOrder];
@@ -1367,9 +1374,9 @@ function OwnedManualInvoiceForm({
             )}
           </RecordEditorSection>
         )}
-        {(draft.errors.root?.validation?.message || lineError || error) && (
+        {(draft.errors.root?.validation?.message || formLineError || error) && (
           <div className="space-y-2 px-4 py-3 sm:px-6">
-            <InvoiceFormAlert message={draft.errors.root?.validation?.message ?? lineError} />
+            <InvoiceFormAlert message={draft.errors.root?.validation?.message ?? formLineError} />
             {error && (
               <Alert variant="destructive">
                 <AlertDescription>{text(error)}</AlertDescription>
@@ -1400,8 +1407,14 @@ function OwnedManualInvoiceForm({
                   </strong>
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  {text(correction?.kind === 'adjustment' ? 'adjustmentIncomplete' : 'incomplete')}
+                <p
+                  role={totalIssue && lineError === totalIssue ? 'alert' : undefined}
+                  className={
+                    totalIssue ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'
+                  }
+                >
+                  {totalIssue ??
+                    text(correction?.kind === 'adjustment' ? 'adjustmentIncomplete' : 'incomplete')}
                 </p>
               )}
             </div>

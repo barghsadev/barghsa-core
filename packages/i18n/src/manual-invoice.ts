@@ -61,6 +61,10 @@ const fa: Record<string, string> = {
     'با تأیید، فاکتور پرداخت‌نشده برای این مشتری صادر می‌شود.',
   'admin.manualInvoice.manualReviewConfirm': 'تأیید و صدور فاکتور',
   'admin.manualInvoice.incomplete': 'ردیف‌های فاکتور را کامل کنید.',
+  'admin.manualInvoice.totalZero':
+    'جمع فاکتور صفر است. قیمت واحد دست‌کم یک ردیف باید بیشتر از صفر باشد.',
+  'admin.manualInvoice.totalLimit':
+    'جمع فاکتور از سقف مجاز بیشتر است. تعداد و قیمت واحد ردیف‌ها را بررسی کنید.',
   'admin.manualInvoice.invalid':
     'مشتری و ردیف‌ها را بررسی کنید. تعداد و مبالغ باید عدد صحیح باشند و مالیات بین ۰ تا ۱۰۰٪ باشد.',
   'admin.manualInvoice.issue': 'بررسی فاکتور',
@@ -146,6 +150,10 @@ const en: Record<string, string> = {
     'Confirming issues an unpaid invoice to this customer.',
   'admin.manualInvoice.manualReviewConfirm': 'Confirm and issue invoice',
   'admin.manualInvoice.incomplete': 'Complete the invoice lines.',
+  'admin.manualInvoice.totalZero':
+    'The invoice total is zero. Enter a positive unit price on at least one line.',
+  'admin.manualInvoice.totalLimit':
+    'The invoice total exceeds the supported limit. Check the quantities and unit prices.',
   'admin.manualInvoice.invalid':
     'Check the customer and lines. Quantities and IRR amounts must be whole numbers; VAT must be between 0 and 100%.',
   'admin.manualInvoice.issue': 'Review invoice',

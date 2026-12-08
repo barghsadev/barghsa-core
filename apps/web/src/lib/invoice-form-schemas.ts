@@ -3,7 +3,7 @@ import type { $ZodType } from 'zod/v4/core';
 import { isInvoiceUuid } from './invoice-uuid.js';
 import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 import {
-  calculateInvoiceDraft,
+  inspectInvoiceDraft,
   invoiceAdjustmentAmount,
   invoiceDigits,
   maxInvoiceIrr,
@@ -14,6 +14,8 @@ export interface InvoiceFormMessages {
   reason: string;
   amount: string;
   lines: string;
+  totalZero: string;
+  totalLimit: string;
   description: string;
   quantity: string;
   unitPrice: string;
@@ -54,8 +56,10 @@ export function invoiceDraftSchema(
       if (!rate || Number(rate[1]) * 100 + Number((rate[2] ?? '').padEnd(2, '0')) > 10000)
         issue(['lines', id, 'vat'], messages.vat);
     }
-    if (!ctx.issues.length && !calculateInvoiceDraft(value.lineOrder.map((id) => value.lines[id]!)))
-      issue(['lines'], messages.lines);
+    if (!ctx.issues.length) {
+      const summary = inspectInvoiceDraft(value.lineOrder.map((id) => value.lines[id]!));
+      if (summary.issue) issue(['lines'], messages[summary.issue]);
+    }
   });
 }
 export function invoiceLookupSchema(

@@ -32,7 +32,7 @@ export function invoiceAdjustmentAmount(
 export function blankInvoiceLine(): InvoiceDraftLine {
   return { id: crypto.randomUUID(), description: '', quantity: '1', unitPrice: '', vat: '0' };
 }
-export function invoiceLineValues(line: InvoiceDraftLine) {
+function parseInvoiceLine(line: InvoiceDraftLine) {
   const quantity = invoiceDigits(line.quantity),
     price = normalizeIrrAmountDigits(line.unitPrice);
   const rate = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(invoiceDigits(line.vat));
@@ -51,7 +51,6 @@ export function invoiceLineValues(line: InvoiceDraftLine) {
     return null;
   const subtotal = BigInt(count) * amount;
   const total = subtotal + (subtotal * BigInt(basisPoints) + 5000n) / 10000n;
-  if (total > maxInvoiceIrr) return null;
   return {
     subtotal,
     total,
@@ -64,19 +63,23 @@ export function invoiceLineValues(line: InvoiceDraftLine) {
     },
   };
 }
-export function calculateInvoiceDraft(lines: InvoiceDraftLine[]) {
-  if (!lines.length || lines.length > 100) return null;
+export function invoiceLineValues(line: InvoiceDraftLine) {
+  const value = parseInvoiceLine(line);
+  return value && value.total <= maxInvoiceIrr ? value : null;
+}
+export function inspectInvoiceDraft(lines: InvoiceDraftLine[]) {
+  if (!lines.length || lines.length > 100) return { calculation: null, issue: 'lines' } as const;
   let subtotal = 0n,
     total = 0n;
   const parsed = [];
   for (const line of lines) {
-    const value = invoiceLineValues(line);
-    if (!value) return null;
+    const value = parseInvoiceLine(line);
+    if (!value) return { calculation: null, issue: 'lines' } as const;
     subtotal += value.subtotal;
     total += value.total;
     parsed.push(value.line);
   }
-  return total > 0n && total <= maxInvoiceIrr
-    ? { lines: parsed, subtotal, vat: total - subtotal, total }
-    : null;
+  if (total === 0n) return { calculation: null, issue: 'totalZero' } as const;
+  if (total > maxInvoiceIrr) return { calculation: null, issue: 'totalLimit' } as const;
+  return { calculation: { lines: parsed, subtotal, vat: total - subtotal, total }, issue: null };
 }
