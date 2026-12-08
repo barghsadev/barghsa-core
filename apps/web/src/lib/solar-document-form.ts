@@ -3,6 +3,12 @@ export interface SolarReviewDraft {
 }
 export type SolarReviewIntent = 'reject' | 'request_additional';
 export const SOLAR_DOCUMENT_NOTE_LIMITS = { reject: 1000, request_additional: 2000 } as const;
+export const SOLAR_GUIDANCE_LIMITS = {
+  instructions: 4000,
+  documentName: 200,
+  destinationAddress: 2000,
+  contactDetails: 1000,
+} as const;
 
 export type SolarGuidanceItem = { fa: string; en: string };
 export interface SolarGuidanceDraft {
@@ -64,10 +70,10 @@ export function validSolarGuidance(value: unknown): value is SolarGuidance {
   return (
     typeof item.fa === 'string' &&
     !!item.fa.trim() &&
-    item.fa.length <= 4000 &&
+    item.fa.length <= SOLAR_GUIDANCE_LIMITS.instructions &&
     typeof item.en === 'string' &&
     !!item.en.trim() &&
-    item.en.length <= 4000 &&
+    item.en.length <= SOLAR_GUIDANCE_LIMITS.instructions &&
     Array.isArray(item.suggestions) &&
     item.suggestions.length <= 30 &&
     item.suggestions.every(
@@ -75,10 +81,10 @@ export function validSolarGuidance(value: unknown): value is SolarGuidance {
         line &&
         typeof line.fa === 'string' &&
         !!line.fa.trim() &&
-        line.fa.length <= 200 &&
+        line.fa.length <= SOLAR_GUIDANCE_LIMITS.documentName &&
         typeof line.en === 'string' &&
         !!line.en.trim() &&
-        line.en.length <= 200
+        line.en.length <= SOLAR_GUIDANCE_LIMITS.documentName
     )
   );
 }

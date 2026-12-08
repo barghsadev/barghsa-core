@@ -1,4 +1,4 @@
-import { guidanceErrorPaths } from '../lib/solar-document-form.js';
+import { guidanceErrorPaths, SOLAR_GUIDANCE_LIMITS } from '../lib/solar-document-form.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
@@ -1513,6 +1513,7 @@ function AdminSolarPostalWorkspace({
                     name="fa"
                     id="solar-postal-guidance-fa"
                     label={copy('postalGuidance_fa')}
+                    maxLength={SOLAR_GUIDANCE_LIMITS.instructions}
                     direction="rtl"
                     descriptionId="solar-postal-guidance-limits"
                     disabled={editorLocked || guidanceDenied}
@@ -1523,6 +1524,7 @@ function AdminSolarPostalWorkspace({
                     name="en"
                     id="solar-postal-guidance-en"
                     label={copy('postalGuidance_en')}
+                    maxLength={SOLAR_GUIDANCE_LIMITS.instructions}
                     direction="ltr"
                     descriptionId="solar-postal-guidance-limits"
                     disabled={editorLocked || guidanceDenied}
@@ -1537,6 +1539,7 @@ function AdminSolarPostalWorkspace({
                     name="destinationAddress"
                     id="solar-postal-guidance-destination-address"
                     label={copy('postalGuidance_destinationAddress')}
+                    maxLength={SOLAR_GUIDANCE_LIMITS.destinationAddress}
                     direction="auto"
                     help={copy('postalAddressHelp')}
                     disabled={editorLocked || guidanceDenied}
@@ -1546,6 +1549,7 @@ function AdminSolarPostalWorkspace({
                     name="contactDetails"
                     id="solar-postal-guidance-contact-details"
                     label={copy('postalGuidance_contactDetails')}
+                    maxLength={SOLAR_GUIDANCE_LIMITS.contactDetails}
                     direction="auto"
                     help={copy('postalContactHelp')}
                     disabled={editorLocked || guidanceDenied}
@@ -1574,6 +1578,7 @@ function AdminSolarPostalWorkspace({
                     name={`items.${index}.${language}`}
                     id={`solar-postal-guidance-item-${index}-${language}`}
                     label={label}
+                    maxLength={SOLAR_GUIDANCE_LIMITS.documentName}
                     direction={language === 'fa' ? 'rtl' : 'ltr'}
                     disabled={editorLocked || guidanceDenied}
                     required

@@ -68,6 +68,7 @@ import {
   solarGuidanceBody,
   solarGuidanceDraft,
   SOLAR_DOCUMENT_NOTE_LIMITS,
+  SOLAR_GUIDANCE_LIMITS,
   validSolarGuidance,
   type SolarGuidanceDraft,
   type SolarReviewDraft,
@@ -1756,6 +1757,7 @@ function OwnedAdminSolarDocumentsPage({
                     name="fa"
                     id="solar-guidance-fa"
                     label={copy('guidanceFa')}
+                    maxLength={SOLAR_GUIDANCE_LIMITS.instructions}
                     direction="rtl"
                     descriptionId="solar-guidance-limits"
                     disabled={editorLocked || guidanceDenied}
@@ -1766,6 +1768,7 @@ function OwnedAdminSolarDocumentsPage({
                     name="en"
                     id="solar-guidance-en"
                     label={copy('guidanceEn')}
+                    maxLength={SOLAR_GUIDANCE_LIMITS.instructions}
                     direction="ltr"
                     descriptionId="solar-guidance-limits"
                     disabled={editorLocked || guidanceDenied}
@@ -1795,6 +1798,7 @@ function OwnedAdminSolarDocumentsPage({
                     name={`items.${index}.${language}`}
                     id={`solar-guidance-item-${index}-${language}`}
                     label={label}
+                    maxLength={SOLAR_GUIDANCE_LIMITS.documentName}
                     direction={language === 'fa' ? 'rtl' : 'ltr'}
                     disabled={editorLocked || guidanceDenied}
                     required

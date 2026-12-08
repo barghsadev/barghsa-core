@@ -58,9 +58,41 @@ for (const locale of ['en', 'fa'] as const) {
       });
       const leave = page.getByRole('dialog', { name: nav('leaveDraftTitle'), exact: true });
 
-      await expect(fa).toHaveAccessibleDescription(copy('documentGuidanceHelp'));
-      await expect(en).toHaveAccessibleDescription(copy('documentGuidanceHelp'));
+      const number = (value: number) => new Intl.NumberFormat(locale).format(value);
+      const count = (value: string, limit: number) =>
+        `${number(value.trim().length)} / ${number(limit)}`;
+      const instructionHelp = copy('documentGuidanceHelp');
+      await expect(fa).toHaveAccessibleDescription(`${instructionHelp} ${count(savedFa, 4000)}`);
+      await expect(en).toHaveAccessibleDescription(`${instructionHelp} ${count(savedEn, 4000)}`);
       await expect(form.getByText(copy('documentGuidanceHelp'), { exact: true })).toHaveCount(1);
+
+      for (const [input, limit] of [
+        [en, 4000],
+        [firstDocument, 200],
+        ...(postal
+          ? ([
+              [form.locator('#solar-postal-guidance-destination-address'), 2000],
+              [form.locator('#solar-postal-guidance-contact-details'), 1000],
+            ] as const)
+          : []),
+      ] as const) {
+        const saved = await input.inputValue();
+        const long = 'x'.repeat(limit + 1);
+        await input.fill(long);
+        await expect(input).toHaveValue(long);
+        await expect(input).toHaveAttribute('aria-invalid', 'true');
+        await expect(input.locator('..').getByRole('alert')).toHaveText(
+          staff('guidanceFieldTooLong')
+        );
+        await input.fill('  ' + 'x'.repeat(limit) + '  ');
+        await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+        await expect(input.locator('..').getByRole('alert')).toHaveCount(0);
+        await input.fill(saved);
+      }
+      await firstDocument.fill('x'.repeat(201));
+      await save.click();
+      await expect(firstDocument).toBeFocused();
+      expect(state.guidanceWrites).toEqual([]);
       await fa.fill('  لطفاً مدارک را بازبینی کنید.  ');
       await en.fill('  Check the documents before sending.  ');
       await firstDocument.fill('Different first document');

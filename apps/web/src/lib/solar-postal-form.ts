@@ -1,5 +1,6 @@
 import {
   normalizeGuidanceItems,
+  SOLAR_GUIDANCE_LIMITS,
   type SolarGuidanceDraft,
   type SolarGuidanceItem,
 } from './solar-document-form.js';
@@ -82,14 +83,14 @@ export function validPostalGuidance(value: unknown): value is PostalGuidance {
     record(value) &&
     typeof value.fa === 'string' &&
     !!value.fa.trim() &&
-    value.fa.trim().length <= 4000 &&
+    value.fa.trim().length <= SOLAR_GUIDANCE_LIMITS.instructions &&
     typeof value.en === 'string' &&
     !!value.en.trim() &&
-    value.en.trim().length <= 4000 &&
+    value.en.trim().length <= SOLAR_GUIDANCE_LIMITS.instructions &&
     typeof value.destinationAddress === 'string' &&
-    value.destinationAddress.trim().length <= 2000 &&
+    value.destinationAddress.trim().length <= SOLAR_GUIDANCE_LIMITS.destinationAddress &&
     typeof value.contactDetails === 'string' &&
-    value.contactDetails.trim().length <= 1000 &&
+    value.contactDetails.trim().length <= SOLAR_GUIDANCE_LIMITS.contactDetails &&
     Array.isArray(value.originals) &&
     value.originals.length <= 30 &&
     value.originals.every(
@@ -97,10 +98,10 @@ export function validPostalGuidance(value: unknown): value is PostalGuidance {
         record(item) &&
         typeof item.fa === 'string' &&
         !!item.fa.trim() &&
-        item.fa.trim().length <= 200 &&
+        item.fa.trim().length <= SOLAR_GUIDANCE_LIMITS.documentName &&
         typeof item.en === 'string' &&
         !!item.en.trim() &&
-        item.en.trim().length <= 200
+        item.en.trim().length <= SOLAR_GUIDANCE_LIMITS.documentName
     )
   );
 }

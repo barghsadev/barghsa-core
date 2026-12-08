@@ -14,7 +14,12 @@ import {
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useLocale } from '../hooks/useLocale.js';
-import { RecordEditorSection, recordEditorField, recordEditorGrid } from './RecordEditorLayout.js';
+import {
+  RecordCharacterCount,
+  RecordEditorSection,
+  recordEditorField,
+  recordEditorGrid,
+} from './RecordEditorLayout.js';
 
 export function SolarGuidanceField<Values extends FieldValues>({
   form,
@@ -22,6 +27,7 @@ export function SolarGuidanceField<Values extends FieldValues>({
   id,
   label,
   direction,
+  maxLength,
   help,
   descriptionId,
   disabled,
@@ -32,35 +38,53 @@ export function SolarGuidanceField<Values extends FieldValues>({
   id: string;
   label: string;
   direction: 'rtl' | 'ltr' | 'auto';
+  maxLength: number;
   help?: string;
   descriptionId?: string;
   disabled: boolean;
   required?: boolean;
 }) {
+  const locale = useLocale();
   const multiline = !!(help || descriptionId);
+  const countId = `${id}-count`;
   return (
     <FormField
       control={form.control}
       name={name}
-      render={({ field }) => (
-        <FormItem id={id} className={recordEditorField}>
-          <FormLabel>{label}</FormLabel>
-          <FormControl>
-            <Textarea
-              {...field}
-              value={typeof field.value === 'string' ? field.value : ''}
-              aria-required={required}
-              aria-describedby={descriptionId}
-              disabled={disabled}
-              dir={direction}
-              rows={multiline ? 2 : 1}
-              className={multiline ? 'min-h-14 max-h-40 resize-y' : 'min-h-10 max-h-24 resize-none'}
-            />
-          </FormControl>
-          {help && <FormDescription>{help}</FormDescription>}
-          <FormMessage />
-        </FormItem>
-      )}
+      render={({ field }) => {
+        const value = typeof field.value === 'string' ? field.value : '';
+        const length = value.trim().length;
+        const overLimit = length > maxLength;
+        return (
+          <FormItem id={id} className={recordEditorField}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+              <FormLabel>{label}</FormLabel>
+              <span id={countId} className="shrink-0">
+                <RecordCharacterCount length={length} maxLength={maxLength} locale={locale} />
+              </span>
+            </div>
+            <FormControl>
+              <Textarea
+                {...field}
+                value={value}
+                aria-required={required}
+                aria-invalid={overLimit || undefined}
+                aria-describedby={descriptionId ? `${descriptionId} ${countId}` : countId}
+                disabled={disabled}
+                dir={direction}
+                rows={multiline ? 2 : 1}
+                className={
+                  multiline ? 'min-h-14 max-h-40 resize-y' : 'min-h-10 max-h-24 resize-none'
+                }
+              />
+            </FormControl>
+            {help && <FormDescription>{help}</FormDescription>}
+            <FormMessage>
+              {overLimit ? tSolarStaffRecord('guidanceFieldTooLong', locale) : undefined}
+            </FormMessage>
+          </FormItem>
+        );
+      }}
     />
   );
 }

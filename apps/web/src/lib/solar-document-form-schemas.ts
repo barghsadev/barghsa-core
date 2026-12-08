@@ -1,6 +1,7 @@
 import { z } from 'zod/mini';
 import {
   SOLAR_DOCUMENT_NOTE_LIMITS,
+  SOLAR_GUIDANCE_LIMITS,
   type SolarReviewDraft,
   type SolarReviewIntent,
 } from './solar-document-form.js';
@@ -25,7 +26,7 @@ export const guidanceTextSchema = (max: number, required: boolean, message: stri
   );
 
 export function guidanceItemsSchema(message: string) {
-  const translation = guidanceTextSchema(200, true, message);
+  const translation = guidanceTextSchema(SOLAR_GUIDANCE_LIMITS.documentName, true, message);
   return z
     .array(z.object({ fa: translation, en: translation }), { message })
     .check(z.maxLength(30, message));
@@ -33,8 +34,8 @@ export function guidanceItemsSchema(message: string) {
 
 export function solarGuidanceSchema(messages: { fa: string; en: string; items: string }) {
   return z.object({
-    fa: guidanceTextSchema(4000, true, messages.fa),
-    en: guidanceTextSchema(4000, true, messages.en),
+    fa: guidanceTextSchema(SOLAR_GUIDANCE_LIMITS.instructions, true, messages.fa),
+    en: guidanceTextSchema(SOLAR_GUIDANCE_LIMITS.instructions, true, messages.en),
     items: guidanceItemsSchema(messages.items),
   });
 }
