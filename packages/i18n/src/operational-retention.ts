@@ -57,6 +57,10 @@ const fa: Record<string, string> = {
   'admin.retention.working': 'در حال بررسی…',
   'admin.retention.saved': 'سیاست نگهداری ذخیره شد.',
   'admin.retention.stale': 'نسخهٔ ذخیره‌شده تغییر کرده است. پیش از ذخیره دوباره آن را بررسی کنید.',
+  'admin.retention.versionChanged': 'نسخهٔ ذخیره‌شده تغییر کرده است',
+  'admin.retention.draftRefreshHelp':
+    'می‌توانید مدت‌هایی را که ویرایش کرده‌اید نگه دارید و مقادیر جدید را برای سایر موارد بگیرید، یا تغییرات خود را کنار بگذارید.',
+  'admin.retention.keepDraftPeriods': 'نگه داشتن تغییرات من',
   'admin.retention.unverified': 'ذخیره تأیید نشد. پیش از تلاش دوباره تنظیمات را تازه‌سازی کنید.',
   'admin.retention.validationUnavailable': 'اعتبارسنجی در دسترس نیست. دوباره تلاش کنید.',
 };
@@ -117,6 +121,10 @@ const en: Record<string, string> = {
   'admin.retention.working': 'Checking…',
   'admin.retention.saved': 'Retention policy saved.',
   'admin.retention.stale': 'The saved version changed. Review it before saving again.',
+  'admin.retention.versionChanged': 'The saved version changed',
+  'admin.retention.draftRefreshHelp':
+    'Keep your edited periods and use the latest values for the rest, or discard your changes.',
+  'admin.retention.keepDraftPeriods': 'Keep my changes',
   'admin.retention.unverified':
     'The save could not be verified. Refresh the settings before trying again.',
   'admin.retention.validationUnavailable': 'Validation is unavailable. Try again.',

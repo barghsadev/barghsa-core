@@ -10,7 +10,6 @@ export interface CatalogueEditorProps {
   disabled?: boolean;
   refreshVersion?: number;
   contextBasis?: string;
-  retainChangedDraft?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onDenied?: (status?: 401 | 403) => void;
 }
@@ -50,6 +49,7 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
     basis: (value: Data) => string;
     defaults: Draft;
     values: (value: Data) => Draft;
+    retainChangedDraft?: (value: Data) => boolean;
     schema: (value: Data | null) => Promise<$ZodType<Draft, Draft>>;
     messages: Record<FieldPath<Draft>, string>;
     label: (key: string) => string;
@@ -175,7 +175,11 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
       command.current = null;
       invalidFocus.current = null;
       if (source.current !== accepted) {
-        if (source.current !== null && callbacks.current.retainChangedDraft && dirtyDraft.current)
+        if (
+          source.current !== null &&
+          dirtyDraft.current &&
+          callbacks.current.retainChangedDraft?.(resource.data)
+        )
           setStale(true);
         else {
           reset(values(resource.data));

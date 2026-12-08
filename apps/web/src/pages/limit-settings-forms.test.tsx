@@ -310,7 +310,7 @@ for (const item of cases) {
       expect(fetch).toHaveBeenCalledTimes(1);
     }
   );
-  it(`${item.name}: failed and unchanged reads preserve raw edits; changed settings reset them`, async () => {
+  it(`${item.name}: preserves raw edits on failed or unchanged reads and handles a newer version`, async () => {
     readValue = item.initial;
     await act(async () => root.render(<QueryProvider>{<item.Page />}</QueryProvider>));
     await fill(item.selector, item.raw);
@@ -324,6 +324,16 @@ for (const item of cases) {
     expect(field(item.selector).matches(':disabled')).toBe(false);
     readValue = item.saved;
     await reload();
+    if (item.name === 'retention') {
+      expect(field(item.selector).value).toBe(item.raw);
+      expect(field(item.selector).readOnly).toBe(true);
+      const discard = [...host.querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Discard changes'
+      );
+      expect(discard).toBeDefined();
+      await act(async () => discard!.click());
+      expect(field(item.selector).readOnly).toBe(false);
+    }
     expect(field(item.selector).value).toBe(item.normalized);
   });
   it(`${item.name}: uncertain receipts require cancellation and recovery; saved status clears on editing`, async () => {

@@ -105,7 +105,7 @@ export function ServiceSettingsEditor({
     defaults: serviceDefaults,
     messages,
     label,
-    retainChangedDraft: true,
+    retainChangedDraft: () => true,
     schema: async () => {
       const { serviceSettingsSchema } = await import('../lib/catalogue-form-schemas.js');
       return serviceSettingsSchema(fields, messages, boundedCatalogueInteger);

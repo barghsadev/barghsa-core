@@ -1,4 +1,5 @@
 import { retentionText } from '@barghsa/i18n/operational-retention';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { Link } from '@tanstack/react-router';
 import {
   defaultOperationalRetention,
@@ -9,7 +10,10 @@ import {
 } from '@barghsa/shared/admin';
 import {
   Alert,
+  AlertDescription,
+  AlertTitle,
   Badge,
+  Button,
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -78,6 +82,7 @@ export default function AdminOperationalRetentionPage({
   const label = (key: string) => retentionText(key, locale);
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const versionBadge = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (view !== 'overview') heading.current?.focus({ preventScroll: true });
   }, [view]);
@@ -95,6 +100,7 @@ export default function AdminOperationalRetentionPage({
     basis: ({ version, canEdit }) => `${version}:${canEdit}`,
     defaults,
     values: ({ policy }) => values(policy),
+    retainChangedDraft: ({ canEdit }) => canEdit,
     messages,
     label,
     schema: async () => {
@@ -118,6 +124,28 @@ export default function AdminOperationalRetentionPage({
     },
   });
   const saved = editor.resource.data;
+  const draftDecisionDisabled =
+    recoveryBusy ||
+    editor.busy ||
+    editor.uncertain ||
+    editor.resource.loading ||
+    editor.resource.error;
+  const comparingDraft = editor.stale && !draftDecisionDisabled;
+  function resolveDraft(keepEdits: boolean) {
+    if (!saved?.canEdit || !editor.stale || draftDecisionDisabled) return;
+    const { formState, getValues, setValue } = editor.form;
+    const periods = keepEdits
+      ? operationalRetentionFields.flatMap(({ key, min, max }) => {
+          const value = getValues(key);
+          const original = formState.defaultValues?.[key] ?? '';
+          const parsed = boundedCatalogueInteger(value, min, max);
+          return parsed !== boundedCatalogueInteger(original, min, max) ? [{ key, value }] : [];
+        })
+      : [];
+    editor.resetToCurrent();
+    for (const { key, value } of periods) setValue(key, value, { shouldDirty: true });
+    versionBadge.current?.focus();
+  }
   const ordinaryDays = ordinaryTraceDays(editor.values.ordinaryTracesDays);
   const error = catalogueRootMessage(editor.errors);
   const body = editor.action?.body;
@@ -280,14 +308,40 @@ export default function AdminOperationalRetentionPage({
           }
         >
           {error && <Alert variant="destructive">{error}</Alert>}
-          <Badge className="mb-3" variant="outline">
+          <Badge ref={versionBadge} tabIndex={-1} className="mb-3" variant="outline">
             {label('savedVersion').replace('{version}', numbers.number(saved.version))}
           </Badge>
+          {editor.stale && saved.canEdit && (
+            <Alert className="mb-4 gap-1">
+              <AlertTitle>{label('versionChanged')}</AlertTitle>
+              <AlertDescription>{label('draftRefreshHelp')}</AlertDescription>
+              <div className="mt-1 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={draftDecisionDisabled}
+                  onClick={() => resolveDraft(true)}
+                >
+                  {label('keepDraftPeriods')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={draftDecisionDisabled}
+                  onClick={() => resolveDraft(false)}
+                >
+                  {formNavigationText('discardDraft', locale)}
+                </Button>
+              </div>
+            </Alert>
+          )}
           {!saved.canEdit && (
             <p className="mb-4 text-sm text-muted-foreground">{label('readOnly')}</p>
           )}
           <fieldset
-            disabled={editor.disabled || !saved.canEdit}
+            disabled={!saved.canEdit || (editor.disabled && !comparingDraft)}
             className="m-0 grid min-w-0 gap-4 border-0 p-0 @2xl:grid-cols-2"
           >
             {policyGroups.map((group) => (
@@ -333,6 +387,7 @@ export default function AdminOperationalRetentionPage({
                             className="min-w-0 tabular-nums"
                             inputMode="numeric"
                             dir="ltr"
+                            readOnly={comparingDraft}
                             value={raw}
                             onChange={(event) => {
                               setRaw(event.target.value);

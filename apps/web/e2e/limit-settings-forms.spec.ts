@@ -8,6 +8,7 @@ import { t as appText } from '@barghsa/i18n/app';
 import { tWalletLimit } from '@barghsa/i18n/wallet-limit';
 import { tServiceSettings } from '@barghsa/i18n/service-settings';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tWalletReceipts } from '@barghsa/i18n/wallet-receipts';
 import { retentionText } from '@barghsa/i18n/operational-retention';
 import { defaultOperationalRetention } from '@barghsa/shared/admin';
@@ -26,6 +27,86 @@ async function expectRecoveryVersions(dialog: Locator, locale: 'en' | 'fa') {
 }
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`reconciles unsaved monitoring retention periods after refresh in ${locale}`, async ({
+    page,
+  }) => {
+    await setupCatalogueForms(page, locale, false);
+    const label = (key: string) => retentionText(key, locale);
+    let saved = { version: 0, policy: defaultOperationalRetention, canEdit: true };
+    const writes: unknown[] = [];
+    await page.route('**/api/admin/config/operational-retention', (route) => {
+      if (route.request().method() === 'PUT') {
+        writes.push(route.request().postDataJSON());
+        saved = { version: 2, policy: { ...saved.policy, searchableLogsDays: 45 }, canEdit: true };
+      }
+      return route.fulfill({ json: saved });
+    });
+    await page.goto('/admin/operational-retention/edit');
+    const main = page.getByRole('main');
+    const form = main.getByRole('form', { name: label('periods'), exact: true });
+    const logs = form.getByLabel(label('searchableLogsDays'), { exact: true });
+    const priority = form.getByLabel(label('priorityTracesDays'), { exact: true });
+    const refresh = main.getByRole('button', { name: label('refresh'), exact: true });
+    const save = form.getByRole('button', { name: label('save'), exact: true });
+    const keep = form.getByRole('button', { name: label('keepDraftPeriods'), exact: true });
+    const discard = form.getByRole('button', {
+      name: formNavigationText('discardDraft', locale),
+      exact: true,
+    });
+    await expect(logs).toHaveValue('30');
+    const draft = locale === 'fa' ? '۴۵' : '45';
+    await logs.fill(draft);
+    // An equivalent input must not override a real change made by another operator.
+    await priority.fill(locale === 'fa' ? '۳۰' : '030');
+    saved = {
+      version: 1,
+      policy: { ...defaultOperationalRetention, searchableLogsDays: 60, priorityTracesDays: 90 },
+      canEdit: true,
+    };
+    await refresh.click();
+    await expect(keep).toBeEnabled();
+    await expect(logs).toHaveValue(draft);
+    await expect(logs).toBeEnabled();
+    await expect(logs).toHaveAttribute('readonly', '');
+    await expect(save).toBeDisabled();
+    expect(writes).toEqual([]);
+    await keep.click();
+    await expect(logs).toHaveValue(draft);
+    await expect(logs).not.toHaveAttribute('readonly');
+    await expect(priority).toHaveValue('90');
+    await expect(
+      form.getByText(label('savedVersion').replace('{version}', (1).toLocaleString(locale)))
+    ).toBeFocused();
+    await save.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('listitem')).toHaveCount(1);
+    await expect(dialog.getByRole('listitem').getByRole('definition')).toHaveText(
+      [60, 45].map((days) => label('days').replace('{days}', days.toLocaleString(locale)))
+    );
+    expect(writes).toEqual([]);
+    await dialog
+      .getByRole('button', { name: appText('team.confirm', locale), exact: true })
+      .click();
+    await expect(main.getByText(label('saved'), { exact: true }).first()).toBeVisible();
+    expect(writes).toEqual([{ expectedVersion: 1, policy: saved.policy }]);
+
+    await logs.fill('80');
+    saved = { ...saved, version: 3, policy: { ...saved.policy, searchableLogsDays: 70 } };
+    await refresh.click();
+    await expect(discard).toBeEnabled();
+    await discard.click();
+    await expect(logs).toHaveValue('70');
+    await expect(keep).toHaveCount(0);
+    expect(writes).toHaveLength(1);
+
+    await logs.fill('85');
+    saved = { ...saved, canEdit: false };
+    await refresh.click();
+    await expect(logs).toHaveValue('70');
+    await expect(logs).toBeDisabled();
+    await expect(keep).toHaveCount(0);
+  });
+
   test(`reviews a monitoring retention change in ${locale}`, async ({ page }) => {
     await setupCatalogueForms(page, locale, false);
     const label = (key: string) => retentionText(key, locale);
