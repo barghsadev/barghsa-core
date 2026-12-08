@@ -1,7 +1,7 @@
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { parseContractCommercialValue } from './contracts.js';
 import { normalizeIrrAmountDigits } from './irr-amount-input.js';
-import { normalizeProfileDigits } from './profile-digits.js';
+import { invoiceQuantity } from './invoice-draft.js';
 import { receiptUuid } from './solar-postal-form.js';
 import { vatBasisPoints } from './vat-form.js';
 import { contractContentBytes } from './contract-authoring-limits.js';
@@ -121,10 +121,8 @@ export function solarRowPrice(value: unknown): value is string {
   const digits = normalizeIrrAmountDigits(value);
   return /^[0-9]{1,19}$/.test(digits) && BigInt(digits) <= solarInt8;
 }
-export const solarInvoiceInteger = (value: unknown, min: number, max: number) =>
-  typeof value === 'string' &&
-  !!value.trim() &&
-  integer(Number(normalizeProfileDigits(value)), min, max);
+export const solarInvoiceQuantity = (value: unknown) =>
+  typeof value === 'string' ? invoiceQuantity(value.trim()) : null;
 export function solarContractOptions(value: unknown): SolarContractOptions | null {
   if (
     !record(value) ||
@@ -177,11 +175,13 @@ export function selectedSolarSource(raw: string, options: SolarContractOptions) 
 }
 function solarInvoiceLines(lines: SolarInvoiceDraft[]): SolarContractBody['invoiceLines'] {
   return lines.map((line) => {
+    const quantity = solarInvoiceQuantity(line.quantity);
     const vatRate = vatBasisPoints(line.vatPercent);
+    if (quantity === null) throw new Error('Invalid invoice quantity');
     if (vatRate === null) throw new Error('Invalid VAT percent');
     return {
       description: line.description.trim(),
-      quantity: Number(normalizeProfileDigits(line.quantity)),
+      quantity,
       unitPrice: normalizeIrrAmountDigits(line.unitPrice),
       vatRate,
       isTaxable: line.isTaxable,
@@ -271,7 +271,7 @@ export function draftSolarInvoiceTotals(lines: SolarInvoiceDraft[]) {
     !lines.length ||
     !lines.every(
       (line) =>
-        solarInvoiceInteger(line.quantity, 1, 2_147_483_647) &&
+        solarInvoiceQuantity(line.quantity) !== null &&
         solarRowPrice(line.unitPrice) &&
         vatBasisPoints(line.vatPercent) !== null
     )

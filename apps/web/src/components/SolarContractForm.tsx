@@ -34,6 +34,7 @@ import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { contractContentMaxBytes } from '../lib/contract-authoring-limits.js';
+import { vatBasisPoints } from '../lib/vat-form.js';
 import { toast } from '../lib/toast-api.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
@@ -44,6 +45,7 @@ import {
   emptySolarContract,
   draftSolarInvoiceTotals,
   solarFixedAmount,
+  solarInvoiceQuantity,
   emptySolarInvoice,
   solarContractBody,
   solarContractDraftContentBytes,
@@ -491,8 +493,14 @@ function OwnedSolarContractForm({
     kind: 'input' | 'textarea' | 'checkbox' = 'input'
   ) => {
     const percent = name.endsWith('vatPercent');
-    const numeric =
-      name === 'fixedAmount' || name.endsWith('unitPrice') || name.endsWith('quantity') || percent;
+    const quantity = name.endsWith('quantity');
+    const numeric = name === 'fixedAmount' || name.endsWith('unitPrice') || quantity || percent;
+    let inputError = name === 'text' && termsOverLimit ? messages.text : undefined;
+    if (percent || quantity) {
+      const value = String(form.getValues(name) ?? '');
+      if (value && (percent ? vatBasisPoints(value) : solarInvoiceQuantity(value)) === null)
+        inputError = percent ? messages.vatPercent : messages.quantity;
+    }
     const descriptionId = typeof help === 'string' ? undefined : help.id;
     return (
       <FormField
@@ -526,7 +534,7 @@ function OwnedSolarContractForm({
                     <Textarea
                       {...field}
                       aria-required="true"
-                      aria-invalid={name === 'text' && termsOverLimit ? true : undefined}
+                      aria-invalid={inputError ? true : undefined}
                       value={String(field.value ?? '')}
                       disabled={locked}
                       dir="auto"
@@ -541,6 +549,7 @@ function OwnedSolarContractForm({
                     <Input
                       {...field}
                       aria-required="true"
+                      aria-invalid={inputError ? true : undefined}
                       value={String(field.value ?? '')}
                       disabled={locked}
                       dir={numeric ? 'ltr' : undefined}
@@ -583,9 +592,7 @@ function OwnedSolarContractForm({
                 )}
               </FormDescription>
             )}
-            <FormMessage>
-              {name === 'text' && termsOverLimit ? messages.text : undefined}
-            </FormMessage>
+            <FormMessage>{inputError}</FormMessage>
           </FormItem>
         )}
       />
@@ -751,6 +758,9 @@ function OwnedSolarContractForm({
               </details>
               {invoiceLines.fields.map(({ id }, index) => {
                 const row = draftTotals?.lines[index];
+                const taxable = draft.invoiceLines[index]?.isTaxable === true;
+                const taxSummary = `solar-contract-line-${index}-applied-vat`;
+                const showTax = !taxable || !!row;
                 const lineNumber = number(index + 1);
                 const title = `${fieldCopy('invoiceLine')} ${lineNumber}`;
                 const removeLabel = `${copy('solarRemoveLine')} ${lineNumber}`;
@@ -811,7 +821,11 @@ function OwnedSolarContractForm({
                           `invoiceLines.${index}.vatPercent`,
                           `solar-contract-line-${index}-vat-rate`,
                           copy('solarInvoiceVat'),
-                          { id: 'solar-line-vat-description' }
+                          {
+                            id: showTax
+                              ? `solar-line-vat-description ${taxSummary}`
+                              : 'solar-line-vat-description',
+                          }
                         )}
                       </div>
                     </div>
@@ -819,25 +833,40 @@ function OwnedSolarContractForm({
                       {renderField(
                         `invoiceLines.${index}.isTaxable`,
                         `solar-contract-line-${index}-taxable`,
-                        copy('solarInvoiceTaxable'),
+                        fieldCopy('applyVat'),
                         { id: 'solar-line-taxable-description' },
                         'checkbox'
                       )}
-                      {row && (
-                        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 py-2 text-sm">
-                          <span className="text-muted-foreground">
-                            {fieldCopy('lineTotalWithVat')}
-                          </span>
-                          <bdi
-                            className="font-medium tabular-nums wrap-anywhere"
-                            data-testid={`solar-contract-line-${index}-total`}
+                      {showTax && (
+                        <div className="ms-auto min-w-0 py-2 text-end text-sm">
+                          <p
+                            id={taxSummary}
+                            className="flex flex-wrap justify-end gap-x-2 text-muted-foreground"
                           >
-                            {formatCurrencyIrr(
-                              BigInt(row.lineTotal) + BigInt(row.vatAmount),
-                              locale
+                            <span>{fieldCopy(taxable ? 'lineAppliedVat' : 'lineUntaxed')}</span>
+                            {taxable && row && (
+                              <bdi className="tabular-nums wrap-anywhere">
+                                {formatCurrencyIrr(row.vatAmount, locale)}
+                              </bdi>
                             )}
-                          </bdi>
-                        </p>
+                          </p>
+                          {row && (
+                            <p className="flex flex-wrap items-baseline justify-end gap-x-2">
+                              <span className="text-muted-foreground">
+                                {fieldCopy('lineTotal')}
+                              </span>
+                              <bdi
+                                className="font-medium tabular-nums wrap-anywhere"
+                                data-testid={`solar-contract-line-${index}-total`}
+                              >
+                                {formatCurrencyIrr(
+                                  BigInt(row.lineTotal) + BigInt(row.vatAmount),
+                                  locale
+                                )}
+                              </bdi>
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
                   </fieldset>

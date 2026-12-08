@@ -8,7 +8,7 @@ import {
   solarFixedAmount,
   solarInt8,
   solarRowPrice,
-  solarInvoiceInteger,
+  solarInvoiceQuantity,
   type SolarContractDraft,
   type SolarContractOptions,
 } from './solar-contract-form.js';
@@ -61,7 +61,7 @@ export function solarContractSchema(
           line.description.trim().length > 1000
         )
           issue(['invoiceLines', index, 'description'], messages.description!, line?.description);
-        if (!solarInvoiceInteger(line?.quantity, 1, 2_147_483_647))
+        if (solarInvoiceQuantity(line?.quantity) === null)
           issue(['invoiceLines', index, 'quantity'], messages.quantity!, line?.quantity);
         if (typeof line?.vatPercent !== 'string' || vatBasisPoints(line.vatPercent) === null)
           issue(['invoiceLines', index, 'vatPercent'], messages.vatPercent!, line?.vatPercent);

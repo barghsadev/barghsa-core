@@ -237,6 +237,20 @@ for (const [locale, theme] of [
       }
       const draftTotal = form.locator('dl').getByRole('definition').last();
       await line(0, 'taxable').check();
+      const appliedVat = form.locator('#solar-contract-line-0-applied-vat');
+      await expect(appliedVat).toContainText(tSolarContract('lineAppliedVat', locale));
+      await expect(appliedVat).toContainText(
+        formatCurrencyIrr(kind === 'template' ? '23125' : '2', locale)
+      );
+      await line(0, 'taxable').uncheck();
+      await expect(appliedVat).toHaveText(tSolarContract('lineUntaxed', locale));
+      await expect(line(0, 'vat-rate')).toHaveAccessibleDescription(
+        new RegExp(tSolarContract('lineUntaxed', locale))
+      );
+      await expect(line(0, 'vat-rate')).toHaveValue(
+        typedNumber(kind === 'template' ? '9.25' : '10')
+      );
+      await line(0, 'taxable').check();
       await expect(draftTotal).toHaveText(
         formatCurrencyIrr(kind === 'template' ? '273125' : '146', locale)
       );
@@ -245,6 +259,21 @@ for (const [locale, theme] of [
           formatCurrencyIrr(amount, locale)
         )
       );
+      for (const [fieldName, value, error] of [
+        ['quantity', '1e2', 'quantityInvalid'],
+        ['vat-rate', typedNumber('9.251'), 'vatInvalid'],
+      ] as const) {
+        const input = line(0, fieldName);
+        const original = await input.inputValue();
+        await input.fill(value);
+        await expect(input).toHaveValue(value);
+        await expect(input).toHaveAttribute('aria-invalid', 'true');
+        await expect(input).toHaveAccessibleDescription(new RegExp(tSolarContract(error, locale)));
+        await expect(draftTotal).toHaveCount(0);
+        await input.fill(original);
+        await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+        await expect(draftTotal).toBeVisible();
+      }
       await line(0, 'unit-price').fill('invalid');
       await expect(draftTotal).toHaveCount(0);
       await line(0, 'unit-price').fill(unitPrice);
