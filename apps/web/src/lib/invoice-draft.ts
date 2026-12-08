@@ -18,8 +18,20 @@ export interface InvoiceDraftValues {
 export const maxInvoiceIrr = 9_223_372_036_854_775_807n;
 export const invoiceDescriptionLimit = 1000;
 export const invoiceCorrectionReasonLimit = 1000;
-export function invoiceDigits(value: string): string {
+function invoiceDigits(value: string): string {
   return normalizeProfileDigits(value).replace('٫', '.');
+}
+export function invoiceQuantity(value: string): number | null {
+  const digits = invoiceDigits(value);
+  if (!/^\d{1,10}$/.test(digits)) return null;
+  const quantity = Number(digits);
+  return quantity >= 1 && quantity <= 2_147_483_647 ? quantity : null;
+}
+export function invoiceVatRate(value: string): number | null {
+  const rate = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(invoiceDigits(value));
+  if (!rate) return null;
+  const basisPoints = Number(rate[1]) * 100 + Number((rate[2] ?? '').padEnd(2, '0'));
+  return basisPoints <= 10000 ? basisPoints : null;
 }
 export function invoiceAdjustmentAmount(
   value: string,
@@ -35,22 +47,19 @@ export function blankInvoiceLine(): InvoiceDraftLine {
   return { id: crypto.randomUUID(), description: '', quantity: '1', unitPrice: '', vat: '0' };
 }
 function parseInvoiceLine(line: InvoiceDraftLine) {
-  const quantity = invoiceDigits(line.quantity),
-    price = normalizeIrrAmountDigits(line.unitPrice);
-  const rate = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(invoiceDigits(line.vat));
+  const count = invoiceQuantity(line.quantity);
+  const basisPoints = invoiceVatRate(line.vat);
+  const price = normalizeIrrAmountDigits(line.unitPrice);
   if (
     !line.description.trim() ||
     line.description.trim().length > invoiceDescriptionLimit ||
-    !/^\d{1,10}$/.test(quantity) ||
+    count === null ||
     !/^\d{1,19}$/.test(price) ||
-    !rate
+    basisPoints === null
   )
     return null;
-  const count = Number(quantity),
-    amount = BigInt(price);
-  const basisPoints = Number(rate[1]) * 100 + Number((rate[2] ?? '').padEnd(2, '0'));
-  if (count < 1 || count > 2_147_483_647 || amount > maxInvoiceIrr || basisPoints > 10000)
-    return null;
+  const amount = BigInt(price);
+  if (amount > maxInvoiceIrr) return null;
   const subtotal = BigInt(count) * amount;
   const total = subtotal + (subtotal * BigInt(basisPoints) + 5000n) / 10000n;
   return {

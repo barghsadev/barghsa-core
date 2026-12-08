@@ -7,7 +7,8 @@ import {
   invoiceAdjustmentAmount,
   invoiceCorrectionReasonLimit,
   invoiceDescriptionLimit,
-  invoiceDigits,
+  invoiceQuantity,
+  invoiceVatRate,
   maxInvoiceIrr,
   type InvoiceDraftValues,
 } from './invoice-draft.js';
@@ -49,17 +50,14 @@ export function invoiceDraftSchema(
         issue(['lines'], messages.lines);
         continue;
       }
-      const quantity = invoiceDigits(line.quantity),
-        price = normalizeIrrAmountDigits(line.unitPrice);
-      const rate = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(invoiceDigits(line.vat));
+      const price = normalizeIrrAmountDigits(line.unitPrice);
       if (!line.description.trim() || line.description.trim().length > invoiceDescriptionLimit)
         issue(['lines', id, 'description'], messages.description);
-      if (!/^\d{1,10}$/.test(quantity) || Number(quantity) < 1 || Number(quantity) > 2147483647)
+      if (invoiceQuantity(line.quantity) === null)
         issue(['lines', id, 'quantity'], messages.quantity);
       if (!/^\d{1,19}$/.test(price) || BigInt(price) > maxInvoiceIrr)
         issue(['lines', id, 'unitPrice'], messages.unitPrice);
-      if (!rate || Number(rate[1]) * 100 + Number((rate[2] ?? '').padEnd(2, '0')) > 10000)
-        issue(['lines', id, 'vat'], messages.vat);
+      if (invoiceVatRate(line.vat) === null) issue(['lines', id, 'vat'], messages.vat);
     }
     if (!ctx.issues.length) {
       const summary = inspectInvoiceDraft(value.lineOrder.map((id) => value.lines[id]!));

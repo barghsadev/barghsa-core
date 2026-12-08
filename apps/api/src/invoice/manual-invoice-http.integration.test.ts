@@ -127,10 +127,10 @@ it('offers only matching active profiles to current Finance staff', async () => 
       { headers }
     );
     expect(query.status).toBe(200);
-    expect((await query.json()).items).toContainEqual({
-      id: profileId,
-      title: 'Invoice customer',
-      profileType: 'INDIVIDUAL',
+    expect(await query.json()).toMatchObject({
+      items: expect.arrayContaining([
+        { id: profileId, title: 'Invoice customer', profileType: 'INDIVIDUAL' },
+      ]),
     });
   }
   expect((await fetch(url)).status).toBe(401);

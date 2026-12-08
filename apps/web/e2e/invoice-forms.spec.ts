@@ -168,6 +168,16 @@ for (const locale of ['fa', 'en'] as const)
       expect(commands).toHaveLength(0);
       await price.fill('۴۰');
       await expect(totals.getByText(m('draftTotal'), { exact: true })).toBeVisible();
+      const rawQuantity = '۱۰۰۰۰۰۰۰۰۰۰';
+      await quantity.fill(rawQuantity);
+      await expect(quantity).toHaveValue(rawQuantity);
+      await expect(quantity).toHaveAccessibleDescription(m('quantityInvalid'));
+      await expect(lineTotals).toHaveCount(0);
+      await issue.click();
+      await expect(quantity).toBeFocused();
+      expect(previews).toHaveLength(0);
+      expect(commands).toHaveLength(0);
+      await quantity.fill('۱');
       await description.fill('');
       const pastedDescription = `${'x'.repeat(998)} INV-0417`;
       await page.keyboard.insertText(pastedDescription);
@@ -378,8 +388,14 @@ for (const locale of ['fa', 'en'] as const)
         .filter({ hasText: m('lineTotalWithVat') })
         .locator('xpath=following-sibling::dd');
       await expect(lineTotal).toContainText((54625).toLocaleString(locale));
-      await vat.fill('۱۰۱');
+      const rawVat = '۱۰۰٫۰۰۱';
+      await vat.fill(rawVat);
+      await expect(vat).toHaveValue(rawVat);
+      await expect(vat).toHaveAccessibleDescription(m('vatInvalid'));
       await expect(lineTotal).toHaveCount(0);
+      await issue.click();
+      await expect(vat).toBeFocused();
+      expect(previews).toHaveLength(0);
       await vat.fill('۹٫۲۵');
       await expect(lineTotal).toContainText((54625).toLocaleString(locale));
       const breakdown = panel.getByTestId('invoice-draft-breakdown');

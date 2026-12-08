@@ -56,6 +56,8 @@ import {
   invoiceCorrectionReasonLimit,
   invoiceDescriptionLimit,
   invoiceLineValues,
+  invoiceQuantity,
+  invoiceVatRate,
   inspectInvoiceDraft,
   maxInvoiceIrr as maxIrr,
   type InvoiceDraftLine as DraftLine,
@@ -968,6 +970,35 @@ function OwnedManualInvoiceForm({
     );
   }
 
+  function renderLineNumber(line: DraftLine, key: 'quantity' | 'vat') {
+    const field = `lines.${line.id}.${key}` as const;
+    const inputId = `manual-${key}-${line.id}`;
+    const errorId = draft.errorId(field);
+    const value = line[key];
+    const parse = key === 'quantity' ? invoiceQuantity : invoiceVatRate;
+    const message = text(key === 'quantity' ? 'quantityInvalid' : 'vatInvalid');
+    const error =
+      value && parse(value) === null ? { message } : draft.errors.lines?.[line.id]?.[key];
+    return (
+      <Field className="min-w-0 gap-1">
+        <FieldLabel htmlFor={inputId}>{text(key)}</FieldLabel>
+        <Input
+          id={inputId}
+          {...draft.bind(field)}
+          required
+          aria-required="true"
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? errorId : undefined}
+          inputMode={key === 'quantity' ? 'numeric' : 'decimal'}
+          dir="ltr"
+          value={value}
+          onChange={(event) => updateLine(line.id, key, event.target.value)}
+        />
+        <InvoiceFieldFeedback reserveSpace={false} id={errorId} error={error} message={message} />
+      </Field>
+    );
+  }
+
   if (accessDenied) return <InvoiceFormAlert message={text('denied')} />;
   if (approval)
     return (
@@ -1319,48 +1350,8 @@ function OwnedManualInvoiceForm({
                           message={text('priceInvalid')}
                         />
                       </Field>
-                      <Field className="min-w-0 gap-1">
-                        <FieldLabel htmlFor={`manual-quantity-${line.id}`}>
-                          {text('quantity')}
-                        </FieldLabel>
-                        <Input
-                          id={`manual-quantity-${line.id}`}
-                          {...draft.bind(`lines.${line.id}.quantity`)}
-                          required
-                          aria-required="true"
-                          inputMode="numeric"
-                          dir="ltr"
-                          maxLength={10}
-                          value={line.quantity}
-                          onChange={(event) => updateLine(line.id, 'quantity', event.target.value)}
-                        />
-                        <InvoiceFieldFeedback
-                          reserveSpace={false}
-                          id={draft.errorId(`lines.${line.id}.quantity`)}
-                          error={draft.errors.lines?.[line.id]?.quantity}
-                          message={text('quantityInvalid')}
-                        />
-                      </Field>
-                      <Field className="min-w-0 gap-1">
-                        <FieldLabel htmlFor={`manual-vat-${line.id}`}>{text('vat')}</FieldLabel>
-                        <Input
-                          id={`manual-vat-${line.id}`}
-                          {...draft.bind(`lines.${line.id}.vat`)}
-                          required
-                          aria-required="true"
-                          inputMode="decimal"
-                          dir="ltr"
-                          maxLength={6}
-                          value={line.vat}
-                          onChange={(event) => updateLine(line.id, 'vat', event.target.value)}
-                        />
-                        <InvoiceFieldFeedback
-                          reserveSpace={false}
-                          id={draft.errorId(`lines.${line.id}.vat`)}
-                          error={draft.errors.lines?.[line.id]?.vat}
-                          message={text('vatInvalid')}
-                        />
-                      </Field>
+                      {renderLineNumber(line, 'quantity')}
+                      {renderLineNumber(line, 'vat')}
                     </div>
                   </div>
                   {lineTotals.has(line.id) && (
