@@ -291,8 +291,10 @@ it('compares granted and ungranted module permissions across roles without enabl
     [true, true],
   ]);
   expect(
-    [...host.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].every(
-      (input) => input.disabled
+    rows.every((row) =>
+      [...row.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].every(
+        (input) => input.disabled
+      )
     )
   ).toBe(true);
 });

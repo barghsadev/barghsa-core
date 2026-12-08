@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import AdminElectricityOrdersPage from './AdminElectricityOrdersPage.js';
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
+import { tOrderComments } from '@barghsa/i18n/order-comments';
 
 vi.mock('../hooks/useNumberFormatting.js', () => ({
   useNumberFormatting: () => ({
@@ -269,11 +270,11 @@ it('shows the staff queue, order financial facts, product lines and decisions', 
     );
     expect(audienceChoices).toHaveLength(2);
     expect([...audienceChoices].every((choice) => !choice.checked)).toBe(true);
-    expect(
-      [...container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Send message'
-      )?.disabled
-    ).toBe(false);
+    const review = container.querySelector<HTMLButtonElement>(
+      '[data-testid="order-discussion"] form button[type="submit"]'
+    );
+    expect(review?.textContent).toBe(tOrderComments('reviewMessage', 'en'));
+    expect(review?.disabled).toBe(false);
   } finally {
     await act(async () => root.unmount());
     container.remove();

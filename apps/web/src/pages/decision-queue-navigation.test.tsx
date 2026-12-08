@@ -1,6 +1,6 @@
 import { QueryProvider } from '../test/query-provider.js';
 import { t } from '@barghsa/i18n/admin-ui';
-import { act, useState } from 'react';
+import { act, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AdminApprovalRequestsView } from './AdminApprovalRequestsPage.js';
@@ -11,6 +11,11 @@ import {
   reconciliationQueueQueryOptions,
 } from '../lib/decision-queue-query.js';
 import { reconciliationItem } from '../test/payment-review-fixtures.js';
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}));
 
 let confirmation: {
   action: { title: string };
@@ -107,13 +112,19 @@ it('restores UTC filters after timezone recovery and preserves untouched seconds
       </QueryProvider>
     )
   );
+  await click(t('admin.reconciliation.filters', 'en'));
   const apply = [...document.querySelectorAll('button')].find(
     (b) => b.textContent?.trim() === 'Apply filters'
   )!;
   expect(apply.disabled).toBe(true);
   expect(reads.at(-1)?.searchParams.get('createdFrom')).toBe(from);
   await act(async () => finish(Response.json({ timezone: 'America/Los_Angeles' })));
-  expect(host.querySelector<HTMLInputElement>('#rex-from')?.value).toBe('2026-09-01T00:00');
+  const manual = host.querySelector<HTMLButtonElement>(
+    'button[aria-controls="date-time-entry-rex-from"]'
+  )!;
+  await act(async () => manual.click());
+  expect(host.querySelector<HTMLInputElement>('#rex-from')?.value).toBe('2026-09-01');
+  expect(host.querySelector<HTMLInputElement>('#rex-from-time')?.value).toBe('00:00');
   await click('Apply filters');
   expect(reads.every((url) => url.searchParams.get('createdFrom') === from)).toBe(true);
   expect(reads.filter((url) => url.searchParams.get('limit') === '25')).toHaveLength(2);

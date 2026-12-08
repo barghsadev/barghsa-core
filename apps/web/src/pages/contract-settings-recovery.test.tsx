@@ -363,9 +363,13 @@ it('fresh limits invalidate obsolete confirmation and late completion', async ()
   changed = true;
   await click('Refresh');
   expect(host.querySelector('[data-testid=confirmation]')).toBeNull();
-  expect(host.querySelector<HTMLInputElement>('#contract-limit-leadTimeDays')!.value).toBe('7');
+  const leadTime = host.querySelector<HTMLInputElement>('#contract-limit-leadTimeDays')!;
+  expect(leadTime.value).toBe('14');
   await act(async () => old({ ...electricityLimits, leadTimeDays: 14 }));
   expect(host.textContent).not.toContain('Limits saved.');
+  expect(leadTime.value).toBe('14');
+  await click('Discard changes');
+  expect(host.querySelector<HTMLInputElement>('#contract-limit-leadTimeDays')!.value).toBe('7');
 });
 it.each([401, 403])('limits %s clears drafts and recovers explicitly', async (status) => {
   let deny = false;

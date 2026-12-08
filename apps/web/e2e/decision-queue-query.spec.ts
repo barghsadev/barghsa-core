@@ -7,6 +7,7 @@ import { test, expect, type Page } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { reconciliationItem } from '../src/test/payment-review-fixtures';
 test.use({ viewport: { width: 390, height: 844 } });
 const params = (page: Page) => new URL(page.url()).searchParams;
@@ -286,6 +287,13 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.locator('#rex-note')).toHaveValue('LOCAL-DRAFT');
       await backToCase.click();
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      await leave
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
       await page.getByRole('link', { name: word('backToQueue'), exact: true }).click();
       await expect(page.locator('#rex-note')).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Exception 0', exact: true })).toBeVisible();
