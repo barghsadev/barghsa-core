@@ -125,9 +125,18 @@ for (const locale of ['fa', 'en'] as const)
         name: settingsText('admin.settings.draft', locale),
         exact: true,
       });
+      const slogan = page.getByLabel(brandingText('slogan', locale), { exact: true });
+      await expect(slogan).toHaveAccessibleDescription(brandingText('sloganHint', locale));
+      const overlong = (locale === 'fa' ? 'ش' : 'a').repeat(201);
+      await slogan.fill(overlong);
+      await expect(slogan).toHaveValue(overlong);
+      await expect(slogan).toHaveAttribute('aria-invalid', 'true');
+      await expect(slogan).toHaveAccessibleDescription(brandingText('sloganTooLong', locale));
       await expect(
-        page.getByLabel(brandingText('slogan', locale), { exact: true })
-      ).toHaveAccessibleDescription(brandingText('sloganHint', locale));
+        page.getByRole('button', { name: brandingText('save', locale), exact: true })
+      ).toBeDisabled();
+      await slogan.fill(config.slogan);
+      await expect(slogan).not.toHaveAttribute('aria-invalid', 'true');
       await primary.fill('#123');
       await expect(primary).toHaveAttribute('aria-invalid', 'true');
       await expect(primary).toHaveAccessibleDescription(
@@ -214,12 +223,33 @@ for (const locale of ['fa', 'en'] as const)
         name: brandingText('preview', locale),
         exact: true,
       });
+      const draftSlogan = locale === 'fa' ? 'انتخابی روشن برای برق شما' : 'A clearer energy choice';
+      await slogan.fill(draftSlogan);
+      const sloganPreview = page.getByRole('button', {
+        name: brandingText('previewSlogan', locale),
+        exact: true,
+      });
+      await sloganPreview.press('Enter');
+      const comparison = compactPreview ? previewDialog : preview;
+      const screen = comparison.getByRole('combobox', {
+        name: brandingText('previewSurface', locale),
+      });
+      await expect(screen).toHaveValue('signin');
+      await expect(
+        comparison.getByRole('group', { name: settingsText('admin.settings.current', locale) })
+      ).toContainText(config.slogan);
+      await expect(
+        comparison.getByRole('group', { name: settingsText('admin.settings.draft', locale) })
+      ).toContainText(draftSlogan);
       if (compactPreview) {
+        await previewDialog
+          .getByRole('button', { name: brandingText('backToEditor', locale) })
+          .click();
+        await expect(sloganPreview).toBeFocused();
         await expect(previewButton).toBeInViewport();
         await previewButton.press('Enter');
         await expect(previewDialog.getByRole('heading').first()).toBeFocused();
       }
-      const comparison = compactPreview ? previewDialog : preview;
       const previewMode = comparison.getByRole('combobox', {
         name: brandingText('previewMode', locale),
         exact: true,
@@ -241,9 +271,6 @@ for (const locale of ['fa', 'en'] as const)
         }
         await expect(page.locator('html')).toHaveClass(darkMode ? /dark/ : /^(?!.*\bdark\b)/);
       }
-      const screen = comparison.getByRole('combobox', {
-        name: brandingText('previewSurface', locale),
-      });
       const language = comparison.getByRole('combobox', {
         name: brandingText('previewLanguage', locale),
       });
@@ -262,6 +289,7 @@ for (const locale of ['fa', 'en'] as const)
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await scan();
       await screen.selectOption('workspace');
+      await expect(signIn).not.toContainText(draftSlogan);
       await language.selectOption(locale);
       await previewMode.selectOption('auto');
       await scan();

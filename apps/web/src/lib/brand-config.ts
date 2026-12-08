@@ -132,6 +132,8 @@ export function isReadableBrandBackground(value: unknown, mode: 'light' | 'dark'
     isBrandHexColor(value) && contrastWith(value, mode === 'light' ? '#203631' : '#e7eee6') >= 4.5
   );
 }
+export const brandSloganLimit = 200;
+
 export function parseBrandConfig(value: unknown): BrandConfig | null {
   if (!value || typeof value !== 'object') return null;
   const data = value as Record<string, unknown>;
@@ -142,7 +144,7 @@ export function parseBrandConfig(value: unknown): BrandConfig | null {
     !isBrandSupportPhone(data.supportPhone) ||
     !isBrandSupportPhone(data.supportMobile) ||
     typeof data.slogan !== 'string' ||
-    data.slogan.length > 200 ||
+    data.slogan.length > brandSloganLimit ||
     typeof data.darkMode !== 'boolean'
   )
     return null;

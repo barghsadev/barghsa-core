@@ -2,6 +2,7 @@ import { useCommandFeedback } from '../hooks/useCommandFeedback.js';
 import {
   DEFAULT_BRAND_CONFIG,
   brandColor,
+  brandSloganLimit,
   getBrandTextColor,
   isBrandHexColor,
   isBrandName,
@@ -69,6 +70,7 @@ import { t } from '@barghsa/i18n/admin-ui';
 import { resolveTheme } from '../lib/theme.js';
 import {
   RecordEditorActions,
+  RecordNoteHelp,
   recordEditorField,
   recordEditorGrid,
   recordEditorSurface,
@@ -76,6 +78,7 @@ import {
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
 import { RecordFileDropZone } from '../components/RecordFileDropZone.js';
+import { authIntroMessages } from '../components/auth-intro-copy.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -706,7 +709,9 @@ export default function AdminBrandingConfig({
     Boolean(faviconUploadKey) ||
     (activeConfig && activeConfig.version > 0 ? changedConfig : true);
   const validConfig = parseBrandConfig(config) !== null;
+  const sloganTooLong = config.slogan.length > brandSloganLimit;
   const invalidIdentity =
+    sloganTooLong ||
     brandNames.some(({ key, language }) => !isBrandName(config[key], language)) ||
     contactFields.some(({ key, valid }) => !valid(config[key]));
 
@@ -1195,13 +1200,15 @@ export default function AdminBrandingConfig({
                     </DropdownMenu>
                     {historyRead.data && (
                       <Button
-                        ref={previewTrigger}
                         type="button"
                         variant="ghost"
                         size="sm"
                         className="min-h-11 px-2 text-primary xl:hidden"
                         aria-haspopup="dialog"
-                        onClick={() => setPreviewOpen(true)}
+                        onClick={(event) => {
+                          previewTrigger.current = event.currentTarget;
+                          setPreviewOpen(true);
+                        }}
                       >
                         <Eye aria-hidden="true" className="hidden size-4 sm:block" />
                         {text('preview')}
@@ -1281,24 +1288,49 @@ export default function AdminBrandingConfig({
                     )}
                   </div>
                   <div className={recordEditorField}>
-                    <label
-                      htmlFor="adminbrandingconfig-field-3"
-                      className="block text-sm font-medium text-foreground mb-1"
-                    >
-                      {text('slogan')}
-                    </label>
+                    <div className="flex flex-wrap items-center justify-between gap-x-2">
+                      <label htmlFor="adminbrandingconfig-field-3" className="text-sm font-medium">
+                        {text('slogan')}
+                      </label>
+                      {historyRead.data && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="min-h-11 px-2 text-primary"
+                          onClick={(event) => {
+                            setPreviewSurface('signin');
+                            if (window.matchMedia('(min-width: 80rem)').matches) {
+                              document.getElementById('branding-preview')?.focus();
+                            } else {
+                              previewTrigger.current = event.currentTarget;
+                              setPreviewOpen(true);
+                            }
+                          }}
+                        >
+                          <Eye aria-hidden="true" />
+                          {text('previewSlogan')}
+                        </Button>
+                      )}
+                    </div>
                     <Input
                       id="adminbrandingconfig-field-3"
                       dir="auto"
                       type="text"
-                      maxLength={200}
+                      aria-invalid={sloganTooLong || undefined}
                       aria-describedby="branding-slogan-help"
                       value={config.slogan}
                       onChange={(e) => updateConfig('slogan', e.target.value)}
                     />
-                    <p id="branding-slogan-help" className="text-xs text-muted-foreground">
-                      {text('sloganHint')}
-                    </p>
+                    <RecordNoteHelp
+                      id="branding-slogan-help"
+                      length={config.slogan.length}
+                      maxLength={brandSloganLimit}
+                      locale={locale}
+                      invalid={sloganTooLong}
+                    >
+                      {text(sloganTooLong ? 'sloganTooLong' : 'sloganHint')}
+                    </RecordNoteHelp>
                   </div>
                 </section>
 
@@ -1733,6 +1765,7 @@ function BrandingPreview({
       </p>
     </div>
   );
+  const intro = authIntroMessages[locale];
   return (
     <div
       lang={locale}
@@ -1776,6 +1809,14 @@ function BrandingPreview({
               {authText('auth.login.submit', locale)}
             </p>
           </div>
+          <div className="space-y-1 border-t border-current/15 pt-2.5">
+            <p dir="auto" className="wrap-anywhere text-xs">
+              {safe.slogan || intro.eyebrow}
+            </p>
+            <p className="font-semibold">
+              {intro.title} {intro.titleAccent}
+            </p>
+          </div>
         </div>
       ) : (
         <>
@@ -1808,7 +1849,6 @@ function BrandingPreview({
           </div>
           <div className="space-y-2" style={{ padding: `${safe.spacingScale}rem` }}>
             <h4 className="text-base font-semibold">{shellText('home', locale)}</h4>
-            {safe.slogan && <p className="text-xs [overflow-wrap:anywhere]">{safe.slogan}</p>}
             <p className="inline-block px-2 py-1.5 text-xs font-semibold" style={accent}>
               {dashboardText('home.start', locale)}
             </p>
