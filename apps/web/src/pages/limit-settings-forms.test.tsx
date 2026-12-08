@@ -324,7 +324,7 @@ for (const item of cases) {
     expect(field(item.selector).matches(':disabled')).toBe(false);
     readValue = item.saved;
     await reload();
-    if (item.name === 'retention') {
+    if (item.name === 'retention' || item.name === 'contract') {
       expect(field(item.selector).value).toBe(item.raw);
       expect(field(item.selector).readOnly).toBe(true);
       const discard = [...host.querySelectorAll('button')].find(

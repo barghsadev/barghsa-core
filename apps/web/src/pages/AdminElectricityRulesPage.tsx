@@ -17,6 +17,7 @@ import {
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import {
+  CatalogueDraftRecovery,
   CatalogueEditorStatus,
   SettingsValueSkeleton,
   CatalogueSaveButton,
@@ -157,6 +158,13 @@ function GreenEditor({
     basis: greenBasis,
     defaults: greenDefaults,
     values: greenValues,
+    retainChangedDraft: () => !overview,
+    normalizeDraftField: (name, value) => {
+      if (typeof value !== 'string') return value;
+      return name.endsWith('Share')
+        ? greenShareValue(value)
+        : boundedCatalogueInteger(value, 0, Number.MAX_SAFE_INTEGER);
+    },
     messages,
     label,
     schema: async () => {
@@ -168,6 +176,7 @@ function GreenEditor({
   const rootError = catalogueRootMessage(editor.errors);
   const body = editor.action?.body;
   const setting = editor.resource.data;
+  const comparingDraft = editor.stale && !editor.draftRecoveryDisabled;
   const reviewed = validGreenConfig(body) ? body : null;
   const changes =
     setting && reviewed
@@ -280,6 +289,7 @@ function GreenEditor({
             }))
           }
         >
+          <CatalogueDraftRecovery locale={locale} {...editor} />
           {rootError && (
             <Alert variant="destructive" className="m-3">
               {rootError}
@@ -303,7 +313,7 @@ function GreenEditor({
               return (
                 <fieldset
                   key={mode}
-                  disabled={editor.disabled}
+                  disabled={editor.disabled && !comparingDraft}
                   className="min-w-0 border-t px-4 py-4 first:border-t-0 sm:px-6 @3xl:border-t-0 @3xl:border-s @3xl:first:border-s-0"
                 >
                   <legend className="sr-only">{label(mode)}</legend>
@@ -336,6 +346,7 @@ function GreenEditor({
                         type="checkbox"
                         className="size-4 shrink-0 accent-primary"
                         {...editor.bind(`${prefix}Enabled`)}
+                        disabled={comparingDraft}
                         checked={enabled}
                         onChange={(event) => setEnabled(event.target.checked)}
                       />
@@ -354,6 +365,7 @@ function GreenEditor({
                         aria-required="true"
                         dir="ltr"
                         inputMode="numeric"
+                        readOnly={comparingDraft}
                         value={threshold}
                         onChange={(event) => setThreshold(event.target.value)}
                         aria-describedby={[
@@ -378,6 +390,7 @@ function GreenEditor({
                         aria-required="true"
                         dir="ltr"
                         inputMode="decimal"
+                        readOnly={comparingDraft}
                         value={share}
                         onChange={(event) => setShare(event.target.value)}
                         aria-describedby={[`${mode}-share-help`, shareBinding['aria-describedby']]
@@ -507,6 +520,9 @@ function RetentionEditor({
     basis: retentionBasis,
     defaults: retentionDefaults,
     values: retentionValues,
+    retainChangedDraft: () => view !== 'overview' && view !== 'history',
+    normalizeDraftField: (_, value) =>
+      typeof value === 'string' ? boundedCatalogueInteger(value, 1, 365) : value,
     messages,
     label,
     schema: async () => {
@@ -519,6 +535,7 @@ function RetentionEditor({
     setting = editor.resource.data;
   const body = editor.action?.body;
   const proposedDays = boundedCatalogueInteger(days, 1, 365);
+  const comparingDraft = editor.stale && !editor.draftRecoveryDisabled;
   const unchanged = !!setting && proposedDays === setting.days;
   const formatDays = (value: number) =>
     label('retentionDaysValue').replace('{days}', numbers.number(value));
@@ -595,6 +612,7 @@ function RetentionEditor({
             }));
           }}
         >
+          <CatalogueDraftRecovery locale={locale} {...editor} />
           {rootError && (
             <Alert variant="destructive" className="m-3">
               {rootError}
@@ -604,7 +622,7 @@ function RetentionEditor({
             {label('draftTtlDescription')}
           </p>
           <fieldset
-            disabled={editor.disabled}
+            disabled={editor.disabled && !comparingDraft}
             className="grid min-w-0 items-start gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] sm:px-6"
           >
             <div className={`${recordEditorField} max-w-40`}>
@@ -615,6 +633,7 @@ function RetentionEditor({
                 aria-describedby={`draft-retention-help ${editor.bind('days')['aria-describedby'] ?? ''}`.trim()}
                 dir="ltr"
                 inputMode="numeric"
+                readOnly={comparingDraft}
                 value={days}
                 onChange={(event) => setDays(event.target.value)}
               />
@@ -722,6 +741,7 @@ function TemplateEditor({
     basis: templateBasis,
     defaults: templateDefaults,
     values: templateValues,
+    retainChangedDraft: () => view !== 'overview' && view !== 'history',
     messages,
     label,
     schema: async (setting) => {
@@ -739,6 +759,7 @@ function TemplateEditor({
       : null,
     current = setting?.options.find((option) => option.id === setting.selectedVersionId),
     draftChoice = setting?.options.find((option) => option.id === versionId);
+  const draftUnavailable = !!versionId && (!draftChoice?.active || !draftChoice.supported);
   const versionDetail = (option: TemplateSetting['options'][number]) =>
     [
       `${label('templateVersion')} ${numbers.number(option.versionNumber)}`,
@@ -792,6 +813,7 @@ function TemplateEditor({
             }))
           }
         >
+          <CatalogueDraftRecovery locale={locale} {...editor} />
           {rootError && (
             <Alert variant="destructive" className="m-3">
               {rootError}
@@ -843,7 +865,11 @@ function TemplateEditor({
                 onChange={(id) => setVersionId(id || null)}
               />
               <p id="electricity-template-version" className="text-xs text-muted-foreground">
-                {draftChoice ? versionDetail(draftChoice) : label('templateNone')}
+                {draftUnavailable
+                  ? label('invalidTemplate')
+                  : draftChoice
+                    ? versionDetail(draftChoice)
+                    : label('templateNone')}
               </p>
               <p
                 id="electricity-template-help"

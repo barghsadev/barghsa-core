@@ -23,6 +23,8 @@ type CatalogueEditor<Data, Draft extends FieldValues> = ReturnType<typeof useWiz
   navigation: { dirty: () => boolean; saving: () => boolean };
   saved: boolean;
   stale: boolean;
+  draftRecoveryDisabled: boolean;
+  keepDraft: () => void;
   resetToCurrent: () => void;
   deny: (status?: 401 | 403) => void;
   denied: boolean;
@@ -50,6 +52,7 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
     defaults: Draft;
     values: (value: Data) => Draft;
     retainChangedDraft?: (value: Data) => boolean;
+    normalizeDraftField?: (name: FieldPath<Draft>, value: unknown) => unknown;
     schema: (value: Data | null) => Promise<$ZodType<Draft, Draft>>;
     messages: Record<FieldPath<Draft>, string>;
     label: (key: string) => string;
@@ -135,6 +138,14 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
   data.current = resource.data;
   const pending = editor.pending || editor.form.formState.isSubmitting;
   const busy = pending || action !== null;
+  const draftRecoveryDisabled =
+    !resource.data ||
+    scope.denied ||
+    busy ||
+    uncertain ||
+    !!options.disabled ||
+    resource.loading ||
+    resource.error;
   const ready =
     !scope.denied &&
     !!resource.data &&
@@ -289,6 +300,29 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
     }
     return true;
   }
+  function loadCurrent(keepDraft: boolean) {
+    if (!resource.data || draftRecoveryDisabled) return;
+    const form = editor.form;
+    const original: FieldValues = form.formState.defaultValues ?? {};
+    const normalize = options.normalizeDraftField;
+    const edits = keepDraft
+      ? Object.keys(defaults).flatMap((key) => {
+          // Config drafts store editable fields at the root of the form.
+          const name = key as FieldPath<Draft>;
+          const value = form.getValues(name);
+          const same = normalize
+            ? normalize(name, original[key]) === normalize(name, value)
+            : original[key] === value;
+          return same ? [] : [{ name, value }];
+        })
+      : [];
+    generation.current++;
+    reset(values(resource.data));
+    for (const { name, value } of edits) form.setValue(name, value, { shouldDirty: true });
+    setStale(false);
+    setSaved(false);
+  }
+
   return {
     ...editor,
     field: (name) => {
@@ -314,14 +348,10 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
     },
     saved,
     stale,
+    draftRecoveryDisabled,
+    keepDraft: () => loadCurrent(true),
     deny: scope.deny,
-    resetToCurrent: () => {
-      if (!resource.data || busy || uncertain || scope.denied) return;
-      generation.current++;
-      reset(values(resource.data));
-      setStale(false);
-      setSaved(false);
-    },
+    resetToCurrent: () => loadCurrent(false),
     denied: scope.denied,
     disabled: !ready || busy || uncertain,
     submit,

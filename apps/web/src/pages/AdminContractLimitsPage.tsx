@@ -21,6 +21,7 @@ import {
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import {
+  CatalogueDraftRecovery,
   CatalogueEditorStatus,
   SettingsValueSkeleton,
   CatalogueSaveButton,
@@ -62,6 +63,11 @@ export default function AdminContractLimitsPage({ view }: { view: 'overview' | '
     basis: contractLimitBasis,
     defaults: contractLimitDefaults,
     values: contractLimitValues,
+    retainChangedDraft: () => view === 'edit',
+    normalizeDraftField: (_, value) =>
+      typeof value === 'string'
+        ? boundedCatalogueInteger(value, 0, Number.MAX_SAFE_INTEGER)
+        : value,
     messages,
     label,
     schema: async () => {
@@ -76,6 +82,7 @@ export default function AdminContractLimitsPage({ view }: { view: 'overview' | '
   const error = catalogueRootMessage(editor.errors),
     body = editor.action?.body;
   const current = editor.resource.data;
+  const comparingDraft = editor.stale && !editor.draftRecoveryDisabled;
   const currentLabel = tWorkspace('admin.settings.current', locale);
   const review =
     current && record(body)
@@ -186,10 +193,14 @@ export default function AdminContractLimitsPage({ view }: { view: 'overview' | '
             }))
           }
         >
+          <CatalogueDraftRecovery locale={locale} {...editor} />
           <p className="border-b bg-muted/30 px-4 py-3 text-sm text-muted-foreground sm:px-6">
             {label('scope')}
           </p>
-          <fieldset disabled={editor.disabled} className="m-0 min-w-0 border-0 p-0">
+          <fieldset
+            disabled={editor.disabled && !comparingDraft}
+            className="m-0 min-w-0 border-0 p-0"
+          >
             <div className="divide-y px-4 sm:px-6">
               {error && (
                 <Alert variant="destructive" className="my-3">
@@ -216,6 +227,7 @@ export default function AdminContractLimitsPage({ view }: { view: 'overview' | '
                           inputMode="numeric"
                           autoComplete="off"
                           dir="ltr"
+                          readOnly={comparingDraft}
                           value={raw}
                           onChange={(event) => setRaw(event.target.value)}
                           aria-describedby={[help, accepted, binding['aria-describedby']]

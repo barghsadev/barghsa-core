@@ -568,7 +568,12 @@ for (const locale of ['en', 'fa'] as const) {
         route.fulfill({ json: { days: 9 } })
       );
       await page.getByRole('button', { name: label('refresh'), exact: true }).click();
-      await expect(ttl).toHaveValue('9');
+      await expect(
+        page.getByRole('alert').filter({
+          hasText: formNavigationText('savedSettingsChanged', locale),
+        })
+      ).toBeVisible();
+      await expect(ttl).toHaveValue('14');
       release();
       const reviewRetention = page.getByRole('button', {
         name: label('draftTtlSave'),
@@ -576,6 +581,11 @@ for (const locale of ['en', 'fa'] as const) {
       });
       await expect(reviewRetention).toBeDisabled();
       await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
+      await expect(ttl).toHaveValue('9');
+      await expect(reviewRetention).toBeDisabled();
       await ttl.fill('12');
       await reviewRetention.click();
       await expect(page.getByRole('dialog')).toBeVisible();
@@ -610,3 +620,4 @@ for (const locale of ['en', 'fa'] as const) {
     expect(writes).toBe(0);
   });
 }
+import { formNavigationText } from '@barghsa/i18n/form-navigation';

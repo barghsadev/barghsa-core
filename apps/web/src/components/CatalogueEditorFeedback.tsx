@@ -1,9 +1,57 @@
-import { LoadingStatus, Alert, Button, Skeleton } from '@barghsa/ui';
+import { LoadingStatus, Alert, AlertTitle, AlertDescription, Button, Skeleton } from '@barghsa/ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import type { CSSProperties, ReactNode } from 'react';
 import { DANGER_TEXT_COLORS } from '../lib/brand-config.js';
 import { getBrandTextColor, useBrandConfig } from '../providers/BrandThemeProvider.js';
 import { useCommandFeedback } from '../hooks/useCommandFeedback.js';
 type Copy = (key: string) => string;
+
+export function CatalogueDraftRecovery({
+  locale,
+  stale,
+  draftRecoveryDisabled,
+  keepDraft,
+  resetToCurrent,
+}: {
+  locale: 'fa' | 'en';
+  stale: boolean;
+  draftRecoveryDisabled: boolean;
+  keepDraft: () => void;
+  resetToCurrent: () => void;
+}) {
+  if (!stale) return null;
+  return (
+    <Alert className="mx-4 my-3 w-auto gap-1 sm:mx-6">
+      <AlertTitle>{formNavigationText('savedSettingsChanged', locale)}</AlertTitle>
+      <AlertDescription>{formNavigationText('reconcileSettingsDraft', locale)}</AlertDescription>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {(
+          [
+            ['keepChanges', 'outline', keepDraft],
+            ['discardDraft', 'ghost', resetToCurrent],
+          ] as const
+        ).map(([key, variant, resolveDraft]) => (
+          <Button
+            key={key}
+            type="button"
+            size="sm"
+            variant={variant}
+            disabled={draftRecoveryDisabled}
+            onClick={(event) => {
+              const form = event.currentTarget.form;
+              resolveDraft();
+              requestAnimationFrame(() =>
+                form?.querySelector<HTMLElement>('input:enabled:not([type=hidden])')?.focus()
+              );
+            }}
+          >
+            {formNavigationText(key, locale)}
+          </Button>
+        ))}
+      </div>
+    </Alert>
+  );
+}
 
 export function SettingsValueSkeleton({ label, count = 3 }: { label: string; count?: number }) {
   return (

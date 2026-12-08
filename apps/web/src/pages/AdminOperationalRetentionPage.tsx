@@ -101,6 +101,10 @@ export default function AdminOperationalRetentionPage({
     defaults,
     values: ({ policy }) => values(policy),
     retainChangedDraft: ({ canEdit }) => canEdit,
+    normalizeDraftField: (_, value) =>
+      typeof value === 'string'
+        ? boundedCatalogueInteger(value, 0, Number.MAX_SAFE_INTEGER)
+        : value,
     messages,
     label,
     schema: async () => {
@@ -124,26 +128,12 @@ export default function AdminOperationalRetentionPage({
     },
   });
   const saved = editor.resource.data;
-  const draftDecisionDisabled =
-    recoveryBusy ||
-    editor.busy ||
-    editor.uncertain ||
-    editor.resource.loading ||
-    editor.resource.error;
+  const draftDecisionDisabled = editor.draftRecoveryDisabled;
   const comparingDraft = editor.stale && !draftDecisionDisabled;
   function resolveDraft(keepEdits: boolean) {
     if (!saved?.canEdit || !editor.stale || draftDecisionDisabled) return;
-    const { formState, getValues, setValue } = editor.form;
-    const periods = keepEdits
-      ? operationalRetentionFields.flatMap(({ key, min, max }) => {
-          const value = getValues(key);
-          const original = formState.defaultValues?.[key] ?? '';
-          const parsed = boundedCatalogueInteger(value, min, max);
-          return parsed !== boundedCatalogueInteger(original, min, max) ? [{ key, value }] : [];
-        })
-      : [];
-    editor.resetToCurrent();
-    for (const { key, value } of periods) setValue(key, value, { shouldDirty: true });
+    if (keepEdits) editor.keepDraft();
+    else editor.resetToCurrent();
     versionBadge.current?.focus();
   }
   const ordinaryDays = ordinaryTraceDays(editor.values.ordinaryTracesDays);

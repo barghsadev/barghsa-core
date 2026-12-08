@@ -4,12 +4,19 @@ const messages = {
     leaveDraftDescription: 'Your changes to this form will be lost.',
     keepEditing: 'Keep editing',
     discardDraft: 'Discard changes',
+    savedSettingsChanged: 'The saved settings changed',
+    keepChanges: 'Keep my changes',
+    reconcileSettingsDraft: 'Keep the fields you edited and use the latest values for the rest.',
   },
   fa: {
     leaveDraftTitle: 'بدون ذخیره خارج می‌شوید؟',
     leaveDraftDescription: 'تغییرات ذخیره‌نشدهٔ این فرم از دست می‌روند.',
     keepEditing: 'ادامه ویرایش',
     discardDraft: 'کنار گذاشتن تغییرات',
+    savedSettingsChanged: 'تنظیمات ثبت‌شده تغییر کرده‌اند',
+    keepChanges: 'نگه داشتن تغییرات من',
+    reconcileSettingsDraft:
+      'مقادیر ویرایش‌شده را نگه دارید و مقادیر جدید را برای سایر موارد بگیرید.',
   },
 } as const;
 

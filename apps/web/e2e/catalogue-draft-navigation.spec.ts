@@ -1,4 +1,7 @@
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { t as adminText } from '@barghsa/i18n/admin-ui';
+import { t as appText } from '@barghsa/i18n/app';
+import { tWorkspace } from '@barghsa/i18n/workspace-admin';
 import { defaultOperationalRetention } from '@barghsa/shared/admin';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
@@ -6,6 +9,7 @@ import { electricityLimits } from '../src/test/contract-settings-fixtures';
 import {
   greenConfig,
   greenSafety,
+  templateId,
   templateSetting,
 } from '../src/test/electricity-settings-fixtures';
 
@@ -77,7 +81,180 @@ const settings = {
   'dual-approval-threshold': { thresholdIrR: 100_000 },
 };
 
+const refreshedGreen = {
+  ...greenConfig,
+  simpleOrder: {
+    ...greenConfig.simpleOrder,
+    averagePowerThresholdKw: 2000,
+    mandatoryGreenSharePercent: 7,
+  },
+};
+const refreshedLimits = { ...electricityLimits, maxContractDuration: 36, leadTimeDays: 21 };
+const savedGreen = {
+  ...refreshedGreen,
+  simpleOrder: { ...refreshedGreen.simpleOrder, averagePowerThresholdKw: 1750 },
+};
+const refreshCases = [
+  {
+    editor: cases[0]!,
+    resource: 'green-electricity-rules',
+    latest: refreshedGreen,
+    accepted: savedGreen,
+    body: savedGreen,
+    untouched: ['#simpleOrder-share', '4', '7'] as const,
+  },
+  {
+    editor: cases[1]!,
+    resource: 'wizard-draft-ttl',
+    latest: { days: 21 },
+    accepted: { days: 15 },
+    body: { days: 15 },
+  },
+  {
+    editor: cases[3]!,
+    resource: 'contract-electricity-limits',
+    latest: refreshedLimits,
+    accepted: { ...refreshedLimits, leadTimeDays: 14 },
+    body: {
+      max_quantity_increase_percent: 20,
+      max_contract_duration_months: 36,
+      lead_time_days: 14,
+    },
+    untouched: ['#contract-limit-maxContractDuration', '24', '36'] as const,
+  },
+] as const;
+
 for (const locale of ['en', 'fa'] as const) {
+  const nav = (key: Parameters<typeof formNavigationText>[0]) => formNavigationText(key, locale);
+  const button = { name: nav('keepChanges'), exact: true };
+  const changed = nav('savedSettingsChanged');
+  const refreshName = adminText('admin.green.refresh', locale);
+  const confirmName = appText('team.confirm', locale);
+
+  for (const { editor, resource, latest, accepted, body, ...rest } of refreshCases) {
+    test(`keeps edited fields when ${resource} changes (${locale})`, async ({ page }) => {
+      await setupCatalogueForms(page, locale, locale === 'fa');
+      let current: unknown = settings[resource];
+      const writes: unknown[] = [];
+      await page.route('**/api/admin/config/green-electricity-rules/safety-status', (route) =>
+        route.fulfill({ json: greenSafety })
+      );
+      await page.route(`**/api/admin/config/${resource}`, (route) => {
+        if (route.request().method() === 'PUT') {
+          writes.push(route.request().postDataJSON());
+          current = accepted;
+        }
+        return route.fulfill({ json: current });
+      });
+      await page.goto(editor.edit);
+      const main = page.getByRole('main');
+      const form = main.locator(`form:has(${editor.field})`);
+      const input = form.locator(editor.field);
+      const review = form.locator('button[type=submit]');
+      const refresh = main.getByRole('button', {
+        name:
+          resource === 'contract-electricity-limits'
+            ? tWorkspace('admin.contractLimits.refresh', locale)
+            : refreshName,
+        exact: true,
+      });
+      await expect(input).toHaveValue(editor.saved);
+      const localDraft = new Intl.NumberFormat(locale, { useGrouping: false }).format(
+        Number(editor.draft)
+      );
+      await input.fill(localDraft);
+      // A different spelling of the same value does not override a real change on the server.
+      if ('untouched' in rest) await form.locator(rest.untouched[0]).fill(` ${rest.untouched[1]} `);
+      current = latest;
+      await refresh.click();
+      await expect(form.getByRole('alert')).toContainText(changed);
+      await expect(input).toHaveValue(localDraft);
+      await expect(input).toHaveAttribute('readonly', '');
+      await expect(review).toBeDisabled();
+      expect(writes).toEqual([]);
+      await form.getByRole('button', button).click();
+      await expect(input).toHaveValue(localDraft);
+      if ('untouched' in rest)
+        await expect(form.locator(rest.untouched[0])).toHaveValue(rest.untouched[2]);
+      await expect(review).toBeEnabled();
+      await review.click();
+      expect(writes).toEqual([]);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: confirmName, exact: true })
+        .click();
+      await expect.poll(() => writes).toEqual([body]);
+      await expect(input).toHaveValue(editor.draft);
+      if (resource === 'wizard-draft-ttl') {
+        await input.fill('25');
+        current = { days: 30 };
+        await refresh.click();
+        await expect(input).toHaveValue('25');
+        await form.getByRole('button', { name: nav('discardDraft'), exact: true }).click();
+        await expect(input).toHaveValue('30');
+        await expect(input).toBeFocused();
+        expect(writes).toEqual([body]);
+      }
+    });
+  }
+
+  test(`keeps the template draft visible when that version retires (${locale})`, async ({
+    page,
+  }) => {
+    await setupCatalogueForms(page, locale, locale === 'fa');
+    const replacement = {
+      id: '33333333-3333-4333-8333-333333333333',
+      name: 'Replacement agreement',
+      versionNumber: 3,
+      supported: true,
+      active: true,
+    };
+    let current = templateSetting;
+    const writes: unknown[] = [];
+    await page.route('**/api/admin/config/electricity-contract-template', (route) => {
+      if (route.request().method() === 'PUT') {
+        writes.push(route.request().postDataJSON());
+        current = { ...current, selectedVersionId: replacement.id };
+      }
+      return route.fulfill({ json: current });
+    });
+    const editor = cases[2]!;
+    await page.goto(editor.edit);
+    const main = page.getByRole('main');
+    const form = main.locator(`form:has(${editor.field})`);
+    const input = form.locator(editor.field);
+    const review = form.locator('button[type=submit]');
+    const refresh = main.getByRole('button', { name: refreshName, exact: true });
+    await input.click();
+    await page.getByRole('option', { name: editor.draft, exact: true }).click();
+    current = {
+      ...current,
+      options: [
+        ...current.options.map((option) =>
+          option.id === templateId ? { ...option, active: false } : option
+        ),
+        replacement,
+      ],
+    };
+    await refresh.click();
+    await expect(form.getByRole('alert')).toContainText(changed);
+    await expect(input).toHaveValue(editor.draft);
+    await expect(review).toBeDisabled();
+    await form.getByRole('button', button).click();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue(editor.draft);
+    await review.click();
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(writes).toEqual([]);
+    await input.click();
+    await page.getByRole('option', { name: replacement.name, exact: true }).click();
+    await review.click();
+    await page.getByRole('dialog').getByRole('button', { name: confirmName, exact: true }).click();
+    await expect.poll(() => writes).toEqual([{ versionId: replacement.id }]);
+    await expect(input).toHaveValue(replacement.name);
+  });
+
   for (const item of cases) {
     test(`protects a draft on ${item.edit} (${locale})`, async ({ page }) => {
       await setupCatalogueForms(page, locale, locale === 'fa');
