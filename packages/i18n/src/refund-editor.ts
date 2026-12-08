@@ -7,11 +7,14 @@ export const refundEditorMessages = {
     reasonExample: 'For example, return a duplicate payment.',
     useAvailable: 'Use available amount',
     reasonHelp: 'This reason is saved with the request.',
+    reasonTooLong: 'Shorten the reason to 1,000 characters or fewer.',
     rejectionReason: 'Reason for rejection',
     cancellationReason: 'Reason for cancellation',
     decisionReasonHelp: 'The reason is saved with the refund.',
     recordTransferHelp:
       'After sending the refund through the bank, enter the reference on the transfer receipt.',
+    referenceTooLong:
+      'The bank reference must be 200 characters or fewer. Check it against the bank record.',
     reconcileReference: 'Reference from the bank record',
     reviewTransfer: 'Review transfer',
     reviewReconciliation: 'Review reconciliation',
@@ -26,11 +29,13 @@ export const refundEditorMessages = {
     reasonExample: 'مثلاً بازگرداندن مبلغ پرداخت تکراری.',
     useAvailable: 'استفاده از کل مانده',
     reasonHelp: 'این دلیل همراه درخواست ثبت می‌شود.',
+    reasonTooLong: 'دلیل را به حداکثر ۱٬۰۰۰ نویسه کوتاه کنید.',
     rejectionReason: 'دلیل رد بازپرداخت',
     cancellationReason: 'دلیل لغو بازپرداخت',
     decisionReasonHelp: 'این دلیل همراه بازپرداخت ثبت می‌شود.',
     recordTransferHelp:
       'پس از واریز بازپرداخت از طریق بانک، شماره پیگیری درج‌شده روی رسید را وارد کنید.',
+    referenceTooLong: 'شناسه حواله باید حداکثر ۲۰۰ نویسه باشد. آن را با مدرک بانکی تطبیق دهید.',
     reconcileReference: 'شناسه حواله در مدرک بانکی',
     reviewTransfer: 'بازبینی حواله',
     reviewReconciliation: 'بازبینی تطبیق حواله',

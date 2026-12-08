@@ -195,6 +195,18 @@ for (const locale of ['en', 'fa'] as const)
       await expect(panel.locator('#wallet-refund-invoice')).toHaveCount(0);
       await expect(page).toHaveURL(`/admin/invoices/${invoiceId}/refunds/wallet/new`);
       await expect(amount).toHaveValue(grouped);
+      await reason.fill('');
+      const pastedReason = `${'x'.repeat(997)} FIN-0417`;
+      await page.keyboard.insertText(pastedReason);
+      await expect(reason).toHaveValue(pastedReason);
+      await expect(reason).toHaveAttribute('aria-invalid', 'true');
+      await expect(reason).toHaveAccessibleDescription(
+        `${copy.reasonTooLong} ${copy.reasonHelp} ${copy.reasonExample}`
+      );
+      await panel.getByRole('button', { name: word('request'), exact: true }).click();
+      await expect(reason).toBeFocused();
+      expect(reviews).toBe(0);
+      await reason.fill('  Raw request reason  ');
       await panel.getByRole('button', { name: word('request'), exact: true }).click();
       const dialog = page.getByRole('dialog'),
         confirm = dialog.getByRole('button', { name: t('team.confirm', locale), exact: true });
@@ -367,6 +379,15 @@ for (const locale of ['en', 'fa'] as const)
       await expect(decisionReason).toHaveCount(0);
       await panel.getByRole('button', { name: editor.reviewTransfer, exact: true }).click();
       await expect(reference).toBeFocused();
+      const pastedReference = 'BANK-123-'.padEnd(200, '7') + '-02';
+      await page.keyboard.insertText(pastedReference);
+      await expect(reference).toHaveValue(pastedReference);
+      await expect(reference).toHaveAccessibleDescription(
+        `${editor.recordTransferHelp} ${editor.referenceTooLong}`
+      );
+      await panel.getByRole('button', { name: editor.reviewTransfer, exact: true }).click();
+      await expect(reference).toBeFocused();
+      expect(previews).toBe(0);
       await reference.fill('  BANK-123  ');
       await panel.getByRole('button', { name: editor.reviewTransfer, exact: true }).click();
       await expect(reference).toHaveAttribute('aria-invalid', 'true');

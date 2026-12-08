@@ -41,9 +41,11 @@ import {
 import { RefundDecisionControls, type RefundDecisionDraft } from './RefundDecisionControls.js';
 import { RefundFieldFeedback, RefundFormAlert } from './RefundFormFeedback.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
+import { refundReasonLimit } from '../lib/refund-form-limits.js';
 import {
   RecordEditorActions,
   RecordEditorSection,
+  RecordNoteHelp,
   recordEditorGrid,
   recordEditorSurface,
 } from './RecordEditorLayout.js';
@@ -596,6 +598,8 @@ function RefundWorkspace({
         : undefined;
   const amountField = draft.bind('amount');
   const reasonField = draft.bind('reason');
+  const reasonLength = reason.trim().length;
+  const reasonTooLong = reasonLength > refundReasonLimit;
   const amountId = fieldPrefix + '-amount';
   const normalizedAmount = normalizeIrrAmountDigits(amount);
   const enteredAmount =
@@ -944,15 +948,15 @@ function RefundWorkspace({
                       <FieldLabel htmlFor={fieldPrefix + '-reason'}>{word('reason')}</FieldLabel>
                       <ReasonInput
                         id={fieldPrefix + '-reason'}
-                        maxLength={1000}
                         rows={requestView ? 2 : undefined}
                         dir={requestView ? 'auto' : undefined}
-                        className={requestView ? 'max-h-56 min-h-12 resize-y' : undefined}
+                        className={requestView ? 'min-h-14 max-h-36 resize-y' : undefined}
                         value={reason}
                         {...reasonField}
                         aria-required="true"
+                        aria-invalid={reasonTooLong || reasonField['aria-invalid']}
                         aria-describedby={[
-                          reasonField['aria-describedby'],
+                          reasonTooLong ? draft.errorId('reason') : reasonField['aria-describedby'],
                           fieldPrefix + '-reason-help',
                         ]
                           .filter(Boolean)
@@ -960,16 +964,22 @@ function RefundWorkspace({
                         disabled={unavailable}
                         onChange={(event) => setReason(event.target.value)}
                       />
-                      <p
+                      <RecordNoteHelp
                         id={fieldPrefix + '-reason-help'}
-                        className="text-xs text-muted-foreground"
+                        length={reasonLength}
+                        maxLength={refundReasonLimit}
+                        locale={locale}
                       >
                         {requestView && `${editorText.reasonHelp} `}
                         {editorText.reasonExample}
-                      </p>
+                      </RecordNoteHelp>
                       <RefundFieldFeedback
                         id={draft.errorId('reason')}
-                        error={draft.errors.reason}
+                        error={
+                          reasonTooLong
+                            ? { message: editorText.reasonTooLong }
+                            : draft.errors.reason
+                        }
                         message={contractText('cancellationReasonInvalid', locale)}
                         reserveSpace={!requestView}
                       />
