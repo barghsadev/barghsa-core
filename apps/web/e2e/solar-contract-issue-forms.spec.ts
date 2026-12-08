@@ -10,7 +10,7 @@ import { tSolar } from '@barghsa/i18n/solar';
 import { tSolarContract } from '@barghsa/i18n/solar-contract';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
 import { contractText } from '@barghsa/i18n/contracts';
-import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
+import { formatCurrencyIrr, formatToman } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
 import { checkChoiceTarget } from './route-presentation';
 import {
@@ -192,9 +192,18 @@ for (const [locale, theme] of [
       await field('value-kind').selectOption('fixed');
       await expect(field('fixed-amount')).toHaveAttribute('aria-required', 'true');
       await expect(field('variable-description')).toHaveCount(0);
+      await field('fixed-amount').fill(typedNumber('250.5'));
+      await expect(field('fixed-amount')).toHaveAttribute('aria-invalid', 'true');
+      await expect(field('fixed-amount').locator('..').getByRole('alert')).toHaveText(
+        tSolarContract('amountInvalid', locale)
+      );
       await field('fixed-amount').fill(groupedFixedAmount);
+      await expect(field('fixed-amount')).not.toHaveAttribute('aria-invalid', 'true');
       await expect(field('fixed-amount')).toHaveAccessibleDescription(
-        formatCurrencyIrr(maxAmount, locale)
+        new RegExp(groupedFixedAmount)
+      );
+      await expect(field('fixed-amount')).toHaveAccessibleDescription(
+        new RegExp(formatToman(maxAmount, locale))
       );
       if (kind === 'document') await field('value-kind').selectOption('variable');
       await line(0, 'description').fill('  Panel installation  ');
@@ -447,6 +456,7 @@ for (const [locale, theme] of [
             ? quoted.data.commercialValue.description
             : ''
       );
+      if (kind === 'template') await expect(dialog).toContainText(formatToman(maxAmount, locale));
       for (const row of quoted.data.invoiceLines) {
         await expect(dialog).toContainText(row.description);
         await expect(dialog).toContainText(formatCurrencyIrr(row.lineTotal, locale));

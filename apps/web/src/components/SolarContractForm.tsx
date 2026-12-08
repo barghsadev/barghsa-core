@@ -62,6 +62,7 @@ import {
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
 import { ContractDraftTermsPreview } from './ContractDraftTermsPreview.js';
+import { Currency } from './Currency.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   StickyRecordEditorActions,
@@ -498,6 +499,8 @@ function OwnedSolarContractForm({
     const quantity = name.endsWith('quantity');
     const numeric = name === 'fixedAmount' || name.endsWith('unitPrice') || quantity || percent;
     let inputError = name === 'text' && termsOverLimit ? messages.text : undefined;
+    if (name === 'fixedAmount' && draft.fixedAmount.trim() && fixedAmount === null)
+      inputError = messages.fixedAmount;
     if (percent || quantity) {
       const value = String(form.getValues(name) ?? '');
       if (value && (percent ? vatBasisPoints(value) : solarInvoiceQuantity(value)) === null)
@@ -565,9 +568,11 @@ function OwnedSolarContractForm({
             {typeof help === 'string' && (
               <FormDescription>
                 {name === 'fixedAmount' && fixedAmount !== null ? (
-                  <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
-                    {formatCurrencyIrr(fixedAmount, locale)}
-                  </bdi>
+                  <Currency
+                    amount={fixedAmount}
+                    showToman
+                    className="font-medium text-foreground"
+                  />
                 ) : name === 'text' ? (
                   <>
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -1038,9 +1043,11 @@ function OwnedSolarContractForm({
                         id: 'commercial',
                         label: contractCopy('statedContractValue'),
                         value:
-                          review.data.commercialValue.kind === 'fixed'
-                            ? formatCurrencyIrr(review.data.commercialValue.amountIrr, locale)
-                            : review.data.commercialValue.description,
+                          review.data.commercialValue.kind === 'fixed' ? (
+                            <Currency amount={review.data.commercialValue.amountIrr} showToman />
+                          ) : (
+                            review.data.commercialValue.description
+                          ),
                       },
                       ...(review.data.activationRequirements
                         ? [

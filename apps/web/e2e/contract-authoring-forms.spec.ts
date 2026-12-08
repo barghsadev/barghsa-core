@@ -14,6 +14,7 @@ import { feedbackText } from '@barghsa/i18n/feedback';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tContractAuthoring } from '@barghsa/i18n/contract-authoring';
+import { formatToman } from '@barghsa/i18n/numbers';
 import { test, expect } from './coverage-fixture';
 import {
   setupContractAuthoring,
@@ -385,6 +386,7 @@ for (const [locale, theme] of [
   const reviewTerms = (page: Page) =>
     dialog(page).getByRole('region', { name: authoring('termsSection') });
   const exactAmount = locale === 'fa' ? '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳' : '9,007,199,254,740,993';
+  const exactToman = formatToman(9007199254740993n, locale);
   const draftForm = (page: Page) => page.getByTestId('contract-draft-form');
   const contextForm = (page: Page) => page.getByTestId('contract-context-form');
   const terms = (page: Page) => page.getByRole('region', { name: word('terms'), exact: true });
@@ -618,10 +620,14 @@ for (const [locale, theme] of [
     );
     await draftField(page, 'statedContractValue').selectOption('fixed');
     await expect(draftField(page, 'fixedContractAmount')).toHaveAttribute('aria-required', 'true');
+    const amount = draftField(page, 'fixedContractAmount');
+    await amount.fill(locale === 'fa' ? '۲۵۰٫۵' : '250.5');
+    await expect(amount).toHaveAttribute('aria-invalid', 'true');
+    await expect(amount.locator('..').getByRole('alert')).toHaveText(authoring('amountInvalid'));
     await draftField(page, 'fixedContractAmount').fill(exactAmount);
-    await expect(draftField(page, 'fixedContractAmount')).toHaveAccessibleDescription(
-      new RegExp(exactAmount)
-    );
+    await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(amount).toHaveAccessibleDescription(new RegExp(exactAmount));
+    await expect(amount).toHaveAccessibleDescription(new RegExp(exactToman));
     await draftField(page, 'statedContractValue').selectOption('variable');
     await expect(draftField(page, 'fixedContractAmount')).toHaveCount(0);
     await expect(draftField(page, 'variableContractDescription')).toHaveAttribute(
@@ -684,6 +690,7 @@ for (const [locale, theme] of [
     state.writeMode = 'held';
     await draftSubmit(page).click();
     await expect(reviewValue(page)).toContainText(exactAmount);
+    await expect(reviewValue(page)).toContainText(exactToman);
     await expect(reviewValue(page).getByRole('term')).toHaveText(
       authoring('proposedContractValue')
     );

@@ -35,6 +35,7 @@ import type { ContractFormCoordination } from '../lib/contract-review-signature-
 import { TeamActionDialog } from './TeamActionDialog.js';
 import { ContractDraftChoices } from './ContractDraftChoices.js';
 import { ContractDraftTermsPreview } from './ContractDraftTermsPreview.js';
+import { Currency } from './Currency.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   RecordCharacterCount,
@@ -182,9 +183,11 @@ export default function DraftForm({
     !!existing &&
     (unsupportedSavedValue || JSON.stringify(commercial) !== JSON.stringify(reviewedValue));
   const displayValue = (value: ContractCommercialValue | null) =>
-    value?.kind === 'fixed'
-      ? numbers.money(value.amountIrr)
-      : (value?.description ?? word('noValue'));
+    value?.kind === 'fixed' ? (
+      <Currency amount={value.amountIrr} showToman />
+    ) : (
+      <bdi>{value?.description ?? word('noValue')}</bdi>
+    );
   function displayText(value: unknown) {
     if (typeof value === 'string' && value.trim()) return value;
     return copy(
@@ -258,6 +261,11 @@ export default function DraftForm({
     example?: string
   ) {
     const required = !existing || (name !== 'title' && name !== 'text');
+    const amountField = name === 'commercialValueAmountIrr';
+    const amountError =
+      amountField && values.commercialValueAmountIrr.trim() && !draftValue
+        ? copy('amountInvalid')
+        : undefined;
     const characterLimit =
       name === 'changeDescription'
         ? contractNoteMaxLength
@@ -276,12 +284,13 @@ export default function DraftForm({
                 : word(label)}
             </FormLabel>
             <FormControl>
-              {name === 'title' || name === 'commercialValueAmountIrr' ? (
+              {name === 'title' || amountField ? (
                 <Input
                   {...field}
                   aria-required={required || undefined}
-                  dir={name === 'commercialValueAmountIrr' ? 'ltr' : undefined}
-                  inputMode={name === 'commercialValueAmountIrr' ? 'numeric' : undefined}
+                  aria-invalid={amountError ? true : undefined}
+                  dir={amountField ? 'ltr' : undefined}
+                  inputMode={amountField ? 'numeric' : undefined}
                   disabled={
                     command.frozen ||
                     (name === 'title' &&
@@ -309,10 +318,12 @@ export default function DraftForm({
             </FormControl>
             {help && (
               <FormDescription>
-                {name === 'commercialValueAmountIrr' && draftValue?.kind === 'fixed' ? (
-                  <bdi className="font-medium text-foreground [overflow-wrap:anywhere]">
-                    {displayValue(draftValue)}
-                  </bdi>
+                {amountField && draftValue?.kind === 'fixed' ? (
+                  <Currency
+                    amount={draftValue.amountIrr}
+                    showToman
+                    className="font-medium text-foreground"
+                  />
                 ) : (
                   <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                     <span className="min-w-0 grow basis-48">
@@ -337,7 +348,7 @@ export default function DraftForm({
                 )}
               </FormDescription>
             )}
-            <FormMessage />
+            <FormMessage>{amountError}</FormMessage>
           </FormItem>
         )}
       />
@@ -675,11 +686,9 @@ export default function DraftForm({
                         {copy('savedContractValue')}
                       </dt>
                       <dd className="[overflow-wrap:anywhere]">
-                        <bdi>
-                          {unsupportedSavedValue
-                            ? copy('unsupportedSavedValue')
-                            : displayValue(commercial)}
-                        </bdi>
+                        {unsupportedSavedValue
+                          ? copy('unsupportedSavedValue')
+                          : displayValue(commercial)}
                       </dd>
                     </div>
                   )}
@@ -688,7 +697,7 @@ export default function DraftForm({
                       {copy('proposedContractValue')}
                     </dt>
                     <dd className="font-medium [overflow-wrap:anywhere]">
-                      <bdi>{displayValue(reviewedValue)}</bdi>
+                      {displayValue(reviewedValue)}
                     </dd>
                   </div>
                 </dl>
