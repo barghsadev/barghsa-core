@@ -3,12 +3,62 @@ import { crmShell } from './crm-shell-fixture';
 import { brandSettings, publishedBrand } from '../src/test/branding-settings-fixtures';
 import { brandingText } from '@barghsa/i18n/branding';
 import { t as settingsText } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
   'base64'
 );
 for (const locale of ['fa', 'en'] as const) {
+  test(`branding Cancel and Back preserve drafts until discard (${locale})`, async ({ page }) => {
+    await crmShell(page, locale);
+    const current =
+      locale === 'fa'
+        ? { ...publishedBrand, id: 'default', version: 0, status: 'draft' }
+        : publishedBrand;
+    const history = current.version > 0 ? [current] : [];
+    let writes = 0;
+    await page.route('**/api/admin/branding/config', (route) => {
+      if (route.request().method() !== 'GET') writes++;
+      return route.fulfill({ json: current });
+    });
+    await page.route('**/api/admin/branding/configs', (route) => route.fulfill({ json: history }));
+    await page.goto('/admin/branding');
+    const edit = page.getByRole('button', {
+      name: settingsText('admin.settings.edit', locale),
+      exact: true,
+    });
+    const cancel = page.getByRole('button', {
+      name: settingsText('admin.settings.cancelEdit', locale),
+      exact: true,
+    });
+    const field = page.getByRole('textbox', {
+      name: brandingText('appTitle', locale),
+      exact: true,
+    });
+    const nav = (key: Parameters<typeof formNavigationText>[0]) => formNavigationText(key, locale);
+    const prompt = page.getByRole('dialog', { name: nav('leaveDraftTitle'), exact: true });
+    await edit.click();
+    await expect(field).toHaveValue(current.config.appTitle);
+    await cancel.click();
+    await expect(page).toHaveURL('/admin/branding');
+    await expect(prompt).toHaveCount(0);
+    await edit.click();
+    await field.fill('Unsaved company name');
+    await page.evaluate(() => window.history.back());
+    const keep = prompt.getByRole('button', { name: nav('keepEditing'), exact: true });
+    await expect(keep).toBeFocused();
+    await keep.click();
+    await expect(page).toHaveURL('/admin/branding/edit');
+    await expect(field).toHaveValue('Unsaved company name');
+    await cancel.click();
+    await prompt.getByRole('button', { name: nav('discardDraft'), exact: true }).click();
+    await expect(page).toHaveURL('/admin/branding');
+    await edit.click();
+    await expect(field).toHaveValue(current.config.appTitle);
+    expect(writes).toBe(0);
+  });
+
   test(`branding editor waits for saved values and shows field-specific errors (${locale})`, async ({
     page,
   }) => {

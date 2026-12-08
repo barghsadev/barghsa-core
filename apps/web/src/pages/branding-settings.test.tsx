@@ -2,6 +2,8 @@ import { QueryProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import Page from './AdminBrandingConfig.js';
 import type { TeamAction } from '../components/TeamActionDialog.js';
 import { publishedBrand, previousBrand, draftBrand } from '../test/branding-settings-fixtures.js';
@@ -237,11 +239,19 @@ it('clears private previews and drafts on denied reads', async () => {
   expect(host.querySelector('[data-testid=config-preview]')).toBeNull();
   expect(host.textContent).toContain('no longer have access');
 });
-it('cancel editing returns to the accepted saved version without a mutation', async () => {
+it('keeps the local editor draft until the user confirms discarding it', async () => {
   await render();
   await click('Edit');
   await fill('Abandoned draft');
   await click('Cancel editing');
+  await act(async () => {
+    screen.getByRole('button', { name: formNavigationText('keepEditing', 'en') }).click();
+  });
+  expect(title()?.value).toBe('Abandoned draft');
+  await click('Cancel editing');
+  await act(async () => {
+    screen.getByRole('button', { name: formNavigationText('discardDraft', 'en') }).click();
+  });
   expect(title()).toBeNull();
   expect(host.querySelector('[data-testid="config-preview"]')?.textContent).not.toContain(
     'Abandoned draft'

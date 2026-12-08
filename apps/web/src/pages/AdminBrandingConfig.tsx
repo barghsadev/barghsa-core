@@ -78,6 +78,7 @@ import {
   recordFilePickerHelp,
 } from '../components/RecordEditorLayout.js';
 import { RecordFileDropZone } from '../components/RecordFileDropZone.js';
+import { RecordDraftGuard, RecordDraftPrompt } from '../components/RecordDraftGuard.js';
 import { authIntroMessages } from '../components/auth-intro-copy.js';
 
 // ---------------------------------------------------------------------------
@@ -402,6 +403,8 @@ export default function AdminBrandingConfig({
   } | null>(null);
   const [localEditing, setLocalEditing] = useState(false),
     [needsReset, setNeedsReset] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const draftDirty = useRef(false);
   const editing = routeEditing ?? localEditing;
   const setEditing = onEditingChange ?? setLocalEditing;
   useEffect(() => {
@@ -469,9 +472,12 @@ export default function AdminBrandingConfig({
   }, []);
   const clear = useCallback(() => {
     closeAction();
+    draftDirty.current = false;
+    setDiscardOpen(false);
     setPreviewOpen(false);
     setRequiredRead(null);
     uploadRequest.current?.abort();
+    uploadRequest.current = null;
     setUploadTarget(null);
     setUploadIssues({});
     accepted.current = null;
@@ -585,8 +591,9 @@ export default function AdminBrandingConfig({
     }
   }
   function resetEditor() {
-    if (!ready || !activeConfig) return;
-    setConfig(parseBrandConfig(activeConfig.config)!);
+    if (!accepted.current) return;
+    draftDirty.current = false;
+    setConfig(parseBrandConfig(accepted.current.config));
     setLogoFile(null);
     setLogoUploadKey(null);
     setLogoDarkFile(null);
@@ -710,11 +717,13 @@ export default function AdminBrandingConfig({
       const key = name as keyof BrandConfig;
       return config[key] !== savedConfig[key];
     });
-  const isDirty =
+  const hasDraftChanges =
     Boolean(logoUploadKey) ||
     Boolean(logoDarkUploadKey) ||
     Boolean(faviconUploadKey) ||
-    (activeConfig && activeConfig.version > 0 ? changedConfig : true);
+    (!!draftConfig && changedConfig);
+  draftDirty.current = editing && !scope.denied && hasDraftChanges;
+  const isDirty = hasDraftChanges || !activeConfig || activeConfig.version === 0;
   const validConfig = parseBrandConfig(config) !== null;
   const sloganTooLong = config.slogan.length > brandSloganLimit;
   const invalidIdentity =
@@ -846,6 +855,25 @@ export default function AdminBrandingConfig({
     );
   return (
     <div className="flex min-w-0 flex-col gap-6">
+      {editing && !scope.denied && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => draftDirty.current}
+          saving={() => !!uploadRequest.current || !!actionRef.current}
+          onDiscard={resetEditor}
+        />
+      )}
+      {discardOpen && (
+        <RecordDraftPrompt
+          locale={locale}
+          onKeep={() => setDiscardOpen(false)}
+          onDiscard={() => {
+            setDiscardOpen(false);
+            resetEditor();
+            setEditing(false);
+          }}
+        />
+      )}
       {action && (
         <TeamActionDialog
           action={action}
@@ -929,11 +957,12 @@ export default function AdminBrandingConfig({
             accepted.current = dto;
             currentRead.accept(dto);
             historyRead.accept(acceptBrandRevision(history, dto));
-            setEditing(false);
             setNeedsReset(false);
             setConfig(dto.config);
             setMessage({ type: 'success', text: text('saved') });
+            draftDirty.current = false;
             closeAction();
+            setEditing(false);
           }}
         />
       )}
@@ -1231,8 +1260,8 @@ export default function AdminBrandingConfig({
                   aria-label={word('cancelEdit')}
                   disabled={!ready || !!action || uploading}
                   onClick={() => {
-                    resetEditor();
-                    setEditing(false);
+                    if (!onEditingChange && draftDirty.current) setDiscardOpen(true);
+                    else setEditing(false);
                   }}
                 >
                   <span className="sm:hidden">{text('cancel')}</span>
