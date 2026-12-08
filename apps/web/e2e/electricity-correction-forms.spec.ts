@@ -363,6 +363,7 @@ for (const [locale, theme] of [
     await expect(terms).toContainText(state.staff.fullAddress);
     await expect(terms).toContainText(staffText('period'));
     await expect(terms).toContainText(`${number.format(10)} kWh`);
+    await expect(terms).toContainText(decisionText['request-changes'].outcome);
     await expect(reason).toHaveAttribute('aria-required', 'true');
     const changes = page.getByRole('button', {
       name: decisionText['request-changes'].review,
@@ -379,8 +380,13 @@ for (const [locale, theme] of [
     await focusedError(reason);
     expect(state.staffPreviews).toEqual([]);
     await reason.fill('x'.repeat(1001));
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    await expect(reason).toHaveAccessibleDescription(
+      `${decisionText['request-changes'].prompt} ${decisionText.reasonAudience} ${decisionText.reasonTooLong}`
+    );
     await changes.click();
     await focusedError(reason);
+    await expect(reason).toHaveValue('x'.repeat(1001));
     await expect(staffForm.locator('[data-slot="form-item"] bdi')).toHaveText(
       `${number.format(1001)} / ${number.format(1000)}`
     );
@@ -405,6 +411,7 @@ for (const [locale, theme] of [
     await back.click();
     await openDecision('reject');
     await expect(terms).toContainText(state.staff.fullAddress);
+    await expect(terms).toContainText(decisionText.reject.outcome);
     await expect(reason).toHaveValue('');
     await reason.fill('An independent rejection draft');
     await back.click();

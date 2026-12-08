@@ -24,7 +24,8 @@ import { OperationalQueueTable } from './OperationalQueueTable.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { withCsrf } from '../lib/csrf.js';
 import { existingDraftReturns } from '../lib/electricity-existing-returns.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
+const draftReasonLimit = 1000;
 interface Draft {
   id: string;
   profileId: string;
@@ -290,6 +291,13 @@ export default function ElectricityRawDraftQueue({
     [recovery, setRecovery] = useState<DraftAction | null>(null),
     [busy, setBusy] = useState(false),
     [invalid, setInvalid] = useState(false);
+  const reasonLength = reason.trim().length;
+  const reasonError =
+    reasonLength > draftReasonLimit
+      ? electricityDraftDecisionText('reasonTooLong', locale)
+      : invalid
+        ? copy('reasonInvalid')
+        : null;
   const live = useRef(true),
     previewRequest = useRef<AbortController | null>(null),
     reviewNumber = useRef(0),
@@ -369,7 +377,7 @@ export default function ElectricityRawDraftQueue({
     event.preventDefault();
     if (!selected || recovery || action || !canUseRows) return;
     const explanation = reason.trim();
-    if (!explanation || explanation.length > 1000) {
+    if (!explanation || explanation.length > draftReasonLimit) {
       setInvalid(true);
       reasonInput.current?.focus();
       return;
@@ -560,6 +568,7 @@ export default function ElectricityRawDraftQueue({
         caption={copy('title')}
         scrollLabel={copy('title')}
         nameHeader={copy('order')}
+        cardHeading="h2"
         renderName={(row) => <TextCell value={row.id} />}
         fields={[
           {
@@ -632,9 +641,9 @@ export default function ElectricityRawDraftQueue({
           aria-labelledby="raw-draft-decision-heading"
         >
           <div className="flex items-center justify-between gap-2 border-b bg-muted/25 px-4 py-2 sm:px-6">
-            <h3 id="raw-draft-decision-heading" className="text-base font-semibold">
+            <h2 id="raw-draft-decision-heading" className="text-base font-semibold">
               {copy(selected.action)}
-            </h3>
+            </h2>
             <Button
               type="button"
               variant="ghost"
@@ -659,21 +668,22 @@ export default function ElectricityRawDraftQueue({
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
-            <div className="space-y-1">
+            <div className="max-w-prose space-y-1">
               <Label htmlFor="raw-electricity-draft-reason">{copy('reason')}</Label>
               <Textarea
                 id="raw-electricity-draft-reason"
                 ref={reasonInput}
                 rows={2}
                 dir="auto"
-                className="min-h-14 max-h-56 resize-y scroll-mt-32"
+                className="min-h-14 max-h-36 resize-y scroll-mt-32"
                 value={reason}
-                maxLength={1000}
                 required
                 aria-required="true"
-                aria-invalid={invalid || undefined}
+                aria-invalid={!!reasonError || undefined}
                 aria-describedby={
-                  invalid ? 'raw-draft-reason-error raw-draft-reason-help' : 'raw-draft-reason-help'
+                  reasonError
+                    ? 'raw-draft-reason-error raw-draft-reason-help'
+                    : 'raw-draft-reason-help'
                 }
                 disabled={busy || !!action || !!recovery}
                 onChange={(event) => {
@@ -681,18 +691,23 @@ export default function ElectricityRawDraftQueue({
                   setInvalid(false);
                 }}
               />
-              {invalid && (
+              {reasonError && (
                 <p id="raw-draft-reason-error" role="alert" className="text-sm text-destructive">
-                  {copy('reasonInvalid')}
+                  {reasonError}
                 </p>
               )}
-              <p id="raw-draft-reason-help" className="text-xs text-muted-foreground">
+              <RecordNoteHelp
+                id="raw-draft-reason-help"
+                length={reasonLength}
+                maxLength={draftReasonLimit}
+                locale={locale}
+              >
                 {electricityDraftDecisionText('reasonHelp', locale)}{' '}
                 {electricityDraftDecisionText(
                   selected.action === 'reject' ? 'rejectReasonExample' : 'cancelReasonExample',
                   locale
                 )}
-              </p>
+              </RecordNoteHelp>
             </div>
           </div>
           <RecordEditorActions>

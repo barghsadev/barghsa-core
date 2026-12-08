@@ -21,6 +21,7 @@ for (const locale of ['en', 'fa'] as const)
       const draftAsset = manifest?.[draftEntry]?.file;
       let draftLoads = 0;
       let draftReads = 0;
+      let previews = 0;
       page.on('request', (request) => {
         const path = new URL(request.url()).pathname;
         if (path === `/${draftAsset}` || path === `/${draftEntry}`) draftLoads++;
@@ -46,6 +47,7 @@ for (const locale of ['en', 'fa'] as const)
           });
         }
         if (path.endsWith('/draft-terminal/review')) {
+          previews++;
           const command = route.request().postDataJSON();
           return route.fulfill({
             json: {
@@ -137,6 +139,7 @@ for (const locale of ['en', 'fa'] as const)
       expect(draftLoads).toBe(1);
       expect(draftReads).toBe(1);
       await reject.click();
+      await expect(details.getByRole('heading', { name: copy('reject'), level: 2 })).toBeVisible();
       const reason = details.getByLabel(copy('reason'), { exact: true });
       const help = electricityDraftDecisionText('reasonHelp', locale);
       const rejectHelp = `${help} ${electricityDraftDecisionText('rejectReasonExample', locale)}`;
@@ -148,6 +151,18 @@ for (const locale of ['en', 'fa'] as const)
       await review.click();
       await expect(reason).toBeFocused();
       await expect(reason).toHaveAccessibleDescription(`${copy('reasonInvalid')} ${rejectHelp}`);
+      const longReason = `${'x'.repeat(998)} audit reference`;
+      await reason.fill('');
+      await page.keyboard.insertText(longReason);
+      await expect(reason).toHaveValue(longReason);
+      await expect(reason).toHaveAccessibleDescription(
+        `${electricityDraftDecisionText('reasonTooLong', locale)} ${rejectHelp}`
+      );
+      await review.click();
+      await expect(reason).toBeFocused();
+      await expect(reason).toHaveValue(longReason);
+      expect(previews).toBe(0);
+      expect(writes).toEqual([]);
       await reason.fill('Discard this local draft text');
       await details
         .getByRole('button', {

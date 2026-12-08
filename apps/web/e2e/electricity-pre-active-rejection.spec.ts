@@ -34,6 +34,7 @@ for (const [locale, theme] of [
     const reason = page.locator('#electricity-review-reason');
     const text = electricityStaffDecisionText(locale);
     const review = form.getByRole('button', { name: text.reject.review, exact: true });
+    await expect(form.getByText(text.reject.outcome, { exact: true })).toBeVisible();
     await expect(reason).toHaveAttribute('aria-required', 'true');
     await expect(reason).toHaveAccessibleDescription(
       `${text.reject.prompt} ${text.reasonAudience}`

@@ -5,10 +5,12 @@ export function CompactFieldFeedback({
   help,
   validationMessage,
   invalid,
+  immediateMessage,
 }: {
   help: ReactNode;
   validationMessage: string;
   invalid: boolean;
+  immediateMessage?: string | undefined;
 }) {
   // Leave the action button in place when a pointer click triggers validation on blur.
   return (
@@ -19,7 +21,7 @@ export function CompactFieldFeedback({
       <p aria-hidden="true" className="invisible col-start-1 row-start-1 text-sm">
         {validationMessage}
       </p>
-      <FormMessage className="col-start-1 row-start-1" />
+      <FormMessage className="col-start-1 row-start-1">{immediateMessage}</FormMessage>
     </div>
   );
 }

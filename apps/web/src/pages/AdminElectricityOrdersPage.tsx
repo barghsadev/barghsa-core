@@ -252,6 +252,7 @@ function OwnedAdminElectricityOrdersPage({
   const locale = useLocale();
   const actor = useAccountUser();
   const formCopy = (key: string) => appText(`electricity.staffReasonForm.${key}`, locale);
+  const reasonText = electricityStaffDecisionText(locale);
   const time = useAccountTime(locale);
   const numbers = useNumberFormatting(locale);
   const copy = (key: string) => t(`admin.electricityOrders.${key}`, locale);
@@ -336,7 +337,7 @@ function OwnedAdminElectricityOrdersPage({
     async () => {
       const schemas = await import('../lib/electricity-staff-reason-form-schemas.js');
       return schemaRequest === reviewRequest.current
-        ? schemas.staffReasonSchema(formCopy('invalid'))
+        ? schemas.staffReasonSchema(formCopy('invalid'), reasonText.reasonTooLong)
         : schemas.inactiveStaffReasonSchema;
     },
     {
@@ -805,7 +806,6 @@ function OwnedAdminElectricityOrdersPage({
     ? reasonDecisions.filter((decision) => canReviewOrder(decision, detail.commercialStatus))
     : [];
   const canUseReason = !!reasonDecision && availableDecisions.includes(reasonDecision);
-  const reasonText = electricityStaffDecisionText(locale);
   const decisionCopy = reasonDecision && reasonText[reasonDecision];
   const decisionEditor = detail && (
     <Form {...form}>
@@ -848,55 +848,63 @@ function OwnedAdminElectricityOrdersPage({
                   </dd>
                 </div>
               </dl>
+              <p className="border-t pt-2 text-sm text-muted-foreground">{decisionCopy?.outcome}</p>
             </section>
           )}
           <FormField
             control={form.control}
             name="reason"
-            render={({ field, fieldState }) => (
-              <FormItem id="electricity-review-reason">
-                <FormLabel>{decisionCopy?.field ?? copy('reason')}</FormLabel>
-                {reasonDecision && (
-                  <p
-                    id="electricity-review-reason-prompt"
-                    className="text-sm text-muted-foreground"
-                  >
-                    {decisionCopy?.prompt}
-                  </p>
-                )}
-                <FormControl>
-                  <Textarea
-                    {...field}
-                    rows={reasonDecision ? 2 : undefined}
-                    dir="auto"
-                    aria-describedby={
-                      reasonDecision ? 'electricity-review-reason-prompt' : undefined
-                    }
-                    aria-required={
-                      !!reasonDecision ||
-                      detail.commercialStatus !== 'awaiting_staff_review' ||
-                      undefined
-                    }
-                    disabled={reviewLoading || form.formState.isSubmitting || navigationBlocked()}
-                    className={reasonDecision ? 'max-h-56' : undefined}
-                  />
-                </FormControl>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <CompactFieldFeedback
-                    help={reasonDecision ? reasonText.reasonAudience : formCopy('help')}
-                    validationMessage={formCopy('invalid')}
-                    invalid={!!fieldState.error?.message}
-                  />
+            render={({ field, fieldState }) => {
+              const length = field.value.trim().length;
+              const tooLong = length > staffReasonLimit;
+              const immediateMessage = tooLong ? reasonText.reasonTooLong : undefined;
+              return (
+                <FormItem id="electricity-review-reason" className="max-w-prose">
+                  <FormLabel>{decisionCopy?.field ?? copy('reason')}</FormLabel>
                   {reasonDecision && (
-                    <RecordCharacterCount
-                      length={field.value.trim().length}
-                      maxLength={staffReasonLimit}
-                      locale={locale}
-                    />
+                    <p
+                      id="electricity-review-reason-prompt"
+                      className="text-sm text-muted-foreground"
+                    >
+                      {decisionCopy?.prompt}
+                    </p>
                   )}
-                </div>
-              </FormItem>
-            )}
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      rows={2}
+                      dir="auto"
+                      aria-invalid={tooLong || undefined}
+                      aria-describedby={
+                        reasonDecision ? 'electricity-review-reason-prompt' : undefined
+                      }
+                      aria-required={
+                        !!reasonDecision ||
+                        detail.commercialStatus !== 'awaiting_staff_review' ||
+                        undefined
+                      }
+                      disabled={reviewLoading || form.formState.isSubmitting || navigationBlocked()}
+                      className="min-h-14 max-h-36 resize-y"
+                    />
+                  </FormControl>
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <CompactFieldFeedback
+                      help={reasonDecision ? reasonText.reasonAudience : formCopy('help')}
+                      validationMessage={immediateMessage ?? formCopy('invalid')}
+                      invalid={tooLong || !!fieldState.error?.message}
+                      immediateMessage={immediateMessage}
+                    />
+                    {reasonDecision && (
+                      <RecordCharacterCount
+                        length={length}
+                        maxLength={staffReasonLimit}
+                        locale={locale}
+                      />
+                    )}
+                  </div>
+                </FormItem>
+              );
+            }}
           />
         </div>
         {reasonDecision && (

@@ -10,13 +10,17 @@ import { staffReasonSchema } from './electricity-staff-reason-form-schemas.js';
 import { staffFormOrder, staffFormReview } from '../test/electricity-staff-reason-fixtures.js';
 
 it('keeps the raw reason and validates its trimmed 1–1,000 boundary', () => {
-  const schema = staffReasonSchema('Invalid reason');
+  const schema = staffReasonSchema('Invalid reason', 'Reason too long');
   const raw = `  ${'x'.repeat(1000)}  `;
   expect(schema.safeParse({ reason: raw }).data).toEqual({ reason: raw });
   for (const reason of ['', ' \n ', 'x'.repeat(1001)]) {
     const result = schema.safeParse({ reason });
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.issues[0]?.path).toEqual(['reason']);
+    if (!result.success)
+      expect(result.error.issues[0]).toMatchObject({
+        path: ['reason'],
+        message: reason.trim() ? 'Reason too long' : 'Invalid reason',
+      });
   }
 });
 it('binds a complete review to the captured action, resource, profile, version, reason and financial identities', () => {
