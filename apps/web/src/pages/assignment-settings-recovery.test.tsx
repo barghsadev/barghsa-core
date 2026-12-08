@@ -4,6 +4,7 @@ import { chooseComboboxOption } from '../test/choose-combobox-option.js';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import Slots from './AdminAgentSlotsPage.js';
 import Targets from './AdminServiceTargetsPage.js';
 import {
@@ -330,9 +331,9 @@ it('target draft survives transient failure and property ordering without losing
   expect(target().value).toBe('72');
   expect(host.querySelector<HTMLButtonElement>('form button[type=submit]')!.disabled).toBe(false);
 });
-it('changed saved targets retain local edits and invalidate confirmation until reset', async () => {
+it('changed targets block the stale confirmation and let staff discard their draft', async () => {
   let changed = false;
-  targetReads({
+  const requests = targetReads({
     read: () => reply({ ticket: changed ? 48 : 24, verification_case: null, consultation: null }),
   });
   await renderTargets();
@@ -342,9 +343,15 @@ it('changed saved targets retain local edits and invalidate confirmation until r
   await click('Refresh response targets', true);
   expect(document.querySelector('[role=dialog]')).toBeNull();
   expect(target().value).toBe('72');
-  expect(host.textContent).toContain('Saved targets changed');
-  await click('Reset to current targets');
+  const notice = formNavigationText('savedSettingsChanged', 'en');
+  expect(host.textContent).toContain(notice);
+  expect(host.querySelector<HTMLButtonElement>('form button[type=submit]')!.disabled).toBe(true);
+  await submit();
+  expect(document.querySelector('[role=dialog]')).toBeNull();
+  expect(requests.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(0);
+  await click(formNavigationText('discardDraft', 'en'));
   expect(target().value).toBe('48');
+  expect(host.textContent).not.toContain(notice);
 });
 it('targets reject mismatched acknowledgement and require authoritative recovery before another write', async () => {
   let valid = false,

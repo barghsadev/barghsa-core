@@ -565,9 +565,14 @@ it('clears companion address cache after current hardware404 and authorized deta
   await click('Retry');
   await settled(() => expect(document.getElementById('saving-amend-reason')).not.toBeNull());
   expect((document.getElementById('saving-amend-reason') as HTMLInputElement).value).toBe('');
-  expect((document.getElementById('saving-amend-address') as HTMLInputElement).value).toBe(
-    order.addressOptions.find(({ id }) => id === order.installationAddressId)?.fullAddress
+  const restoredPicker = document.querySelector<HTMLInputElement>('#saving-amend-address')!;
+  const selected = document.getElementById('saving-amend-address-selected');
+  expect(restoredPicker.value).toBe('');
+  expect(restoredPicker.getAttribute('aria-describedby')?.split(' ')).toContain(selected?.id);
+  expect(selected?.textContent).toContain(
+    order.addressOptions.find(({ id }) => id === order.installationAddressId)!.fullAddress
   );
+  expect(selected?.textContent).not.toContain(savingReplacementAddress.full_address);
   expect((document.getElementById(reasonId('hardware')) as HTMLInputElement).value).toBe('');
 });
 it('fences old actor/profile dialog callbacks from clearing the new private workspace', async () => {
