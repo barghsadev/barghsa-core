@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
+import { tWalletReceipts } from '@barghsa/i18n/wallet-receipts';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { confirmFinancialReview } from './confirmation-fixture';
 import { bankReceiptReview } from '../src/test/bank-receipt-review-fixture';
@@ -112,7 +113,24 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.getByText(word('walletCredit'), { exact: true })).toBeVisible();
     await expect(page.getByText(word('reviewLoading'), { exact: true })).toHaveCount(0);
     await submit.click();
-    await expect(page.getByRole('dialog')).toContainText(invoiceId);
+    const dialog = page.getByRole('dialog');
+    const receiptText = (key: string) => tWalletReceipts(`admin.walletReceipts.${key}`, locale);
+    await expect(
+      dialog.getByText(receiptText('invoiceAllocation'), { exact: true })
+    ).toBeInViewport();
+    await expect(
+      dialog.getByText(receiptText('overpaymentCredit'), { exact: true })
+    ).toBeInViewport();
+    const invoice = dialog.getByText(invoiceId, { exact: true });
+    await expect(invoice).toBeHidden();
+    const details = dialog
+      .locator('summary')
+      .filter({ hasText: receiptText('review.receiptDetails') });
+    await details.press('Enter');
+    await expect(invoice).toBeVisible();
+    await expect(dialog.getByRole('checkbox')).toBeInViewport();
+    await details.press('Enter');
+    await expect(invoice).toBeHidden();
     expect(writes).toEqual([]);
     await confirmFinancialReview(page, locale);
     await expect(submit).toHaveCount(0);

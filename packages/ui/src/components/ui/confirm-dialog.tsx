@@ -26,6 +26,7 @@ export interface ConfirmDialogProps extends ConfirmationRequirements {
   destructive?: boolean;
   variant?: 'primary' | 'destructive' | 'warning';
   focusTitle?: boolean;
+  pinConfirmation?: boolean;
   /** Captured target/review identity; changing it withdraws previous approval. */
   scope?: unknown;
   children?: ReactNode;
@@ -59,8 +60,10 @@ function ConfirmContent({
   acknowledgement,
   children,
   focusTitle = false,
+  pinConfirmation = false,
 }: ConfirmDialogProps) {
   const gate = useConfirmationGate(scope, { confirmation, acknowledgement });
+  const fields = <ConfirmationFields gate={gate} disabled={loading} />;
   const cancel = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   return (
@@ -76,9 +79,10 @@ function ConfirmContent({
       </DialogHeader>
       <DialogReviewBody label={title} description={description}>
         {children}
-        <ConfirmationFields gate={gate} disabled={loading} />
+        {!pinConfirmation && fields}
       </DialogReviewBody>
       <DialogFooter>
+        {pinConfirmation && <div className="w-full">{fields}</div>}
         <Button ref={cancel} variant="outline" disabled={loading} onClick={onCancel}>
           {cancelLabel}
         </Button>

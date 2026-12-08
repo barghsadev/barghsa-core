@@ -815,6 +815,8 @@ function WalletReceiptsWorkspace({
         confirmLabel: confirmationText('confirm', locale),
         cancelLabel: confirmationText('cancel', locale),
         variant: action.kind === 'reject' ? 'destructive' : 'warning',
+        focusTitle: action.kind === 'confirm',
+        pinConfirmation: action.kind === 'confirm',
         acknowledgement: confirmationText('acknowledge', locale),
         ...(action.kind === 'reject'
           ? {
@@ -1070,6 +1072,7 @@ function WalletReceiptsWorkspace({
       review={financialReview}
       formatDate={time.format}
       formatPaymentDate={(value) => formatPaymentDate(value, locale)}
+      expandedDetails={Boolean(recordAction)}
     />
   );
   const reviewedInvoiceId = financialReview?.data.invoice?.invoice.id;
@@ -1768,6 +1771,7 @@ function WalletReceiptsWorkspace({
                       review={pendingAction.review}
                       formatDate={time.format}
                       formatPaymentDate={(value) => formatPaymentDate(value, locale)}
+                      emergency={pendingAction.emergencyOverrideReason !== undefined}
                     />
                   </ScrollArea>
                 </>

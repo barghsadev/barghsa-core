@@ -1004,6 +1004,8 @@ function OwnedInvoiceBankReceiptQueue({
       {action ? (
         <TeamActionDialog
           action={action}
+          focusSummary={action.kind === 'confirm'}
+          pinConfirmation={action.kind === 'confirm'}
           summary={
             action.kind === 'reject' ? (
               <BankReceiptRejectionSummary

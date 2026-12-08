@@ -126,6 +126,12 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(dialog).toContainText(
       text('admin.walletReceipts.review.emergencyOverride', locale)
     );
+    const details = dialog.locator('summary').filter({
+      hasText: text('admin.walletReceipts.review.receiptDetails', locale),
+    });
+    await details.press('Enter');
+    await expect(dialog.getByRole('checkbox')).toBeInViewport();
+    await details.press('Enter');
     expect(actions).toEqual([]);
     await dialog.getByRole('button', { name: confirmationText('cancel', locale) }).click();
     await expect(dialog).toBeHidden();
@@ -144,6 +150,9 @@ for (const locale of ['en', 'fa'] as const) {
     release();
     const password = page.getByTestId('wallet-receipt-step-up-password');
     await expect(password).toBeFocused();
+    await expect(page.getByTestId('wallet-receipt-step-up-dialog')).toContainText(
+      text('admin.walletReceipts.review.emergencyOverride', locale)
+    );
     await password.fill('Test-password-123!');
     await page.getByTestId('wallet-receipt-step-up-submit').click();
     await expect(dialog).toHaveCount(0);
