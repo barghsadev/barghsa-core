@@ -103,7 +103,9 @@ function CityImportRowEditor({
       row.issue === 'invalidEn' ||
       row.issue === 'importDuplicate' ||
       (row.issue === 'importColumns' && validGeographyName(row.nameFa, 'nameFa') && !row.nameEn);
-    (editEnglish ? english : persian).current?.focus();
+    const input = (editEnglish ? english : persian).current;
+    input?.focus({ preventScroll: true });
+    input?.closest('fieldset')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [row.issue, row.nameFa, row.nameEn]);
 
   function apply() {
@@ -128,7 +130,7 @@ function CityImportRowEditor({
   }
 
   return (
-    <fieldset className="min-w-0 space-y-2 rounded-lg border bg-card px-3 pb-3 pt-1">
+    <fieldset className="min-w-0 scroll-mt-12 space-y-2 rounded-lg border bg-card px-3 pb-3 pt-1">
       <legend className="px-1 text-sm font-semibold">{title}</legend>
       <div className="grid min-w-0 gap-2 sm:grid-cols-2">
         <Field className="min-w-0 gap-1">
@@ -267,7 +269,9 @@ export function ImportCitiesDialog({
   }, [busy, native.errors, native.form, sourceOpen]);
   const { count, rows: preview } = useMemo(() => inspectCityBatch(text), [text]);
   const rowsOverLimit = count > cityImportMaxRows;
-  const issues = preview?.filter((row) => row.issue).length ?? 0;
+  const correctionRows = preview?.filter((row) => row.issue) ?? [];
+  const nextCorrection = standalone ? correctionRows[0] : undefined;
+  const issues = correctionRows.length;
   const rootError = catalogueRootMessage(native.errors);
   function toggleSource(open: boolean) {
     setSourceOpen(open);
@@ -361,6 +365,10 @@ export function ImportCitiesDialog({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy || inFlight.current || !readReady || editingRow !== null) return;
+    if (nextCorrection) {
+      setEditingRow(nextCorrection.number);
+      return;
+    }
     inFlight.current = true;
     const generation = latest.current.generation;
     native.setValidationPending(true);
@@ -422,7 +430,11 @@ export function ImportCitiesDialog({
         {t('cancel')}
       </Button>
       <CatalogueSaveButton
-        label={t(busy ? 'saving' : 'importCities')}
+        label={
+          nextCorrection
+            ? t('importFixRow').replace('{row}', number(nextCorrection.number))
+            : t(busy ? 'saving' : 'importCities')
+        }
         pending={busy}
         disabled={busy || !readReady || editingRow !== null}
       />

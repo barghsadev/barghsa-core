@@ -168,10 +168,21 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('link', { name: t('importCities'), exact: true }).click();
     const dialog = page.getByRole('form', { name: t('importCities'), exact: true }),
       rows = dialog.getByLabel(t('importRows'), { exact: true });
-    await rows.fill('not tab-separated');
+    const submit = dialog.locator('button[type=submit]');
+    const rowNumber = new Intl.NumberFormat(locale);
+    await rows.fill(' ');
     await dialog.getByRole('button', { name: t('importCities'), exact: true }).click();
     await expect(rows).toHaveAttribute('aria-invalid', 'true');
     await expect(rows).toBeFocused();
+    expect(writes).toHaveLength(0);
+    await rows.fill('شهر نمونه');
+    await expect(submit).toHaveText(t('importFixRow').replace('{row}', rowNumber.format(1)));
+    await submit.click();
+    const missingName = dialog.locator('#city-row-name-en');
+    await expect(missingName).toBeFocused();
+    await expect(missingName).toHaveValue('');
+    await missingName.press('Escape');
+    await expect(rows).toHaveValue('شهر نمونه');
     expect(writes).toHaveLength(0);
     const firstRow = '  شهر نخست\t First City  ';
     const invalidRow = 'شهر دوم\tFirst City';
@@ -184,15 +195,18 @@ for (const locale of ['en', 'fa'] as const) {
       exact: true,
     });
     await expect(editRow).toHaveAccessibleDescription(t('importDuplicate'));
-    await editRow.click();
+    await expect(submit).toHaveText(t('importFixRow').replace('{row}', rowNumber.format(3)));
+    await submit.click();
     const correction = preview.getByRole('group', {
       name: t('importEditRow').replace('{row}', new Intl.NumberFormat(locale).format(3)),
     });
     const cityName = correction.getByLabel(t('nameEn'), { exact: true });
     await expect(cityName).toBeFocused();
+    await expect(
+      correction.getByRole('button', { name: t('importApplyRow'), exact: true })
+    ).toBeInViewport();
     await expect(cityName).toHaveValue('First City');
     await expect(cityName).toHaveAccessibleDescription(t('importDuplicate'));
-    const submit = dialog.getByRole('button', { name: t('importCities'), exact: true });
     await expect(submit).toBeDisabled();
     await cityName.fill('Discarded correction');
     await cityName.press('Escape');
@@ -211,6 +225,7 @@ for (const locale of ['en', 'fa'] as const) {
     await correction.getByRole('button', { name: t('importApplyRow'), exact: true }).click();
     await expect(correction).toHaveCount(0);
     await expect(submit).toBeFocused();
+    await expect(submit).toHaveText(t('importCities'));
     const draft = `${firstRow}\n\nشهر دوم\t Second City `;
     await expect(rows).toHaveValue(draft);
     await expect(preview).toContainText('Second City');
@@ -369,6 +384,16 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(source).toBeHidden();
     await expect(rowAction('importEditRow', 3)).toBeFocused();
     await expect(table).toContainText(t('importDuplicate'));
+    const primary = form.locator('button[type=submit]');
+    await expect(primary).toHaveText(t('importFixRow').replace('{row}', number.format(3)));
+    await primary.press('Enter');
+    const duplicateName = form.locator('#city-row-name-en');
+    await expect(duplicateName).toBeFocused();
+    await expect(duplicateName).toHaveAccessibleDescription(t('importDuplicate'));
+    await expect(source).toBeHidden();
+    expect(writes).toEqual([]);
+    await duplicateName.press('Escape');
+    await expect(rowAction('importEditRow', 3)).toBeFocused();
     await rowAction('importRemoveRow', 3).press('Enter');
     await expect(table).not.toContainText(t('importDuplicate'));
     await expect(rowAction('importEditRow', 3)).toBeFocused();
