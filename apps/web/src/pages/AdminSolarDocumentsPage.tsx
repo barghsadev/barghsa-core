@@ -39,6 +39,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { DocumentDetail } from '../components/DocumentDetail.js';
+import { FinancialReviewDisclosure } from '../components/FinancialReviewDisclosure.js';
 import {
   RecordEditorActions,
   RecordEditorDisclosure,
@@ -127,6 +128,7 @@ interface SetReview {
       fileName: string;
       staffStatus: string;
       state: string;
+      revision?: number;
     }>;
     existingRequests: Array<{ id: string; description: string }>;
     decision: string;
@@ -155,7 +157,11 @@ type ReviewDecision = {
         previousRequests: string[];
       };
 };
-type ReviewAction = TeamAction & { setReview?: SetReview; decision?: ReviewDecision };
+type ReviewAction = TeamAction & {
+  setReview?: SetReview;
+  fileReview?: Pick<DocumentRow, 'file_name' | 'state' | 'revision'>;
+  decision?: ReviewDecision;
+};
 
 type SolarDocumentEditor =
   | { operation: 'approve' | 'reject'; documentId: string }
@@ -801,7 +807,12 @@ function OwnedAdminSolarDocumentsPage({
       propose({
         ...(decision === 'reject' ? { risk: 'destructive' as const } : {}),
         title: copy(decision),
-        description: document.file_name,
+        description: documentText(`decisionEffect.${decision}`, locale),
+        fileReview: {
+          file_name: document.file_name,
+          state: document.state,
+          revision: document.revision,
+        },
         path: `/api/admin/solar/requests/${requestId}/documents/${document.document_id}/${decision}`,
         method: 'POST',
         body: {
@@ -909,7 +920,7 @@ function OwnedAdminSolarDocumentsPage({
           throw new Error('review');
         propose({
           title: copy(decision === 'advance' ? 'advancePostal' : 'requestAdditional'),
-          description: requestId,
+          description: copy('solarFinalNoFinancialChange'),
           method: 'POST',
           path: `/api/admin/solar/requests/${encodeURIComponent(requestId)}/documents/${decision === 'advance' ? 'advance' : 'request-additional'}`,
           body: {
@@ -1832,6 +1843,7 @@ function OwnedAdminSolarDocumentsPage({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary={Boolean(action.decision)}
           finalFocus={
             guidanceEditor && guidanceAction
               ? () =>
@@ -1893,57 +1905,127 @@ function OwnedAdminSolarDocumentsPage({
           }}
           summary={
             action.setReview ? (
+              <div className="min-w-0 wrap-anywhere">
+                <FinancialReviewSummary
+                  title={copy('documentSetReviewTitle')}
+                  compact
+                  totalFirst
+                  rows={[
+                    {
+                      id: 'current-status',
+                      label: copy('status'),
+                      value: copy(`status_${action.setReview.data.currentStatus}`),
+                    },
+                    ...action.setReview.data.documents.map((document) => ({
+                      id: document.documentId,
+                      label: document.fileName,
+                      value: (
+                        <span className="flex flex-col gap-0.5">
+                          <span>
+                            {documentText(document.state, locale)} ·{' '}
+                            {copy(`documentReview_${document.staffStatus}`)}
+                          </span>
+                          {typeof document.revision === 'number' &&
+                            Number.isSafeInteger(document.revision) &&
+                            document.revision > 0 && (
+                              <span className="text-xs text-muted-foreground">
+                                {documentText('reviewRevision', locale).replace(
+                                  '{revision}',
+                                  numbers.number(document.revision)
+                                )}
+                              </span>
+                            )}
+                        </span>
+                      ),
+                    })),
+                    ...(action.setReview.data.description
+                      ? [
+                          {
+                            id: 'new-description',
+                            label: tSolarStaffRecord('requestFileLabel', locale),
+                            value: (
+                              <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                                {action.setReview.data.description}
+                              </span>
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                  total={{
+                    label: copy('solarFinalOutcome'),
+                    value: copy(`status_${action.setReview.data.nextStatus}`),
+                  }}
+                >
+                  <FinancialReviewDisclosure
+                    label={copy('details')}
+                    rows={[
+                      {
+                        id: 'request',
+                        label: copy('staffRequest'),
+                        value: action.setReview.data.requestId,
+                      },
+                      ...action.setReview.data.existingRequests.map((request) => ({
+                        id: request.id,
+                        label: copy('requestedDocuments'),
+                        value: (
+                          <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                            {request.description}
+                          </span>
+                        ),
+                      })),
+                    ]}
+                  />
+                </FinancialReviewSummary>
+              </div>
+            ) : action.fileReview && action.decision?.outcome.kind === 'document' ? (
               <FinancialReviewSummary
-                title={copy('documentSetReviewTitle')}
+                title={tSolarStaffRecord('fileDecision', locale)}
+                compact
                 totalFirst
+                total={{
+                  label: documentText('decisionNextStatus', locale),
+                  value: documentText(action.decision.outcome.state, locale),
+                }}
                 rows={[
-                  ...(action.setReview.data.description
+                  {
+                    id: 'file',
+                    label: documentText('file', locale),
+                    value: (
+                      <span className="flex flex-col gap-0.5 wrap-anywhere">
+                        <bdi>{action.fileReview.file_name}</bdi>
+                        <span className="text-xs text-muted-foreground">
+                          {documentText('reviewRevision', locale).replace(
+                            '{revision}',
+                            numbers.number(action.fileReview.revision)
+                          )}
+                        </span>
+                      </span>
+                    ),
+                  },
+                  {
+                    id: 'status',
+                    label: documentText('decisionCurrentStatus', locale),
+                    value: documentText(action.fileReview.state, locale),
+                  },
+                  ...(action.decision.outcome.reason
                     ? [
                         {
-                          id: 'new-description',
-                          label: tSolarStaffRecord('requestFileLabel', locale),
+                          id: 'reason',
+                          label: tSolarStaffRecord('rejectFileLabel', locale),
                           value: (
-                            <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                              {action.setReview.data.description}
+                            <span
+                              dir="auto"
+                              className="inline-block whitespace-pre-wrap text-start wrap-anywhere"
+                            >
+                              {action.decision.outcome.reason}
                             </span>
                           ),
                         },
                       ]
                     : []),
-                  {
-                    id: 'request',
-                    label: copy('staffRequest'),
-                    value: action.setReview.data.requestId,
-                  },
-                  {
-                    id: 'current-status',
-                    label: copy('status'),
-                    value: copy(`status_${action.setReview.data.currentStatus}`),
-                  },
-                  ...action.setReview.data.documents.map((document) => ({
-                    id: document.documentId,
-                    label: document.fileName,
-                    value: `${documentText(document.state, locale)} · ${copy(`documentReview_${document.staffStatus}`)}`,
-                  })),
-                  ...action.setReview.data.existingRequests.map((request) => ({
-                    id: request.id,
-                    label: copy('requestedDocuments'),
-                    value: request.description,
-                  })),
                 ]}
-                total={{
-                  label: copy('solarFinalOutcome'),
-                  value: copy(`status_${action.setReview.data.nextStatus}`),
-                }}
-                notice={copy('solarFinalNoFinancialChange')}
               />
-            ) : action.decision?.outcome.kind === 'document' && action.decision.outcome.reason ? (
-              <dl className="min-w-0 space-y-1 rounded-lg border bg-muted/30 px-4 py-3 text-sm">
-                <dt className="font-semibold">{tSolarStaffRecord('rejectFileLabel', locale)}</dt>
-                <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                  {action.decision.outcome.reason}
-                </dd>
-              </dl>
             ) : undefined
           }
           onSuccess={async (receipt) => {

@@ -2,6 +2,7 @@ import { QueryComponentProvider } from '../test/query-provider.js';
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
+import { tSolar } from '@barghsa/i18n/solar';
 import { AdminSolarDocumentsPage as Documents } from './AdminSolarDocumentsPage.js';
 import { AdminSolarPostalPage as Postal } from './AdminSolarPostalPage.js';
 import { useListQuery } from '../hooks/useListQuery.js';
@@ -9,6 +10,7 @@ import { solarPostalQueryOptions } from '../lib/solar-staff-query.js';
 import {
   firstSolar,
   olderSolar,
+  solarProfile,
   solarRequest,
   solarFile,
   solarDocuments,
@@ -307,7 +309,7 @@ for (const kind of ['document-set', 'postal', 'final'] as const) {
         button(
           container,
           kind === 'document-set'
-            ? 'advance to postal stage'
+            ? tSolar('advancePostal', 'en')
             : kind === 'postal'
               ? 'Confirm receipt'
               : 'Approve request'
@@ -330,38 +332,69 @@ for (const kind of ['document-set', 'postal', 'final'] as const) {
           true
         );
       }
+      const documentSetReview = {
+        hash: 'a'.repeat(64),
+        scope: {
+          action: 'solar.documents.advance',
+          resourceId: firstSolar,
+          profileId: solarProfile,
+        },
+        data: {
+          requestId: firstSolar,
+          currentStatus: 'documents_under_review',
+          documents: [
+            {
+              documentId: firstSolar,
+              fileName: 'first.pdf',
+              staffStatus: 'approved',
+              state: 'Approved',
+              revision: 1,
+            },
+          ],
+          existingRequests: [],
+          decision: 'advance',
+          description: null,
+          nextStatus: 'waiting_for_postal_submission',
+          createsContract: false,
+          createsInvoice: false,
+        },
+      };
       await act(async () =>
         finish!(
-          Response.json({
-            hash: 'a'.repeat(64),
-            data: {
-              requestId: firstSolar,
-              currentStatus: 'final_review',
-              currentRequestStatus: 'waiting_for_postal_submission',
-              currentPostalStatus: 'shipped',
-              documents: [],
-              existingRequests: [],
-              description: null,
-              nextStatus: 'waiting_for_postal_submission',
-              outcome: 'approved',
-              postalStatus: 'received',
-              trackingNumber: null,
-              courier: null,
-              sendDate: null,
-              receiptImageId: null,
-              reason: null,
-              postalOutcome: 'received',
-              requestOutcome: 'postal_documents_received',
-            },
-          })
+          Response.json(
+            kind === 'document-set'
+              ? documentSetReview
+              : {
+                  hash: 'a'.repeat(64),
+                  data: {
+                    requestId: firstSolar,
+                    currentStatus: 'final_review',
+                    currentRequestStatus: 'waiting_for_postal_submission',
+                    currentPostalStatus: 'shipped',
+                    documents: [],
+                    existingRequests: [],
+                    description: null,
+                    nextStatus: 'waiting_for_postal_submission',
+                    outcome: 'approved',
+                    postalStatus: 'received',
+                    trackingNumber: null,
+                    courier: null,
+                    sendDate: null,
+                    receiptImageId: null,
+                    reason: null,
+                    postalOutcome: 'received',
+                    requestOutcome: 'postal_documents_received',
+                  },
+                }
+          )
         )
       );
       expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(writes).toEqual([]);
       if (kind !== 'document-set') {
         expect(button(container, 'Older solar buyer').classList.contains('border-primary')).toBe(
           true
         );
-        expect(writes).toEqual([]);
       }
     } finally {
       await close();

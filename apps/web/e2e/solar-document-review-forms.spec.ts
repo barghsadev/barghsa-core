@@ -5,6 +5,7 @@ import { t } from '@barghsa/i18n/app';
 import { formatNumber } from '@barghsa/i18n/numbers';
 import { tSolar } from '@barghsa/i18n/solar';
 import { tSolarStaffRecord } from '@barghsa/i18n/solar-staff-record';
+import { documentText } from '@barghsa/i18n/documents';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { setupSolarDocumentForms } from './solar-document-review-form-fixture';
@@ -281,7 +282,25 @@ for (const locale of ['en', 'fa'] as const)
       await expect(
         dialog.getByText(tSolarStaffRecord('rejectFileLabel', locale), { exact: true })
       ).toBeVisible();
-      expect(await dialog.locator('dd').textContent()).toBe(captured.reason);
+      const fileReview = dialog.getByRole('region', {
+        name: tSolarStaffRecord('fileDecision', locale),
+      });
+      await expect(fileReview.getByText('first.pdf', { exact: true })).toBeInViewport();
+      await expect(
+        fileReview.getByText(
+          documentText('reviewRevision', locale).replace('{revision}', number(7)),
+          { exact: true }
+        )
+      ).toBeInViewport();
+      await expect(fileReview.locator('dt').first()).toHaveText(
+        documentText('decisionNextStatus', locale)
+      );
+      await expect(
+        fileReview
+          .getByText(tSolarStaffRecord('rejectFileLabel', locale), { exact: true })
+          .locator('..')
+          .locator('dd')
+      ).toHaveText(captured.reason);
       await approveRiskConfirmation(page, locale, 'destructive');
       await dialog.locator('button[type=submit]').click();
       await dialog.locator('input[type=password]').fill('synthetic-password');
@@ -349,9 +368,20 @@ for (const locale of ['en', 'fa'] as const)
         name: copy('documentSetReviewTitle'),
         exact: true,
       });
-      await expect(summary.locator('dt').nth(1)).toHaveText(
-        tSolarStaffRecord('requestFileLabel', locale)
-      );
+      await expect(summary.getByText('first.pdf', { exact: true })).toBeInViewport();
+      await expect(
+        summary.getByText(documentText('reviewRevision', locale).replace('{revision}', number(8)), {
+          exact: true,
+        })
+      ).toBeInViewport();
+      await expect(summary.getByText(tSolarStaffRecord('requestFileLabel', locale))).toBeVisible();
+      const reviewDetails = summary.locator('details');
+      await expect(reviewDetails.getByText(priorRequest, { exact: true })).toBeHidden();
+      await reviewDetails.locator('summary').press('Enter');
+      await expect(reviewDetails.getByText(priorRequest, { exact: true })).toBeVisible();
+      await expect(
+        dialog.getByRole('button', { name: t('team.confirm', locale) })
+      ).toBeInViewport();
       await dialog.locator('button[type=submit]').click();
       await expect(dialog).toHaveCount(0);
       expect(state.additionalWrites).toEqual([
