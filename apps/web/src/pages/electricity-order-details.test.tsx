@@ -904,9 +904,9 @@ it('reviews amended electricity terms before submitting a replacement invoice', 
       expect(requests.find((request) => request.url.endsWith('/revision-preview'))).toBeDefined()
     );
     const review = await within(container).findByTestId('electricity-revision-review');
-    expect(within(review).getByText('Revised order total').nextElementSibling?.textContent).toBe(
-      '3000000'
-    );
+    const revisedTotal = within(review).getByText('Revised order total').nextElementSibling;
+    expect(revisedTotal?.querySelector('bdi')?.textContent).toBe('3000000');
+    expect(revisedTotal?.textContent).toContain('300,000 toman');
     expect(
       requests.find((request) => request.url.endsWith('/revision-preview'))?.body
     ).toMatchObject({

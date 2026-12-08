@@ -10,3 +10,18 @@ export const electricityCorrectionModeText = {
     revision: 'اصلاح کامل سفارش',
   },
 };
+
+export const electricityRevisionPriceText = {
+  en: {
+    comparison: 'Order price comparison',
+    increase: 'Price increase',
+    decrease: 'Price decrease',
+    unchanged: 'No price change',
+  },
+  fa: {
+    comparison: 'مقایسه مبلغ سفارش',
+    increase: 'افزایش مبلغ',
+    decrease: 'کاهش مبلغ',
+    unchanged: 'بدون تغییر مبلغ',
+  },
+};

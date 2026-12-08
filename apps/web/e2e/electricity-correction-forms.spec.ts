@@ -4,6 +4,7 @@ import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
+import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import {
   electricityRevisionGift,
@@ -12,7 +13,10 @@ import {
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
-import { electricityCorrectionModeText } from '../src/pages/electricity-correction-mode-text';
+import {
+  electricityCorrectionModeText,
+  electricityRevisionPriceText,
+} from '../src/pages/electricity-correction-mode-text';
 import { advancedElectricityFormText } from '../src/lib/advanced-electricity-form-text';
 import { electricitySavedAddressText } from '../src/lib/electricity-saved-address-text';
 import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
@@ -748,6 +752,7 @@ for (const [locale, theme] of [
         theme === 'dark',
         advanced
       );
+      state.detail.totalIrR = advanced ? '150000' : '80000';
       if (!advanced) {
         state.detail.totalKwh = state.detail.effectiveTotalKwh = '8';
         state.detail.periodStart = '2026-09-28T20:30:00.000Z';
@@ -930,6 +935,33 @@ for (const [locale, theme] of [
       });
       await expect(reviewHeading).toBeFocused();
       await expect(form).toBeHidden();
+      const priceText = electricityRevisionPriceText[locale];
+      const price = review.getByRole('region', {
+        name: priceText.comparison,
+        exact: true,
+      });
+      const priceValue = (label: string) =>
+        price.getByRole('term').filter({ hasText: label }).locator('..').getByRole('definition');
+      await expect(priceValue(copy('electricity.order.revision.currentTotal'))).toHaveText(
+        formatCurrencyIrr(state.detail.totalIrR, locale)
+      );
+      await expect(priceValue(copy('electricity.order.revision.revisedTotal'))).toContainText(
+        formatCurrencyIrr(correctionQuote(advanced).totalIrR, locale)
+      );
+      await expect(priceValue(advanced ? priceText.decrease : priceText.increase)).toHaveText(
+        formatCurrencyIrr(advanced ? '30000' : '20000', locale)
+      );
+      const priceBreakdown = price
+        .locator('summary')
+        .filter({ hasText: copy('electricity.order.revision.breakdown') });
+      const subtotal = priceValue(copy('electricity.order.detail.subtotal'));
+      await expect(subtotal).toBeHidden();
+      await priceBreakdown.press('Enter');
+      await expect(subtotal).toHaveText(
+        formatCurrencyIrr(correctionQuote(advanced).subtotalIrR, locale)
+      );
+      await priceBreakdown.press('Enter');
+      await expect(subtotal).toBeHidden();
       const backToEditing = review.getByRole('button', {
         name: copy('electricity.order.revision.backToEditing'),
         exact: true,
@@ -1116,6 +1148,11 @@ for (const [locale, advanced] of [
     await preview.click();
     await expect(details.getByText(oldCode, { exact: true })).toBeVisible();
     await expect(details.getByText(newCode, { exact: true })).toBeVisible();
+    const unchanged = review
+      .getByRole('term')
+      .filter({ hasText: electricityRevisionPriceText[locale].unchanged })
+      .locator('..');
+    await expect(unchanged.getByRole('definition')).toHaveText(formatCurrencyIrr('0', locale));
     await approveRiskConfirmation(page, locale, 'financial');
     await submit.click();
     await focusedError(gift);

@@ -71,7 +71,7 @@ export function ElectricityRevisionOrderReview({
     <section
       aria-label={labels[locale].heading}
       data-testid="electricity-revision-order-details"
-      className="min-w-0 rounded-xl border bg-card text-sm"
+      className="@container min-w-0 rounded-xl border bg-card text-sm"
     >
       <h3 className="border-b px-4 py-2.5 font-semibold">{labels[locale].heading}</h3>
       <dl className="divide-y px-4">
@@ -139,8 +139,8 @@ function ReviewedValue({
   locale: Locale;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-1 py-2.5">
-      <dt className="col-span-2 text-xs font-medium text-muted-foreground">{label}</dt>
+    <div className="grid gap-x-3 gap-y-1 py-2.5 @min-[21rem]:grid-cols-2">
+      <dt className="col-span-full text-xs font-medium text-muted-foreground">{label}</dt>
       {current && (
         <dd className="min-w-0 wrap-anywhere text-muted-foreground">
           <span className="block text-xs">{labels[locale].current}</span>
@@ -149,7 +149,7 @@ function ReviewedValue({
       )}
       <dd
         className={
-          current ? 'min-w-0 wrap-anywhere font-medium' : 'col-span-2 wrap-anywhere font-medium'
+          current ? 'min-w-0 wrap-anywhere font-medium' : 'col-span-full wrap-anywhere font-medium'
         }
       >
         {current && <span className="block text-xs text-primary">{labels[locale].revised}</span>}

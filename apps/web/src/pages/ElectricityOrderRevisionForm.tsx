@@ -1,4 +1,4 @@
-import { ConfirmationFields, FinancialReviewSummary } from '@barghsa/ui';
+import { ConfirmationFields } from '@barghsa/ui';
 import {
   keepRecordFieldVisible,
   recordEditorFormSurface,
@@ -6,6 +6,7 @@ import {
 } from '../components/StickyRecordEditorActions.js';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { ElectricityRevisionOrderReview } from './ElectricityRevisionOrderReview.js';
+import { electricityRevisionPriceText } from './electricity-correction-mode-text.js';
 import { toast } from '../lib/toast-api.js';
 import { useRiskConfirmation } from '../hooks/useRiskConfirmation.js';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,6 +15,7 @@ import { queryKeys } from '../lib/query-keys.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
+import { ElectricityFinancialReviewSummary } from '../components/ElectricityFinancialReviewSummary.js';
 import {
   useEffect,
   useId,
@@ -1224,42 +1226,14 @@ export function ElectricityOrderRevisionForm({
             </Button>
           </header>
           <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">
-            <FinancialReviewSummary
-              compact
-              totalFirst
-              title={t('electricity.order.revision.breakdown', locale)}
-              rows={[
-                {
-                  id: 'current-total',
-                  label: t('electricity.order.revision.currentTotal', locale),
-                  value: numbers.money(order.totalIrR),
-                },
-                ...currentReview.lines.map((line) => ({
-                  id: line.systemKey,
-                  label: `${t(`electricity.order.revision.${line.systemKey}`, locale)} · ${numbers.irrDigits(line.quantityKwh)} kWh`,
-                  value: numbers.money(line.subtotalIrR),
-                })),
-                {
-                  id: 'subtotal',
-                  label: t('electricity.order.detail.subtotal', locale),
-                  value: numbers.money(currentReview.subtotalIrR),
-                },
-                {
-                  id: 'discount',
-                  label: t('electricity.order.detail.giftDiscount', locale),
-                  value: numbers.money(currentReview.discountIrR),
-                },
-                {
-                  id: 'vat',
-                  label: t('electricity.order.vat', locale),
-                  value: numbers.money(currentReview.vatIrR),
-                },
-              ]}
-              total={{
-                label: t('electricity.order.revision.revisedTotal', locale),
-                value: numbers.money(currentReview.totalIrR),
+            <ElectricityFinancialReviewSummary
+              quote={currentReview}
+              locale={locale}
+              revision={{
+                currentTotal: order.totalIrR,
+                labels: electricityRevisionPriceText[locale],
               }}
-              notice={t('electricity.order.revision.replacesInvoice', locale)}
+              expandable
             />
             <ElectricityRevisionOrderReview
               order={order}
