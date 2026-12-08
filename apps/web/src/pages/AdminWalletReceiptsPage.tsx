@@ -277,12 +277,22 @@ function WalletReceiptsWorkspace({
   const [selected, setSelected] = useState<BankReceiptReviewDto | null>(null);
   const rejection = useReceiptRejectionForm('wallet');
   const [reason, setReason] = rejection.field('reason');
+  const reasonLength = reason.trim().length;
+  const reasonError =
+    reasonLength > BANK_RECEIPT_REJECT_REASON_MAX_LENGTH
+      ? editorText.reasonTooLong
+      : rejection.errors.reason?.message;
   const rejectionBusy = rejection.form.formState.isSubmitting;
   const confirmation = useWalletReceiptConfirmationForms();
   const [invoiceId, setInvoiceId] = confirmation.invoice.field('invoiceId');
   const [emergencyReason, setEmergencyReason] =
     confirmation.emergency.field('emergencyOverrideReason');
-  const emergencyReasonError = confirmation.emergency.errors.emergencyOverrideReason;
+  const emergencyLength = emergencyReason.trim().length;
+  const emergencyError = confirmation.emergency.errors.emergencyOverrideReason;
+  const emergencyReasonError =
+    emergencyLength > APPROVAL_REVIEW_REASON_MAX_LENGTH
+      ? editorText.reasonTooLong
+      : emergencyError && (emergencyError.message ?? copy('error.emergencyReason'));
   const emergencyReasonErrorId = confirmation.emergency.errorId('emergencyOverrideReason');
   const confirmationBusy =
     confirmation.invoice.form.formState.isSubmitting ||
@@ -1378,7 +1388,7 @@ function WalletReceiptsWorkspace({
                 <p id="receipt-emergency-hint" className="text-sm">
                   {copy('emergencyHint')}
                 </p>
-                <div className={recordEditorField}>
+                <div className={`${recordEditorField} max-w-prose`}>
                   <Label htmlFor="receipt-emergency-reason">{copy('emergencyReason')}</Label>
                   {/* Validate on review so an error cannot move the review button mid-click. */}
                   <Textarea
@@ -1389,17 +1399,17 @@ function WalletReceiptsWorkspace({
                     dir="auto"
                     required
                     aria-required="true"
+                    aria-invalid={!!emergencyReasonError || undefined}
                     aria-describedby={`receipt-emergency-hint receipt-emergency-example${emergencyReasonError ? ` ${emergencyReasonErrorId}` : ''}`}
-                    maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
                     value={emergencyReason}
                     onChange={(event) => setEmergencyReason(event.target.value)}
                     disabled={controlsLocked}
-                    className="min-h-14 max-h-48"
+                    className="min-h-14 max-h-36 resize-y"
                   />
                   <RecordNoteHelp
                     id="receipt-emergency-example"
                     locale={locale}
-                    length={emergencyReason.length}
+                    length={emergencyLength}
                     maxLength={APPROVAL_REVIEW_REASON_MAX_LENGTH}
                   >
                     {receiptEditorMessages[locale].emergencyReasonExample}
@@ -1410,7 +1420,7 @@ function WalletReceiptsWorkspace({
                       role="alert"
                       className="text-sm text-destructive"
                     >
-                      {emergencyReasonError.message ?? copy('error.emergencyReason')}
+                      {emergencyReasonError}
                     </p>
                   )}
                 </div>
@@ -1459,7 +1469,7 @@ function WalletReceiptsWorkspace({
           {(!recordId || recordAction === 'reject') && (
             <form onSubmit={handleReject} className={recordId ? undefined : 'border-t'} noValidate>
               <RecordEditorSection title={receiptEditorMessages[locale].rejectionDetails}>
-                <div className={recordEditorField}>
+                <div className={`${recordEditorField} max-w-prose`}>
                   <Label htmlFor="reject-reason">
                     {copy('reason')}{' '}
                     <span className="text-destructive" aria-hidden="true">
@@ -1471,32 +1481,32 @@ function WalletReceiptsWorkspace({
                     {...rejection.bind('reason')}
                     required
                     aria-required="true"
+                    aria-invalid={!!reasonError || undefined}
                     aria-describedby={
-                      rejection.errors.reason
+                      reasonError
                         ? `${rejection.errorId('reason')} reject-reason-hint`
                         : 'reject-reason-hint'
                     }
-                    maxLength={BANK_RECEIPT_REJECT_REASON_MAX_LENGTH}
                     rows={2}
                     dir="auto"
                     value={reason}
                     disabled={controlsLocked}
                     onChange={(e) => setReason(e.target.value)}
-                    className="min-h-14 max-h-48"
+                    className="min-h-14 max-h-36 resize-y"
                   />
-                  {rejection.errors.reason && (
+                  {reasonError && (
                     <p
                       id={rejection.errorId('reason')}
                       className="text-sm text-destructive"
                       role="alert"
                     >
-                      {rejection.errors.reason.message}
+                      {reasonError}
                     </p>
                   )}
                   <RecordNoteHelp
                     id="reject-reason-hint"
                     locale={locale}
-                    length={reason.length}
+                    length={reasonLength}
                     maxLength={BANK_RECEIPT_REJECT_REASON_MAX_LENGTH}
                   >
                     {`${copy('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`}

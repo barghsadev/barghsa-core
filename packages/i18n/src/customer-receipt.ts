@@ -34,6 +34,7 @@ export const receiptUploadMessages = {
     fileKept: 'Your current receipt is still selected.',
     previewFirstPage: 'First page of the PDF',
     noteExample: 'For example, the building manager sent the transfer.',
+    noteTooLong: 'Shorten the note to 2,000 characters or fewer.',
   },
   fa: {
     amountHelp: 'مبلغ درج‌شده روی رسید بانکی را وارد کنید.',
@@ -55,6 +56,7 @@ export const receiptUploadMessages = {
     fileKept: 'رسید قبلی همچنان انتخاب شده است.',
     previewFirstPage: 'صفحه اول فایل PDF',
     noteExample: 'مثلاً مدیر ساختمان مبلغ را واریز کرده است.',
+    noteTooLong: 'یادداشت را به حداکثر ۲٬۰۰۰ نویسه کوتاه کنید.',
   },
 };
 

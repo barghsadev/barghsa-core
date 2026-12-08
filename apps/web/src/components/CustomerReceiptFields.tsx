@@ -57,6 +57,9 @@ export function CustomerReceiptFields({
   const label = (key: string) => t(`${prefix}.${key}`, locale);
   const id = kind === 'wallet' ? 'receipt' : 'invoice-receipt';
   const testId = `${kind}-receipt`;
+  const noteLength = draft.values.customerNote.trim().length;
+  const noteTooLong = noteLength > RECEIPT_NOTE_MAX_LENGTH;
+  const noteInvalid = noteTooLong || !!draft.errors.customerNote;
   const file = draft.values.file;
   const contentType =
     file && evaluateInvoiceBankReceiptClientFile(file).ok
@@ -120,11 +123,11 @@ export function CustomerReceiptFields({
     changeFile(next);
   }
 
-  function feedback(name: ReceiptField) {
+  function feedback(name: ReceiptField, override?: string) {
     const error = draft.errors[name];
-    return error ? (
+    return error || override ? (
       <p id={draft.errorId(name)} role="alert" className="text-sm text-destructive">
-        {error.message}
+        {override ?? error?.message}
       </p>
     ) : null;
   }
@@ -404,9 +407,7 @@ export function CustomerReceiptFields({
             <details className="group min-w-0 rounded-lg border bg-muted/20">
               <summary
                 aria-labelledby={`${id}-note-label`}
-                aria-describedby={
-                  draft.errors.customerNote ? draft.errorId('customerNote') : undefined
-                }
+                aria-describedby={noteInvalid ? draft.errorId('customerNote') : undefined}
                 className="flex min-h-11 min-w-0 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
               >
                 <span className="min-w-0">
@@ -435,16 +436,15 @@ export function CustomerReceiptFields({
                   data-testid={`${testId}-note`}
                   rows={2}
                   dir="auto"
-                  maxLength={RECEIPT_NOTE_MAX_LENGTH}
                   value={draft.values.customerNote}
                   disabled={disabled}
-                  className="min-h-14 max-h-36"
-                  aria-describedby={[
-                    `${id}-note-hint`,
-                    draft.errors.customerNote ? draft.errorId('customerNote') : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
+                  className="min-h-14 max-h-36 resize-y"
+                  aria-invalid={noteInvalid || undefined}
+                  aria-describedby={
+                    noteInvalid
+                      ? `${id}-note-hint ${draft.errorId('customerNote')}`
+                      : `${id}-note-hint`
+                  }
                   onChange={(event) => {
                     draft.field('customerNote')[1](event.target.value);
                     onEdit('customerNote');
@@ -453,14 +453,14 @@ export function CustomerReceiptFields({
                 <RecordNoteHelp
                   id={`${id}-note-hint`}
                   locale={locale}
-                  length={draft.values.customerNote.length}
+                  length={noteLength}
                   maxLength={RECEIPT_NOTE_MAX_LENGTH}
                 >
                   {t('invoices.details.receiptNoteHint', locale)} {copy.noteExample}
                 </RecordNoteHelp>
               </div>
             </details>
-            {feedback('customerNote')}
+            {feedback('customerNote', noteTooLong ? copy.noteTooLong : undefined)}
           </div>
         </div>
       </div>

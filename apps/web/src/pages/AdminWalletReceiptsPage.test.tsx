@@ -7,6 +7,7 @@ import { ErrorCodes } from '@barghsa/shared/errors';
 import AdminWalletReceiptsPage from './AdminWalletReceiptsPage.js';
 import type { BankReceiptConfirmationReview } from '@barghsa/shared/finance';
 import { tWalletReceipts as text } from '@barghsa/i18n/wallet-receipts';
+import { receiptEditorMessages } from '@barghsa/i18n/receipt-editor';
 import { confirmationText } from '@barghsa/i18n/confirmation';
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
 
@@ -1506,16 +1507,26 @@ describe('AdminWalletReceiptsPage (T-04.2.02.04)', () => {
     }
   );
 
-  it.each(['', '  ', 'x'.repeat(2001)])(
-    'retains and focuses invalid emergency reason without writing: %j',
-    async (raw) => {
+  it.each([
+    { name: 'empty', raw: '', message: text('admin.walletReceipts.error.emergencyReason', 'en') },
+    {
+      name: 'whitespace',
+      raw: '  ',
+      message: text('admin.walletReceipts.error.emergencyReason', 'en'),
+    },
+    {
+      name: 'over the limit',
+      raw: 'x'.repeat(2001),
+      message: receiptEditorMessages.en.reasonTooLong,
+    },
+  ])(
+    'retains and focuses invalid emergency reason without writing: $name',
+    async ({ raw, message }) => {
       await renderConfirmation(true);
       const field = await editConfirmationField('receipt-emergency-reason', raw);
       await submitConfirmation(true);
       await vi.waitFor(() => expect(document.activeElement).toBe(field));
-      expect(feedback(field)?.textContent).toBe(
-        text('admin.walletReceipts.error.emergencyReason', 'en')
-      );
+      expect(feedback(field)?.textContent).toBe(message);
       expect((field as HTMLTextAreaElement).value).toBe(raw);
       expect(container.querySelector<HTMLInputElement>('#apply-invoice-id')?.value).toBe(
         INVOICE_ID

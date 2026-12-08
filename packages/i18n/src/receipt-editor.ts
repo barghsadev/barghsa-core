@@ -5,6 +5,7 @@ export const receiptEditorMessages = {
     customerReceiptNote: 'Customer note',
     rejectionDetails: 'Rejection details',
     rejectionExample: 'For example, the amount is unreadable. Please upload a clearer receipt.',
+    reasonTooLong: 'Shorten the reason to 2,000 characters or fewer.',
     reviewRejection: 'Review rejection',
     walletRejectNotice: 'The customer will receive this reason. The wallet balance stays the same.',
     emergencyReasonExample:
@@ -42,6 +43,7 @@ export const receiptEditorMessages = {
     customerReceiptNote: 'توضیح مشتری',
     rejectionDetails: 'جزئیات رد رسید',
     rejectionExample: 'مثلاً مبلغ خوانا نیست. لطفاً تصویر واضح‌تری بفرستید.',
+    reasonTooLong: 'دلیل را به حداکثر ۲٬۰۰۰ نویسه کوتاه کنید.',
     reviewRejection: 'بازبینی دلیل رد',
     walletRejectNotice: 'دلیل رد برای مشتری ارسال می‌شود. موجودی کیف پول ثابت می‌ماند.',
     emergencyReasonExample: 'مثلاً مهلت تسویه امروز است و کارشناس دوم در دسترس نیست.',

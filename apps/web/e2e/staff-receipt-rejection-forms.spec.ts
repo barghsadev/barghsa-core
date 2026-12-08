@@ -246,6 +246,19 @@ for (const locale of ['en', 'fa'] as const)
         await field.fill('   ');
         await field.blur();
         await expect(field).toHaveAttribute('aria-invalid', 'true');
+        const longReason = `${'x'.repeat(1999)} audit reference`;
+        await field.fill('');
+        await field.focus();
+        await page.keyboard.insertText(longReason);
+        await expect(field).toHaveValue(longReason);
+        await expect(field).toHaveAccessibleDescription(
+          `${receiptEditorMessages[locale].reasonTooLong} ${word('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`
+        );
+        await reject.click();
+        await expect(field).toBeFocused();
+        await expect(field).toHaveValue(longReason);
+        await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toHaveCount(0);
+        expect(bodies).toHaveLength(0);
         await field.fill('  Preserve this investigation  ');
         await expect(field).not.toHaveAttribute('aria-invalid', 'true');
         await expect(field).toHaveAccessibleDescription(

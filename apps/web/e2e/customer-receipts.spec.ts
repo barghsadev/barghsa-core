@@ -1060,8 +1060,23 @@ for (const locale of ['en', 'fa'] as const)
           `${t('invoices.details.receiptNoteHint', locale)} ${receiptUploadMessages[locale].noteExample}`
         );
         await expect(note.locator('..').locator('bdi')).toHaveText(
-          `${formatNumber('  Customer note  '.length, locale)} / ${formatNumber(2000, locale)}`
+          `${formatNumber('Customer note'.length, locale)} / ${formatNumber(2000, locale)}`
         );
+        const longNote = `${'x'.repeat(1999)} bank reference`;
+        await note.fill('');
+        await note.focus();
+        await page.keyboard.insertText(longNote);
+        await expect(note).toHaveValue(longNote);
+        await expect(note).toHaveAttribute('aria-invalid', 'true');
+        await expect(note).toHaveAccessibleDescription(
+          `${t('invoices.details.receiptNoteHint', locale)} ${receiptUploadMessages[locale].noteExample} ${receiptUploadMessages[locale].noteTooLong}`
+        );
+        await submit.click();
+        await expect(note).toBeFocused();
+        await expect(note).toHaveValue(longNote);
+        expect(uploads).toHaveLength(0);
+        expect(submissions).toHaveLength(0);
+        await note.fill('  Customer note  ');
         await payer.fill('');
         await bank.focus();
         await expect(payer).toHaveAttribute('aria-invalid', 'true');

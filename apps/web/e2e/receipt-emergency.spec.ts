@@ -96,6 +96,17 @@ for (const locale of ['en', 'fa'] as const) {
     const counter = reason.locator('..').locator('bdi');
     await expect(counter).toHaveText(/^[0۰٠] \/ /);
     expect(actions).toEqual([]);
+    const longReason = `${'x'.repeat(1999)} settlement reference`;
+    await page.keyboard.insertText(longReason);
+    await expect(reason).toHaveValue(longReason);
+    await expect(reason).toHaveAccessibleDescription(
+      `${text('admin.walletReceipts.emergencyHint', locale)} ${example} ${receiptEditorMessages[locale].reasonTooLong}`
+    );
+    await action.click();
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveValue(longReason);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(actions).toEqual([]);
     const capturedReason = 'Bank deadline; second reviewer unavailable';
     await reason.fill(`  ${capturedReason}  `);
     await expect(counter).not.toHaveText(/^[0۰٠] \/ /);

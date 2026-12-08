@@ -215,6 +215,11 @@ function OwnedInvoiceBankReceiptQueue({
   const [allocationError, setAllocationError] = useState(false);
   const rejection = useReceiptRejectionForm('invoice');
   const [reason, setReason] = rejection.field('reason');
+  const reasonLength = reason.trim().length;
+  const reasonError =
+    reasonLength > BANK_RECEIPT_REJECT_REASON_MAX_LENGTH
+      ? editorText.reasonTooLong
+      : rejection.errors.reason?.message;
   const rejectionBusy = rejection.form.formState.isSubmitting;
   const [action, setAction] = useState<ReceiptAction | null>(null);
   const [financialReview, setFinancialReview] = useState<BankReceiptConfirmationReview | null>(
@@ -920,7 +925,7 @@ function OwnedInvoiceBankReceiptQueue({
                   className={recordDecision ? recordEditorFormSurface : recordEditorSurface}
                 >
                   <RecordEditorSection title={receiptEditorMessages[locale].rejectionDetails}>
-                    <div className={recordEditorField}>
+                    <div className={`${recordEditorField} max-w-prose`}>
                       <Label htmlFor="invoice-receipt-reason">{word('reason')}</Label>
                       <Textarea
                         {...rejection.bind('reason')}
@@ -930,31 +935,31 @@ function OwnedInvoiceBankReceiptQueue({
                         disabled={rejectionBusy || !!action}
                         required
                         aria-required="true"
+                        aria-invalid={!!reasonError || undefined}
                         aria-describedby={
-                          rejection.errors.reason
+                          reasonError
                             ? `${rejection.errorId('reason')} invoice-receipt-reason-hint`
                             : 'invoice-receipt-reason-hint'
                         }
-                        maxLength={BANK_RECEIPT_REJECT_REASON_MAX_LENGTH}
                         rows={2}
                         dir="auto"
-                        className="min-h-14 max-h-48"
+                        className="min-h-14 max-h-36 resize-y"
                       />
                       <RecordNoteHelp
                         id="invoice-receipt-reason-hint"
                         locale={locale}
-                        length={reason.length}
+                        length={reasonLength}
                         maxLength={BANK_RECEIPT_REJECT_REASON_MAX_LENGTH}
                       >
                         {`${word('reasonHint')} ${receiptEditorMessages[locale].rejectionExample}`}
                       </RecordNoteHelp>
-                      {rejection.errors.reason && (
+                      {reasonError && (
                         <p
                           id={rejection.errorId('reason')}
                           role="alert"
                           className="text-sm text-destructive"
                         >
-                          {rejection.errors.reason.message}
+                          {reasonError}
                         </p>
                       )}
                     </div>
