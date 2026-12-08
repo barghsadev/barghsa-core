@@ -61,7 +61,10 @@ export function RecordDescriptionDisclosure({
   hint: string;
   warning?: string | undefined;
 }) {
-  const preview = value.trim();
+  const description = value.trim();
+  // Bound the first-line preview for both the visual summary and its accessible description.
+  const firstLine = description.match(/^.{1,100}/u)?.[0] ?? '';
+  const preview = firstLine.length < description.length ? `${firstLine.trimEnd()}…` : firstLine;
   return (
     <RecordSummaryDisclosure
       {...props}

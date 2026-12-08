@@ -95,6 +95,12 @@ for (const locale of ['en', 'fa'] as const)
       await expect(description).toHaveAccessibleDescription(
         `${copy('descriptionPlaceholder')} ${descriptionCount(aiAgent.description.length)}`
       );
+      const multiline = `${aiAgent.description}\n\nUsed by the metering team.`;
+      await description.fill(multiline);
+      await descriptionToggle.press('Enter');
+      await expect(descriptionToggle).toHaveAccessibleDescription(`${aiAgent.description}…`);
+      await descriptionToggle.press('Enter');
+      await expect(description).toHaveValue(multiline);
       const pasted = 'Policy and tariff guidance. '.repeat(80).slice(0, 2000) + 'x';
       await description.fill('');
       await page.keyboard.insertText(pasted);
