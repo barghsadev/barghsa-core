@@ -1,4 +1,4 @@
-import { listPage, parseListQuery, type ListQueryOptions } from './list-query.js';
+import { listChoice, listPage, parseListQuery, type ListQueryOptions } from './list-query.js';
 
 const base: ListQueryOptions = {
   searchLimit: 0,
@@ -15,6 +15,7 @@ export const roleComparisonQueryOptions: ListQueryOptions = {
   filters: {
     module: (value) =>
       typeof value === 'string' && /^[a-z][a-z0-9_-]{0,79}$/.test(value) ? value : '',
+    differences: listChoice(['only']),
   },
 };
 export function staffDirectorySearch(raw: Record<string, unknown>): Record<string, unknown> {
@@ -25,6 +26,6 @@ export function staffAccountId(raw: unknown): string | undefined {
   return typeof raw === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(raw) ? raw : undefined;
 }
 export function roleComparisonSearch(raw: Record<string, unknown>): Record<string, unknown> {
-  const module = parseListQuery(raw, roleComparisonQueryOptions).filters.module;
-  return module ? { module } : {};
+  const { module, differences } = parseListQuery(raw, roleComparisonQueryOptions).filters;
+  return { ...(module && { module }), ...(differences && { differences }) };
 }

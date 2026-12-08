@@ -98,7 +98,9 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(
       finance.getByRole('group', { name: fa ? 'پرداخت‌ها' : 'Payments', exact: true })
     ).toBeVisible();
-    const checkboxes = content.getByRole('checkbox');
+    const checkboxes = content
+      .locator('table:visible tbody tr, ol[role=list]:visible > li')
+      .getByRole('checkbox');
     await expect(checkboxes).toHaveCount(4);
     for (const checkbox of await checkboxes.all()) {
       await expect(checkbox).toBeChecked();

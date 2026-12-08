@@ -44,6 +44,65 @@ async function inspect(page: Page, locale: string, project: string, domain: stri
       path: `/tmp/barghsa-staff-query-${domain}-${dark ? 'dark' : 'light'}.png`,
     });
 }
+for (const locale of ['en', 'fa'] as const) {
+  test(`role comparisons can show only differing grants (${locale})`, async ({ page }) => {
+    await shell(page, locale, locale === 'fa');
+    const word = (key: string) => t(`admin.roles.${key}`, locale);
+    let reads = 0;
+    await page.route('**/api/admin/roles', (route) => {
+      reads++;
+      return route.fulfill({
+        json: [
+          { ...catalogueRole, permissions: ['finance:read', 'invoices:read', 'tickets:read'] },
+          {
+            ...catalogueRole,
+            roleId: 'writer',
+            name: 'Finance writer',
+            permissions: ['finance:read', 'finance:write', 'tickets:read'],
+          },
+          { ...catalogueRole, roleId: 'admin', permissions: ['*'] },
+        ],
+      });
+    });
+    await page.goto('/admin/roles/compare?module=finance');
+    const module = page.getByRole('combobox', { name: word('compare.module'), exact: true });
+    const differences = page.getByRole('checkbox', {
+      name: word('compare.differences'),
+      exact: true,
+    });
+    const rows = page.locator('table:visible tbody tr, ol[role=list]:visible > li');
+    const permission = (key: string) => rows.getByRole('checkbox', { name: key, exact: true });
+    await expect(module).toHaveValue('finance');
+    await expect(permission('finance:read')).toHaveCount(3);
+    const count = reads;
+    await differences.click();
+    await expect(differences).toBeChecked();
+    await expect(permission('finance:read')).toHaveCount(0);
+    await expect(permission('finance:write')).toHaveCount(3);
+    for (const [index, checked] of [false, true, true].entries())
+      await expect(permission('finance:write').nth(index)).toBeChecked({ checked });
+    expect(params(page).get('differences')).toBe('only');
+    expect(params(page).get('module')).toBe('finance');
+    await module.selectOption('tickets');
+    await expect(
+      page.getByRole('status').filter({ hasText: word('compare.noDifferences') })
+    ).toBeVisible();
+    await expect(rows).toHaveCount(0);
+    expect(reads).toBe(count);
+    await page.goBack();
+    await expect(permission('finance:write')).toHaveCount(3);
+    await page.reload();
+    await expect(differences).toBeChecked();
+    await expect(module).toHaveValue('finance');
+    await module.selectOption('');
+    await expect(permission('invoices:read')).toHaveCount(3);
+    await expect(permission('tickets:read')).toHaveCount(0);
+    await differences.click();
+    await expect(differences).not.toBeChecked();
+    expect(params(page).has('differences')).toBe(false);
+    await expect(permission('finance:read')).toHaveCount(2);
+  });
+}
 for (const locale of ['en', 'fa'] as const)
   for (const dark of [false, true]) {
     test(`directory pagination recovers and keeps the exact page in account links (${locale}, ${dark})`, async ({

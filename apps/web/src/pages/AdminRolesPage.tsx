@@ -114,13 +114,29 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
   const lookupRequest = useRef<AbortController | null>(null);
 
   const [localModule, setModule] = useState('');
+  const [localDifferences, setLocalDifferences] = useState(false);
   const module = queries ? queries.query.filters.module : localModule;
+  const differencesOnly =
+    comparison && (queries ? queries.query.filters.differences === 'only' : localDifferences);
   const catalogueGroups = groupPermissions([
     ...new Set(
       roles?.flatMap((role) => role.permissions).filter((permission) => permission !== '*') ?? []
     ),
   ]);
   const selectedGroup = catalogueGroups.find((group) => group.group === module);
+  const grants = differencesOnly ? (roles ?? []).map((role) => new Set(role.permissions)) : null;
+  const differingGroups =
+    grants &&
+    (selectedGroup ? [selectedGroup] : catalogueGroups)
+      .map(({ group, permissions }) => ({
+        group,
+        permissions: permissions.filter((permission) => {
+          const hasGrant = (granted: Set<string>) => granted.has('*') || granted.has(permission);
+          return grants.some(hasGrant) && !grants.every(hasGrant);
+        }),
+      }))
+      .filter((group) => group.permissions.length > 0);
+  const noDifferences = !!roles?.length && differingGroups?.length === 0;
   const selectedRole = roleId ? roles?.find((role) => role.roleId === roleId) : undefined;
   const lookupForm = useWizardForm<{ staffUserId: string }>(
     async () =>
@@ -296,7 +312,8 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
     </div>
   );
   const rolePermissions = (role: StaffRole) => {
-    const groups = selectedGroup ? [selectedGroup] : groupPermissions(role.permissions);
+    const groups =
+      differingGroups ?? (selectedGroup ? [selectedGroup] : groupPermissions(role.permissions));
     return (
       <>
         {groups.length === 0 ? (
@@ -478,9 +495,9 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
       <ListPage>
         {!standaloneLookup && (
           <ListPage.Toolbar>
-            <div className={`flex w-full items-end gap-2 ${comparison ? 'max-w-sm' : ''}`}>
+            <div className="flex w-full flex-wrap items-end gap-2">
               {comparison && !forbidden && roles && (
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 max-w-xs grow basis-44 space-y-1">
                   <Label htmlFor="role-module">{word('compare.module')}</Label>
                   <NativeSelect
                     id="role-module"
@@ -502,6 +519,23 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
                   </NativeSelect>
                 </div>
               )}
+              {comparison && !forbidden && !!roles?.length && (
+                <Label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-muted/50">
+                  <input
+                    type="checkbox"
+                    checked={differencesOnly}
+                    className="size-4 shrink-0 accent-primary"
+                    onChange={(event) =>
+                      queries
+                        ? queries.setQuery({
+                            filters: { differences: event.target.checked ? 'only' : '' },
+                          })
+                        : setLocalDifferences(event.target.checked)
+                    }
+                  />
+                  {word('compare.differences')}
+                </Label>
+              )}
               <ListRefreshButton
                 label={t('admin.jobs.refresh', locale)}
                 refreshing={isLoading}
@@ -509,7 +543,7 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
                 onClick={() => setReload((v) => v + 1)}
               />
             </div>
-            {selectedGroup && comparison && !forbidden && (
+            {(selectedGroup || differencesOnly) && comparison && !forbidden && !noDifferences && (
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground sm:pb-3">
                 <li className="flex items-center gap-1.5">
                   <Check aria-hidden="true" className="size-4 text-primary" />
@@ -554,7 +588,14 @@ export default function AdminRolesPage({ queries, variant, roleId }: RolesPagePr
                 }
                 emptyView={<p>{word(roleId ? 'roleUnavailable' : 'empty')}</p>}
               >
-                {roleId && selectedRole ? (
+                {noDifferences ? (
+                  <p
+                    role="status"
+                    className="rounded-xl border bg-card p-4 text-sm text-muted-foreground"
+                  >
+                    {word('compare.noDifferences')}
+                  </p>
+                ) : roleId && selectedRole ? (
                   <section className="space-y-4 rounded-xl border bg-card p-5">
                     <header className="flex flex-wrap items-start justify-between gap-2 border-b pb-4">
                       {selectedRole.predefined && (
