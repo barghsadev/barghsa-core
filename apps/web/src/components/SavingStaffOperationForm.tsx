@@ -51,6 +51,7 @@ import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 interface Command {
   action: TeamAction;
   review: SavingOperationReview;
+  summary: ReactNode;
   intent: SavingOperationIntent;
   owner: SavingHardwareOwner;
   rejected: boolean;
@@ -108,7 +109,7 @@ function OwnedSavingStaffOperationForm({
   onSuccess: () => void;
   onWithdraw: (reason: 'forbidden' | 'missing') => void;
   prerequisites: (stage: SavingOperationStage) => string[];
-  summary: (review: SavingOperationReview) => ReactNode;
+  summary: (review: SavingOperationReview) => ReactNode | Promise<ReactNode>;
 }) {
   const actor = useAccountUser();
   const routeOperation = workflow?.operation;
@@ -354,6 +355,8 @@ function OwnedSavingStaffOperationForm({
               ? matchedSavingOperationReview(value, order, currentIntent, values)
               : null;
           if (!review) throw new Error('Review mismatch');
+          const reviewSummary = await summary(review);
+          if (!fresh()) return;
           const ownedAction: TeamAction = {
             ...(currentIntent.kind === 'decision' && currentIntent.action === 'reject'
               ? { risk: 'both' as const }
@@ -388,6 +391,7 @@ function OwnedSavingStaffOperationForm({
           const command: Command = {
             action: ownedAction,
             review,
+            summary: reviewSummary,
             intent: currentIntent,
             owner: token,
             rejected: false,
@@ -847,7 +851,7 @@ function OwnedSavingStaffOperationForm({
         <TeamActionDialog
           action={action}
           focusSummary
-          summary={summary(command.review)}
+          summary={command.summary}
           onClose={() => close(command, action)}
           onValidationError={() => false}
           onDenied={() => {

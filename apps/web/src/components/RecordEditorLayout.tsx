@@ -123,12 +123,14 @@ export function RecordEditorActions({
 export function RecordEditorDisclosure({
   label,
   children,
+  className,
 }: {
   label: string;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <details className="group mx-4 my-2 min-w-0 sm:mx-6">
+    <details className={cn('group mx-4 my-2 min-w-0 sm:mx-6', className)}>
       <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-md px-2 text-sm font-medium text-primary hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <ChevronDownIcon
           aria-hidden="true"
@@ -138,5 +140,28 @@ export function RecordEditorDisclosure({
       </summary>
       <div className="pb-2 pt-1">{children}</div>
     </details>
+  );
+}
+
+export function RecordTextPreview({ label, text }: { label: string; text: string }) {
+  return (
+    <section
+      aria-label={label}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to scroll long records.
+      tabIndex={0}
+      className="max-h-72 overflow-y-auto rounded-md bg-muted/30 p-4 text-start text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    >
+      <p dir="auto" className="whitespace-break-spaces wrap-anywhere">
+        {text}
+      </p>
+    </section>
+  );
+}
+
+export function RecordTextDisclosure({ label, text }: { label: string; text: string }) {
+  return (
+    <RecordEditorDisclosure label={label} className="m-0 sm:mx-0">
+      <RecordTextPreview label={label} text={text} />
+    </RecordEditorDisclosure>
   );
 }

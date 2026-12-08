@@ -248,6 +248,19 @@ for (const [locale, theme] of [
     await expect(page.getByRole('dialog')).toContainText(
       copy(`staffReviewOutcome.${locale === 'en' ? 'refund_obligation' : 'cancel_invoice'}`)
     );
+    const agreement = page.getByRole('region', {
+      name: copy('staffStageReviewAgreement'),
+      exact: true,
+    });
+    const agreementDisclosure = page
+      .getByRole('dialog')
+      .locator('summary')
+      .filter({ hasText: copy('staffStageReviewAgreement') });
+    await expect(agreement).toBeHidden();
+    await agreementDisclosure.press('Enter');
+    await agreementDisclosure.press('Tab');
+    await expect(agreement).toBeFocused();
+    expect(await agreement.textContent()).toBe(second.agreementSnapshot);
     state.decisionWriteMode = 'held';
     state.heldWrite = undefined;
     await approveRiskConfirmation(page, locale, 'both');
@@ -411,9 +424,13 @@ for (const [locale, theme] of [
     await expect(details).not.toHaveAttribute('open');
     await disclosure.focus();
     await disclosure.press('Enter');
-    await expect(
-      details.getByText(state.details.get(savingChangeOrder)!.agreementSnapshot)
-    ).toBeVisible();
+    const agreement = details.getByRole('region', {
+      name: copy('staffStageReviewAgreement'),
+      exact: true,
+    });
+    await disclosure.press('Tab');
+    await expect(agreement).toBeFocused();
+    expect(await agreement.textContent()).toBe(order.agreementSnapshot);
     await disclosure.press('Enter');
     await expect(details).not.toHaveAttribute('open');
     await expect(review.getByText(copy('staffHandover'), { exact: true })).toHaveCount(

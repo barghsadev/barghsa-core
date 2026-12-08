@@ -52,17 +52,20 @@ async function inspect(page: Page, region: Locator, selector: string, hover: Loc
     }
   }
 }
-async function holdSchema(page: Page, module: string) {
-  const manifest = await productionManifest();
+async function holdAsset(page: Page, path: string) {
   let release!: () => void;
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/' + manifest[`src/lib/${module}.ts`].file, async (route) => {
+  await page.route(path, async (route) => {
     await held;
     await route.continue();
   });
   return release;
+}
+async function holdSchema(page: Page, module: string) {
+  const manifest = await productionManifest();
+  return holdAsset(page, '**/' + manifest[`src/lib/${module}.ts`].file);
 }
 const currentAddressLabel = 'Original installation address';
 const replacementAddressLabel = 'Replacement installation address';
@@ -635,8 +638,17 @@ for (const [locale, theme] of [
     await expect(region.getByRole('alert')).toContainText(copy('staffReviewError'));
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(reason).toHaveValue(`  ${addressReason}  `);
+    const manifest = await productionManifest();
+    const summaryPath = '**/' + manifest['src/components/SavingStaffReviewSummary.tsx'].file;
+    const releaseSummary = await holdAsset(page, summaryPath);
+    const summaryRequested = page.waitForRequest(summaryPath);
     state.staffReviewMode = 'success';
     await preview().click();
+    await summaryRequested;
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(preview()).toBeDisabled();
+    expect(state.staffWrites).toEqual([]);
+    releaseSummary();
     let dialog = page.getByRole('dialog');
     const comparison = dialog.getByRole('region', {
       name: copy('staffAddressReviewTitle'),
@@ -655,6 +667,20 @@ for (const [locale, theme] of [
     const reviewedReason = comparison.locator('dd.whitespace-pre-wrap');
     await expect(reviewedReason).toHaveCSS('white-space', 'pre-wrap');
     expect(await reviewedReason.textContent()).toBe(addressReason);
+    const agreement = dialog.getByRole('region', {
+      name: copy('staffStageReviewAgreement'),
+      exact: true,
+    });
+    const agreementDisclosure = dialog
+      .locator('summary')
+      .filter({ hasText: copy('staffStageReviewAgreement') });
+    await expect(agreement).toBeHidden();
+    await agreementDisclosure.press('Enter');
+    await agreementDisclosure.press('Tab');
+    await expect(agreement).toBeFocused();
+    expect(await agreement.textContent()).toBe(
+      state.staffDetails.get(savingChangeOrder)!.agreementSnapshot
+    );
     state.staffWriteMode = 'held';
     state.needsStepUp = true;
     await dialog.locator('button[type=submit]').click();

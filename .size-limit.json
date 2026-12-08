@@ -218,6 +218,12 @@
     "limitKB": 35
   },
   {
+    "name": "Staff saving review summary on demand",
+    "phase": "interaction",
+    "entries": ["src/components/SavingStaffReviewSummary.tsx"],
+    "limitKB": 250
+  },
+  {
     "name": "Consultation team picker on demand",
     "phase": "interaction",
     "entries": ["src/components/ConsultationTeamPicker.tsx"],

@@ -42,3 +42,30 @@ export function SavingFulfillmentSite({
     </dl>
   );
 }
+
+export function SavingAddressCard({
+  label,
+  postalLabel,
+  address,
+}: {
+  label: string;
+  postalLabel: string;
+  address: { full_address?: unknown; postal_code?: unknown };
+}) {
+  return (
+    <dl className="min-w-0 space-y-1 rounded-lg border p-3 text-sm">
+      <div>
+        <dt className="font-semibold">{label}</dt>
+        <dd className="wrap-anywhere" dir="auto">
+          {String(address.full_address ?? '')}
+        </dd>
+      </div>
+      <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+        <dt>{postalLabel}</dt>
+        <dd>
+          <bdi dir="ltr">{String(address.postal_code ?? '')}</bdi>
+        </dd>
+      </div>
+    </dl>
+  );
+}

@@ -1,3 +1,5 @@
+import { RecordTextPreview } from './RecordEditorLayout.js';
+
 export function SavingAgreementTerms({
   title,
   body,
@@ -16,18 +18,7 @@ export function SavingAgreementTerms({
           {title}
         </p>
       )}
-      {body && (
-        <section
-          aria-label={title || bodyLabel}
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to scroll long agreements.
-          tabIndex={0}
-          className="max-h-72 overflow-y-auto rounded-md bg-muted/30 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-        >
-          <p dir="auto" className="whitespace-break-spaces wrap-anywhere">
-            {body}
-          </p>
-        </section>
-      )}
+      {body && <RecordTextPreview label={title || bodyLabel} text={body} />}
     </div>
   );
 }

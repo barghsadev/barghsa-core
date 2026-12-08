@@ -13,17 +13,13 @@ import {
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { CompactFieldFeedback } from '../components/CompactFieldFeedback.js';
-import {
-  RecordEditorActions,
-  RecordEditorDisclosure,
-  recordEditorSurface,
-} from '../components/RecordEditorLayout.js';
+import { RecordEditorActions, recordEditorSurface } from '../components/RecordEditorLayout.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
   recordEditorFormSurface,
 } from '../components/StickyRecordEditorActions.js';
-import { SavingFulfillmentSite } from '../components/SavingFulfillmentSite.js';
+import { SavingAddressCard } from '../components/SavingFulfillmentSite.js';
 import { SavingTextCount } from '../components/SavingTextCount.js';
 import { SavingFulfillmentHistory } from '../components/SavingFulfillmentProgress.js';
 import type { SavingFulfillmentEvent } from '../lib/saving-fulfillment.js';
@@ -43,7 +39,6 @@ import {
   buttonVariants,
   Card,
   CardContent,
-  FinancialReviewSummary,
   Input,
   Textarea,
   StatusBadge,
@@ -52,10 +47,7 @@ import {
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tSavingChange } from '@barghsa/i18n/saving-change';
-import type {
-  SavingOperationEditorDraft,
-  SavingOperationReview,
-} from '../lib/saving-staff-operation-form.js';
+import type { SavingOperationEditorDraft } from '../lib/saving-staff-operation-form.js';
 import {
   savingOrderEditor,
   savingOperationPath,
@@ -209,30 +201,6 @@ function stagePrerequisites(stage: StageName, order: Detail) {
   if (stage === 'process_completion' && !['Active', 'Completed'].includes(order.contractState))
     reasons.push('staffActiveContractRequired');
   return reasons;
-}
-
-function reviewPriceLines(snapshot: Record<string, unknown>) {
-  return Array.isArray(snapshot.lines)
-    ? snapshot.lines.filter(
-        (
-          line
-        ): line is {
-          title: { fa: string; en: string };
-          amountIrR: string;
-          discountIrR: string;
-          netIrR: string;
-          vatIrR: string;
-        } =>
-          !!line &&
-          typeof line === 'object' &&
-          !!line.title &&
-          typeof line.title.fa === 'string' &&
-          typeof line.title.en === 'string' &&
-          ['amountIrR', 'discountIrR', 'netIrR', 'vatIrR'].every(
-            (key) => typeof line[key] === 'string'
-          )
-      )
-    : [];
 }
 
 export function SavingOrderRecord() {
@@ -720,7 +688,11 @@ export default function AdminSavingOrdersPage({
         onSuccess={refreshQueue}
         onWithdraw={(reason) => withdrawSelected(reason, detail.id)}
         prerequisites={(stage) => stagePrerequisites(stage, detail).map((reason) => copy(reason))}
-        summary={(review) => <SavingStaffOperationSummary review={review} />}
+        summary={async (review) => {
+          const { SavingStaffOperationSummary } =
+            await import('../components/SavingStaffReviewSummary.js');
+          return <SavingStaffOperationSummary review={review} />;
+        }}
       />
     </Suspense>
   );
@@ -1184,269 +1156,6 @@ export default function AdminSavingOrdersPage({
   );
 }
 
-function SavingStageSummary({
-  review,
-}: {
-  review: Extract<SavingOperationReview, { kind: 'stage' }>;
-}) {
-  const locale = useLocale();
-  const money = useNumberFormatting(locale);
-  const copy = savingStaffCopy(locale);
-  const stage = review.value.data;
-  return (
-    <section aria-label={copy('staffStageReviewTitle')} className={recordEditorSurface}>
-      <div className="space-y-3 px-4 py-3 sm:px-5">
-        <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-sm">
-          <div className="min-w-0 space-y-1">
-            <dt className="text-muted-foreground">{copy('staffStageReviewStage')}</dt>
-            <dd className="font-medium">{copy(stage.stage)}</dd>
-          </div>
-          <div className="min-w-0 space-y-1 border-s ps-3">
-            <dt className="text-muted-foreground">
-              {copy(stage.nextStage ? 'staffStageReviewNext' : 'staffStageReviewOrderStatus')}
-            </dt>
-            <dd className="font-semibold">{copy(stage.nextStage ?? stage.commercialStatus)}</dd>
-          </div>
-          <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t pt-2">
-            <dt className="text-muted-foreground">{copy('staffStageReviewTransition')}</dt>
-            <dd className="font-medium">
-              {copy(stage.currentStatus === 'in_progress' ? 'inProgress' : stage.currentStatus)}
-              {locale === 'fa' ? ' ← ' : ' → '}
-              {copy(stage.nextStatus)}
-            </dd>
-          </div>
-        </dl>
-        <SavingFulfillmentSite site={stage} />
-        <dl className="space-y-3 text-sm">
-          {(
-            [
-              ['staffStageReviewNote', stage.explanation],
-              ['staffHandover', stage.handoverDescription],
-            ] as const
-          ).map(
-            ([label, value]) =>
-              (label === 'staffStageReviewNote' || value) && (
-                <div key={label} className="min-w-0 space-y-1">
-                  <dt className="text-muted-foreground">{copy(label)}</dt>
-                  <dd className="whitespace-pre-wrap wrap-anywhere text-start" dir="auto">
-                    {value}
-                  </dd>
-                </div>
-              )
-          )}
-        </dl>
-        <dl className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-2 text-sm tabular-nums">
-          {(
-            [
-              ['staffStageInvoiceTotal', stage.invoiceTotalIrR],
-              ['staffStagePaidAmount', stage.paidAmountIrR],
-            ] as const
-          ).map(([label, amount]) => (
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2" key={label}>
-              <dt className="text-muted-foreground">{copy(label)}</dt>
-              <dd className="font-medium">
-                <bdi>{money.money(amount)}</bdi>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <div className="border-t">
-        <RecordEditorDisclosure label={copy('staffStageReviewDetails')}>
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            {(
-              [
-                ['customer', stage.customerName],
-                ['staffReviewProfile', stage.profileName],
-                ['staffContract', copy(stage.contractState)],
-                ['staffInvoice', t(`invoices.state.${stage.invoiceState}`, locale)],
-              ] as const
-            ).map(([label, value]) => (
-              <div className="min-w-0 space-y-1" key={label}>
-                <dt className="text-muted-foreground">{copy(label)}</dt>
-                <dd className="wrap-anywhere text-start" dir="auto">
-                  {value}
-                </dd>
-              </div>
-            ))}
-            <div className="col-span-2 min-w-0 space-y-1 border-t pt-3">
-              <dt className="text-muted-foreground">{copy('staffStageReviewAgreement')}</dt>
-              <dd className="whitespace-pre-wrap wrap-anywhere text-start" dir="auto">
-                {stage.agreementSnapshot}
-              </dd>
-            </div>
-          </dl>
-        </RecordEditorDisclosure>
-      </div>
-    </section>
-  );
-}
-
-function SavingStaffOperationSummary({ review }: { review: SavingOperationReview }) {
-  const locale = useLocale();
-  const money = useNumberFormatting(locale);
-  const copy = savingStaffCopy(locale);
-  if (review.kind === 'stage') return <SavingStageSummary review={review} />;
-  const decision = review.value.data;
-  const row = (id: string, value: ReactNode) => ({ id, label: copy(id), value });
-  const note = (value: string) => (
-    <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-      {value}
-    </span>
-  );
-  const rows = [
-    row('customer', decision.customerName),
-    row('staffReviewProfile', decision.profileName),
-    row('staffBill', decision.billIdentifier),
-    row('stepHardware', decision.hardwareTitle[locale]),
-    row('staffAddress', String(decision.addressSnapshot.full_address ?? '')),
-    row('staffReviewContractVersion', money.number(decision.versionNumber)),
-    row('staffInvoice', t(`invoices.state.${decision.invoiceState}`, locale)),
-    row('staffPaid', money.money(decision.paidAmount)),
-    ...(decision.refundedAmount !== '0'
-      ? [row('staffReviewRefunded', money.money(decision.refundedAmount))]
-      : []),
-    ...(decision.pendingRefundAmount !== '0'
-      ? [row('staffReviewPendingRefund', money.money(decision.pendingRefundAmount))]
-      : []),
-    row('staffReviewOutcome', copy(`staffReviewOutcome.${decision.outcome}`)),
-    ...reviewPriceLines(decision.pricingSnapshot).map((line, index) => ({
-      id: `price-${index}`,
-      label: line.title[locale],
-      value: (
-        <span className="space-y-1 text-sm">
-          {(
-            [
-              ['staffPrice', line.amountIrR],
-              ['discount', line.discountIrR],
-              ['staffReviewNet', line.netIrR],
-              ['vat', line.vatIrR],
-            ] as const
-          ).map(([label, amount]) => (
-            <span className="block" key={label}>
-              {copy(label)}: {money.money(amount)}
-            </span>
-          ))}
-        </span>
-      ),
-    })),
-    ...(decision.refundAmount !== '0'
-      ? [row('staffReviewRefund', money.money(decision.refundAmount))]
-      : []),
-    ...(decision.releasesGiftCode ? [row('giftCode', copy('staffReviewGiftRelease'))] : []),
-  ];
-  return (
-    <FinancialReviewSummary
-      title={copy('staffReviewTitle')}
-      rows={rows}
-      total={{
-        label: copy('staffTotal'),
-        value: money.money(decision.invoiceTotal),
-      }}
-      notice={
-        <>
-          {decision.reason && <p className="mb-2">{note(decision.reason)}</p>}
-          <p className="whitespace-pre-wrap break-words" dir="auto">
-            {decision.agreementSnapshot}
-          </p>
-        </>
-      }
-    />
-  );
-}
-
-function SavingAddressCard({
-  label,
-  postalLabel,
-  address,
-}: {
-  label: string;
-  postalLabel: string;
-  address: { full_address?: unknown; postal_code?: unknown };
-}) {
-  return (
-    <dl className="min-w-0 space-y-1 rounded-lg border p-3 text-sm">
-      <div>
-        <dt className="font-semibold">{label}</dt>
-        <dd className="wrap-anywhere" dir="auto">
-          {String(address.full_address ?? '')}
-        </dd>
-      </div>
-      <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-        <dt>{postalLabel}</dt>
-        <dd>
-          <bdi dir="ltr">{String(address.postal_code ?? '')}</bdi>
-        </dd>
-      </div>
-    </dl>
-  );
-}
-
-function SavingAddressReviewSummary({
-  addressReview,
-}: {
-  addressReview: SavingAddressAmendmentReview;
-}) {
-  const locale = useLocale();
-  const money = useNumberFormatting(locale);
-  const copy = savingStaffCopy(locale);
-  const data = addressReview.data;
-  return (
-    <div className="space-y-3">
-      <section
-        aria-label={copy('staffAddressReviewTitle')}
-        data-slot="saving-address-comparison"
-        className="space-y-3 rounded-xl border bg-card p-4 text-sm"
-      >
-        <h3 className="font-semibold">{copy('staffAddressReviewTitle')}</h3>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <SavingAddressCard
-            label={copy('staffAddressReviewCurrent')}
-            postalLabel={copy('staffAddressReviewPostal')}
-            address={data.previousAddress}
-          />
-          <SavingAddressCard
-            label={copy('staffAddressReviewReplacement')}
-            postalLabel={copy('staffAddressReviewPostal')}
-            address={data.replacementAddress}
-          />
-        </div>
-        <dl className="space-y-1">
-          <dt className="font-semibold">{copy('staffAmendReason')}</dt>
-          <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-            {data.reason}
-          </dd>
-        </dl>
-        <p className="text-muted-foreground">{copy('staffAddressReviewOutcome')}</p>
-      </section>
-      <FinancialReviewSummary
-        compact
-        title={copy('staffReviewTitle')}
-        rows={(
-          [
-            ['customer', data.customerName],
-            ['staffReviewProfile', data.profileName],
-            ['staffBill', data.billIdentifier],
-            ['stepHardware', data.hardwareTitle[locale]],
-            ['staffReviewContractVersion', money.number(data.versionNumber)],
-            ['staffInvoice', t(`invoices.state.${data.invoiceState}`, locale)],
-            ['staffPaid', money.money(data.paidAmountIrR)],
-          ] as const
-        ).map(([id, value]) => ({ id, label: copy(id), value }))}
-        total={{
-          label: copy('staffTotal'),
-          value: money.money(data.invoiceTotalIrR),
-        }}
-        notice={
-          <p className="whitespace-pre-wrap break-words" dir="auto">
-            {data.agreementSnapshot}
-          </p>
-        }
-      />
-    </div>
-  );
-}
-
 type SavingAddressOwner = SavingHardwareOwner;
 interface SavingAddressDraftCache {
   baseScope: string;
@@ -1456,6 +1165,7 @@ interface SavingAddressDraftCache {
 interface SavingAddressCommand {
   action: TeamAction;
   review: SavingAddressAmendmentReview;
+  summary: ReactNode;
   owner: SavingAddressOwner;
   rejected: boolean;
 }
@@ -1506,7 +1216,6 @@ function PaidSavingAddressForm({
   const operationOwner = useRef<SavingAddressOwner | null>(null);
   const privateWithdrawn = useRef(false);
   const [action, setAction] = useState<TeamAction | null>(null);
-  const [review, setReview] = useState<SavingAddressAmendmentReview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -1570,7 +1279,6 @@ function PaidSavingAddressForm({
     if (owner.current === operationOwner.current) owner.current = null;
     operationOwner.current = null;
     setAction(null);
-    setReview(null);
     setBusy(false);
     setUncertain(false);
     notify();
@@ -1597,7 +1305,6 @@ function PaidSavingAddressForm({
     pending.current = false;
     setUncertain(true);
     setAction(null);
-    setReview(null);
     notify();
   }
   function close(command: SavingAddressCommand, ownedAction: TeamAction) {
@@ -1725,6 +1432,9 @@ function PaidSavingAddressForm({
             financialReview.data.paidAmountIrR !== order.paidIrR
           )
             throw new Error('review mismatch');
+          const { SavingAddressReviewSummary } =
+            await import('../components/SavingStaffReviewSummary.js');
+          if (!fresh()) return;
           const ownedAction: TeamAction = {
             title: copy('staffAmendAddress'),
             description: copy('staffAddressReviewConfirm'),
@@ -1742,12 +1452,12 @@ function PaidSavingAddressForm({
           const command = {
             action: ownedAction,
             review: financialReview,
+            summary: <SavingAddressReviewSummary addressReview={financialReview} />,
             owner: token,
             rejected: false,
           };
           captured.current = command;
           decorate(command, ownedAction);
-          setReview(financialReview);
           setAction(ownedAction);
         } catch {
           if (fresh()) setError(true);
@@ -1779,7 +1489,6 @@ function PaidSavingAddressForm({
     const next = { ...command.action };
     command.action = next;
     decorate(command, next);
-    setReview(command.review);
     setAction(next);
   }
   const frozen = !!captured.current || pending.current || uncertain;
@@ -1932,7 +1641,7 @@ function PaidSavingAddressForm({
       {action && command && live(command, action) && (
         <TeamActionDialog
           action={action}
-          summary={review ? <SavingAddressReviewSummary addressReview={review} /> : undefined}
+          summary={command.summary}
           onClose={() => close(command, action)}
           onValidationError={() => false}
           onDenied={() => {
