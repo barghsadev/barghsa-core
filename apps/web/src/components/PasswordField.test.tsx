@@ -36,6 +36,8 @@ for (const locale of ['en', 'fa'] as const)
     await act(async () => root.render(<PasswordField locale={locale} />));
     const container = host.querySelector('#password-strength')!;
     expect(container.getAttribute('aria-hidden')).toBe('true');
+    await act(async () => host.querySelector('input')!.focus());
+    expect(container.getAttribute('aria-hidden')).toBe('true');
     const labels =
       locale === 'fa'
         ? ['خیلی ضعیف', 'ضعیف', 'متوسط', 'قوی', 'بسیار قوی']

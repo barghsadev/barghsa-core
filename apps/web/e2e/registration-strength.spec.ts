@@ -49,6 +49,8 @@ for (const locale of ['en', 'fa']) {
     );
     const password = page.locator('#password');
     const meter = page.getByRole('progressbar');
+    await password.focus();
+    await expect(meter).toHaveCount(0);
     await password.fill('Password123!');
     await expect(meter).toHaveAttribute('aria-busy', 'false');
     await expect(meter).toHaveAttribute('aria-valuetext', weak);
@@ -59,8 +61,7 @@ for (const locale of ['en', 'fa']) {
     await expect(meter).toHaveAttribute('aria-valuetext', strong);
     await expect(meter).toHaveAttribute('aria-valuenow', '100');
     await password.fill('');
-    await expect(meter).toHaveAttribute('aria-valuenow', '0');
-    await expect(meter).toHaveAttribute('aria-valuetext', weak);
+    await expect(meter).toHaveCount(0);
     const origin = new URL(page.url()).origin;
     expect(
       requests.every(

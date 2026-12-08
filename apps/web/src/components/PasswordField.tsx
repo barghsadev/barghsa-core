@@ -98,7 +98,6 @@ export function PasswordField({
 }: PasswordFieldProps) {
   const [internalValue, setInternalValue] = useState('');
   const [visible, setVisible] = useState(false);
-  const [focused, setFocused] = useState(false);
 
   // Controlled or uncontrolled
   const isControlled = externalValue !== undefined;
@@ -115,7 +114,7 @@ export function PasswordField({
     [isControlled, externalOnChange]
   );
 
-  const showStrengthMeter = showStrength && (focused || !!value) && !disabled;
+  const showStrengthMeter = showStrength && !!value && !disabled;
   const [assessment, setAssessment] = useState<{
     input: string;
     locale: Locale;
@@ -124,7 +123,7 @@ export function PasswordField({
     failed?: true;
   } | null>(null);
   useEffect(() => {
-    if (!showStrengthMeter || !value) return;
+    if (!showStrengthMeter) return;
     let cancelled = false;
     void import('../lib/password-strength.js')
       .then(({ evaluateStrength, passwordStrengthFeedback }) => {
@@ -164,9 +163,7 @@ export function PasswordField({
     t(
       currentAssessment?.failed
         ? 'auth.register.passwordStrengthUnavailable'
-        : value
-          ? 'auth.register.passwordStrengthLoading'
-          : 'auth.register.passwordStrengthWeak',
+        : 'auth.register.passwordStrengthLoading',
       locale
     );
   const errorMessage = error && (
@@ -188,11 +185,6 @@ export function PasswordField({
           disabled={disabled}
           value={value}
           onChange={handleChange}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') setFocused(false);
-          }}
           aria-required="true"
           aria-invalid={!!error}
           aria-describedby={

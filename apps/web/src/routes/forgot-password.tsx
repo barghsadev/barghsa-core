@@ -203,10 +203,16 @@ function ForgotPasswordPage() {
                     />
                   </div>
                 ) : (
-                  <>
+                  (
+                    [
+                      ['password', 'new-password', 'auth.resetPassword.newPassword'],
+                      ['confirmation', 'confirm-password', 'auth.resetPassword.confirmPassword'],
+                    ] as const
+                  ).map(([name, id, label]) => (
                     <FormField
+                      key={name}
                       control={form.control}
-                      name="password"
+                      name={name}
                       render={({ field, fieldState }) => (
                         <div
                           onBlurCapture={() => {
@@ -214,12 +220,13 @@ function ForgotPasswordPage() {
                           }}
                         >
                           <PasswordField
-                            id="new-password"
+                            id={id}
                             name={field.name}
-                            label={t('auth.resetPassword.newPassword', locale)}
+                            label={t(label, locale)}
                             locale={locale}
                             value={field.value}
                             error={fieldState.error?.message ?? null}
+                            showStrength={name === 'password'}
                             disabled={model.locked}
                             onChange={(value) => {
                               if (model.canEdit(stage.current)) field.onChange(value);
@@ -228,32 +235,7 @@ function ForgotPasswordPage() {
                         </div>
                       )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="confirmation"
-                      render={({ field, fieldState }) => (
-                        <div
-                          onBlurCapture={() => {
-                            if (model.canEdit(stage.current)) field.onBlur();
-                          }}
-                        >
-                          <PasswordField
-                            id="confirm-password"
-                            name={field.name}
-                            label={t('auth.resetPassword.confirmPassword', locale)}
-                            locale={locale}
-                            value={field.value}
-                            error={fieldState.error?.message ?? null}
-                            showStrength={false}
-                            disabled={model.locked}
-                            onChange={(value) => {
-                              if (model.canEdit(stage.current)) field.onChange(value);
-                            }}
-                          />
-                        </div>
-                      )}
-                    />
-                  </>
+                  ))
                 )}
               </>
             )}

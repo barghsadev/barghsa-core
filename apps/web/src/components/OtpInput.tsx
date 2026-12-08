@@ -56,7 +56,10 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
 ) {
   const labelId = useId();
   const [digits, setDigits] = useState<string[]>(Array(DIGIT_COUNT).fill(''));
+  const [pasteRejected, setPasteRejected] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const errorId = `${id ?? labelId}-error`;
+  const feedback = pasteRejected ? t('auth.otp.pasteCode', locale) : error;
   const inputRefs = useRef<(HTMLInputElement | null)[]>(Array(DIGIT_COUNT).fill(null));
 
   // Focus first input on mount
@@ -89,52 +92,25 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
       value = asciiDigits(value);
       // Only allow digits
       if (!/^\d*$/.test(value)) return;
+      setPasteRejected(false);
 
       // Clear error on any user interaction
       if (error) onClearError();
 
-      const newDigits = [...digits];
-      // If pasting multiple digits starting from this position
+      const inserted = value ? value.slice(0, DIGIT_COUNT - index).split('') : [''];
+      const nextDigits = [...digits];
+      nextDigits.splice(index, inserted.length, ...inserted);
+      const otp = nextDigits.join('');
+      setDigits(nextDigits);
+      onChange?.(otp);
+
       if (value.length > 1) {
-        const chars = value.split('').slice(0, DIGIT_COUNT - index);
-        for (let i = 0; i < chars.length; i++) {
-          const char = chars[i] as string;
-          newDigits[index + i] = char ?? '';
-        }
-        setDigits(newDigits);
-        onChange?.(newDigits.join(''));
-
-        // Focus the next empty slot or the last filled
-        const nextEmpty = newDigits.findIndex((d) => !d);
-        if (nextEmpty !== -1) {
-          focusInput(nextEmpty);
-        } else {
-          focusInput(Math.min(index + chars.length - 1, DIGIT_COUNT - 1));
-          // Auto-submit
-          const otp = newDigits.join('');
-          if (otp.length === DIGIT_COUNT) {
-            onComplete?.(otp);
-          }
-        }
-        return;
-      }
-
-      // Single digit
-      const digit = value.slice(0, 1);
-      newDigits[index] = digit;
-      setDigits(newDigits);
-      onChange?.(newDigits.join(''));
-
-      if (digit && index < DIGIT_COUNT - 1) {
-        // Auto-advance to next field
+        const nextEmpty = nextDigits.indexOf('');
+        focusInput(nextEmpty === -1 ? index + inserted.length - 1 : nextEmpty);
+      } else if (value && index < DIGIT_COUNT - 1) {
         focusInput(index + 1);
       }
-
-      // Auto-submit when all 6 digits filled
-      const otp = newDigits.join('');
-      if (otp.length === DIGIT_COUNT && newDigits.every((d) => d)) {
-        onComplete?.(otp);
-      }
+      if (otp.length === DIGIT_COUNT) onComplete?.(otp);
     },
     [digits, error, onClearError, focusInput, onComplete, onChange]
   );
@@ -166,36 +142,28 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
   );
 
   const handlePaste = useCallback(
-    (e: React.ClipboardEvent) => {
+    (index: number, e: React.ClipboardEvent<HTMLInputElement>) => {
       e.preventDefault();
-      const pasted = asciiDigits(e.clipboardData.getData('text/plain')).replace(/\D/g, '');
-      if (!pasted) return;
-
-      if (error) onClearError();
-
-      const newDigits = [...digits];
-      for (let i = 0; i < pasted.length && i < DIGIT_COUNT; i++) {
-        const char = pasted[i] as string;
-        newDigits[i] = char ?? '';
+      if (disabled) return;
+      const text = asciiDigits(e.clipboardData.getData('text/plain')).trim();
+      if (!text) return;
+      const pasted = text.replace(/\D/g, '');
+      const complete = pasted.length === DIGIT_COUNT;
+      const start = complete ? 0 : index;
+      const usableText =
+        /^[\d\s\u200e\u200f\u2066-\u2069-]+$/.test(text) || (complete && text.includes(pasted));
+      if (!pasted || pasted.length > DIGIT_COUNT - start || !usableText) {
+        setPasteRejected(true);
+        return;
       }
-      setDigits(newDigits);
-      onChange?.(newDigits.join(''));
-
-      if (pasted.length >= DIGIT_COUNT || newDigits.every((d) => d)) {
-        focusInput(DIGIT_COUNT - 1);
-        const otp = newDigits.join('');
-        if (otp.length === DIGIT_COUNT) {
-          onComplete?.(otp);
-        }
-      } else {
-        focusInput(pasted.length);
-      }
+      handleChange(start, pasted);
     },
-    [digits, error, onClearError, focusInput, onComplete, onChange]
+    [disabled, handleChange]
   );
 
   const handleReset = useCallback(() => {
     setDigits(Array(DIGIT_COUNT).fill(''));
+    setPasteRejected(false);
     onChange?.('');
     setShaking(false);
     if (!disabled) {
@@ -237,12 +205,12 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
             value={digit}
             onChange={(e) => handleChange(i, e.target.value)}
             onKeyDown={(e) => handleKeyDown(i, e)}
-            onPaste={handlePaste}
+            onPaste={(e) => handlePaste(i, e)}
             onFocus={(e) => e.target.setSelectionRange(0, e.target.value.length)}
             disabled={disabled}
             aria-required="true"
-            aria-invalid={id ? !!error : undefined}
-            aria-describedby={id && error ? `${id}-error` : undefined}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={feedback ? errorId : undefined}
             aria-label={`${t('auth.otp.digitLabel', locale)} ${i + 1}`}
             className={cn(
               'h-11 w-full min-w-0 rounded-lg border border-input bg-background text-center text-lg font-semibold text-foreground tabular-nums outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60',
@@ -252,9 +220,9 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
           />
         ))}
       </div>
-      {error && (
-        <p id={id ? `${id}-error` : undefined} className="text-sm text-destructive" role="alert">
-          {error}
+      {feedback && (
+        <p id={errorId} className="text-sm text-destructive" role="alert">
+          {feedback}
         </p>
       )}
     </div>

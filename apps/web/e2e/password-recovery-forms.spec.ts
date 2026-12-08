@@ -188,6 +188,18 @@ for (const locale of ['en', 'fa'] as const) {
       locale === 'fa' ? '+98 *** 4567' : 'r***@example.test'
     );
     state.mode = 'codeReject';
+    const firstDigit = page.locator('#recovery-code');
+    await firstDigit.evaluate((node) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', 'مرجع ۲۴، کد ۱۲۳۴۵۶');
+      node.dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
+      );
+    });
+    await expect(firstDigit).toHaveValue('');
+    await expect(firstDigit).toHaveAccessibleDescription(t('auth.otp.pasteCode', locale));
+    await expect(firstDigit).toBeFocused();
+    expect(state.writes).toHaveLength(1);
     await code(page, locale);
     await expect(page.getByRole('alert')).toHaveText(t('auth.otp.error.invalid', locale));
     await expect(page.locator('#recovery-code')).toHaveValue('1');

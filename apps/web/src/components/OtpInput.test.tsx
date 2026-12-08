@@ -42,11 +42,11 @@ async function type(index: number, value: string) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
-async function paste(value: string) {
+async function paste(value: string, index = 0) {
   await act(async () => {
     const event = new Event('paste', { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'clipboardData', { value: { getData: () => value } });
-    inputs()[0]!.dispatchEvent(event);
+    inputs()[index]!.dispatchEvent(event);
   });
 }
 it('supports wraparound arrows and backspace without completing a code', async () => {
@@ -91,7 +91,7 @@ it('rejects nonnumeric edits, advances partial autofill, and normalizes both loc
   expect(inputs().every((i) => i.value === '')).toBe(true);
   expect(document.activeElement).toBe(inputs()[0]);
 });
-it('ignores an empty paste and retains a partial code without submitting', async () => {
+it('keeps the current code when clipboard text is ambiguous and accepts an exact replacement', async () => {
   await render(false, 'Invalid code');
   await paste('letters');
   expect(done).not.toHaveBeenCalled();
@@ -104,8 +104,31 @@ it('ignores an empty paste and retains a partial code without submitting', async
   ).toBe('123');
   expect(document.activeElement).toBe(inputs()[3]);
   expect(done).not.toHaveBeenCalled();
-  await paste('۴۵۶۷۸۹0');
+  for (const text of ['۴۵۶۷۸۹0', 'Reference 42, code 456789', 'Date: 2/3/2026']) {
+    await paste(text, 3);
+    expect(
+      inputs()
+        .map((input) => input.value)
+        .join('')
+    ).toBe('123');
+    expect(host.textContent).toContain('Paste only the six-digit code.');
+    expect(document.activeElement).toBe(inputs()[3]);
+    expect(done).not.toHaveBeenCalled();
+  }
+  await paste('Code: ۴۵۶۷۸۹', 3);
   expect(done).toHaveBeenCalledWith('456789');
+  expect(host.textContent).not.toContain('Paste only the six-digit code.');
+});
+it('pastes a partial code into the selected slot', async () => {
+  await render();
+  await type(0, '12');
+  await paste('٣ ۴', 2);
+  expect(inputs().map((input) => input.value)).toEqual(['1', '2', '3', '4', '', '']);
+  expect(document.activeElement).toBe(inputs()[4]);
+  expect(done).not.toHaveBeenCalled();
+  await paste('۵-۶', 4);
+  expect(done).toHaveBeenCalledOnce();
+  expect(done).toHaveBeenCalledWith('123456');
 });
 it('keeps reset disabled and ends its error animation', async () => {
   vi.useFakeTimers();
