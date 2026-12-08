@@ -4,6 +4,7 @@ import { confirmationText } from '@barghsa/i18n/confirmation';
 import { useOwnedStaffServiceRead } from '../hooks/useOwnedStaffServiceRead.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { getRouteApi, Link, Navigate, notFound, useRouterState } from '@tanstack/react-router';
+import type { ElectricityStaffPriceLine } from '../components/ElectricityStaffDecisionSummary.js';
 import { ElectricityRejectionPanel } from '../components/ElectricityRejectionPanel.js';
 import { ElectricityRawDraftDisclosure } from '../components/ElectricityRawDraftDisclosure.js';
 import { OrderWalletBalance } from '../components/OrderWalletBalance.js';
@@ -17,7 +18,7 @@ import {
   RecordEditorActions,
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { t } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import {
@@ -30,7 +31,6 @@ import {
   Card,
   CardContent,
   DualStatusDisplay,
-  FinancialReviewSummary,
   Input,
   Label,
   ListPage,
@@ -145,6 +145,7 @@ function canReviewOrder(decision: Decision, status: string) {
 interface CapturedDecision {
   action: TeamAction;
   review: ElectricityStaffDecisionReview;
+  summary: ReactNode;
   request: number;
   scope: string;
   attempted: boolean;
@@ -155,17 +156,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 function pricingLines(snapshot: Record<string, unknown>) {
   if (!Array.isArray(snapshot.lines)) return [];
   return snapshot.lines.filter(
-    (
-      line
-    ): line is {
-      systemKey: string;
-      quantityKwh: string;
-      unitPriceIrR: string;
-      subtotalIrR?: string;
-      discountIrR?: string;
-      netIrR: string;
-      vatIrR: string;
-    } =>
+    (line): line is ElectricityStaffPriceLine =>
       typeof line === 'object' &&
       line !== null &&
       typeof line.systemKey === 'string' &&
@@ -316,7 +307,6 @@ function OwnedAdminElectricityOrdersPage({
     loadedDetail?.orderId === selectedId && detailScope === scope ? loadedDetail : null;
   const [detailError, setDetailError] = useState(false);
   const [action, setAction] = useState<TeamAction | null>(null);
-  const [decisionReview, setDecisionReview] = useState<ElectricityStaffDecisionReview | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewError, setReviewError] = useState(false);
   const reviewRequest = useRef(0);
@@ -397,7 +387,6 @@ function OwnedAdminElectricityOrdersPage({
     preparing.current = false;
     pending.current = false;
     setAction(null);
-    setDecisionReview(null);
     setReviewLoading(false);
     setUncertain(false);
     setReviewError(false);
@@ -436,7 +425,6 @@ function OwnedAdminElectricityOrdersPage({
     pending.current = false;
     setUncertain(true);
     setAction(null);
-    setDecisionReview(null);
   }
   function decorateAction(command: CapturedDecision, ownedAction: TeamAction) {
     ownedAction.errorMessages = Object.fromEntries(
@@ -477,7 +465,6 @@ function OwnedAdminElectricityOrdersPage({
     else captured.current = null;
     pending.current = false;
     setAction(null);
-    setDecisionReview(null);
   }
   const [revision, setRevision] = useState(0);
   const [listRevision, setListRevision] = useState(0);
@@ -511,7 +498,6 @@ function OwnedAdminElectricityOrdersPage({
     setDetailError(false);
     form.reset({ reason: '' });
     setReviewError(false);
-    setDecisionReview(null);
     setReviewLoading(false);
     if (!queries) {
       const url = new URL(window.location.href);
@@ -749,10 +735,22 @@ function OwnedAdminElectricityOrdersPage({
         if (!response.ok) throw new Error('Review unavailable');
         const review = boundStaffDecisionReview(value, order, decision, decisionReason);
         if (!review) throw new Error('Review mismatch');
+        const { ElectricityStaffDecisionSummary } =
+          await import('../components/ElectricityStaffDecisionSummary.js');
+        if (!fresh()) return;
         const command: CapturedDecision = {
           request,
           scope,
           review,
+          summary: (
+            <ElectricityStaffDecisionSummary
+              decision={review.data}
+              lines={pricingLines(review.data.pricingSnapshot)}
+              period={periodText(review.data.periodStart, review.data.periodEnd)}
+              contractText={contractTemplate(review.data.contractSnapshot)?.text}
+              locale={locale}
+            />
+          ),
           attempted: false,
           rejected: false,
           unconfirmed: false,
@@ -776,12 +774,10 @@ function OwnedAdminElectricityOrdersPage({
         };
         decorateAction(command, command.action);
         captured.current = command;
-        setDecisionReview(review);
         setAction(command.action);
       } catch {
         if (fresh()) {
           setReviewError(true);
-          setDecisionReview(null);
         }
       } finally {
         if (previewAbort.current === previewController) previewAbort.current = null;
@@ -950,7 +946,6 @@ function OwnedAdminElectricityOrdersPage({
               // The original hash, body and idempotency key are required to retry.
               command.action = { ...command.action };
               decorateAction(command, command.action);
-              setDecisionReview(command.review);
               setAction(command.action);
             }}
           >
@@ -1897,105 +1892,11 @@ function OwnedAdminElectricityOrdersPage({
           ) : null}
         </div>
       </Content>
-      {action && decisionReview && captured.current && live(captured.current) ? (
+      {action && captured.current && live(captured.current) ? (
         <TeamActionDialog
           action={action}
-          summary={
-            <FinancialReviewSummary
-              title={copy('reviewTitle')}
-              rows={[
-                {
-                  id: 'customer',
-                  label: copy('customer'),
-                  value: decisionReview.data.customerName,
-                },
-                {
-                  id: 'period',
-                  label: copy('period'),
-                  value: periodText(decisionReview.data.periodStart, decisionReview.data.periodEnd),
-                },
-                {
-                  id: 'quantity',
-                  label: copy('quantity'),
-                  value: `${decisionReview.data.totalKwh} kWh`,
-                },
-                {
-                  id: 'contract',
-                  label: copy('reviewContractVersion'),
-                  value: numbers.number(decisionReview.data.versionNumber),
-                },
-                {
-                  id: 'invoice',
-                  label: copy('reviewInvoiceState'),
-                  value: appText(`invoices.state.${decisionReview.data.invoiceState}`, locale),
-                },
-                {
-                  id: 'paid',
-                  label: copy('paid'),
-                  value: numbers.money(decisionReview.data.paidAmount),
-                },
-                {
-                  id: 'outcome',
-                  label: copy('reviewOutcome'),
-                  value: copy(`reviewOutcome.${decisionReview.data.outcome}`),
-                },
-                ...pricingLines(decisionReview.data.pricingSnapshot).map((line, index) => ({
-                  id: `product-${index}`,
-                  label: `${copy(`product.${line.systemKey}`)} · ${line.quantityKwh} kWh`,
-                  value: (
-                    <span className="space-y-1 text-sm">
-                      <span className="block">
-                        {copy('unitPrice')}: {numbers.money(line.unitPriceIrR)}
-                      </span>
-                      {line.discountIrR ? (
-                        <span className="block">
-                          {copy('discount')}: {numbers.money(line.discountIrR)}
-                        </span>
-                      ) : null}
-                      <span className="block">
-                        {copy('vat')}: {numbers.money(line.vatIrR)}
-                      </span>
-                      <span className="block">
-                        {copy('lineTotal')}: {numbers.money(line.netIrR)}
-                      </span>
-                    </span>
-                  ),
-                })),
-                ...(decisionReview.data.refundAmount !== '0'
-                  ? [
-                      {
-                        id: 'refund',
-                        label: copy('reviewRefund'),
-                        value: numbers.money(decisionReview.data.refundAmount),
-                      },
-                    ]
-                  : []),
-                ...(decisionReview.data.releasesGiftCode
-                  ? [
-                      {
-                        id: 'gift-code',
-                        label: copy('reviewGiftCode'),
-                        value: copy('reviewGiftCodeRelease'),
-                      },
-                    ]
-                  : []),
-              ]}
-              total={{
-                label: copy('price'),
-                value: numbers.money(decisionReview.data.invoiceTotal),
-              }}
-              notice={
-                <div className="space-y-2">
-                  <p>{decisionReview.data.reason || copy('reviewNotice')}</p>
-                  {contractTemplate(decisionReview.data.contractSnapshot)?.text ? (
-                    <p className="whitespace-pre-wrap break-words" dir="auto">
-                      {contractTemplate(decisionReview.data.contractSnapshot)!.text}
-                    </p>
-                  ) : null}
-                </div>
-              }
-            />
-          }
+          focusSummary
+          summary={captured.current.summary}
           onClose={() => {
             const command = captured.current;
             if (command) closeDecision(command, action);

@@ -481,11 +481,44 @@ for (const [locale, theme] of [
     await changes.dispatchEvent('click');
     await changes.dispatchEvent('click');
     expect(state.staffPreviews).toHaveLength(capturedPreviewCount);
+    const reviewSummaryPath =
+      '**/' + manifest['src/components/ElectricityStaffDecisionSummary.tsx'].file;
+    let releaseSummary!: () => void;
+    const summaryHeld = new Promise<void>((resolve) => {
+      releaseSummary = resolve;
+    });
+    await page.route(reviewSummaryPath, async (route) => {
+      await summaryHeld;
+      await route.continue();
+    });
+    const summaryRequested = page.waitForRequest(reviewSummaryPath);
     await state.staffPreview!.fulfill({
       json: correctionStaffReview(state.staff, capturedPreview),
     });
     let dialog = page.getByRole('dialog');
+    await summaryRequested;
+    await expect(dialog).toHaveCount(0);
+    await expect(changes).toBeDisabled();
+    expect(state.staffWrites).toEqual([]);
+    releaseSummary();
     await expect(dialog).toContainText('Captured <script> delivery correction');
+    const financialReview = dialog.getByRole('region', {
+      name: staffText('reviewTitle'),
+      exact: true,
+    });
+    await expect(financialReview.getByRole('term').first()).toHaveText(staffText('price'));
+    const contract = financialReview.getByRole('region', {
+      name: staffText('reviewContractText'),
+      exact: true,
+    });
+    const contractDisclosure = financialReview
+      .locator('summary')
+      .filter({ hasText: staffText('reviewContractText') });
+    await expect(contract).toBeHidden();
+    await contractDisclosure.press('Enter');
+    await contractDisclosure.press('Tab');
+    await expect(contract).toBeFocused();
+    expect(await contract.textContent()).toBe(state.staff.contractSnapshot.template.text);
     await expect(dialog.locator('button[type=submit]')).toBeDisabled();
     await approveRiskConfirmation(page, locale, 'both');
     await dialog.locator('button[type=submit]').click();

@@ -261,9 +261,14 @@ it('shows the staff queue, order financial facts, product lines and decisions', 
     );
     await approveVisibleConfirmation();
     await act(async () => conversationOrder!.click());
+    await act(async () => vi.dynamicImportSettled());
     expect(container.textContent).toContain('Please confirm delivery.');
     expect(container.textContent).toContain('Visible to');
-    expect(container.querySelector('select')?.value).toBe('');
+    const audienceChoices = container.querySelectorAll<HTMLInputElement>(
+      '[data-testid="order-discussion"] input[type="radio"]'
+    );
+    expect(audienceChoices).toHaveLength(2);
+    expect([...audienceChoices].every((choice) => !choice.checked)).toBe(true);
     expect(
       [...container.querySelectorAll('button')].find(
         (button) => button.textContent === 'Send message'

@@ -120,6 +120,8 @@ export const fa: Record<string, string> = {
   'admin.electricityOrders.reviewError':
     'بررسی تصمیم در دسترس نیست. سفارش را تازه‌سازی کنید و دوباره تلاش کنید.',
   'admin.electricityOrders.reviewContractVersion': 'نسخه قرارداد',
+  'admin.electricityOrders.reviewContractText': 'متن قرارداد',
+  'admin.electricityOrders.reviewReason': 'دلیل تصمیم',
   'admin.electricityOrders.reviewInvoiceState': 'وضعیت فاکتور',
   'admin.electricityOrders.reviewOutcome': 'نتیجه تصمیم',
   'admin.electricityOrders.reviewOutcome.publish_contract': 'انتشار قرارداد برای پذیرش مشتری',
@@ -1177,6 +1179,8 @@ export const en: Record<string, string> = {
   'admin.electricityOrders.reviewError':
     'Decision review is unavailable. Refresh the order and try again.',
   'admin.electricityOrders.reviewContractVersion': 'Contract version',
+  'admin.electricityOrders.reviewContractText': 'Contract text',
+  'admin.electricityOrders.reviewReason': 'Decision reason',
   'admin.electricityOrders.reviewInvoiceState': 'Invoice state',
   'admin.electricityOrders.reviewOutcome': 'Decision outcome',
   'admin.electricityOrders.reviewOutcome.publish_contract':

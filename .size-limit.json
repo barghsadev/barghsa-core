@@ -224,6 +224,12 @@
     "limitKB": 250
   },
   {
+    "name": "Staff electricity decision summary on demand",
+    "phase": "interaction",
+    "entries": ["src/components/ElectricityStaffDecisionSummary.tsx"],
+    "limitKB": 120
+  },
+  {
     "name": "Consultation team picker on demand",
     "phase": "interaction",
     "entries": ["src/components/ConsultationTeamPicker.tsx"],
