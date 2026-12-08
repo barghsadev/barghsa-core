@@ -27,6 +27,7 @@ import {
 import { documentText } from '@barghsa/i18n/documents';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { useLocale } from '../hooks/useLocale.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
 import { TeamActionDialog, type TeamAction } from './TeamActionDialog.js';
 import { FileUpload } from './FileUpload.js';
@@ -38,6 +39,7 @@ import {
 } from './StickyRecordEditorActions.js';
 import { isContractAttachmentRole } from '../lib/contract-attachments.js';
 import {
+  formatUploadSize,
   readFileUploadPolicy,
   validateUploadFiles,
   uploadContentType,
@@ -123,6 +125,7 @@ function UploadForm({
 }: DocumentUploadProps) {
   const locale = useLocale(),
     word = (key: string) => documentText(key, locale);
+  const numbers = useNumberFormatting(locale);
   const submitLabel = word(replacement ? 'replace' : imageOnly ? 'uploadImage' : 'upload');
   const headingId = useId();
   const [file, setFile] = useState<File | null>(null),
@@ -249,7 +252,7 @@ function UploadForm({
       : { ...(association ?? { businessRecordType: 'standalone' }), profileId };
     setAction({
       title: recordTitle ?? submitLabel,
-      description: replacement ? word('replacementLink') : file.name,
+      description: replacement ? word('replacementLink') : word('uploadReviewHelp'),
       path: documentBase(staff),
       method: 'POST',
       body: {
@@ -386,7 +389,7 @@ function UploadForm({
       ? replacement.contractRole
       : null;
   const currentFile = replacement && (
-    <div className="min-w-0">
+    <div className="col-span-2 min-w-0">
       <dt className="text-xs text-muted-foreground">{word('replacingFile')}</dt>
       <dd className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-medium">
         <bdi className="min-w-0 wrap-anywhere">{replacement.originalName}</bdi>
@@ -561,23 +564,38 @@ function UploadForm({
           )}
         </EditorActions>
       </form>
-      {action && (
+      {action && file && (
         <TeamActionDialog
           action={action}
+          focusSummary
           summary={
             <>
               {destination}
-              {replacement && file && (
-                <dl className="grid gap-2 rounded-lg border bg-muted/30 p-3">
-                  {currentFile}
-                  <div className="min-w-0 border-t pt-2">
-                    <dt className="text-xs text-muted-foreground">{word('replacementFile')}</dt>
-                    <dd className="text-sm font-semibold [overflow-wrap:anywhere]">
-                      <bdi>{file.name}</bdi>
+              <dl
+                className="grid min-w-0 grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-3 text-sm"
+                data-slot="upload-review-file"
+              >
+                {currentFile}
+                <div className={`col-span-2 min-w-0${replacement ? ' border-t pt-3' : ''}`}>
+                  <dt className="text-xs text-muted-foreground">
+                    {word(replacement ? 'replacementFile' : 'file')}
+                  </dt>
+                  <dd className="wrap-anywhere font-semibold">
+                    <bdi>{file.name}</bdi>
+                  </dd>
+                </div>
+                {Object.entries({
+                  category: word(effectiveCategory),
+                  size: formatUploadSize(file.size, numbers.number, word),
+                }).map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">{word(label)}</dt>
+                    <dd className="tabular-nums">
+                      <bdi>{value}</bdi>
                     </dd>
                   </div>
-                </dl>
-              )}
+                ))}
+              </dl>
             </>
           }
           onClose={() => setAction(null)}
@@ -603,7 +621,7 @@ function UploadForm({
                 : reserved;
             const current: Attempt = {
               upload,
-              file: file!,
+              file,
               uploaded: false,
               confirmKey: crypto.randomUUID(),
             };

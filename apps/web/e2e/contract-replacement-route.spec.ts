@@ -269,8 +269,11 @@ for (const staff of [false, true]) {
     await expect(
       contractSummary.getByText(copy(staff ? 'amendmentPending' : 'current'), { exact: true })
     ).toBeVisible();
-    await expect(review.getByText(replacement.originalName, { exact: true })).toBeVisible();
-    await expect(review.getByText(word(role), { exact: true })).toBeVisible();
+    const fileDetails = review.locator('[data-slot="upload-review-file"]');
+    await expect(fileDetails.getByText(original.originalName, { exact: true })).toBeVisible();
+    await expect(fileDetails.getByText(replacement.originalName, { exact: true })).toBeVisible();
+    await expect(fileDetails.getByText(word(role), { exact: true })).toBeVisible();
+    await expect(fileDetails.getByText(word('size'), { exact: true })).toBeVisible();
     await review
       .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
       .click();

@@ -6,6 +6,18 @@ export type FileValidationError = {
   code: 'count' | 'empty' | 'type' | 'size' | 'name';
   file?: File;
 };
+
+export function formatUploadSize(
+  bytes: number,
+  number: (value: number, options?: { maximumFractionDigits: number }) => string,
+  unit: (key: 'sizeMb' | 'sizeKb' | 'sizeBytes') => string
+) {
+  if (bytes >= 1048576)
+    return `${number(bytes / 1048576, { maximumFractionDigits: 1 })} ${unit('sizeMb')}`;
+  if (bytes >= 1024)
+    return `${number(bytes / 1024, { maximumFractionDigits: 1 })} ${unit('sizeKb')}`;
+  return `${number(bytes)} ${unit('sizeBytes')}`;
+}
 export function readFileUploadPolicy(raw: unknown): FileUploadPolicy | null {
   if (
     !raw ||

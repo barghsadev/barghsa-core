@@ -12,6 +12,7 @@ import { documentText } from '@barghsa/i18n/documents';
 import type { Locale } from '@barghsa/i18n/app';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import {
+  formatUploadSize,
   validateUploadFiles,
   uploadContentType,
   type FileUploadPolicy,
@@ -63,13 +64,7 @@ export function FileUpload({
   const noFormats = policy && !policy.formats.length;
   const interpolate = (key: string, values: Record<string, string>) =>
     word(key).replace(/\{([a-zA-Z]+)\}/g, (whole, name: string) => values[name] ?? whole);
-  function size(bytes: number) {
-    return bytes >= 1048576
-      ? `${numbers.number(bytes / 1048576, { maximumFractionDigits: 1 })} ${word('sizeMb')}`
-      : bytes >= 1024
-        ? `${numbers.number(bytes / 1024, { maximumFractionDigits: 1 })} ${word('sizeKb')}`
-        : `${numbers.number(bytes)} ${word('sizeBytes')}`;
-  }
+  const size = (bytes: number) => formatUploadSize(bytes, numbers.number, word);
   const requirements = policy?.formats.length
     ? interpolate(maxFiles === 1 ? 'singleFileRequirements' : 'fileRequirements', {
         formats: `\u2066${policy.formats.map((format) => format.extension).join(', ')}\u2069`,

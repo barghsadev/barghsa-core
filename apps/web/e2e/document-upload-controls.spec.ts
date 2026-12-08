@@ -370,8 +370,20 @@ for (const staff of [false, true])
         ).toEqual([]);
         uploadReceiver.holdResponses = mode === 'transfer';
         await upload.getByRole('button', { name: word('upload'), exact: true }).click();
-        await page
-          .getByRole('dialog')
+        const review = page.getByRole('dialog');
+        const fileDetails = review.locator('[data-slot="upload-review-file"]');
+        await expect(
+          review.getByRole('heading', { name: word('upload'), exact: true })
+        ).toBeFocused();
+        await expect(fileDetails.getByText('proof.pdf', { exact: true })).toBeVisible();
+        await expect(fileDetails.getByText(word('document'), { exact: true })).toBeVisible();
+        await expect(
+          fileDetails.getByText(`${new Intl.NumberFormat(locale).format(7)} ${word('sizeBytes')}`, {
+            exact: true,
+          })
+        ).toBeVisible();
+        expect(creates).toBe(0);
+        await review
           .getByRole('button', { name: locale === 'fa' ? 'تأیید' : 'Confirm', exact: true })
           .click();
         await expect.poll(() => uploadReceiver.uploads.length).toBe(1);

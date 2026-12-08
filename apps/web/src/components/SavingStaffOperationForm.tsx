@@ -15,7 +15,6 @@ import {
 } from './StickyRecordEditorActions.js';
 import { SavingTextCount } from './SavingTextCount.js';
 import { SavingFulfillmentSite } from './SavingFulfillmentSite.js';
-import { TableCellDetails } from './TableCellDetails.js';
 import {
   savingOperationPath,
   savingOperations,
@@ -126,7 +125,6 @@ function OwnedSavingStaffOperationForm({
   const numbers = useNumberFormatting(locale);
   const copy = (key: string) => tSavingStaffReview(key, locale) ?? tSaving(key, locale);
   const formCopy = (key: string) => tSavingOperations(key, locale);
-  const orderAddress = order.addressSnapshot?.full_address;
   const mounted = useRef(false);
   const request = useRef(0);
   const preparing = useRef(false);
@@ -571,54 +569,29 @@ function OwnedSavingStaffOperationForm({
                     <h2 id="saving-rejection-order-terms" className="font-semibold">
                       {workspaceCopy('recordTable.orderTerms', locale)}
                     </h2>
-                    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                      <TableCellDetails
-                        fields={[
-                          {
-                            id: 'bill',
-                            label: copy('staffBill'),
-                            value: <bdi dir="ltr">{order.billIdentifier}</bdi>,
-                          },
-                          {
-                            id: 'equipment',
-                            label: copy('stepHardware'),
-                            value: (
-                              <bdi>{order.hardwareTitle?.[locale] || copy('unavailable')}</bdi>
-                            ),
-                          },
-                          {
-                            id: 'address',
-                            label: copy('staffAddress'),
-                            value: (
-                              <bdi>
-                                {typeof orderAddress === 'string' && orderAddress.trim()
-                                  ? orderAddress
-                                  : copy('unavailable')}
-                              </bdi>
-                            ),
-                          },
-                        ]}
-                      />
-                      <TableCellDetails
-                        fields={[
-                          {
-                            id: 'invoice',
-                            label: copy('staffInvoice'),
-                            value: copy(order.invoiceState),
-                          },
-                          {
-                            id: 'total',
-                            label: copy('staffTotal'),
-                            value: <bdi>{numbers.money(order.totalIrR)}</bdi>,
-                          },
-                          {
-                            id: 'paid',
-                            label: copy('staffPaid'),
-                            value: <bdi>{numbers.money(order.paidIrR)}</bdi>,
-                          },
-                        ]}
-                      />
-                    </div>
+                    <SavingFulfillmentSite
+                      site={{
+                        hardwareTitle: order.hardwareTitle,
+                        addressSnapshot: { full_address: order.addressSnapshot?.full_address },
+                      }}
+                    />
+                    <dl className="grid gap-2 sm:grid-cols-2">
+                      {(
+                        [
+                          ['staffBill', order.billIdentifier, 'ltr'],
+                          ['staffInvoice', copy(order.invoiceState)],
+                          ['staffTotal', numbers.money(order.totalIrR)],
+                          ['staffPaid', numbers.money(order.paidIrR)],
+                        ] as const
+                      ).map(([label, value, direction]) => (
+                        <div key={label} className="flex flex-wrap items-baseline gap-x-2">
+                          <dt className="text-xs text-muted-foreground">{copy(label)}</dt>
+                          <dd className="min-w-0 wrap-anywhere">
+                            <bdi dir={direction}>{value}</bdi>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                     <p className="border-t border-border pt-2 text-xs text-muted-foreground">
                       {formCopy('rejectionNotice')}
                     </p>
