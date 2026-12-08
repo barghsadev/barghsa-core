@@ -2,6 +2,7 @@ import { QueryProvider } from '../test/query-provider.js';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { lifecycleFormText } from '@barghsa/i18n/profile-lifecycle-forms';
 import { ProfileLifecyclePanel } from './ProfileLifecyclePanel.js';
 
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
@@ -173,8 +174,8 @@ it('shows live export progress beside its support request', async () => {
   await act(async () => {
     await Promise.resolve();
   });
-  expect(container.textContent).toContain('Queued');
-  expect(container.querySelector(`a[href="/tickets/${ticketId}"]`)).toBeTruthy();
+  const ticket = container.querySelector(`a[href="/tickets/${ticketId}"]`);
+  expect(ticket?.closest('li')?.textContent).toContain(lifecycleFormText('exportQueued', 'en'));
 });
 
 it('holds the original create key, locale and type across an unknown response and language change', async () => {
