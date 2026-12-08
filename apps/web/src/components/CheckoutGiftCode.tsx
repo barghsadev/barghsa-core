@@ -1,8 +1,9 @@
-import { Button, Input } from '@barghsa/ui';
+import { Button } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/workspace';
 import { ChevronDownIcon } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { CatalogueFieldFeedback } from './CatalogueEditorFeedback.js';
+import { GiftCodeInput } from './GiftCodeInput.js';
 import { useLocale } from '../hooks/useLocale.js';
 import type { WizardFieldBinding } from '../hooks/useWizardForm.js';
 
@@ -19,7 +20,6 @@ export function CheckoutGiftCode({
   application,
   field,
   value,
-  maxLength,
   onChange,
   disabled,
   focusOnOpen = false,
@@ -38,7 +38,6 @@ export function CheckoutGiftCode({
   };
   field: WizardFieldBinding;
   value: string;
-  maxLength?: number;
   onChange: (value: string) => void;
   disabled?: boolean;
   focusOnOpen?: boolean;
@@ -148,15 +147,14 @@ export function CheckoutGiftCode({
           <label htmlFor={id} className="sr-only">
             {label}
           </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
+          <div className="flex flex-wrap items-start gap-2">
+            <GiftCodeInput
               {...field}
               id={id}
               dir="ltr"
               autoComplete="off"
               spellCheck={false}
-              maxLength={maxLength}
-              className="min-h-11 min-w-0 flex-1 basis-28"
+              className="min-w-0 flex-1 basis-28"
               value={value}
               disabled={disabled}
               aria-invalid={showRejection || (!application && field['aria-invalid']) || undefined}
@@ -187,7 +185,8 @@ export function CheckoutGiftCode({
                 {application.label}
               </Button>
             ) : (
-              hasCode && !showRejection && clearButton
+              hasCode &&
+              !showRejection && <div className="pt-1.5 pointer-coarse:pt-0">{clearButton}</div>
             )}
           </div>
           {!application && (

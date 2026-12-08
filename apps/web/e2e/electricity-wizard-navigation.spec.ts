@@ -16,6 +16,8 @@ import { fullNavigation } from './navigation-fixture';
 import { checkRoutePresentation } from './route-presentation';
 import { scanCriticalMain } from './critical-accessibility';
 import { expectNoticeBelowPageHeader } from './notice-placement';
+import { canPasteGiftCode } from './gift-code-paste';
+import { giftCodePasteText } from '@barghsa/i18n/electricity-correction-fields';
 import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 import { advancedElectricityFormText } from '../src/lib/advanced-electricity-form-text';
 
@@ -1261,6 +1263,12 @@ test('simple electricity applies and clears gift codes on final review', async (
   const hint = page.getByText(t('electricity.order.applyGiftFirst', locale), { exact: true });
   await expect(gift).toBeHidden();
   await disclosure.click();
+  expect(await canPasteGiftCode(gift, 'POWER-START-'.repeat(9))).toBe(false);
+  await expect(gift).toHaveValue('');
+  await expect(gift).toHaveAccessibleDescription(giftCodePasteText[locale]);
+  await expect(gift).toBeFocused();
+  expect(await canPasteGiftCode(gift, 'A'.repeat(100))).toBe(true);
+  await expect(gift).not.toHaveAttribute('aria-describedby');
   await gift.fill('POWER-START');
   await expect(gift).toHaveAccessibleDescription(t('electricity.order.applyGiftFirst', locale));
   await expect(review).toBeDisabled();
@@ -1445,6 +1453,11 @@ test('advanced electricity refreshes the gift quote without an extra apply step'
     await page.locator('[data-review-section=gift] summary').press('Enter');
     await expect(gift).toBeFocused();
     await expect(gift).toHaveValue('POWER-START');
+    expect(await canPasteGiftCode(gift, 'POWER-REVISED-'.repeat(8))).toBe(false);
+    await expect(gift).toHaveValue('POWER-START');
+    await expect(gift).toHaveAccessibleDescription(new RegExp(giftCodePasteText[locale]));
+    await expect(acknowledge).toBeChecked();
+    await expect(submit).toBeEnabled();
     const refreshed = page.waitForRequest('**/api/electricity/preview/advanced');
     await gift.fill('POWER-REVISED');
     expect((await refreshed).postDataJSON()).toMatchObject({ giftCode: 'POWER-REVISED' });

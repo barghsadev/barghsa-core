@@ -14,6 +14,8 @@ import { solarIntakeText } from '@barghsa/i18n/solar-intake';
 import { fullNavigation } from './navigation-fixture';
 import { scanCriticalMain } from './critical-accessibility';
 import { checkChoiceTarget, clickOrTap } from './route-presentation';
+import { canPasteGiftCode } from './gift-code-paste';
+import { giftCodePasteText } from '@barghsa/i18n/electricity-correction-fields';
 
 type Mode = 'saving' | 'solar';
 type Locale = 'en' | 'fa';
@@ -650,6 +652,10 @@ test('saving recovers when a gift code expires at submission', async ({ page }) 
   const staffReview = page.getByLabel(tSaving('submitForReview', locale), { exact: true });
   const submit = page.getByRole('button', { name: tSaving('submit', locale), exact: true });
   await giftSummary.click();
+  const gift = page.getByRole('textbox', { name: tSaving('giftCode', locale), exact: true });
+  expect(await canPasteGiftCode(gift, 'SUMMER-GIFT-'.repeat(9))).toBe(false);
+  await expect(gift).toHaveValue(code);
+  await expect(gift).toHaveAccessibleDescription(new RegExp(giftCodePasteText[locale]));
   await page.getByRole('button', { name: tSaving('apply', locale), exact: true }).click();
   await giftSummary.click();
   await consent.check();

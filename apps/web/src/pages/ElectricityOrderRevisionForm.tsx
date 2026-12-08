@@ -35,6 +35,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { ElectricityCorrectionTextCount } from '../components/ElectricityCorrectionTextCount.js';
 import { ElectricitySavedAddressFill } from '../components/ElectricitySavedAddressFill.js';
+import { GiftCodeInput } from '../components/GiftCodeInput.js';
 import { intakeAddressLabels, type IntakeAddress } from '../lib/service-intake-records.js';
 import {
   electricityCorrectionResponseExample,
@@ -1120,16 +1121,15 @@ export function ElectricityOrderRevisionForm({
                 render={({ field, fieldState }) => (
                   <FormItem id="revision-gift" className="min-w-0">
                     <FormLabel>{t('electricity.order.giftCode', locale)}</FormLabel>
-                    <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex min-w-0 items-start gap-2">
                       <FormControl>
-                        <Input
+                        <GiftCodeInput
                           {...field}
                           dir="auto"
                           spellCheck={false}
                           autoComplete="off"
-                          maxLength={100}
                           disabled={locked}
-                          className="min-w-0"
+                          className="min-w-0 flex-1"
                           onChange={(event) => {
                             field.onChange(event);
                             if (fieldState.error?.type === 'server') form.clearErrors('giftCode');

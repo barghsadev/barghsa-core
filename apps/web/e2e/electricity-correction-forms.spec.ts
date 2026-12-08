@@ -1,10 +1,14 @@
 import { approveRiskConfirmation } from './confirmation-fixture';
+import { canPasteGiftCode } from './gift-code-paste';
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, Route } from '@playwright/test';
 import { t } from '@barghsa/i18n/app';
 import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
-import { electricityRevisionGift } from '@barghsa/i18n/electricity-correction-fields';
+import {
+  electricityRevisionGift,
+  giftCodePasteText,
+} from '@barghsa/i18n/electricity-correction-fields';
 import { t as adminText } from '@barghsa/i18n/admin-ui';
 import { electricityStaffDecisionText } from '@barghsa/i18n/electricity-staff-decision';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
@@ -1068,6 +1072,9 @@ for (const [locale, advanced] of [
     });
     const note = 'Delivery correction retained';
     await form.locator('#revision-note').fill(note);
+    expect(await canPasteGiftCode(gift, 'NEW-GIFT-'.repeat(12))).toBe(false);
+    await expect(gift).toHaveValue(oldCode);
+    await expect(gift).toHaveAccessibleDescription(new RegExp(giftCodePasteText[locale]));
     await preview.click();
     await focusedError(gift);
     await expect(feedback).toBeVisible();

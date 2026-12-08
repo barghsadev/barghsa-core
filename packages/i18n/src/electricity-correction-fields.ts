@@ -27,6 +27,11 @@ export const electricityRevisionGift = {
   },
 } as const;
 
+export const giftCodePasteText = {
+  en: 'The pasted text is too long. Copy only the gift code and try again.',
+  fa: 'متن چسبانده‌شده طولانی است. فقط کد هدیه را کپی کنید و دوباره تلاش کنید.',
+} as const;
+
 export function electricityCorrectionResponseExample(
   kind: keyof typeof responseExamples.en,
   locale: 'en' | 'fa'

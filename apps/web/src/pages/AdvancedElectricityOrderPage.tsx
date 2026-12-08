@@ -776,7 +776,6 @@ export function AdvancedElectricityOrderPage() {
       field={fields.bind('giftCode')}
       value={giftCode}
       rejected={giftQuoteRejected}
-      maxLength={100}
       focusOnOpen={step === 5}
       onChange={setGiftCode}
       quotedDiscount={
