@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { FileText, LoaderCircle } from 'lucide-react';
 import { Button, ProgressStepper, cn } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/workspace';
@@ -11,19 +11,53 @@ export const wizardActionSurface =
 export const wizardChoiceCard =
   'flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 hover:bg-muted/35 has-checked:border-primary has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-disabled:bg-muted/30';
 export const wizardChoiceRadio = 'mt-0.5 size-4 shrink-0 accent-primary';
-
 const wizardPrimaryAction =
   'ms-auto max-sm:h-auto max-sm:min-h-11 max-sm:min-w-16 max-sm:flex-1 max-sm:whitespace-normal max-sm:text-balance max-sm:py-1.5';
 
-export function WizardDraftAddressNotice() {
+export function WizardDraftAddressNotice({
+  id = 'draft-address-unavailable',
+  children,
+  focusReady = true,
+}: {
+  id?: string;
+  children?: ReactNode;
+  focusReady?: boolean;
+}) {
   const locale = useLocale();
+  const notice = useRef<HTMLParagraphElement>(null);
+  const handled = useRef(false);
+  useEffect(() => {
+    if (!focusReady || handled.current) return;
+    const frame = requestAnimationFrame(() => {
+      const element = notice.current;
+      if (!element) return;
+      handled.current = true;
+      const document = element.ownerDocument;
+      const active = document.activeElement;
+      if (
+        active?.matches('input, textarea, select, button, a[href]') &&
+        !active.closest('[data-wizard-actions]')
+      )
+        return;
+      const associated = `[aria-describedby~="${id}"]`;
+      const target = document.querySelector<HTMLElement>(
+        `${associated}:is(input, select, button, a[href]):not(:disabled, [aria-disabled=true]), ${associated} input:not(:disabled)`
+      );
+      const recovery = target ?? element;
+      recovery.focus({ preventScroll: true });
+      recovery.scrollIntoView?.({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [id, focusReady]);
   return (
     <p
-      id="draft-address-unavailable"
+      ref={notice}
+      id={id}
       role="status"
-      className="rounded-md border bg-muted/35 px-3 py-2 text-sm text-muted-foreground"
+      tabIndex={-1}
+      className="rounded-md border border-destructive/30 bg-danger-soft px-3 py-2 text-sm text-destructive"
     >
-      {t('electricity.order.savedAddressUnavailable', locale)}
+      {children ?? t('electricity.order.savedAddressUnavailable', locale)}
     </p>
   );
 }

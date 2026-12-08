@@ -19,7 +19,8 @@ const en = {
   chooseInstallationSurface: 'Choose surface',
   chooseSiteRelationship: 'Choose your role',
   chooseSavedAddress: 'Choose a saved address',
-  savedAddressUnavailable: 'The site address in this draft is unavailable.',
+  savedAddressUnavailable:
+    'The site address in this draft is unavailable. Choose or add another address.',
   descriptionExample: 'Mention shading or access restrictions that could affect installation.',
   descriptionLimit: 'Enter up to 2,000 characters.',
   chooseGridType: 'Choose a connection type.',
@@ -52,7 +53,8 @@ const fa: Record<keyof typeof en, string> = {
   chooseInstallationSurface: 'انتخاب محل نصب',
   chooseSiteRelationship: 'انتخاب نسبت با محل',
   chooseSavedAddress: 'یک نشانی ذخیره‌شده انتخاب کنید',
-  savedAddressUnavailable: 'نشانی محل در این پیش‌نویس در دسترس نیست.',
+  savedAddressUnavailable:
+    'نشانی محل در این پیش‌نویس در دسترس نیست. نشانی دیگری انتخاب یا اضافه کنید.',
   descriptionExample: 'سایه‌اندازی یا محدودیت دسترسی مؤثر بر نصب را شرح دهید.',
   descriptionLimit: 'حداکثر ۲٬۰۰۰ نویسه وارد کنید.',
   chooseGridType: 'نوع اتصال را انتخاب کنید.',

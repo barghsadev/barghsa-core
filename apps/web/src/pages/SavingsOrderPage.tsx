@@ -1498,7 +1498,9 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                           {copy('chooseAddress')}
                         </h2>
                         {addressLoading && <LoadingStatus>{copy('loading')}</LoadingStatus>}
-                        {savedAddressUnavailable && <WizardDraftAddressNotice />}
+                        {savedAddressUnavailable && (
+                          <WizardDraftAddressNotice focusReady={!pending && !commandBlocked} />
+                        )}
                         {!addressLoading && !loadError && !addresses.length && (
                           <p role="status">{copy('noSavedAddresses')}</p>
                         )}
@@ -1511,6 +1513,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                             disabled={pending || commandBlocked}
                             field={fields.bind('addressId')}
                             locale={locale}
+                            invalid={savedAddressUnavailable || undefined}
                             unavailableNoticeId={
                               savedAddressUnavailable ? 'draft-address-unavailable' : undefined
                             }
@@ -1525,6 +1528,7 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                               savedAddressUnavailable ? 'draft-address-unavailable' : undefined
                             }
                             aria-required="true"
+                            aria-invalid={savedAddressUnavailable || undefined}
                             className="space-y-2"
                           >
                             {addresses.map((address) => (
@@ -1553,6 +1557,11 @@ function OwnedSavingsOrderPage({ preferredPlanId }: { preferredPlanId: string | 
                           type="button"
                           variant="outline"
                           disabled={addressLoading || !!loadError}
+                          aria-describedby={
+                            savedAddressUnavailable && !addresses.length
+                              ? 'draft-address-unavailable'
+                              : undefined
+                          }
                           onClick={() => void openAddress()}
                         >
                           {copy('newAddress')}

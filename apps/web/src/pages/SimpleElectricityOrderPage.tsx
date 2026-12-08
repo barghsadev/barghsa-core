@@ -1845,6 +1845,9 @@ function OwnedSimpleElectricityOrderPage() {
                             </p>
                             <Button
                               disabled={submitting}
+                              aria-describedby={
+                                savedAddressUnavailable ? 'draft-address-unavailable' : undefined
+                              }
                               onClick={() => void openNewAddress()}
                               className="gap-2"
                             >
@@ -1866,6 +1869,7 @@ function OwnedSimpleElectricityOrderPage() {
                                     disabled={submitting}
                                     field={fields.bind('selectedAddressId')}
                                     locale={locale}
+                                    invalid={savedAddressUnavailable || undefined}
                                     unavailableNoticeId={
                                       savedAddressUnavailable
                                         ? 'draft-address-unavailable'
@@ -1891,6 +1895,7 @@ function OwnedSimpleElectricityOrderPage() {
                                         : undefined
                                     }
                                     aria-required="true"
+                                    aria-invalid={savedAddressUnavailable || undefined}
                                     className="space-y-2"
                                   >
                                     {addresses.map((address) => (

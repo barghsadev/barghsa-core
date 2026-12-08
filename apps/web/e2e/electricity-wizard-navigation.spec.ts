@@ -497,6 +497,9 @@ for (const mode of ['simple', 'advanced'] as const)
       await expect(picker).toHaveAccessibleDescription(
         fundingText('electricity.order.savedAddressUnavailable', locale)
       );
+      await expect(picker).toHaveAttribute('aria-invalid', 'true');
+      await expect(picker).toBeFocused();
+      await expect(picker).toBeInViewport();
       await expect(next(page, mode, locale)).toBeDisabled();
     });
 
@@ -521,7 +524,10 @@ for (const mode of ['simple', 'advanced'] as const)
         });
       try {
         await page.goto(`${orderPath}?step=${addressStep}`);
-        if (mode === 'simple') await expect(field(page, mode)).toHaveValue('100');
+        if (mode === 'simple') {
+          await expect(field(page, mode)).toHaveValue('100');
+          await field(page, mode).focus();
+        }
       } finally {
         finishRead();
       }
@@ -533,11 +539,14 @@ for (const mode of ['simple', 'advanced'] as const)
       });
       const replacement = group.getByRole('radio');
       await expect(group).toHaveAccessibleDescription(notice);
+      if (mode === 'simple') await expect(field(page, mode)).toBeFocused();
       await expect(replacement).not.toBeChecked();
       expect(state.saves).toEqual([]);
       await page.goto(`${orderPath}?step=${reviewStep}`);
       await expect(page).toHaveURL(`${orderPath}?step=${addressStep}`);
       await expect(group).toHaveAccessibleDescription(notice);
+      await expect(group).toHaveAttribute('aria-invalid', 'true');
+      await expect(replacement).toBeFocused();
       await expect(next(page, mode, locale)).toBeDisabled();
       await replacement.check();
       await expect(page.getByText(notice, { exact: true })).toHaveCount(0);

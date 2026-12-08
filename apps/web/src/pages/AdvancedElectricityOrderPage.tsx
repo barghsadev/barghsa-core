@@ -1370,6 +1370,7 @@ export function AdvancedElectricityOrderPage() {
                       disabled={held || pending || saving || submitting || completed.current}
                       field={fields.bind('addressId')}
                       locale={locale}
+                      invalid={savedAddressUnavailable || undefined}
                       unavailableNoticeId={
                         savedAddressUnavailable ? 'draft-address-unavailable' : undefined
                       }
@@ -1383,6 +1384,7 @@ export function AdvancedElectricityOrderPage() {
                         savedAddressUnavailable ? 'draft-address-unavailable' : undefined
                       }
                       aria-required="true"
+                      aria-invalid={savedAddressUnavailable || undefined}
                       className="space-y-2"
                     >
                       {addresses.map((address) => (
@@ -1423,6 +1425,11 @@ export function AdvancedElectricityOrderPage() {
                     type="button"
                     variant="outline"
                     disabled={saving}
+                    aria-describedby={
+                      savedAddressUnavailable && !addresses.length
+                        ? 'draft-address-unavailable'
+                        : undefined
+                    }
                     onClick={() => void openAddresses()}
                   >
                     {t('electricity.order.addAddress', locale)}

@@ -352,7 +352,8 @@ for (const mode of ['saving', 'solar'] as const)
           ? workspaceCopy('electricity.order.savedAddressUnavailable', locale)
           : solarIntakeText('savedAddressUnavailable', locale)
       );
-      if (mode === 'solar') await expect(picker).toBeFocused();
+      await expect(picker).toHaveAttribute('aria-invalid', 'true');
+      await expect(picker).toBeFocused();
       await expect(next).toBeDisabled();
       await picker.fill('missing address');
       await expect(
@@ -364,7 +365,12 @@ for (const mode of ['saving', 'solar'] as const)
         page.getByRole('option', { name: target.fullAddress, exact: true })
       ).toBeVisible();
       await picker.press('Enter');
-      await expect(picker).toHaveValue(target.fullAddress);
+      const selectedAddress = page.locator(
+        mode === 'saving' ? '#saving-saved-address-address' : '#solar-site-address-id-address'
+      );
+      await expect(picker).toHaveValue('');
+      await expect(selectedAddress).toContainText(target.fullAddress);
+      await expect(picker).toHaveAccessibleDescription(new RegExp(target.fullAddress));
       await expect(picker).toHaveAccessibleDescription(new RegExp(target.postalCode));
       await expect(next).toBeEnabled();
       expect(
@@ -1415,6 +1421,8 @@ for (const locale of ['en', 'fa'] as const)
       exact: true,
     });
     await expect(addresses).toHaveAccessibleDescription(notice);
+    await expect(addresses).toHaveAttribute('aria-invalid', 'true');
+    await expect(addresses.getByRole('radio')).toBeFocused();
     await expect(addresses.getByRole('radio')).not.toBeChecked();
     await expect(savingReviewButton(page, locale)).toBeDisabled();
     expect(state.saves.at(-1)?.data).toMatchObject({ addressId: missingAddress });

@@ -36,6 +36,7 @@ import {
 } from '@barghsa/ui';
 import { t } from '@barghsa/i18n/app';
 import {
+  WizardDraftAddressNotice,
   wizardActionSurface,
   wizardChoiceCard,
   wizardChoiceRadio,
@@ -371,7 +372,6 @@ export function SolarRequestPage() {
   const hasSiteAddresses = addresses.length > 0;
   const searchableSiteAddresses = addresses.length >= savedAddressSearchThreshold;
   const savedSiteAddressUnavailable = Boolean(siteAddressId && !selectedSiteAddress);
-  const addSiteAddress = useRef<HTMLAnchorElement>(null);
   const siteAddressField = fields.bind('siteAddressId');
   const [siteRelationship, setSiteRelationship] = fields.field('siteRelationship');
   const [siteDescription, setSiteDescription] = fields.field('siteDescription');
@@ -396,11 +396,6 @@ export function SolarRequestPage() {
   const submissionKey = useRef<{ fingerprint: string; key: string } | null>(null);
   const reviewFingerprint = useRef('');
   const [draftHydrated, setDraftHydrated] = useState(false);
-  useEffect(() => {
-    if (step === 1 && draftHydrated && savedSiteAddressUnavailable) {
-      (document.getElementById('solar-site-address-id') ?? addSiteAddress.current)?.focus();
-    }
-  }, [step, draftHydrated, savedSiteAddressUnavailable]);
   const [draftSaveError, setDraftSaveError] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const draftKey = profileId
@@ -1033,7 +1028,6 @@ export function SolarRequestPage() {
                           <p className="text-sm font-medium">{copy('address')}</p>
                         )}
                         <Link
-                          ref={addSiteAddress}
                           className={
                             hasSiteAddresses
                               ? 'inline-flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-primary hover:underline'
@@ -1054,21 +1048,25 @@ export function SolarRequestPage() {
                           {copy('addAddress')}
                         </Link>
                       </div>
-                      {(savedSiteAddressUnavailable || !hasSiteAddresses) && (
-                        <p
-                          id="solar-site-address-recovery"
-                          role="status"
-                          className="rounded-md border bg-muted/35 px-3 py-2 text-sm text-muted-foreground"
-                        >
-                          {savedSiteAddressUnavailable && (
-                            <span className="block">
-                              {solarIntakeText('savedAddressUnavailable', locale)}
-                            </span>
-                          )}
+                      {savedSiteAddressUnavailable ? (
+                        <WizardDraftAddressNotice id="solar-site-address-recovery">
+                          <span className="block">
+                            {solarIntakeText('savedAddressUnavailable', locale)}
+                          </span>
                           {!hasSiteAddresses && (
                             <span className="block">{copy('noAddresses')}</span>
                           )}
-                        </p>
+                        </WizardDraftAddressNotice>
+                      ) : (
+                        !hasSiteAddresses && (
+                          <p
+                            id="solar-site-address-recovery"
+                            role="status"
+                            className="rounded-md border bg-muted/35 px-3 py-2 text-sm text-muted-foreground"
+                          >
+                            {copy('noAddresses')}
+                          </p>
+                        )
                       )}
                       {searchableSiteAddresses ? (
                         <SavedServiceAddressPicker
