@@ -1,4 +1,5 @@
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { FinancialReviewDisclosure } from '../components/FinancialReviewDisclosure.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useStaffQueryRead } from '../hooks/useStaffQueryRead.js';
 import { contractText } from '@barghsa/i18n/contracts';
@@ -829,6 +830,7 @@ function ApprovalWorkspace({
         <TeamActionDialog
           action={action}
           focusSummary
+          pinConfirmation
           toastErrors={!requestId}
           finalFocus={() => returnFocus.current}
           onValidationError={(fields) =>
@@ -861,44 +863,28 @@ function ApprovalWorkspace({
                       : t(`admin.approvals.${review.actionType}`, locale)
                 }
                 rows={[
-                  {
-                    id: 'request',
-                    label: t('admin.approvals.requestId', locale),
-                    value: review.id,
-                  },
-                  {
-                    id: 'initiator',
-                    label: t('admin.approvals.initiator', locale),
-                    value: review.initiatorUsername ?? review.initiatorId,
-                  },
-                  {
-                    id: 'reason',
-                    label: t('admin.approvals.reason', locale),
-                    value: (
-                      <span
-                        dir="auto"
-                        className="inline-block whitespace-pre-wrap text-start wrap-anywhere"
-                      >
-                        {review.reason}
-                      </span>
-                    ),
-                  },
-                  ...(rejectionReason
+                  ...(review.actionType === 'refund' &&
+                  (review.details?.destination === 'wallet' ||
+                    review.details?.destination === 'external_bank')
                     ? [
                         {
-                          id: 'rejection-reason',
-                          label: t('admin.approvals.rejectReason', locale),
-                          value: (
-                            <span
-                              dir="auto"
-                              className="inline-block whitespace-pre-wrap text-start wrap-anywhere"
-                            >
-                              {rejectionReason}
-                            </span>
-                          ),
+                          id: 'destination',
+                          label: t('admin.approvals.destination', locale),
+                          value: contractText(`cancellation.${review.details.destination}`, locale),
                         },
                       ]
                     : []),
+                  ...(['receiptId', 'invoiceId'] as const).flatMap((key) =>
+                    typeof review.details?.[key] === 'string'
+                      ? [
+                          {
+                            id: key,
+                            label: t(`admin.approvals.${key}`, locale),
+                            value: review.details[key],
+                          },
+                        ]
+                      : []
+                  ),
                   ...(review.actionType === 'contract_cancellation' &&
                   (review.details?.terminalAction === 'reject' ||
                     review.details?.entityType === 'electricity_order_termination')
@@ -976,31 +962,39 @@ function ApprovalWorkspace({
                         })),
                       ]
                     : []),
-                  ...(typeof review.details?.invoiceId === 'string'
+                  {
+                    id: 'initiator',
+                    label: t('admin.approvals.initiator', locale),
+                    value: review.initiatorUsername ?? review.initiatorId,
+                  },
+                  ...(rejectionReason
                     ? [
                         {
-                          id: 'invoice',
-                          label: t('admin.approvals.invoiceId', locale),
-                          value: review.details.invoiceId,
-                        },
-                      ]
-                    : []),
-                  ...(review.actionType === 'refund' &&
-                  (review.details?.destination === 'wallet' ||
-                    review.details?.destination === 'external_bank')
-                    ? [
-                        {
-                          id: 'destination',
-                          label: t('admin.approvals.destination', locale),
-                          value: t(
-                            review.details.destination === 'wallet'
-                              ? 'admin.invoices.walletRefunds.title'
-                              : 'admin.invoices.externalRefunds.title',
-                            locale
+                          id: 'rejection-reason',
+                          label: t('admin.approvals.rejectReason', locale),
+                          value: (
+                            <span
+                              dir="auto"
+                              className="inline-block whitespace-pre-wrap text-start wrap-anywhere"
+                            >
+                              {rejectionReason}
+                            </span>
                           ),
                         },
                       ]
                     : []),
+                  {
+                    id: 'reason',
+                    label: t('admin.approvals.reason', locale),
+                    value: (
+                      <span
+                        dir="auto"
+                        className="inline-block whitespace-pre-wrap text-start wrap-anywhere"
+                      >
+                        {review.reason}
+                      </span>
+                    ),
+                  },
                 ]}
                 total={{
                   label: t('admin.approvals.amount', locale),
@@ -1009,7 +1003,27 @@ function ApprovalWorkspace({
                 notice={
                   adjustmentDecision ? tInvoiceCorrections('approvalEffect', locale) : undefined
                 }
-              />
+              >
+                <FinancialReviewDisclosure
+                  label={t('admin.approvals.requestDetails', locale)}
+                  rows={[
+                    {
+                      id: 'request',
+                      label: t('admin.approvals.requestId', locale),
+                      value: review.id,
+                    },
+                    ...(typeof review.details?.walletId === 'string'
+                      ? [
+                          {
+                            id: 'wallet',
+                            label: t('admin.approvals.walletId', locale),
+                            value: review.details.walletId,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </FinancialReviewSummary>
             ) : undefined
           }
           onClose={() => {

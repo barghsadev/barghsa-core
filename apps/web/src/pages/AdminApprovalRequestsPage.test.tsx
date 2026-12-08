@@ -2,6 +2,7 @@ import { QueryProvider } from '../test/query-provider.js';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { beforeEach, afterEach, it, expect, vi } from 'vitest';
+import { APPROVAL_REVIEW_REASON_MAX_LENGTH } from '@barghsa/shared/finance';
 import { t } from '@barghsa/i18n/admin-ui';
 import { contractText } from '@barghsa/i18n/contracts';
 import { t as appText } from '@barghsa/i18n/app';
@@ -135,14 +136,22 @@ function expectReasonHelp() {
   expect(feedback()?.textContent).toBe(`${help} ${example}`);
 }
 for (const locale of ['en', 'fa'] as const) {
-  it.each(['', '  ', 'x'.repeat(2001)])(
-    `validates only the submitted rejection and focuses its retained reason (${locale}): %j`,
-    async (raw) => {
+  it.each([
+    { label: 'empty', raw: '', initiallyInvalid: null },
+    { label: 'whitespace', raw: '  ', initiallyInvalid: null },
+    {
+      label: 'over the limit',
+      raw: 'x'.repeat(APPROVAL_REVIEW_REASON_MAX_LENGTH + 1),
+      initiallyInvalid: 'true',
+    },
+  ])(
+    `validates only the submitted rejection and focuses its retained reason (${locale}): $label`,
+    async ({ raw, initiallyInvalid }) => {
       state.locale = locale;
       await render();
       await edit('Keep companion draft', second);
       await edit(raw);
-      expect(field().getAttribute('aria-invalid')).toBeNull();
+      expect(field().getAttribute('aria-invalid')).toBe(initiallyInvalid);
       expect(button(t('admin.approvals.reviewRejection', locale)).disabled).toBe(false);
       await reject();
       await vi.waitFor(() => expect(document.activeElement).toBe(field()));

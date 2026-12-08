@@ -3,6 +3,7 @@ import { approveRiskConfirmation } from './confirmation-fixture';
 import { scanCriticalDialog } from './critical-accessibility';
 import { t } from '@barghsa/i18n/app';
 import { t as approvalText } from '@barghsa/i18n/admin-ui';
+import { contractText } from '@barghsa/i18n/contracts';
 import { t as workspaceText } from '@barghsa/i18n/workspace';
 const id = '11111111-1111-4111-8111-111111111111';
 const request = {
@@ -98,11 +99,13 @@ for (const locale of ['fa', 'en'] as const) {
     async ({ page }, info) => {
       await shell(page, locale);
       const amount = '250000';
+      const receiptId = '22222222-2222-4222-8222-222222222222';
+      const record = { ...request, amountIrR: amount, details: { ...request.details, receiptId } };
       await page.route(/\/api\/admin\/approval-requests\?/, (route) =>
-        route.fulfill({ json: [{ ...request, amountIrR: amount }] })
+        route.fulfill({ json: [record] })
       );
       await page.route(`**/api/admin/approval-requests/${id}`, (route) =>
-        route.fulfill({ json: { ...request, amountIrR: amount } })
+        route.fulfill({ json: record })
       );
       const writes: string[] = [];
       await page.route(`**/api/admin/approval-requests/${id}/approve`, (route) => {
@@ -116,7 +119,12 @@ for (const locale of ['fa', 'en'] as const) {
       const trigger = page.getByRole('button', { name: title, exact: true });
       await trigger.press('Enter');
       const dialog = page.getByRole('dialog', { name: title, exact: true });
-      await expect(dialog).toContainText(id);
+      await expect(dialog.getByText(receiptId, { exact: true })).toBeInViewport();
+      const details = dialog.locator('details');
+      await expect(details.getByText(id, { exact: true })).toBeHidden();
+      await details.locator('summary').press('Enter');
+      await expect(details.getByText(id, { exact: true })).toBeVisible();
+      await expect(dialog.getByRole('checkbox')).toBeInViewport();
       await expect(dialog).toContainText(new Intl.NumberFormat(locale).format(BigInt(amount)));
       await expect(
         dialog.getByRole('button', { name: t('team.confirm', locale), exact: true })
@@ -281,9 +289,11 @@ test('a refund approval link loads its exact request beyond the queue page', asy
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('region', { name: 'Refund' })).toContainText(invoiceId);
-  await expect(dialog.getByRole('region', { name: 'Refund' })).toContainText(
-    'External bank refunds'
-  );
+  await expect(
+    dialog
+      .getByRole('region', { name: 'Refund' })
+      .getByText(contractText('cancellation.external_bank', 'en'), { exact: true })
+  ).toBeInViewport();
   await expect(dialog.getByRole('region', { name: 'Refund' })).toContainText(
     new Intl.NumberFormat('en', {
       style: 'currency',
@@ -323,7 +333,9 @@ test('wallet refund approval confirms its destination in Persian', async ({ page
   await page.getByRole('button', { name: 'تأیید', exact: true }).click();
   const summary = page.getByRole('dialog').getByRole('region', { name: 'بازپرداخت' });
   await expect(summary).toContainText('مقصد بازپرداخت');
-  await expect(summary).toContainText('بازپرداخت به کیف پول');
+  await expect(
+    summary.getByText(contractText('cancellation.wallet', 'fa'), { exact: true })
+  ).toBeInViewport();
 });
 test('an approval link normalizes a valid request ID before loading it', async ({ page }) => {
   await shell(page);
