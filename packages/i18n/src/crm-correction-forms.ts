@@ -11,7 +11,9 @@ const fa: I18nDictionary = {
   'crm.evidence.selectedFiles': 'مدارک انتخاب‌شده',
   'crm.evidence.removeFile': 'حذف مدرک {name}',
   'crm.evidence.checkFile': 'این فایل را بررسی کنید',
-  'crm.corrections.reasonExample': 'مثلاً اشتباه تایپی در پروفایل.',
+  'crm.corrections.reasonExample':
+    'بنویسید چه چیزی باید اصلاح شود و مدرک چگونه مقدار جدید را تأیید می‌کند.',
+  'crm.corrections.noteTooLong': 'توضیح را به {limit} نویسه یا کمتر کوتاه کنید.',
   'crm.corrections.onFile': 'مقدار ثبت‌شده',
   'crm.corrections.noCurrentValue': 'مقداری ثبت نشده است',
   'crm.corrections.sameValue': 'مقداری متفاوت با مقدار ثبت‌شده وارد کنید.',
@@ -43,7 +45,9 @@ const en: I18nDictionary = {
   'crm.evidence.selectedFiles': 'Selected evidence',
   'crm.evidence.removeFile': 'Remove evidence {name}',
   'crm.evidence.checkFile': 'Check this file',
-  'crm.corrections.reasonExample': 'For example, a typo in the profile.',
+  'crm.corrections.reasonExample':
+    'Explain what needs correcting and how the evidence supports the new value.',
+  'crm.corrections.noteTooLong': 'Shorten the explanation to {limit} characters or fewer.',
   'crm.corrections.onFile': 'Value on file',
   'crm.corrections.noCurrentValue': 'No value on file',
   'crm.corrections.sameValue': 'Enter a value different from the one on file.',

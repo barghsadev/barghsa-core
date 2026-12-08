@@ -241,6 +241,22 @@ for (const [locale, darkMode] of [
     await list.getByRole('button', { name: /address\.pdf/ }).press('Enter');
     await expect(picker).toBeFocused();
     await expect(list.locator('bdi')).toHaveText(['evidence.pdf']);
+    const reason = page.locator('#correction-reason');
+    await reason.fill('');
+    await reason.focus();
+    const pasted = `  ${'x'.repeat(1000)}!  `;
+    await page.keyboard.insertText(pasted);
+    await expect(reason).toHaveValue(pasted);
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    await expect(create).toBeDisabled();
+    await reason.evaluate((field: HTMLTextAreaElement) => field.form?.requestSubmit());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(uploads).toBe(0);
+    expect(bodies).toHaveLength(0);
+    await reason.fill(`  ${'x'.repeat(1000)}  `);
+    await expect(create).toBeEnabled();
+    await expect(reason).not.toHaveAttribute('aria-invalid', 'true');
+    await reason.fill('Document checked');
     await page.getByRole('link', { name: confirmationText('cancel', locale), exact: true }).click();
     const exit = page.getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) });
     const keepEditing = exit.getByRole('button', {
@@ -605,7 +621,19 @@ for (const [locale, darkMode] of [
     await page.keyboard.press('Tab');
     await expect(page.locator('#case-notes')).toBeFocused();
     await expect(page.locator('#case-notes')).not.toHaveAttribute('aria-required', 'true');
-    await page.keyboard.type('Evidence checked');
+    const notes = page.locator('#case-notes');
+    const pasted = `  ${'x'.repeat(1000)}!  `;
+    await page.keyboard.insertText(pasted);
+    await expect(notes).toHaveValue(pasted);
+    await expect(notes).toHaveAttribute('aria-invalid', 'true');
+    await expect(review).toBeDisabled();
+    await notes.evaluate((field: HTMLTextAreaElement) => field.form?.requestSubmit());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(decisions).toHaveLength(0);
+    await notes.fill(`  ${'x'.repeat(1000)}  `);
+    await expect(review).toBeEnabled();
+    await expect(notes).not.toHaveAttribute('aria-invalid', 'true');
+    await notes.fill('Evidence checked');
     const numbers = new Intl.NumberFormat(locale);
     await expect(page.locator('#case-notes-help').locator('..').locator('bdi')).toHaveText(
       `${numbers.format('Evidence checked'.length)} / ${numbers.format(1000)}`

@@ -41,6 +41,7 @@ import { RecordChangeReview } from '../components/RecordChangeReview.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
+import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import { formatRelativeTime } from '../lib/relative-time.js';
 import { useManualServerRead } from '../hooks/useServerQuery.js';
 import { useProfileContextRevision } from '../lib/profile-context.js';
@@ -258,6 +259,7 @@ function Corrections({
   reviewing: boolean;
 }) {
   const locale = useLocale();
+  const { number } = useNumberFormatting(locale);
   const time = useAccountTime(locale);
   const accountId = useAccountUser();
   const profileRevision = useProfileContextRevision();
@@ -651,6 +653,14 @@ function Corrections({
   const invalidEvidence =
     files.length > verificationEvidenceLimit ||
     files.some((file) => !isAllowedInvoiceReceiptFile(file));
+  const trimmedReason = reason.trim();
+  const reviewerNotes = notes.trim();
+  const reasonTooLong = trimmedReason.length > noteLimit;
+  const notesTooLong = reviewerNotes.length > noteLimit;
+  const noteTooLongMessage = tCorrectionForm('crm.corrections.noteTooLong', locale).replace(
+    '{limit}',
+    number(noteLimit)
+  );
   const isNationalId = field === 'national_id';
   const isCompanyIdentifier = field === 'national_identifier';
   const isIdentifier = isNationalId || isCompanyIdentifier;
@@ -691,7 +701,8 @@ function Corrections({
     !!requestedValue &&
     !sameValue &&
     !invalidIdentifier &&
-    !!reason.trim() &&
+    !!trimmedReason &&
+    !reasonTooLong &&
     files.length > 0 &&
     !invalidEvidence;
   async function create(event: FormEvent) {
@@ -736,14 +747,14 @@ function Corrections({
           fieldName: field,
           currentValue,
           requestedValue,
-          reason: reason.trim(),
+          reason: trimmedReason,
           ...(profileName ? { profileName } : {}),
           evidenceFiles: files.map(({ name }) => name),
         },
         body: {
           fieldName: field,
           requestedValue,
-          reason: reason.trim(),
+          reason: trimmedReason,
           evidenceUrls: keys,
           idempotencyKey: crypto.randomUUID(),
         },
@@ -781,12 +792,12 @@ function Corrections({
     !canRetryReview ||
     busy ||
     !!action ||
-    (decision === 'Rejected' && !notes.trim()) ||
+    notesTooLong ||
+    (decision === 'Rejected' && !reviewerNotes) ||
     (decision === 'Approved' && !hasEvidence);
   function submitReview(event: FormEvent) {
     event.preventDefault();
     if (!detail || reviewBlocked || actionRef.current) return;
-    const reviewerNotes = notes.trim();
     captured({
       title: tCorrectionForm(`crm.corrections.decision.${decision}`, locale),
       description: tCorrectionForm(`crm.corrections.decisionHelp.${decision}`, locale),
@@ -1046,8 +1057,8 @@ function Corrections({
                       id="correction-reason"
                       required
                       aria-required="true"
+                      aria-invalid={reasonTooLong || undefined}
                       aria-describedby="correction-reason-help"
-                      maxLength={noteLimit}
                       value={reason}
                       onChange={(event) => setReason(event.target.value)}
                       rows={2}
@@ -1056,11 +1067,14 @@ function Corrections({
                     />
                     <RecordNoteHelp
                       id="correction-reason-help"
-                      length={reason.length}
+                      length={trimmedReason.length}
                       maxLength={noteLimit}
                       locale={locale}
+                      invalid={reasonTooLong}
                     >
-                      {tCorrectionForm('crm.corrections.reasonExample', locale)}
+                      {reasonTooLong
+                        ? noteTooLongMessage
+                        : tCorrectionForm('crm.corrections.reasonExample', locale)}
                     </RecordNoteHelp>
                   </div>
                 </RecordEditorSection>
@@ -1508,9 +1522,9 @@ function Corrections({
                         disabled={busy || !!action}
                         id="case-notes"
                         aria-required={decision === 'Rejected' || undefined}
+                        aria-invalid={notesTooLong || undefined}
                         aria-describedby="case-notes-help"
                         required={decision === 'Rejected'}
-                        maxLength={noteLimit}
                         value={notes}
                         onChange={(event) => setNotes(event.target.value)}
                         rows={2}
@@ -1519,16 +1533,19 @@ function Corrections({
                       />
                       <RecordNoteHelp
                         id="case-notes-help"
-                        length={notes.length}
+                        length={reviewerNotes.length}
                         maxLength={noteLimit}
                         locale={locale}
+                        invalid={notesTooLong}
                       >
-                        {tCorrectionForm(
-                          decision === 'Rejected'
-                            ? 'crm.corrections.rejectionExample'
-                            : 'crm.corrections.noteExample',
-                          locale
-                        )}
+                        {notesTooLong
+                          ? noteTooLongMessage
+                          : tCorrectionForm(
+                              decision === 'Rejected'
+                                ? 'crm.corrections.rejectionExample'
+                                : 'crm.corrections.noteExample',
+                              locale
+                            )}
                       </RecordNoteHelp>
                     </div>
                   </RecordEditorSection>
