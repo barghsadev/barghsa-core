@@ -34,7 +34,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
 import type { TeamAction } from './TeamActionDialog.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
 import type { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   keepRecordFieldVisible,
@@ -62,6 +62,7 @@ const transitionState: Record<DocumentAction, BusinessDocument['state']> = {
   remove: 'Removed',
 };
 const reasonRequiredActions = new Set<DocumentAction>(['reject', 'request-changes', 'quarantine']);
+const reviewReasonLimit = 1000;
 const TeamActionDialog = lazy(() =>
   import('./TeamActionDialog.js').then((module) => ({ default: module.TeamActionDialog }))
 );
@@ -258,14 +259,14 @@ function OwnedDocumentDetail({
   }
   function choose(next: DocumentAction) {
     if (!document || needsRead || action || recordedState || !actions.includes(next)) return;
-    if (reasonRequiredActions.has(next) && !reason.trim()) {
-      setReasonMissing(true);
+    const note = reason.trim() || undefined;
+    const missing = reasonRequiredActions.has(next) && !note;
+    setReasonMissing(missing);
+    if (missing || (note && note.length > reviewReasonLimit)) {
       reasonInput.current?.focus();
       return;
     }
-    setReasonMissing(false);
     const path = `${documentBase(staff)}/${document.id}/${next}`;
-    const note = reason.trim() || undefined;
     const pending = unconfirmed.current;
     if (pending?.path === path && pending.body.reason === note) {
       setAction(pending);
@@ -401,46 +402,59 @@ function OwnedDocumentDetail({
     </>
   );
   const required = !!decision && reasonRequiredActions.has(decision);
-  const usesNoteDisclosure = (!!related || draftReview) && !required;
+  const usesNoteDisclosure = !!decision && (!!related || draftReview) && !required;
   const decisionLabel = required ? word(`decisionLabel.${decision}`) : word('decisionNote');
-  const decisionReasonField = (
-    <Field className="gap-1.5" data-invalid={reasonMissing || undefined}>
+  const reasonLength = reason.trim().length;
+  const reasonError =
+    reasonLength > reviewReasonLimit
+      ? 'decisionNoteTooLong'
+      : reasonMissing
+        ? 'reasonRequired'
+        : null;
+  const reasonField = (
+    <Field className="max-w-prose gap-1.5" data-invalid={!!reasonError || undefined}>
       <FieldLabel
         htmlFor="document-review-reason"
         className={usesNoteDisclosure ? 'sr-only' : undefined}
       >
-        {decisionLabel}
+        {decision ? decisionLabel : word('reason')}
       </FieldLabel>
       <Textarea
         id="document-review-reason"
         ref={reasonInput}
         rows={2}
-        maxLength={1000}
         required={required}
-        aria-required={required || undefined}
-        aria-invalid={reasonMissing || undefined}
+        aria-required={required || (!decision && reasonMissing) || undefined}
+        aria-invalid={!!reasonError || undefined}
         aria-describedby={
-          reasonMissing
+          reasonError
             ? 'document-review-reason-error document-review-reason-help'
             : 'document-review-reason-help'
         }
         dir="auto"
-        className="max-h-56 min-h-14 resize-y"
+        className="max-h-40 min-h-14 resize-y"
         value={reason}
-        disabled={!!action}
+        disabled={!!decision && !!action}
         onChange={(event) => {
           setReason(event.target.value);
           if (event.target.value.trim()) setReasonMissing(false);
         }}
       />
-      <p id="document-review-reason-help" className="text-xs text-muted-foreground">
-        {word(`decisionExample.${decision}`)}
-      </p>
-      {reasonMissing && (
+      {reasonError && (
         <p id="document-review-reason-error" role="alert" className="text-sm text-destructive">
-          {word('reasonRequired')}
+          {word(reasonError)}
         </p>
       )}
+      <RecordNoteHelp
+        id="document-review-reason-help"
+        length={reasonLength}
+        maxLength={reviewReasonLimit}
+        locale={locale}
+      >
+        {decision
+          ? word(`decisionExample.${decision}`)
+          : `${showReasonHelp ? `${word('reviewReasonHelp')} ` : ''}${word('reviewExample')}`}
+      </RecordNoteHelp>
     </Field>
   );
   const contractFile = document?.businessRecordType === 'contract';
@@ -456,27 +470,22 @@ function OwnedDocumentDetail({
   );
   const decisionContext = document && decision && (
     <div className="space-y-2 rounded-lg bg-muted/50 px-3 py-2.5 text-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p dir="auto" className="wrap-anywhere font-semibold">
-            {document.originalName}
-          </p>
-          {fileMetadata(document.revision)}
-        </div>
-        {!inlineDecision && <DocumentStatusBadge state={document.state} locale={locale} />}
+      <div className="min-w-0">
+        <p dir="auto" className="wrap-anywhere font-semibold">
+          {document.originalName}
+        </p>
+        {fileMetadata(document.revision)}
       </div>
-      {inlineDecision && (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-2.5">
-          <div className="min-w-0">
-            <dt className="text-xs text-muted-foreground">{word('decisionCurrentStatus')}</dt>
-            <dd className="mt-1 wrap-anywhere font-medium">{word(document.state)}</dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-xs text-muted-foreground">{word('decisionNextStatus')}</dt>
-            <dd className="mt-1 wrap-anywhere font-semibold">{word(transitionState[decision])}</dd>
-          </div>
-        </dl>
-      )}
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-2.5">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{word('decisionCurrentStatus')}</dt>
+          <dd className="mt-1 wrap-anywhere font-medium">{word(document.state)}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{word('decisionNextStatus')}</dt>
+          <dd className="mt-1 wrap-anywhere font-semibold">{word(transitionState[decision])}</dd>
+        </div>
+      </dl>
       <p className="text-muted-foreground">{word(`decisionEffect.${decision}`)}</p>
     </div>
   );
@@ -625,10 +634,10 @@ function OwnedDocumentDetail({
                   <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-primary">
                     {word(reason.trim() ? 'decisionNote' : 'addDecisionNote')}
                   </summary>
-                  {decisionReasonField}
+                  {reasonField}
                 </details>
               ) : (
-                decisionReasonField
+                reasonField
               )}
             </div>
             <DecisionActions
@@ -845,42 +854,7 @@ function OwnedDocumentDetail({
                   <SectionHeading className="text-base font-semibold">
                     {word('reviewDecision')}
                   </SectionHeading>
-                  <Field className="max-w-prose gap-1.5" data-invalid={reasonMissing || undefined}>
-                    <FieldLabel htmlFor="document-review-reason">{word('reason')}</FieldLabel>
-                    <Textarea
-                      id="document-review-reason"
-                      ref={reasonInput}
-                      maxLength={1000}
-                      rows={2}
-                      dir="auto"
-                      className="max-h-56 min-h-14 resize-y"
-                      value={reason}
-                      onChange={(event) => {
-                        setReason(event.target.value);
-                        if (event.target.value.trim()) setReasonMissing(false);
-                      }}
-                      aria-invalid={reasonMissing}
-                      aria-required={reasonMissing || undefined}
-                      aria-describedby={
-                        reasonMissing
-                          ? 'document-review-reason-error document-review-reason-help'
-                          : 'document-review-reason-help'
-                      }
-                    />
-                    <p id="document-review-reason-help" className="text-xs text-muted-foreground">
-                      {showReasonHelp && `${word('reviewReasonHelp')} `}
-                      {word('reviewExample')}
-                    </p>
-                    {reasonMissing ? (
-                      <p
-                        id="document-review-reason-error"
-                        role="alert"
-                        className="text-sm text-destructive"
-                      >
-                        {word('reasonRequired')}
-                      </p>
-                    ) : null}
-                  </Field>
+                  {reasonField}
                 </div>
               )}
               <div

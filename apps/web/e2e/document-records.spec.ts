@@ -525,6 +525,8 @@ for (const locale of ['en', 'fa'] as const)
       const input = form.getByRole('textbox', { name: label, exact: true });
       await expect(form).toContainText(documentRow.originalName);
       await expect(form).toContainText(word(from));
+      const nextStatus = form.getByText(word('decisionNextStatus'), { exact: true }).locator('..');
+      await expect(nextStatus.getByRole('definition')).toHaveText(word(to));
       const review = form.getByRole('button', { name: word('reviewDecisionAction'), exact: true });
       if (required) {
         await expect(input).toHaveAttribute('aria-required', 'true');
@@ -539,6 +541,18 @@ for (const locale of ['en', 'fa'] as const)
         await clickOrTap(form.getByText(word('addDecisionNote'), { exact: true }));
         await expect(input).not.toHaveAttribute('aria-required', 'true');
       }
+      const overlong = `${'x'.repeat(999)} review reference`;
+      await input.focus();
+      await page.keyboard.insertText(overlong);
+      await expect(input).toHaveValue(overlong);
+      await expect(input).toHaveAccessibleDescription(
+        `${word('decisionNoteTooLong')} ${word(`decisionExample.${action}`)}`
+      );
+      await clickOrTap(review);
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue(overlong);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(writes).not.toContain(action);
       await input.fill(reason);
       await expect(input).toHaveAccessibleDescription(word(`decisionExample.${action}`));
       await expect(review).toBeInViewport({ ratio: 0.98 });
