@@ -153,8 +153,10 @@ for (const locale of ['en', 'fa'] as const)
     await expect(dialog).toHaveCount(0);
     expect(teams).toEqual([]);
     await page.goto('/admin/staff-teams/assignment');
-    await expect(page.getByLabel(text.team, { exact: true }).first()).toHaveValue(
-      t('admin.teams.unavailable', locale)
+    const unavailable = page.getByLabel(text.team, { exact: true }).first();
+    await expect(unavailable).toHaveValue(t('admin.teams.unavailableTeam', locale));
+    await expect(unavailable).toHaveAccessibleDescription(
+      new RegExp(t('admin.teams.replacePrimary', locale))
     );
   });
 

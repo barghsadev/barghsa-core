@@ -19,6 +19,7 @@ export function AssignmentFallbackEditor({
   rule,
   previousAutomaticRule,
   teams,
+  teamsReady,
   label,
   onChange,
   feedback,
@@ -31,6 +32,7 @@ export function AssignmentFallbackEditor({
   rule: StaffAssignmentRule;
   previousAutomaticRule?: StaffAssignmentRule | undefined;
   teams: Array<{ id: string; name: string; isActive: boolean }>;
+  teamsReady: boolean;
   label: (key: string) => string;
   onChange: (rule: StaffAssignmentRule) => void;
   feedback?: { 'aria-invalid': boolean | undefined; 'aria-describedby': string };
@@ -69,16 +71,28 @@ export function AssignmentFallbackEditor({
     activeTeams.filter(
       (team) => !choices.some((choice, index) => index !== position && choice.teamId === team.id)
     );
+  function unavailableTeam(teamId: string | null) {
+    if (!teamsReady || !teamId || activeTeams.some((team) => team.id === teamId)) return null;
+    const team = teams.find((team) => team.id === teamId);
+    return {
+      id: teamId,
+      title: team?.name ?? label('unavailableTeam'),
+      description: label(team ? 'savedTeamInactive' : 'savedTeamMissing'),
+      disabled: true,
+    };
+  }
   const available = availableTeams(choices.length);
   const canAdd = available.length > 0 && choices.length <= STAFF_ASSIGNMENT_MAX_FALLBACKS;
   const addId = `add-fallback-team-${workType}`;
   const primaryId = `team-${workType}`;
+  const primaryUnavailable = unavailableTeam(rule.teamId);
+  const primaryRepairId = `${primaryId}-repair`;
   const manualHelpId = `manual-assignment-${workType}-help`;
   const teamLabels = {
     search: label('searchTeams'),
     noMatches: label('noMatchingTeams'),
     empty: label('fallbackUnavailable'),
-    unavailable: label('unavailable'),
+    unavailable: label('unavailableTeam'),
   };
   return (
     <div ref={editor} className="min-w-0 space-y-3">
@@ -103,19 +117,31 @@ export function AssignmentFallbackEditor({
           </div>
         )}
         <div className={recordEditorGrid}>
-          <div className={recordEditorField}>
+          <div
+            className={recordEditorField}
+            data-assignment-repair={primaryUnavailable ? '' : undefined}
+          >
             <Label htmlFor={primaryId}>{label('team')}</Label>
             <CatalogueChoicePicker
               {...feedback}
+              aria-invalid={Boolean(primaryUnavailable) || feedback?.['aria-invalid']}
               aria-describedby={
-                [feedback?.['aria-describedby'], !rule.teamId && manualHelpId]
+                [
+                  primaryUnavailable && primaryRepairId,
+                  feedback?.['aria-describedby'],
+                  !rule.teamId && manualHelpId,
+                ]
                   .filter(Boolean)
                   .join(' ') || undefined
               }
               id={primaryId}
               field={primaryField}
               locale={locale}
-              options={[{ id: manualAssignment, title: label('manual') }, ...availableTeams(0)]}
+              options={[
+                ...(primaryUnavailable ? [primaryUnavailable] : []),
+                { id: manualAssignment, title: label('manual') },
+                ...availableTeams(0),
+              ]}
               selected={rule.teamId ?? manualAssignment}
               disabled={disabled}
               labels={teamLabels}
@@ -129,6 +155,11 @@ export function AssignmentFallbackEditor({
                 onChange(teamId ? { ...rule, teamId } : { teamId, strategy: rule.strategy });
               }}
             />
+            {primaryUnavailable && (
+              <p id={primaryRepairId} className="text-xs text-destructive">
+                {primaryUnavailable.description} {label('replacePrimary')}
+              </p>
+            )}
           </div>
           {rule.teamId && (
             <div className={recordEditorField}>
@@ -181,15 +212,20 @@ export function AssignmentFallbackEditor({
         const rankLabel = number(rank);
         const teamId = `fallback-team-${workType}-${rank}`;
         const strategyId = `fallback-strategy-${workType}-${rank}`;
+        const unavailable = unavailableTeam(choice.teamId);
+        const repairId = `${teamId}-repair`;
         return (
           <fieldset
             key={rank}
-            className="grid min-w-0 items-end gap-2 rounded-lg border bg-muted/25 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            className="grid min-w-0 items-start gap-2 rounded-lg border bg-muted/25 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
           >
             <legend className="px-1 text-xs font-medium text-muted-foreground">
               {label('priority')} {rankLabel}
             </legend>
-            <div className="min-w-0 space-y-1">
+            <div
+              className="min-w-0 space-y-1"
+              data-assignment-repair={unavailable ? '' : undefined}
+            >
               <Label htmlFor={teamId}>
                 {label('team')} {rankLabel}
               </Label>
@@ -197,7 +233,13 @@ export function AssignmentFallbackEditor({
                 {...feedback}
                 id={teamId}
                 locale={locale}
-                options={availableTeams(position)}
+                aria-invalid={Boolean(unavailable) || feedback?.['aria-invalid']}
+                aria-describedby={
+                  [unavailable && repairId, feedback?.['aria-describedby']]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+                options={[...(unavailable ? [unavailable] : []), ...availableTeams(position)]}
                 selected={choice.teamId}
                 disabled={disabled}
                 labels={teamLabels}
@@ -208,6 +250,11 @@ export function AssignmentFallbackEditor({
                   );
                 }}
               />
+              {unavailable && (
+                <p id={repairId} className="text-xs text-destructive">
+                  {unavailable.description} {label('replaceFallback')}
+                </p>
+              )}
             </div>
             <div className="min-w-0 space-y-1">
               <Label htmlFor={strategyId}>
@@ -235,7 +282,7 @@ export function AssignmentFallbackEditor({
                 ))}
               </NativeSelect>
             </div>
-            <div className="flex flex-wrap items-center justify-end">
+            <div className="flex flex-wrap items-center justify-end lg:mt-6">
               <Button
                 type="button"
                 variant="ghost"

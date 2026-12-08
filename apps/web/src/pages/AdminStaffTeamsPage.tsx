@@ -221,7 +221,9 @@ export default function AdminStaffTeamsPage({
       }
       const section = ruleSections.current[type];
       if (section) section.open = true;
-      routingForm.form.setFocus(`${ruleField(type)}.teamId`, options);
+      const repair = section?.querySelector<HTMLElement>('[data-assignment-repair] input');
+      if (repair) repair.focus();
+      else routingForm.form.setFocus(`${ruleField(type)}.teamId`, options);
     },
     [routingForm.form]
   );
@@ -346,11 +348,15 @@ export default function AdminStaffTeamsPage({
   useEffect(() => {
     if (pending || !invalidFocus.current) return;
     const target = invalidFocus.current;
-    invalidFocus.current = null;
-    if (target.field) {
+    // Picker inputs finish unlocking after validation clears the fieldset's disabled state.
+    const frame = requestAnimationFrame(() => {
+      if (invalidFocus.current !== target) return;
+      invalidFocus.current = null;
+      if (!target.field) return;
       if (target.kind === 'team') teamForm.form.setFocus(target.field as keyof TeamDraft);
       else focusRoutingField(target.field as keyof RoutingDraft);
-    }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [pending, teamForm.form, focusRoutingField]);
   const { register: registerTeam } = teamForm.form;
   const membersRef = useCallback(
@@ -671,12 +677,11 @@ export default function AdminStaffTeamsPage({
     !!rulesSnapshot.current &&
     changedAssignmentWorkTypes(rulesSnapshot.current, rules).length === 0;
   const hasHiddenRoutes = Object.keys(previousAutomaticRules).length > 0;
+  const teamsReady = !loading && !error && !denied;
   const live = useRef({ teamReady: false, rulesReady: false });
   live.current = {
     teamReady:
-      !loading &&
-      !error &&
-      !denied &&
+      teamsReady &&
       !missing &&
       (mode !== 'edit' || editing === teamId) &&
       memberScope === acceptedMemberScope &&
@@ -686,9 +691,7 @@ export default function AdminStaffTeamsPage({
       !teamUncertain,
     rulesReady:
       !!rulesSnapshot.current &&
-      !loading &&
-      !error &&
-      !denied &&
+      teamsReady &&
       !rulesLoading &&
       !rulesError &&
       !rulesStale &&
@@ -724,12 +727,15 @@ export default function AdminStaffTeamsPage({
             proposedRules && savedRules
               ? changedAssignmentWorkTypes(savedRules, proposedRules).map((workType) => {
                   const namedPath = (rule: StaffAssignmentRules[StaffAssignmentWorkType]) =>
-                    assignmentPath(rule).map(({ teamId, strategy }) => ({
-                      name:
-                        teamSnapshot.current.find((team) => team.id === teamId)?.name ??
-                        label('unavailable'),
-                      strategy,
-                    }));
+                    assignmentPath(rule).map(({ teamId, strategy }) => {
+                      const team = teamSnapshot.current.find((team) => team.id === teamId);
+                      const name = team
+                        ? team.isActive
+                          ? team.name
+                          : `${team.name} · ${label('inactive')}`
+                        : label('unavailableTeam');
+                      return { name, strategy };
+                    });
                   return {
                     workType,
                     current: namedPath(savedRules[workType]),
@@ -1660,10 +1666,15 @@ export default function AdminStaffTeamsPage({
                   {STAFF_ASSIGNMENT_WORK_TYPES.map((type) => {
                     const rule = rules[type];
                     const primary = rule.teamId
-                      ? (teams.find((team) => team.id === rule.teamId && team.isActive)?.name ??
+                      ? (teams.find((team) => team.id === rule.teamId)?.name ??
                         label('primaryUnavailable'))
                       : label('manual');
                     const fallbacks = rule.fallbacks?.length ?? 0;
+                    const needsTeamReview =
+                      teamsReady &&
+                      assignmentPath(rule).some(
+                        ({ teamId }) => !teams.some((team) => team.id === teamId && team.isActive)
+                      );
                     return (
                       <details
                         key={type}
@@ -1689,6 +1700,11 @@ export default function AdminStaffTeamsPage({
                                   )}
                                 </span>
                               )}
+                              {needsTeamReview && (
+                                <span className="ms-2 text-destructive">
+                                  {label('reviewRoutingTeams')}
+                                </span>
+                              )}
                             </span>
                           </span>
                           <ChevronDown
@@ -1712,6 +1728,7 @@ export default function AdminStaffTeamsPage({
                             rule={rule}
                             previousAutomaticRule={previousAutomaticRules[type]}
                             teams={teams}
+                            teamsReady={teamsReady}
                             label={label}
                             number={numbers.number}
                             onChange={(rule) => updateRule(type, rule)}

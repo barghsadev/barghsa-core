@@ -397,9 +397,14 @@ it('withdrawn teams produce linked rule feedback and never reach confirmation', 
   await selectTicketTeam(staffTeam.name);
   teams = [{ ...staffTeam, isActive: false }];
   await click('Refresh team list');
+  const primary = input('#team-ticket');
+  expect(primary.value).toBe(staffTeam.name);
+  expect(primary.getAttribute('aria-invalid')).toBe('true');
+  const repair = document.getElementById('team-ticket-repair');
+  expect(primary.getAttribute('aria-describedby')).toContain(repair?.id);
+  expect(repair?.textContent).toContain(tStaffTeams('admin.teams.replacePrimary', harness.locale));
   await submit('rules');
   expect(host.querySelector('[data-testid=confirmation]')).toBeNull();
-  expect(input('#team-ticket').value).toBe(tStaffTeams('admin.teams.unavailable', harness.locale));
   expect(input('#team-ticket').closest('fieldset')?.getAttribute('aria-invalid')).toBe('true');
   await vi.waitFor(() => expect(document.activeElement?.id).toBe('team-ticket'));
   expect(input('#team-ticket').closest('fieldset')?.getAttribute('aria-invalid')).toBe('true');

@@ -699,6 +699,72 @@ for (const locale of ['en', 'fa'] as const)
   }
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`repairing an inactive primary and missing fallback (${locale})`, async ({ page }) => {
+    await setupCatalogueForms(page, locale, false);
+    const text = (key: string) => t(`admin.teams.${key}`, locale);
+    const inactive = { ...staffTeam, isActive: false };
+    const replacement = {
+      ...staffTeam,
+      id: '33333333-3333-4333-8333-333333333333',
+      name: 'Support team',
+    };
+    const missing = '44444444-4444-4444-8444-444444444444';
+    let rules = {
+      ...staffRoutingRules,
+      ticket: {
+        teamId: inactive.id,
+        strategy: 'load',
+        fallbacks: [{ teamId: missing, strategy: 'round_robin' }],
+      },
+    };
+    const writes: unknown[] = [];
+    await page.route('**/api/admin/staff-teams', (route) =>
+      route.fulfill({ json: [inactive, replacement] })
+    );
+    await page.route('**/api/admin/config/assignment-rules', (route) => {
+      if (route.request().method() !== 'GET') {
+        rules = route.request().postDataJSON();
+        writes.push(rules);
+      }
+      return route.fulfill({ json: rules });
+    });
+    await page.goto('/admin/staff-teams/assignment');
+    const primary = page.locator('#team-ticket');
+    const fallback = page.locator('#fallback-team-ticket-2');
+    const toggle = page.locator('[data-rule-toggle=ticket]');
+    const save = page.getByRole('button', { name: text('saveRules'), exact: true });
+    await expect(primary).toHaveValue(inactive.name);
+    await expect(primary).toHaveAccessibleDescription(new RegExp(text('savedTeamInactive')));
+    await expect(fallback).toHaveAccessibleDescription(new RegExp(text('savedTeamMissing')));
+    await toggle.click();
+    await expect(toggle).toContainText(text('reviewRoutingTeams'));
+    await expect(toggle).toContainText(inactive.name);
+    await toggle.click();
+    await page.locator('#strategy-ticket').selectOption('round_robin');
+    await save.click();
+    await expect(primary).toBeFocused();
+    expect(writes).toEqual([]);
+    await primary.click();
+    await expect(page.getByRole('option', { name: inactive.name, exact: true })).toBeDisabled();
+    await page.getByRole('option', { name: replacement.name, exact: true }).click();
+    await save.click();
+    await expect(fallback).toBeFocused();
+    expect(writes).toEqual([]);
+    await page.getByRole('button', { name: new RegExp(text('removeFallback')) }).click();
+    await save.click();
+    const dialog = page.getByRole('dialog');
+    const review = dialog.getByTestId('assignment-review');
+    await expect(review).toContainText(`${inactive.name} · ${text('inactive')}`);
+    await expect(review).toContainText(text('unavailableTeam'));
+    await expect(review).toContainText(replacement.name);
+    expect(writes).toEqual([]);
+    await dialog.locator('button[type=submit]').click();
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toEqual([
+      { ...staffRoutingRules, ticket: { teamId: replacement.id, strategy: 'round_robin' } },
+    ]);
+  });
+
   test(`lost team creation and deletion replies require fresh review (${locale})`, async ({
     page,
   }) => {
