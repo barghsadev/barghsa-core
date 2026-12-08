@@ -6,6 +6,7 @@ const fa: Record<string, string> = {
   'admin.manualInvoice.linesInvalid':
     'بین ۱ تا ۱۰۰ ردیف معتبر با جمع مثبت و در محدوده مبلغ مجاز ریال وارد کنید.',
   'admin.manualInvoice.descriptionInvalid': 'شرحی بین ۱ تا ۱٬۰۰۰ نویسه وارد کنید.',
+  'admin.manualInvoice.descriptionTooLong': 'شرح ردیف را به حداکثر ۱٬۰۰۰ نویسه کوتاه کنید.',
   'admin.manualInvoice.quantityInvalid': 'تعداد صحیحی بین ۱ تا ۲٬۱۴۷٬۴۸۳٬۶۴۷ وارد کنید.',
   'admin.manualInvoice.priceInvalid':
     'قیمت واحد را به ریال و به‌صورت عدد صحیح نامنفی در محدوده مجاز وارد کنید.',
@@ -95,6 +96,8 @@ const en: Record<string, string> = {
   'admin.manualInvoice.linesInvalid':
     'Add 1 to 100 valid lines with a positive total within the supported IRR range.',
   'admin.manualInvoice.descriptionInvalid': 'Enter a description of 1 to 1,000 characters.',
+  'admin.manualInvoice.descriptionTooLong':
+    'Shorten the line description to 1,000 characters or fewer.',
   'admin.manualInvoice.quantityInvalid': 'Enter a whole quantity from 1 to 2,147,483,647.',
   'admin.manualInvoice.priceInvalid':
     'Enter a nonnegative whole-IRR unit price within the supported range.',

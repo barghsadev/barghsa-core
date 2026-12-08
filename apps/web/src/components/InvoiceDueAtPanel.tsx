@@ -44,6 +44,8 @@ import {
   recordEditorFormSurface,
 } from './StickyRecordEditorActions.js';
 
+const deadlineReasonLimit = 2000;
+
 interface InvoiceDueAtDto {
   invoiceId: string;
   state: string;
@@ -129,6 +131,10 @@ function OwnedInvoiceDueAtPanel({
   const { isDirty } = draft.form.formState;
   const [dueLocal, setDueLocal] = draft.field('dueAt'),
     [reason, setReason] = draft.field('reason');
+  const reasonLength = reason.trim().length;
+  const reasonTooLong = reasonLength > deadlineReasonLimit;
+  const previousOverride = invoice?.dueAtOverride;
+  const previousOverrideTime = previousOverride?.overriddenAt;
   const [loading, setLoading] = useState(false),
     [saving, setSaving] = useState(false),
     [saved, setSaved] = useState(false);
@@ -268,7 +274,7 @@ function OwnedInvoiceDueAtPanel({
           generation.current++;
           draft.form.reset({
             dueAt: isoToDatetimeLocal(data.dueAt, zone),
-            reason: data.dueAtOverride?.reason ?? '',
+            reason: '',
           });
         }
         setInvoice(data);
@@ -299,7 +305,7 @@ function OwnedInvoiceDueAtPanel({
     setDueTimezone(command.timezone);
     draft.form.reset({
       dueAt: isoToDatetimeLocal(data.dueAt, command.timezone),
-      reason: command.reason,
+      reason: '',
     });
     setSaved(true);
     setError(null);
@@ -554,10 +560,25 @@ function OwnedInvoiceDueAtPanel({
                   </div>
                 )}
               </dl>
-              {invoice.dueAtOverride && (
-                <p className="text-sm text-muted-foreground">
-                  {t('admin.invoices.previousOverride', locale)}: {invoice.dueAtOverride.reason}
-                </p>
+              {previousOverride && (
+                <div className="space-y-1.5 rounded-lg bg-muted/35 px-3 py-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {t('admin.invoices.previousOverride', locale)}
+                    </p>
+                    {previousOverrideTime && Number.isFinite(Date.parse(previousOverrideTime)) && (
+                      <time
+                        dateTime={previousOverrideTime}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {time.format(previousOverrideTime)}
+                      </time>
+                    )}
+                  </div>
+                  <p dir="auto" className="wrap-anywhere whitespace-pre-wrap text-sm">
+                    {previousOverride.reason}
+                  </p>
+                </div>
               )}
             </RecordEditorSection>
             {!invoice.canOverride ? (
@@ -658,7 +679,7 @@ function OwnedInvoiceDueAtPanel({
                         {...draft.bind('reason')}
                         required
                         aria-required="true"
-                        maxLength={2000}
+                        aria-invalid={reasonTooLong || Boolean(draft.errors.reason) || undefined}
                         rows={2}
                         dir="auto"
                         disabled={locked || loading || unavailable}
@@ -669,16 +690,16 @@ function OwnedInvoiceDueAtPanel({
                         }}
                         aria-describedby={[
                           'override-reason-hint',
-                          draft.errors.reason ? draft.errorId('reason') : null,
+                          reasonTooLong || draft.errors.reason ? draft.errorId('reason') : null,
                         ]
                           .filter(Boolean)
                           .join(' ')}
-                        className="max-h-56 min-h-14 resize-y"
+                        className="min-h-14 max-h-36 resize-y"
                       />
                       <RecordNoteHelp
                         id="override-reason-hint"
-                        length={reason.length}
-                        maxLength={2000}
+                        length={reasonLength}
+                        maxLength={deadlineReasonLimit}
                         locale={locale}
                       >
                         {t('admin.invoices.reasonHint', locale)}{' '}
@@ -687,7 +708,11 @@ function OwnedInvoiceDueAtPanel({
                       <FieldFeedback
                         reserveSpace={false}
                         id={draft.errorId('reason')}
-                        error={draft.errors.reason}
+                        error={
+                          reasonTooLong
+                            ? { message: t('admin.invoices.deadlineReasonTooLong', locale) }
+                            : draft.errors.reason
+                        }
                         message={t('admin.invoices.error.reason', locale)}
                       />
                     </div>

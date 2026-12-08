@@ -274,6 +274,7 @@ export const fa: Record<string, string> = {
   'admin.invoices.deadlineSource': 'وضعیت فعلی فاکتور',
   'admin.invoices.deadlineChange': 'تاریخ و دلیل تغییر',
   'admin.invoices.deadlineReasonExample': 'مثلاً تمدید مهلت پرداخت طبق توافق با مشتری.',
+  'admin.invoices.deadlineReasonTooLong': 'دلیل تغییر سررسید را به حداکثر ۲٬۰۰۰ نویسه کوتاه کنید.',
   'admin.invoices.denied': 'برای ادامه با حساب دارای دسترسی سررسید فاکتور وارد شوید.',
   'admin.invoices.description':
     'تاریخ سررسید فاکتور را با یک دلیل الزامی که برای مشتری نمایش داده می‌شود تغییر دهید. دلیل در سابقه حسابرسی و فراداده فاکتور ذخیره می‌شود.',
@@ -1188,6 +1189,8 @@ export const en: Record<string, string> = {
   'admin.invoices.deadlineChange': 'New deadline and reason',
   'admin.invoices.deadlineReasonExample':
     'For example, extend the payment window agreed with the customer.',
+  'admin.invoices.deadlineReasonTooLong':
+    'Shorten the deadline explanation to 2,000 characters or fewer.',
   'admin.invoices.denied': 'Sign in with invoice deadline permission to continue.',
   'admin.invoices.description':
     'Replace an invoice due date with a required customer-visible reason. The reason is stored in the audit log and invoice metadata.',

@@ -16,6 +16,8 @@ export interface InvoiceDraftValues {
   lineOrder: string[];
 }
 export const maxInvoiceIrr = 9_223_372_036_854_775_807n;
+export const invoiceDescriptionLimit = 1000;
+export const invoiceCorrectionReasonLimit = 1000;
 export function invoiceDigits(value: string): string {
   return normalizeProfileDigits(value).replace('٫', '.');
 }
@@ -38,7 +40,7 @@ function parseInvoiceLine(line: InvoiceDraftLine) {
   const rate = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(invoiceDigits(line.vat));
   if (
     !line.description.trim() ||
-    line.description.trim().length > 1000 ||
+    line.description.trim().length > invoiceDescriptionLimit ||
     !/^\d{1,10}$/.test(quantity) ||
     !/^\d{1,19}$/.test(price) ||
     !rate

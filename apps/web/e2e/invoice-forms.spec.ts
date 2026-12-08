@@ -168,6 +168,18 @@ for (const locale of ['fa', 'en'] as const)
       expect(commands).toHaveLength(0);
       await price.fill('۴۰');
       await expect(totals.getByText(m('draftTotal'), { exact: true })).toBeVisible();
+      await description.fill('');
+      const pastedDescription = `${'x'.repeat(998)} INV-0417`;
+      await page.keyboard.insertText(pastedDescription);
+      await expect(description).toHaveValue(pastedDescription);
+      await expect(description).toHaveAttribute('aria-invalid', 'true');
+      await expect(description).toHaveAccessibleDescription(
+        `${m('descriptionTooLong')} ${m('lineDescriptionHelp')}`
+      );
+      await issue.click();
+      await expect(description).toBeFocused();
+      expect(previews).toHaveLength(0);
+      await description.fill('  First line  ');
       await panel.getByRole('button', { name: m('addLine'), exact: true }).click();
       await expect(lineTotals).toHaveCount(1);
       await expect(lineTotals.first()).toContainText(formatted.format(40));
@@ -333,6 +345,15 @@ for (const locale of ['fa', 'en'] as const)
       const reason = panel.getByLabel(c('reason'), { exact: true });
       await expect(reason).toBeVisible();
       const issue = panel.getByRole('button', { name: c('replacementIssue'), exact: true });
+      await issue.click();
+      await expect(reason).toBeFocused();
+      expect(previews).toHaveLength(0);
+      const pastedReason = `${'x'.repeat(998)} INV-0417`;
+      await page.keyboard.insertText(pastedReason);
+      await expect(reason).toHaveValue(pastedReason);
+      await expect(reason).toHaveAccessibleDescription(
+        `${c('reasonTooLong')} ${c('replacementReasonExample')}`
+      );
       await issue.click();
       await expect(reason).toBeFocused();
       expect(previews).toHaveLength(0);

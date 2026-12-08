@@ -41,7 +41,11 @@ const en = {
   replacementReviewDueAtIssue: 'Set when issued',
   replacementReviewConfirm: 'Cancel and issue replacement',
   reason: 'Explanation shown to customer',
-  reasonExample: 'For example, correct the network service charge.',
+  replacementReasonExample:
+    'Explain the correction. For example, the original invoice used the wrong unit price.',
+  adjustmentReasonExample:
+    'Explain the charge or credit. For example, a network charge was billed twice.',
+  reasonTooLong: 'Shorten the explanation to 1,000 characters or fewer.',
   amount: 'Adjustment amount (IRR)',
   amountHint: 'Enter a positive whole amount in rials, with or without thousands separators.',
   total: 'Correction total',
@@ -105,7 +109,11 @@ const fa: Record<keyof typeof en, string> = {
   replacementReviewDueAtIssue: 'هنگام صدور تعیین می‌شود',
   replacementReviewConfirm: 'لغو و صدور فاکتور جایگزین',
   reason: 'شرح تغییرات برای مشتری',
-  reasonExample: 'مثلاً اصلاح هزینه خدمات شبکه.',
+  replacementReasonExample:
+    'تغییر را توضیح دهید. مثلاً قیمت واحد در فاکتور اصلی اشتباه درج شده بود.',
+  adjustmentReasonExample:
+    'دلیل بدهی یا بستانکاری را توضیح دهید. مثلاً هزینه شبکه دوبار محاسبه شده بود.',
+  reasonTooLong: 'شرح تغییرات را به حداکثر ۱٬۰۰۰ نویسه کوتاه کنید.',
   amount: 'مبلغ اصلاح (ریال)',
   amountHint: 'مبلغ را به ریال و به‌صورت عدد صحیح مثبت، با یا بدون جداکننده هزارگان وارد کنید.',
   total: 'جمع اصلاح',

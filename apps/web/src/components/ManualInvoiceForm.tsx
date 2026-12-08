@@ -53,6 +53,8 @@ import { useInvoiceDraftForm } from '../hooks/useInvoiceDraftForm.js';
 import {
   blankInvoiceLine as blankLine,
   invoiceAdjustmentAmount,
+  invoiceCorrectionReasonLimit,
+  invoiceDescriptionLimit,
   invoiceLineValues,
   inspectInvoiceDraft,
   maxInvoiceIrr as maxIrr,
@@ -65,7 +67,12 @@ import {
 import { invoiceFinancialReviewRows } from './InvoiceFinancialReviewRows.js';
 import { InvoiceReviewSummary } from './InvoiceReviewSummary.js';
 import { CatalogueChoicePicker } from './CatalogueChoicePicker.js';
-import { RecordEditorSection, RecordNoteHelp, recordEditorGrid } from './RecordEditorLayout.js';
+import {
+  RecordCharacterCount,
+  RecordEditorSection,
+  RecordNoteHelp,
+  recordEditorGrid,
+} from './RecordEditorLayout.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
 import {
   StickyRecordEditorActions,
@@ -184,6 +191,8 @@ function OwnedManualInvoiceForm({
   const { isDirty } = draft.form.formState;
   const [reason, setReason] = draft.field('reason'),
     [amount, setAmount] = draft.field('amount');
+  const reasonLength = reason.trim().length;
+  const reasonTooLong = reasonLength > invoiceCorrectionReasonLimit;
   const [direction, setDirection] = draft.field('direction');
   const [profileId, setProfileId] = draft.field('profileId');
   const profileField = draft.bind('profileId');
@@ -917,6 +926,48 @@ function OwnedManualInvoiceForm({
     setError(null);
   }
 
+  function renderDescription(line: DraftLine) {
+    const field = `lines.${line.id}.description` as const;
+    const errorId = draft.errorId(field);
+    const length = line.description.trim().length;
+    const error =
+      length > invoiceDescriptionLimit
+        ? { message: text('descriptionTooLong') }
+        : draft.errors.lines?.[line.id]?.description;
+    const inputId = `manual-description-${line.id}`;
+    return (
+      <Field className="min-w-0 gap-1">
+        <FieldLabel htmlFor={inputId}>{text('lineDescription')}</FieldLabel>
+        <Input
+          id={inputId}
+          {...draft.bind(field)}
+          required
+          aria-required="true"
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={
+            error ? `${errorId} manual-line-description-help` : 'manual-line-description-help'
+          }
+          dir="auto"
+          value={line.description}
+          onChange={(event) => updateLine(line.id, 'description', event.target.value)}
+        />
+        <div className="flex justify-end">
+          <RecordCharacterCount
+            length={length}
+            maxLength={invoiceDescriptionLimit}
+            locale={locale}
+          />
+        </div>
+        <InvoiceFieldFeedback
+          reserveSpace={false}
+          id={errorId}
+          error={error}
+          message={text('descriptionInvalid')}
+        />
+      </Field>
+    );
+  }
+
   if (accessDenied) return <InvoiceFormAlert message={text('denied')} />;
   if (approval)
     return (
@@ -1086,7 +1137,7 @@ function OwnedManualInvoiceForm({
         )}
         {correction && (
           <RecordEditorSection title={text('title')}>
-            <Field data-disabled={locked || unavailable} className="max-w-xl gap-1.5">
+            <Field data-disabled={locked || unavailable} className="max-w-prose gap-1.5">
               <FieldLabel htmlFor="correction-reason">{text('reason')}</FieldLabel>
               <Textarea
                 id="correction-reason"
@@ -1094,11 +1145,11 @@ function OwnedManualInvoiceForm({
                 dir="auto"
                 required
                 aria-required="true"
-                maxLength={1000}
+                aria-invalid={reasonTooLong || Boolean(draft.errors.reason) || undefined}
                 rows={2}
-                className="min-h-16 resize-y"
+                className="min-h-14 max-h-36 resize-y"
                 aria-describedby={
-                  draft.errors.reason
+                  reasonTooLong || draft.errors.reason
                     ? `${draft.errorId('reason')} correction-reason-help`
                     : 'correction-reason-help'
                 }
@@ -1108,16 +1159,20 @@ function OwnedManualInvoiceForm({
               />
               <RecordNoteHelp
                 id="correction-reason-help"
-                length={reason.length}
-                maxLength={1000}
+                length={reasonLength}
+                maxLength={invoiceCorrectionReasonLimit}
                 locale={locale}
               >
-                {text('reasonExample')}
+                {text(
+                  correction.kind === 'replacement'
+                    ? 'replacementReasonExample'
+                    : 'adjustmentReasonExample'
+                )}
               </RecordNoteHelp>
               <InvoiceFieldFeedback
                 reserveSpace={false}
                 id={draft.errorId('reason')}
-                error={draft.errors.reason}
+                error={reasonTooLong ? { message: text('reasonTooLong') } : draft.errors.reason}
                 message={text('reasonInvalid')}
               />
             </Field>
@@ -1241,31 +1296,7 @@ function OwnedManualInvoiceForm({
                     {text('line')} {numbers.number(index + 1)}
                   </p>
                   <div className="grid min-w-0 gap-2 px-3 py-2.5 @min-[40rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] sm:gap-3">
-                    <Field className="min-w-0 gap-1">
-                      <FieldLabel htmlFor={`manual-description-${line.id}`}>
-                        {text('lineDescription')}
-                      </FieldLabel>
-                      <Input
-                        id={`manual-description-${line.id}`}
-                        {...draft.bind(`lines.${line.id}.description`)}
-                        required
-                        aria-required="true"
-                        maxLength={1000}
-                        aria-describedby={
-                          draft.errors.lines?.[line.id]?.description
-                            ? `${draft.errorId(`lines.${line.id}.description`)} manual-line-description-help`
-                            : 'manual-line-description-help'
-                        }
-                        value={line.description}
-                        onChange={(event) => updateLine(line.id, 'description', event.target.value)}
-                      />
-                      <InvoiceFieldFeedback
-                        reserveSpace={false}
-                        id={draft.errorId(`lines.${line.id}.description`)}
-                        error={draft.errors.lines?.[line.id]?.description}
-                        message={text('descriptionInvalid')}
-                      />
-                    </Field>
+                    {renderDescription(line)}
                     <div className="grid min-w-0 grid-cols-2 gap-2 @min-[27rem]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
                       <Field className="col-span-2 min-w-0 gap-1 @min-[27rem]:col-span-1">
                         <FieldLabel htmlFor={`manual-price-${line.id}`}>

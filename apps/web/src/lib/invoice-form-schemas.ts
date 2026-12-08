@@ -5,6 +5,8 @@ import { normalizeIrrAmountDigits } from './irr-amount-input.js';
 import {
   inspectInvoiceDraft,
   invoiceAdjustmentAmount,
+  invoiceCorrectionReasonLimit,
+  invoiceDescriptionLimit,
   invoiceDigits,
   maxInvoiceIrr,
   type InvoiceDraftValues,
@@ -31,7 +33,10 @@ export function invoiceDraftSchema(
       ctx.issues.push({ code: 'custom', input: value, path, message });
     if (kind === 'manual' && !isInvoiceUuid(value.profileId.trim()))
       issue(['profileId'], messages.profileId);
-    if (kind !== 'manual' && (!value.reason.trim() || value.reason.trim().length > 1000))
+    if (
+      kind !== 'manual' &&
+      (!value.reason.trim() || value.reason.trim().length > invoiceCorrectionReasonLimit)
+    )
       issue(['reason'], messages.reason);
     if (kind === 'adjustment') {
       if (invoiceAdjustmentAmount(value.amount, value.direction) === null)
@@ -47,7 +52,7 @@ export function invoiceDraftSchema(
       const quantity = invoiceDigits(line.quantity),
         price = normalizeIrrAmountDigits(line.unitPrice);
       const rate = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(invoiceDigits(line.vat));
-      if (!line.description.trim() || line.description.trim().length > 1000)
+      if (!line.description.trim() || line.description.trim().length > invoiceDescriptionLimit)
         issue(['lines', id, 'description'], messages.description);
       if (!/^\d{1,10}$/.test(quantity) || Number(quantity) < 1 || Number(quantity) > 2147483647)
         issue(['lines', id, 'quantity'], messages.quantity);

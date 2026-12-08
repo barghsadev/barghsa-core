@@ -246,6 +246,18 @@ for (const locale of ['fa', 'en'] as const)
         name: fa ? 'اعمال تغییر سررسید' : 'Apply due-date override',
         exact: true,
       });
+      await reasonField.fill('');
+      const pastedReason = `${'x'.repeat(1998)} INV-0417`;
+      await page.keyboard.insertText(pastedReason);
+      await expect(reasonField).toHaveValue(pastedReason);
+      await expect(reasonField).toHaveAttribute('aria-invalid', 'true');
+      await expect(reasonField).toHaveAccessibleDescription(
+        `${workspaceText('admin.invoices.reasonHint', locale)} ${workspaceText('admin.invoices.deadlineReasonExample', locale)} ${workspaceText('admin.invoices.deadlineReasonTooLong', locale)}`
+      );
+      await submit.click();
+      await expect(reasonField).toBeFocused();
+      expect(attempts).toEqual([]);
+      await reasonField.fill(reason);
       await timeField.fill('');
       await submit.click();
       await expect(timeField).toBeFocused();

@@ -10,7 +10,8 @@ vi.mock('../hooks/useAccountTime.js', () => ({
   useAccountTime: () => ({
     status: 'ready',
     timezone: 'Asia/Tehran',
-    format: (value: string) => value,
+    format: (value: Date | string | null) =>
+      value instanceof Date ? value.toISOString() : (value ?? '—'),
     notice: null,
   }),
 }));
@@ -237,6 +238,8 @@ describe('invoice deadline form ownership', () => {
     await submit('due-at');
     await settled();
     expect(container.textContent).toContain('Due date overridden');
+    expect(input('override-reason').value).toBe('');
+    expect(container.textContent).toContain('original reason');
     await fill('override-reason', ' new retained draft ');
     await submit('invoice-id');
     await settled();

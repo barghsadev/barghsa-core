@@ -608,7 +608,10 @@ test('invoice deadline keeps the edit locked until the selected invoice is reloa
   readFailed = false;
   await load.click();
   await expect(reason).toBeEnabled();
-  await expect(reason).toHaveValue('New deadline');
+  await expect(reason).toHaveValue('');
+  await expect(panel.getByText('New deadline', { exact: true })).toBeVisible();
+  await manualRecordDateTime(page, 'due-at');
+  await expectManualRecordDateTime(page, 'due-at', '2026-09-20T13:30');
   await expect(panel.getByText(t('admin.invoices.saved', locale), { exact: true })).toHaveCount(0);
   expect(commands).toEqual([{ dueAt: '2026-09-20T10:00:00.000Z', reason: 'New deadline' }]);
 });
