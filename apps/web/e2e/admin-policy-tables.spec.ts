@@ -5,6 +5,7 @@ import { crmShell } from './crm-shell-fixture';
 import { mockOppositeNumerals } from './number-preference-fixture';
 import { formatBrowserDate } from './browser-date';
 import { t } from '@barghsa/i18n/admin-ui';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tVat } from '@barghsa/i18n/vat';
 import { adminTosText } from '../src/pages/admin-tos-text';
 import { termsVersion } from '../src/test/content-catalogue-fixtures';
@@ -299,6 +300,18 @@ for (const locale of ['en', 'fa'] as const) {
     );
     await expect(page.getByRole('main')).toContainText(uploadPolicy.createdBy);
     await expect(page.getByRole('main')).toContainText(label('openEnded'));
+    await page.getByRole('button', { name: label('end'), exact: true }).click();
+    const ending = page.getByRole('dialog', { name: label('end'), exact: true });
+    const comparison = ending.getByRole('region', { name: label('comparison'), exact: true });
+    const currentLimits = comparison.getByRole('heading', { name: label('currentEffective') });
+    const defaultLimits = comparison.getByRole('heading', { name: label('deployment') });
+    await expect(ending.getByRole('heading', { name: label('end'), exact: true })).toBeFocused();
+    await expect(currentLimits.locator('..')).toContainText('.pdf');
+    await expect(currentLimits.locator('..')).not.toContainText('.docx');
+    await expect(defaultLimits.locator('..')).toContainText('.docx');
+    await expect(ending.locator('button[type=submit]')).toBeDisabled();
+    await ending.getByRole('button', { name: label('cancel'), exact: true }).click();
+    await expect(ending).toHaveCount(0);
     const main = page.getByRole('main');
     await main.getByRole('link', { name: label('title'), exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -331,6 +344,12 @@ for (const locale of ['en', 'fa'] as const) {
     await dialog.getByRole('button', { name: t('admin.jobs.reload', locale), exact: true }).click();
     await expect(dialog.getByRole('button', { name: label('review'), exact: true })).toBeEnabled();
     await dialog.getByRole('button', { name: label('cancel'), exact: true }).click();
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    await expect(leave).toBeVisible();
+    await leave.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
     await expect(page).toHaveURL('/admin/upload-policies/document');
     await expect(raw).toHaveCount(0);
     await page.getByRole('link', { name: label('edit'), exact: true }).click();

@@ -74,7 +74,7 @@ interface Editor {
   basis: string;
 }
 interface UploadPolicyAction extends TeamAction {
-  comparison?: { current: Limit; proposed: Limit };
+  comparison: { current: Limit; proposed: Limit };
 }
 
 function effectiveLimits(limit: Limit, current?: UploadPolicyDto): Limit {
@@ -533,13 +533,14 @@ export default function AdminUploadPoliciesPage({
     actionBasis.current = { category: limit.category, basis: basis(limit, policies) };
     actionGeneration.current = generation.current;
     setNotice(false);
-    const next: TeamAction = {
+    const next: UploadPolicyAction = {
       risk: 'destructive',
       title: label('end'),
-      description: `${label('endConfirm')} ${label(`category.${limit.category}`)}: ${limit.allowedExtensions.join(', ')} · ${size(limit.maxSizeBytes)}`,
+      description: label('endConfirm'),
       path: `/api/admin/upload-policies/${policy.id}/end`,
       method: 'POST',
       body: {},
+      comparison: { current: effectiveLimits(limit, policy), proposed: limit },
       conflictMessage: label('scheduleConflict'),
       forbiddenMessage: label('forbidden'),
       errorMessages: errors,
@@ -1310,6 +1311,7 @@ export default function AdminUploadPoliciesPage({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary={action.risk === 'destructive'}
           confirmationDisabled={disabled || uncertain || needsReset}
           onDenied={deny}
           onUnconfirmed={unconfirmed}
@@ -1326,34 +1328,34 @@ export default function AdminUploadPoliciesPage({
             );
           }}
           summary={
-            <>
-              {action.comparison && (
-                <section aria-label={label('comparison')} className="@container space-y-2">
-                  <p className="text-sm font-medium">
-                    {label(`category.${action.comparison.proposed.category}`)}
-                  </p>
-                  <div className="grid min-w-0 gap-2 @min-[23rem]:grid-cols-2">
-                    <div className="min-w-0 space-y-2 rounded-lg border bg-muted/25 px-3 py-2.5">
-                      <h3 className="text-sm font-semibold">{label('currentEffective')}</h3>
-                      {valuesSummary(
-                        action.comparison.current.allowedExtensions,
-                        action.comparison.current.maxSizeBytes,
-                        comparisonValues
-                      )}
-                    </div>
-                    <div className="min-w-0 space-y-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5">
-                      <h3 className="text-sm font-semibold">{label('nextVersion')}</h3>
-                      {valuesSummary(
-                        action.comparison.proposed.allowedExtensions,
-                        action.comparison.proposed.maxSizeBytes,
-                        comparisonValues
-                      )}
-                    </div>
-                  </div>
-                </section>
-              )}
-              {recoveryControls}
-            </>
+            <section aria-label={label('comparison')} className="@container space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium">
+                  {label(`category.${action.comparison.proposed.category}`)}
+                </p>
+                {recoveryControls}
+              </div>
+              <div className="grid min-w-0 gap-2 @min-[23rem]:grid-cols-2">
+                <div className="min-w-0 space-y-2 rounded-lg border bg-muted/25 px-3 py-2.5">
+                  <h3 className="text-sm font-semibold">{label('currentEffective')}</h3>
+                  {valuesSummary(
+                    action.comparison.current.allowedExtensions,
+                    action.comparison.current.maxSizeBytes,
+                    comparisonValues
+                  )}
+                </div>
+                <div className="min-w-0 space-y-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5">
+                  <h3 className="text-sm font-semibold">
+                    {label(action.risk === 'destructive' ? 'deployment' : 'nextVersion')}
+                  </h3>
+                  {valuesSummary(
+                    action.comparison.proposed.allowedExtensions,
+                    action.comparison.proposed.maxSizeBytes,
+                    comparisonValues
+                  )}
+                </div>
+              </div>
+            </section>
           }
           onClose={withdraw}
           onSuccess={(() => {
