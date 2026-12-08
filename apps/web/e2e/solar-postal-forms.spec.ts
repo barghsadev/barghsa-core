@@ -17,12 +17,89 @@ import {
 import { approveRiskConfirmation } from './confirmation-fixture';
 import { checkRoutePresentation } from './route-presentation';
 import { setFixedCalendarTime } from './fixed-calendar-time';
+import { solarProfile } from '../src/test/solar-staff-fixtures';
 
 test.use({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Tehran' });
 const settings = [
   ['en', 'light'],
   ['fa', 'dark'],
 ] as const;
+
+test('postal confirmation previews only the receipt attached to the reviewed shipment', async ({
+  page,
+  baseURL,
+}) => {
+  const locale = 'en';
+  const copy = (key: string) => tSolar(key, locale);
+  const { firstSolar, olderSolar, postalReview, state } = await setupSolarPostalForms(
+    page,
+    locale,
+    false
+  );
+  await page.route(`**/api/admin/solar/requests/${firstSolar}/postal/review`, (route) => {
+    const body = route.request().postDataJSON();
+    const review = postalReview(body);
+    return route.fulfill({
+      json: { ...review, data: { ...review.data, receiptImageId: postalReceipt } },
+    });
+  });
+  let correctRequest = false;
+  let reads = 0;
+  let previews = 0;
+  await page.route(`**/api/admin/documents/${postalReceipt}`, (route) => {
+    reads++;
+    return route.fulfill({
+      json: {
+        id: postalReceipt,
+        profileId: solarProfile,
+        businessRecordType: 'solar_request',
+        businessRecordId: correctRequest ? firstSolar : olderSolar,
+        originalName: 'postal-receipt.png',
+        category: 'image',
+        state: 'Available',
+        revision: 1,
+        sizeBytes: 68,
+        uploadedByType: 'customer',
+        detectedMime: 'image/png',
+        createdAt: '2026-09-23T10:00:00.000Z',
+        history: [],
+      },
+    });
+  });
+  const imageUrl = new URL('/__test/postal-receipt.png', baseURL).href;
+  await page.route(`**/api/admin/documents/${postalReceipt}/preview`, (route) => {
+    previews++;
+    return route.fulfill({ json: { url: imageUrl } });
+  });
+  await page.route(imageUrl, (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kvakAAAAASUVORK5CYII=',
+        'base64'
+      ),
+    })
+  );
+  await page.goto(`/admin/solar-requests/${firstSolar}/postal/confirm-received`);
+  await page.locator('main form button[type=submit]').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(copy('postal_received'), { exact: true })).toBeInViewport();
+  await expect(dialog.getByText('23 September 2026', { exact: true })).toBeVisible();
+  expect(reads).toBe(0);
+  await dialog
+    .getByRole('button', { name: copy('postalPreviewReceipt'), exact: true })
+    .press('Enter');
+  await expect(dialog.getByText(documentText('previewUnavailable', locale))).toBeVisible();
+  expect(previews).toBe(0);
+  correctRequest = true;
+  await dialog.getByRole('button', { name: documentText('retry', locale), exact: true }).click();
+  const image = dialog.getByRole('img', { name: 'postal-receipt.png' });
+  await expect(image).toBeVisible();
+  await expect(image).toHaveJSProperty('naturalWidth', 1);
+  expect(reads).toBe(2);
+  expect(previews).toBe(1);
+  expect(state.postalWrites).toEqual([]);
+});
 
 async function focusedError(field: Locator) {
   await expect(field).toBeFocused();

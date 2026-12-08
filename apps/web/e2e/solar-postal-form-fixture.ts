@@ -368,5 +368,13 @@ export async function setupSolarPostalForms(
     state.verifications++;
     state.stepUp = route;
   });
-  return { state, persistShipment, customerState, finalReview, firstSolar, olderSolar };
+  return {
+    state,
+    persistShipment,
+    customerState,
+    finalReview,
+    postalReview,
+    firstSolar,
+    olderSolar,
+  };
 }

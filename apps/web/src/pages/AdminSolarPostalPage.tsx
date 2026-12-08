@@ -45,6 +45,7 @@ import {
 import { useAccountUser } from '../hooks/useAccountUser.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { QueueEmptyState } from '../components/QueueEmptyState.js';
+import { FinancialReviewDisclosure } from '../components/FinancialReviewDisclosure.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import {
   RecordEditorActions,
@@ -112,30 +113,24 @@ interface Row {
 type PostalLane = 'needs_staff' | 'waiting_customer' | 'all';
 type FinalDecision = 'approve' | 'reject' | 'close-no-contract';
 interface FinalReview {
-  hash: string;
-  data: {
-    requestId: string;
-    currentStatus: string;
-    postalStatus: string | null;
-    trackingNumber: string | null;
-    reason: string | null;
-    outcome: string;
-  };
+  requestId: string;
+  currentStatus: string;
+  postalStatus: string | null;
+  trackingNumber: string | null;
+  reason: string | null;
+  outcome: string;
 }
 interface PostalReview {
-  hash: string;
-  data: {
-    requestId: string;
-    currentRequestStatus: string;
-    currentPostalStatus: string;
-    courier: string | null;
-    trackingNumber: string | null;
-    sendDate: string | null;
-    receiptImageId: string | null;
-    reason: string | null;
-    postalOutcome: string;
-    requestOutcome: string;
-  };
+  requestId: string;
+  currentRequestStatus: string;
+  currentPostalStatus: string;
+  courier: string | null;
+  trackingNumber: string | null;
+  sendDate: string | null;
+  receiptImageId: string | null;
+  reason: string | null;
+  postalOutcome: string;
+  requestOutcome: string;
 }
 
 export function AdminSolarPostalPage(props: Parameters<typeof AdminSolarPostalWorkspace>[0] = {}) {
@@ -250,7 +245,7 @@ function AdminSolarPostalWorkspace({
   const [preview, setPreview] = useState<string | null>(null);
 
   const [action, setAction] = useState<
-    (TeamAction & { review?: FinalReview; postalReview?: PostalReview }) | null
+    (TeamAction & { finalReview?: FinalReview; postalReview?: PostalReview }) | null
   >(null);
   const actionRef = useRef<typeof action>(null);
   const [preparingDecision, setPreparingDecision] = useState(false);
@@ -522,14 +517,14 @@ function AdminSolarPostalWorkspace({
             ? { risk: 'destructive' as const }
             : {}),
           title: options.title,
-          description: options.requestId,
+          description: copy('solarFinalNoFinancialChange'),
           path: options.path,
           method: 'POST',
           body: { ...body, expectedReviewHash: value.hash },
           conflictMessage: options.conflict,
           ...(options.kind === 'postal'
-            ? { postalReview: value as PostalReview }
-            : { review: value as FinalReview }),
+            ? { postalReview: value.data as PostalReview }
+            : { finalReview: value.data as FinalReview }),
         });
       } catch {
         if (request === reviewRequest.current) setError(true);
@@ -580,6 +575,8 @@ function AdminSolarPostalWorkspace({
   const viewGeneration = reviewRequest.current;
   const decision = decisionEditor && solarPostalDecisions[decisionEditor];
   const reason = decision && 'reason' in decision ? decision : undefined;
+  const finalReview = action?.finalReview;
+  const postalReview = action?.postalReview;
   const editorTitle =
     recordEditor === 'create-contract'
       ? copy('solarCreateContract')
@@ -656,9 +653,17 @@ function AdminSolarPostalWorkspace({
     if (!row || busy() || decisionUnconfirmed) return;
     propose({
       title: copy('solarStartFinalReview'),
-      description: row.id,
+      description: copy('solarFinalNoFinancialChange'),
       path: `/api/admin/solar/requests/${row.id}/start-final-review`,
       method: 'POST',
+      finalReview: {
+        requestId: row.id,
+        currentStatus: row.request_status,
+        postalStatus: row.postal_status,
+        trackingNumber: row.tracking_number,
+        reason: null,
+        outcome: 'final_review',
+      },
     });
   }
 
@@ -1619,6 +1624,7 @@ function AdminSolarPostalWorkspace({
       {action && (
         <TeamActionDialog
           action={action}
+          focusSummary={Boolean(finalReview || postalReview)}
           finalFocus={
             decisionEditor || (guidanceEditor && guidanceAction)
               ? () =>
@@ -1676,121 +1682,159 @@ function AdminSolarPostalWorkspace({
             if (actionGeneration === reviewRequest.current) invalidateReview();
           }}
           summary={
-            action.review ? (
+            finalReview ? (
               <FinancialReviewSummary
                 title={copy('solarFinalReviewTitle')}
+                compact
+                totalFirst
+                total={{
+                  label: copy('solarFinalOutcome'),
+                  value: copy(`status_${finalReview.outcome}`),
+                }}
                 rows={[
-                  {
-                    id: 'request',
-                    label: copy('staffRequest'),
-                    value: action.review.data.requestId,
-                  },
-                  {
-                    id: 'status',
-                    label: copy('solarFinalCurrentStatus'),
-                    value: copy(`status_${action.review.data.currentStatus}`),
-                  },
                   {
                     id: 'postal',
                     label: copy('postalStatus'),
-                    value: action.review.data.postalStatus
-                      ? copy(`postal_${action.review.data.postalStatus}`)
+                    value: finalReview.postalStatus
+                      ? copy(`postal_${finalReview.postalStatus}`)
                       : copy('solarFinalNotAvailable'),
                   },
-                  ...(action.review.data.trackingNumber
+                  ...(finalReview.trackingNumber
                     ? [
                         {
                           id: 'tracking',
                           label: copy('postalTracking'),
-                          value: action.review.data.trackingNumber,
+                          value: <bdi dir="ltr">{finalReview.trackingNumber}</bdi>,
                         },
                       ]
                     : []),
-                  ...(action.review.data.reason
+                  ...(finalReview.reason
                     ? [
                         {
                           id: 'reason',
                           label: reason ? tSolarStaffRecord(reason.reason, locale) : copy('reason'),
                           value: (
-                            <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                              {action.review.data.reason}
+                            <span
+                              dir="auto"
+                              className="inline-block whitespace-pre-wrap text-start wrap-anywhere"
+                            >
+                              {finalReview.reason}
                             </span>
                           ),
                         },
                       ]
                     : []),
                 ]}
-                total={{
-                  label: copy('solarFinalOutcome'),
-                  value: copy(`status_${action.review.data.outcome}`),
-                }}
-                notice={copy('solarFinalNoFinancialChange')}
-              />
-            ) : action.postalReview ? (
+              >
+                <FinancialReviewDisclosure
+                  label={copy('details')}
+                  rows={[
+                    {
+                      id: 'request',
+                      label: copy('staffRequest'),
+                      value: finalReview.requestId,
+                    },
+                    {
+                      id: 'status',
+                      label: copy('solarFinalCurrentStatus'),
+                      value: copy(`status_${finalReview.currentStatus}`),
+                    },
+                  ]}
+                />
+              </FinancialReviewSummary>
+            ) : postalReview ? (
               <FinancialReviewSummary
                 title={copy('postalReviewTitle')}
+                compact
+                totalFirst
+                total={{
+                  label: copy('solarFinalOutcome'),
+                  value: copy(`status_${postalReview.requestOutcome}`),
+                }}
                 rows={[
                   {
-                    id: 'request',
-                    label: copy('staffRequest'),
-                    value: action.postalReview.data.requestId,
-                  },
-                  {
-                    id: 'request-status',
-                    label: copy('solarFinalCurrentStatus'),
-                    value: copy(`status_${action.postalReview.data.currentRequestStatus}`),
-                  },
-                  {
-                    id: 'postal-status',
-                    label: copy('postalStatus'),
-                    value: copy(`postal_${action.postalReview.data.currentPostalStatus}`),
+                    id: 'postal-outcome',
+                    label: copy('postalReviewOutcome'),
+                    value: copy(`postal_${postalReview.postalOutcome}`),
                   },
                   {
                     id: 'courier',
                     label: copy('postalCourier'),
-                    value: action.postalReview.data.courier ?? copy('solarFinalNotAvailable'),
+                    value: postalReview.courier ?? copy('solarFinalNotAvailable'),
                   },
                   {
                     id: 'tracking',
                     label: copy('postalTracking'),
-                    value:
-                      action.postalReview.data.trackingNumber ?? copy('solarFinalNotAvailable'),
+                    value: postalReview.trackingNumber ? (
+                      <bdi dir="ltr">{postalReview.trackingNumber}</bdi>
+                    ) : (
+                      copy('solarFinalNotAvailable')
+                    ),
                   },
                   {
                     id: 'send-date',
                     label: copy('postalSendDate'),
-                    value: action.postalReview.data.sendDate ?? copy('solarFinalNotAvailable'),
-                  },
-                  {
-                    id: 'receipt',
-                    label: copy('postalReceipt'),
-                    value: action.postalReview.data.receiptImageId ?? copy('postalNoReceipt'),
-                  },
-                  ...(action.postalReview.data.reason
-                    ? [
-                        {
-                          id: 'reason',
-                          label: reason ? tSolarStaffRecord(reason.reason, locale) : copy('reason'),
-                          value: (
-                            <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                              {action.postalReview.data.reason}
-                            </span>
-                          ),
-                        },
-                      ]
-                    : []),
-                  {
-                    id: 'postal-outcome',
-                    label: copy('postalReviewOutcome'),
-                    value: copy(`postal_${action.postalReview.data.postalOutcome}`),
+                    value:
+                      (typeof postalReview.sendDate === 'string'
+                        ? postalCalendarDate(postalReview.sendDate, locale)
+                        : null) ?? copy('solarFinalNotAvailable'),
                   },
                 ]}
-                total={{
-                  label: copy('solarFinalOutcome'),
-                  value: copy(`status_${action.postalReview.data.requestOutcome}`),
-                }}
-                notice={copy('solarFinalNoFinancialChange')}
-              />
+                notice={
+                  !postalReview.receiptImageId ? (
+                    copy('postalNoReceipt')
+                  ) : typeof postalReview.receiptImageId === 'string' &&
+                    row?.id === postalReview.requestId ? (
+                    <SolarPostalReceiptPreview
+                      requestId={postalReview.requestId}
+                      profileId={row.profile_id}
+                      receiptId={postalReview.receiptImageId}
+                      staff
+                      disabled={commandPending || decisionUnconfirmed}
+                    />
+                  ) : undefined
+                }
+              >
+                {postalReview.reason && (
+                  <dl className="space-y-1 border-t px-4 py-3 text-sm">
+                    <dt className="font-medium">
+                      {reason ? tSolarStaffRecord(reason.reason, locale) : copy('reason')}
+                    </dt>
+                    <dd dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                      {postalReview.reason}
+                    </dd>
+                  </dl>
+                )}
+                <FinancialReviewDisclosure
+                  label={copy('details')}
+                  rows={[
+                    {
+                      id: 'request',
+                      label: copy('staffRequest'),
+                      value: postalReview.requestId,
+                    },
+                    {
+                      id: 'request-status',
+                      label: copy('solarFinalCurrentStatus'),
+                      value: copy(`status_${postalReview.currentRequestStatus}`),
+                    },
+                    {
+                      id: 'postal-status',
+                      label: copy('postalStatus'),
+                      value: copy(`postal_${postalReview.currentPostalStatus}`),
+                    },
+                    ...(postalReview.receiptImageId
+                      ? [
+                          {
+                            id: 'receipt',
+                            label: copy('postalReceipt'),
+                            value: postalReview.receiptImageId,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </FinancialReviewSummary>
             ) : undefined
           }
           onSuccess={async (receipt) => {
