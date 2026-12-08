@@ -399,17 +399,20 @@ function OwnedAdminElectricityPriceAdjustmentsPage({
                     {formCopy(canBrowseContracts ? 'referenceHelp' : 'contractHelp')}
                   </FormDescription>
                   <div className="grid min-w-0 items-start gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                    <FormControl>
-                      <Input
-                        {...field}
-                        aria-required="true"
-                        dir="ltr"
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        disabled={selectionLocked}
-                      />
-                    </FormControl>
+                    <div className={recordEditorField}>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          aria-required="true"
+                          dir="ltr"
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          disabled={selectionLocked}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </div>
                     <Button
                       type="submit"
                       disabled={selectionLocked || form.formState.isSubmitting}
@@ -424,7 +427,6 @@ function OwnedAdminElectricityPriceAdjustmentsPage({
                       {copy('open')}
                     </Button>
                   </div>
-                  <FormMessage />
                 </FormItem>
               )}
             />

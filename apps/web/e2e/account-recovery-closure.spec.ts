@@ -305,6 +305,12 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('link', { name: t('auth.recovery.title', locale), exact: true }).click();
     const lookup = page.locator('#recovery-case-id');
     await expect(lookup).toHaveAttribute('aria-required', 'true');
+    await expect(lookup).toHaveAccessibleDescription(t('auth.recovery.lookupHelp', locale));
+    await lookup.press('Enter');
+    await expect(lookup).toBeFocused();
+    await expect(lookup).toHaveAccessibleDescription(
+      `${t('auth.recovery.lookupHelp', locale)} ${t('auth.recovery.invalidCaseId', locale)}`
+    );
     await lookup.fill('invalid-case-id');
     await page.getByRole('button', { name: t('auth.recovery.load', locale), exact: true }).click();
     await expect(lookup).toHaveAttribute('aria-invalid', 'true');

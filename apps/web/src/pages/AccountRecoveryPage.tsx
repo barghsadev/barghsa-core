@@ -634,6 +634,8 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
       {caseRecovery !== null && <p role="alert">{confirmationText('unconfirmed', locale)}</p>}
       {entry.mode === 'lookup' && (
         <form
+          noValidate
+          aria-label={text('caseLookup')}
           onSubmit={(e) => {
             e.preventDefault();
             const id = caseId.trim().toLowerCase();
@@ -646,10 +648,13 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
           }}
           className={recordEditorSurface}
         >
-          <RecordEditorSection title={text('caseLookup')} description={text('lookupHelp')}>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-0 flex-1 basis-64 space-y-1.5">
-                <Label htmlFor="recovery-case-id">{t('auth.recovery.caseId', locale)}</Label>
+          <RecordEditorSection title={text('caseLookup')}>
+            <Label htmlFor="recovery-case-id">{t('auth.recovery.caseId', locale)}</Label>
+            <p id="recovery-lookup-help" className="text-sm text-muted-foreground">
+              {text('lookupHelp')}
+            </p>
+            <div className="grid min-w-0 items-start gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <div className={recordEditorField}>
                 <Input
                   id="recovery-case-id"
                   required
@@ -657,22 +662,29 @@ function RecoveryWorkflow({ actor, entry }: { actor: string | null; entry: Recov
                   value={caseId}
                   dir="ltr"
                   autoComplete="off"
+                  autoCapitalize="none"
                   spellCheck={false}
                   aria-invalid={invalidCaseId || undefined}
-                  aria-describedby={invalidCaseId ? 'recovery-lookup-error' : undefined}
+                  aria-describedby={
+                    invalidCaseId
+                      ? 'recovery-lookup-help recovery-lookup-error'
+                      : 'recovery-lookup-help'
+                  }
                   onChange={(e) => {
                     setCaseId(e.target.value);
                     setInvalidCaseId(false);
                   }}
                 />
+                {invalidCaseId && (
+                  <p id="recovery-lookup-error" role="alert" className="text-sm text-destructive">
+                    {text('invalidCaseId')}
+                  </p>
+                )}
               </div>
-              <Button type="submit">{t('auth.recovery.load', locale)}</Button>
+              <Button type="submit" className="min-h-11">
+                {t('auth.recovery.load', locale)}
+              </Button>
             </div>
-            {invalidCaseId && (
-              <p id="recovery-lookup-error" role="alert" className="mt-2 text-sm text-destructive">
-                {text('invalidCaseId')}
-              </p>
-            )}
           </RecordEditorSection>
         </form>
       )}
