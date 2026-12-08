@@ -378,6 +378,18 @@ for (const locale of ['en', 'fa'] as const)
     await expect(documents).toBeChecked();
     await documents.press('ArrowDown');
     await expect(override).toBeChecked();
+    const pastedReason = `${'x'.repeat(995)} VER-0417`;
+    await overrideReason.focus();
+    await page.keyboard.insertText(pastedReason);
+    await expect(overrideReason).toHaveValue(pastedReason);
+    await expect(overrideReason).toHaveAccessibleDescription(
+      `${copy('overrideReasonTooLong', locale)} ${copy('overrideAuditHelp', locale)} ${copy('overrideExample', locale)}`
+    );
+    await review.click();
+    await expect(overrideReason).toBeFocused();
+    await expect(dialog).toHaveCount(0);
+    expect(uploads).toEqual([]);
+    expect(writes).toEqual([]);
     await overrideReason.fill('I checked the original papers in person.');
     await expect(overrideReason.locator('..').locator('bdi')).toContainText(
       /1,000|۱٬۰۰۰|1000|۱۰۰۰/
@@ -391,6 +403,18 @@ for (const locale of ['en', 'fa'] as const)
     await expect(dialog).toHaveCount(0);
     await expect(overrideReason).toHaveValue('I checked the original papers in person.');
     await documents.check();
+
+    const note = page.locator('#crm-verify-reason');
+    await note.focus();
+    await page.keyboard.insertText(pastedReason);
+    await expect(note).toHaveValue(pastedReason);
+    await expect(note).toHaveAttribute('aria-invalid', 'true');
+    await review.click();
+    await expect(note).toBeFocused();
+    await expect(dialog).toHaveCount(0);
+    expect(uploads).toEqual([]);
+    expect(writes).toEqual([]);
+    await note.fill('');
 
     const evidence = page.locator(`#verification-file-${documentType}`);
     await review.click();

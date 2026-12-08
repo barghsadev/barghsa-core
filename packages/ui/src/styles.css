@@ -92,7 +92,7 @@
   }
 
   .review-dialog [data-slot='dialog-header'].review-with-close {
-    @apply pe-12;
+    @apply pe-15;
   }
 
   .review-dialog [data-slot='dialog-title'] {

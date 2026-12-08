@@ -105,6 +105,20 @@ export function ProfileVerificationReview({
       ? text('unverifiedProfile')
       : t(`crm.list.${status}`, locale);
   const reason = action ? (reasons[action] ?? '') : '';
+  const reasonLength = reason.trim().length;
+  const overrideLength = overrideReason.trim().length;
+  const reasonTooLong = reasonLength > noteLimit;
+  const overrideTooLong = overrideLength > noteLimit;
+  const reasonError = reasonTooLong
+    ? text('verificationNoteTooLong')
+    : issue?.field === 'reason'
+      ? text('decisionReasonRequired')
+      : undefined;
+  const overrideError = overrideTooLong
+    ? text('overrideReasonTooLong')
+    : issue?.field === 'override'
+      ? text('overrideRequired')
+      : undefined;
   const reasonLabel = text(verifying ? 'optionalReviewNote' : 'decisionReason');
   const verificationNote =
     profileType === 'LEGAL' ? 'legalVerificationNoteExample' : 'verificationNoteExample';
@@ -145,14 +159,14 @@ export function ProfileVerificationReview({
 
   async function review() {
     if (!action || disabled || sending.current) return;
-    if (!verifying && !reason.trim()) {
-      setIssue({ field: 'reason' });
-      reasonInput.current?.focus();
-      return;
-    }
-    if (useOverride && !overrideReason.trim()) {
+    if (useOverride && (!overrideLength || overrideTooLong)) {
       setIssue({ field: 'override' });
       overrideInput.current?.focus();
+      return;
+    }
+    if (reasonTooLong || (!verifying && !reasonLength)) {
+      setIssue({ field: 'reason' });
+      reasonInput.current?.focus();
       return;
     }
     const invalidFile = policy.documents.find(
@@ -536,21 +550,23 @@ export function ProfileVerificationReview({
               </div>
             )}
             {useOverride && (
-              <div className="space-y-1.5">
+              <div className="max-w-prose space-y-1.5 rounded-lg border bg-muted/30 px-3 py-2.5">
                 <Label htmlFor="verification-override-reason">{text('overrideReason')}</Label>
+                <p id="verification-override-audit" className="text-xs text-muted-foreground">
+                  {text('overrideAuditHelp')}
+                </p>
                 <Textarea
                   ref={overrideInput}
                   id="verification-override-reason"
                   aria-required="true"
-                  aria-invalid={issue?.field === 'override' || undefined}
+                  aria-invalid={Boolean(overrideError) || undefined}
                   aria-describedby={
-                    issue?.field === 'override'
-                      ? 'verification-override-error verification-override-help'
-                      : 'verification-override-help'
+                    overrideError
+                      ? 'verification-override-error verification-override-audit verification-override-help'
+                      : 'verification-override-audit verification-override-help'
                   }
                   rows={2}
-                  maxLength={noteLimit}
-                  className="min-h-14 resize-y bg-background"
+                  className="min-h-14 max-h-36 resize-y bg-background"
                   dir="auto"
                   value={overrideReason}
                   onChange={(event) => {
@@ -558,19 +574,19 @@ export function ProfileVerificationReview({
                     if (issue?.field === 'override') setIssue(null);
                   }}
                 />
-                {issue?.field === 'override' && (
+                {overrideError && (
                   <p
                     id="verification-override-error"
                     role="alert"
                     className="text-xs text-destructive"
                   >
-                    {text('overrideRequired')}
+                    {overrideError}
                   </p>
                 )}
                 <RecordNoteHelp
                   id="verification-override-help"
                   locale={locale}
-                  length={overrideReason.length}
+                  length={overrideLength}
                   maxLength={noteLimit}
                 >
                   {text('overrideExample')}
@@ -579,21 +595,20 @@ export function ProfileVerificationReview({
             )}
           </div>
           {action && (
-            <div className="space-y-1.5">
+            <div className="max-w-prose space-y-1.5">
               <Label htmlFor="crm-verify-reason">{reasonLabel}</Label>
               <Textarea
                 ref={reasonInput}
                 id="crm-verify-reason"
                 aria-required={!verifying || undefined}
-                aria-invalid={issue?.field === 'reason' || undefined}
+                aria-invalid={Boolean(reasonError) || undefined}
                 aria-describedby={
-                  issue?.field === 'reason'
+                  reasonError
                     ? 'verification-decision-error verification-decision-help'
                     : 'verification-decision-help'
                 }
                 rows={2}
-                maxLength={noteLimit}
-                className="min-h-14 resize-y bg-background"
+                className="min-h-14 max-h-36 resize-y bg-background"
                 dir="auto"
                 value={reason}
                 onChange={(event) => {
@@ -602,19 +617,19 @@ export function ProfileVerificationReview({
                   if (issue?.field === 'reason') setIssue(null);
                 }}
               />
-              {issue?.field === 'reason' && (
+              {reasonError && (
                 <p
                   id="verification-decision-error"
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  {text('decisionReasonRequired')}
+                  {reasonError}
                 </p>
               )}
               <RecordNoteHelp
                 id="verification-decision-help"
                 locale={locale}
-                length={reason.length}
+                length={reasonLength}
                 maxLength={noteLimit}
               >
                 {text(

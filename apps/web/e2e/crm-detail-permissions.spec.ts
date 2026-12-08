@@ -1405,6 +1405,10 @@ for (const locale of ['fa', 'en'] as const)
         .poll(() => page.locator('html').evaluate((node) => node.classList.contains('dark')))
         .toBe(darkMode);
       await expect.poll(() => review.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+      await page.getByRole('main').evaluate((main) => {
+        main.scrollTop = 0;
+      });
+      await expect(heading).toBeInViewport({ ratio: 1 });
       const a11y = await new AxeBuilder({ page })
         .include('main')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
