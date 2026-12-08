@@ -5,6 +5,7 @@ import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms as setup } from './catalogue-form-fixture';
 import { tCatalogue } from '../../../packages/i18n/src/catalogue';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { settingsDateEntryText } from '@barghsa/i18n/settings-forms';
 import { setFixedCalendarTime } from './fixed-calendar-time';
 import { catalogueConsumptionText } from '../src/pages/catalogue-consumption-text';
@@ -15,6 +16,7 @@ import {
   catalogueProduct,
   catalogueDetail,
   catalogueReferences,
+  catalogueTypes,
   hardwareId,
   secondCatalogueId,
 } from '../src/test/catalogue-fixtures';
@@ -26,6 +28,135 @@ async function reads(page: Page) {
       return route.fulfill({ json: catalogueReferences });
     return route.fulfill({ json: catalogueDetail() });
   });
+}
+
+for (const locale of ['en', 'fa'] as const) {
+  for (const type of catalogueTypes) {
+    if (type !== 'electricity') {
+      test(`keeps a new ${type} draft until staff choose to discard it (${locale})`, async ({
+        page,
+      }) => {
+        await setup(page, locale, locale === 'fa');
+        const label = (key: string) => tCatalogue(key, locale);
+        await page.route(`**${base}?*`, (route) => {
+          const hardware = new URL(route.request().url()).searchParams.get('type') === 'hardware';
+          return route.fulfill({ json: hardware ? [catalogueDetail('hardware', hardwareId)] : [] });
+        });
+        await page.goto(`/admin/catalogue/${type}/new`);
+        const form = page.getByRole('form', { name: label('editor'), exact: true });
+        const field = form.locator('#catalogue-titleEn');
+        const cancel = form.getByRole('link', { name: label('cancel'), exact: true });
+        const prompt = page.getByRole('dialog', {
+          name: formNavigationText('leaveDraftTitle', locale),
+        });
+        await field.fill('New product draft');
+        await cancel.click();
+        const keep = prompt.getByRole('button', {
+          name: formNavigationText('keepEditing', locale),
+        });
+        await expect(keep).toBeFocused();
+        await keep.click();
+        await expect(field).toHaveValue('New product draft');
+        await cancel.click();
+        await prompt
+          .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+          .click();
+        await expect(page).toHaveURL(`/admin/catalogue/${type}`);
+      });
+    }
+
+    test(`reconciles a saved ${type} change with the current edit (${locale})`, async ({
+      page,
+    }) => {
+      await setup(page, locale, locale === 'fa');
+      const label = (key: string) => tCatalogue(key, locale);
+      let record = catalogueDetail(type);
+      let equipment = [hardwareId];
+      let failRead = false;
+      const writes: unknown[] = [];
+      await page.route(`**${base}/${id}`, (route) => {
+        if (route.request().method() === 'GET')
+          return route.fulfill({ status: failRead ? 503 : 200, json: record });
+        const body = route.request().postDataJSON();
+        writes.push(body);
+        record = { ...record, ...body };
+        return route.fulfill({ json: record });
+      });
+      await page.route(`**${base}/${id}/rule-references`, (route) =>
+        route.fulfill({ json: catalogueReferences })
+      );
+      await page.route(`**${base}?type=hardware`, (route) =>
+        route.fulfill({
+          json: [
+            catalogueDetail('hardware', hardwareId),
+            catalogueDetail('hardware', secondCatalogueId),
+          ],
+        })
+      );
+      await page.route(`**/api/admin/catalogue/saving-plans/${id}/configuration`, (route) =>
+        route.fulfill({ json: { ...catalogueConfig, hardwareIds: equipment } })
+      );
+      await page.goto(`/admin/catalogue/${type}/${id}/edit`);
+      const form = page.getByRole('form', { name: label('editor'), exact: true });
+      const field = form.locator('#catalogue-titleEn');
+      const inherited = form.locator('#catalogue-titleFa');
+      const refresh = page.getByRole('button', { name: label('refresh'), exact: true });
+      const save = form.getByRole('button', { name: label('save'), exact: true });
+      const recovery = form.getByRole('alert').filter({ hasText: label('savedProductChanged') });
+      const keep = recovery.getByRole('button', {
+        name: formNavigationText('keepChanges', locale),
+      });
+      const raw = '  Edited title  ';
+      await field.fill(raw);
+      const newerTitle = 'عنوان ذخیره‌شده تازه';
+      record = {
+        ...record,
+        title: { fa: newerTitle, en: 'Updated title' },
+        description: { ...record.description, en: 'Updated description' },
+      };
+      equipment = [hardwareId, secondCatalogueId];
+      await refresh.click();
+      await expect(recovery).toBeVisible();
+      await expect(field).toHaveValue(raw);
+      await expect(save).toBeDisabled();
+      await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      if (type === 'consultation') {
+        failRead = true;
+        await refresh.click();
+        await expect(keep).toBeDisabled();
+        await expect(field).toHaveValue(raw);
+        failRead = false;
+        await refresh.click();
+      }
+      if (type === 'consultation' && locale === 'fa') {
+        await recovery
+          .getByRole('button', { name: formNavigationText('discardDraft', locale) })
+          .click();
+        await expect(field).toHaveValue('Updated title');
+        await field.fill(raw);
+      } else await keep.click();
+      await expect(field).toHaveValue(raw);
+      await expect(inherited).toHaveValue(newerTitle);
+      await save.click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByTestId('catalogue-save-review')).toContainText('Updated title');
+      expect(writes).toEqual([]);
+      await dialog
+        .getByRole('button', { name: confirmationText('confirm', locale), exact: true })
+        .click();
+      await expect(page).toHaveURL(`/admin/catalogue/${type}/${id}`);
+      expect(writes).toEqual([
+        {
+          title: { fa: newerTitle, en: raw.trim() },
+          description: { fa: record.description.fa, en: 'Updated description' },
+          categories: [],
+          ...(type === 'saving_plan' ? { hardwareIds: [hardwareId, secondCatalogueId] } : {}),
+          ...(type === 'electricity' ? { minKwh: '100', maxKwh: '5000' } : {}),
+        },
+      ]);
+    });
+  }
 }
 
 for (const locale of ['en', 'fa'] as const) {
@@ -692,8 +823,12 @@ test('catalogue delayed validator blocks duplicate submits and ignores a changed
   release();
   await expect(page.locator('#catalogue-titleEn')).toBeEnabled();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('#catalogue-titleEn')).toHaveValue('Sample product');
+  await expect(page.locator('#catalogue-titleEn')).toHaveValue(' ');
   await expect(page.locator('#catalogue-titleEn')).not.toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Save product', exact: true }).click();
+  await expect(page.locator('#catalogue-titleEn')).toBeFocused();
+  await expect(page.locator('#catalogue-titleEn')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 test('catalogue scheduled prices reject DST gaps, invalidate changed zones and verify future history', async ({
   page,

@@ -3,6 +3,8 @@ import {
   catalogueInteger,
   cataloguePrice,
   productDefaults,
+  productDraftDiffers,
+  mergeProductDraft,
   priceDefaults,
   categoryOptions,
   detailBasis,
@@ -33,6 +35,47 @@ const draft = {
   hardwareIds: [hardwareId],
   price: ' ۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳ ',
 };
+it('keeps authored product text and individual selections while adopting other saved edits', () => {
+  const original = {
+    ...productDefaults,
+    categories: ['previous-category', 'unchanged-category'],
+    hardwareIds: ['existing-meter', 'existing-sensor'],
+  };
+  const local = {
+    ...original,
+    titleFa: ' عنوان جدید ',
+    categories: ['local-category', 'unchanged-category'],
+    hardwareIds: ['existing-sensor', 'draft-meter'],
+  };
+  const saved = {
+    ...original,
+    titleEn: 'Saved title',
+    categories: ['server-category', 'previous-category'],
+    hardwareIds: ['existing-meter', 'existing-sensor', 'new-remote-device'],
+  };
+  expect(
+    productDraftDiffers(original, { ...original, categories: [...original.categories].reverse() })
+  ).toBe(false);
+  expect(productDraftDiffers(original, local)).toBe(true);
+  expect(mergeProductDraft(original, local, saved)).toEqual({
+    ...saved,
+    titleFa: local.titleFa,
+    categories: ['server-category', 'local-category'],
+    hardwareIds: ['existing-sensor', 'new-remote-device', 'draft-meter'],
+  });
+});
+
+it('retains edited electricity bounds if a newer record switches off the range', () => {
+  const original = { ...productDefaults, configureLimits: true, minKwh: '100', maxKwh: '600' };
+  const local = { ...original, minKwh: ' ۲۵۰ ' };
+  const saved = { ...productDefaults, titleEn: 'New saved title' };
+  expect(mergeProductDraft(original, local, saved)).toEqual({ ...local, titleEn: saved.titleEn });
+  expect(mergeProductDraft(original, local, { ...original, maxKwh: '800' })).toMatchObject({
+    minKwh: local.minKwh,
+    maxKwh: '800',
+  });
+});
+
 it('keeps large localized integer amounts exact and accepts zero without decimal/exponent coercion', () => {
   expect(catalogueInteger(draft.price)).toBe('9007199254740993');
   expect(catalogueInteger('٠٠١٢٣')).toBe('123');

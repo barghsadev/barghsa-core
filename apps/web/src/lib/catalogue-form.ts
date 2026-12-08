@@ -79,6 +79,50 @@ export const productDefaults: Draft = {
   minKwh: '',
   maxKwh: '',
 };
+const productDraftFields = Object.keys(productDefaults) as (keyof Draft)[];
+const consumptionFields = ['configureLimits', 'minKwh', 'maxKwh'] as const;
+
+function sameDraftValue(before: Draft[keyof Draft], after: Draft[keyof Draft]) {
+  if (Array.isArray(before) && Array.isArray(after))
+    return JSON.stringify([...before].sort()) === JSON.stringify([...after].sort());
+  return before === after;
+}
+
+export function productDraftDiffers(before: Draft, after: Draft) {
+  return productDraftFields.some((field) => !sameDraftValue(before[field], after[field]));
+}
+
+function mergeProductChoices(original: string[], draft: string[], saved: string[]) {
+  return [
+    ...saved.filter((item) => !original.includes(item) || draft.includes(item)),
+    ...draft.filter((item) => !original.includes(item) && !saved.includes(item)),
+  ];
+}
+
+export function mergeProductDraft(original: Draft, draft: Draft, saved: Draft): Draft {
+  const result = { ...saved };
+  function applyEdit<Field extends keyof Draft>(field: Field) {
+    if (!sameDraftValue(original[field], draft[field])) result[field] = draft[field];
+  }
+  for (const field of productDraftFields) applyEdit(field);
+  result.categories = mergeProductChoices(original.categories, draft.categories, saved.categories);
+  result.hardwareIds = mergeProductChoices(
+    original.hardwareIds,
+    draft.hardwareIds,
+    saved.hardwareIds
+  );
+  if (
+    original.configureLimits !== saved.configureLimits &&
+    consumptionFields.some((field) => original[field] !== draft[field])
+  ) {
+    // A saved enable/disable change would otherwise hide a locally edited range.
+    result.configureLimits = draft.configureLimits;
+    result.minKwh = draft.minKwh;
+    result.maxKwh = draft.maxKwh;
+  }
+  return result;
+}
+
 export interface PriceDraft {
   price: string;
   scheduled: boolean;

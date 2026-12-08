@@ -32,6 +32,7 @@ const en: Record<string, string> = {
   productName: 'Product',
   productDetails: 'Product details',
   productCopyHelp: 'Enter a product title in each language. Descriptions are optional.',
+  savedProductChanged: 'The saved product changed',
   descriptionExample_consultation:
     'For example, “We review your workshop’s electricity use and suggest ways to lower costs.”',
   descriptionExample_hardware:
@@ -292,6 +293,7 @@ const fa: Record<string, string> = {
   productName: 'محصول',
   productDetails: 'مشخصات محصول',
   productCopyHelp: 'عنوان محصول را به هر دو زبان وارد کنید. توضیحات اختیاری است.',
+  savedProductChanged: 'محصول ذخیره‌شده تغییر کرده است',
   descriptionExample_consultation:
     'مثلاً «مصرف برق کارگاه را بررسی می‌کنیم و راهکارهای کاهش هزینه را پیشنهاد می‌دهیم.»',
   descriptionExample_hardware: 'مثلاً «شامل کنتور سه‌فاز و لوازم نصب است.»',

@@ -18,9 +18,11 @@ import {
   StickyRecordEditorActions,
 } from '../components/StickyRecordEditorActions.js';
 import {
+  CatalogueDraftRecovery,
   CatalogueFieldFeedback,
   CatalogueSaveButton,
 } from '../components/CatalogueEditorFeedback.js';
+import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import {
   CatalogueProductSaveReview,
   type CatalogueProductReview,
@@ -74,6 +76,8 @@ import {
   certificateConsultationCategory,
   requiresLegalConsultationProfile,
   productDefaults,
+  productDraftDiffers,
+  mergeProductDraft,
   priceDefaults,
   cataloguePrice,
   validProducts,
@@ -193,6 +197,7 @@ export default function AdminCataloguePage({
     return rule === 'optional' && !raw.trim() ? label('unset') : label('invalidPrice');
   }
   const listView = !view || view === 'list';
+  const productRoute = view === 'new' || view === 'edit';
   const productFormView = !view || view === 'new' || view === 'edit';
   const detailsView = !view || view === 'detail';
   const pricesView = detailsView || view === 'price';
@@ -211,6 +216,9 @@ export default function AdminCataloguePage({
   const systemRequiresLegalProfile =
     type === 'consultation' && requiresLegalConsultationProfile([], detail?.systemKey);
   const [hasDraft, setHasDraft] = useState(false);
+  const [productRecovery, setProductRecovery] = useState<Draft | null>(null);
+  const productDraftBase = useRef(productDefaults);
+  const verifiedProductReceipt = useRef(false);
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'denied'>('loading'),
     [revision, setRevision] = useState(0);
   const [listRevision, setListRevision] = useState(0);
@@ -297,6 +305,7 @@ export default function AdminCataloguePage({
       : null;
   function setDraft(value: Draft | null) {
     if (!value) {
+      productDraftBase.current = productDefaults;
       productForm.form.reset(productDefaults);
       setHasDraft(false);
       return;
@@ -459,6 +468,19 @@ export default function AdminCataloguePage({
     (live.current.type !== 'saving_plan' ||
       !productFormView ||
       live.current.hardwareState === 'ready');
+  const productDraftDirty = () =>
+    productDraftDiffers(productDraftBase.current, productForm.form.getValues());
+  function resolveProductDraft(keepEdits: boolean) {
+    if (!productRecovery || blocked || !ready()) return;
+    const merged = keepEdits
+      ? mergeProductDraft(productDraftBase.current, productForm.form.getValues(), productRecovery)
+      : null;
+    generation.current++;
+    productDraftBase.current = productRecovery;
+    productForm.form.reset(productRecovery);
+    if (merged) setDraft(merged);
+    setProductRecovery(null);
+  }
   useEffect(
     () => () => {
       generation.current++;
@@ -661,7 +683,7 @@ export default function AdminCataloguePage({
         priceForm.form.reset(priceDefaults);
         setPriceOpen(false);
         setInvalidDate(false);
-        productForm.form.reset({
+        const nextDraft: Draft = {
           titleFa: product?.title.fa ?? '',
           titleEn: product?.title.en ?? '',
           descriptionFa: product?.description?.fa ?? '',
@@ -678,7 +700,21 @@ export default function AdminCataloguePage({
             product?.electricityLimits?.maxKwh === '0'
               ? ''
               : (product?.electricityLimits?.maxKwh ?? ''),
-        });
+        };
+        if (
+          view === 'edit' &&
+          source.current?.scope === scopeKey &&
+          requiredRead === null &&
+          productDraftDirty()
+        ) {
+          setProductRecovery(
+            productDraftDiffers(productDraftBase.current, nextDraft) ? nextDraft : null
+          );
+        } else {
+          productDraftBase.current = nextDraft;
+          productForm.form.reset(nextDraft);
+          setProductRecovery(null);
+        }
         setHasDraft(true);
       }
       source.current = {
@@ -819,6 +855,8 @@ export default function AdminCataloguePage({
     acceptedReferences.current = null;
     setSaved(false);
     setUncertainCreate(false);
+    setProductRecovery(null);
+    verifiedProductReceipt.current = false;
     priceForm.form.reset(priceDefaults);
     setAction(null);
     setDraft(null);
@@ -889,6 +927,7 @@ export default function AdminCataloguePage({
       !draft ||
       !editor ||
       !ready() ||
+      productRecovery !== null ||
       productForm.isPending() ||
       priceForm.isPending() ||
       savingBusy ||
@@ -1186,6 +1225,13 @@ export default function AdminCataloguePage({
       className={`mx-auto flex w-full min-w-0 flex-col gap-4 ${taskView ? 'max-w-3xl' : 'max-w-6xl'}`}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
+      {productRoute && state !== 'denied' && (
+        <RecordDraftGuard
+          locale={locale}
+          dirty={() => !verifiedProductReceipt.current && productDraftDirty()}
+          saving={() => !verifiedProductReceipt.current && (blocked || productForm.isPending())}
+        />
+      )}
       {!delegatedHeading && (
         <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
           {catalogueHeading}
@@ -1351,7 +1397,18 @@ export default function AdminCataloguePage({
                         onFocus={keepRecordFieldVisible}
                         className={recordEditorFormSurface}
                       >
-                        <fieldset disabled={blocked} className="min-w-0">
+                        <CatalogueDraftRecovery
+                          locale={locale}
+                          title={label('savedProductChanged')}
+                          stale={productRecovery !== null}
+                          draftRecoveryDisabled={blocked || !ready()}
+                          keepDraft={() => resolveProductDraft(true)}
+                          resetToCurrent={() => resolveProductDraft(false)}
+                        />
+                        <fieldset
+                          disabled={blocked || productRecovery !== null}
+                          className="min-w-0"
+                        >
                           <legend className="sr-only">{label('editor')}</legend>
                           <RecordEditorSection
                             title={label('productDetails')}
@@ -1714,36 +1771,43 @@ export default function AdminCataloguePage({
                                 productForm.errors.root.message}
                             </p>
                           )}
-                          <StickyRecordEditorActions>
-                            {view && !blocked ? (
-                              <Link
-                                to={
-                                  detail
-                                    ? '/admin/catalogue/$category/$productId'
-                                    : '/admin/catalogue/$category'
-                                }
-                                params={
-                                  detail
-                                    ? { category: type, productId: detail.id }
-                                    : { category: type }
-                                }
-                                search={routeSearch}
-                                className={buttonVariants({ variant: 'ghost' })}
-                              >
-                                {label('cancel')}
-                              </Link>
-                            ) : (
-                              <Button type="button" variant="ghost" onClick={() => choose(null)}>
-                                {label('cancel')}
-                              </Button>
-                            )}
-                            <CatalogueSaveButton
-                              label={label(productForm.pending ? 'working' : 'save')}
-                              pending={productForm.pending}
-                              disabled={!ready() || uncertainCreate}
-                            />
-                          </StickyRecordEditorActions>
                         </fieldset>
+                        <StickyRecordEditorActions>
+                          {view && !blocked ? (
+                            <Link
+                              to={
+                                detail
+                                  ? '/admin/catalogue/$category/$productId'
+                                  : '/admin/catalogue/$category'
+                              }
+                              params={
+                                detail
+                                  ? { category: type, productId: detail.id }
+                                  : { category: type }
+                              }
+                              search={routeSearch}
+                              className={buttonVariants({ variant: 'ghost' })}
+                            >
+                              {label('cancel')}
+                            </Link>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              disabled={blocked}
+                              onClick={() => choose(null)}
+                            >
+                              {label('cancel')}
+                            </Button>
+                          )}
+                          <CatalogueSaveButton
+                            label={label(productForm.pending ? 'working' : 'save')}
+                            pending={productForm.pending}
+                            disabled={
+                              blocked || !ready() || uncertainCreate || productRecovery !== null
+                            }
+                          />
+                        </StickyRecordEditorActions>
                       </form>
                     )}
                     {detail && view === 'detail' && (
@@ -2623,7 +2687,10 @@ export default function AdminCataloguePage({
             if (!matched) throw new Error('Invalid catalogue acknowledgement');
             if (view && (view === 'new' || view === 'edit' || view === 'price')) {
               const id = view === 'new' && validDetail(result) ? result.id : selected?.id;
-              if (id) onRecordSaved?.(id);
+              if (id) {
+                verifiedProductReceipt.current = kind === 'product';
+                onRecordSaved?.(id);
+              }
             } else {
               choose(
                 view ? editor : action.path.endsWith('/duplicate-policy') ? editor : null,
