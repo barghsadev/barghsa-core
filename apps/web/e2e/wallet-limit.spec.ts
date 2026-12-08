@@ -1,6 +1,7 @@
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { confirmationText } from '@barghsa/i18n/confirmation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tWalletLimit } from '@barghsa/i18n/wallet-limit';
 
 for (const locale of ['en', 'fa'] as const) {
@@ -128,16 +129,24 @@ for (const locale of ['en', 'fa'] as const) {
       .click();
     value = { limitIrR: 75000, version: 3 };
     await reload.click();
-    await expect(input).toHaveValue('75000');
+    await expect(
+      panel
+        .getByRole('alert')
+        .filter({ hasText: formNavigationText('savedSettingsChanged', locale) })
+    ).toBeVisible();
+    await expect(input).toHaveValue('600000000');
+    await expect(save).toBeDisabled();
+    await panel
+      .getByRole('button', { name: formNavigationText('keepChanges', locale), exact: true })
+      .click();
     conflict = false;
-    await input.fill('90000');
     await save.click();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: labels.confirm, exact: true })
       .click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    expect(attempts.at(-1)).toEqual({ limit_irr: 90000, expected_version: 3 });
+    expect(attempts.at(-1)).toEqual({ limit_irr: 600000000, expected_version: 3 });
   });
   test(`${locale}: failed or malformed limit reads disable writes until a valid retry`, async ({
     page,
@@ -161,7 +170,13 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(panel.getByTestId('wallet-top-up-limit-input')).toHaveCount(0);
       await panel.getByRole('button', { name: labels.reload, exact: true }).click();
     }
-    await expect(panel.getByTestId('wallet-top-up-limit-save')).toBeEnabled();
+    const input = panel.getByTestId('wallet-top-up-limit-input');
+    const review = panel.getByTestId('wallet-top-up-limit-save');
+    await expect(input).toBeEnabled();
+    await expect(input).toHaveValue('100');
+    await expect(review).toBeDisabled();
+    await input.fill('101');
+    await expect(review).toBeEnabled();
     expect(reads).toBe(3);
   });
 }

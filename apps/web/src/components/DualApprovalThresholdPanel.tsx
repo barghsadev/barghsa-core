@@ -16,6 +16,7 @@ import {
   recordEditorSurface,
 } from './RecordEditorLayout.js';
 import {
+  CatalogueDraftRecovery,
   CatalogueEditorStatus,
   SettingsValueSkeleton,
   CatalogueSaveButton,
@@ -54,6 +55,8 @@ export default function DualApprovalThresholdPanel({
     basis: thresholdBasis,
     defaults: thresholdDefaults,
     values: thresholdValues,
+    retainChangedDraft: () => view === 'edit',
+    normalizeDraftField: (_, value) => (typeof value === 'string' ? limitAmount(value) : value),
     messages,
     label,
     schema: async () => {
@@ -66,6 +69,7 @@ export default function DualApprovalThresholdPanel({
     error = catalogueRootMessage(editor.errors),
     body = editor.action?.body;
   const current = editor.resource.data;
+  const comparingDraft = editor.stale && !editor.draftRecoveryDisabled;
   const unchanged = value === current?.thresholdIrR;
   const draftAmount = unchanged ? null : value;
   const thresholdBinding = editor.bind('thresholdIrR');
@@ -164,7 +168,11 @@ export default function DualApprovalThresholdPanel({
             }));
           }}
         >
-          <fieldset disabled={editor.disabled} className="@container m-0 min-w-0 border-0 p-0">
+          <CatalogueDraftRecovery locale={locale} {...editor} />
+          <fieldset
+            disabled={editor.disabled && !comparingDraft}
+            className="@container m-0 min-w-0 border-0 p-0"
+          >
             <div className="grid items-start gap-3 px-4 py-4 sm:px-6 @min-[32rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className={recordEditorField}>
                 <div className="flex flex-wrap items-center justify-between gap-x-2">
@@ -174,7 +182,7 @@ export default function DualApprovalThresholdPanel({
                     variant="ghost"
                     size="sm"
                     className="text-primary aria-disabled:opacity-50"
-                    disabled={value === 0 && !restoring}
+                    disabled={comparingDraft || (value === 0 && !restoring)}
                     focusableWhenDisabled
                     onClick={() => setRaw(restoring ? String(current.thresholdIrR) : '0')}
                   >
@@ -192,6 +200,7 @@ export default function DualApprovalThresholdPanel({
                   autoComplete="off"
                   dir="ltr"
                   value={raw}
+                  readOnly={comparingDraft}
                   onChange={(event) => setRaw(event.target.value)}
                   aria-describedby={[
                     'receipt-threshold-amount-help',

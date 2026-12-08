@@ -324,16 +324,14 @@ for (const item of cases) {
     expect(field(item.selector).matches(':disabled')).toBe(false);
     readValue = item.saved;
     await reload();
-    if (item.name === 'retention' || item.name === 'contract') {
-      expect(field(item.selector).value).toBe(item.raw);
-      expect(field(item.selector).readOnly).toBe(true);
-      const discard = [...host.querySelectorAll('button')].find(
-        (button) => button.textContent?.trim() === 'Discard changes'
-      );
-      expect(discard).toBeDefined();
-      await act(async () => discard!.click());
-      expect(field(item.selector).readOnly).toBe(false);
-    }
+    expect(field(item.selector).value).toBe(item.raw);
+    expect(field(item.selector).readOnly).toBe(true);
+    const discard = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Discard changes'
+    );
+    expect(discard).toBeDefined();
+    await act(async () => discard!.click());
+    expect(field(item.selector).readOnly).toBe(false);
     expect(field(item.selector).value).toBe(item.normalized);
   });
   it(`${item.name}: uncertain receipts require cancellation and recovery; saved status clears on editing`, async () => {
@@ -358,7 +356,7 @@ for (const item of cases) {
     expect(host.querySelector('[role="status"]')).toBeNull();
   });
 }
-it('wallet: a newer version with the same amount replaces an unsaved draft and cannot reuse an old receipt', async () => {
+it('wallet: a newer version with the same amount keeps the draft and cannot reuse an old receipt', async () => {
   readValue = cases[1].initial;
   await act(async () => root.render(<QueryProvider>{<Wallet />}</QueryProvider>));
   await fill('#online-top-up-limit', '250000');
@@ -367,7 +365,15 @@ it('wallet: a newer version with the same amount replaces an unsaved draft and c
   await act(async () => old.onClose());
   readValue = { limitIrR: 2_000_000_000, version: 1 };
   await reload();
-  expect(field('#online-top-up-limit').value).toBe('2000000000');
+  expect(field('#online-top-up-limit').value).toBe('250000');
+  expect(field('#online-top-up-limit').readOnly).toBe(true);
+  const keep = [...host.querySelectorAll('button')].find(
+    (button) => button.textContent?.trim() === 'Keep my changes'
+  );
+  expect(keep).toBeDefined();
+  await act(async () => keep!.click());
+  expect(field('#online-top-up-limit').value).toBe('250000');
+  expect(field('#online-top-up-limit').readOnly).toBe(false);
   await fill('#online-top-up-limit', '300000');
   await submit();
   expect(harness.confirmation!.action.body).toEqual({ limit_irr: 300000, expected_version: 1 });

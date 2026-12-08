@@ -26,6 +26,121 @@ async function expectRecoveryVersions(dialog: Locator, locale: 'en' | 'fa') {
   ]);
 }
 
+for (const locale of ['en', 'fa'] as const)
+  for (const wallet of [true, false])
+    for (const amount of [250005, 0]) {
+      test(`keeps the refreshed ${wallet ? 'top-up limit' : 'approval threshold'} draft (${locale}, ${amount})`, async ({
+        page,
+      }) => {
+        await setupCatalogueForms(page, locale, locale === 'fa');
+        const otp = await mockOtpStepUp(page);
+        const label = (key: string) =>
+          wallet
+            ? tWalletLimit(`admin.walletLimit.${key}`, locale)
+            : tWalletReceipts(`admin.receiptThreshold.${key}`, locale);
+        const nav = (key: Parameters<typeof formNavigationText>[0]) =>
+          formNavigationText(key, locale);
+        const format = (value: number) => new Intl.NumberFormat(locale).format(value);
+        const path = wallet ? 'wallet-top-up-limit' : 'dual-approval-threshold';
+        const url = wallet
+          ? '/admin/wallet-receipts/settings/edit'
+          : '/admin/approval-requests/thresholds/edit';
+        const risk = label(amount === 0 ? (wallet ? 'blocked' : 'disabled') : 'proposedEffect');
+        let saved = 500000;
+        let version = 0;
+        const writes: unknown[] = [];
+        await page.route('**/api/admin/approval-requests?*', (route) =>
+          route.fulfill({ json: [] })
+        );
+        await page.route(`**/api/admin/config/${path}`, (route) => {
+          if (route.request().method() === 'PUT') {
+            if (!wallet) expect(otp.verified).toBe(true);
+            writes.push(route.request().postDataJSON());
+            saved = amount;
+            version++;
+          }
+          return route.fulfill({
+            json: wallet ? { limitIrR: saved, version } : { thresholdIrR: saved },
+          });
+        });
+
+        await page.goto(url);
+        const section = page
+          .getByRole('main')
+          .getByRole('region', { name: label('title'), exact: true });
+        const form = section.getByRole('form', { name: label('title'), exact: true });
+        const field = form.locator(wallet ? '#online-top-up-limit' : '#receipt-threshold');
+        const refresh = section.getByRole('button', {
+          name: label(wallet ? 'reload' : 'reloadValue'),
+          exact: true,
+        });
+        const review = form.getByRole('button', {
+          name: tWalletLimit('admin.walletLimit.review', locale),
+          exact: true,
+        });
+        const keep = form.getByRole('button', { name: nav('keepChanges'), exact: true });
+        await expect(field).toHaveValue('500000');
+        await field.fill(` ${format(500000)} `);
+        saved = 525000;
+        version = 1;
+        await refresh.click();
+        await expect(field).toHaveValue('525000');
+        await expect(keep).toHaveCount(0);
+
+        const raw = ` ${format(amount)} `;
+        await field.fill(raw);
+        saved = 325000;
+        version = 2;
+        await refresh.click();
+        await expect(keep).toBeEnabled();
+        await expect(field).toHaveValue(raw);
+        await expect(field).toHaveAttribute('readonly', '');
+        await expect(review).toBeDisabled();
+        if (!wallet)
+          await expect(
+            form.getByRole('button', {
+              name: label(amount === 0 ? 'restoreSavedAmount' : 'turnOffThreshold'),
+              exact: true,
+            })
+          ).toBeDisabled();
+        await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await keep.click();
+        await expect(field).toBeFocused();
+        await expect(field).toHaveValue(raw);
+        await expect(form.getByRole('note')).toHaveText(risk);
+        await review.click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog).toContainText(format(325000));
+        await expect(dialog).toContainText(format(amount));
+        await expect(dialog.getByRole('note')).toHaveText(risk);
+        const confirm = dialog.getByRole('button', {
+          name: appText('team.confirm', locale),
+          exact: true,
+        });
+        if (amount === 0) {
+          const gate = wallet
+            ? confirm
+            : dialog.getByRole('button', {
+                name: adminText('admin.stepUp.send', locale),
+                exact: true,
+              });
+          await expect(gate).toBeDisabled();
+          await dialog
+            .getByLabel(confirmationText('typePhrase', locale))
+            .fill(confirmationText('phrase', locale));
+        }
+        expect(writes).toEqual([]);
+        if (wallet) await confirm.click();
+        else await completeOtp(dialog, locale);
+        await expect(field).toHaveValue(String(amount));
+        expect(writes).toEqual([
+          wallet ? { limit_irr: amount, expected_version: 2 } : { threshold_irr: amount },
+        ]);
+      });
+    }
+
 for (const locale of ['en', 'fa'] as const) {
   test(`reconciles unsaved monitoring retention periods after refresh in ${locale}`, async ({
     page,

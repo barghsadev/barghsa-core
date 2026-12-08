@@ -12,6 +12,7 @@ import { FinancialLimitComparison } from './FinancialLimitComparison.js';
 import { RecordDraftGuard } from './RecordDraftGuard.js';
 import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
 import {
+  CatalogueDraftRecovery,
   CatalogueEditorStatus,
   SettingsValueSkeleton,
   CatalogueSaveButton,
@@ -55,6 +56,8 @@ export default function WalletTopUpLimitConfigPanel({
     basis: walletLimitBasis,
     defaults: walletLimitDefaults,
     values: walletLimitValues,
+    retainChangedDraft: () => view === 'edit',
+    normalizeDraftField: (_, value) => (typeof value === 'string' ? limitAmount(value) : value),
     messages,
     label,
     schema: async () => {
@@ -67,6 +70,7 @@ export default function WalletTopUpLimitConfigPanel({
     error = catalogueRootMessage(editor.errors),
     body = editor.action?.body;
   const current = editor.resource.data;
+  const comparingDraft = editor.stale && !editor.draftRecoveryDisabled;
   const unchanged = value === current?.limitIrR;
   const draftAmount = unchanged ? null : value;
   const binding = editor.bind('limitIrR');
@@ -176,7 +180,11 @@ export default function WalletTopUpLimitConfigPanel({
             }));
           }}
         >
-          <fieldset disabled={editor.disabled} className="@container m-0 min-w-0 border-0 p-0">
+          <CatalogueDraftRecovery locale={locale} {...editor} />
+          <fieldset
+            disabled={editor.disabled && !comparingDraft}
+            className="@container m-0 min-w-0 border-0 p-0"
+          >
             <div className="grid items-start gap-3 px-4 py-4 sm:px-6 @min-[32rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="min-w-0 space-y-1">
                 <Label htmlFor="online-top-up-limit">{label('label')}</Label>
@@ -189,6 +197,7 @@ export default function WalletTopUpLimitConfigPanel({
                   autoComplete="off"
                   dir="ltr"
                   value={raw}
+                  readOnly={comparingDraft}
                   onChange={(event) => setRaw(event.target.value)}
                   aria-describedby={[
                     'online-top-up-limit-help',

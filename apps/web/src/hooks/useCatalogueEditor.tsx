@@ -78,6 +78,20 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
     label('validationUnavailable')
   );
   const { reset, clearErrors, setFocus } = editor.form;
+  const form = editor.form;
+  const draftEdits = useCallback(() => {
+    const original: FieldValues = form.formState.defaultValues ?? {};
+    const normalize = callbacks.current.normalizeDraftField;
+    return Object.keys(defaults).flatMap((key) => {
+      // Config drafts store editable fields at the root of the form.
+      const name = key as FieldPath<Draft>;
+      const value = form.getValues(name);
+      const same = normalize
+        ? normalize(name, original[key]) === normalize(name, value)
+        : original[key] === value;
+      return same ? [] : [{ name, value }];
+    });
+  }, [defaults, form]);
   const dirtyDraft = useRef(false);
   dirtyDraft.current = editor.form.formState.isDirty;
   const invalidFocus = useRef<FieldPath<Draft> | null>(null);
@@ -189,7 +203,8 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
         if (
           source.current !== null &&
           dirtyDraft.current &&
-          callbacks.current.retainChangedDraft?.(resource.data)
+          callbacks.current.retainChangedDraft?.(resource.data) &&
+          draftEdits().length > 0
         )
           setStale(true);
         else {
@@ -213,6 +228,7 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
     values,
     reset,
     defaults,
+    draftEdits,
   ]);
   useEffect(() => {
     return () => {
@@ -302,20 +318,7 @@ export function useCatalogueEditor<Data, Draft extends FieldValues>(
   }
   function loadCurrent(keepDraft: boolean) {
     if (!resource.data || draftRecoveryDisabled) return;
-    const form = editor.form;
-    const original: FieldValues = form.formState.defaultValues ?? {};
-    const normalize = options.normalizeDraftField;
-    const edits = keepDraft
-      ? Object.keys(defaults).flatMap((key) => {
-          // Config drafts store editable fields at the root of the form.
-          const name = key as FieldPath<Draft>;
-          const value = form.getValues(name);
-          const same = normalize
-            ? normalize(name, original[key]) === normalize(name, value)
-            : original[key] === value;
-          return same ? [] : [{ name, value }];
-        })
-      : [];
+    const edits = keepDraft ? draftEdits() : [];
     generation.current++;
     reset(values(resource.data));
     for (const { name, value } of edits) form.setValue(name, value, { shouldDirty: true });
