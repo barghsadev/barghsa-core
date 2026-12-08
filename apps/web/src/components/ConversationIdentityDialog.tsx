@@ -18,7 +18,7 @@ import { sendToast, toast } from '../lib/toast-api.js';
 import { withCsrf } from '../lib/csrf.js';
 import { readWithDeadline } from '../lib/server-query-client.js';
 import { isConversationPhoto, uploadConversationPhoto } from '../lib/branding-logo-upload.js';
-import { RecordEditorActions, recordEditorSurface } from './RecordEditorLayout.js';
+import { RecordEditorActions, RecordNoteHelp, recordEditorSurface } from './RecordEditorLayout.js';
 import { conversationPhotoText } from './conversation-photo-text.js';
 
 type Identity = {
@@ -33,6 +33,7 @@ type IdentityCommand = Omit<Identity, 'avatarUrl' | 'avatarUploadKey'> & {
   avatarUploadKey?: string | null;
 };
 const endpoint = '/api/user/settings/conversation-identity';
+const displayNameLimit = 80;
 async function readIdentity(response: Response): Promise<Identity> {
   if (!response.ok)
     throw new Error(response.status === 401 || response.status === 403 ? 'denied' : 'load');
@@ -92,6 +93,10 @@ export function ConversationIdentityDialog({
   const checkButton = useRef<HTMLButtonElement | null>(null);
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [name, setName] = useState('');
+  const displayName = name.trim();
+  const invalidName =
+    displayName.length > displayNameLimit ||
+    /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(displayName);
   const [shareInActivity, setShareInActivity] = useState(false);
   const [shareInPaymentActivity, setShareInPaymentActivity] = useState(false);
   const [photo, setPhoto] = useState<{ file: File; preview: string | null } | null>(null);
@@ -185,12 +190,7 @@ export function ConversationIdentityDialog({
 
   async function save() {
     if (!identity || unconfirmed || submitting.current) return;
-    const displayName = name.trim() || null;
-    if (
-      displayName &&
-      (displayName.length > 80 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(displayName))
-    ) {
-      setError('nameError');
+    if (invalidName) {
       nameInput.current?.focus();
       return;
     }
@@ -219,10 +219,10 @@ export function ConversationIdentityDialog({
       }
       if (signal.aborted) return;
       const request: IdentityCommand = {
-        displayName,
+        displayName: displayName || null,
         revision: identity.revision,
-        shareInActivity: displayName !== null && shareInActivity,
-        shareInPaymentActivity: displayName !== null && shareInPaymentActivity,
+        shareInActivity: Boolean(displayName) && shareInActivity,
+        shareInPaymentActivity: Boolean(displayName) && shareInPaymentActivity,
         ...(avatarUploadKey !== undefined ? { avatarUploadKey } : {}),
       };
       command = request;
@@ -279,10 +279,9 @@ export function ConversationIdentityDialog({
     : !removePhoto && savedPhoto && /^https?:\/\//i.test(savedPhoto)
       ? savedPhoto
       : null;
-  const displayName = name.trim();
-  const hasName = displayName.length > 0;
+  const hasName = Boolean(displayName) && !invalidName;
   const role = text(staff ? 'supportRole' : 'customerRole');
-  const visibleName = displayName || role;
+  const visibleName = hasName ? displayName : role;
   const locked = pending || unconfirmed !== null;
   const onPage = presentation === 'page';
   const direction = locale === 'fa' ? 'rtl' : 'ltr';
@@ -346,23 +345,26 @@ export function ConversationIdentityDialog({
             className="h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-invalid:border-destructive md:text-sm"
             dir="auto"
             value={name}
-            maxLength={80}
             disabled={locked}
-            aria-invalid={error === 'nameError' || undefined}
-            aria-describedby={`${id}-name-help${error === 'nameError' ? ` ${errorId}` : ''}`}
+            aria-invalid={invalidName || undefined}
+            aria-describedby={`${id}-name-help`}
             onChange={(event) => {
               setName(event.target.value);
-              if (error === 'nameError') setError(null);
               if (!event.target.value.trim()) {
                 setShareInActivity(false);
                 setShareInPaymentActivity(false);
               }
             }}
           />
-          <p id={`${id}-name-help`} className="text-xs text-muted-foreground">
-            {photoCopy.nameHelp}
-          </p>
-          {error === 'nameError' && notice}
+          <RecordNoteHelp
+            id={`${id}-name-help`}
+            length={displayName.length}
+            maxLength={displayNameLimit}
+            locale={locale}
+            invalid={invalidName}
+          >
+            {invalidName ? text('nameError') : photoCopy.nameHelp}
+          </RecordNoteHelp>
         </div>
 
         <div className="min-w-0 space-y-2 rounded-lg border px-3 py-2.5">
@@ -508,7 +510,7 @@ export function ConversationIdentityDialog({
             })}
           </div>
         </fieldset>
-        {error !== 'nameError' && notice}
+        {notice}
       </div>
       <RecordEditorActions className="shrink-0">
         <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>

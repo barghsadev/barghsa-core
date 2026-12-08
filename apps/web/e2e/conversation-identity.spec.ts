@@ -550,6 +550,17 @@ for (const staff of [false, true])
     expect(writes).toEqual([]);
     await page.goto('/settings/conversation-identity');
     await expect(name).toHaveValue('Saved alias');
+    const longName = (locale === 'fa' ? 'سامانه برق‌آسا ' : 'Spring Station ').repeat(8).trim();
+    await name.fill(longName);
+    await expect(name).toHaveValue(longName);
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(name).toHaveAccessibleDescription(copy('nameError'));
+    await expect(preview.getByText(longName, { exact: true })).toHaveCount(0);
+    await name.press('Enter');
+    await expect(name).toBeFocused();
+    expect(writes).toEqual([]);
+    await name.fill('A'.repeat(80));
+    await expect(name).not.toHaveAttribute('aria-invalid', 'true');
     await name.fill('New alias');
     await form.getByRole('button', { name: copy('saveAction'), exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/?$/);
