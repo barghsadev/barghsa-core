@@ -2,6 +2,7 @@ import { test, expect } from './coverage-fixture';
 import type { Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { t } from '@barghsa/i18n/app';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { tTicketForms } from '@barghsa/i18n/ticket-forms';
 import {
   supportTicket,
@@ -207,7 +208,16 @@ for (const staff of [false, true])
         exact: true,
       });
       const subject = content.getByRole('link', { name: supportTicket.subject, exact: true });
-      await back.click();
+      const leaveDraft = async () => {
+        await back.click();
+        const dialog = page.getByRole('dialog', {
+          name: formNavigationText('leaveDraftTitle', locale),
+        });
+        await dialog
+          .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+          .click();
+      };
+      await leaveDraft();
       await expect(subject).toBeVisible();
       if (!staff) {
         await main.getByRole('link', { name: copy('create'), exact: true }).click();
@@ -228,7 +238,7 @@ for (const staff of [false, true])
         await expect(
           main.locator('[data-slot=ticket-intake-form]').getByText('draft.pdf', { exact: true })
         ).toBeVisible();
-        await back.click();
+        await leaveDraft();
         await expect(subject).toBeVisible();
       }
       const reads = { detailReads, commentReads, resourceReads };

@@ -58,11 +58,10 @@ export function ticketReplySchema(copy: Copy, file: (value: File) => boolean, ma
       ctx.issues.push(issue('root', copy('validationUnavailable'), v));
       return;
     }
-    if (
-      typeof v.body !== 'string' ||
-      v.body.length > maxLength ||
-      (!v.body.trim() && !v.files?.length)
-    )
+    if (typeof v.body !== 'string') ctx.issues.push(issue('body', copy('replyInvalid'), v.body));
+    else if (v.body.length > maxLength)
+      ctx.issues.push(issue('body', copy('replyTooLong'), v.body));
+    else if (!v.body.trim() && !v.files?.length)
       ctx.issues.push(issue('body', copy('replyInvalid'), v.body));
     if (
       !Array.isArray(v.files) ||
@@ -72,7 +71,11 @@ export function ticketReplySchema(copy: Copy, file: (value: File) => boolean, ma
       ctx.issues.push(issue('files', copy('filesInvalid'), v.files));
   });
 }
-export function ticketStatusSchema(copy: Copy, offered: () => readonly string[]) {
+export function ticketStatusSchema(
+  copy: Copy,
+  offered: () => readonly string[],
+  reasonLimit: number
+) {
   return z.custom<TicketStatusValues>().check((ctx) => {
     if (!ctx.value || typeof ctx.value !== 'object' || Array.isArray(ctx.value)) {
       ctx.issues.push(issue('root', copy('validationUnavailable'), ctx.value));
@@ -80,7 +83,9 @@ export function ticketStatusSchema(copy: Copy, offered: () => readonly string[])
     }
     if (!offered().includes(ctx.value.status))
       ctx.issues.push(issue('status', copy('statusInvalid'), ctx.value.status));
-    if (!text(ctx.value.reason, 2000))
+    if (typeof ctx.value.reason === 'string' && ctx.value.reason.trim().length > reasonLimit)
+      ctx.issues.push(issue('reason', copy('statusReasonTooLong'), ctx.value.reason));
+    else if (!text(ctx.value.reason, reasonLimit))
       ctx.issues.push(issue('reason', copy('reasonInvalid'), ctx.value.reason));
   });
 }

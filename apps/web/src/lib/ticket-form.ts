@@ -1,6 +1,6 @@
 import type { Ticket, TicketStatus, TicketViewer } from '../components/TicketQueueRecords.js';
 import { documentUrl } from './documents.js';
-export const ticketTextLimits = { subject: 200, body: 10000 } as const;
+export const ticketTextLimits = { subject: 200, body: 10000, statusReason: 2000 } as const;
 
 export interface TicketIntakeValues {
   subject: string;

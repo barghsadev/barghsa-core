@@ -53,7 +53,7 @@ const intake = ticketIntakeSchema(
   ticketTextLimits
 );
 const reply = ticketReplySchema(copy, allowedFile, ticketTextLimits.body);
-const status = ticketStatusSchema(copy, () => ['waiting_customer']);
+const status = ticketStatusSchema(copy, () => ['waiting_customer'], ticketTextLimits.statusReason);
 const assignment = ticketAssignmentSchema(
   copy,
   (value) => value === '' || value === teamId,
@@ -93,7 +93,9 @@ describe('ticket forms bind the existing request and receipt contracts', () => {
     const file = new File(['pdf'], 'note.pdf', { type: 'application/pdf' });
     expect(reply.safeParse({ body: ' ', files: [file] }).success).toBe(true);
     expect(reply.safeParse({ body: ' ', files: [] }).success).toBe(false);
-    expect(reply.safeParse({ body: ` ${'x'.repeat(10000)}`, files: [file] }).success).toBe(false);
+    expect(reply.safeParse({ body: ` ${'x'.repeat(10000)}`, files: [file] }).error?.issues).toEqual(
+      [expect.objectContaining({ path: ['body'], message: 'replyTooLong' })]
+    );
     expect(reply.safeParse({ body: 'hello', files: [{}] }).success).toBe(false);
   });
 
@@ -102,9 +104,9 @@ describe('ticket forms bind the existing request and receipt contracts', () => {
       status.safeParse({ status: 'waiting_customer', reason: ` ${'r'.repeat(2000)} ` }).success
     ).toBe(true);
     expect(status.safeParse({ status: 'resolved', reason: 'explain' }).success).toBe(false);
-    expect(status.safeParse({ status: 'waiting_customer', reason: 'r'.repeat(2001) }).success).toBe(
-      false
-    );
+    expect(
+      status.safeParse({ status: 'waiting_customer', reason: 'r'.repeat(2001) }).error?.issues
+    ).toEqual([expect.objectContaining({ path: ['reason'], message: 'statusReasonTooLong' })]);
     expect(assignment.safeParse({ teamId, assigneeId: actor }).success).toBe(true);
     expect(assignment.safeParse({ teamId, assigneeId: 'not-offered' }).success).toBe(false);
   });

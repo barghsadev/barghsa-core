@@ -15,6 +15,7 @@ import { tTicketForms } from '@barghsa/i18n/ticket-forms';
 import { TicketStatusBadge, type Ticket } from './TicketQueueRecords.js';
 import {
   ticketTransitions,
+  ticketTextLimits,
   ticketStatusReceipt,
   ticketAssignmentReceipt,
   type TicketAssignee,
@@ -92,7 +93,7 @@ export default function TicketStaffForms({
       const token = scope;
       const schema = await import('../lib/ticket-form-schemas.js');
       return current.current === token && coordination.isCurrent()
-        ? schema.ticketStatusSchema(copy, () => offered.current)
+        ? schema.ticketStatusSchema(copy, () => offered.current, ticketTextLimits.statusReason)
         : schema.inactiveTicketSchema;
     },
     {
@@ -307,6 +308,11 @@ export default function TicketStaffForms({
                 <fieldset disabled={assignmentUnavailable} className="min-w-0 border-0 p-0">
                   <div className="space-y-2.5 p-4">
                     <h3 className="text-sm font-semibold">{copy('assignmentTitle')}</h3>
+                    {ticket.status === 'open' && (
+                      <p className="text-sm text-muted-foreground">
+                        {copy('assignmentStartEffect')}
+                      </p>
+                    )}
                     <div className="grid min-w-0 gap-2.5 @min-[25rem]:grid-cols-2">
                       <FormField
                         control={assignment.control}
@@ -365,6 +371,11 @@ export default function TicketStaffForms({
                                 }}
                               />
                             </FormControl>
+                            {team && staffChoices.length > 0 && (
+                              <FormDescription className="text-xs">
+                                {copy('teamMemberHelp').replace('{team}', () => team.name)}
+                              </FormDescription>
+                            )}
                             <FormMessage />
                           </FormItem>
                         )}
@@ -461,33 +472,40 @@ export default function TicketStaffForms({
                   <FormField
                     control={status.control}
                     name="reason"
-                    render={({ field }) => (
-                      <FormItem id="ticket-status-reason" className="min-w-0">
-                        <FormLabel>{text('statusReason')}</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            {...field}
-                            aria-required="true"
-                            rows={2}
-                            dir="auto"
-                            disabled={locked}
-                            className="min-h-14 max-h-48"
-                          />
-                        </FormControl>
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                          <FormDescription className="min-w-0 grow basis-40 space-y-1 text-xs">
-                            <span className="block">{copy('statusReasonAudit')}</span>
-                            <span className="block">{statusReason}</span>
-                          </FormDescription>
-                          <RecordCharacterCount
-                            length={field.value.trim().length}
-                            maxLength={2000}
-                            locale={locale}
-                          />
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                    render={({ field }) => {
+                      const length = field.value.trim().length;
+                      const tooLong = length > ticketTextLimits.statusReason;
+                      return (
+                        <FormItem id="ticket-status-reason" className="min-w-0">
+                          <FormLabel>{text('statusReason')}</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              aria-required="true"
+                              aria-invalid={tooLong || undefined}
+                              rows={2}
+                              dir="auto"
+                              disabled={locked}
+                              className="min-h-14 max-h-36 resize-y"
+                            />
+                          </FormControl>
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                            <FormDescription className="min-w-0 grow basis-40 space-y-1 text-xs">
+                              <span className="block">{copy('statusReasonAudit')}</span>
+                              <span className="block">{statusReason}</span>
+                            </FormDescription>
+                            <RecordCharacterCount
+                              length={length}
+                              maxLength={ticketTextLimits.statusReason}
+                              locale={locale}
+                            />
+                          </div>
+                          <FormMessage>
+                            {tooLong ? copy('statusReasonTooLong') : undefined}
+                          </FormMessage>
+                        </FormItem>
+                      );
+                    }}
                   />
                 </div>
                 <StickyRecordEditorActions>

@@ -115,6 +115,7 @@ export function TicketReplyInput({
     [previewFile, setPreviewFile] = useState<File | null>(null),
     [discardScope, setDiscardScope] = useState<string | null>(null);
   const files = fileDrafts[branch];
+  const bodyTooLong = body.length > ticketTextLimits.body;
   const [formatLimitReached, setFormatLimitReached] = useState(false);
   const setFiles = (next: File[]) => setFileDrafts((old) => ({ ...old, [branch]: next }));
   const linkDraft = linkDrafts[branch];
@@ -431,6 +432,7 @@ export function TicketReplyInput({
                       textarea.current = node;
                     }}
                     disabled={locked}
+                    aria-invalid={bodyTooLong || undefined}
                     rows={2}
                     dir="auto"
                     aria-describedby={
@@ -441,7 +443,7 @@ export function TicketReplyInput({
                         .filter(Boolean)
                         .join(' ') || undefined
                     }
-                    className="min-h-14 max-h-64"
+                    className="min-h-14 max-h-48 resize-y"
                     value={body}
                     onChange={(e) => {
                       if (coordination?.isLocked()) return;
@@ -456,7 +458,7 @@ export function TicketReplyInput({
                     <FormDescription className="text-xs">
                       {`${feedback(branch === 'internal' ? 'internalExample' : 'replyExample')} ${feedback('replyAttachmentHelp')}`}
                     </FormDescription>
-                    <FormMessage />
+                    <FormMessage>{bodyTooLong ? feedback('replyTooLong') : undefined}</FormMessage>
                   </div>
                   <RecordCharacterCount
                     length={body.length}

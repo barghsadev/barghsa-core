@@ -123,6 +123,16 @@ for (const locale of ['en', 'fa'] as const) {
         exact: true,
       });
       const longDraft = (locale === 'fa' ? 'پرداخت ' : 'Charge ').repeat(1500).slice(0, 10000);
+      const pastedMessage = longDraft + ' INV-0417';
+      await body.focus();
+      await page.keyboard.insertText(pastedMessage);
+      await expect(body).toHaveValue(pastedMessage);
+      await expect(body).toHaveAttribute('aria-invalid', 'true');
+      await expect(composer.getByRole('alert')).toHaveText(tTicketForms('replyTooLong', locale));
+      await submit(composer).click();
+      await expect(body).toBeFocused();
+      await expect(body).toHaveValue(pastedMessage);
+      expect(state.writes).toHaveLength(0);
       await body.fill(longDraft);
       await body.press('End');
       await bold.focus();
@@ -1134,6 +1144,15 @@ for (const [locale, theme] of [
       testInfo.outputPath(`ticket-staff-field-${locale}.png`)
     );
     await quality(page, status, '[data-slot=ticket-status-form]');
+    await reason.fill('');
+    const pastedReason = `${'x'.repeat(1998)} INV-0417`;
+    await page.keyboard.insertText(pastedReason);
+    await expect(reason).toHaveValue(pastedReason);
+    await expect(status.getByRole('alert')).toHaveText(tTicketForms('statusReasonTooLong', locale));
+    await submit(status).click();
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveValue(pastedReason);
+    expect(state.writes).toHaveLength(0);
     await status
       .locator('#ticket-status-reason')
       .fill('  Keep this independent resolution reason  ');
@@ -1180,6 +1199,9 @@ for (const [locale, theme] of [
     const staff = assignment.locator('#ticket-assignee');
     const direct = text('directAssignment');
     const option = (name: string) => page.getByRole('option', { name, exact: true });
+    await expect(
+      assignment.getByText(tTicketForms('assignmentStartEffect', locale), { exact: true })
+    ).toBeVisible();
     await expect(team).toHaveValue(direct);
     await expect(staff).toHaveValue('Current support actor');
     await expect(submit(assignment)).toBeEnabled();
@@ -1187,6 +1209,9 @@ for (const [locale, theme] of [
     await team.fill('Dispatch');
     await option('Dispatch team').click();
     await expect(staff).toHaveValue('');
+    await expect(staff).toHaveAccessibleDescription(
+      tTicketForms('teamMemberHelp', locale).replace('{team}', 'Dispatch team')
+    );
     await staff.click();
     await expect(option('Dispatch operator')).toBeVisible();
     await expect(option('Current support actor')).toHaveCount(0);
