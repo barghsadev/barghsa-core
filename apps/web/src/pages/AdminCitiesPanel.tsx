@@ -212,9 +212,10 @@ export function ImportCitiesDialog({
   const [pasteTooLong, setPasteTooLong] = useState(false);
   const [editingRow, setEditingRow] = useState<number | null>(null);
   const [removedRow, setRemovedRow] = useState<{
-    text: string;
+    line: string;
     number: number;
-    sourceOpen: boolean;
+    onlyLine: boolean;
+    returnToPreview: boolean;
   } | null>(null);
   const native = useWizardForm<{ rows: string }>(
     async () =>
@@ -223,6 +224,9 @@ export function ImportCitiesDialog({
     t('validationUnavailable')
   );
   const [text, setText] = native.field('rows');
+  const restoreTooLong =
+    removedRow !== null &&
+    text.length + removedRow.line.length + (removedRow.onlyLine ? 0 : 1) > cityImportMaxTextLength;
   const [rejectedRows, setRejectedRows] = useState(false);
   const rowsError = rejectedRows
     ? { type: 'server', message: t('importInvalid') }
@@ -327,7 +331,6 @@ export function ImportCitiesDialog({
       )
     )
       return 'importDuplicate';
-    setRemovedRow(null);
     replaceSource(next);
     closeRow(row.issue ? nextRows.find((candidate) => candidate.issue)?.number : row.number);
     return null;
@@ -344,10 +347,16 @@ export function ImportCitiesDialog({
   function removeRow(row: CityImportRow) {
     if (inFlight.current || editingRow !== null) return;
     const lines = text.split('\n');
-    lines.splice(row.number - 1, 1);
+    const [line] = lines.splice(row.number - 1, 1);
+    if (line === undefined) return;
     const next = lines.join('\n');
     const { rows: remaining } = inspectCityBatch(next);
-    setRemovedRow({ text, number: row.number, sourceOpen });
+    setRemovedRow({
+      line,
+      number: row.number,
+      onlyLine: lines.length === 0,
+      returnToPreview: !sourceOpen && !remaining?.length,
+    });
     replaceSource(next);
     const adjacent =
       remaining?.find((candidate) => candidate.number >= row.number) ?? remaining?.at(-1);
@@ -356,10 +365,12 @@ export function ImportCitiesDialog({
   }
 
   function undoRemoval() {
-    if (!removedRow || inFlight.current || editingRow !== null) return;
-    replaceSource(removedRow.text);
+    if (!removedRow || restoreTooLong || inFlight.current || editingRow !== null) return;
+    const lines = removedRow.onlyLine ? [] : text.split('\n');
+    lines.splice(removedRow.number - 1, 0, removedRow.line);
+    replaceSource(lines.join('\n'));
     setRemovedRow(null);
-    setSourceOpen(removedRow.sourceOpen);
+    if (removedRow.returnToPreview) setSourceOpen(false);
     closeRow(removedRow.number);
   }
   async function submit(event: React.FormEvent) {
@@ -586,12 +597,13 @@ export function ImportCitiesDialog({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2 sm:px-6">
           <p role="status" className="text-sm text-muted-foreground">
             {t('importRemoved').replace('{row}', number(removedRow.number))}
+            {restoreTooLong && ` ${t('importUndoTooLong')}`}
           </p>
           <Button
             type="button"
             variant="link"
             className="min-h-11 px-0"
-            disabled={busy || editingRow !== null}
+            disabled={busy || editingRow !== null || restoreTooLong}
             onClick={undoRemoval}
           >
             {t('importUndoRemoval')}

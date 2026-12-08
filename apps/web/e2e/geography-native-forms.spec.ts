@@ -404,10 +404,14 @@ for (const locale of ['en', 'fa'] as const) {
     await rowAction('importRemoveRow', 3).press('Enter');
     await expect(table).not.toContainText(t('importDuplicate'));
     await expect(rowAction('importEditRow', 3)).toBeFocused();
+    await rowAction('importEditRow', 3).press('Enter');
+    await form.locator('#city-row-name-en').fill('Nazarabad Central');
+    await form.getByRole('button', { name: t('importApplyRow'), exact: true }).click();
     await undo.press('Enter');
+    await expect(rowAction('importEditRow', 3)).toBeFocused();
     await expect(table).toContainText(t('importDuplicate'));
     await showSource.click();
-    await expect(source).toHaveValue(raw);
+    await expect(source).toHaveValue(raw.replace(last, 'نظرآباد\tNazarabad Central'));
     await expect(form.getByText(usage(3), { exact: true })).toBeVisible();
     await expect(form.getByText(t('importPasteTooLong'), { exact: true })).toHaveCount(0);
     await form.getByRole('button', { name: t('importHideSource'), exact: true }).click();
@@ -419,7 +423,7 @@ for (const locale of ['en', 'fa'] as const) {
       {
         cities: [
           { nameFa: 'کرج', nameEn: 'Karaj' },
-          { nameFa: 'نظرآباد', nameEn: 'Nazarabad' },
+          { nameFa: 'نظرآباد', nameEn: 'Nazarabad Central' },
         ],
       },
     ]);
