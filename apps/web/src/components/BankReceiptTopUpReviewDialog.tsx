@@ -4,6 +4,7 @@ import type { BankReceiptTopUpReview } from '@barghsa/shared/finance';
 import { t } from '@barghsa/i18n/workspace';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { ReceiptDepositDate } from './ReceiptDepositDate.js';
+import { ReceiptReviewDisclosure } from './ReceiptReviewDisclosure.js';
 import type { ReactNode } from 'react';
 
 export default function BankReceiptTopUpReviewDialog({
@@ -26,6 +27,7 @@ export default function BankReceiptTopUpReviewDialog({
     <FinancialConfirmDialog
       open
       focusTitle
+      pinConfirmation
       scope={review}
       acknowledgement={confirmationText('acknowledge', locale)}
       onCancel={onCancel}
@@ -61,35 +63,41 @@ export default function BankReceiptTopUpReviewDialog({
             label: t('wallet.page.receiptFileLabel', locale),
             value: review.data.fileName,
           },
-          ...(review.data.bankName
-            ? [
-                {
-                  id: 'bank',
-                  label: t('invoices.activity.bankName', locale),
-                  value: review.data.bankName,
-                },
-              ]
-            : []),
-          ...(review.data.customerNote
-            ? [
-                {
-                  id: 'note',
-                  label: t('wallet.page.receiptNoteLabel', locale),
-                  value: (
-                    <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                      {review.data.customerNote}
-                    </span>
-                  ),
-                },
-              ]
-            : []),
         ]}
         total={{
           label: t('wallet.page.receiptAmountLabel', locale),
           value: numbers.reviewMoney(review.data.amountIrR),
         }}
         notice={<p>{t('wallet.page.receiptReviewCreditRule', locale)}</p>}
-      />
+      >
+        <ReceiptReviewDisclosure
+          locale={locale}
+          rows={[
+            ...(review.data.bankName
+              ? [
+                  {
+                    id: 'bank',
+                    label: t('invoices.activity.bankName', locale),
+                    value: review.data.bankName,
+                  },
+                ]
+              : []),
+            ...(review.data.customerNote
+              ? [
+                  {
+                    id: 'note',
+                    label: t('wallet.page.receiptNoteLabel', locale),
+                    value: (
+                      <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                        {review.data.customerNote}
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </FinancialReviewSummary>
     </FinancialConfirmDialog>
   );
 }

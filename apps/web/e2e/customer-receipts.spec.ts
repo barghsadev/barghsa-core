@@ -12,6 +12,7 @@ import {
   invoiceReceiptPageMessages,
   receiptUploadMessages,
 } from '@barghsa/i18n/customer-receipt';
+import { receiptReviewDetails } from '../src/lib/receipt-review-text';
 import { test, expect, type Page } from './coverage-fixture';
 import { selectCalendarDate } from './record-date-time-fixture';
 import { pdfPreviewFixture, pdfPreviewImage } from './upload-fixture';
@@ -896,12 +897,13 @@ for (const locale of ['en', 'fa'] as const) {
   test(`invoice receipt retries a held review and rejects a foreign profile snapshot (${locale})`, async ({
     page,
   }, info) => {
-    await page.clock.install();
     const { endpoint, invoice, uploads, submissions, setInvoiceReviewProfile } = await setup(
       page,
       locale,
       'invoice'
     );
+    // Use native dates for calendar selection before controlling the request deadline.
+    await page.clock.install();
     const reviews: unknown[] = [];
     await page.route(`**${endpoint}/review`, (route) => {
       reviews.push(route.request().postDataJSON());
@@ -1138,6 +1140,16 @@ for (const locale of ['en', 'fa'] as const)
           t(`${bankReceiptPrefix}.receiptAmountLabel`, locale)
         );
         await expect(receiptAmount).toBeInViewport();
+        const moreDetails = dialog.locator('summary').filter({
+          hasText: receiptReviewDetails[locale],
+        });
+        const initialNote = dialog.getByText('Customer note', { exact: true });
+        await expect(initialNote).toBeHidden();
+        await moreDetails.press('Enter');
+        await expect(initialNote).toBeVisible();
+        await expect(dialog.getByRole('checkbox')).toBeInViewport({ ratio: 0.99 });
+        await moreDetails.press('Enter');
+        await expect(initialNote).toBeHidden();
         expect(
           (await new AxeBuilder({ page }).include('[role=dialog]').analyze()).violations
         ).toEqual([]);
@@ -1174,6 +1186,7 @@ for (const locale of ['en', 'fa'] as const)
         const correctedNote = 'Transfer at the branch.\nThe building manager sent it.';
         await note.fill(correctedNote);
         await submit.click();
+        await moreDetails.press('Enter');
         const reviewedNote = dialog.locator('dd span[dir=auto]');
         await expect(reviewedNote).toHaveCSS('white-space', 'pre-wrap');
         expect(await reviewedNote.textContent()).toBe(correctedNote);

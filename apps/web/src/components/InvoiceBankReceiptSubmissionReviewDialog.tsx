@@ -5,6 +5,7 @@ import type { InvoiceBankReceiptSubmissionReview } from '@barghsa/shared/finance
 import { t } from '@barghsa/i18n/workspace';
 import { useFinancialFormatting } from '../hooks/useFinancialFormatting.js';
 import { ReceiptDepositDate } from './ReceiptDepositDate.js';
+import { ReceiptReviewDisclosure } from './ReceiptReviewDisclosure.js';
 
 export default function InvoiceBankReceiptSubmissionReviewDialog({
   review,
@@ -26,6 +27,7 @@ export default function InvoiceBankReceiptSubmissionReviewDialog({
     <FinancialConfirmDialog
       open
       focusTitle
+      pinConfirmation
       scope={review}
       acknowledgement={confirmationText('acknowledge', locale)}
       onCancel={onCancel}
@@ -36,16 +38,30 @@ export default function InvoiceBankReceiptSubmissionReviewDialog({
       cancelLabel={t('invoices.details.receiptReviewCancel', locale)}
       loading={loading}
     >
-      {allocation}
       <FinancialReviewSummary
         compact
         totalFirst
         title={t('invoices.details.receiptReviewSummary', locale)}
+        totalContent={
+          <>
+            <dl className="border-b bg-muted px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <dt className="text-sm font-semibold">
+                  {t('invoices.details.receiptAmountLabel', locale)}
+                </dt>
+                <dd className="min-w-0 text-xl font-semibold wrap-anywhere tabular-nums">
+                  <bdi>{numbers.reviewMoney(review.data.amountIrR)}</bdi>
+                </dd>
+              </div>
+            </dl>
+            {allocation}
+          </>
+        }
         rows={[
           {
-            id: 'remaining',
-            label: t('invoices.details.receiptReviewRemaining', locale),
-            value: numbers.reviewMoney(review.data.invoiceRemainingIrR),
+            id: 'file',
+            label: t('invoices.details.receiptFileLabel', locale),
+            value: review.data.fileName,
           },
           {
             id: 'date',
@@ -57,59 +73,61 @@ export default function InvoiceBankReceiptSubmissionReviewDialog({
             label: t('invoices.details.receiptPayerRefLabel', locale),
             value: review.data.payerReference,
           },
-          ...(review.data.bankName
-            ? [
-                {
-                  id: 'bank',
-                  label: t('invoices.details.receiptBankNameLabel', locale),
-                  value: review.data.bankName,
-                },
-              ]
-            : []),
-          {
-            id: 'file',
-            label: t('invoices.details.receiptFileLabel', locale),
-            value: review.data.fileName,
-          },
-          ...(review.data.customerNote
-            ? [
-                {
-                  id: 'note',
-                  label: t('invoices.details.receiptNoteLabel', locale),
-                  value: (
-                    <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                      {review.data.customerNote}
-                    </span>
-                  ),
-                },
-              ]
-            : []),
-          {
-            id: 'total',
-            label: t('invoices.details.receiptReviewTotal', locale),
-            value: numbers.reviewMoney(review.data.invoiceTotalIrR),
-          },
-          {
-            id: 'paid',
-            label: t('invoices.details.receiptReviewPaid', locale),
-            value: numbers.reviewMoney(review.data.invoicePaidIrR),
-          },
-          {
-            id: 'invoice',
-            label: t('invoices.details.receiptReviewInvoice', locale),
-            value: review.data.invoiceId,
-          },
-          {
-            id: 'profile',
-            label: t('invoices.details.receiptReviewProfile', locale),
-            value: review.data.profileId,
-          },
         ]}
-        total={{
-          label: t('invoices.details.receiptAmountLabel', locale),
-          value: numbers.reviewMoney(review.data.amountIrR),
-        }}
-      />
+      >
+        <ReceiptReviewDisclosure
+          locale={locale}
+          rows={[
+            ...(review.data.bankName
+              ? [
+                  {
+                    id: 'bank',
+                    label: t('invoices.details.receiptBankNameLabel', locale),
+                    value: review.data.bankName,
+                  },
+                ]
+              : []),
+            ...(review.data.customerNote
+              ? [
+                  {
+                    id: 'note',
+                    label: t('invoices.details.receiptNoteLabel', locale),
+                    value: (
+                      <span dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+                        {review.data.customerNote}
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
+            {
+              id: 'invoice',
+              label: t('invoices.details.receiptReviewInvoice', locale),
+              value: review.data.invoiceId,
+            },
+            {
+              id: 'profile',
+              label: t('invoices.details.receiptReviewProfile', locale),
+              value: review.data.profileId,
+            },
+            {
+              id: 'total',
+              label: t('invoices.details.receiptReviewTotal', locale),
+              value: numbers.reviewMoney(review.data.invoiceTotalIrR),
+            },
+            {
+              id: 'paid',
+              label: t('invoices.details.receiptReviewPaid', locale),
+              value: numbers.reviewMoney(review.data.invoicePaidIrR),
+            },
+            {
+              id: 'remaining',
+              label: t('invoices.details.receiptReviewRemaining', locale),
+              value: numbers.reviewMoney(review.data.invoiceRemainingIrR),
+            },
+          ]}
+        />
+      </FinancialReviewSummary>
     </FinancialConfirmDialog>
   );
 }

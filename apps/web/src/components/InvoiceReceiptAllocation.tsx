@@ -33,14 +33,25 @@ export function InvoiceReceiptAllocation({
   return (
     <section
       aria-label={copy.title}
-      className={cn('min-w-0 space-y-2 rounded-lg border bg-muted/25 px-3 py-2.5', className)}
+      className={cn(
+        '@container min-w-0 space-y-2 rounded-lg border bg-muted/25 px-3 py-2.5',
+        className
+      )}
     >
       <Heading className="text-sm font-semibold">{copy.title}</Heading>
-      <dl className={cn('grid gap-2', allocation.isOverpayment ? 'grid-cols-3' : 'grid-cols-2')}>
+      <dl
+        className={cn(
+          'grid gap-2',
+          allocation.isOverpayment ? '@min-[27rem]:grid-cols-3' : '@min-[20rem]:grid-cols-2'
+        )}
+      >
         {rows.map(({ label, amount }) => (
-          <div key={label} className="min-w-0">
+          <div
+            key={label}
+            className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 @min-[27rem]:block"
+          >
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="wrap-anywhere text-xs font-medium tabular-nums sm:text-sm">
+            <dd className="min-w-0 text-sm font-semibold wrap-anywhere tabular-nums">
               <bdi>{numbers.money(amount)}</bdi>
             </dd>
           </div>

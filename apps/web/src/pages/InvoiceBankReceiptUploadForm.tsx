@@ -355,6 +355,7 @@ function InvoiceReceiptForm({
                 remaining={BigInt(review.data.invoiceRemainingIrR)}
                 locale={locale}
                 heading="h3"
+                className="rounded-none border-x-0 border-t-0 bg-transparent px-4 py-3"
                 note={t('invoices.details.receiptReviewSettlementRule', locale)}
               />
             }
