@@ -1,7 +1,7 @@
 import { isTransientEmailError } from '@barghsa/shared/notification-delivery';
 import { readCappedJson } from '@barghsa/shared/storage';
 import { Injectable, Inject, Logger, Optional } from '@nestjs/common';
-import type { ResendConfig } from './resend-config.schema';
+import { resendFromHeader, type ResendConfig } from './resend-config.schema';
 
 /**
  * Live Resend connection tester (E-05, T-05.06.03).
@@ -43,7 +43,7 @@ export interface ResendApiClientLike {
   listDomains: (apiKey: string) => Promise<ResendDomainRecord[]>;
   sendEmail: (
     apiKey: string,
-    payload: { from: string; to: string; subject: string; text?: string }
+    payload: { from: string; to: string; subject: string; text?: string; reply_to?: string }
   ) => Promise<ResendEmailResponse>;
 }
 
@@ -180,14 +180,12 @@ export class ResendConnectionTesterService {
     }
 
     // 2. Send a real test email to the admin's address.
-    const from = config.from_name?.trim()
-      ? `"${config.from_name.trim()}" <${config.from_email}>`
-      : config.from_email;
     try {
       await beforeSend?.();
       const result = await this.client.sendEmail(config.api_key, {
-        from,
+        from: resendFromHeader(config),
         to: recipient,
+        ...(config.reply_to ? { reply_to: config.reply_to } : {}),
         subject: 'Email connection test',
         text: 'This test email confirms the Resend email provider configuration.',
       });

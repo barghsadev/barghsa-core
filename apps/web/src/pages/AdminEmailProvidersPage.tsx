@@ -1534,14 +1534,14 @@ function EmailSenderFields({
 }: EmailEditorFieldsProps & { transport: Transport }) {
   const uiLocale = useLocale();
   const sec = (key: string) => providerText(`admin.providers.field.${key}`, uiLocale);
-  const options = [form.fromName, form.replyTo, transport === 'resend' && form.sendingDomain]
-    .filter(Boolean)
-    .join(' · ');
+  const text = (key: Parameters<typeof emailProviderEntryText>[0]) =>
+    emailProviderEntryText(key, uiLocale);
+  const resend = transport === 'resend';
+  const sender = form.fromEmail;
+  const name = form.fromName.trim() || (resend ? '' : 'Barghsa');
+  const testDomain = form.sendingDomain.trim() || sender.split('@').at(-1);
   return (
-    <RecordEditorSection
-      title={providerFormText('senderDetails', uiLocale)}
-      description={emailProviderEntryText('emailSenderHint', uiLocale)}
-    >
+    <RecordEditorSection title={providerFormText('senderDetails', uiLocale)}>
       <div className="max-w-md">
         <Field
           binding={feedback.bind('fromEmail')}
@@ -1558,11 +1558,42 @@ function EmailSenderFields({
           />
         </Field>
       </div>
+      <section
+        aria-label={text('emailSenderPreview')}
+        className="min-w-0 space-y-2 rounded-lg border bg-muted/25 px-3 py-2.5"
+      >
+        <h3 className="text-sm font-medium">{text('emailSenderPreview')}</h3>
+        {isProviderEmailAddress(sender) ? (
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted-foreground max-sm:col-span-full">{text('emailFrom')}</dt>
+            <dd className="min-w-0 wrap-anywhere max-sm:col-span-full">
+              {name && (
+                <span className="block font-medium">
+                  <bdi>{name}</bdi>
+                </span>
+              )}
+              <bdi dir="ltr">{sender}</bdi>
+            </dd>
+            <dt className="text-muted-foreground">{text('emailReplyTo')}</dt>
+            <dd className="min-w-0 wrap-anywhere">
+              <bdi dir="ltr">{form.replyTo.trim() || sender}</bdi>
+            </dd>
+            {resend && (
+              <>
+                <dt className="text-muted-foreground">{text('emailTestDomain')}</dt>
+                <dd className="min-w-0 wrap-anywhere">
+                  <bdi dir="ltr">{testDomain}</bdi>
+                </dd>
+              </>
+            )}
+          </dl>
+        ) : (
+          <p className="text-xs text-muted-foreground">{text('emailPreviewEmpty')}</p>
+        )}
+      </section>
       <RecordSummaryDisclosure
-        title={emailProviderEntryText('emailSenderOptions', uiLocale)}
-        summary={
-          options ? <bdi>{options}</bdi> : emailProviderEntryText('emailSenderDefaults', uiLocale)
-        }
+        title={text('emailSenderOptions')}
+        summary={text(resend ? 'resendSenderOptionsHint' : 'emailSenderOptionsHint')}
         invalid={
           !!(feedback.errors.fromName || feedback.errors.replyTo || feedback.errors.sendingDomain)
         }

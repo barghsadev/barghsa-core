@@ -34,6 +34,13 @@ export const ResendConfigSchema = z.object({
 
 export type ResendConfig = z.infer<typeof ResendConfigSchema>;
 
+export function resendFromHeader(config: Pick<ResendConfig, 'from_name' | 'from_email'>) {
+  const name = config.from_name?.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim();
+  if (!name) return config.from_email;
+  const escapedName = name.replace(/["\\]/g, '\\$&');
+  return '"' + escapedName + '" <' + config.from_email + '>';
+}
+
 export interface ResendConfigParseOk {
   ok: true;
   config: ResendConfig;

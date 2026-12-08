@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { DeliveryRejected, type DeliveryExecutor } from './execution.js';
 import {
   decryptProviderSecret,
+  resendFromHeader,
   ResendConfigSchema,
   SmtpConfigSchema,
   SmtpNetworkGuard,
@@ -156,7 +157,7 @@ export function createEmailSender(
               'Idempotency-Key': message.idempotencyKey,
             },
             body: JSON.stringify({
-              from: config.from_email,
+              from: resendFromHeader(config),
               to: [message.destination],
               subject: message.subject,
               ...(message.html ? { html: message.html } : {}),

@@ -69,7 +69,8 @@ it('records typed Resend credential faults as configuration failures while prese
 function setup(
   suppressed = false,
   provider = true,
-  execute?: Parameters<typeof createEmailSender>[2]
+  execute?: Parameters<typeof createEmailSender>[2],
+  sender?: { from_name: string; reply_to: string }
 ) {
   const query = vi.fn(async (sql: string) => ({
     rows: sql.includes('email_suppressions')
@@ -81,7 +82,7 @@ function setup(
             {
               id: 'provider',
               transport: 'resend',
-              config: { api_key: 'local-test-only', from_email: 'sender@example.test' },
+              config: { api_key: 'local-test-only', from_email: 'sender@example.test', ...sender },
             },
           ]
         : [],
@@ -131,9 +132,23 @@ it('sends the selected content and stable key through the HTTP boundary', async 
     'stable-test-key',
   ]);
   expect(received.at(-1)?.body).toMatchObject({
+    from: 'sender@example.test',
     to: ['staff@example.test'],
     subject: 'Test invoice',
     html: '<p>5000</p>',
+  });
+});
+it('sends the saved display name and reply address with Resend delivery', async () => {
+  code = 200;
+  body = { id: 'provider-receipt' };
+  const { send } = setup(false, true, undefined, {
+    from_name: '  Barghsa "Support"\r\nTehran\\Desk  ',
+    reply_to: 'support@example.test',
+  });
+  expect(await send(message)).toBe('provider-receipt');
+  expect(received.at(-1)?.body).toMatchObject({
+    from: '"Barghsa \\"Support\\" Tehran\\\\Desk" <sender@example.test>',
+    reply_to: 'support@example.test',
   });
 });
 it('rejects provider failures and successful responses with no receipt', async () => {

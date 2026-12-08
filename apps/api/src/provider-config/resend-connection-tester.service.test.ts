@@ -33,7 +33,9 @@ describe('ResendConnectionTesterService (T-05.06.03)', () => {
     vi.stubGlobal('fetch', request);
     try {
       const service = new ResendConnectionTesterService();
-      expect(await service.test(baseConfig, 'staff@example.com')).toEqual({ ok: true });
+      expect(
+        await service.test({ ...baseConfig, reply_to: 'support@example.com' }, 'staff@example.com')
+      ).toEqual({ ok: true });
       expect(request).toHaveBeenCalledTimes(2);
       const options = { redirect: 'error', signal: expect.any(AbortSignal) };
       expect(request).toHaveBeenNthCalledWith(
@@ -46,6 +48,12 @@ describe('ResendConnectionTesterService (T-05.06.03)', () => {
         'https://api.resend.com/emails',
         expect.objectContaining({ ...options, method: 'POST' })
       );
+      const payload = JSON.parse(String(request.mock.calls[1]?.[1]?.body));
+      expect(payload).toMatchObject({
+        from: '"Barghsa" <no-reply@example.com>',
+        to: 'staff@example.com',
+        reply_to: 'support@example.com',
+      });
     } finally {
       vi.unstubAllGlobals();
     }

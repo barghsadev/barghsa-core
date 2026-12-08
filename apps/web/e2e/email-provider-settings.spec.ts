@@ -3,6 +3,7 @@ import { test, expect } from './coverage-fixture';
 import { providerFormText } from '@barghsa/i18n/provider-forms';
 import { providerText } from '@barghsa/i18n/providers';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { emailProviderEntryText } from '@barghsa/i18n/email-provider-entry';
 
 for (const locale of ['en', 'fa'] as const) {
   const text = (key: string) => providerText(`admin.providers.${key}`, locale);
@@ -158,6 +159,16 @@ for (const locale of ['en', 'fa'] as const) {
       );
       await expect(form.getByLabel(text('field.replyTo'), { exact: false })).toHaveValue(
         config.reply_to
+      );
+      const preview = form.getByRole('region', {
+        name: emailProviderEntryText('emailSenderPreview', locale),
+        exact: true,
+      });
+      await expect(preview.getByText(config.from_name, { exact: true })).toBeVisible();
+      await expect(preview.getByText(config.from_email, { exact: true })).toBeVisible();
+      await expect(preview.getByText(config.reply_to, { exact: true })).toBeVisible();
+      await expect(preview.getByText('example.test', { exact: true })).toHaveCount(
+        transport === 'resend' ? 1 : 0
       );
       await expect(form.locator('input[type=password]')).toHaveValue('');
       await expect(form).not.toContainText('********secret');

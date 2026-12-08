@@ -502,9 +502,11 @@ for (const locale of ['en', 'fa'] as const)
       await replyTo.fill('support@example.test');
       await senderOptions.click();
       await expect(replyTo).not.toBeVisible();
-      await expect(
-        page.locator('summary').filter({ hasText: 'support@example.test' })
-      ).toBeVisible();
+      const senderPreview = page.getByRole('region', {
+        name: emailProviderEntryText('emailSenderPreview', locale),
+        exact: true,
+      });
+      await expect(senderPreview.getByText('support@example.test', { exact: true })).toBeVisible();
       await page.locator('#email-provider-label').fill('Local email');
       await page.locator('form button[type=submit]').click();
       await expect(replyTo).toBeFocused();
