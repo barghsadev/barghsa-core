@@ -4,11 +4,13 @@ export function SavingAgreementTerms({
   title,
   body,
   bodyLabel,
+  previewLabel,
   className = '',
 }: {
   title?: string;
   body: string;
   bodyLabel: string;
+  previewLabel?: string;
   className?: string;
 }) {
   return (
@@ -18,7 +20,7 @@ export function SavingAgreementTerms({
           {title}
         </p>
       )}
-      {body && <RecordTextPreview label={title || bodyLabel} text={body} />}
+      {body && <RecordTextPreview label={previewLabel ?? (title || bodyLabel)} text={body} />}
     </div>
   );
 }

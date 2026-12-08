@@ -7,6 +7,7 @@ import {
   recordEditorSurface,
 } from '../components/RecordEditorLayout.js';
 import { CommandFeedback } from '../components/CommandFeedback.js';
+import { CatalogueDraftRecovery } from '../components/CatalogueEditorFeedback.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { SavingAgreementTerms } from '../components/SavingAgreementTerms.js';
 import { RecordChangeReview } from '../components/RecordChangeReview.js';
@@ -44,11 +45,13 @@ function AgreementComparison({
   active,
   proposed,
   label,
+  savedLabel = label('activeAgreement'),
   showChanges = false,
 }: {
   active: AgreementDraft | undefined;
   proposed: AgreementDraft;
   label: (key: string) => string;
+  savedLabel?: string;
   showChanges?: boolean;
 }) {
   const titleChanged = active?.title !== proposed.title;
@@ -64,15 +67,13 @@ function AgreementComparison({
     <div className="@container min-w-0">
       <div className={active ? 'grid min-w-0 gap-2 @min-[32rem]:grid-cols-2' : undefined}>
         {active && (
-          <section
-            aria-label={label('activeAgreement')}
-            className="min-w-0 space-y-2 rounded-lg border p-3"
-          >
-            <h3 className="text-sm font-semibold">{label('activeAgreement')}</h3>
+          <section aria-label={savedLabel} className="min-w-0 space-y-2 rounded-lg border p-3">
+            <h3 className="text-sm font-semibold">{savedLabel}</h3>
             <SavingAgreementTerms
               title={active.title}
               body={active.body}
               bodyLabel={label('agreementBody')}
+              previewLabel={`${savedLabel} · ${label('agreementBody')}`}
             />
           </section>
         )}
@@ -86,6 +87,7 @@ function AgreementComparison({
               title={proposed.title}
               body={proposed.body}
               bodyLabel={label('agreementBody')}
+              previewLabel={`${label('draftAgreement')} · ${label('agreementBody')}`}
             />
           ) : (
             <p className="text-sm text-muted-foreground">{label('agreementPreviewEmpty')}</p>
@@ -103,7 +105,7 @@ function AgreementComparison({
             rows={[
               { label: label('agreementTitle'), saved: active.title, proposed: proposed.title },
             ]}
-            copy={{ saved: label('activeAgreement'), proposed: label('draftAgreement') }}
+            copy={{ saved: savedLabel, proposed: label('draftAgreement') }}
           />
           {bodyChanged && (
             <Suspense fallback={<LoadingStatus>{label('loading')}</LoadingStatus>}>
@@ -164,6 +166,8 @@ export function SavingAgreementEditor({
     basis: agreementBasis,
     defaults: agreementDefaults,
     values: agreementValues,
+    retainChangedDraft: () => mode === 'agreement' || mode === 'inline',
+    normalizeDraftField: (_, value) => (typeof value === 'string' ? value.trim() : value),
     messages,
     label,
     schema: async () => {
@@ -200,6 +204,7 @@ export function SavingAgreementEditor({
   });
   const activation = editor.action?.path.endsWith('/activate');
   const baseline = draft ?? active ?? agreementDefaults;
+  const comparingDraft = editor.stale && !editor.draftRecoveryDisabled;
   const unsaved = title.trim() !== baseline.title.trim() || body.trim() !== baseline.body.trim();
   const savedDraft = !!draft && !unsaved;
   const canNavigate = editor.ready && !editor.busy && !editor.uncertain;
@@ -289,12 +294,13 @@ export function SavingAgreementEditor({
               }}
               className={recordEditorSurface}
             >
+              <CatalogueDraftRecovery locale={locale} {...editor} />
               {rootError && (
                 <Alert variant="destructive" className="m-4">
                   {rootError}
                 </Alert>
               )}
-              <fieldset disabled={editor.disabled} className="min-w-0">
+              <fieldset disabled={editor.disabled && !comparingDraft} className="min-w-0">
                 <legend className="sr-only">{label('agreement')}</legend>
                 <RecordEditorSection
                   title={label(
@@ -330,6 +336,7 @@ export function SavingAgreementEditor({
                         .filter(Boolean)
                         .join(' ')}
                       value={title}
+                      readOnly={comparingDraft}
                       onChange={(event) => setTitle(event.target.value)}
                     />
                     <RecordNoteHelp
@@ -354,6 +361,7 @@ export function SavingAgreementEditor({
                         .filter(Boolean)
                         .join(' ')}
                       value={body}
+                      readOnly={comparingDraft}
                       dir="auto"
                       aria-required="true"
                       rows={3}
@@ -371,16 +379,27 @@ export function SavingAgreementEditor({
                     {(inline || editor.errors.body) && editor.feedback('body')}
                   </div>
                 </RecordEditorSection>
-                {!inline && (
-                  <RecordEditorDisclosure
-                    label={label(active ? 'compareActiveAgreement' : 'agreementCustomerPreview')}
-                  >
+                {editor.stale && (draft || active) ? (
+                  <RecordEditorDisclosure label={label('compareSavedAgreement')}>
                     <AgreementComparison
-                      active={active}
+                      active={draft ?? active}
                       proposed={{ title: title.trim(), body: body.trim() }}
                       label={label}
+                      savedLabel={label(draft ? 'savedAgreementDraft' : 'activeAgreement')}
                     />
                   </RecordEditorDisclosure>
+                ) : (
+                  !inline && (
+                    <RecordEditorDisclosure
+                      label={label(active ? 'compareActiveAgreement' : 'agreementCustomerPreview')}
+                    >
+                      <AgreementComparison
+                        active={active}
+                        proposed={{ title: title.trim(), body: body.trim() }}
+                        label={label}
+                      />
+                    </RecordEditorDisclosure>
+                  )
                 )}
                 <RecordEditorActions
                   secondary={
@@ -404,7 +423,11 @@ export function SavingAgreementEditor({
                   {editing && savedDraft ? (
                     reviewActivation
                   ) : (
-                    <Button type="submit" aria-busy={editor.pending || undefined}>
+                    <Button
+                      type="submit"
+                      aria-busy={editor.pending || undefined}
+                      disabled={editor.disabled}
+                    >
                       {editor.pending && (
                         <span
                           aria-hidden="true"

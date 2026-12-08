@@ -21,6 +21,7 @@ import {
   savingAgreementConfig,
   savingInventory,
 } from '../src/test/saving-catalogue-fixtures';
+import type { AgreementConfig } from '../src/lib/saving-catalogue-form';
 type Kind = 'agreement' | 'inventory';
 async function open(page: Page, kind: Kind, label: (key: string) => string) {
   const type = kind === 'agreement' ? 'saving_plan' : 'hardware';
@@ -68,6 +69,129 @@ async function reads(page: Page, kind: Kind, savingRead: () => unknown) {
     return route.fulfill({
       json: catalogueDetail(kind === 'agreement' ? 'saving_plan' : 'hardware'),
     });
+  });
+}
+for (const locale of ['en', 'fa'] as const) {
+  const label = (key: string) => tCatalogue(key, locale);
+  const navigation = (key: Parameters<typeof formNavigationText>[0]) =>
+    formNavigationText(key, locale);
+  for (const hasDraft of [false, true]) {
+    test(`keeps agreement terms when the saved agreement changes (${locale}, draft=${hasDraft})`, async ({
+      page,
+    }) => {
+      await setupCatalogueForms(page, locale, locale === 'fa');
+      const initial = hasDraft
+        ? savingAgreement
+        : {
+            ...savingAgreement,
+            id: hardwareId,
+            status: 'active' as const,
+            effective_from: '2026-10-01T00:00:00.000Z',
+          };
+      let config: AgreementConfig = { planId: id, agreements: [initial] };
+      await reads(page, 'agreement', () => config);
+      const raw =
+        locale === 'fa'
+          ? '  تاریخ تحویل را با مشتری هماهنگ کنید.\n\nشرایط نصب پیش از تحویل بررسی می‌شود.  '
+          : '  Confirm delivery with the customer.\n\nInspect the installation site before delivery.  ';
+      const latest = {
+        ...initial,
+        title: 'Updated installation terms',
+        body: 'The customer receives the installation date after inspection.',
+      };
+      const writes: unknown[] = [];
+      await page.route(`**/api/admin/catalogue/saving-plans/${id}/agreements/draft`, (route) => {
+        const payload = route.request().postDataJSON();
+        writes.push(payload);
+        const receipt = { ...savingAgreement, ...payload };
+        config = { planId: id, agreements: hasDraft ? [receipt] : [latest, receipt] };
+        return route.fulfill({ status: 201, json: receipt });
+      });
+      const form = await open(page, 'agreement', label);
+      const section = page
+        .getByRole('main')
+        .getByRole('region', { name: label('agreement'), exact: true });
+      const body = form.getByLabel(label('agreementBody'), { exact: true });
+      const title = form.getByLabel(label('agreementTitle'), { exact: true });
+      const review = form.getByRole('button', { name: label('saveAgreement'), exact: true });
+      await title.fill(` ${initial.title} `);
+      await body.fill(raw);
+      config = { planId: id, agreements: [latest] };
+      await section.getByRole('button', { name: label('refresh'), exact: true }).click();
+      await expect(form.getByRole('alert')).toContainText(navigation('savedSettingsChanged'));
+      await expect(body).toHaveValue(raw);
+      await expect(body).toHaveAttribute('readonly', '');
+      await expect(review).toBeDisabled();
+      await form.getByText(label('compareSavedAgreement'), { exact: true }).click();
+      await expect(
+        form.getByRole('region', {
+          name: label(hasDraft ? 'savedAgreementDraft' : 'activeAgreement'),
+          exact: true,
+        })
+      ).toContainText(latest.body);
+      await expect(
+        form.getByRole('region', { name: label('draftAgreement'), exact: true })
+      ).toContainText(raw.trim());
+      await form.getByRole('button', { name: navigation('keepChanges'), exact: true }).click();
+      await expect(title).toBeFocused();
+      await expect(title).toHaveValue(latest.title);
+      await expect(body).toHaveValue(raw);
+      await review.click();
+      expect(writes).toEqual([]);
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toContainText(latest.title);
+      await expect(dialog).toContainText(raw.trim());
+      await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
+      await expect(
+        form.getByRole('link', { name: label('openAgreementActivation'), exact: true })
+      ).toBeFocused();
+      expect(writes).toEqual([{ title: latest.title, body: raw.trim() }]);
+    });
+  }
+
+  test(`rechecks a stock draft against refreshed reservations (${locale})`, async ({ page }) => {
+    await setupCatalogueForms(page, locale, locale === 'fa');
+    let stock = { ...savingInventory, hardwareId: id };
+    await reads(page, 'inventory', () => stock);
+    const writes: unknown[] = [];
+    await page.route(`**/api/admin/catalogue/hardware/${id}/inventory`, (route) => {
+      if (route.request().method() === 'PUT') {
+        const body = route.request().postDataJSON();
+        writes.push(body);
+        stock = { ...stock, ...body };
+      }
+      return route.fulfill({ json: stock });
+    });
+    const form = await open(page, 'inventory', label);
+    const count = form.locator('#saving-stock-count');
+    const minutes = form.locator('#saving-reservation-minutes');
+    const review = form.getByRole('button', { name: label('reviewInventory'), exact: true });
+    const section = page
+      .getByRole('main')
+      .getByRole('region', { name: label('inventory'), exact: true });
+    const format = (value: number) => new Intl.NumberFormat(locale).format(value);
+    await count.fill(format(4));
+    await minutes.fill(` ${format(30)} `);
+    stock = { ...stock, reservedCount: 5, reservationMinutes: 60 };
+    await section.getByRole('button', { name: label('refresh'), exact: true }).click();
+    await expect(form.getByRole('alert')).toContainText(navigation('savedSettingsChanged'));
+    await expect(count).toHaveValue(format(4));
+    await expect(review).toBeDisabled();
+    await form.getByRole('button', { name: navigation('keepChanges'), exact: true }).click();
+    await expect(minutes).toHaveValue('60');
+    await review.click();
+    await expect(count).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(writes).toEqual([]);
+    await count.fill(format(7));
+    await review.click();
+    const dialog = page.getByRole('dialog');
+    await expect(
+      dialog.getByText(label('estimatedAvailableStock'), { exact: false })
+    ).toContainText(format(2));
+    await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
+    await expect(count).toHaveValue('7');
+    expect(writes).toEqual([{ stockTracking: true, stockCount: 7, reservationMinutes: 60 }]);
   });
 }
 for (const locale of ['en', 'fa'] as const)
@@ -421,7 +545,7 @@ for (const kind of ['agreement', 'inventory'] as const)
       });
 
 for (const kind of ['agreement', 'inventory'] as const) {
-  test(`saving ${kind} delayed validation locks parent writes and discards a refreshed basis`, async ({
+  test(`saving ${kind} refresh preserves the draft and cancels obsolete validation`, async ({
     page,
   }) => {
     await setupCatalogueForms(page, 'en', false);
@@ -465,8 +589,15 @@ for (const kind of ['agreement', 'inventory'] as const) {
     await expect(page.getByRole('form', { name: 'Product editor' })).toHaveCount(0);
     changed = true;
     await page.getByRole('button', { name: 'Refresh', exact: true }).first().click();
-    await expect(field).toHaveValue(kind === 'agreement' ? 'Changed saved terms' : '20');
+    await expect(form.getByRole('alert')).toContainText(
+      formNavigationText('savedSettingsChanged', 'en')
+    );
+    await expect(field).toHaveValue(kind === 'agreement' ? ' ' : '1');
     release();
+    await form
+      .getByRole('button', { name: formNavigationText('discardDraft', 'en'), exact: true })
+      .click();
+    await expect(field).toHaveValue(kind === 'agreement' ? 'Changed saved terms' : '20');
     await expect(field).toBeEnabled();
     await expect(field).not.toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);

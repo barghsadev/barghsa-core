@@ -38,7 +38,7 @@ import {
   type InventoryDraft,
 } from '../lib/saving-catalogue-form.js';
 import { TeamActionDialog } from './TeamActionDialog.js';
-import { SettingsValueSkeleton } from './CatalogueEditorFeedback.js';
+import { CatalogueDraftRecovery, SettingsValueSkeleton } from './CatalogueEditorFeedback.js';
 
 export function SavingInventoryPanel({
   hardwareId,
@@ -77,6 +77,9 @@ export function SavingInventoryPanel({
     basis: inventoryBasis,
     defaults: inventoryDefaults,
     values: inventoryValues,
+    retainChangedDraft: () => mode !== 'overview',
+    normalizeDraftField: (_, value) =>
+      typeof value === 'string' ? inventoryInteger(value, 0, 1_000_000) : value,
     messages,
     label,
     schema: async (inventory) => {
@@ -87,6 +90,7 @@ export function SavingInventoryPanel({
   });
   const rootError = editor.errors.root?.validation?.message ?? editor.errors.root?.message;
   const inventory = editor.resource.data;
+  const comparingDraft = editor.stale && !editor.draftRecoveryDisabled;
   const [tracking, setTracking] = editor.field('stockTracking'),
     [count, setCount] = editor.field('stockCount'),
     [minutes, setMinutes] = editor.field('reservationMinutes');
@@ -212,12 +216,13 @@ export function SavingInventoryPanel({
             }))
           }
         >
+          <CatalogueDraftRecovery locale={locale} {...editor} />
           {rootError && (
             <Alert variant="destructive" className="m-4">
               {rootError}
             </Alert>
           )}
-          <fieldset disabled={editor.disabled} className="min-w-0">
+          <fieldset disabled={editor.disabled && !comparingDraft} className="min-w-0">
             <legend className="sr-only">{label('inventory')}</legend>
             {standalone && savedInventory}
             <RecordEditorSection title={label('stockSettings')}>
@@ -235,7 +240,7 @@ export function SavingInventoryPanel({
                       trackingBinding['aria-describedby'] ??
                       (standalone ? 'saving-stock-tracking-help' : undefined)
                     }
-                    disabled={standalone && tracking && reserved > 0}
+                    disabled={comparingDraft || (standalone && tracking && reserved > 0)}
                     checked={tracking}
                     onChange={(event) => setTracking(event.target.checked)}
                   />
@@ -256,6 +261,7 @@ export function SavingInventoryPanel({
                     {...editor.bind('stockCount')}
                     dir="ltr"
                     inputMode="numeric"
+                    readOnly={comparingDraft}
                     value={count}
                     onChange={(event) => setCount(event.target.value)}
                   />
@@ -286,6 +292,7 @@ export function SavingInventoryPanel({
                     }
                     dir="ltr"
                     inputMode="numeric"
+                    readOnly={comparingDraft}
                     value={minutes}
                     onChange={(event) => setMinutes(event.target.value)}
                   />
@@ -319,7 +326,11 @@ export function SavingInventoryPanel({
                 )
               }
             >
-              <Button type="submit" aria-busy={editor.pending || undefined}>
+              <Button
+                type="submit"
+                aria-busy={editor.pending || undefined}
+                disabled={editor.disabled}
+              >
                 {editor.pending && (
                   <span
                     aria-hidden="true"
