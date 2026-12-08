@@ -42,7 +42,7 @@ export const fa: Record<string, string> = {
   'admin.teams.matchesSelected': 'همه نتایج نمایش‌داده‌شده انتخاب شده‌اند.',
   'admin.teams.tags': 'برچسب‌های مهارت',
   'admin.teams.tagsHelp':
-    'می‌توانید چند برچسب را با ویرگول جدا کنید. حداکثر ۲۰ برچسب، هرکدام تا ۴۰ نویسه.',
+    'حداکثر ۲۰ برچسب با حداکثر ۴۰ نویسه برای هر برچسب. با ویرگول جدا کنید. متن واردشده هنگام ذخیره اضافه می‌شود.',
   'admin.teams.chooseSkill': 'انتخاب مهارت برای تخصیص',
   'admin.teams.routingSkillHelp': 'در صف‌هایی به کار می‌رود که تخصیص بر اساس مهارت تیم فعال است.',
   'admin.teams.workTypeSkills': 'تمام موارد یک صف',
@@ -111,6 +111,9 @@ export const fa: Record<string, string> = {
   'admin.teams.invalidName': 'نام تیم را با ۱ تا ۸۰ نویسه وارد کنید.',
   'admin.teams.invalidDescription': 'توضیحات نباید بیش از ۲۰۰۰ نویسه باشد.',
   'admin.teams.invalidTags': 'حداکثر ۲۰ برچسب یکتا، هرکدام با ۱ تا ۴۰ نویسه وارد کنید.',
+  'admin.teams.tooManySkills': 'تعداد برچسب‌ها را به ۲۰ یا کمتر برسانید.',
+  'admin.teams.longSkill': 'هر برچسب باید حداکثر ۴۰ نویسه داشته باشد.',
+  'admin.teams.duplicateSkill': 'برچسب تکراری «{skill}» را حذف کنید.',
   'admin.teams.invalidMembers': 'حداکثر ۲۰۰ کارمند یکتا و واجد شرایط انتخاب کنید.',
   'admin.teams.invalidLead': 'سرپرست را از اعضای انتخاب‌شده و واجد شرایط انتخاب کنید.',
   'admin.teams.invalidRule': 'برای هر اولویت، تیم‌های فعال و یکتا و روش تخصیص معتبر انتخاب کنید.',
@@ -169,7 +172,7 @@ export const en: Record<string, string> = {
   'admin.teams.matchesSelected': 'All shown matches are selected.',
   'admin.teams.tags': 'Skill tags',
   'admin.teams.tagsHelp':
-    'Separate multiple tags with commas. Use up to 20 tags, each up to 40 characters.',
+    'Use up to 20 tags of up to 40 characters each. Separate with commas. Typed tags are included on save.',
   'admin.teams.chooseSkill': 'Choose a routing skill',
   'admin.teams.routingSkillHelp': 'Used when a queue assigns work by team expertise.',
   'admin.teams.workTypeSkills': 'All work in a queue',
@@ -237,6 +240,9 @@ export const en: Record<string, string> = {
   'admin.teams.invalidName': 'Enter a team name of 1–80 characters.',
   'admin.teams.invalidDescription': 'Keep the description within 2,000 characters.',
   'admin.teams.invalidTags': 'Use at most 20 distinct tags, each 1–40 characters.',
+  'admin.teams.tooManySkills': 'Reduce the list to 20 tags or fewer.',
+  'admin.teams.longSkill': 'Keep each tag to 40 characters or fewer.',
+  'admin.teams.duplicateSkill': 'Remove the repeated tag “{skill}”.',
   'admin.teams.invalidMembers': 'Choose up to 200 distinct, eligible staff members.',
   'admin.teams.invalidLead': 'Choose a selected, eligible member as team lead.',
   'admin.teams.invalidRule':

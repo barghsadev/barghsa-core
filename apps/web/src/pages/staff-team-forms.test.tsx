@@ -11,7 +11,11 @@ import {
   staffRoutingRules,
 } from '../test/staff-directory-fixtures.js';
 import type { TeamAction } from '../components/TeamActionDialog.js';
-import { STAFF_ASSIGNMENT_WORK_TYPES } from '@barghsa/shared/admin';
+import {
+  STAFF_ASSIGNMENT_WORK_TYPES,
+  STAFF_TEAM_SKILL_TAG_MAX,
+  STAFF_TEAM_SKILL_TAGS_MAX,
+} from '@barghsa/shared/admin';
 import { tStaffTeams } from '@barghsa/i18n/staff-team-forms';
 import { ruleField } from '../lib/staff-team-form.js';
 type SchemaModule = typeof import('../lib/catalogue-form-schemas.js');
@@ -154,7 +158,19 @@ for (const locale of ['en', 'fa'] as const)
     harness.locale = locale;
     await mount();
     await fill('#staff-team-name', 'Support');
+    const skillError = (key: string) => tStaffTeams(`admin.teams.${key}`, locale);
+    await fill('#staff-team-tags', 'a'.repeat(STAFF_TEAM_SKILL_TAG_MAX + 1));
+    expect(screen.getByText(skillError('longSkill'))).toBeTruthy();
+    await fill(
+      '#staff-team-tags',
+      Array.from({ length: STAFF_TEAM_SKILL_TAGS_MAX + 1 }, (_, index) => `Skill ${index}`).join(
+        ', '
+      )
+    );
+    expect(screen.getByText(skillError('tooManySkills'))).toBeTruthy();
     await fill('#staff-team-tags', 'finance, finance');
+    const duplicate = skillError('duplicateSkill').replace('{skill}', 'finance');
+    expect(screen.getByText(duplicate)).toBeTruthy();
     await submit('team');
     expect(host.querySelector('[data-testid=confirmation]')).toBeNull();
     expect(input('#staff-team-tags').value).toBe('finance, finance');
@@ -164,8 +180,9 @@ for (const locale of ['en', 'fa'] as const)
       document.getElementById(
         input('#staff-team-tags').getAttribute('aria-describedby')!.split(' ').at(-1)!
       )?.textContent
-    ).not.toContain('admin.');
+    ).toBe(duplicate);
     await fill('#staff-team-tags', ' finance, billing ');
+    expect(screen.queryByText(duplicate)).toBeNull();
     await submit('team');
     expect(harness.command!.action.body).toMatchObject({
       name: 'Support',

@@ -1,5 +1,7 @@
 import {
   STAFF_ASSIGNMENT_WORK_TYPES,
+  STAFF_TEAM_SKILL_TAG_MAX,
+  STAFF_TEAM_SKILL_TAGS_MAX,
   validateStaffAssignmentRules,
   validateStaffTeamInput,
   toStaffAssignmentRules,
@@ -104,6 +106,17 @@ export const teamSkillTags = (draft: TeamDraft): string[] => [
 ];
 export const validTeamSkillTags = (skillTags: string[]): boolean =>
   validateStaffTeamInput({ name: 'Team', skillTags }).ok;
+
+export function teamSkillIssue(skillTags: readonly string[]) {
+  if (skillTags.length > STAFF_TEAM_SKILL_TAGS_MAX) return { key: 'tooManySkills' } as const;
+  const seen = new Set<string>();
+  for (const skill of skillTags) {
+    if (skill.length > STAFF_TEAM_SKILL_TAG_MAX) return { key: 'longSkill' } as const;
+    if (seen.has(skill)) return { key: 'duplicateSkill', skill } as const;
+    seen.add(skill);
+  }
+  return null;
+}
 
 export const teamBody = (draft: TeamDraft): StaffTeamInput => ({
   name: draft.name.trim(),

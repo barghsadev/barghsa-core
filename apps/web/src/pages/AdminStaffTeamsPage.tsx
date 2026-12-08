@@ -16,7 +16,11 @@ import { RecordCommandGuard } from '../components/RecordCommandGuard.js';
 import { RecordDraftGuard } from '../components/RecordDraftGuard.js';
 import { useCompactRecords } from '../hooks/useCompactRecords.js';
 import { useNumberFormatting } from '../hooks/useNumberFormatting.js';
-import { RecordEditorSection, recordEditorField } from '../components/RecordEditorLayout.js';
+import {
+  RecordCharacterCount,
+  RecordEditorSection,
+  recordEditorField,
+} from '../components/RecordEditorLayout.js';
 import {
   StickyRecordEditorActions,
   keepRecordFieldVisible,
@@ -45,6 +49,7 @@ import {
 import {
   DEFAULT_STAFF_ASSIGNMENT_RULES,
   STAFF_ASSIGNMENT_WORK_TYPES,
+  STAFF_TEAM_NAME_MAX,
   STAFF_TEAM_SKILL_TAGS_MAX,
   type StaffAssignmentRules,
   type StaffAssignmentWorkType,
@@ -74,6 +79,7 @@ import {
   teamValues,
   teamBody,
   teamSkillTags,
+  teamSkillIssue,
   validTeamSkillTags,
   teamBasis,
   memberBasis,
@@ -181,6 +187,13 @@ export default function AdminStaffTeamsPage({
   );
   const draft = teamForm.values,
     rules = routingBody(routingForm.values);
+  const draftSkills = teamSkillTags(draft);
+  const skillIssue = teamSkillIssue(draftSkills);
+  const skillFeedback = skillIssue
+    ? skillIssue.key === 'duplicateSkill'
+      ? label(skillIssue.key).replace('{skill}', () => skillIssue.skill)
+      : label(skillIssue.key)
+    : undefined;
   const [previousAutomaticRules, setPreviousAutomaticRules] = useState<
     Partial<StaffAssignmentRules>
   >({});
@@ -359,13 +372,15 @@ export default function AdminStaffTeamsPage({
   function feedback(
     kind: 'team' | 'rules',
     field: keyof TeamDraft | keyof RoutingDraft,
-    reserveSpace = true
+    reserveSpace = true,
+    messageOverride?: string
   ) {
     const form = kind === 'team' ? teamForm : routingForm;
     const message =
-      kind === 'team'
+      messageOverride ??
+      (kind === 'team'
         ? teamForm.form.getFieldState(field as keyof TeamDraft).error?.message
-        : routingForm.form.getFieldState(field as keyof RoutingDraft).error?.message;
+        : routingForm.form.getFieldState(field as keyof RoutingDraft).error?.message);
     if (!message && !reserveSpace) return null;
     return (
       <p
@@ -1166,7 +1181,14 @@ export default function AdminStaffTeamsPage({
                     <div className="min-w-0 border-b md:border-e md:border-b-0">
                       <RecordEditorSection title={label('teamDetails')}>
                         <div className={recordEditorField}>
-                          <Label htmlFor="staff-team-name">{label('name')}</Label>
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                            <Label htmlFor="staff-team-name">{label('name')}</Label>
+                            <RecordCharacterCount
+                              length={draft.name.trim().length}
+                              maxLength={STAFF_TEAM_NAME_MAX}
+                              locale={locale}
+                            />
+                          </div>
                           <Input
                             id="staff-team-name"
                             dir="auto"
@@ -1192,13 +1214,20 @@ export default function AdminStaffTeamsPage({
                         />
                         <div className="space-y-3 border-t pt-3">
                           <div className={recordEditorField}>
-                            <Label htmlFor="staff-team-skill">{label('tags')}</Label>
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                              <Label htmlFor="staff-team-skill">{label('tags')}</Label>
+                              <RecordCharacterCount
+                                length={draftSkills.length}
+                                maxLength={STAFF_TEAM_SKILL_TAGS_MAX}
+                                locale={locale}
+                              />
+                            </div>
                             <NativeSelect
                               id="staff-team-skill"
                               className="w-full min-w-0"
                               value=""
                               aria-describedby="staff-team-skill-help"
-                              disabled={draft.selectedSkills.length >= STAFF_TEAM_SKILL_TAGS_MAX}
+                              disabled={draftSkills.length >= STAFF_TEAM_SKILL_TAGS_MAX}
                               onChange={(event) => addSkills(event.target.value)}
                             >
                               <option value="" disabled>
@@ -1273,9 +1302,13 @@ export default function AdminStaffTeamsPage({
                                 id="staff-team-tags"
                                 dir="auto"
                                 {...teamForm.bind('tags')}
+                                aria-invalid={
+                                  Boolean(skillFeedback || teamForm.errors.tags) || undefined
+                                }
                                 aria-describedby={[
                                   'staff-team-tags-help',
-                                  teamForm.errors.tags && teamForm.errorId('tags'),
+                                  (skillFeedback || teamForm.errors.tags) &&
+                                    teamForm.errorId('tags'),
                                 ]
                                   .filter(Boolean)
                                   .join(' ')}
@@ -1303,7 +1336,7 @@ export default function AdminStaffTeamsPage({
                             <p id="staff-team-tags-help" className="text-xs text-muted-foreground">
                               {label('tagsHelp')}
                             </p>
-                            {feedback('team', 'tags', false)}
+                            {feedback('team', 'tags', false, skillFeedback)}
                           </div>
                         </div>
                       </RecordEditorSection>
