@@ -243,11 +243,13 @@ for (const domain of ['verification', 'otp'] as const) {
     verification = { mode: 'DISABLED', draft: null, version: 7 };
     otp = { ttlSeconds: 180, version: 6 };
     await click(reload);
-    expect(host.textContent).toContain('Saved settings changed');
+    expect(host.textContent).toContain(
+      domain === 'otp' ? 'Saved settings changed' : 'The saved settings changed'
+    );
     expect(domain === 'otp' ? ttl().value : selected().checked).toBe(
       domain === 'otp' ? '120' : true
     );
-    await click('Reset to saved settings');
+    await click(domain === 'otp' ? 'Reset to saved settings' : 'Discard changes');
     expect(domain === 'otp' ? ttl().value : selected().checked).toBe(
       domain === 'otp' ? '180' : false
     );

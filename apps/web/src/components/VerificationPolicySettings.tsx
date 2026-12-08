@@ -1,4 +1,4 @@
-import { SettingsValueSkeleton } from './CatalogueEditorFeedback.js';
+import { CatalogueDraftRecovery, SettingsValueSkeleton } from './CatalogueEditorFeedback.js';
 import { CommandFeedback } from './CommandFeedback.js';
 import { useCallback, useRef, useState } from 'react';
 import { LoadingStatus, Alert, Button, Input, Label } from '@barghsa/ui';
@@ -71,6 +71,8 @@ function parseExpiryDays(raw: string) {
   const value = raw.trim();
   return value === '' ? null : (boundedCatalogueInteger(value, 1, 3650) ?? undefined);
 }
+const savedPolicy = (view: VerificationPolicyView) => view.draft ?? view.active;
+
 export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: () => void }) {
   const locale = useLocale(),
     text = (key: Parameters<typeof copy>[0]) => copy(key, locale);
@@ -85,6 +87,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
     [pending, setPending] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [beforeVersion, setBeforeVersion] = useState<number | null>(null);
+  const draftBase = useRef<VerificationPolicy>(DEFAULT_VERIFICATION_POLICY);
   const epoch = useRef(0),
     capturedEpoch = useRef(0),
     actionRef = useRef(action);
@@ -96,7 +99,8 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
     setPending(false);
   }, []);
   const reset = useCallback((view: VerificationPolicyView | null) => {
-    const policy = view?.draft ?? view?.active ?? structuredClone(DEFAULT_VERIFICATION_POLICY);
+    const policy = view ? savedPolicy(view) : structuredClone(DEFAULT_VERIFICATION_POLICY);
+    draftBase.current = policy;
     setDraft(policy);
     setExpiry({
       INDIVIDUAL: String(policy.INDIVIDUAL.expiryDays ?? ''),
@@ -144,6 +148,49 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
           INDIVIDUAL: { ...draft.INDIVIDUAL, expiryDays: expiryDays.INDIVIDUAL },
           LEGAL: { ...draft.LEGAL, expiryDays: expiryDays.LEGAL },
         };
+  const base = draftBase.current;
+  const hasEdits = !proposed || verificationPolicyBasis(proposed) !== verificationPolicyBasis(base);
+  const recoveringDraft = state.changed && !state.uncertain && hasEdits;
+  const comparingDraft = recoveringDraft && state.ready && !busy;
+  function keepDraft() {
+    state.keepDraft((view) => {
+      const current = savedPolicy(view);
+      const keep = <Value,>(before: Value, edited: Value, saved: Value) =>
+        before === edited ? saved : edited;
+      const nextPolicy: VerificationPolicy = {
+        ...current,
+        autoVerifyStaff: keep(base.autoVerifyStaff, draft.autoVerifyStaff, current.autoVerifyStaff),
+        allowManualOverride: keep(
+          base.allowManualOverride,
+          draft.allowManualOverride,
+          current.allowManualOverride
+        ),
+      };
+      const nextExpiry = { ...expiry };
+      for (const type of VERIFICATION_PROFILE_TYPES) {
+        const before = base[type];
+        const edited = draft[type];
+        const saved = current[type];
+        nextPolicy[type] = {
+          ...saved,
+          required: keep(before.required, edited.required, saved.required),
+          documents: VERIFICATION_DOCUMENT_TYPES.filter((doc) =>
+            keep(
+              before.documents.includes(doc),
+              edited.documents.includes(doc),
+              saved.documents.includes(doc)
+            )
+          ),
+        };
+        if (expiryDays[type] === before.expiryDays) {
+          nextExpiry[type] = String(saved.expiryDays ?? '');
+        }
+      }
+      reset(view);
+      setDraft(nextPolicy);
+      setExpiry(nextExpiry);
+    });
+  }
   function prepare(command: 'draft' | 'activate' | Revision) {
     if (blocked || busy || !state.current) return;
     const kind = typeof command === 'string' ? command : 'restore';
@@ -264,6 +311,26 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
     !!proposed &&
     !!state.current?.draft &&
     verificationPolicyBasis(proposed) === verificationPolicyBasis(state.current.draft);
+  const needsReset = (state.changed || state.uncertain) && !recoveringDraft;
+  const compareLabel = text(
+    recoveringDraft && state.current?.draft ? 'policyCompareSaved' : 'policyCompare'
+  );
+  const comparison = state.current && proposed && (
+    <RecordEditorDisclosure label={compareLabel}>
+      <ConfigPreviewCard
+        title={compareLabel}
+        hideTitle
+        current={summary(recoveringDraft ? savedPolicy(state.current) : state.current.active)}
+        {...(recoveringDraft
+          ? {
+              currentLabel: text(state.current.draft ? 'policyDraftReview' : 'policyActiveReview'),
+              draftLabel: text('policyProposedReview'),
+            }
+          : {})}
+        draft={summary(proposed)}
+      />
+    </RecordEditorDisclosure>
+  );
   return (
     <section
       className="space-y-4"
@@ -281,10 +348,10 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
       {state.resource.error && <Alert variant="destructive">{text('loadFailed')}</Alert>}
       {state.scope.denied && <Alert variant="destructive">{text('forbidden')}</Alert>}
       <CommandFeedback message={saved ? text('policySaved') : null} />
-      {(state.changed || state.uncertain) && (
+      {needsReset && (
         <Alert variant="destructive">{text(state.uncertain ? 'unverified' : 'changedDraft')}</Alert>
       )}
-      {(state.changed || state.uncertain) && (
+      {needsReset && (
         <Button
           type="button"
           disabled={busy || !state.ready || (state.uncertain && !state.recovered)}
@@ -304,8 +371,16 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
           }}
           className={recordEditorFormSurface}
         >
+          <CatalogueDraftRecovery
+            locale={locale}
+            stale={recoveringDraft}
+            draftRecoveryDisabled={!comparingDraft}
+            keepDraft={keepDraft}
+            resetToCurrent={state.resetSaved}
+          />
+          {recoveringDraft && comparison}
           <fieldset
-            disabled={blocked || busy}
+            disabled={(blocked || busy) && !comparingDraft}
             className="m-0 min-w-0 space-y-3 border-0 px-4 py-4 sm:px-6"
           >
             <div className={`${recordEditorGrid} gap-y-3`}>
@@ -321,6 +396,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
                     <label className="touch-label flex cursor-pointer items-center gap-2 text-sm">
                       <input
                         type="checkbox"
+                        disabled={comparingDraft}
                         checked={draft[type].required}
                         onChange={(e) =>
                           edit({ ...draft, [type]: { ...draft[type], required: e.target.checked } })
@@ -337,6 +413,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
                         >
                           <input
                             type="checkbox"
+                            disabled={comparingDraft}
                             checked={draft[type].documents.includes(doc)}
                             onChange={(e) =>
                               edit({
@@ -364,6 +441,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
                       className="max-w-32"
                       inputMode="numeric"
                       dir="ltr"
+                      readOnly={comparingDraft}
                       value={expiry[type]}
                       onChange={(e) => {
                         setExpiry({ ...expiry, [type]: e.target.value });
@@ -387,6 +465,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
             <label className="touch-label flex cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
+                disabled={comparingDraft}
                 checked={draft.autoVerifyStaff}
                 onChange={(e) => edit({ ...draft, autoVerifyStaff: e.target.checked })}
               />
@@ -395,6 +474,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
             <label className="touch-label flex cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
+                disabled={comparingDraft}
                 checked={draft.allowManualOverride}
                 onChange={(e) => edit({ ...draft, allowManualOverride: e.target.checked })}
               />
@@ -402,16 +482,7 @@ export function VerificationPolicySettings({ onReadDenied }: { onReadDenied?: ()
             </label>
             <p className="text-sm">{text('policyOverrideHelp')}</p>
           </fieldset>
-          {proposed && (
-            <RecordEditorDisclosure label={text('policyCompare')}>
-              <ConfigPreviewCard
-                title={text('policyCompare')}
-                hideTitle
-                current={summary(state.current.active)}
-                draft={summary(proposed)}
-              />
-            </RecordEditorDisclosure>
-          )}
+          {!recoveringDraft && comparison}
           <StickyRecordEditorActions>
             <Button
               type="button"

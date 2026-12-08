@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useCatalogueResource, useCatalogueScope } from './useCatalogueResource.js';
 
-/** Keep local settings drafts until a verified receipt or an explicit saved-state reset. */
+/** Keep local settings drafts until a verified receipt or a decision about a fresh snapshot. */
 export function useSettingsSnapshot<View>(
   path: string,
   validate: (value: unknown) => value is View,
@@ -10,14 +10,18 @@ export function useSettingsSnapshot<View>(
   withdraw: () => void,
   onReadDenied?: (status?: 401 | 403) => void
 ) {
-  const accepted = useRef<View | null>(null);
-  const [changed, setChanged] = useState(false);
+  const [{ accepted, changed }, setSnapshot] = useState<{
+    accepted: View | null;
+    changed: boolean;
+  }>({
+    accepted: null,
+    changed: false,
+  });
   const [requiredRead, setRequiredRead] = useState<number | null>(null);
   const clear = useCallback(() => {
     withdraw();
-    accepted.current = null;
+    setSnapshot({ accepted: null, changed: false });
     reset(null);
-    setChanged(false);
     setRequiredRead(null);
   }, [reset, withdraw]);
   const scope = useCatalogueScope(clear);
@@ -45,22 +49,20 @@ export function useSettingsSnapshot<View>(
     !loading &&
     !error &&
     data !== null &&
-    accepted.current !== null &&
-    basis(data) === basis(accepted.current);
+    accepted !== null &&
+    basis(data) === basis(accepted);
   useEffect(() => {
-    if (!data || loading || error) return;
-    if (!accepted.current) reset(data);
-    else if (basis(accepted.current) !== basis(data)) {
-      withdraw();
-      setChanged(true);
-    }
-    accepted.current = data;
-  }, [data, loading, error, basis, reset, withdraw]);
-  function resetSaved() {
+    if (!data || data === accepted || loading || error) return;
+    const revisionChanged = accepted !== null && basis(accepted) !== basis(data);
+    if (!accepted) reset(data);
+    if (revisionChanged) withdraw();
+    setSnapshot({ accepted: data, changed: changed || revisionChanged });
+  }, [accepted, changed, data, loading, error, basis, reset, withdraw]);
+  function applySaved(apply: (value: View) => void) {
     if (!ready || !data || (uncertain && !recovered)) return;
     withdraw();
-    reset(data);
-    setChanged(false);
+    apply(data);
+    setSnapshot({ accepted: data, changed: false });
     setRequiredRead(null);
   }
   function unconfirmed() {
@@ -68,9 +70,8 @@ export function useSettingsSnapshot<View>(
   }
   function accept(value: View) {
     if (!resource.accept(value)) return false;
-    accepted.current = value;
+    setSnapshot({ accepted: value, changed: false });
     reset(value);
-    setChanged(false);
     setRequiredRead(null);
     return true;
   }
@@ -83,12 +84,15 @@ export function useSettingsSnapshot<View>(
     denyCommand,
     resource,
     current: data,
-    hydrated: accepted.current !== null,
+    hydrated: accepted !== null,
     ready,
     changed,
     uncertain,
     recovered,
-    resetSaved,
+    resetSaved: () => applySaved(reset),
+    keepDraft: (apply: (value: View) => void) => {
+      if (changed && !uncertain) applySaved(apply);
+    },
     unconfirmed,
     accept,
     refresh,

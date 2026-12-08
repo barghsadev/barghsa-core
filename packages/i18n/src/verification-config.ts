@@ -30,6 +30,7 @@ const en = {
   policyReload: 'Reload verification requirements',
   policyTitle: 'Verification requirements',
   policyCompare: 'Compare active and draft',
+  policyCompareSaved: 'Compare the saved draft with your edits',
   policyWarning:
     'Save a draft before activating changes. Commercial orders follow the active verification mode.',
   policyDraftNotice: 'Save these changes as a draft for review.',
@@ -254,6 +255,7 @@ const fa: Record<keyof typeof en, string> = {
   policyReload: 'بارگذاری دوباره الزامات احراز هویت',
   policyTitle: 'الزامات احراز هویت',
   policyCompare: 'مقایسه نسخه فعال و پیش‌نویس',
+  policyCompareSaved: 'مقایسه پیش‌نویس ذخیره‌شده با تغییرات شما',
   policyWarning:
     'پیش از فعال‌سازی، تغییرات را به‌صورت پیش‌نویس ذخیره کنید. سفارش‌های تجاری تابع روش فعال احراز هویت هستند.',
   policyDraftNotice: 'تغییرات را برای بررسی به‌صورت پیش‌نویس ذخیره کنید.',

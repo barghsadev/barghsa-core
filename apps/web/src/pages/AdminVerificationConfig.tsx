@@ -27,6 +27,7 @@ import {
   type VerificationMode,
 } from '../lib/verification-settings-form.js';
 import {
+  CatalogueDraftRecovery,
   CatalogueFieldFeedback,
   SettingsValueSkeleton,
   CatalogueSaveButton,
@@ -274,6 +275,8 @@ function VerificationSettings({
   const current = state.current;
   const needsReview = state.changed || state.uncertain;
   const canReview = state.ready && (!state.uncertain || state.recovered);
+  const { isDirty } = form.form.formState;
+  const recoveringDraft = state.changed && !state.uncertain && isDirty;
   const blocked = !state.ready || needsReview;
   const busy = form.pending || !!action;
   const history = useCatalogueResource(
@@ -469,6 +472,20 @@ function VerificationSettings({
           {catalogueRootMessage(form.errors) && (
             <Alert variant="destructive">{catalogueRootMessage(form.errors)}</Alert>
           )}
+          <CatalogueDraftRecovery
+            locale={locale}
+            stale={recoveringDraft}
+            draftRecoveryDisabled={busy || !canReview}
+            keepDraft={() =>
+              state.keepDraft((value) => {
+                const mode = form.values.mode;
+                reset(value);
+                form.form.setValue('mode', mode, { shouldDirty: true });
+              })
+            }
+            resetToCurrent={state.resetSaved}
+            className="mt-3"
+          />
           <fieldset
             ref={groupRef}
             disabled={blocked || busy}
@@ -532,7 +549,7 @@ function VerificationSettings({
               {text(draftEdited ? 'modeSaveBeforeActivate' : 'modeReadyToActivate')}
             </p>
           )}
-          {needsReview ? (
+          {needsReview && !recoveringDraft ? (
             <Alert variant="destructive" className="space-y-2">
               {saveFailed && <p>{text('saveFailed')}</p>}
               <p>

@@ -8,7 +8,9 @@ export function ConfigPreviewCard({
   title,
   description,
   current,
+  currentLabel,
   draft,
+  draftLabel,
   controls,
   stacked = false,
   hideTitle = false,
@@ -16,7 +18,9 @@ export function ConfigPreviewCard({
   title: string;
   description?: ReactNode;
   current: ReactNode;
+  currentLabel?: string;
   draft?: ReactNode;
+  draftLabel?: string;
   controls?: ReactNode;
   stacked?: boolean;
   hideTitle?: boolean;
@@ -58,7 +62,8 @@ export function ConfigPreviewCard({
               className="flex min-w-0 flex-col gap-3 break-words"
             >
               <h3 id={`${id}-${key}`} className="text-sm font-medium">
-                {t(`admin.settings.${key}`, locale)}
+                {(key === 'current' ? currentLabel : draftLabel) ??
+                  t(`admin.settings.${key}`, locale)}
               </h3>
               {content}
             </div>

@@ -6,12 +6,101 @@ import { verificationConfigText as copy } from '@barghsa/i18n/verification-confi
 import { profileVerificationMethods } from '@barghsa/i18n/profile-verification-methods';
 import { t } from '@barghsa/i18n/admin-ui';
 import { t as crmText } from '@barghsa/i18n/crm';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import {
   DEFAULT_VERIFICATION_POLICY,
   type VerificationPolicyView,
 } from '@barghsa/shared/verification';
 
 for (const locale of ['en', 'fa'] as const) {
+  test(`reconciles edited requirements and adopts other changes in the saved draft (${locale})`, async ({
+    page,
+  }) => {
+    await setupCatalogueForms(page, locale, locale === 'fa');
+    const text = (key: Parameters<typeof copy>[0]) => copy(key, locale);
+    const active = structuredClone(DEFAULT_VERIFICATION_POLICY);
+    active.INDIVIDUAL.documents = ['national_id'];
+    let view: VerificationPolicyView = { active, draft: null, version: 4 };
+    const commands: unknown[] = [];
+    await page.route('**/api/admin/config/profile-verification-policy', (route) => {
+      if (route.request().method() === 'PUT') {
+        const body = route.request().postDataJSON();
+        commands.push(body);
+        view = { ...view, draft: body.policy, version: view.version + 1 };
+      }
+      return route.fulfill({ json: view });
+    });
+    await page.goto('/admin/verification/requirements');
+    const section = page.getByRole('region', { name: text('policyTitle'), exact: true });
+    const form = section.getByRole('form');
+    const group = form.getByRole('group', { name: text('INDIVIDUAL'), exact: true });
+    const documentChoice = (key: Parameters<typeof copy>[0]) =>
+      group.getByRole('checkbox', { name: text(key), exact: true });
+    const expiry = form.locator('#verification-expiry-INDIVIDUAL');
+    const legalExpiry = form.locator('#verification-expiry-LEGAL');
+    const save = form.getByRole('button', { name: text('save'), exact: true });
+    const refresh = section.getByRole('button', { name: text('policyReload'), exact: true });
+    const recovery = form.getByRole('alert').filter({
+      hasText: formNavigationText('savedSettingsChanged', locale),
+    });
+    const newer = structuredClone(active);
+    newer.INDIVIDUAL.documents.push('registration_notice');
+    newer.INDIVIDUAL.expiryDays = 45;
+    newer.LEGAL.expiryDays = 60;
+    newer.allowManualOverride = true;
+    const raw = locale === 'fa' ? ' ۳۰ ' : ' 30 ';
+    await documentChoice('national_id').uncheck();
+    await documentChoice('birth_certificate').check();
+    await expiry.fill(raw);
+    view = { ...view, draft: newer, version: 5 };
+    await refresh.click();
+    await expect(recovery).toBeVisible();
+    await expect(expiry).toHaveValue(raw);
+    await expect(expiry).toHaveAttribute('readonly', '');
+    await expect(save).toBeDisabled();
+    await expect(form.getByRole('button', { name: text('activate'), exact: true })).toBeDisabled();
+    await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const compare = form.locator('summary').filter({ hasText: text('policyCompareSaved') });
+    await compare.click();
+    const preview = form.getByTestId('config-preview');
+    await expect(preview.getByRole('group', { name: text('policyDraftReview') })).toContainText(
+      text('registration_notice')
+    );
+    await expect(preview.getByRole('group', { name: text('policyProposedReview') })).toContainText(
+      text('birth_certificate')
+    );
+    await recovery.getByRole('button', { name: formNavigationText('keepChanges', locale) }).click();
+    await expect(expiry).toHaveValue(raw);
+    await expect(expiry).not.toHaveAttribute('readonly', '');
+    await expect(legalExpiry).toHaveValue('60');
+    await expect(documentChoice('national_id')).not.toBeChecked();
+    await expect(documentChoice('birth_certificate')).toBeChecked();
+    await expect(documentChoice('registration_notice')).toBeChecked();
+    await expect(form.getByRole('checkbox', { name: text('policyOverride') })).toBeChecked();
+    await save.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(text('policyDraftNotice'))).toBeVisible();
+    expect(commands).toEqual([]);
+    await dialog.getByRole('button', { name: t('team.confirm', locale), exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(commands).toEqual([
+      {
+        action: 'draft',
+        expectedVersion: 5,
+        policy: {
+          ...newer,
+          INDIVIDUAL: {
+            required: true,
+            expiryDays: 30,
+            documents: ['birth_certificate', 'registration_notice'],
+          },
+        },
+      },
+    ]);
+    expect(view.active).toEqual(active);
+  });
+
   test(`reviews a prior verification policy before preparing a recovery draft (${locale})`, async ({
     page,
   }) => {
