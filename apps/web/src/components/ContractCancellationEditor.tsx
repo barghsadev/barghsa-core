@@ -392,6 +392,11 @@ function OwnedCancellationEditor({
     (saved.versionId !== preview.versionId || saved.financialFingerprint !== preview.fingerprint)
   );
   const copy = cancellationEditorMessages[locale];
+  const reasonLength = reason.trim().length;
+  const reasonError =
+    reasonLength > reasonLimit
+      ? copy.reasonTooLong
+      : draft.errors.reason && (draft.errors.reason.message ?? word('cancellationReasonInvalid'));
   const refresh = () => setReload((n) => n + 1);
   const recovering = error || needsRead;
   const Actions = versionId ? StickyRecordEditorActions : RecordEditorActions;
@@ -655,7 +660,7 @@ function OwnedCancellationEditor({
                 ) : null}
               </RecordEditorSection>
               <div className="space-y-3 px-4 py-4 sm:px-6">
-                <Field className="min-w-0 gap-1">
+                <Field className="min-w-0 max-w-prose gap-1">
                   <FieldLabel htmlFor="cancellation-reason">
                     {word('cancellationReason')}
                   </FieldLabel>
@@ -664,27 +669,24 @@ function OwnedCancellationEditor({
                     disabled={busy || needsRead || error}
                     required
                     aria-required="true"
+                    aria-invalid={!!reasonError || undefined}
                     aria-describedby={draft.errorId('reason')}
                     id="cancellation-reason"
-                    maxLength={reasonLimit}
                     rows={2}
                     dir="auto"
-                    className="min-h-14 max-h-48"
+                    className="min-h-14 max-h-36 resize-y"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                   />
                   <RecordNoteHelp
                     id={draft.errorId('reason')}
                     locale={locale}
-                    length={reason.length}
+                    length={reasonLength}
                     maxLength={reasonLimit}
-                    invalid={Boolean(draft.errors.reason)}
+                    invalid={!!reasonError}
                   >
-                    {draft.errors.reason
-                      ? (draft.errors.reason.message ?? word('cancellationReasonInvalid'))
-                      : terminalAction === 'reject'
-                        ? copy.rejectionExample
-                        : copy.decisionExample}
+                    {reasonError ??
+                      (terminalAction === 'reject' ? copy.rejectionExample : copy.decisionExample)}
                   </RecordNoteHelp>
                 </Field>
                 {draft.errors.root?.validation ? (

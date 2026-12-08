@@ -609,6 +609,9 @@ for (const locale of ['en', 'fa'] as const)
       )
     );
     await input('textarea', 'End service');
+    expect(container.querySelector('textarea')?.labels?.[0]?.textContent?.trim()).toBe(
+      w.rejectionReason
+    );
     await submitDecision();
     expect(h.action?.body).toMatchObject({
       terminalAction: 'reject',

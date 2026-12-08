@@ -8,6 +8,7 @@ export const cancellationEditorMessages = {
     plannedRefund: 'Planned refund',
     invalidPlan: 'Enter valid amounts to see the total.',
     decisionReason: 'Decision reason',
+    reasonTooLong: 'Shorten the reason to 1,000 characters or fewer.',
     decisionExample: 'For example, the agreed start date can no longer be met.',
     rejectionExample: 'For example, the meter ownership document is missing.',
     requestExample:
@@ -34,6 +35,7 @@ export const cancellationEditorMessages = {
     plannedRefund: 'جمع بازپرداخت پیشنهادی',
     invalidPlan: 'برای نمایش جمع، مبلغ‌های معتبر وارد کنید.',
     decisionReason: 'دلیل تصمیم',
+    reasonTooLong: 'دلیل را به حداکثر ۱٬۰۰۰ نویسه کوتاه کنید.',
     decisionExample: 'مثلاً امکان شروع خدمت در تاریخ توافق‌شده وجود ندارد.',
     rejectionExample: 'مثلاً مدرک مالکیت کنتور ارائه نشده است.',
     requestExample: 'مثلاً برنامه نصب تغییر کرده و دیگر به این خدمت نیاز نداریم.',

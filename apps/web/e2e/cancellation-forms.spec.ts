@@ -342,6 +342,15 @@ for (const surface of ['customer', 'rejection', 'decision'] as const)
           w('cancellationReasonInvalid')
         );
         expect(f.writes).toHaveLength(0);
+        const longReason = `${'x'.repeat(998)} case reference`;
+        await page.keyboard.insertText(longReason);
+        await expect(reason).toHaveValue(longReason);
+        await expect(reason).toHaveAccessibleDescription(copy.reasonTooLong);
+        await submit();
+        await expect(reason).toBeFocused();
+        await expect(reason).toHaveValue(longReason);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        expect(f.writes).toHaveLength(0);
         await reason.fill('  Raw reason  ');
         await expect(reason).toHaveAccessibleDescription(
           cancellationEditorMessages[locale][

@@ -264,6 +264,11 @@ function RequestWorkspace({
   }
   const request = data?.request && (!target || data.request.id === target) ? data.request : null;
   const copy = cancellationEditorMessages[locale];
+  const reasonLength = reason.trim().length;
+  const reasonError =
+    reasonLength > reasonLimit
+      ? copy.reasonTooLong
+      : draft.errors.reason && (draft.errors.reason.message ?? word('cancellationReasonInvalid'));
   const refresh = () => setReload((n) => n + 1);
   const inlineRefresh =
     view?.action === 'request' && !request && data?.canRequest && !loading && !needsRead && !error;
@@ -272,6 +277,7 @@ function RequestWorkspace({
     !renderReview &&
     ((!staff && data?.canRequest) || (staff && request?.status === 'Pending'));
   const Actions = view ? StickyRecordEditorActions : RecordEditorActions;
+  const RequestHeading = view ? 'h2' : 'h4';
   if (data && staff && !request && !view) return null;
   return (
     <section
@@ -288,7 +294,9 @@ function RequestWorkspace({
       {!inlineRefresh && !renderReview && !needsRead && !error && (
         <div className="flex items-center justify-between gap-3">
           {(!view || !!request) && (
-            <h4 className="font-medium">{word('cancellationRequestTitle')}</h4>
+            <RequestHeading className="font-medium">
+              {word('cancellationRequestTitle')}
+            </RequestHeading>
           )}
           <ListRefreshButton label={word('refresh')} disabled={busy} onClick={refresh} />
         </div>
@@ -425,7 +433,7 @@ function RequestWorkspace({
                   )}
                 </div>
                 <div className={staff ? undefined : view ? 'space-y-3' : recordEditorGrid}>
-                  <Field className="min-w-0 gap-1">
+                  <Field className="min-w-0 max-w-prose gap-1">
                     <FieldLabel htmlFor={'request-reason-' + id}>
                       {word(staff ? 'cancellationRequestRejectReason' : 'cancellationReason')}
                     </FieldLabel>
@@ -434,27 +442,23 @@ function RequestWorkspace({
                       disabled={busy || needsRead}
                       required
                       aria-required="true"
+                      aria-invalid={!!reasonError || undefined}
                       aria-describedby={draft.errorId('reason')}
                       id={'request-reason-' + id}
                       value={reason}
-                      maxLength={reasonLimit}
                       dir="auto"
                       rows={2}
-                      className="min-h-14 max-h-48"
+                      className="min-h-14 max-h-36 resize-y"
                       onChange={(e) => setReason(e.target.value)}
                     />
                     <RecordNoteHelp
                       id={draft.errorId('reason')}
                       locale={locale}
-                      length={reason.length}
+                      length={reasonLength}
                       maxLength={reasonLimit}
-                      invalid={Boolean(draft.errors.reason)}
+                      invalid={!!reasonError}
                     >
-                      {draft.errors.reason
-                        ? (draft.errors.reason.message ?? word('cancellationReasonInvalid'))
-                        : staff
-                          ? copy.declineExample
-                          : copy.requestExample}
+                      {reasonError ?? (staff ? copy.declineExample : copy.requestExample)}
                     </RecordNoteHelp>
                   </Field>
                   {!staff ? (

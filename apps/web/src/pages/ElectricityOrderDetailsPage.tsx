@@ -417,6 +417,9 @@ export function ElectricityOrderDetailsPage({
   const [unconfirmedCorrection, setUnconfirmedCorrection] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelReasonMissing, setCancelReasonMissing] = useState(false);
+  const cancelReasonLength = cancelReason.trim().length;
+  const cancelReasonTooLong = cancelReasonLength > cancellationReasonLimit;
+  const cancelReasonInvalid = cancelReasonMissing || cancelReasonTooLong;
   const cancelReasonId = useId();
   const cancelReasonField = useRef<HTMLTextAreaElement>(null);
   const [cancelKey, setCancelKey] = useState(() => crypto.randomUUID());
@@ -707,8 +710,8 @@ export function ElectricityOrderDetailsPage({
     if (!detail || !cancellable(detail) || correctionLock.owner || cancellationActivity.current)
       return;
     const reason = cancelReason.trim();
-    if (!reason) {
-      setCancelReasonMissing(true);
+    if (!reason || reason.length > cancellationReasonLimit) {
+      setCancelReasonMissing(!reason);
       cancelReasonField.current?.focus();
       return;
     }
@@ -1090,20 +1093,19 @@ export function ElectricityOrderDetailsPage({
                   </dd>
                 </div>
               </dl>
-              <div className="space-y-1.5">
+              <div className="max-w-prose space-y-1.5">
                 <label htmlFor={cancelReasonId} className="block text-sm font-medium">
                   {t('electricity.order.detail.cancelReason', locale)}
                 </label>
                 <Textarea
                   ref={cancelReasonField}
                   id={cancelReasonId}
-                  className="min-h-0"
+                  className="min-h-14 max-h-36 resize-y"
                   rows={2}
                   dir="auto"
                   required
-                  aria-invalid={cancelReasonMissing || undefined}
+                  aria-invalid={cancelReasonInvalid || undefined}
                   aria-describedby={`${cancelReasonId}-hint`}
-                  maxLength={cancellationReasonLimit}
                   value={cancelReason}
                   readOnly={cancelReviewLoading || !!cancelReview}
                   onChange={(event) => {
@@ -1114,13 +1116,17 @@ export function ElectricityOrderDetailsPage({
                 />
                 <RecordNoteHelp
                   id={`${cancelReasonId}-hint`}
-                  length={cancelReason.length}
+                  length={cancelReasonLength}
                   maxLength={cancellationReasonLimit}
                   locale={locale}
-                  invalid={cancelReasonMissing}
+                  invalid={cancelReasonInvalid}
                 >
                   {electricityCancellationText(
-                    cancelReasonMissing ? 'cancelReasonRequired' : 'cancelReasonHint',
+                    cancelReasonTooLong
+                      ? 'cancelReasonTooLong'
+                      : cancelReasonMissing
+                        ? 'cancelReasonRequired'
+                        : 'cancelReasonHint',
                     locale
                   )}
                 </RecordNoteHelp>

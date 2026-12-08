@@ -40,6 +40,17 @@ for (const locale of ['en', 'fa'] as const) {
       electricityCancellationText('cancelReasonRequired', locale)
     );
     expect(reviews).toBe(0);
+    const longReason = `${'x'.repeat(998)} delivery reference`;
+    await reason.fill('');
+    await page.keyboard.insertText(longReason);
+    await expect(reason).toHaveValue(longReason);
+    await expect(reason).toHaveAccessibleDescription(
+      electricityCancellationText('cancelReasonTooLong', locale)
+    );
+    await review.click();
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveValue(longReason);
+    expect(reviews).toBe(0);
 
     const draft = locale === 'fa' ? 'زمان تحویل تغییر کرده است.' : 'Our delivery date changed.';
     await reason.fill(draft);

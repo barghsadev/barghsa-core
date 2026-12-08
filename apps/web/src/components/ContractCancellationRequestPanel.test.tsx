@@ -319,7 +319,7 @@ it.each([false, true])(
     expect(field.getAttribute('aria-invalid')).toBe('true');
     await vi.waitFor(() => expect(document.activeElement).toBe(field));
     expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toContain(
-      en.cancellationReasonInvalid
+      cancellationEditorMessages.en.reasonTooLong
     );
   }
 );
