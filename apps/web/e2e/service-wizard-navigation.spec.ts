@@ -1932,7 +1932,7 @@ for (const locale of ['en', 'fa'] as const)
         const state = await fixture(page, mode, locale);
         await review(page, mode, locale, true);
         const final = 3;
-        const sections = page.locator('[data-review-section]');
+        const sections = page.locator('[data-review-section]:not([data-review-section=gift])');
         await expect(sections).toHaveCount(mode === 'saving' ? 6 : 4);
         await expect(sections.locator('input,select,textarea')).toHaveCount(0);
         const section = page.locator(
@@ -2021,7 +2021,7 @@ for (const locale of ['en', 'fa'] as const)
           );
           expect((await clearing).postDataJSON()).not.toHaveProperty('giftCode');
           await expect(gift).toHaveValue('');
-          await expect(page.locator('[data-review-section=gift]')).toHaveCount(0);
+          await expect(disclosure).toHaveAccessibleDescription('');
           await page.route('**/api/saving/orders/quote', (route) =>
             route.request().postDataJSON().giftCode === 'SPRING-USED'
               ? route.fulfill({
@@ -2040,7 +2040,7 @@ for (const locale of ['en', 'fa'] as const)
             page.getByRole('button', { name: tSaving('submit', locale), exact: true })
           ).toBeDisabled();
           await clickOrTap(disclosure);
-          await expect(page.locator('[data-review-section=gift]')).toHaveCount(0);
+          await expect(disclosure).toHaveAccessibleDescription(`SPRING-USED ${rejection}`);
           const recovered = page.waitForRequest('**/api/saving/orders/quote');
           await clickOrTap(
             page.getByRole('button', {
@@ -2050,6 +2050,7 @@ for (const locale of ['en', 'fa'] as const)
           );
           expect((await recovered).postDataJSON()).not.toHaveProperty('giftCode');
           await expect(disclosure).toBeFocused();
+          await expect(disclosure).toHaveAccessibleDescription('');
           await expect(page.getByRole('alert').filter({ hasText: rejection })).toHaveCount(0);
           expect(state.orders).toEqual([]);
         } else {
