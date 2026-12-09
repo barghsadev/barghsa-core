@@ -31737,7 +31737,7 @@
             1499669892738514,
             3092736784003532,
             283370916728061,
-            1814274494580681,
+            3354672226418869,
             2258714948440049,
             3519065460567373,
             1030721811116339,
@@ -32083,7 +32083,8 @@
             2409746884866117,
             2266401269406965,
             4153016401456684,
-            873947314958632
+            873947314958632,
+            3880769745166416
           ],
           "presentation_renewals": [
             {
@@ -405326,7 +405327,7 @@
             3324887888030648,
             535916629770493,
             1538461256603616,
-            2357864244021411,
+            2418509669520115,
             4211370678637064
           ],
           "checks": [
@@ -405342,7 +405343,8 @@
             4200943763172086,
             758976162319505,
             2824746413527869,
-            3192351535825131
+            3192351535825131,
+            4484784198271914
           ]
         },
         "exact_license_report": {
@@ -816589,9 +816591,9 @@
         "path": "docs/security/session-location.md",
         "sha256": "8c9e0f38ad77ec685486025a5f8e2c9cd2e0a18523991d3668614cd4343c6469"
       },
-      "1814274494580681": {
+      "3354672226418869": {
         "path": "docs/security/release-license-review.md",
-        "sha256": "c9ca2748ab1eeec6f7a931da6d13f264ddc3016646e8f898753f58a77e2ba771"
+        "sha256": "9a9d94e7620c02211f1d782c555bd53a0739c86c532d3c25ed11f21ec90d746d"
       },
       "3519065460567373": {
         "path": "apps/web/e2e/security-settings-forms.spec.ts",
@@ -826633,9 +826635,9 @@
         "path": "scripts/test_check_release_licenses.py",
         "sha256": "964d5042490f83341afb51326ca8d604d5ab479986d0d34bd693c56961d82f34"
       },
-      "2357864244021411": {
+      "2418509669520115": {
         "path": "deploy/licenses/release-approvals.json",
-        "sha256": "b658f2b36cf0ba70dbcc251c3f1da7d20e90db142b663cfdc3d80d4768cd6cc2"
+        "sha256": "0c4b477bb1196de91869481cf41e6618eb72d5d6a343e62d173cde15e437d9de"
       },
       "2882020909847356": {
         "path": "deploy/staging/Dockerfile.postgres",
@@ -837963,6 +837965,14 @@
           "docs/security/release-license-review.md"
         ],
         "scope": "Owner approved the 35 exact entries from hosted preflight 47043013411. Existing notice, source, packaging patch, license-choice, replacement and relinking conditions were retained. All 858 inventory dispositions and all 12 license policy tests passed locally. The new candidate still requires hosted verification."
+      },
+      "3880769745166416": {
+        "batch": "release-0.6-december-9-runtime-license-refresh",
+        "base_commit": "f16a854a89ad4417b123ccc2112a5617e9168ff6",
+        "paths": [
+          "docs/security/release-license-review.md"
+        ],
+        "scope": "Owner approved the 20 exact entries from hosted preflight 48271340661. Existing notice, source, packaging patch, license-choice, replacement and relinking conditions were retained. All 858 inventory dispositions and all 12 license policy tests passed locally. The new candidate still requires hosted verification."
       },
       "359379790510643": {
         "batch": "release-0.5-expanded-verification-settings",
@@ -856095,6 +856105,14 @@
           "scripts/test_check_release_licenses.py"
         ],
         "scope": "DOMPurify 3.5.0 ships the same Apache-2.0 license bytes. The existing exact notice check covers the verified version, and all 12 policy tests passed."
+      },
+      "4484784198271914": {
+        "batch": "release-0.6-december-9-runtime-license-refresh",
+        "base_commit": "f16a854a89ad4417b123ccc2112a5617e9168ff6",
+        "paths": [
+          "deploy/licenses/release-approvals.json"
+        ],
+        "scope": "Owner approved the 20 exact entries from hosted preflight 48271340661. Existing notice, source, packaging patch, license-choice, replacement and relinking conditions were retained. All 858 inventory dispositions and all 12 license policy tests passed locally. The new candidate still requires hosted verification."
       },
       "1356482214862201": {
         "batch": "release-0.6-environment-indicator",

@@ -1,6 +1,6 @@
 # v0.6.0 package-specific license review
 
-This is the owner-requested review packet. It records specific dispositions against the existing MIT, Apache-2.0, ISC, BSD-2-Clause and BSD-3-Clause allowlist. The GeoLite2 fallback is owner approved. The owner approved 388 exact exceptions on November 19, 2026, two additional Ubuntu package versions on November 20, 13 updated runtime package entries on November 25, five staging PostgreSQL package versions on November 26, and 35 updated runtime package entries on December 3.
+This is the owner-requested review packet. It records specific dispositions against the existing MIT, Apache-2.0, ISC, BSD-2-Clause and BSD-3-Clause allowlist. The GeoLite2 fallback is owner approved. The owner approved 388 exact exceptions on November 19, 2026, two additional Ubuntu package versions on November 20, 13 updated runtime package entries on November 25, five staging PostgreSQL package versions on November 26, 35 updated runtime package entries on December 3, and 20 updated runtime package entries on December 9.
 
 ## Owner approval on 2026-11-19
 
@@ -90,6 +90,19 @@ the package in the same image scope. [Exact runtime inventory](https://github.co
 The policy carries forward each package's applicable notice, source,
 packaging patch, license-choice, replacement, and relinking conditions.
 Verify those conditions against the final distributed images.
+
+## December 9 runtime package refresh
+
+On December 9, 2026, Majid Najafi approved the 20 exact package, image scope,
+and reported license set combinations flagged for review in preflight
+`48271340661` at `94e4cff347b82925c84297fd2434573f02ae91c8`. The inventory
+covers one application, one ClamAV, seven PostgreSQL, and 11 staging PostgreSQL
+entries. Each reported license set matches a prior approval in the same image
+scope. [Exact runtime inventory](https://github.com/barghsadev/barghsa-core/actions/runs/48271340661/artifacts/16267742828)
+
+The policy carries forward each package's notice, corresponding source,
+packaging patch, license-choice, replacement, and relinking conditions as
+applicable. Verify those conditions against the final distributed images.
 
 ## Staging PostgreSQL supplement
 
