@@ -1,4 +1,5 @@
 import { QueryProvider } from '../test/query-provider.js';
+import type * as RouterModule from '@tanstack/react-router';
 import { t } from '@barghsa/i18n/admin-ui';
 import { act, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -13,7 +14,7 @@ import {
 import { reconciliationItem } from '../test/payment-review-fixtures.js';
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  ...(await importOriginal<typeof RouterModule>()),
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
 

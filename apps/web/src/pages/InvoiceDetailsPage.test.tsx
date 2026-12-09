@@ -1,4 +1,5 @@
 import { QueryProvider } from '../test/query-provider.js';
+import type * as RouterModule from '@tanstack/react-router';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { ReactNode } from 'react';
@@ -12,7 +13,7 @@ const REPLACEMENT_ID = '33333333-3333-7333-8333-333333333333';
 const ADJUSTMENT_ID = '44444444-4444-7444-8444-444444444444';
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  ...(await importOriginal<typeof RouterModule>()),
   useBlocker: vi.fn(),
   Link: ({
     children,

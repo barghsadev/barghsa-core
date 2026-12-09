@@ -1,4 +1,5 @@
 import { QueryProvider } from '../test/query-provider.js';
+import type * as RouterModule from '@tanstack/react-router';
 import { AccountUserProvider } from '../hooks/useAccountUser.js';
 import { act, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -19,7 +20,7 @@ import {
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  ...(await importOriginal<typeof RouterModule>()),
   Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
     <a href={to} className={className}>
       {children}

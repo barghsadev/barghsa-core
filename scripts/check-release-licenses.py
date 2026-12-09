@@ -229,7 +229,8 @@ def browser_components(manifests, dist, commit):
             if identity in FIRST_PARTY:
                 continue
             # Select the exact Apache option only after checking its bundled notice above.
-            if identity == 'pkg:npm/dompurify@3.4.17' and license_name == '(MPL-2.0 OR Apache-2.0)':
+            if (identity in ('pkg:npm/dompurify@3.4.17', 'pkg:npm/dompurify@3.5.0')
+                    and license_name == '(MPL-2.0 OR Apache-2.0)'):
                 license_name = 'Apache-2.0'
             yield shell, identity, (license_name,) if license_name else ()
 

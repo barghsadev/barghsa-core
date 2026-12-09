@@ -182,6 +182,7 @@ class LicenseCheckTests(unittest.TestCase):
     def test_browser_checks_notice_and_all_font_bytes_in_each_shell(self):
         commit = '1' * 40
         packages = [{'name': 'dompurify', 'version': '3.4.17', 'license': '(MPL-2.0 OR Apache-2.0)'},
+                    {'name': 'dompurify', 'version': '3.5.0', 'license': '(MPL-2.0 OR Apache-2.0)'},
                     {'name': 'unidentified', 'version': '1.2.3', 'license': None}]
         manifests = {f'{shell}.json': json.dumps({'shell': shell, 'packages': packages}) for shell in ('app', 'auth')}
         dist = {}
@@ -193,6 +194,7 @@ class LicenseCheckTests(unittest.TestCase):
              patch.object(licenses, 'FONT_FILES', {licenses.digest(b'font'): 'example@1.2.3'}):
             entries = list(licenses.browser_components(manifests, dist, commit))
             self.assertIn(('app', 'pkg:npm/dompurify@3.4.17', ('Apache-2.0',)), entries)
+            self.assertIn(('app', 'pkg:npm/dompurify@3.5.0', ('Apache-2.0',)), entries)
             self.assertIn(('auth', 'pkg:npm/unidentified@1.2.3', ()), entries)
             with self.assertRaisesRegex(ValueError, 'Unknown or missing font'):
                 list(licenses.browser_components(manifests, dist | {'auth/untracked.ttf': b'font'}, commit))
