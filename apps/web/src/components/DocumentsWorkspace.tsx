@@ -53,11 +53,7 @@ import {
 import { useListView } from '../hooks/useListView.js';
 import { useAccountTime } from '../hooks/useAccountTime.js';
 import { QueueEmptyState } from './QueueEmptyState.js';
-import {
-  DocumentUpload,
-  type OrderDocumentAssociation,
-  type SolarDocumentAssociation,
-} from './DocumentUpload.js';
+import type { OrderDocumentAssociation, SolarDocumentAssociation } from './DocumentUpload.js';
 import {
   documentBase,
   DocumentRequestError,
@@ -70,6 +66,9 @@ import {
 
 const DocumentDetail = lazy(() =>
   import('./DocumentDetail.js').then(({ DocumentDetail }) => ({ default: DocumentDetail }))
+);
+const DocumentUpload = lazy(() =>
+  import('./DocumentUpload.js').then(({ DocumentUpload }) => ({ default: DocumentUpload }))
 );
 
 export interface DocumentFilters {
@@ -662,30 +661,32 @@ function Results({
         <p className="text-sm text-muted-foreground">{word('selectProfile')}</p>
       ) : null}
       {visibleUpload ? (
-        <DocumentUpload
-          staff={staff}
-          profileId={visibleUpload.replacement?.profileId ?? profileId}
-          replacement={visibleUpload.replacement}
-          {...(association ? { association } : {})}
-          onClose={() => setUpload(null)}
-          onUploaded={(document) => {
-            if (
-              !mounted.current ||
-              accessDenied.current ||
-              (queryRef.current && queryRef.current.selected !== visibleUpload.selection)
-            )
-              return;
-            setUpload(null);
-            setUploaded(document.id);
-            if (queryRef.current) {
-              queryRef.current.select(document.id, { resetCursor: true });
-              setRefresh((value) => value + 1);
-            } else {
-              setSelected(document.id);
-              reload();
-            }
-          }}
-        />
+        <Suspense fallback={<PageLoading label={word('loading')} />}>
+          <DocumentUpload
+            staff={staff}
+            profileId={visibleUpload.replacement?.profileId ?? profileId}
+            replacement={visibleUpload.replacement}
+            {...(association ? { association } : {})}
+            onClose={() => setUpload(null)}
+            onUploaded={(document) => {
+              if (
+                !mounted.current ||
+                accessDenied.current ||
+                (queryRef.current && queryRef.current.selected !== visibleUpload.selection)
+              )
+                return;
+              setUpload(null);
+              setUploaded(document.id);
+              if (queryRef.current) {
+                queryRef.current.select(document.id, { resetCursor: true });
+                setRefresh((value) => value + 1);
+              } else {
+                setSelected(document.id);
+                reload();
+              }
+            }}
+          />
+        </Suspense>
       ) : null}
       {selected ? (
         <Suspense fallback={<PageLoading label={word('loading')} />}>

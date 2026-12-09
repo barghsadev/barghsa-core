@@ -98,7 +98,11 @@ async function mount(node: ReactNode) {
   };
 }
 async function selectFile(host: ParentNode, selector: string) {
-  const input = host.querySelector<HTMLInputElement>(selector)!;
+  const input = await vi.waitFor(() => {
+    const field = host.querySelector<HTMLInputElement>(selector);
+    if (!field) throw new Error('Upload file input is not ready');
+    return field;
+  });
   Object.defineProperty(input, 'files', {
     configurable: true,
     value: [new File(['%PDF-draft'], 'Draft.pdf', { type: 'application/pdf' })],

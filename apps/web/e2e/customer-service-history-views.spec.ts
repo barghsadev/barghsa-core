@@ -8,6 +8,7 @@ import { t } from '@barghsa/i18n/app';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSolar } from '@barghsa/i18n/solar';
 import { tConsultation } from '@barghsa/i18n/consultation';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { formatCurrencyIrr } from '@barghsa/i18n/numbers';
 import { formatInTimezone } from '@barghsa/i18n/date-time';
 
@@ -342,6 +343,12 @@ for (const locale of ['en', 'fa'] as const) {
           ).toBeEnabled();
           expect(requests.length).toBe(historyReads);
           await page.goBack();
+          const draftPrompt = page.getByRole('dialog', {
+            name: formNavigationText('leaveDraftTitle', locale),
+          });
+          await draftPrompt
+            .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+            .click();
           await expect(cardButton).toHaveAttribute('aria-pressed', 'true');
           expect(new URL(page.url()).searchParams.get('sort')).toBe('submitted_at:asc');
         }

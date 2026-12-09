@@ -339,6 +339,12 @@
     "limitKB": 45
   },
   {
+    "name": "Document upload editor on demand",
+    "phase": "interaction",
+    "entries": ["src/components/DocumentUpload.tsx"],
+    "limitKB": 60
+  },
+  {
     "name": "Legal hold expiry calendar on demand",
     "phase": "interaction",
     "entries": ["chunk:LegalHoldExpiryDatePicker"],
