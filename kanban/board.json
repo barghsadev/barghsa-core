@@ -9444,7 +9444,7 @@
           "kind": "packaged-and-source-seed-entry-with-tls-compose-rehearsal",
           "base_commit": "f4eeea9d4452316a7d776ea7c3820a7301d644e7",
           "source_evidence": [
-            2015562544629620,
+            2207571424595933,
             1220101825772327,
             4182988779184364,
             2713283296371841,
@@ -9464,7 +9464,8 @@
             2689672081647735,
             705212389183949,
             253090249689773,
-            2007711430603789
+            2007711430603789,
+            2735027659590750
           ],
           "source_renewals": [
             2847380965056372,
@@ -9528,7 +9529,8 @@
             1832992762036922,
             251116967695569,
             3580149536433996,
-            1568073807458835
+            1568073807458835,
+            1106167560489980
           ]
         }
       }
@@ -10047,8 +10049,8 @@
           "kind": "current-application-image-healthchecks",
           "base_commit": "194c1c56bfa0c01ea77e1e9f8b19cc5d91027e88",
           "source_evidence": [
-            2015562544629620,
-            671042022215650,
+            2207571424595933,
+            3019722176026983,
             424135910042157,
             4015076116499943,
             4209182327757999,
@@ -10058,7 +10060,8 @@
           "checks": [
             4439444302641798,
             4089248009743345,
-            2216547240129837
+            2216547240129837,
+            2735027659590750
           ],
           "source_renewals": [
             2847380965056372,
@@ -10071,7 +10074,8 @@
             2115362914297869,
             2562915566480803,
             239515042949512,
-            2178439636893343
+            2178439636893343,
+            977702906056488
           ]
         }
       }
@@ -10158,8 +10162,8 @@
           "kind": "packaged-runtime-and-compose-hardening",
           "base_commit": "4a9c2ead61b77ff613032aa93ee6597205389cad",
           "source_evidence": [
-            2015562544629620,
-            671042022215650,
+            2207571424595933,
+            3019722176026983,
             2485658752816053,
             1599047804612857,
             876284429132128,
@@ -10169,7 +10173,8 @@
             3738692940273798,
             790117302374356,
             59146016090508,
-            4018275988609651
+            4018275988609651,
+            2735027659590750
           ],
           "source_renewals": [
             2847380965056372,
@@ -10182,7 +10187,8 @@
             2115362914297869,
             2562915566480803,
             2253619526350552,
-            2178439636893343
+            2178439636893343,
+            977702906056488
           ]
         }
       }
@@ -15414,7 +15420,8 @@
         "Assembled the Linux amd64 musl libvips source and notice packet with 33 upstream recipe inputs, 170 Rust crates and a separately resolved replacement build. All 215 payload files matched after reopening the archive. The locally built 3f8929fdd app identified both the published and source-modified libraries by the loaded binary checksums under UID 1000. The same PNG, JPEG, WebP and PDF preview checks passed for both libraries and both web shells passed the exact font and notice checks. The frozen candidate and actual distribution access remain open.",
         "The owner approved the exact staging PostgreSQL amd64 versions libsystemd0 and libudev1 255.4-1ubuntu8.19 on November 20. The policy carries forward the notices, license choice, corresponding-source and replacement conditions. Re-evaluation of all 857 records in the verified 94648b5c4 hosted inventory found 386 approved, 471 allowed and zero pending. Verify the full strict gate and distribution conditions for the final immutable images.",
         "The exact protected da72ffabe source image artifact matched all five image, SBOM and scan records and all 857 license dispositions. The ordinary push workflow was reporting license findings without enforcement. The existing strict policy now applies to preflight and main pushes. All 12 license cases passed, including preservation of the rejected inventory. Verify the new exact hosted job and final release image distribution receipts.",
-        "December 24 scheduled run 51544063253 flagged one critical and three high dependency findings. Vite 6.4.6, mysql2 3.25.0 and parse5 8.1.1 on both paths passed the frozen install and strict local gate. GitHub dependency graph and Dependabot alerts are enabled. Verify the exact hosted scans, image inventory and candidate distribution conditions."
+        "December 24 scheduled run 51544063253 flagged one critical and three high dependency findings. Vite 6.4.6, mysql2 3.25.0 and parse5 8.1.1 on both paths passed the frozen install and strict local gate. GitHub dependency graph and Dependabot alerts are enabled. Verify the exact hosted scans, image inventory and candidate distribution conditions.",
+        "Run 51624477628 failed before scanning because Alpine v3.24 replaced BusyBox r32. Preflight the three runtime pins against the available r35 packages. Review new SBOM entries by exact version and scope before accepting the image gate."
       ],
       "owner": null,
       "depends_on": [],
@@ -20944,10 +20951,11 @@
             253090249689773,
             469424028647510,
             601248659294711,
-            2722680406957809
+            2722680406957809,
+            2735027659590750
           ],
           "source_evidence": [
-            671042022215650,
+            3019722176026983,
             319666655675670,
             2312248916515284,
             1422474080200131,
@@ -21033,7 +21041,8 @@
             3011263934478573,
             1378384713543063,
             1179869731143770,
-            3082130312855666
+            3082130312855666,
+            718940575566144
           ]
         }
       }
@@ -102391,7 +102400,7 @@
           "status": "complete",
           "reviewed_sha": "234eda1bcfb5528981e8cc194d67ee939b8048e4",
           "source_evidence": [
-            2015562544629620,
+            2207571424595933,
             393362667651088,
             3408232902780869,
             2173206092603262,
@@ -102622,7 +102631,8 @@
             1047931288274119,
             4246191963520872,
             1079101750468140,
-            554227731357372
+            554227731357372,
+            2735027659590750
           ],
           "limitations": [
             "Provision protected CUSTOMER_TELEGRAM credentials after identifying the existing ngrok webhook owner/secret location (already asked once); hand off the callback without disturbing unrelated integration. At the accepted staging release, verify actual customer/profile linking, private Telegram reply/root version, exact provider message receipts and live slot/authority isolation. Local implementation and 127 related cases are accepted; live operations are not certified."
@@ -102963,7 +102973,8 @@
             3247713167195601,
             3028791701712549,
             1691810531313352,
-            3850211524739063
+            3850211524739063,
+            1106167560489980
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -388101,7 +388112,7 @@
           "status": "complete",
           "reviewed_sha": "234eda1bcfb5528981e8cc194d67ee939b8048e4",
           "source_evidence": [
-            2015562544629620,
+            2207571424595933,
             393362667651088,
             3408232902780869,
             2173206092603262,
@@ -388339,7 +388350,8 @@
             1423575798374248,
             1047931288274119,
             4246191963520872,
-            554227731357372
+            554227731357372,
+            2735027659590750
           ],
           "limitations": [
             "Provision protected CUSTOMER_TELEGRAM credentials after identifying the existing ngrok webhook owner/secret location (already asked once); hand off the callback without disturbing unrelated integration. At the accepted staging release, verify actual customer/profile linking, private Telegram reply/root version, exact provider message receipts and live slot/authority isolation. Local implementation and 127 related cases are accepted; live operations are not certified."
@@ -388688,7 +388700,8 @@
             3247713167195601,
             3028791701712549,
             1691810531313352,
-            3850211524739063
+            3850211524739063,
+            1106167560489980
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -392645,7 +392658,7 @@
           "kind": "source-bound-native-password-creation-verification",
           "base_commit": "7ecbbc2efc87acd7703d50d5de42d5723c1dd6a0",
           "source_evidence": [
-            2015562544629620,
+            2207571424595933,
             2092969738130521,
             912713385575125,
             3004271802203158,
@@ -392656,7 +392669,8 @@
           "checks": [
             1648900436902745,
             2216547240129837,
-            554227731357372
+            554227731357372,
+            2735027659590750
           ],
           "source_renewals": [
             2847380965056372,
@@ -392681,7 +392695,8 @@
             2266401269406965,
             1568073807458835,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            1106167560489980
           ]
         }
       }
@@ -392734,7 +392749,7 @@
           "kind": "source-bound-native-password-creation-verification",
           "base_commit": "7ecbbc2efc87acd7703d50d5de42d5723c1dd6a0",
           "source_evidence": [
-            2015562544629620,
+            2207571424595933,
             2092969738130521,
             2665420591086932,
             504867543476242,
@@ -392753,7 +392768,8 @@
             2216547240129837,
             951305325835911,
             2473549546466470,
-            554227731357372
+            554227731357372,
+            2735027659590750
           ],
           "source_renewals": [
             2958080438008161,
@@ -392791,7 +392807,8 @@
             2266401269406965,
             1568073807458835,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            1106167560489980
           ]
         }
       }
@@ -396097,7 +396114,7 @@
           "reviewed_sha": "2630532e1f43035792c213ce3741c5a8ac957242",
           "source_evidence": [
             3324887888030648,
-            671042022215650,
+            3019722176026983,
             81943344094645,
             552834065084928,
             2462451206052673,
@@ -396116,7 +396133,8 @@
             2216547240129837,
             1312003817999946,
             2613069397589751,
-            3117346144747408
+            3117346144747408,
+            2735027659590750
           ],
           "source_renewals": [
             4104756073964730,
@@ -396157,7 +396175,8 @@
             3917151634109845,
             1382402414051747,
             3082130312855666,
-            2985304908873820
+            2985304908873820,
+            718940575566144
           ]
         }
       }
@@ -396480,7 +396499,7 @@
           "reviewed_sha": "2630532e1f43035792c213ce3741c5a8ac957242",
           "source_evidence": [
             3324887888030648,
-            671042022215650,
+            3019722176026983,
             81943344094645,
             552834065084928,
             2462451206052673,
@@ -396499,7 +396518,8 @@
             2216547240129837,
             1312003817999946,
             2613069397589751,
-            3117346144747408
+            3117346144747408,
+            2735027659590750
           ],
           "source_renewals": [
             4104756073964730,
@@ -396540,7 +396560,8 @@
             3917151634109845,
             1382402414051747,
             3082130312855666,
-            2985304908873820
+            2985304908873820,
+            718940575566144
           ]
         }
       }
@@ -403897,7 +403918,7 @@
             4333719847802498,
             3154817129100341,
             2196600251640641,
-            3690994073273007,
+            1464315974237341,
             1599047804612857,
             912713385575125,
             3889672914548785
@@ -403909,7 +403930,8 @@
             740856028178874,
             253090249689773,
             2473549546466470,
-            554227731357372
+            554227731357372,
+            2735027659590750
           ],
           "source_renewals": [
             949709301050754,
@@ -403952,7 +403974,8 @@
             2266401269406965,
             1468652590356391,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            4377551714881909
           ]
         }
       },
@@ -406135,9 +406158,9 @@
           "reviewed_sha": "56d07048bd08d962cf11bcfd852525b86fdaaa12",
           "source_evidence": [
             3324887888030648,
-            2015562544629620,
-            671042022215650,
-            3690994073273007,
+            2207571424595933,
+            3019722176026983,
+            1464315974237341,
             3830507931348172,
             1211957629208944,
             1364273028583396,
@@ -406155,7 +406178,8 @@
             874652900451546,
             1312003817999946,
             2613069397589751,
-            3117346144747408
+            3117346144747408,
+            2735027659590750
           ],
           "source_renewals": [
             910698679678021,
@@ -406192,7 +406216,8 @@
             3917151634109845,
             1382402414051747,
             2148277156959147,
-            2985304908873820
+            2985304908873820,
+            2663320053291101
           ]
         }
       }
@@ -406785,8 +406810,8 @@
           "base_commit": "b15ebc3a996dfe026e10515d0ea5e01706308149",
           "source_evidence": [
             3324887888030648,
-            2015562544629620,
-            671042022215650,
+            2207571424595933,
+            3019722176026983,
             1256540299604531,
             2882020909847356,
             1680424996333195,
@@ -406800,13 +406825,15 @@
             4015932504065620,
             1312003817999946,
             2613069397589751,
-            3117346144747408
+            3117346144747408,
+            2735027659590750
           ],
           "source_renewals": [
             3917151634109845,
             1382402414051747,
             2178439636893343,
-            2985304908873820
+            2985304908873820,
+            977702906056488
           ]
         },
         "exact_hosted_checkpoint": {
@@ -407030,8 +407057,8 @@
           "kind": "source-bound-node-options-and-isolated-runtime",
           "base_commit": "26141c87068028fb8eae7d7d1415eb1fb3584f26",
           "source_evidence": [
-            2015562544629620,
-            671042022215650,
+            2207571424595933,
+            3019722176026983,
             1599047804612857,
             912713385575125,
             2485658752816053,
@@ -407043,7 +407070,8 @@
             3192544554064401,
             1667660205881464,
             1517342053818739,
-            2216547240129837
+            2216547240129837,
+            2735027659590750
           ],
           "source_renewals": [
             2847380965056372,
@@ -407060,7 +407088,8 @@
             2562915566480803,
             2253619526350552,
             239515042949512,
-            2178439636893343
+            2178439636893343,
+            977702906056488
           ]
         }
       }
@@ -407277,9 +407306,9 @@
           "kind": "actual_hosted_image_blocking_evidence",
           "reviewed_sha": "bc9ae5f778c06de69968233af5b9fcd7a9206933",
           "source_evidence": [
-            2015562544629620,
-            671042022215650,
-            3690994073273007,
+            2207571424595933,
+            3019722176026983,
+            1464315974237341,
             1211957629208944,
             3324887888030648,
             1364273028583396,
@@ -407295,7 +407324,8 @@
             874652900451546,
             1312003817999946,
             2613069397589751,
-            3117346144747408
+            3117346144747408,
+            2735027659590750
           ],
           "source_renewals": [
             2662784031281040,
@@ -407330,7 +407360,8 @@
             3917151634109845,
             1382402414051747,
             2148277156959147,
-            2985304908873820
+            2985304908873820,
+            2663320053291101
           ]
         }
       }
@@ -407369,8 +407400,8 @@
           "source_evidence": [
             876284429132128,
             1599047804612857,
-            2015562544629620,
-            671042022215650,
+            2207571424595933,
+            3019722176026983,
             1732732701414641,
             424135910042157,
             4460707284961423
@@ -407379,7 +407410,8 @@
             3738692940273798,
             790117302374356,
             59146016090508,
-            4018275988609651
+            4018275988609651,
+            2735027659590750
           ],
           "source_renewals": [
             2847380965056372,
@@ -407392,7 +407424,8 @@
             2115362914297869,
             2562915566480803,
             2253619526350552,
-            2178439636893343
+            2178439636893343,
+            977702906056488
           ]
         }
       }
@@ -414573,12 +414606,13 @@
             1312003817999946,
             2613069397589751,
             1675498984252896,
-            2747615609262952
+            2747615609262952,
+            2735027659590750
           ],
           "source_evidence": [
             3324887888030648,
             3250862771389658,
-            671042022215650,
+            3019722176026983,
             81943344094645,
             421590500853850,
             3794188350022480,
@@ -414647,7 +414681,8 @@
             873947314958632,
             1378468093714675,
             3778573456041870,
-            2801401415121837
+            2801401415121837,
+            718940575566144
           ]
         }
       }
@@ -420777,7 +420812,7 @@
           "kind": "source-bound-grafana-queries-and-native-http-metrics",
           "base_commit": "dd6b76c1a8acfa7e778b9c616742476545cb8219",
           "source_evidence": [
-            2015562544629620,
+            2207571424595933,
             1027394922919997,
             2312248916515284,
             2203925458818864,
@@ -420796,7 +420831,8 @@
             114559040946201,
             2575131976111378,
             161286708135146,
-            469424028647510
+            469424028647510,
+            2735027659590750
           ],
           "source_renewals": [
             3538430675736236,
@@ -420850,7 +420886,8 @@
             3439286525914331,
             392023230978439,
             4168174308691627,
-            1568073807458835
+            1568073807458835,
+            1106167560489980
           ]
         }
       }
@@ -424078,7 +424115,7 @@
           "base_commit": "6eae818bcc814eddd601ff99004a51eeae172cda",
           "source_evidence": [
             4363839482195469,
-            2015562544629620,
+            2207571424595933,
             393362667651088,
             1312104955077758,
             4390466607613829,
@@ -424104,7 +424141,8 @@
             1597205040639514,
             253090249689773,
             4001011493356895,
-            2007711430603789
+            2007711430603789,
+            2735027659590750
           ],
           "limitations": [
             "Local HTTPS receiver acknowledgments prove the compiled integration and privacy boundary. The exact staged API and worker events still need live Sentry project readback on the accepted release."
@@ -424174,7 +424212,8 @@
             3817994007476500,
             765554657338153,
             4200943763172086,
-            1568073807458835
+            1568073807458835,
+            1106167560489980
           ]
         }
       }
@@ -424246,7 +424285,7 @@
           "base_commit": "6eae818bcc814eddd601ff99004a51eeae172cda",
           "source_evidence": [
             4363839482195469,
-            2015562544629620,
+            2207571424595933,
             393362667651088,
             1312104955077758,
             4390466607613829,
@@ -424272,7 +424311,8 @@
             1597205040639514,
             253090249689773,
             4001011493356895,
-            2007711430603789
+            2007711430603789,
+            2735027659590750
           ],
           "limitations": [
             "Local HTTPS receiver acknowledgments prove the compiled integration and privacy boundary. The exact staged API and worker events still need live Sentry project readback on the accepted release."
@@ -424342,7 +424382,8 @@
             3817994007476500,
             765554657338153,
             4200943763172086,
-            1568073807458835
+            1568073807458835,
+            1106167560489980
           ]
         }
       }
@@ -424495,7 +424536,7 @@
           "base_commit": "bb8543871d5db1d7b27719f4f277a5c4aa59e62d",
           "source_evidence": [
             3324887888030648,
-            2015562544629620,
+            2207571424595933,
             1680424996333195,
             2211072514436837,
             3192154593406260,
@@ -424532,7 +424573,8 @@
             1312003817999946,
             2613069397589751,
             2007711430603789,
-            3117346144747408
+            3117346144747408,
+            2735027659590750
           ],
           "source_renewals": [
             3723168532346971,
@@ -424652,7 +424694,8 @@
             765554657338153,
             4200943763172086,
             1568073807458835,
-            2985304908873820
+            2985304908873820,
+            1106167560489980
           ]
         }
       }
@@ -426423,8 +426466,8 @@
           "base_commit": "5ff48abafb4664810bf3135b0a30b0990d5ba6dd",
           "source_evidence": [
             3324887888030648,
-            2015562544629620,
-            671042022215650,
+            2207571424595933,
+            3019722176026983,
             1225596886225839,
             1599047804612857,
             912713385575125,
@@ -426442,7 +426485,8 @@
             469424028647510,
             1312003817999946,
             2613069397589751,
-            3117346144747408
+            3117346144747408,
+            2735027659590750
           ],
           "limitations": [
             "The native log proof used disposable metadata-only app and web images on the staging host. Check full candidate image identity and Docker log details after the accepted release is deployed.",
@@ -426499,7 +426543,8 @@
             3917151634109845,
             1382402414051747,
             2178439636893343,
-            2985304908873820
+            2985304908873820,
+            977702906056488
           ]
         }
       }
@@ -582221,7 +582266,7 @@
           "kind": "enforced-expanded-service-workflow-settings",
           "base_commit": "d5cf532b1cd12233d990ae3c3479ac15b1e50212",
           "source_evidence": [
-            2015562544629620,
+            2207571424595933,
             393362667651088,
             455610524627961,
             1852390061061283,
@@ -582332,7 +582377,8 @@
             2377730079033661,
             44908098600142,
             727836229588169,
-            554227731357372
+            554227731357372,
+            2735027659590750
           ],
           "criterion_result": "All four ticket-priority targets plus verification, consultation, electricity/saving/solar fulfillment and per-service contract-review targets configure whole hours/days, notification trigger and timed escalation. Actual migrated workflow rows, persisted episodes, source clocks, disabled/terminal waits, current readers, durable inbox/email jobs and the scheduled compiled worker enforce them. Bilingual responsive, keyboard, stale/unknown receipt and permission recovery verified.",
           "limitations": [
@@ -582440,7 +582486,8 @@
             2266401269406965,
             1568073807458835,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            1106167560489980
           ],
           "presentation_renewals": [
             {
@@ -582839,7 +582886,7 @@
           "kind": "enforced-expanded-service-workflow-settings",
           "base_commit": "d5cf532b1cd12233d990ae3c3479ac15b1e50212",
           "source_evidence": [
-            2015562544629620,
+            2207571424595933,
             393362667651088,
             455610524627961,
             1852390061061283,
@@ -582947,7 +582994,8 @@
             2164490517558403,
             2377730079033661,
             44908098600142,
-            554227731357372
+            554227731357372,
+            2735027659590750
           ],
           "criterion_result": "Typed breach/priority conditions, source role/team/any queue, destination role/team/administrators, current membership and read permission, timeout and inbox/optional email are configurable and enforced in ticket, verification, order and contract workflows. Native role-to-team/team-to-role, assigned-only access, unavailable recipients, audit rollback, concurrency, precise deadlines and no duplicate delivery verified. Escalation routes alerts without granting access or transferring ownership.",
           "limitations": [
@@ -583055,7 +583103,8 @@
             2266401269406965,
             1568073807458835,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            1106167560489980
           ],
           "presentation_renewals": [
             {
@@ -597858,8 +597907,8 @@
             2344682218709961,
             1114487313246008,
             4460707284961423,
-            2015562544629620,
-            671042022215650,
+            2207571424595933,
+            3019722176026983,
             1301455035759900,
             1109960697974563,
             1872054062589996,
@@ -597871,7 +597920,8 @@
             1429529979453583,
             623295622306220,
             646343073466195,
-            2172429695466597
+            2172429695466597,
+            2735027659590750
           ],
           "source_renewals": [
             2847380965056372,
@@ -597889,7 +597939,8 @@
             2562915566480803,
             84542650445597,
             3070596311424155,
-            2178439636893343
+            2178439636893343,
+            977702906056488
           ]
         },
         "batches": [
@@ -810886,6 +810937,7 @@
       "3953685059430798": "The actual production Compose migration and one-off seed commands ran as the non-root user against an isolated PostgreSQL 16.15 database with verified TLS. The clean journal applied and reported expected 0282. An intentionally wrong expected version exited nonzero. Missing bootstrap inputs were refused before any administrator was created.",
       "2134784359105046": "The compiled first seed created one administrator with the required password change. A repeat skipped the existing administrator. Independent SQL verified one administrator and one bootstrap audit event. None of the four synthetic credentials appeared in the seed receipts.",
       "1298175703128908": "The application Docker recipe includes the new launcher. The procedure uses the existing isolated migration environment and explicit protected bootstrap inputs. Production-equivalent host roles, external migration and seed receipts, and release and backup gates remain separate.",
+      "2735027659590750": "The runtime package edit updates only the three BusyBox family pins in the application, web and ClamAV images. The prior revision was unavailable in hosted job 159568215268. All three exact x86_64 versions match Alpine v3.24 main revision 1.37.0-r35. The OpenSSL pins, base digests, boot commands, scanner and license policy are intact. Twelve license policy tests passed. The hosted inventory and candidate image scans remain open.",
       "152951655443693": "The existing real PostgreSQL tests verify all four default electricity products, repeat seed and CLI runs, administrator bootstrap and absence of automatic bootstrap with incomplete input. Four dedicated administrator cases also check credential hashing, concurrent creation, audit rollback and recovery.",
       "2300388252055117": "Real PostgreSQL refused deletion, re-keying, a fifth electricity identity, null or unknown electricity keys, and product-type bypasses. A valid price/status update and a non-electricity product remain supported.",
       "3738692940273798": "The exact .dockerignore and Docker context fixture match the prior native Docker evidence for all 11 excluded and seven required paths. Production migration SQL and journal remain available.",
@@ -815919,9 +815971,9 @@
         "path": "apps/api/src/auth/delivery-http.integration.test.ts",
         "sha256": "b1336fff2c6de9b9ff6a9f1f9ae7390e3ab7bf27147416948debeb3c01a0236d"
       },
-      "2015562544629620": {
+      "2207571424595933": {
         "path": "Dockerfile.base",
-        "sha256": "e0fafc43a053d69e36d902b22f7139cf610c583d284a7867b8e0babfbfedb860"
+        "sha256": "f272be35d2e993cfb0b564e14ee02972684085c9e39dcd478d82b86da4458afe"
       },
       "1732732701414641": {
         "path": "scripts/run-packaged-migrations.cjs",
@@ -815943,9 +815995,9 @@
         "path": "scripts/test-docker-context.py",
         "sha256": "31ef6fc14320269f8fb636ed46f0564243df568c781c3a86ad7dd4243a2ce99e"
       },
-      "671042022215650": {
+      "3019722176026983": {
         "path": "Dockerfile.web",
-        "sha256": "7acc1c30b5a2320e8e60b6728c53b178b050cb647586b36c705e8e68e1ba57f3"
+        "sha256": "d0592bac0edee6534be7762c83bca04fdb06ea47b1162277b19d005d494f5935"
       },
       "4015076116499943": {
         "path": "apps/api/healthcheck.js",
@@ -828643,9 +828695,9 @@
         "path": "packages/shared/src/admin/upload-policies.ts",
         "sha256": "036070914bfa70bb75fef25db50c9ebd980ce628e986927f90f2d7cc9d58a02c"
       },
-      "3690994073273007": {
+      "1464315974237341": {
         "path": "deploy/clamav/Dockerfile",
-        "sha256": "877fb75c2ef58e00705bacefd7f9d79c19aa1f5183d044e0e7c7196e5fe03883"
+        "sha256": "4d3ce2b2d546a584dc7e9ffb927204697fff52f094e85fcf5984712740685689"
       },
       "293828677520525": {
         "path": "apps/api/src/user-settings/conversation-identity-http.integration.test.ts",
@@ -834480,6 +834532,14 @@
         ],
         "scope": "The pinned Alpine upgrades installed on the Node and ClamAV amd64 bases. The Node and ClamAV executables started. Hosted image vulnerability and license results remain pending."
       },
+      "1106167560489980": {
+        "batch": "release-0.6-alpine-dec24",
+        "base_commit": "0aa98f95f9b82a934f49adda465177bdb36cc771",
+        "paths": [
+          "Dockerfile.base"
+        ],
+        "scope": "The runtime package edit updates only the three BusyBox family pins in the application, web and ClamAV images. The prior revision was unavailable in hosted job 159568215268. All three exact x86_64 versions match Alpine v3.24 main revision 1.37.0-r35. The OpenSSL pins, base digests, boot commands, scanner and license policy are intact. Twelve license policy tests passed. The hosted inventory and candidate image scans remain open."
+      },
       "1050066429095195": {
         "batch": "release-0.6-environment-indicator",
         "base_commit": "edc967b386d310bdcbdce91fec06f501c0d0c47d",
@@ -834547,6 +834607,15 @@
           "Dockerfile.web"
         ],
         "scope": "The pinned Alpine upgrades installed on the Node and ClamAV amd64 bases. The Node and ClamAV executables started. Hosted image vulnerability and license results remain pending."
+      },
+      "977702906056488": {
+        "batch": "release-0.6-alpine-dec24",
+        "base_commit": "0aa98f95f9b82a934f49adda465177bdb36cc771",
+        "paths": [
+          "Dockerfile.base",
+          "Dockerfile.web"
+        ],
+        "scope": "The runtime package edit updates only the three BusyBox family pins in the application, web and ClamAV images. The prior revision was unavailable in hosted job 159568215268. All three exact x86_64 versions match Alpine v3.24 main revision 1.37.0-r35. The OpenSSL pins, base digests, boot commands, scanner and license policy are intact. Twelve license policy tests passed. The hosted inventory and candidate image scans remain open."
       },
       "1311070312075465": {
         "batch": "release-0.6-environment-indicator",
@@ -838023,6 +838092,14 @@
           "apps/web/test/server.spec.ts"
         ],
         "scope": "The server negotiates compressed bytes for short hashed assets. All 13 mobile cases on the isolated production assets and all 216 route and interaction gzip budgets passed. The pinned Alpine upgrades installed on the Node and ClamAV amd64 bases. The Node and ClamAV executables started. Hosted image vulnerability and license results remain pending."
+      },
+      "718940575566144": {
+        "batch": "release-0.6-alpine-dec24",
+        "base_commit": "0aa98f95f9b82a934f49adda465177bdb36cc771",
+        "paths": [
+          "Dockerfile.web"
+        ],
+        "scope": "The runtime package edit updates only the three BusyBox family pins in the application, web and ClamAV images. The prior revision was unavailable in hosted job 159568215268. All three exact x86_64 versions match Alpine v3.24 main revision 1.37.0-r35. The OpenSSL pins, base digests, boot commands, scanner and license policy are intact. Twelve license policy tests passed. The hosted inventory and candidate image scans remain open."
       },
       "3601319476379502": {
         "batch": "release-0.6-provider-tests-outside-transactions",
@@ -857909,6 +857986,14 @@
         ],
         "scope": "The pinned Alpine upgrades installed on the Node and ClamAV amd64 bases. The Node and ClamAV executables started. Hosted image vulnerability and license results remain pending."
       },
+      "4377551714881909": {
+        "batch": "release-0.6-alpine-dec24",
+        "base_commit": "0aa98f95f9b82a934f49adda465177bdb36cc771",
+        "paths": [
+          "deploy/clamav/Dockerfile"
+        ],
+        "scope": "The runtime package edit updates only the three BusyBox family pins in the application, web and ClamAV images. The prior revision was unavailable in hosted job 159568215268. All three exact x86_64 versions match Alpine v3.24 main revision 1.37.0-r35. The OpenSSL pins, base digests, boot commands, scanner and license policy are intact. Twelve license policy tests passed. The hosted inventory and candidate image scans remain open."
+      },
       "791278543445903": {
         "batch": "release-0.6-operator-log-pseudonyms",
         "base_commit": "6761df94c30bc4ba3993bd84a778596cc420d122",
@@ -858323,6 +858408,16 @@
           "deploy/clamav/Dockerfile"
         ],
         "scope": "The pinned Alpine upgrades installed on the Node and ClamAV amd64 bases. The Node and ClamAV executables started. Hosted image vulnerability and license results remain pending."
+      },
+      "2663320053291101": {
+        "batch": "release-0.6-alpine-dec24",
+        "base_commit": "0aa98f95f9b82a934f49adda465177bdb36cc771",
+        "paths": [
+          "Dockerfile.base",
+          "Dockerfile.web",
+          "deploy/clamav/Dockerfile"
+        ],
+        "scope": "The runtime package edit updates only the three BusyBox family pins in the application, web and ClamAV images. The prior revision was unavailable in hosted job 159568215268. All three exact x86_64 versions match Alpine v3.24 main revision 1.37.0-r35. The OpenSSL pins, base digests, boot commands, scanner and license policy are intact. Twelve license policy tests passed. The hosted inventory and candidate image scans remain open."
       },
       "3253512957252453": {
         "batch": "release-0.6-systemd-license-approval",
