@@ -642,6 +642,7 @@ export function ContractSignaturePanel({
       className={buttonVariants({
         size: 'sm',
         variant: request && data?.canRecord ? 'outline' : 'default',
+        className: 'scroll-mt-48',
       })}
       aria-disabled={locked || preparing || coordination?.blocked() || undefined}
       onClick={(event) => {

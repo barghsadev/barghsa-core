@@ -1688,7 +1688,7 @@ function OwnedAdminConsultationsPage({
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
       {requestId && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3" data-toast-anchor>
           <RecordDraftGuard
             dirty={() => hasFeeDraft() || consultationDecisions.some(hasDecisionDraft)}
             saving={navigationBlocked}

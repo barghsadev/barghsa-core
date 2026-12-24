@@ -869,7 +869,7 @@ function AdminSolarPostalWorkspace({
           }
         />
       ) : (
-        <header className="flex flex-wrap items-center justify-between gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-2" data-toast-anchor>
           <h1 className="text-3xl font-semibold">{copy('postalStaffTitle')}</h1>
           {queueSearch !== undefined && (
             <Link

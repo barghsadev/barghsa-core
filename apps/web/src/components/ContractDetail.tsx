@@ -912,6 +912,7 @@ function ContractDetailContent({
                   ...(signingOperation && { versionId: signingReturnVersion }),
                 },
               })}
+          data-toast-anchor
           className="touch-action inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline aria-disabled:opacity-60"
           aria-disabled={commandLocked || undefined}
           onClick={(event) => {

@@ -546,7 +546,7 @@ function OwnedSolarContractForm({
                       rows={name === 'text' ? 3 : 2}
                       className={
                         name === 'text'
-                          ? 'min-h-20 max-h-72 resize-y'
+                          ? 'min-h-20 max-h-72 resize-y wrap-normal'
                           : 'min-h-14 max-h-32 resize-y'
                       }
                     />

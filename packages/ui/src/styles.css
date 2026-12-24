@@ -1378,8 +1378,10 @@ table [data-table-actions] > :is(div, details) {
   }
 }
 
-/* Keep transient feedback clear of modal and popover interactions. Persistent page feedback remains. */
+/* Popup choices need the same clearance as dialogs. Keep the inline feedback visible. */
 body:has([data-slot='popover-content'][data-open]) [data-sonner-toaster],
+body:has([data-slot='combobox-popup'][data-open]) [data-sonner-toaster],
+body:has([data-slot='select-content'][data-open]) [data-sonner-toaster],
 body:has([role='dialog'][data-open]) [data-sonner-toaster] {
   visibility: hidden;
   pointer-events: none;

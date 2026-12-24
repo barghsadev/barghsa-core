@@ -40,7 +40,7 @@ export function SolarStaffRecordHeader({
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   return (
-    <header className="space-y-2">
+    <header className="space-y-2" data-toast-anchor>
       {draft ? (
         <RecordDraftGuard {...draft} saving={blocked} locale={locale} />
       ) : (

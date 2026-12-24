@@ -332,6 +332,9 @@ for (const [locale, theme] of [
         expect(state.previews).toEqual([]);
         expect(state.writes).toEqual([]);
         await expect(field('text')).toHaveValue(oversizedTerms);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true
+        );
         await field('text').fill('  ' + terms + '  ');
         await expect(count).not.toHaveClass(/text-destructive/);
       }
@@ -576,6 +579,8 @@ for (const [locale, theme] of [
       await field('title').fill('PRIVATE_CURRENT_SOLAR_DRAFT');
       state.previewMode = 'denied';
       await field('source').click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await expect(page.locator('[data-sonner-toaster]:visible')).toHaveCount(0);
       await page.getByRole('option', { name: 'Solar construction template', exact: true }).click();
       await field('text').fill(terms);
       await field('reason').fill('Current denial proof');
