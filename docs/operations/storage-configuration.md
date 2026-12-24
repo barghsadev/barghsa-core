@@ -22,6 +22,17 @@ The runtime storage client ignores ambient AWS SDK endpoint overrides, including
 
 The API and worker trust the exact origins in `S3_ENDPOINT`, `S3_PRIVATE_ENDPOINT` and `S3_PUBLIC_ENDPOINT` from protected runtime configuration. Set `S3_ALLOWED_ENDPOINT_ORIGINS` there to preapprove any additional custom origins, including virtual bucket hostnames when path-style addressing is disabled. The allowlist includes the scheme, hostname and port. Use HTTPS for public origins and reserve HTTP for explicitly approved private endpoints. Before deploying this check, verify that any existing durable origin is approved on every API and worker. The settings page can test and activate approved endpoints after the normal credential and object-location checks.
 
+Set `S3_PRIVATE_ENDPOINT` to the exact private service origin. When that setting
+is empty, the SDK accepts the deployment's `S3_ENDPOINT` for internal HTTP.
+HTTPS origins use public DNS checks by default. Set the private origin explicitly
+for internal TLS, including split-horizon DNS deployments. A local
+MinIO fixture can use an explicitly approved `http://127.0.0.1:PORT` origin
+on an unprivileged port without setting a deployment default. Adding a DNS name
+to `S3_ALLOWED_ENDPOINT_ORIGINS` authorizes HTTPS requests to a public
+destination. Each fresh API or worker connection and the browser URL probe
+reject mixed public and private answers. Use path-style addressing for private
+storage. A virtual bucket hostname needs independent approval for public storage.
+
 Storage records currently identify objects by key, without a per-record bucket/provider identity. Once any record exists, this UI refuses changes to bucket, region or endpoint locations. Credential rotation is allowed after testing. Moving files to another location needs a separate migration that preserves all financial, contractual and audit references. Never delete metadata to bypass this gate. The existing worker only cleans explicit committed deletion requests and retains signed records.
 
 Credential policies must allow the required upload, read and cleanup operations. A database or decryption failure stops storage operations. Verify production credentials, CORS, lifecycle rules and legal holds directly on the selected bucket.

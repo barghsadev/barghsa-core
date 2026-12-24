@@ -23,6 +23,7 @@ import {
   encryptStorageSecret,
   decryptStorageSecret,
   configuredStorageProviders,
+  fetchStorageProbe,
   unapprovedStorageEndpointFields,
 } from '@barghsa/shared/storage';
 import { requireSessionStepUp } from '../session/session-step-up.js';
@@ -324,7 +325,7 @@ export class StorageConfigService {
       uploaded = await providers.internal.putConnectionProbe(key, expected);
       await this.authorize(session);
       const url = await providers.browser.presignedGetUrl(key, 60);
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'error' });
+      const response = await fetchStorageProbe(url, AbortSignal.timeout(5000));
       if (!response.ok || !response.body) {
         await response.body?.cancel().catch(() => {});
         throw new Error('Probe download failed');

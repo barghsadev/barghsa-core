@@ -10364,7 +10364,7 @@
             4363839482195469,
             2350459817201001,
             3091509274783048,
-            2975805882592835,
+            2710841181832141,
             3749915115670395,
             1478727936988320,
             2426167627219121
@@ -10375,7 +10375,8 @@
             2841249463725117,
             1862979415406870,
             3062641131844408,
-            1367705960842513
+            1367705960842513,
+            4235972727092956
           ],
           "limitations": [
             "Local development acceptance. The native Compose proof exercised linux/amd64. OCI linux/arm64 availability was verified through the published index.",
@@ -10397,7 +10398,8 @@
             38517527046632,
             3224257337317482,
             2087535122813261,
-            3987132321373861
+            3987132321373861,
+            3795587509745996
           ]
         }
       }
@@ -11020,7 +11022,7 @@
             2563405803285017,
             2233378551753857,
             1532479249894326,
-            900863590598860,
+            645316632693040,
             4137361491134776,
             4222381979134313,
             4177014092591485
@@ -11037,7 +11039,8 @@
             554227731357372,
             4344640302012483,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             1907770768824348,
@@ -11084,7 +11087,8 @@
             2471958412697010,
             3785368486215013,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            2747617471249184
           ]
         }
       }
@@ -12985,9 +12989,9 @@
           "source_evidence": [
             3987049090382209,
             13759986640782,
-            1903387969556534,
-            900863590598860,
-            2975805882592835,
+            1858159995994239,
+            645316632693040,
+            2710841181832141,
             3660347189490679,
             2387602588424319,
             1453887020404920,
@@ -12999,7 +13003,8 @@
             3062641131844408,
             554227731357372,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             143663442512776,
@@ -13023,7 +13028,8 @@
             873947314958632,
             2471958412697010,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            3335026632110749
           ]
         }
       }
@@ -13173,9 +13179,9 @@
             1083246629018228,
             3987049090382209,
             13759986640782,
-            1903387969556534,
-            900863590598860,
-            2975805882592835,
+            1858159995994239,
+            645316632693040,
+            2710841181832141,
             3660347189490679,
             2387602588424319,
             1453887020404920,
@@ -13195,7 +13201,8 @@
             554227731357372,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             143663442512776,
@@ -13236,7 +13243,8 @@
             2471958412697010,
             1535140689335873,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            3335026632110749
           ]
         }
       }
@@ -13547,7 +13555,7 @@
           "base_commit": "42d2c40721ad40ba244eaa5bdac0e036a595c84a",
           "source_evidence": [
             4238539401660696,
-            2127978434758322,
+            3075240278994921,
             1624209184113042,
             2379134919280684,
             2433369058809904,
@@ -13557,9 +13565,9 @@
             1992079692138688,
             3987049090382209,
             13759986640782,
-            1903387969556534,
-            900863590598860,
-            2975805882592835,
+            1858159995994239,
+            645316632693040,
+            2710841181832141,
             3660347189490679,
             2387602588424319,
             1453887020404920,
@@ -13580,7 +13588,8 @@
             2267996256194966,
             554227731357372,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             2124012302264901,
@@ -13611,7 +13620,8 @@
             873947314958632,
             2471958412697010,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            1865736296080071
           ]
         }
       }
@@ -13728,7 +13738,8 @@
             1673656991826744,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_evidence": [
             746745553962495,
@@ -13787,8 +13798,8 @@
             1187815350724421,
             13759986640782,
             1385460730910094,
-            900863590598860,
-            2975805882592835,
+            645316632693040,
+            2710841181832141,
             3749915115670395,
             4137361491134776,
             3167945269187301,
@@ -13830,7 +13841,8 @@
             98960805602856,
             373879983427928,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            3266507024881498
           ]
         }
       }
@@ -22026,7 +22038,8 @@
           "reviewed_sha": "539dbcc9ed4f642e7ebb4485d20c1f84c18fbe90",
           "checks": [
             2425087922891967,
-            3062641131844408
+            3062641131844408,
+            4235972727092956
           ],
           "source_evidence": [
             3504858025286786,
@@ -22036,8 +22049,8 @@
             924158183977239,
             1215425129015005,
             1992079692138688,
-            1903387969556534,
-            900863590598860
+            1858159995994239,
+            645316632693040
           ],
           "source_renewals": [
             4456856390749098,
@@ -22052,7 +22065,8 @@
             145435064327048,
             1660715985267185,
             2738410776947585,
-            2649249452682699
+            2649249452682699,
+            4370631567674929
           ]
         }
       }
@@ -22167,7 +22181,8 @@
             729832148113335,
             512071536045839,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            4235972727092956
           ],
           "source_evidence": [
             3102798690401964,
@@ -22191,7 +22206,7 @@
             1230063180731605,
             303684840651457,
             4238539401660696,
-            2127978434758322,
+            3075240278994921,
             1277091862221421,
             876734561838477,
             1945297477966745
@@ -22273,7 +22288,8 @@
             4241346728377422,
             3103858285783561,
             3596202757358328,
-            2755183945257549
+            2755183945257549,
+            3553266982659448
           ]
         }
       }
@@ -34328,7 +34344,7 @@
             2606557603986526,
             303684840651457,
             4238539401660696,
-            2127978434758322,
+            3075240278994921,
             3186856004015172,
             677360496321412,
             2684433372333318,
@@ -34544,7 +34560,8 @@
             3309408362338952,
             4241975284569437,
             3041458502608664,
-            3490234876202473
+            3490234876202473,
+            4235972727092956
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/step-up-action-audit",
           "limitations": [
@@ -35362,7 +35379,8 @@
             303898058958696,
             51448741815661,
             498841409297513,
-            4201851018060768
+            4201851018060768,
+            3553266982659448
           ],
           "presentation_renewals": [
             {
@@ -66252,7 +66270,7 @@
             3461718327955004,
             303684840651457,
             4238539401660696,
-            2127978434758322,
+            3075240278994921,
             3186856004015172,
             677360496321412,
             2684433372333318,
@@ -66421,7 +66439,8 @@
             77939619947518,
             3041458502608664,
             3916482982146901,
-            3490234876202473
+            3490234876202473,
+            4235972727092956
           ],
           "limitations": [
             "Before deployed producer rollout, publish reviewed active profile.verification_status email and SMS templates in both languages using messageFa/messageEn, and activate verified SMS mappings for the corresponding approved provider parameters. Record exact template/mapping versions and actual authorized deployment/delivery evidence. Existing customized families are preserved by import; schema migration or a successful local transport fixture does not satisfy this gate. No historical resend/backfill or external customer message is authorized or performed."
@@ -67106,7 +67125,8 @@
             459166628222506,
             498841409297513,
             106374051722332,
-            4149370959355985
+            4149370959355985,
+            3553266982659448
           ],
           "presentation_renewals": [
             {
@@ -377632,13 +377652,13 @@
           "source_evidence": [
             1060905453644339,
             2377243118297347,
-            900863590598860,
-            2975805882592835,
+            645316632693040,
+            2710841181832141,
             3660347189490679,
             2387602588424319,
             3987049090382209,
             1453887020404920,
-            1903387969556534,
+            1858159995994239,
             13759986640782,
             4238539401660696,
             677360496321412,
@@ -377668,7 +377688,8 @@
             253090249689773,
             554227731357372,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "operational_limits": [
@@ -377747,7 +377768,8 @@
             873947314958632,
             2471958412697010,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            3335026632110749
           ],
           "presentation_renewals": [
             {
@@ -377819,13 +377841,13 @@
           "source_evidence": [
             1060905453644339,
             2377243118297347,
-            900863590598860,
-            2975805882592835,
+            645316632693040,
+            2710841181832141,
             3660347189490679,
             2387602588424319,
             3987049090382209,
             1453887020404920,
-            1903387969556534,
+            1858159995994239,
             13759986640782,
             4238539401660696,
             677360496321412,
@@ -377855,7 +377877,8 @@
             253090249689773,
             554227731357372,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "operational_limits": [
@@ -377934,7 +377957,8 @@
             873947314958632,
             2471958412697010,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            3335026632110749
           ],
           "presentation_renewals": [
             {
@@ -378020,15 +378044,15 @@
             3679417637570647,
             2245840505098690,
             4238539401660696,
-            2127978434758322,
+            3075240278994921,
             677360496321412,
             1725894848105012,
             760960258543334,
-            2975805882592835,
+            2710841181832141,
             1453887020404920,
             2387602588424319,
-            900863590598860,
-            1903387969556534,
+            645316632693040,
+            1858159995994239,
             13759986640782,
             3749915115670395,
             725613709150179,
@@ -378094,7 +378118,8 @@
             554227731357372,
             611195890319934,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/storage-foundations-current-acceptance",
@@ -378204,7 +378229,8 @@
             2471958412697010,
             1284442704446938,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            1865736296080071
           ],
           "presentation_renewals": [
             {
@@ -378303,15 +378329,15 @@
             3679417637570647,
             2245840505098690,
             4238539401660696,
-            2127978434758322,
+            3075240278994921,
             677360496321412,
             1725894848105012,
             760960258543334,
-            2975805882592835,
+            2710841181832141,
             1453887020404920,
             2387602588424319,
-            900863590598860,
-            1903387969556534,
+            645316632693040,
+            1858159995994239,
             13759986640782,
             3749915115670395,
             725613709150179,
@@ -378350,7 +378376,8 @@
             2777115060869069,
             554227731357372,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/storage-foundations-current-acceptance",
@@ -378449,7 +378476,8 @@
             873947314958632,
             2471958412697010,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            1865736296080071
           ],
           "presentation_renewals": [
             {
@@ -385215,7 +385243,7 @@
             491444032356949,
             527087963899190,
             206664308779694,
-            2127978434758322,
+            3075240278994921,
             3118958576176339,
             2646981454453901,
             760960258543334,
@@ -385253,7 +385281,7 @@
             2949291301754547,
             297642096109098,
             1060905453644339,
-            2975805882592835,
+            2710841181832141,
             3749915115670395,
             4137361491134776
           ],
@@ -385294,7 +385322,8 @@
             1673656991826744,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "operational_limits": [
@@ -385429,7 +385458,8 @@
             2189653074517263,
             3825525063345670,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            4008798188197435
           ],
           "presentation_renewals": [
             {
@@ -385555,7 +385585,7 @@
             491444032356949,
             527087963899190,
             206664308779694,
-            2127978434758322,
+            3075240278994921,
             3118958576176339,
             2646981454453901,
             760960258543334,
@@ -385595,7 +385625,7 @@
             2376369722803609,
             297642096109098,
             1060905453644339,
-            2975805882592835,
+            2710841181832141,
             3749915115670395,
             4137361491134776
           ],
@@ -385635,7 +385665,8 @@
             1673656991826744,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "operational_limits": [
@@ -385772,7 +385803,8 @@
             2189653074517263,
             3825525063345670,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            4008798188197435
           ],
           "presentation_renewals": [
             {
@@ -385899,7 +385931,7 @@
             491444032356949,
             527087963899190,
             206664308779694,
-            2127978434758322,
+            3075240278994921,
             3118958576176339,
             2646981454453901,
             760960258543334,
@@ -385937,7 +385969,7 @@
             2376369722803609,
             297642096109098,
             1060905453644339,
-            2975805882592835,
+            2710841181832141,
             3749915115670395,
             4137361491134776
           ],
@@ -385992,7 +386024,8 @@
             1673656991826744,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "operational_limits": [
@@ -386124,7 +386157,8 @@
             2189653074517263,
             3825525063345670,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            4008798188197435
           ],
           "presentation_renewals": [
             {
@@ -386285,7 +386319,7 @@
             527087963899190,
             206664308779694,
             3069914752726127,
-            2127978434758322,
+            3075240278994921,
             3118958576176339,
             2646981454453901,
             4118350962731486,
@@ -386337,7 +386371,7 @@
             2377243118297347,
             2726176096401586,
             3626910747402973,
-            2975805882592835,
+            2710841181832141,
             3749915115670395,
             4137361491134776
           ],
@@ -386378,7 +386412,8 @@
             1673656991826744,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "operational_limits": [
@@ -386524,7 +386559,8 @@
             2189653074517263,
             3825525063345670,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            4008798188197435
           ],
           "presentation_renewals": [
             {
@@ -386661,7 +386697,7 @@
             491444032356949,
             527087963899190,
             206664308779694,
-            2127978434758322,
+            3075240278994921,
             3118958576176339,
             2646981454453901,
             760960258543334,
@@ -386700,7 +386736,7 @@
             240248031379041,
             4090758011093296,
             1060905453644339,
-            2975805882592835,
+            2710841181832141,
             3749915115670395,
             4137361491134776
           ],
@@ -386738,7 +386774,8 @@
             611195890319934,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "limitations": [],
           "operational_limits": [
@@ -386874,7 +386911,8 @@
             1284442704446938,
             3825525063345670,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            4008798188197435
           ],
           "presentation_renewals": [
             {
@@ -409335,7 +409373,8 @@
         "Inventory the remaining provider transports and process-wide egress controls. Private AI worker and payment gateway transports now reject redirects and bound response reads alongside the existing bill adapters.",
         "Runtime storage now uses only explicitly configured Barghsa origins or the regional AWS endpoint. AWS SDK environment or shared profile endpoint overrides are disabled for this client. Process-wide egress policy and deployed destination evidence remain open.",
         "The API now constructs readiness and completion destinations from a validated private worker origin. Eight denied configurations each reached the mock transport twice before the fix. Both operations now stop before transport. Compose, single-container, redirect and size checks, real worker restarts, database-backed model-breaker, site chat and private Telegram fixtures passed in 82 cases across six files. The seven staging runtime tests, API compilation, typecheck and changed lint passed. Live provider proof remains distinct. Verify final deployed origin selection, object storage and collector connectivity before overall egress acceptance.",
-        "T-06.04.04.01–05 • API, worker and browser error envelopes now share provider DNS-at-connect enforcement on public HTTPS requests. IP targets, local names and mixed DNS answers fail before sending. An operator may pin one exact loopback HTTPS relay on a nonprivileged port independently of the DSN. Redirects remain rejected, receipts are bounded and must match the event, and failures retain the existing redaction and lane limits. The shared provider and reporting run passed 94 tests, 39 package checks passed, and a migrated PostgreSQL fixture passed 29 controller and HTTPS cases including certificate verification, user input privacy and separate server acknowledgements. No live alert was sent. Confirm production-equivalent destination configuration on the candidate, the S3 network guard and trace collector."
+        "T-06.04.04.01–05 • API, worker and browser error envelopes now share provider DNS-at-connect enforcement on public HTTPS requests. IP targets, local names and mixed DNS answers fail before sending. An operator may pin one exact loopback HTTPS relay on a nonprivileged port independently of the DSN. Redirects remain rejected, receipts are bounded and must match the event, and failures retain the existing redaction and lane limits. The shared provider and reporting run passed 94 tests, 39 package checks passed, and a migrated PostgreSQL fixture passed 29 controller and HTTPS cases including certificate verification, user input privacy and separate server acknowledgements. No live alert was sent. Confirm production-equivalent destination configuration on the candidate, the S3 network guard and trace collector.",
+        "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
       ],
       "owner": null,
       "depends_on": [],
@@ -409375,7 +409414,8 @@
         "Protected configuration now requires an exact separate HTTPS origin for external trace and PostgreSQL metric collectors. The existing private collector routes remain signal-specific. Staging readback found both OTLP signal endpoints disabled. Verify any approved deployment origins and collector delivery on the candidate. The remaining transport inventory, resolved network addresses, network policy and hosted database callers still need evidence.",
         "The Docker runtime did not answer. The existing standalone loopback adapter supplied a disposable PostgreSQL 17.9 cluster with vector, btree_gist and the production migration fixture. All 65 affected tests passed, including traces across the API, PostgreSQL, outbox, Redis, worker, AI and the browser error receiver. Collector activation, destination policy and matching hosted receipts remain open.",
         "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately.",
-        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently."
+        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently.",
+        "Object-store SDK and verification traffic enforce DNS-at-connect custody for public origins, with exact private deployment routes. Local regression and 37 API HTTP cases passed. Recheck the selected network policy and object readback on the accepted candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -409439,7 +409479,8 @@
         "Both bill providers now reject direct IP literals in production and unsafe or mixed DNS answers at connect time, with dev/test HTTP only on literal loopback. Verify selected staging/launch endpoints and remaining native, SDK and telemetry egress paths with network evidence on the frozen candidate.",
         "Both payment adapters now block private or mixed DNS sets in all six start, recovery and verification paths. The same socket check and redirect rejection cover live SMS.ir, Resend and the customer Telegram client. Isolated PostgreSQL verified payment and delivery outcomes, including retries, unknown sends and process shutdown. Private internal services, SDK calls, telemetry and deployed network policy still require separate evidence.",
         "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately.",
-        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently."
+        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently.",
+        "Object-store SDK and verification traffic enforce DNS-at-connect custody for public origins, with exact private deployment routes. Local regression and 37 API HTTP cases passed. Recheck the selected network policy and object readback on the accepted candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -409503,7 +409544,8 @@
         "The protected promotion checker now refuses redirects before contacting a target and requests fresh staging metadata and readiness. The loopback assertions and live v0.5.1 readback passed. Verify the final accepted candidate with its exact API commit.",
         "Staging release header and storage denial reads now ignore local curl defaults, keep the 20-second deadline and bound transfers. The storage check requires a complete direct HTTP 403. Native loopback reproduced the old redirect and oversized-response admissions, and all 88 staging tests passed after the fix. Read-only live probes passed on v0.5.1; exact v0.6.0 deployment and broader outbound checks remain open.",
         "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately.",
-        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently."
+        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently.",
+        "Object-store SDK and verification traffic enforce DNS-at-connect custody for public origins, with exact private deployment routes. Local regression and 37 API HTTP cases passed. Recheck the selected network policy and object readback on the accepted candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -409597,7 +409639,8 @@
         "A failed signed storage connection probe now closes its unfinished response body promptly. The 35 migrated storage API cases preserve the existing authority, content, credential masking, configuration and version-scoped cleanup safeguards. The outbound inventory and deployed candidate remain open.",
         "Staging release header and storage denial reads now ignore local curl defaults, keep the 20-second deadline and bound transfers. The storage check requires a complete direct HTTP 403. Native loopback reproduced the old redirect and oversized-response admissions, and all 88 staging tests passed after the fix. Read-only live probes passed on v0.5.1; exact v0.6.0 deployment and broader outbound checks remain open.",
         "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately.",
-        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently."
+        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently.",
+        "Object-store SDK and verification traffic enforce DNS-at-connect custody for public origins, with exact private deployment routes. Local regression and 37 API HTTP cases passed. Recheck the selected network policy and object readback on the accepted candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -411470,7 +411513,7 @@
             4118350962731486,
             760960258543334,
             1150806528190423,
-            2975805882592835,
+            2710841181832141,
             1453887020404920,
             4137361491134776
           ],
@@ -411486,7 +411529,8 @@
             729832148113335,
             4498164637378451,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             1009093072918498,
@@ -411528,7 +411572,8 @@
             3682308788867411,
             1895779899449867,
             3115507502670836,
-            106374051722332
+            106374051722332,
+            3795587509745996
           ]
         }
       },
@@ -411581,7 +411626,7 @@
             725613709150179,
             4118350962731486,
             760960258543334,
-            2975805882592835,
+            2710841181832141,
             4137361491134776
           ],
           "checks": [
@@ -411591,7 +411636,8 @@
             3062641131844408,
             554227731357372,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             1009093072918498,
@@ -411620,7 +411666,8 @@
             873947314958632,
             2471958412697010,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            3795587509745996
           ]
         }
       },
@@ -411878,7 +411925,7 @@
             3654435886296853,
             2829329825743575,
             982758726566698,
-            2975805882592835,
+            2710841181832141,
             2387602588424319,
             1453887020404920,
             4137361491134776,
@@ -411911,7 +411958,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             4456856390749098,
@@ -412025,7 +412073,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            106374051722332
+            106374051722332,
+            3795587509745996
           ]
         }
       },
@@ -412098,7 +412147,7 @@
             4118350962731486,
             760960258543334,
             1150806528190423,
-            2975805882592835,
+            2710841181832141,
             1453887020404920,
             4137361491134776
           ],
@@ -412113,7 +412162,8 @@
             729832148113335,
             4498164637378451,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             1009093072918498,
@@ -412155,7 +412205,8 @@
             3682308788867411,
             1895779899449867,
             3115507502670836,
-            106374051722332
+            106374051722332,
+            3795587509745996
           ]
         }
       },
@@ -412252,8 +412303,8 @@
             2829329825743575,
             278592875475335,
             2953013127405089,
-            900863590598860,
-            2975805882592835,
+            645316632693040,
+            2710841181832141,
             3770603035841838,
             1532479249894326,
             3167945269187301,
@@ -412273,7 +412324,8 @@
             2747615609262952,
             3231685827857745,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             4104756073964730,
@@ -412350,7 +412402,8 @@
             2801401415121837,
             4307345204251557,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            3266507024881498
           ]
         }
       },
@@ -412727,7 +412780,7 @@
             1292744732420608,
             633801304219853,
             1494984847148783,
-            3878848860046990,
+            618806179441737,
             1865315599655079,
             2814077259281938,
             1532479249894326,
@@ -412752,7 +412805,8 @@
             729832148113335,
             3309408362338952,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            4235972727092956
           ],
           "source_renewals": [
             130241357629046,
@@ -412768,7 +412822,8 @@
             1001762271441370,
             3279691430819285,
             98624659962304,
-            2274480813574341
+            2274480813574341,
+            4322992095225489
           ]
         },
         "staging_seaweedfs_webhook_contract": {
@@ -413308,7 +413363,8 @@
           "checks": [
             23792825469910,
             652048618254639,
-            3062641131844408
+            3062641131844408,
+            4235972727092956
           ],
           "source_evidence": [
             194301297502765,
@@ -413323,8 +413379,8 @@
             924158183977239,
             1215425129015005,
             1992079692138688,
-            1903387969556534,
-            900863590598860
+            1858159995994239,
+            645316632693040
           ],
           "source_renewals": [
             4456856390749098,
@@ -413351,7 +413407,8 @@
             1660715985267185,
             2738410776947585,
             2649249452682699,
-            2202666024062452
+            2202666024062452,
+            4370631567674929
           ]
         }
       }
@@ -424913,9 +424970,9 @@
             874383184537105,
             2862084553996850,
             460106396706461,
-            900863590598860,
-            1903387969556534,
-            2975805882592835,
+            645316632693040,
+            1858159995994239,
+            2710841181832141,
             2953013127405089,
             1182217888245805,
             1183468454534810,
@@ -424935,7 +424992,8 @@
             3231685827857745,
             4344640302012483,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "source_renewals": [
             4104756073964730,
@@ -424990,7 +425048,8 @@
             4307345204251557,
             3785368486215013,
             2130116888879987,
-            106374051722332
+            106374051722332,
+            3335026632110749
           ]
         }
       }
@@ -469549,7 +469608,7 @@
             1034172386639485,
             1088184404669791,
             2816114171548278,
-            2975805882592835,
+            2710841181832141,
             1286651347772341,
             670225552602509,
             2543958853565306,
@@ -469718,7 +469777,8 @@
             3482088241102446,
             2682179153427121,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-conditional-form-closure/proof.json",
           "scope_dispositions": [
@@ -469860,7 +469920,8 @@
             3108524751053767,
             3307656926011282,
             1895779899449867,
-            588302996778980
+            588302996778980,
+            3795587509745996
           ]
         }
       }
@@ -470018,7 +470079,7 @@
             2809721327900423,
             4474638198527776,
             680642347142587,
-            2975805882592835,
+            2710841181832141,
             1286651347772341,
             2543958853565306,
             1555761362842394,
@@ -470104,7 +470165,8 @@
             1824458608215104,
             3482088241102446,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-form-and-document-accessibility",
           "limitations": [
@@ -470324,7 +470386,8 @@
             822590860486636,
             3108524751053767,
             1895779899449867,
-            588302996778980
+            588302996778980,
+            3795587509745996
           ]
         }
       }
@@ -471283,7 +471346,7 @@
             2809721327900423,
             4474638198527776,
             680642347142587,
-            2975805882592835,
+            2710841181832141,
             1286651347772341,
             2543958853565306,
             1555761362842394,
@@ -471387,7 +471450,8 @@
             1824458608215104,
             3482088241102446,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-form-and-document-accessibility",
           "limitations": [
@@ -471607,7 +471671,8 @@
             822590860486636,
             3108524751053767,
             1895779899449867,
-            588302996778980
+            588302996778980,
+            3795587509745996
           ]
         }
       }
@@ -473203,7 +473268,7 @@
             2809721327900423,
             4474638198527776,
             680642347142587,
-            2975805882592835,
+            2710841181832141,
             1286651347772341,
             2543958853565306,
             1555761362842394,
@@ -473289,7 +473354,8 @@
             1824458608215104,
             3482088241102446,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            4235972727092956
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-form-and-document-accessibility",
           "limitations": [
@@ -473509,7 +473575,8 @@
             822590860486636,
             3108524751053767,
             1895779899449867,
-            588302996778980
+            588302996778980,
+            3795587509745996
           ]
         }
       }
@@ -605117,7 +605184,7 @@
             512893012956013,
             2606557603986526,
             4238539401660696,
-            2127978434758322,
+            3075240278994921,
             2603818186923838,
             677360496321412,
             220217333430592,
@@ -605647,9 +605714,9 @@
             13759986640782,
             2377243118297347,
             2953013127405089,
-            1903387969556534,
-            900863590598860,
-            2975805882592835,
+            1858159995994239,
+            645316632693040,
+            2710841181832141,
             3749915115670395,
             3660347189490679,
             2387602588424319,
@@ -605831,7 +605898,8 @@
             3041458502608664,
             3916482982146901,
             3124432779265764,
-            3490234876202473
+            3490234876202473,
+            4235972727092956
           ],
           "limitations": [],
           "operational_limits": [
@@ -606537,7 +606605,8 @@
             269078285544409,
             106374051722332,
             4053194027803684,
-            203734565786067
+            203734565786067,
+            1865736296080071
           ],
           "presentation_renewals": [
             {
@@ -607288,7 +607357,7 @@
             512893012956013,
             2606557603986526,
             4238539401660696,
-            2127978434758322,
+            3075240278994921,
             2603818186923838,
             677360496321412,
             3396361443942901,
@@ -607818,9 +607887,9 @@
             13759986640782,
             2377243118297347,
             2953013127405089,
-            1903387969556534,
-            900863590598860,
-            2975805882592835,
+            1858159995994239,
+            645316632693040,
+            2710841181832141,
             3749915115670395,
             3660347189490679,
             2387602588424319,
@@ -607995,7 +608064,8 @@
             3041458502608664,
             3916482982146901,
             3124432779265764,
-            3490234876202473
+            3490234876202473,
+            4235972727092956
           ],
           "limitations": [
             "Current staging is v0.3.0/2ac708c11225a1239156787cddfdd3ab094fb8f8, API/web/worker healthy and Redis/object storage readiness verified. After effective v0.4.0 criteria are accepted, deploy its immutable candidate and verify actual AI routing, slot isolation and notification/storage operations. Earlier v0.1.29/forced-TLS warning description is stale and does not dispatch a rebuild.",
@@ -608605,7 +608675,8 @@
             269078285544409,
             3179391494328182,
             4053194027803684,
-            203734565786067
+            203734565786067,
+            1865736296080071
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -824839,6 +824910,7 @@
       "1862979415406870": "The rebuilt shared package passed all 34 packaging checks. The actual S3 adapter and policy code against the exact Silo digest verified repeat versioning and four lifecycle rules with legal-hold opt-in, signed two-part resume and exact completed bytes, private reads, and hold-safe per-version classification. The first abort probe used a directory Prefix and failed. A targeted old/new comparison reproduced that inherited directory-prefix behavior on both images, proved the worker’s empty-prefix listing sees both pending uploads, and verified only the target disappears after repeated abort while the sibling remains readable and completes.",
       "3062641131844408": "The only runtime delta disables ambient SDK endpoint selection. Existing configuration, credentials, signing, retries, timeouts and retention paths keep their behavior with approved endpoints. The 55 shared storage, 26 compiled API storage and 23 worker storage cases passed.",
       "1367705960842513": "Both PostgreSQL images inherit the rebuilt gosu helper. The pinned Go 1.27.5 Bookworm toolchain keeps GOTOOLCHAIN local, the gosu source and runtime entry points intact. Upstream LICENSE and PATENTS match the shipped notice digests. The fallback accepts the additional exact version only with verified notices and rejects an unknown newer version. All 12 license cases passed. The 52 owner-delegated patch dispositions each match a prior package, distro, architecture, scope and reported license set in the digest-verified SBOM archive 17784306526. Final hosted scans, exact notices and distribution obligations remain separate.",
+      "4235972727092956": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate.",
       "2502849625294569": "Compose validates with the tracked example. The installed dotenv CLI resolves the template from a clean shell, aligns PostgreSQL, Redis and MinIO/S3 settings, leaves authentication secrets empty for explicit local provisioning, and preserves a supplied shell override.",
       "3708309968035729": "Thirty-three current OTP unit cases passed. Registration, login and resend keep the encrypted outbox and suppress OTP output in production, staging and tests even when the flag is true. Development printing requires the explicit flag.",
       "286511094955819": "Root pnpm dev started all four application processes in an isolated checkout. The API, the Vite API proxy, the login entry and both worker health checks returned HTTP 200. The disposable PostgreSQL journal was applied natively on its own host to remove the long SSH delay from initial migration, and the normal dev command verified the journal and ran the seed.",
@@ -829955,9 +830027,9 @@
         "path": "packages/db/scripts/backup/Dockerfile",
         "sha256": "562b9462acf84f2f3c31b93fdcad2a648ed9069e9c6007ab2ea6aa29b41b3a40"
       },
-      "2975805882592835": {
+      "2710841181832141": {
         "path": "packages/shared/src/storage/s3-storage-provider.ts",
-        "sha256": "3865efe085e466ecc05f702cd381c6c852ca291e2baf483b84f36db69f4b285a"
+        "sha256": "e5c846a37f5b2f780aebcbafc641b75d8aee3951e3b2d4d4b9e361eefb882c7a"
       },
       "3749915115670395": {
         "path": "packages/shared/src/storage/setup-bucket.ts",
@@ -830047,9 +830119,9 @@
         "path": "apps/worker/src/main-process.integration.test.ts",
         "sha256": "91e2f1ee2c03216e62a9d7f912e0d6904647cda588d51f69cf22794ab53c0504"
       },
-      "900863590598860": {
+      "645316632693040": {
         "path": "packages/shared/src/storage/runtime-config.ts",
-        "sha256": "9611600ba72ab43666fd88284fa29d1c644b70dae2f173e17e8cc9a1ab80a915"
+        "sha256": "aa9511687e8940116b7762162ebea27c4efead499b7c01a4980861d299c40194"
       },
       "3913106073999356": {
         "path": "apps/web/test/server-shutdown.spec.ts",
@@ -830251,9 +830323,9 @@
         "path": "packages/shared/src/storage/immutable-storage.test.ts",
         "sha256": "cbba8a79401b5c8056d6910dd3cc9d2402ee411a5646005746b56d83b1fe95d2"
       },
-      "1903387969556534": {
+      "1858159995994239": {
         "path": "packages/shared/src/storage/runtime-config.test.ts",
-        "sha256": "4392e189806f426882e29bb3302e771eba9aa43432e9ac9eaeccac46ed12ea80"
+        "sha256": "925379bdb06ad183d36817f996f5e63e00b4dfeb5fed234f54b8bb482f00d080"
       },
       "3660347189490679": {
         "path": "packages/shared/src/storage/storage-factory.ts",
@@ -830327,9 +830399,9 @@
         "path": "apps/api/src/storage/storage-config-http.integration.test.ts",
         "sha256": "651a69d7d91d269f91c396b9c56ec3caa3a43c0e500d128e4d50a0fae260830f"
       },
-      "2127978434758322": {
+      "3075240278994921": {
         "path": "apps/api/src/storage/storage-config.service.ts",
-        "sha256": "470c3b040e0f266dde8f0c4bf5237eb9c606f0b9e125526f92db9bf69c92fdb5"
+        "sha256": "5a150e056b7495c109c4afb4204e7d1a6638cf4bb598a1b231ed10a4fd7becd0"
       },
       "1624209184113042": {
         "path": "apps/web/e2e/storage-config.spec.ts",
@@ -842715,9 +842787,9 @@
         "path": "deploy/staging/objectstore-webhook.patch",
         "sha256": "454577ed5276a6ec79462092750aa3732d3d8852e87d22fca5652abd1ddd2dfd"
       },
-      "3878848860046990": {
+      "618806179441737": {
         "path": "docs/operations/storage-configuration.md",
-        "sha256": "6119b230ff3b39dbf43b962adedc56abf183a2a90f72f3c9f578f69716333b0e"
+        "sha256": "f583dd8b464bce31d2b147a0e1f42f091e035677aa74d8e720f65c8a7285682f"
       },
       "1865315599655079": {
         "path": "packages/db/drizzle/production/0297_storage_webhook_events.sql",
@@ -848933,6 +849005,14 @@
         ],
         "scope": "Both PostgreSQL images inherit the rebuilt gosu helper. The pinned Go 1.27.5 Bookworm toolchain keeps GOTOOLCHAIN local, the gosu source and runtime entry points intact. Upstream LICENSE and PATENTS match the shipped notice digests. The fallback accepts the additional exact version only with verified notices and rejects an unknown newer version. All 12 license cases passed. The 52 owner-delegated patch dispositions each match a prior package, distro, architecture, scope and reported license set in the digest-verified SBOM archive 17784306526. Final hosted scans, exact notices and distribution obligations remain separate."
       },
+      "3795587509745996": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "packages/shared/src/storage/s3-storage-provider.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
+      },
       "2190989721315638": {
         "batch": "release-0.6-protected-storage-origins",
         "base_commit": "578c38de30ee5019249910af0e142c7f9164d9b2",
@@ -849254,6 +849334,14 @@
           "packages/db/drizzle/production/meta/_journal.json"
         ],
         "scope": "Reviewed the additive SMS report fields and journal entry, the worker timer and the existing receipt write. The existing send identity, receipt status, provider configuration and retry grants retain their guarantees. Clean and populated PostgreSQL migration runs, compiled worker callers and the focused report contract passed. Documentation changes cover the approved optional report path."
+      },
+      "2747617471249184": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "packages/shared/src/storage/runtime-config.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
       },
       "3136229663168485": {
         "batch": "release-0.6-environment-indicator",
@@ -849628,6 +849716,16 @@
         ],
         "scope": "Additive tests verify version-scoped storage probe cleanup, profile export ownership, trace correlation and provider lease controls. Existing shared cases passed and the runtime source remains byte-identical."
       },
+      "3335026632110749": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "packages/shared/src/storage/runtime-config.test.ts",
+          "packages/shared/src/storage/runtime-config.ts",
+          "packages/shared/src/storage/s3-storage-provider.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
+      },
       "1473080098083794": {
         "batch": "release-0.6-durable-multipart-operations",
         "base_commit": "f3ffda2d1fc759519e29405f2d722f8208dc2d29",
@@ -849866,6 +849964,17 @@
         ],
         "scope": "Verified presentation and related assertions within the changed paths. Existing acceptance retained outside these source paths."
       },
+      "1865736296080071": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "apps/api/src/storage/storage-config.service.ts",
+          "packages/shared/src/storage/runtime-config.test.ts",
+          "packages/shared/src/storage/runtime-config.ts",
+          "packages/shared/src/storage/s3-storage-provider.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
+      },
       "3982485007464807": {
         "batch": "release-0.6-specialized-queue-tracing",
         "base_commit": "b11f4126387971e27696ff2f00de0cbe6c5416f0",
@@ -849969,6 +850078,15 @@
           "apps/api/src/storage/storage-records.controller.ts"
         ],
         "scope": "Command DTO inventory now covers 431 mutation handlers with Nest Body inputs, including 428 declared envelopes. The remaining three are isolated non-command paths: authenticated provider updates and whitelisted browser reports and analytics. Reviewed delegated profile, administration, electricity, upload, document, retention, knowledge, guardrail and configuration parsing. Rules-only edits validate all seven allowed strict rule shapes against the locked policy type. Record signing takes only a session-derived actor and an optional empty command. A generated contract test now requires input metadata for every mutation except the six named external callbacks and telemetry receivers, with separate binary and multipart checks. Verified 466 closed JSON envelopes in 474 routes, plus the PDF and template upload limits. Reviewed 57 changed operations, limited to request bodies. Contract generation, five drift and policy tests, client generation check, types, changed lint, format and diff passed. Local migrated PostgreSQL 17.9 and unit checks: 616 passed in 22 files. The ticket SQL review digest changed for metadata only after verifying identical query source and bound caller identity. Confirm the exact hosted gate, both document suites and multipart uploads using a working MinIO service before final acceptance. A declared contract does not itself enforce behavior."
+      },
+      "3266507024881498": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "packages/shared/src/storage/runtime-config.ts",
+          "packages/shared/src/storage/s3-storage-provider.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
       },
       "20795010586887": {
         "batch": "release-0.6-edge-tls-and-hsts",
@@ -852738,6 +852856,15 @@
         ],
         "scope": "Reviewed the additive SMS report fields and journal entry, the worker timer and the existing receipt write. The existing send identity, receipt status, provider configuration and retry grants retain their guarantees. Clean and populated PostgreSQL migration runs, compiled worker callers and the focused report contract passed. Documentation changes cover the approved optional report path."
       },
+      "4370631567674929": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "packages/shared/src/storage/runtime-config.test.ts",
+          "packages/shared/src/storage/runtime-config.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
+      },
       "1610446000466784": {
         "batch": "release-0.6-storage-provider-circuit",
         "base_commit": "7e5347303f0c4bb10c89da61b2adebcab3ee684f",
@@ -853071,6 +853198,14 @@
           "packages/api-client/src/openapi.generated.d.ts"
         ],
         "scope": "T-06.04.01.01 • 466 JSON commands, including nested variants. Reviewed text bounds and retained password compatibility, identifier validation, signed-int8 precision and secret redaction. HTTP and service coverage includes registration, session, verification, profiles, electricity, contract, upload policies and admin callers on PostgreSQL 17 with actual migrations. 370 cases in 12 completed files before the original batch timeout. The remaining suites and two provider/policy HTTP callers passed after restoring the invalid national identifier message (445 passing cases plus the corrected 13-case legal service suite). Shared validation, form and export checks passed. API build, API/web/client types, changed lint and six contract checks with client drift passed."
+      },
+      "3553266982659448": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "apps/api/src/storage/storage-config.service.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
       },
       "3715459502940892": {
         "batch": "release-0.6-dev-restart-and-preflight-refs",
@@ -871322,6 +871457,15 @@
         ],
         "scope": "Command DTO inventory now covers 431 mutation handlers with Nest Body inputs, including 428 declared envelopes. The remaining three are isolated non-command paths: authenticated provider updates and whitelisted browser reports and analytics. Reviewed delegated profile, administration, electricity, upload, document, retention, knowledge, guardrail and configuration parsing. Rules-only edits validate all seven allowed strict rule shapes against the locked policy type. Record signing takes only a session-derived actor and an optional empty command. A generated contract test now requires input metadata for every mutation except the six named external callbacks and telemetry receivers, with separate binary and multipart checks. Verified 466 closed JSON envelopes in 474 routes, plus the PDF and template upload limits. Reviewed 57 changed operations, limited to request bodies. Contract generation, five drift and policy tests, client generation check, types, changed lint, format and diff passed. Local migrated PostgreSQL 17.9 and unit checks: 616 passed in 22 files. The ticket SQL review digest changed for metadata only after verifying identical query source and bound caller identity. Confirm the exact hosted gate, both document suites and multipart uploads using a working MinIO service before final acceptance. A declared contract does not itself enforce behavior."
       },
+      "4008798188197435": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "apps/api/src/storage/storage-config.service.ts",
+          "packages/shared/src/storage/s3-storage-provider.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
+      },
       "1658181362237533": {
         "batch": "release-0.6-ticket-attachment-copy-boundary",
         "base_commit": "89547c188371959c2e858452976d1b806cf45af1",
@@ -875348,6 +875492,14 @@
           "apps/api/src/wallet/online-topup-callback.service.test.ts"
         ],
         "scope": "Additional settlement and chargeback cases preserve prior assertions and runtime sources. Each case resets database connection call history so validation asserts the exact observed boundary."
+      },
+      "4322992095225489": {
+        "batch": "release-0.6-storage-socket-policy",
+        "base_commit": "fe641c992866d7664ec798fcbe393c1b2ff61545",
+        "paths": [
+          "docs/operations/storage-configuration.md"
+        ],
+        "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
       },
       "3574214055423382": {
         "batch": "release-0.6-operator-log-pseudonyms",

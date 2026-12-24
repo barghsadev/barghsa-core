@@ -28,6 +28,7 @@ import { NoSuchKey } from '@aws-sdk/client-s3';
 import { IncomingMessage } from 'node:http';
 import { Readable } from 'node:stream';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
+import { publicLookup } from '../auth-delivery/provider-lookup.js';
 import { readCappedBytes } from './read-capped-bytes.js';
 import { protectStorageTransport } from './storage-circuit.js';
 
@@ -57,6 +58,8 @@ export interface S3StorageProviderConfig extends StorageProviderConfig {
   endpoint?: string;
   /** Deployment-approved origins for the final request, including virtual bucket hosts. */
   approvedEndpointOrigins?: ReadonlySet<string>;
+  /** Resolve public endpoints through the socket-level destination guard. */
+  publicNetwork?: boolean;
   /** AWS region. */
   region: string;
   /** AWS access key ID. */
@@ -115,7 +118,11 @@ export class S3StorageProvider implements IFileStorageProvider {
       maxAttempts: config.maxRetries ?? 3,
       ignoreConfiguredEndpointUrls: true,
       followRegionRedirects: false,
-      requestHandler: { requestTimeout, throwOnRequestTimeout: true },
+      requestHandler: {
+        requestTimeout,
+        throwOnRequestTimeout: true,
+        ...(config.publicNetwork ? { httpsAgent: { lookup: publicLookup } } : {}),
+      },
     };
 
     if (config.endpoint) {
@@ -179,6 +186,8 @@ export class S3StorageProvider implements IFileStorageProvider {
       }
     );
     const approved = config.approvedEndpointOrigins;
+    const privateOrigin =
+      !config.publicNetwork && config.endpoint ? new URL(config.endpoint).origin : undefined;
     if (approved) {
       this.client.middlewareStack.add(
         (next) => async (args) => {
@@ -188,7 +197,7 @@ export class S3StorageProvider implements IFileStorageProvider {
             port?: number;
           };
           const origin = URL.parse(`${protocol}//${hostname}${port ? `:${port}` : ''}`)?.origin;
-          if (!origin || !approved.has(origin))
+          if (!origin || !approved.has(origin) || (privateOrigin && origin !== privateOrigin))
             throw new StorageProviderError('Storage request destination is not approved');
           return next(args);
         },

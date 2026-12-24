@@ -1,5 +1,7 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 import { SecretCipher } from '../auth-delivery/crypto.js';
+import { fetchPublicProvider } from '../auth-delivery/provider-fetch.js';
 import { createStorageProvider } from './storage-factory.js';
 import type { IFileStorageProvider } from './storage-provider.js';
 
@@ -61,6 +63,35 @@ function approvedStorageOrigins(): ReadonlySet<string> {
   return origins;
 }
 
+// Only deployment configuration can designate a private network route. A
+// staff-selected field name or an additional approved hostname cannot do so.
+function privateStorageRoute(url: URL) {
+  const internal =
+    process.env.S3_PRIVATE_ENDPOINT?.trim() ||
+    (url.protocol === 'http:' ? process.env.S3_ENDPOINT?.trim() : undefined);
+  if (internal && endpoint.safeParse(internal).success && new URL(internal).origin === url.origin)
+    return true;
+  // Local MinIO can be registered by exact origin without setting a
+  // deployment default. Keep this exception off privileged ports and DNS.
+  return url.protocol === 'http:' && url.hostname === '127.0.0.1' && Number(url.port) >= 1024;
+}
+
+function publicStorageRoute(url: URL) {
+  return (
+    url.protocol === 'https:' &&
+    !isIP(url.hostname.replace(/^\[|\]$/g, '')) &&
+    !/(^|\.)localhost\.?$/.test(url.hostname)
+  );
+}
+
+/** Read only the SDK-generated URL for the server-owned connection probe. */
+export function fetchStorageProbe(signedUrl: string, signal: AbortSignal) {
+  const url = new URL(signedUrl);
+  const internal = approvedStorageOrigins().has(url.origin) && privateStorageRoute(url);
+  const send = internal ? fetch : fetchPublicProvider;
+  return send(url, { signal, redirect: 'error' });
+}
+
 export function unapprovedStorageEndpointFields(
   config: StorageConfigFields,
   approved = approvedStorageOrigins()
@@ -68,7 +99,9 @@ export function unapprovedStorageEndpointFields(
   return endpointFields.filter((field) => {
     const value = config[field];
     if (!value) return false;
-    return !endpoint.safeParse(value).success || !approved.has(new URL(value).origin);
+    if (!endpoint.safeParse(value).success) return true;
+    const url = new URL(value);
+    return !approved.has(url.origin) || (!privateStorageRoute(url) && !publicStorageRoute(url));
   });
 }
 
@@ -126,6 +159,7 @@ export function configuredStorageProviders(
       forcePathStyle: config.forcePathStyle,
       ...(probe ? { requestTimeoutMs: 5000, maxRetries: 1, observeCircuit: false } : {}),
       ...(endpoint ? { endpoint, approvedEndpointOrigins: approved } : {}),
+      publicNetwork: !endpoint || !privateStorageRoute(new URL(endpoint)),
       ...(config.accessKeyId ? { accessKeyId: config.accessKeyId } : {}),
       ...(config.secretAccessKey ? { secretAccessKey: config.secretAccessKey } : {}),
     });

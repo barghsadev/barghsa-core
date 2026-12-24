@@ -1,3 +1,4 @@
+import { promises as dns, type LookupAddress } from 'node:dns';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createServer } from 'node:http';
 import { S3Client } from '@aws-sdk/client-s3';
@@ -8,6 +9,8 @@ import {
   runtimeStorageProvider,
   storageConfigFields,
   environmentStorageConfig,
+  configuredStorageProviders,
+  fetchStorageProbe,
   unapprovedStorageEndpointFields,
 } from './runtime-config.js';
 afterEach(() => {
@@ -291,4 +294,61 @@ it('does not recreate SDK clients if configuration resolves after shutdown', asy
   provider.destroy!();
   release(null);
   await expect(request).rejects.toThrow('Storage configuration is unavailable');
+});
+
+it('checks every socket answer even for a preapproved storage hostname', async () => {
+  const resolver: {
+    lookup(host: string, options: { all: true; verbatim: true }): Promise<LookupAddress[]>;
+  } = dns;
+  const lookup = vi.spyOn(resolver, 'lookup').mockResolvedValue([
+    { address: '93.184.216.34', family: 4 },
+    { address: '10.0.0.2', family: 4 },
+  ]);
+  vi.stubEnv('S3_PRIVATE_ENDPOINT', '');
+  vi.stubEnv('S3_ENDPOINT', fields.privateEndpointUrl);
+  const clients = configuredStorageProviders({ ...fields, secretAccessKey: 'fixture' }, true);
+  try {
+    await expect(clients.internal.listObjects('', 1)).rejects.toThrow(
+      'Destination host is not allowed'
+    );
+    expect(lookup).toHaveBeenCalledExactlyOnceWith('private.example.test', {
+      all: true,
+      verbatim: true,
+    });
+    await expect(
+      fetchStorageProbe(fields.publicEndpointUrl + '/test-object', AbortSignal.timeout(2500))
+    ).rejects.toMatchObject({ cause: { message: 'Destination host is not allowed' } });
+    expect(lookup).toHaveBeenLastCalledWith('browser.example.test', { all: true, verbatim: true });
+  } finally {
+    clients.internal.destroy?.();
+    clients.browser.destroy?.();
+  }
+});
+
+it.each([
+  'https://169.254.169.254',
+  'https://[::1]',
+  'https://provider.localhost',
+  'http://remote.example.test',
+])('denies unsafe candidates even when the public-origin list contains %s', (origin) => {
+  vi.stubEnv('S3_ALLOWED_ENDPOINT_ORIGINS', [...approvedOrigins, origin].join(','));
+  expect(unapprovedStorageEndpointFields({ ...fields, publicEndpointUrl: origin })).toEqual([
+    'publicEndpointUrl',
+  ]);
+});
+
+it('does not extend private service trust to another port or bucket host', () => {
+  vi.stubEnv('S3_PRIVATE_ENDPOINT', 'http://objectstore:8333');
+  vi.stubEnv(
+    'S3_ALLOWED_ENDPOINT_ORIGINS',
+    'http://objectstore:8334,http://test-bucket.objectstore:8333'
+  );
+  expect(
+    unapprovedStorageEndpointFields({
+      ...fields,
+      endpoint: '',
+      privateEndpointUrl: 'http://objectstore:8334',
+      publicEndpointUrl: 'http://test-bucket.objectstore:8333',
+    })
+  ).toEqual(['privateEndpointUrl', 'publicEndpointUrl']);
 });
