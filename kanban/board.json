@@ -16746,7 +16746,8 @@
         "Verify isolated staff comments on hosted Mobile Safari shard 6. Both affected locales and both services passed locally under the existing deadlines.",
         "Recheck hosted WebKit shard 7 after separating amendment drafts from the handover replay flow. All test budgets and checks remain in effect.",
         "Hosted Firefox shard 2 still needs exact-source validation of stable contract template feedback and address validation focus. All affected cases passed locally.",
-        "Mobile Safari admin retest v6-isolated-oetll41f passed 6/6 en/fa agent, catalogue and terms cases after fixing interaction failures in v6-isolated-e0mkyid0. Full hosted matrix and final candidate evidence still required."
+        "Mobile Safari admin retest v6-isolated-oetll41f passed 6/6 en/fa agent, catalogue and terms cases after fixing interaction failures in v6-isolated-e0mkyid0. Full hosted matrix and final candidate evidence still required.",
+        "Hosted run 51668298079 shard chromium 4 (job 159715249629) hit the 30 s test limit on the combined city management and import flow, then passed on retry. Split the two independent journeys and kept all accessibility, step-up and conflict recovery checks, adding exact import counts before submission, on conflict and after retry. Both locales passed twice in the production web runner (8/8 in 89 seconds, admin-city-workflows-cr7.log). The original CI timeout and flake rules remain in force. A clean hosted result on the changed source and full release matrix are outstanding."
       ],
       "owner": null,
       "depends_on": [],
@@ -69823,7 +69824,7 @@
             3227473579074886,
             4191268847463186,
             350519540753524,
-            316422370008404,
+            2880398672068941,
             335271907751690,
             2926591954082028,
             625204120310562,
@@ -69930,7 +69931,8 @@
             77939619947518,
             3041458502608664,
             3916482982146901,
-            3490234876202473
+            3490234876202473,
+            1681553409891968
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-geography-terms",
           "limitations": [
@@ -70145,7 +70147,8 @@
             1952840888501322,
             632267055429380,
             3179391494328182,
-            203734565786067
+            203734565786067,
+            2080915453935906
           ],
           "presentation_renewals": [
             {
@@ -70452,7 +70455,7 @@
             3227473579074886,
             4191268847463186,
             350519540753524,
-            316422370008404,
+            2880398672068941,
             335271907751690,
             2926591954082028,
             625204120310562,
@@ -70565,7 +70568,8 @@
             77939619947518,
             3041458502608664,
             3916482982146901,
-            3490234876202473
+            3490234876202473,
+            1681553409891968
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-geography-terms",
           "limitations": [
@@ -70780,7 +70784,8 @@
             1952840888501322,
             632267055429380,
             3179391494328182,
-            203734565786067
+            203734565786067,
+            2080915453935906
           ],
           "presentation_renewals": [
             {
@@ -71087,7 +71092,7 @@
             3227473579074886,
             4191268847463186,
             350519540753524,
-            316422370008404,
+            2880398672068941,
             335271907751690,
             2926591954082028,
             625204120310562,
@@ -71210,7 +71215,8 @@
             77939619947518,
             3041458502608664,
             3916482982146901,
-            3490234876202473
+            3490234876202473,
+            1681553409891968
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-geography-terms",
           "limitations": [
@@ -71426,7 +71432,8 @@
             1952840888501322,
             632267055429380,
             3179391494328182,
-            203734565786067
+            203734565786067,
+            2080915453935906
           ],
           "presentation_renewals": [
             {
@@ -71731,7 +71738,7 @@
             3227473579074886,
             4191268847463186,
             350519540753524,
-            316422370008404,
+            2880398672068941,
             335271907751690,
             2926591954082028,
             625204120310562,
@@ -71835,7 +71842,8 @@
             77939619947518,
             3041458502608664,
             3916482982146901,
-            3490234876202473
+            3490234876202473,
+            1681553409891968
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-geography-terms",
           "limitations": [
@@ -72050,7 +72058,8 @@
             1952840888501322,
             632267055429380,
             3179391494328182,
-            203734565786067
+            203734565786067,
+            2080915453935906
           ],
           "presentation_renewals": [
             {
@@ -593817,7 +593826,7 @@
             2456094732969079,
             3706306471464163,
             1021426775527709,
-            316422370008404,
+            2880398672068941,
             3227473579074886,
             1893414882813366
           ],
@@ -593836,7 +593845,8 @@
             1120254049262577,
             7323170942162,
             533177648615263,
-            3795599761324096
+            3795599761324096,
+            1681553409891968
           ],
           "criterion_result": "Bilingual province/city CRUD, expandable city workspace, filters/pagination, focus recovery and 200-row all-or-none city import implemented. Twelve current browser journeys verify CRUD/error/raw-input/import/keyboard behavior with Axe assertions. Existing accepted native import, current-session/version/audit/reference guards reused unchanged.",
           "limitations": [
@@ -593870,7 +593880,8 @@
             2804588992670757,
             4200943763172086,
             2199691991582449,
-            802422722235794
+            802422722235794,
+            2080915453935906
           ]
         }
       }
@@ -826091,6 +826102,7 @@
       "1744781280827357": "City create and edit forms show the parent province and its status. The forms explain that an inactive province prevents its cities from being selected for new addresses. Province and city create forms disclose the default active state before submission. Existing routes, validation, confirmation and submission contracts are preserved. Passed 60 geography browser cases, 58 web unit tests and 221 gzip budgets. Compared twelve captures and checked Persian and English at 320 pixels.",
       "3800781837076877": "Province and city create and edit forms preview availability for new addresses. An active city under an inactive province remains unavailable. Changing status updates the preview before submission. Existing validation, destructive confirmation and writes are preserved. Passed 56 geography browser cases, 48 web unit tests, 141 translation checks and 223 gzip budgets. Compared sixteen captures and checked both locales at 320 pixels.",
       "346658437712873": "Create and edit pages for provinces and cities, plus the city import page, protect dirty drafts when navigating away. Verified that Cancel and browser Back can keep the draft in place or discard it, and a pending command blocks departure until it settles. Edit headers identify the saved location. Passed 64 browser cases, 60 unit tests, 223 bundle budgets, and five Persian and English before-and-after comparisons with 320 px accessibility checks.",
+      "1681553409891968": "Hosted run 51668298079 shard chromium 4 (job 159715249629) hit the 30 s test limit on the combined city management and import flow, then passed on retry. Split the two independent journeys and kept all accessibility, step-up and conflict recovery checks, adding exact import counts before submission, on conflict and after retry. Both locales passed twice in the production web runner (8/8 in 89 seconds, admin-city-workflows-cr7.log). The original CI timeout and flake rules remain in force. A clean hosted result on the changed source and full release matrix are outstanding.",
       "1360671781012589": "A valid full spreadsheet paste focuses the review table and keeps the raw rows available on demand. Staff can edit any row from the pinned action column. Duplicate validation covers an edit that would invalidate a later row. Owned server errors reveal the source, preserve the edited batch and return focus to the relevant input. Verified 60 Chromium and mobile Safari cases, 48 web unit tests, 13 PostgreSQL-backed HTTP cases and 217 gzip budgets. Reviewed eight before-and-after captures and checked the editor at 320 pixels in Persian and English.",
       "2145393122335870": "City import opens an inspectable spreadsheet paste in the row preview even when a row is malformed or duplicated. Focus goes to the first row needing correction. Row removal and Undo operate only on the draft. Removing the last row returns focus to the source. Submission sends exactly the remaining validated city rows. Passed 64 geography Chromium and mobile Safari cases, with 12 city import cases rerun after a narrow column and wording adjustment. Passed 48 unit tests and 223 route budgets. Persian and English before and after captures show the preview and removal, with additional 320-pixel accessibility and overflow checks.",
       "1120254049262577": "The city import form shows the number of nonempty rows and the existing 200-row limit while staff edit. Oversized pastes leave the previous draft intact, including pastes into an existing source selection. Bilingual size guidance is associated with the editor. Row editing, undo and server rejection remain covered. Passed 32 Chromium and mobile Safari cases, 58 unit tests, typecheck, lint, production build and 224 gzip budgets. Reviewed Persian mobile and English desktop before-and-after captures and scoped Axe.",
@@ -835491,9 +835503,9 @@
         "path": "apps/web/e2e/geography-tables.spec.ts",
         "sha256": "0b8bfe3198e460fe2a538034887620dc6f4ce7a297650f92177405548f9f78eb"
       },
-      "316422370008404": {
+      "2880398672068941": {
         "path": "apps/web/e2e/geography.spec.ts",
-        "sha256": "f6770411b4ca7b115cc93433392ee8bfa4ff7aa79faa6d222ca79e10e009520e"
+        "sha256": "e9611f4e79e94090c5f668b60c52db1e75f1b940be7a8eb402f61542424cf670"
       },
       "625204120310562": {
         "path": "apps/web/src/lib/geography-api.test.ts",
@@ -861228,6 +861240,14 @@
           "apps/api/src/tos/tos.controller.ts"
         ],
         "scope": "T-06.04.01.01 • 466 JSON commands, including nested variants. Reviewed text bounds and retained password compatibility, identifier validation, signed-int8 precision and secret redaction. HTTP and service coverage includes registration, session, verification, profiles, electricity, contract, upload policies and admin callers on PostgreSQL 17 with actual migrations. 370 cases in 12 completed files before the original batch timeout. The remaining suites and two provider/policy HTTP callers passed after restoring the invalid national identifier message (445 passing cases plus the corrected 13-case legal service suite). Shared validation, form and export checks passed. API build, API/web/client types, changed lint and six contract checks with client drift passed."
+      },
+      "2080915453935906": {
+        "batch": "nightly-city-workflows",
+        "base_commit": "3558c64ef0a98aa2db7003773e0236d9342e0872",
+        "paths": [
+          "apps/web/e2e/geography.spec.ts"
+        ],
+        "scope": "Hosted run 51668298079 shard chromium 4 (job 159715249629) hit the 30 s test limit on the combined city management and import flow, then passed on retry. Split the two independent journeys and kept all accessibility, step-up and conflict recovery checks, adding exact import counts before submission, on conflict and after retry. Both locales passed twice in the production web runner (8/8 in 89 seconds, admin-city-workflows-cr7.log). The original CI timeout and flake rules remain in force. A clean hosted result on the changed source and full release matrix are outstanding."
       },
       "183766202483447": {
         "batch": "release-0.6-form-focus-and-touch",

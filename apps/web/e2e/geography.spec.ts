@@ -1,4 +1,5 @@
 import { approveRiskConfirmation } from './confirmation-fixture';
+import type { Page } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { crmShell } from './crm-shell-fixture';
@@ -227,75 +228,79 @@ test('city pagination resets only when the search changes', async ({ page }) => 
   await expect(panel.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
 });
 
+async function openCityList(page: Page, locale: 'en' | 'fa') {
+  const fa = locale === 'fa';
+  let rows = [{ id: 'city-1', provinceId: 'p1', nameFa: 'ری', nameEn: 'Rey', status: 'active' }];
+  let imports = 0;
+  await crmShell(page, locale);
+  await page.route('**/api/admin/geography/provinces?*', (route) =>
+    route.fulfill({
+      json: {
+        provinces: [{ id: 'p1', nameFa: 'تهران', nameEn: 'Tehran', status: 'active' }],
+        total: 1,
+      },
+    })
+  );
+  await page.route('**/api/admin/geography/provinces/p1', (route) =>
+    route.fulfill({ json: { id: 'p1', nameFa: 'تهران', nameEn: 'Tehran', status: 'active' } })
+  );
+  await page.route('**/api/admin/geography/provinces/p1/cities**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'GET') {
+      const path = new URL(req.url()).pathname;
+      return route.fulfill({
+        json: path.endsWith('/cities')
+          ? { cities: rows, total: rows.length }
+          : rows.find((row) => row.id === path.split('/').at(-1)),
+      });
+    }
+    if (req.url().endsWith('/import')) {
+      imports++;
+      if (imports === 1) return route.fulfill({ status: 409, json: {} });
+      const added = req
+        .postDataJSON()
+        .cities.map((c: { nameFa: string; nameEn: string }, i: number) => ({
+          id: `import-${i}`,
+          provinceId: 'p1',
+          ...c,
+          status: 'active',
+        }));
+      rows.push(...added);
+      return route.fulfill({ status: 201, json: { imported: added.length } });
+    }
+    if (req.method() === 'POST') {
+      const added = { id: 'new-city', provinceId: 'p1', ...req.postDataJSON(), status: 'active' };
+      rows.push(added);
+      return route.fulfill({ status: 201, json: added });
+    }
+    const id = req.url().split('/').at(-1);
+    rows = rows.map((row) =>
+      row.id !== id
+        ? row
+        : { ...row, ...(req.method() === 'DELETE' ? { status: 'inactive' } : req.postDataJSON()) }
+    );
+    return route.fulfill({
+      json: req.method() === 'DELETE' ? { success: true } : rows.find((row) => row.id === id),
+    });
+  });
+  await page.goto('/admin/geography');
+  await page.getByRole('link', { name: fa ? 'شهرها' : 'Cities', exact: true }).click();
+  const panel = page.getByRole('region', {
+    name: fa ? 'شهرها — تهران' : 'Cities — Tehran',
+    exact: true,
+  });
+  const main = page.getByRole('main');
+  return { fa, panel, main, form: main.getByRole('form'), importCount: () => imports };
+}
+
 for (const locale of ['en', 'fa'] as const) {
-  test(`cities can be edited and imported with accessible localized pages (${locale})`, async ({
+  test(`city creation, editing and deactivation use accessible localized pages (${locale})`, async ({
     page,
   }) => {
-    const fa = locale === 'fa';
-    let rows = [{ id: 'city-1', provinceId: 'p1', nameFa: 'ری', nameEn: 'Rey', status: 'active' }];
-    let imports = 0;
-    await crmShell(page, locale);
-    await page.route('**/api/admin/geography/provinces?*', (route) =>
-      route.fulfill({
-        json: {
-          provinces: [{ id: 'p1', nameFa: 'تهران', nameEn: 'Tehran', status: 'active' }],
-          total: 1,
-        },
-      })
-    );
-    await page.route('**/api/admin/geography/provinces/p1', (route) =>
-      route.fulfill({ json: { id: 'p1', nameFa: 'تهران', nameEn: 'Tehran', status: 'active' } })
-    );
-    await page.route('**/api/admin/geography/provinces/p1/cities**', async (route) => {
-      const req = route.request();
-      if (req.method() === 'GET') {
-        const path = new URL(req.url()).pathname;
-        return route.fulfill({
-          json: path.endsWith('/cities')
-            ? { cities: rows, total: rows.length }
-            : rows.find((row) => row.id === path.split('/').at(-1)),
-        });
-      }
-      if (req.url().endsWith('/import')) {
-        imports++;
-        if (imports === 1) return route.fulfill({ status: 409, json: {} });
-        const added = req
-          .postDataJSON()
-          .cities.map((c: { nameFa: string; nameEn: string }, i: number) => ({
-            id: `import-${i}`,
-            provinceId: 'p1',
-            ...c,
-            status: 'active',
-          }));
-        rows.push(...added);
-        return route.fulfill({ status: 201, json: { imported: added.length } });
-      }
-      if (req.method() === 'POST') {
-        const added = { id: 'new-city', provinceId: 'p1', ...req.postDataJSON(), status: 'active' };
-        rows.push(added);
-        return route.fulfill({ status: 201, json: added });
-      }
-      const id = req.url().split('/').at(-1);
-      rows = rows.map((row) =>
-        row.id !== id
-          ? row
-          : { ...row, ...(req.method() === 'DELETE' ? { status: 'inactive' } : req.postDataJSON()) }
-      );
-      return route.fulfill({
-        json: req.method() === 'DELETE' ? { success: true } : rows.find((row) => row.id === id),
-      });
-    });
-    await page.goto('/admin/geography');
-    await page.getByRole('link', { name: fa ? 'شهرها' : 'Cities', exact: true }).click();
-    const panel = page.getByRole('region', {
-      name: fa ? 'شهرها — تهران' : 'Cities — Tehran',
-      exact: true,
-    });
+    const { fa, panel, main, form } = await openCityList(page, locale);
     const addName = fa ? 'افزودن شهر' : 'Add City';
     const editName = fa ? 'ویرایش شهر' : 'Edit City';
-    const main = page.getByRole('main');
     await panel.getByRole('link', { name: addName, exact: true }).click();
-    const form = main.getByRole('form');
     const nameFa = form.getByLabel(fa ? 'نام فارسی' : 'Persian Name');
     const nameEn = form.getByLabel(fa ? 'نام انگلیسی' : 'English Name');
     await expect(main.getByRole('heading', { name: addName, level: 1, exact: true })).toBeFocused();
@@ -330,6 +335,12 @@ for (const locale of ['en', 'fa'] as const) {
     await deactivate.click();
     await expect(dialog).toHaveCount(0);
     await expect(row.getByText(fa ? 'غیرفعال' : 'Inactive', { exact: true })).toBeVisible();
+  });
+
+  test(`city import preserves localized rows after a conflict and returns to the list (${locale})`, async ({
+    page,
+  }) => {
+    const { fa, panel, main, form, importCount } = await openCityList(page, locale);
     const importName = fa ? 'ورود گروهی شهرها' : 'Import Cities';
     const importButton = panel.getByRole('link', { name: importName, exact: true });
     await importButton.click();
@@ -339,15 +350,17 @@ for (const locale of ['en', 'fa'] as const) {
     ).toBeFocused();
     await form.getByRole('button', { name: importName, exact: true }).click();
     await expect(form.getByRole('alert').first()).toBeVisible();
-    expect(imports).toBe(0);
+    expect(importCount()).toBe(0);
     await input.fill('اسلامشهر\tEslamshahr\nورامین\tVaramin');
     await expect(form.getByRole('table').getByRole('row')).toHaveCount(3);
     await form.getByRole('button', { name: importName, exact: true }).click();
     await expect(form.getByRole('alert').first()).toBeVisible();
+    expect(importCount()).toBe(1);
     await expect(input).toHaveValue(/Eslamshahr/);
     await form.getByRole('button', { name: importName, exact: true }).click();
     await expect(form).toHaveCount(0);
     await expect(importButton).toBeVisible();
+    expect(importCount()).toBe(2);
     await expect(
       panel.locator('table:visible, ol[role=list]:visible').getByText('Varamin', { exact: true })
     ).toBeVisible();
