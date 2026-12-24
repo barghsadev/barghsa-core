@@ -13470,6 +13470,27 @@
         "scheduled_live_retention": {
           "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-staging-storage-lifecycle/scheduled-live-lifecycle-20261121T1741Z.json",
           "sha256": "c60379060c2b7a3630987aaaa20a96dbb833572cba3f2c2b74422932bada553b"
+        },
+        "staging_storage_verifier": {
+          "base_commit": "accff988fac8e0335071740feb71e8680ed36134",
+          "source_evidence": [
+            {
+              "path": "deploy/staging/verify-storage-webhook.cjs",
+              "sha256": "533ebbd6e1d4678e89cbf39850576bf35a511c508aeb172859bdba76bfead49b"
+            },
+            {
+              "path": "apps/api/src/storage/storage-webhook-http.integration.test.ts",
+              "sha256": "8e43193dfceaa7bb3c25fe07cfa12d68c452c93ca9df58840eba1a8dc3933305"
+            },
+            {
+              "path": "deploy/staging/README.md",
+              "sha256": "267955b21621c326635c4f3438e40499ade55104e060c3ef06535d8e4c4b97db"
+            }
+          ],
+          "checks": [
+            "Rechecked signed storage ingress with the existing five HTTP cases, two staging boundaries plus the independent-receipt and duplicate integration case. All eight passed on migrated PostgreSQL with the API, worker and a signed S3 fixture. API typecheck, affected lint and format passed."
+          ],
+          "limitations": "Isolated database and HTTP fixture only. Candidate sender, mounted key, public HTTPS, worker observation and durable replay require an actual receipt for the accepted storage cutover."
         }
       },
       "defect_severity": "P1"
@@ -14213,7 +14234,7 @@
             878789146717865,
             680981381061175,
             3513479427036515,
-            3029006399341178,
+            3040137701197500,
             2577092342995346,
             2645740275209480
           ],
@@ -14223,7 +14244,8 @@
             4130285963748962,
             469424028647510,
             601248659294711,
-            2722680406957809
+            2722680406957809,
+            3708090904206369
           ],
           "source_renewals": [
             650415283981579,
@@ -14276,7 +14298,8 @@
             4149196523916836,
             1250914822414554,
             3011263934478573,
-            1378384713543063
+            1378384713543063,
+            1971977415273289
           ]
         }
       }
@@ -16587,7 +16610,7 @@
             3664960298222868,
             2719536177275900,
             4196705158078792,
-            3029006399341178,
+            3040137701197500,
             3201890790755014,
             2506773297712354,
             753281310031346,
@@ -16601,7 +16624,8 @@
             4130285963748962,
             469424028647510,
             601248659294711,
-            2722680406957809
+            2722680406957809,
+            3708090904206369
           ],
           "source_renewals": [
             88825792085133,
@@ -16652,7 +16676,8 @@
             1250914822414554,
             3011263934478573,
             2151685327028375,
-            960708938134978
+            960708938134978,
+            1971977415273289
           ]
         }
       }
@@ -21539,7 +21564,8 @@
             601248659294711,
             2722680406957809,
             2735027659590750,
-            4344640302012483
+            4344640302012483,
+            3708090904206369
           ],
           "source_evidence": [
             3019722176026983,
@@ -21552,7 +21578,7 @@
             1599047804612857,
             3779379415145857,
             2091941185117249,
-            3029006399341178,
+            3040137701197500,
             912713385575125,
             2485658752816053,
             4363839482195469,
@@ -21630,7 +21656,8 @@
             1179869731143770,
             3082130312855666,
             718940575566144,
-            287857540388302
+            287857540388302,
+            1971977415273289
           ]
         }
       }
@@ -23131,14 +23158,15 @@
             601248659294711,
             2722680406957809,
             2073211189278961,
-            1662127331976156
+            1662127331976156,
+            3708090904206369
           ],
           "source_evidence": [
             4363839482195469,
             2014961454363098,
             1220101825772327,
             1599047804612857,
-            3029006399341178,
+            3040137701197500,
             912713385575125,
             2485658752816053,
             2598836337286407,
@@ -23257,7 +23285,8 @@
             3011263934478573,
             1378384713543063,
             1835472731239359,
-            2166318517763684
+            2166318517763684,
+            1971977415273289
           ]
         }
       }
@@ -105099,7 +105128,7 @@
             4071959884264566,
             1186610820846704,
             2236482200561382,
-            3029006399341178,
+            3040137701197500,
             912713385575125,
             3667823558989007,
             4196705158078792,
@@ -105256,7 +105285,8 @@
             77939619947518,
             3916482982146901,
             3124432779265764,
-            1916872404072325
+            1916872404072325,
+            3708090904206369
           ],
           "limitations": [
             "Provision protected CUSTOMER_TELEGRAM credentials after identifying the existing ngrok webhook owner/secret location (already asked once); hand off the callback without disturbing unrelated integration. At the accepted staging release, verify actual customer/profile linking, private Telegram reply/root version, exact provider message receipts and live slot/authority isolation. Local implementation and 127 related cases are accepted; live operations are not certified."
@@ -105614,7 +105644,8 @@
             2677335708986010,
             3179391494328182,
             4053194027803684,
-            2808507189286059
+            2808507189286059,
+            1971977415273289
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -395385,7 +395416,7 @@
             4071959884264566,
             1186610820846704,
             2236482200561382,
-            3029006399341178,
+            3040137701197500,
             912713385575125,
             3667823558989007,
             4196705158078792,
@@ -395549,7 +395580,8 @@
             77939619947518,
             3916482982146901,
             3124432779265764,
-            1916872404072325
+            1916872404072325,
+            3708090904206369
           ],
           "limitations": [
             "Provision protected CUSTOMER_TELEGRAM credentials after identifying the existing ngrok webhook owner/secret location (already asked once); hand off the callback without disturbing unrelated integration. At the accepted staging release, verify actual customer/profile linking, private Telegram reply/root version, exact provider message receipts and live slot/authority isolation. Local implementation and 127 related cases are accepted; live operations are not certified."
@@ -395915,7 +395947,8 @@
             2677335708986010,
             3179391494328182,
             4053194027803684,
-            2808507189286059
+            2808507189286059,
+            1971977415273289
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -410269,7 +410302,7 @@
           "base_commit": "7c9ebc68f78bc7cdc1387b876dd89bfa1cf761f2",
           "source_evidence": [
             878789146717865,
-            3029006399341178,
+            3040137701197500,
             680981381061175,
             2577092342995346,
             3513479427036515,
@@ -410282,7 +410315,8 @@
             4130285963748962,
             469424028647510,
             601248659294711,
-            2722680406957809
+            2722680406957809,
+            3708090904206369
           ],
           "source_renewals": [
             650415283981579,
@@ -410335,7 +410369,8 @@
             4149196523916836,
             1250914822414554,
             3011263934478573,
-            1378384713543063
+            1378384713543063,
+            1971977415273289
           ]
         }
       }
@@ -412878,7 +412913,7 @@
           "base_commit": "b15ebc3a996dfe026e10515d0ea5e01706308149",
           "source_evidence": [
             319666655675670,
-            766662835256260,
+            2494094435220148,
             3973331734222933,
             4093274502314846,
             4333719847802498,
@@ -412913,7 +412948,8 @@
             3309408362338952,
             4241975284569437,
             77939619947518,
-            4235972727092956
+            4235972727092956,
+            3708090904206369
           ],
           "source_renewals": [
             130241357629046,
@@ -412930,7 +412966,8 @@
             3279691430819285,
             98624659962304,
             2274480813574341,
-            4322992095225489
+            4322992095225489,
+            1142803921039346
           ]
         },
         "staging_seaweedfs_webhook_contract": {
@@ -413033,6 +413070,27 @@
         "native_staging_signed_storage_runtime": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/staging-signed-storage-runtime-rehearsal-20261120.json",
           "sha256": "cc149bbfafb429415d0bd07373f133344137360646427b114f8332c30700c0d8"
+        },
+        "staging_storage_verifier": {
+          "base_commit": "accff988fac8e0335071740feb71e8680ed36134",
+          "source_evidence": [
+            {
+              "path": "deploy/staging/verify-storage-webhook.cjs",
+              "sha256": "533ebbd6e1d4678e89cbf39850576bf35a511c508aeb172859bdba76bfead49b"
+            },
+            {
+              "path": "apps/api/src/storage/storage-webhook-http.integration.test.ts",
+              "sha256": "8e43193dfceaa7bb3c25fe07cfa12d68c452c93ca9df58840eba1a8dc3933305"
+            },
+            {
+              "path": "deploy/staging/README.md",
+              "sha256": "267955b21621c326635c4f3438e40499ade55104e060c3ef06535d8e4c4b97db"
+            }
+          ],
+          "checks": [
+            "Rechecked signed storage ingress with the existing five HTTP cases, two staging boundaries plus the independent-receipt and duplicate integration case. All eight passed on migrated PostgreSQL with the API, worker and a signed S3 fixture. API typecheck, affected lint and format passed."
+          ],
+          "limitations": "Isolated database and HTTP fixture only. Candidate sender, mounted key, public HTTPS, worker observation and durable replay require an actual receipt for the accepted storage cutover."
         }
       }
     },
@@ -413207,6 +413265,27 @@
         "native_staging_signed_storage_runtime": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/staging-signed-storage-runtime-rehearsal-20261120.json",
           "sha256": "cc149bbfafb429415d0bd07373f133344137360646427b114f8332c30700c0d8"
+        },
+        "staging_storage_verifier": {
+          "base_commit": "accff988fac8e0335071740feb71e8680ed36134",
+          "source_evidence": [
+            {
+              "path": "deploy/staging/verify-storage-webhook.cjs",
+              "sha256": "533ebbd6e1d4678e89cbf39850576bf35a511c508aeb172859bdba76bfead49b"
+            },
+            {
+              "path": "apps/api/src/storage/storage-webhook-http.integration.test.ts",
+              "sha256": "8e43193dfceaa7bb3c25fe07cfa12d68c452c93ca9df58840eba1a8dc3933305"
+            },
+            {
+              "path": "deploy/staging/README.md",
+              "sha256": "267955b21621c326635c4f3438e40499ade55104e060c3ef06535d8e4c4b97db"
+            }
+          ],
+          "checks": [
+            "Rechecked signed storage ingress with the existing five HTTP cases, two staging boundaries plus the independent-receipt and duplicate integration case. All eight passed on migrated PostgreSQL with the API, worker and a signed S3 fixture. API typecheck, affected lint and format passed."
+          ],
+          "limitations": "Isolated database and HTTP fixture only. Candidate sender, mounted key, public HTTPS, worker observation and durable replay require an actual receipt for the accepted storage cutover."
         }
       }
     },
@@ -605663,7 +605742,7 @@
             164934541064897,
             3504038364200194,
             545918966277009,
-            3029006399341178,
+            3040137701197500,
             912713385575125,
             1680424996333195,
             3667823558989007,
@@ -606036,7 +606115,8 @@
             3124432779265764,
             3490234876202473,
             4235972727092956,
-            1916872404072325
+            1916872404072325,
+            3708090904206369
           ],
           "limitations": [],
           "operational_limits": [
@@ -606744,7 +606824,8 @@
             4053194027803684,
             203734565786067,
             1865736296080071,
-            2237868441633492
+            2237868441633492,
+            1971977415273289
           ],
           "presentation_renewals": [
             {
@@ -607836,7 +607917,7 @@
             164934541064897,
             3504038364200194,
             545918966277009,
-            3029006399341178,
+            3040137701197500,
             912713385575125,
             1680424996333195,
             3667823558989007,
@@ -608204,7 +608285,8 @@
             3124432779265764,
             3490234876202473,
             4235972727092956,
-            1916872404072325
+            1916872404072325,
+            3708090904206369
           ],
           "limitations": [
             "Current staging is v0.3.0/2ac708c11225a1239156787cddfdd3ab094fb8f8, API/web/worker healthy and Redis/object storage readiness verified. After effective v0.4.0 criteria are accepted, deploy its immutable candidate and verify actual AI routing, slot isolation and notification/storage operations. Earlier v0.1.29/forced-TLS warning description is stale and does not dispatch a rebuild.",
@@ -608816,7 +608898,8 @@
             4053194027803684,
             203734565786067,
             1865736296080071,
-            2237868441633492
+            2237868441633492,
+            1971977415273289
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -825106,6 +825189,7 @@
       "469424028647510": "The signed storage artifact, exact license and two callback services passed the isolated native rehearsal. The affected release and rollback suite passed across the initial and corrected focused executions. The reviewed image and source archive were verified after transfer to protected staging storage.",
       "601248659294711": "Native staging NGINX blocked new bucket requests while an earlier upload finished, and verified worker drain and restored access. The live NGINX process and included S3 source were unchanged. The exact volume-sized synthetic EU archive verified its immutable version and restore bytes.",
       "2722680406957809": "Native storage-only Compose model matches the running deployment in its default and rollback modes, retains WAL, and restricts selected image, volume, and mounts to the intended callback and storage paths.",
+      "3708090904206369": "Rechecked signed storage ingress with the existing five HTTP cases, two staging boundaries plus the independent-receipt and duplicate integration case. All eight passed on migrated PostgreSQL with the API, worker and a signed S3 fixture. API typecheck, affected lint and format passed.",
       "356757864371954": "The actual compiled app and auth asset responses have one-year immutable caching for hashes and private no-store HTML. The unchanged NGINX fixture verified seven static, private and error cache policies and gzip. Live staging success and authentication-denial API responses both sent the exact private, no-cache, no-store, must-revalidate directive. There is no separate external CDN deployment claim.",
       "466265288211980": "All 11 unit and six migrated PostgreSQL HTTP cases passed. Exact SHA-256 tags produce empty 304s for authorized geography reference data, change with new data and cannot bypass session revocation. Profile and wallet GET/HEAD keep full authorized status and privacy without validators. The live catalogue serves current prices and availability and remains outside ETag negotiation, as documented.",
       "2992949370039945": "The pilot deployment command verifies the prior route and immutable image identities, runs the isolated packaged migration, starts and verifies all candidate services, checks exact API and web source revisions, reloads NGINX, waits for the previous workers to drain and retires the old slot. Before retirement a failed candidate restores the verified previous route. Uncertain rollback preserves both slots.",
@@ -830760,9 +830844,9 @@
         "path": "scripts/check-staging-proxy.mjs",
         "sha256": "b6c301584b799bf501023998d2ff00a2adef99a538b11bd786ff727ad1093c9b"
       },
-      "3029006399341178": {
+      "3040137701197500": {
         "path": "deploy/staging/README.md",
-        "sha256": "67a00e12d96d829fec12d208a6dc164093af133f802ac1e7bb1eee25500765c6"
+        "sha256": "267955b21621c326635c4f3438e40499ade55104e060c3ef06535d8e4c4b97db"
       },
       "3837771807479024": {
         "path": "apps/api/src/common/etag.interceptor.ts",
@@ -842900,9 +842984,9 @@
         "path": "apps/api/src/wallet/online-topup-callback.controller.test.ts",
         "sha256": "ba912491867d307e113f9525614249daaac6531e22d500fccec10a735071bbfb"
       },
-      "766662835256260": {
+      "2494094435220148": {
         "path": "apps/api/src/storage/storage-webhook-http.integration.test.ts",
-        "sha256": "1a43b1f0b1dd2e6f90da83470dde33774b3d32bf3e93fc6d11a8d63c7a442f03"
+        "sha256": "8e43193dfceaa7bb3c25fe07cfa12d68c452c93ca9df58840eba1a8dc3933305"
       },
       "3973331734222933": {
         "path": "apps/api/src/storage/storage-webhook.controller.ts",
@@ -850696,6 +850780,14 @@
           "deploy/staging/README.md"
         ],
         "scope": "The new staging check only admits v0.6 and later with the protected signed callback overlay. The earlier release path and existing rollback, smoke, edge and application behaviors retain their prior coverage. All 24 staging rollout and rollback cases passed. Native staging Compose verified that the protected flag changes only the intended signing-key and sender configuration mounts and API key location."
+      },
+      "1971977415273289": {
+        "batch": "staging-storage-webhook-proof",
+        "base_commit": "accff988fac8e0335071740feb71e8680ed36134",
+        "paths": [
+          "deploy/staging/README.md"
+        ],
+        "scope": "Rechecked signed storage ingress with the existing five HTTP cases, two staging boundaries plus the independent-receipt and duplicate integration case. All eight passed on migrated PostgreSQL with the API, worker and a signed S3 fixture. API typecheck, affected lint and format passed."
       },
       "632352904530847": {
         "batch": "release-0.6-environment-indicator",
@@ -875693,6 +875785,14 @@
           "docs/operations/storage-configuration.md"
         ],
         "scope": "T-06.04.04.01–05 • Both object-store SDK clients and the exact-key browser URL readback now validate public addresses at socket creation. Protected private object storage uses its exact origin and path-style addressing. Additional public DNS entries never inherit that private trust. Before the fix the protected-list step admitted unsafe public candidates. Afterward the six new regressions plus focused shared suites passed 110 tests, 39 package surface checks passed and 37 PostgreSQL HTTP cases passed against the local service, including probe cleanup, encrypted durable reload and webhook handling. API, worker and shared types, API compile, lint and formatting passed. A read-only stage check matched the exact private service and same HTTPS origin, and the unauthenticated bucket HEAD returned 403. Candidate network receipt and actual signed sender delivery remain separate."
+      },
+      "1142803921039346": {
+        "batch": "staging-storage-webhook-proof",
+        "base_commit": "accff988fac8e0335071740feb71e8680ed36134",
+        "paths": [
+          "apps/api/src/storage/storage-webhook-http.integration.test.ts"
+        ],
+        "scope": "Rechecked signed storage ingress with the existing five HTTP cases, two staging boundaries plus the independent-receipt and duplicate integration case. All eight passed on migrated PostgreSQL with the API, worker and a signed S3 fixture. API typecheck, affected lint and format passed."
       },
       "3574214055423382": {
         "batch": "release-0.6-operator-log-pseudonyms",

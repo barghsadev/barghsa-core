@@ -346,6 +346,25 @@ Restart the storage service with the same protected overlay when enabling
 notifications. Use a disposable reserved upload to verify the received
 version, durable duplicate receipt, and independent S3 readback. [Storage configuration](../../docs/operations/storage-configuration.md).
 
+After enabling notifications, run the check from the trusted checkout of the
+deployed staging commit. Use the staging host while the release is stable.
+
+```sh
+commit=$(git rev-parse HEAD)
+git show "$commit:deploy/staging/verify-storage-webhook.cjs" |
+  docker exec -i barghsa-staging-api-1 node - "$commit"
+```
+
+The check binds the API image and public readiness to that commit and pins
+the staging bucket and endpoints. It reserves one synthetic upload for five
+minutes and reads its bytes and version back through the private storage service.
+Only after the independent sender and worker have recorded that version does
+it replay the same event over HTTPS using the mounted key. A successful receipt
+requires unchanged encrypted event data, processing times, attempt count and
+unavailable upload state. The ordinary expiry worker cleans up the reservation.
+Keep the JSON receipt with the release evidence. If delivery times out, inspect
+the sender configuration, route and worker health before another run.
+
 The NGINX configuration gives auth, upload and AI separate per-IP quotas.
 The edge returns a localized JSON `429` and `Retry-After` while the API keeps
 its own account and destination limits. NGINX replaces forwarded addresses
