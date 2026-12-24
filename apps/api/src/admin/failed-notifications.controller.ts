@@ -220,7 +220,13 @@ export class FailedNotificationsController {
             required: ['id', 'revision'],
             properties: {
               id: { type: 'string', format: 'uuid' },
-              revision: { type: 'string', description: 'Exact value from the preview' },
+              revision: {
+                type: 'string',
+                minLength: 8,
+                maxLength: 20,
+                pattern: '^\\d{1,13}\\.\\d{6}$',
+                description: 'Exact value from the preview',
+              },
             },
           },
         },

@@ -8,7 +8,7 @@ import { z } from 'zod';
  * the new password that satisfies the same strength policy as registration.
  */
 export const ForceChangePasswordSchema = z.strictObject({
-  passwordChangeToken: z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' }),
+  passwordChangeToken: z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' }).max(128),
   newPassword: replacementPasswordSchema,
 });
 

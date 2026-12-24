@@ -73,7 +73,7 @@ export interface WindowValidationResult {
  * callers can collect issues.
  */
 export function isValidTimeZone(tz: string): boolean {
-  if (typeof tz !== 'string' || tz.trim().length === 0) return false;
+  if (typeof tz !== 'string' || tz.length > 128 || tz.trim().length === 0) return false;
   try {
     // `Intl.DateTimeFormat` throws RangeError for unknown time zones. A valid
     // result (regardless of the produced offset) proves the named zone exists.

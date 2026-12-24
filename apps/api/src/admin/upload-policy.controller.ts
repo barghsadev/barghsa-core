@@ -41,7 +41,7 @@ export const CreateUploadPolicySchema = z
   .object({
     category: categorySchema,
     allowedExtensions: z
-      .array(z.string())
+      .array(z.string().max(128).meta({ pattern: '^\\s*\\.[a-zA-Z0-9]{1,10}\\s*$' }))
       .min(1, 'At least one extension is required')
       .max(MAX_UPLOAD_POLICY_EXTENSIONS, `At most ${MAX_UPLOAD_POLICY_EXTENSIONS} extensions`)
       .refine(

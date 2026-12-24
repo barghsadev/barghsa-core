@@ -88,6 +88,8 @@ import {
   STAFF_TEAM_SKILL_TAGS_MAX,
   STAFF_TEAM_SKILL_TAG_MAX,
   STAFF_TEAM_MEMBERS_MAX,
+  STAFF_TEAM_DESCRIPTION_MAX,
+  STAFF_TEAM_USER_ID_MAX,
   STAFF_ASSIGNMENT_WORK_TYPES,
   STAFF_ASSIGNMENT_STRATEGIES,
   STAFF_ASSIGNMENT_MAX_FALLBACKS,
@@ -163,7 +165,7 @@ const teamLists = {
   memberUserIds: {
     type: 'array' as const,
     maxItems: STAFF_TEAM_MEMBERS_MAX,
-    items: { type: 'string' as const, minLength: 1 },
+    items: { type: 'string' as const, minLength: 1, maxLength: STAFF_TEAM_USER_ID_MAX },
     uniqueItems: true,
   },
 };
@@ -1459,7 +1461,12 @@ export class AdminController {
       required: ['versionId', 'contentFa', 'contentEn'],
       additionalProperties: false,
       properties: {
-        versionId: { type: 'string', description: 'Human-readable version ID, e.g. "v2"' },
+        versionId: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 50,
+          description: 'Human-readable version ID, e.g. "v2"',
+        },
         contentFa: {
           type: 'string',
           maxLength: TERMS_CONTENT_MAX_LENGTH,
@@ -1524,7 +1531,12 @@ export class AdminController {
       additionalProperties: false,
       properties: {
         expectedRevision: { type: 'string', pattern: '^[a-f0-9]{64}$' },
-        versionId: { type: 'string', description: 'Human-readable version ID' },
+        versionId: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 50,
+          description: 'Human-readable version ID',
+        },
         contentFa: {
           type: 'string',
           maxLength: TERMS_CONTENT_MAX_LENGTH,
@@ -1806,10 +1818,20 @@ export class AdminController {
       required: ['eventKey', 'channel', 'locale', 'bodyTemplate'],
       additionalProperties: false,
       properties: {
-        eventKey: { type: 'string', description: 'Event key, e.g. "profile_verified"' },
+        eventKey: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 100,
+          description: 'Event key, e.g. "profile_verified"',
+        },
         channel: { type: 'string', enum: ['email', 'sms', 'in_app'] },
         locale: { type: 'string', enum: ['fa', 'en'] },
-        subject: { type: 'string', description: 'Email subject (email channel only)' },
+        subject: {
+          type: 'string',
+          maxLength: 200,
+          nullable: true,
+          description: 'Email subject (email channel only)',
+        },
         bodyTemplate: {
           type: 'string',
           maxLength: NOTIFICATION_TEMPLATE_BODY_LIMIT,
@@ -1884,7 +1906,7 @@ export class AdminController {
       type: 'object',
       additionalProperties: false,
       properties: {
-        subject: { type: 'string', description: 'Email subject' },
+        subject: { type: 'string', maxLength: 200, nullable: true, description: 'Email subject' },
         bodyTemplate: {
           type: 'string',
           maxLength: NOTIFICATION_TEMPLATE_BODY_LIMIT,
@@ -2139,6 +2161,7 @@ export class AdminController {
       properties: {
         destination: {
           type: 'string',
+          maxLength: 320,
           description:
             'Verified destination (email or phone) belonging to the admin, or an allow-listed dev test address',
         },
@@ -2300,7 +2323,7 @@ export class AdminController {
       required: ['timezone', 'start_hour', 'end_hour'],
       additionalProperties: false,
       properties: {
-        timezone: { type: 'string', example: 'Asia/Tehran' },
+        timezone: { type: 'string', minLength: 1, maxLength: 128, example: 'Asia/Tehran' },
         start_hour: { type: 'number', example: 9, minimum: 0, maximum: 1439 / 60 },
         end_hour: { type: 'number', example: 21, minimum: 0, maximum: 1439 / 60 },
       },
@@ -3533,10 +3556,12 @@ export class AdminController {
       required: ['name'],
       properties: {
         name: { type: 'string', minLength: 1, maxLength: 80, example: 'Billing Support' },
-        description: { type: 'string', nullable: true },
+        description: { type: 'string', nullable: true, maxLength: STAFF_TEAM_DESCRIPTION_MAX },
         ...teamLists,
         leadUserId: {
           type: 'string',
+          minLength: 1,
+          maxLength: STAFF_TEAM_USER_ID_MAX,
           nullable: true,
           description: 'Selected team member who receives escalation alerts',
         },
@@ -3595,10 +3620,12 @@ export class AdminController {
       additionalProperties: false,
       properties: {
         name: { type: 'string', minLength: 1, maxLength: 80 },
-        description: { type: 'string', nullable: true },
+        description: { type: 'string', nullable: true, maxLength: STAFF_TEAM_DESCRIPTION_MAX },
         ...teamLists,
         leadUserId: {
           type: 'string',
+          minLength: 1,
+          maxLength: STAFF_TEAM_USER_ID_MAX,
           nullable: true,
           description: 'Selected team member who receives escalation alerts',
         },

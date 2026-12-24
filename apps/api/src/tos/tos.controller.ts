@@ -23,7 +23,7 @@ import type { AuthenticatedRequest } from '../session/session.guard.js';
 
 /** Zod schema for TOS acceptance request body. */
 const AcceptTosSchema = z.strictObject({
-  versionId: z.string().min(1),
+  versionId: z.string().min(1).max(128),
 });
 const AcceptTosVersionBodySchema = z.strictObject({ versionId: z.uuid().optional() }).optional();
 
@@ -176,7 +176,12 @@ export class TosController {
     schema: {
       type: 'object',
       properties: {
-        versionId: { type: 'string', description: 'The UUID of the TOS version being accepted' },
+        versionId: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 128,
+          description: 'The UUID of the TOS version being accepted',
+        },
       },
       required: ['versionId'],
       additionalProperties: false,

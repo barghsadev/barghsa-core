@@ -18,17 +18,17 @@ export const crmLegalChangesSchema = z
     officialProvinceId: z.string().uuid().toLowerCase(),
     officialCityId: z.string().uuid().toLowerCase(),
     officialFullAddress: z.string().trim().min(1).max(500),
-    officialPostalCode: z.string().trim().refine(validatePostalCode),
+    officialPostalCode: z.string().trim().length(10).refine(validatePostalCode),
     representativeHonorific: z.string().trim().max(50).nullable(),
     representativeFirstName: z.string().trim().min(1).max(100),
     representativeLastName: z.string().trim().min(1).max(100),
-    representativeNationalId: z.string().trim().refine(validateNationalId),
+    representativeNationalId: z.string().trim().length(10).refine(validateNationalId),
     representativeTitle: z.string().trim().min(1).max(100),
     representativeRelationship: z.string().trim().min(1).max(100),
     representativeProvinceId: z.string().uuid().toLowerCase(),
     representativeCityId: z.string().uuid().toLowerCase(),
     representativeFullAddress: z.string().trim().min(1).max(500),
-    representativePostalCode: z.string().trim().refine(validatePostalCode),
+    representativePostalCode: z.string().trim().length(10).refine(validatePostalCode),
   })
   .partial()
   .strict()

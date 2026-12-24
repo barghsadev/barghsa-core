@@ -27,17 +27,31 @@ import { assertEmptyCommandBody } from '../common/empty-command-body.js';
  * Zod schema for the provider config update request body.
  */
 const SetProviderConfigSchema = z.strictObject({
-  providerId: z.string().min(1),
-  settings: z.record(z.string(), z.string()),
+  providerId: z.string().min(1).max(128),
+  settings: z
+    .record(z.string().min(1).max(128), z.string().max(8192))
+    .refine((values) => Object.keys(values).length <= 64),
   enabled: z.boolean(),
 });
 
 /**
  * Zod schema for the verification request body.
  */
+const maxProviderInputFields = 64;
+const maxProviderInputBytes = 16 * 1024;
+
+// The adapter owns the values (including nested JSON). Bound its input before
+// resolving a provider or touching encrypted settings, and keep errors generic.
 const RunVerificationSchema = z.strictObject({
   providerId: z.string().min(1).max(128),
-  input: z.record(z.string(), z.unknown()),
+  input: z.record(z.string().min(1).max(128), z.unknown()).refine((data) => {
+    if (Object.keys(data).length > maxProviderInputFields) return false;
+    try {
+      return Buffer.byteLength(JSON.stringify(data), 'utf8') <= maxProviderInputBytes;
+    } catch {
+      return false;
+    }
+  }),
 });
 
 @ApiTags('Verification')
@@ -147,10 +161,16 @@ export class VerificationProviderController {
       required: ['providerId', 'settings', 'enabled'],
       additionalProperties: false,
       properties: {
-        providerId: { type: 'string', description: 'Must match the URL providerId' },
+        providerId: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 128,
+          description: 'Must match the URL providerId',
+        },
         settings: {
           type: 'object',
-          additionalProperties: { type: 'string' },
+          maxProperties: 64,
+          additionalProperties: { type: 'string', maxLength: 8192 },
           description: 'Replacement settings. The server seals this object and never returns it.',
           writeOnly: true,
         },
@@ -291,7 +311,13 @@ export class VerificationProviderController {
           maxLength: 128,
           description: 'Provider identifier',
         },
-        input: { type: 'object', description: 'Provider-specific input data' },
+        input: {
+          type: 'object',
+          additionalProperties: true,
+          maxProperties: maxProviderInputFields,
+          description:
+            'Provider-defined JSON, at most 16 KiB serialized in UTF-8. Field names contain 1–128 characters.',
+        },
       },
     },
   })

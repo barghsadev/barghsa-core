@@ -117,6 +117,10 @@ it.each([
   null,
   {},
   { ...config, enabled: 'true' },
+  { ...config, settings: { ['k'.repeat(129)]: 'value' } },
+  { ...config, settings: { token: 'x'.repeat(8193) } },
+  { ...config, settings: Object.fromEntries(Array.from({ length: 65 }, (_, i) => ['k' + i, 'v'])) },
+  { ...config, providerId: 'x'.repeat(129) },
   { ...config, settings: { secret: 1 } },
   { ...config, providerId: 'different' },
   { ...config, force: true },
@@ -158,4 +162,22 @@ it('rejects undeclared breaker reset input without resetting the provider', asyn
     providerId: config.providerId,
   });
   expect(service.resetCircuitBreaker).toHaveBeenCalledExactlyOnceWith(config.providerId);
+});
+
+it('bounds adapter-specific input before provider lookup and preserves valid nested verification data', async () => {
+  const { controller, service } = fixture();
+  const req = request(['verification:write']);
+  for (const input of [
+    { ['x'.repeat(129)]: 1 },
+    { nested: { value: 'آ'.repeat(8192) } },
+    Object.fromEntries(Array.from({ length: 65 }, (_, i) => ['k' + i, 1])),
+  ]) {
+    await expect(
+      controller.runVerification({ providerId: config.providerId, input }, req)
+    ).rejects.toMatchObject({ status: 400 });
+  }
+  expect(service.verify).not.toHaveBeenCalled();
+  const input = { details: { legal: true, codes: ['x', 'y'] } };
+  await controller.runVerification({ providerId: config.providerId, input }, req);
+  expect(service.verify).toHaveBeenCalledExactlyOnceWith(config.providerId, input);
 });

@@ -1374,6 +1374,8 @@
                 "properties": {
                   "reason": {
                     "description": "Reason for the rejection (mandatory)",
+                    "maxLength": 2000,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -3585,6 +3587,8 @@
                   },
                   "timezone": {
                     "example": "Asia/Tehran",
+                    "maxLength": 128,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -21591,6 +21595,8 @@
                 "additionalProperties": false,
                 "properties": {
                   "content": {
+                    "description": "Template text, also subject to the UTF-8 byte limit",
+                    "maxLength": 10485760,
                     "type": "string"
                   },
                   "contentType": {
@@ -25369,6 +25375,9 @@
                         },
                         "revision": {
                           "description": "Exact value from the preview",
+                          "maxLength": 20,
+                          "minLength": 8,
+                          "pattern": "^\\d{1,13}\\.\\d{6}$",
                           "type": "string"
                         }
                       },
@@ -29224,6 +29233,9 @@
                         },
                         "revision": {
                           "description": "Exact value from the preview",
+                          "maxLength": 20,
+                          "minLength": 8,
+                          "pattern": "^\\d{1,13}\\.\\d{6}$",
                           "type": "string"
                         }
                       },
@@ -29699,6 +29711,8 @@
                   },
                   "eventKey": {
                     "description": "Event key, e.g. \"profile_verified\"",
+                    "maxLength": 100,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "locale": {
@@ -29710,6 +29724,8 @@
                   },
                   "subject": {
                     "description": "Email subject (email channel only)",
+                    "maxLength": 200,
+                    "nullable": true,
                     "type": "string"
                   },
                   "variables": {
@@ -29978,6 +29994,8 @@
                   },
                   "subject": {
                     "description": "Email subject",
+                    "maxLength": 200,
+                    "nullable": true,
                     "type": "string"
                   },
                   "variables": {
@@ -30102,6 +30120,7 @@
                 "properties": {
                   "destination": {
                     "description": "Verified destination (email or phone) belonging to the admin, or an allow-listed dev test address",
+                    "maxLength": 320,
                     "type": "string"
                   }
                 },
@@ -31730,6 +31749,8 @@
                 "properties": {
                   "note": {
                     "description": "Explanation for the closure",
+                    "maxLength": 1000,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -31855,6 +31876,8 @@
                 "properties": {
                   "note": {
                     "description": "Explanation for the resolution",
+                    "maxLength": 1000,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -33205,6 +33228,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "amountIrr": {
+                            "maxLength": 19,
+                            "pattern": "^(0|[1-9][0-9]{0,18})$",
                             "type": "string"
                           },
                           "kind": {
@@ -33417,6 +33442,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "amountIrr": {
+                            "maxLength": 19,
+                            "pattern": "^(0|[1-9][0-9]{0,18})$",
                             "type": "string"
                           },
                           "kind": {
@@ -34849,16 +34876,20 @@
                 "additionalProperties": false,
                 "properties": {
                   "description": {
+                    "maxLength": 2000,
                     "nullable": true,
                     "type": "string"
                   },
                   "leadUserId": {
                     "description": "Selected team member who receives escalation alerts",
+                    "maxLength": 255,
+                    "minLength": 1,
                     "nullable": true,
                     "type": "string"
                   },
                   "memberUserIds": {
                     "items": {
+                      "maxLength": 255,
                       "minLength": 1,
                       "type": "string"
                     },
@@ -35109,16 +35140,20 @@
                 "additionalProperties": false,
                 "properties": {
                   "description": {
+                    "maxLength": 2000,
                     "nullable": true,
                     "type": "string"
                   },
                   "leadUserId": {
                     "description": "Selected team member who receives escalation alerts",
+                    "maxLength": 255,
+                    "minLength": 1,
                     "nullable": true,
                     "type": "string"
                   },
                   "memberUserIds": {
                     "items": {
+                      "maxLength": 255,
                       "minLength": 1,
                       "type": "string"
                     },
@@ -36004,6 +36039,8 @@
                   },
                   "versionId": {
                     "description": "Human-readable version ID, e.g. \"v2\"",
+                    "maxLength": 50,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -36151,6 +36188,8 @@
                   },
                   "versionId": {
                     "description": "Human-readable version ID",
+                    "maxLength": 50,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -36288,6 +36327,8 @@
                 "properties": {
                   "allowedExtensions": {
                     "items": {
+                      "maxLength": 128,
+                      "pattern": "^\\s*\\.[a-zA-Z0-9]{1,10}\\s*$",
                       "type": "string"
                     },
                     "maxItems": 50,
@@ -36874,13 +36915,17 @@
                   },
                   "providerId": {
                     "description": "Must match the URL providerId",
+                    "maxLength": 128,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "settings": {
                     "additionalProperties": {
+                      "maxLength": 8192,
                       "type": "string"
                     },
                     "description": "Replacement settings. The server seals this object and never returns it.",
+                    "maxProperties": 64,
                     "type": "object",
                     "writeOnly": true
                   }
@@ -36975,7 +37020,9 @@
                 "additionalProperties": false,
                 "properties": {
                   "input": {
-                    "description": "Provider-specific input data",
+                    "additionalProperties": true,
+                    "description": "Provider-defined JSON, at most 16 KiB serialized in UTF-8. Field names contain 1–128 characters.",
+                    "maxProperties": 64,
                     "type": "object"
                   },
                   "providerId": {
@@ -38175,6 +38222,7 @@
                     "type": "string"
                   },
                   "passwordChangeToken": {
+                    "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   }
@@ -38292,6 +38340,7 @@
                     "type": "object"
                   },
                   "password": {
+                    "maxLength": 102400,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -38609,10 +38658,12 @@
                         "type": "string"
                       }
                     ],
+                    "maxLength": 102400,
                     "minLength": 8,
                     "type": "string"
                   },
                   "tosVersionId": {
+                    "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -39098,6 +39149,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "password": {
+                    "maxLength": 102400,
                     "minLength": 1,
                     "type": "string"
                   }
@@ -39186,6 +39238,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "password": {
+                    "maxLength": 102400,
                     "minLength": 1,
                     "type": "string"
                   }
@@ -41129,6 +41182,8 @@
                 "properties": {
                   "reason": {
                     "description": "Reason for the deletion",
+                    "maxLength": 1000,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -41316,6 +41371,7 @@
                   },
                   "email": {
                     "description": "Profile contact email; does not change account sign-in",
+                    "maxLength": 254,
                     "nullable": true,
                     "type": "string"
                   },
@@ -41358,6 +41414,8 @@
                             "type": "string"
                           },
                           "officialPostalCode": {
+                            "maxLength": 10,
+                            "minLength": 10,
                             "type": "string"
                           },
                           "officialProvinceId": {
@@ -41402,9 +41460,13 @@
                             "type": "string"
                           },
                           "representativeNationalId": {
+                            "maxLength": 10,
+                            "minLength": 10,
                             "type": "string"
                           },
                           "representativePostalCode": {
+                            "maxLength": 10,
+                            "minLength": 10,
                             "type": "string"
                           },
                           "representativeProvinceId": {
@@ -41439,11 +41501,13 @@
                   },
                   "mobile": {
                     "description": "Profile contact mobile; does not change account sign-in",
+                    "maxLength": 32,
                     "nullable": true,
                     "type": "string"
                   },
                   "title": {
                     "description": "Profile title",
+                    "maxLength": 256,
                     "nullable": true,
                     "type": "string"
                   }
@@ -41843,6 +41907,7 @@
                   },
                   "reason": {
                     "description": "Reason for the action (required for unverify/reverify)",
+                    "maxLength": 1000,
                     "type": "string"
                   }
                 },
@@ -42109,6 +42174,8 @@
                 "properties": {
                   "reason": {
                     "description": "Reason for expiring sessions",
+                    "maxLength": 1000,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -42166,6 +42233,8 @@
                 "properties": {
                   "reason": {
                     "description": "Reason for forcing the password change",
+                    "maxLength": 1000,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -42333,6 +42402,7 @@
                   },
                   "reviewerNotes": {
                     "description": "Notes from the reviewer (required for Rejected)",
+                    "maxLength": 1000,
                     "type": "string"
                   }
                 },
@@ -42909,7 +42979,8 @@
                 "additionalProperties": false,
                 "properties": {
                   "expectedAdjustmentIrR": {
-                    "pattern": "^[1-9]\\d*$",
+                    "maxLength": 19,
+                    "pattern": "^[1-9][0-9]{0,18}$",
                     "type": "string"
                   },
                   "expectedAmendmentSha256": {
@@ -43750,6 +43821,8 @@
                         "type": "string"
                       },
                       "postalCode": {
+                        "maxLength": 10,
+                        "minLength": 10,
                         "type": "string"
                       },
                       "provinceId": {
@@ -43872,6 +43945,8 @@
                         "type": "string"
                       },
                       "postalCode": {
+                        "maxLength": 10,
+                        "minLength": 10,
                         "type": "string"
                       },
                       "provinceId": {
@@ -44195,6 +44270,8 @@
                             "type": "string"
                           },
                           "postalCode": {
+                            "maxLength": 10,
+                            "minLength": 10,
                             "type": "string"
                           },
                           "provinceId": {
@@ -44285,6 +44362,8 @@
                             "type": "string"
                           },
                           "postalCode": {
+                            "maxLength": 10,
+                            "minLength": 10,
                             "type": "string"
                           },
                           "provinceId": {
@@ -44432,6 +44511,8 @@
                     "type": "string"
                   },
                   "postalCode": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "responseNote": {
@@ -46828,9 +46909,13 @@
                     "type": "string"
                   },
                   "nationalId": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "postalCode": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "provinceId": {
@@ -47452,6 +47537,8 @@
                     "type": "string"
                   },
                   "nationalIdentifier": {
+                    "maxLength": 11,
+                    "minLength": 11,
                     "type": "string"
                   },
                   "officialCityId": {
@@ -47475,6 +47562,8 @@
                     "type": "string"
                   },
                   "officialPostalCode": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "officialProvinceId": {
@@ -47517,9 +47606,13 @@
                     "type": "string"
                   },
                   "representativeNationalId": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "representativePostalCode": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "representativeProvinceId": {
@@ -47621,6 +47714,8 @@
                 "additionalProperties": false,
                 "properties": {
                   "profileType": {
+                    "maxLength": 10,
+                    "minLength": 5,
                     "type": "string"
                   }
                 },
@@ -47712,6 +47807,8 @@
                         "type": "string"
                       },
                       "postalCode": {
+                        "maxLength": 10,
+                        "minLength": 10,
                         "type": "string"
                       },
                       "provinceId": {
@@ -48319,12 +48416,18 @@
                     "type": "string"
                   },
                   "nationalId": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "nationalIdentifier": {
+                    "maxLength": 11,
+                    "minLength": 11,
                     "type": "string"
                   },
                   "postalCode": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "provinceId": {
@@ -48527,6 +48630,8 @@
                     "type": "boolean"
                   },
                   "postalCode": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "provinceId": {
@@ -48721,6 +48826,8 @@
                     "type": "string"
                   },
                   "postalCode": {
+                    "maxLength": 10,
+                    "minLength": 10,
                     "type": "string"
                   },
                   "provinceId": {
@@ -55029,6 +55136,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "amountIrr": {
+                            "maxLength": 19,
+                            "pattern": "^(0|[1-9][0-9]{0,18})$",
                             "type": "string"
                           },
                           "kind": {
@@ -55245,6 +55354,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "amountIrr": {
+                            "maxLength": 19,
+                            "pattern": "^(0|[1-9][0-9]{0,18})$",
                             "type": "string"
                           },
                           "kind": {
@@ -56871,6 +56982,7 @@
                 "properties": {
                   "attachments": {
                     "items": {
+                      "maxLength": 512,
                       "type": "string"
                     },
                     "maxItems": 5,
@@ -57721,6 +57833,7 @@
                 "properties": {
                   "attachments": {
                     "items": {
+                      "maxLength": 512,
                       "type": "string"
                     },
                     "maxItems": 5,
@@ -57948,6 +58061,8 @@
                 "properties": {
                   "versionId": {
                     "description": "The UUID of the TOS version being accepted",
+                    "maxLength": 128,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },

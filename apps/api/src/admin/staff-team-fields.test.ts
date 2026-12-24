@@ -84,3 +84,22 @@ it('checks mutation permission before inspecting every owned form body', async (
   ])
     await expect(call()).rejects.toMatchObject({ status: 403 });
 });
+
+it('bounds staff team description and member identifiers on initial and partial writes', () => {
+  const limit = 'a'.repeat(255);
+  expect(() =>
+    assertStaffTeamFields({
+      name: 'Support',
+      description: 'x'.repeat(2000),
+      memberUserIds: [limit],
+      leadUserId: limit,
+    })
+  ).not.toThrow();
+  for (const input of [
+    { description: 'x'.repeat(2001) },
+    { memberUserIds: [limit + 'a'] },
+    { leadUserId: limit + 'a' },
+  ]) {
+    expect(() => assertStaffTeamFields(input, true)).toThrow(InputFieldException);
+  }
+});

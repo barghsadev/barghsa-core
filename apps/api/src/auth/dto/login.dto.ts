@@ -21,7 +21,10 @@ export const LoginSchema = z.strictObject({
     .max(255)
     .transform(canonicalizeAuthenticationUsername)
     .refine(isAuthenticationUsername, { message: 'VALIDATION:INPUT:INVALID' }),
-  password: z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' }),
+  password: z
+    .string()
+    .min(1, { message: 'VALIDATION:INPUT:MISSING' })
+    .max(100 * 1024),
   deviceInfo: z
     .strictObject({
       userAgent: z.string().max(512).optional(),

@@ -390,6 +390,7 @@ export class VerificationCaseController {
         },
         reviewerNotes: {
           type: 'string',
+          maxLength: 1000,
           description: 'Notes from the reviewer (required for Rejected)',
         },
       },

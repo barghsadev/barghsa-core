@@ -52,8 +52,20 @@ test('JSON command envelopes declare their fields and reject undeclared keys', (
   }
 });
 
-test('command numbers and lists have explicit finite bounds, including nested and alternative payloads', () => {
-  function check(schema, field) {
+test('command text, numbers and lists declare constraints, including nested and alternative payloads', () => {
+  function check(schema, field, parentLength) {
+    // Zod emits password complexity as several allOf patterns that constrain
+    // the same bounded value. Children of an object need their own bounds.
+    const maxLength = schema.maxLength ?? parentLength;
+    if (schema.type === 'string') {
+      assert.ok(
+        (Number.isSafeInteger(maxLength) && maxLength >= (schema.minLength ?? 0)) ||
+          schema.enum?.length ||
+          ['uuid', 'date', 'date-time'].includes(schema.format) ||
+          (schema.pattern?.startsWith('^') && schema.pattern.endsWith('$')),
+        field
+      );
+    }
     if (schema.type === 'integer' || schema.type === 'number') {
       const validBound = schema.type === 'integer' ? Number.isSafeInteger : Number.isFinite;
       if (schema.enum) {
@@ -72,7 +84,7 @@ test('command numbers and lists have explicit finite bounds, including nested an
     for (const [name, value] of Object.entries(schema.properties ?? {}))
       check(value, field + '.' + name);
     for (const key of ['oneOf', 'anyOf', 'allOf'])
-      for (const option of schema[key] ?? []) check(option, field);
+      for (const option of schema[key] ?? []) check(option, field, maxLength);
     if (typeof schema.additionalProperties === 'object' && schema.additionalProperties)
       check(schema.additionalProperties, field + '.*');
   }

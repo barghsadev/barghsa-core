@@ -86,6 +86,7 @@ export const legalProfileInput = z.strictObject({
   nationalIdentifier: z
     .string()
     .trim()
+    .length(11, 'Invalid national identifier format')
     .refine(validateLegalNationalIdentifier, 'Invalid national identifier format'),
   registrationNumber: z.string().trim().min(1).max(50),
   companyTypeId: z.string().trim().min(1).max(100),
@@ -96,13 +97,18 @@ export const legalProfileInput = z.strictObject({
   officialProvinceId: z.string().uuid(),
   officialCityId: z.string().uuid(),
   officialFullAddress: z.string().trim().min(1).max(500),
-  officialPostalCode: z.string().trim().refine(validatePostalCode, 'Invalid postal code format'),
+  officialPostalCode: z
+    .string()
+    .trim()
+    .length(10, 'Invalid postal code format')
+    .refine(validatePostalCode, 'Invalid postal code format'),
   representativeHonorific: z.string().trim().max(50).optional(),
   representativeFirstName: z.string().trim().min(1).max(100),
   representativeLastName: z.string().trim().min(1).max(100),
   representativeNationalId: z
     .string()
     .trim()
+    .length(10, 'Invalid representative national ID')
     .refine(validateNationalId, 'Invalid representative national ID'),
   representativeProvinceId: z.string().uuid(),
   representativeCityId: z.string().uuid(),
@@ -110,6 +116,7 @@ export const legalProfileInput = z.strictObject({
   representativePostalCode: z
     .string()
     .trim()
+    .length(10, 'Invalid representative postal code')
     .refine(validatePostalCode, 'Invalid representative postal code'),
   representativeTitle: z.string().trim().min(1).max(100),
   representativeRelationship: z.string().trim().min(1).max(100),

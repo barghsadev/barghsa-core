@@ -63,7 +63,11 @@ export const rejectIncreaseReviewSchema = rejectIncreaseSchema.pick({ reason: tr
 export const signIncreaseSchema = z
   .object({
     expectedAmendmentSha256: z.string().regex(/^[0-9a-f]{64}$/),
-    expectedAdjustmentIrR: z.string().regex(/^[1-9]\d*$/),
+    expectedAdjustmentIrR: z
+      .string()
+      .max(19)
+      .regex(/^[1-9][0-9]{0,18}$/)
+      .refine((amount) => amount.length < 19 || amount <= '9223372036854775807'),
     expectedReviewHash: z.string().regex(/^[0-9a-f]{64}$/),
     idempotencyKey: z.string().uuid(),
   })

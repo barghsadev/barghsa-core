@@ -4,6 +4,7 @@ import {
   quoteIncreaseAdjustment,
   validateIncreaseQuantity,
   approveIncreaseSchema,
+  signIncreaseSchema,
   approveIncreaseReviewSchema,
 } from './electricity-increase.service.js';
 
@@ -119,4 +120,27 @@ describe('electricity increase adjustment quote', () => {
       { invoiceId: 'credit-1', increaseShareIrR: '-5000' },
     ]);
   });
+});
+
+it('accepts only exact positive int8 text when signing a reviewed power increase', () => {
+  const input = {
+    expectedAmendmentSha256: 'a'.repeat(64),
+    expectedReviewHash: 'b'.repeat(64),
+    idempotencyKey: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  };
+  for (const expectedAdjustmentIrR of [
+    '0',
+    '01',
+    '9223372036854775808',
+    '9'.repeat(20),
+    Number.MAX_SAFE_INTEGER + 1,
+  ]) {
+    expect(signIncreaseSchema.safeParse({ ...input, expectedAdjustmentIrR }).success).toBe(false);
+  }
+  for (const expectedAdjustmentIrR of ['1', '9223372036854775807']) {
+    expect(signIncreaseSchema.parse({ ...input, expectedAdjustmentIrR })).toEqual({
+      ...input,
+      expectedAdjustmentIrR,
+    });
+  }
 });

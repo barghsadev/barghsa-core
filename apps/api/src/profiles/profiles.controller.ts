@@ -37,7 +37,7 @@ const addressFields = z.strictObject({
   provinceId: z.string().trim().uuid(),
   cityId: z.string().trim().uuid(),
   fullAddress: z.string().trim().min(1).max(500),
-  postalCode: z.string().trim().refine(validatePostalCode),
+  postalCode: z.string().trim().length(10).refine(validatePostalCode),
 });
 const commandKey = z.string().uuid().optional();
 const addressFieldNames = Object.keys(addressFields.shape);
@@ -56,9 +56,14 @@ const updateProfileInput = addressFields
     title: z.string().trim().max(50).optional(),
     firstName: z.string().trim().min(1).max(100).optional(),
     lastName: z.string().trim().min(1).max(100).optional(),
-    nationalId: z.string().trim().refine(validateNationalId).optional(),
+    nationalId: z.string().trim().length(10).refine(validateNationalId).optional(),
     legalName: z.string().trim().min(1).max(200).optional(),
-    nationalIdentifier: z.string().trim().refine(validateLegalNationalIdentifier).optional(),
+    nationalIdentifier: z
+      .string()
+      .trim()
+      .length(11)
+      .refine(validateLegalNationalIdentifier)
+      .optional(),
     idempotencyKey: commandKey,
   })
   .refine((data) => Object.keys(data).some((field) => field !== 'idempotencyKey'))

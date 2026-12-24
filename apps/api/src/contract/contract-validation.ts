@@ -9,6 +9,8 @@ export const contractCommercialValueSchema = z.discriminatedUnion('kind', [
       kind: z.literal('fixed'),
       amountIrr: z
         .string()
+        .max(19)
+        .regex(/^(0|[1-9][0-9]{0,18})$/)
         .refine(
           (value) =>
             /^(0|[1-9][0-9]{0,18})$/.test(value) && BigInt(value) <= 9_223_372_036_854_775_807n

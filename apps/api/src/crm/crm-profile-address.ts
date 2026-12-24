@@ -13,7 +13,7 @@ export const crmAddressEditSchema = z
     provinceId: z.string().uuid(),
     cityId: z.string().uuid(),
     fullAddress: z.string().trim().min(1).max(500),
-    postalCode: z.string().trim().refine(validatePostalCode),
+    postalCode: z.string().trim().length(10).refine(validatePostalCode),
   })
   .strict();
 export type CrmAddressEdit = z.infer<typeof crmAddressEditSchema>;

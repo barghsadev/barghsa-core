@@ -19343,6 +19343,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Template text, also subject to the UTF-8 byte limit */
                     content: string;
                     /** @default text/plain */
                     contentType?: string;
@@ -24109,7 +24110,7 @@ export interface operations {
                     /** @enum {string} */
                     locale: "fa" | "en";
                     /** @description Email subject (email channel only) */
-                    subject?: string;
+                    subject?: string | null;
                     /** @description Allow-listed variable names (+ optional descriptions) */
                     variables?: (string | {
                         /** @description Human-readable description */
@@ -24250,7 +24251,7 @@ export interface operations {
                     /** @description Template body */
                     bodyTemplate?: string;
                     /** @description Email subject */
-                    subject?: string;
+                    subject?: string | null;
                     /** @description Allow-listed variable names (+ optional descriptions) */
                     variables?: (string | {
                         /** @description Human-readable description */
@@ -28229,8 +28230,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description Provider-specific input data */
-                    input: Record<string, never>;
+                    /** @description Provider-defined JSON, at most 16 KiB serialized in UTF-8. Field names contain 1–128 characters. */
+                    input: {
+                        [key: string]: unknown;
+                    };
                     /** @description Provider identifier */
                     providerId: string;
                 };

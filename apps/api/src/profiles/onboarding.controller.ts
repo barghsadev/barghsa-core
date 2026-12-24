@@ -41,11 +41,11 @@ const individualOnboardingInputSchema = z.strictObject({
   title: z.string().trim().max(50).optional(),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
-  nationalId: z.string().trim(),
+  nationalId: z.string().trim().length(10),
   provinceId: z.string().uuid(),
   cityId: z.string().uuid(),
   fullAddress: z.string().trim().min(1).max(500),
-  postalCode: z.string().trim(),
+  postalCode: z.string().trim().length(10),
 });
 
 const journeyResponseSchema: ApiResponseSchemaHost['schema'] = {
@@ -80,6 +80,8 @@ const journeyResponseSchema: ApiResponseSchemaHost['schema'] = {
 const startOnboardingInput = z.strictObject({
   profileType: z
     .string()
+    .min(5)
+    .max(10)
     .transform((value) => value.toUpperCase())
     .pipe(z.enum(['INDIVIDUAL', 'LEGAL'])),
 });

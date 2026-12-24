@@ -8,7 +8,12 @@ export const TicketReplySchema = z
     visibility: z.enum(['public', 'internal']).optional(),
     bodyFormat: z.enum(['plain', 'markdown']).optional(),
     attachments: z
-      .array(z.string().regex(/^uploads\/(document|image)\/[a-f0-9-]+\.(pdf|png|jpe?g|webp)$/i))
+      .array(
+        z
+          .string()
+          .max(512)
+          .regex(/^uploads\/(document|image)\/[a-f0-9-]+\.(pdf|png|jpe?g|webp)$/i)
+      )
       .max(5)
       .optional(),
     submissionId: z.string().uuid().optional(),
@@ -39,7 +44,12 @@ export const ticketReplyApiSchema = {
     body: { type: 'string', maxLength: 10000 },
     visibility: { type: 'string', enum: ['public', 'internal'] },
     bodyFormat: { type: 'string', enum: ['plain', 'markdown'] },
-    attachments: { type: 'array', maxItems: 5, uniqueItems: true, items: { type: 'string' } },
+    attachments: {
+      type: 'array',
+      maxItems: 5,
+      uniqueItems: true,
+      items: { type: 'string', maxLength: 512 },
+    },
     submissionId: { type: 'string', format: 'uuid' },
   },
 };

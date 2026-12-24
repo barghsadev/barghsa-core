@@ -226,7 +226,14 @@ export class ReconciliationExceptionsController {
       type: 'object',
       additionalProperties: false,
       required: ['note'],
-      properties: { note: { type: 'string', description: 'Explanation for the resolution' } },
+      properties: {
+        note: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 1000,
+          description: 'Explanation for the resolution',
+        },
+      },
     },
   })
   @ApiResponse({ status: 200, description: 'Exception resolved', type: Object })
@@ -282,7 +289,14 @@ export class ReconciliationExceptionsController {
       type: 'object',
       additionalProperties: false,
       required: ['note'],
-      properties: { note: { type: 'string', description: 'Explanation for the closure' } },
+      properties: {
+        note: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 1000,
+          description: 'Explanation for the closure',
+        },
+      },
     },
   })
   @ApiResponse({ status: 200, description: 'Exception closed', type: Object })

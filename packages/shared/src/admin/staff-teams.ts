@@ -90,6 +90,8 @@ export const STAFF_TEAM_NAME_MAX = 80;
 export const STAFF_TEAM_SKILL_TAG_MAX = 40;
 export const STAFF_TEAM_SKILL_TAGS_MAX = 20;
 export const STAFF_TEAM_MEMBERS_MAX = 200;
+export const STAFF_TEAM_DESCRIPTION_MAX = 2000;
+export const STAFF_TEAM_USER_ID_MAX = 255;
 
 /** Whether a raw value is a valid strategy. */
 export function isValidStaffAssignmentStrategy(raw: unknown): raw is StaffAssignmentStrategy {
@@ -294,8 +296,14 @@ export function validateStaffTeamInput(input: unknown): StaffTeamInputValidation
     );
   }
 
-  if (o.description !== undefined && o.description !== null && typeof o.description !== 'string') {
-    issues.push('description must be a string or null');
+  if (
+    o.description !== undefined &&
+    o.description !== null &&
+    (typeof o.description !== 'string' || o.description.length > STAFF_TEAM_DESCRIPTION_MAX)
+  ) {
+    issues.push(
+      `description must be a string of at most ${STAFF_TEAM_DESCRIPTION_MAX} characters or null`
+    );
   }
 
   if (o.skillTags !== undefined && !Array.isArray(o.skillTags)) {
@@ -328,8 +336,14 @@ export function validateStaffTeamInput(input: unknown): StaffTeamInputValidation
       issues.push(`memberUserIds must have at most ${STAFF_TEAM_MEMBERS_MAX} members`);
     }
     for (const member of o.memberUserIds) {
-      if (typeof member !== 'string' || member.trim().length === 0) {
-        issues.push('each member user id must be a non-empty string');
+      if (
+        typeof member !== 'string' ||
+        member.trim().length === 0 ||
+        member.length > STAFF_TEAM_USER_ID_MAX
+      ) {
+        issues.push(
+          `each member user id must be a non-empty string of at most ${STAFF_TEAM_USER_ID_MAX} characters`
+        );
       }
     }
     const unique = new Set(o.memberUserIds);

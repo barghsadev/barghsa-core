@@ -276,3 +276,10 @@ describe('LoginResendSchema', () => {
     expect(result.success).toBe(false);
   });
 });
+
+it('preserves long legacy password checks and bounds consent references independently', () => {
+  const login = { username: 'user@example.com', password: 'OldAuth9'.repeat(20) };
+  expect(LoginSchema.parse(login).password).toBe(login.password);
+  expect(LoginSchema.safeParse({ ...login, password: 'X'.repeat(102401) }).success).toBe(false);
+  expect(RegisterSchema.safeParse({ ...login, tosVersionId: 'id'.repeat(65) }).success).toBe(false);
+});

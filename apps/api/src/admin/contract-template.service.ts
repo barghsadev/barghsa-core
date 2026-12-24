@@ -138,7 +138,7 @@ const TEMPLATE_INVALID_NAME = 'CONTRACT_TEMPLATE_INVALID_NAME';
 const TEMPLATE_STORAGE_PREFIX = 'contract-templates/';
 
 /** Maximum template file size accepted (bytes) — guards memory pressure. */
-const MAX_TEMPLATE_FILE_SIZE = 10 * 1024 * 1024;
+export const MAX_TEMPLATE_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_PREVIEW_BYTES = 256 * 1024;
 
 @Injectable()

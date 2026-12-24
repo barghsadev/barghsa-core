@@ -1,5 +1,6 @@
 import { HttpException } from '@nestjs/common';
 import {
+  STAFF_TEAM_USER_ID_MAX,
   validateStaffTeamInput,
   validateStaffAssignmentRules,
   STAFF_ASSIGNMENT_WORK_TYPES,
@@ -31,6 +32,7 @@ export function assertStaffTeamFields(body: unknown, partial = false) {
     body.leadUserId !== null &&
     (typeof body.leadUserId !== 'string' ||
       !body.leadUserId.trim() ||
+      body.leadUserId.length > STAFF_TEAM_USER_ID_MAX ||
       ((!partial || body.memberUserIds !== undefined) &&
         (!Array.isArray(body.memberUserIds) || !body.memberUserIds.includes(body.leadUserId))))
   )

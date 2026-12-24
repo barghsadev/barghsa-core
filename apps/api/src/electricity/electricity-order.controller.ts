@@ -54,7 +54,7 @@ const submitInput = simpleInput
         provinceId: z.string().uuid(),
         cityId: z.string().uuid(),
         fullAddress: z.string().trim().min(1).max(500),
-        postalCode: z.string().trim().refine(validatePostalCode),
+        postalCode: z.string().trim().length(10).refine(validatePostalCode),
       })
       .strict(),
   })
@@ -141,7 +141,7 @@ const addressCorrectionInput = z
     idempotencyKey: z.string().uuid(),
     expectedVersionId: z.string().uuid(),
     fullAddress: z.string().trim().min(1).max(500),
-    postalCode: z.string().trim().refine(validatePostalCode),
+    postalCode: z.string().trim().length(10).refine(validatePostalCode),
     responseNote: z.string().trim().min(1).max(1000),
   })
   .strict();

@@ -20,8 +20,8 @@ export const RegisterSchema = z.strictObject({
     .max(255)
     .transform(canonicalizeAuthenticationUsername)
     .refine(isAuthenticationUsername, { message: 'AUTH:REGISTER:INVALID_USERNAME' }),
-  password: passwordSchema,
-  tosVersionId: z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' }),
+  password: passwordSchema.check(z.maxLength(100 * 1024)),
+  tosVersionId: z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' }).max(128),
 });
 
 export type RegisterInput = z.infer<typeof RegisterSchema>;

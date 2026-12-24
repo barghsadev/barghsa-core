@@ -319,15 +319,17 @@ export class CrmV2Controller {
             postalCode: { type: 'string', pattern: '^[1-9][0-9]{9}$' },
           },
         },
-        title: { type: 'string', nullable: true, description: 'Profile title' },
+        title: { type: 'string', nullable: true, maxLength: 256, description: 'Profile title' },
         email: {
           type: 'string',
           nullable: true,
+          maxLength: 254,
           description: 'Profile contact email; does not change account sign-in',
         },
         mobile: {
           type: 'string',
           nullable: true,
+          maxLength: 32,
           description: 'Profile contact mobile; does not change account sign-in',
         },
       },
@@ -481,6 +483,7 @@ export class CrmV2Controller {
         },
         reason: {
           type: 'string',
+          maxLength: 1000,
           description: 'Reason for the action (required for unverify/reverify)',
         },
         evidence: {
@@ -628,7 +631,12 @@ export class CrmV2Controller {
       additionalProperties: false,
       required: ['reason'],
       properties: {
-        reason: { type: 'string', description: 'Reason for forcing the password change' },
+        reason: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 1000,
+          description: 'Reason for forcing the password change',
+        },
       },
     },
   })
@@ -731,7 +739,12 @@ export class CrmV2Controller {
       additionalProperties: false,
       required: ['reason'],
       properties: {
-        reason: { type: 'string', description: 'Reason for expiring sessions' },
+        reason: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 1000,
+          description: 'Reason for expiring sessions',
+        },
       },
     },
   })
@@ -841,7 +854,12 @@ export class CrmV2Controller {
       additionalProperties: false,
       required: ['reason'],
       properties: {
-        reason: { type: 'string', description: 'Reason for the deletion' },
+        reason: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 1000,
+          description: 'Reason for the deletion',
+        },
       },
     },
   })

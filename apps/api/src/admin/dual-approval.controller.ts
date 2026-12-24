@@ -226,6 +226,8 @@ export class DualApprovalController {
       properties: {
         reason: {
           type: 'string',
+          minLength: 1,
+          maxLength: APPROVAL_REVIEW_REASON_MAX_LENGTH,
           description: 'Reason for the rejection (mandatory)',
         },
       },

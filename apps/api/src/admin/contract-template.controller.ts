@@ -27,7 +27,7 @@ import {
 } from '@barghsa/shared/admin';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
-import { ContractTemplateService } from './contract-template.service.js';
+import { ContractTemplateService, MAX_TEMPLATE_FILE_SIZE } from './contract-template.service.js';
 import { recheckStaffAuthorityAfter } from './staff-read-authority.js';
 
 // ─── Validation schemas ────────────────────────────────────────────────────
@@ -68,7 +68,10 @@ const UploadVersionSchema = z
       )
       .optional()
       .default('text/plain'),
-    content: z.string(),
+    content: z
+      .string()
+      .max(MAX_TEMPLATE_FILE_SIZE)
+      .describe('Template text, also subject to the UTF-8 byte limit'),
   })
   .strict();
 

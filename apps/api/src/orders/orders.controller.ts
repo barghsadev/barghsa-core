@@ -31,7 +31,7 @@ const createOrderInput = z.strictObject({
     provinceId: z.string().trim().uuid(),
     cityId: z.string().trim().uuid(),
     fullAddress: z.string().trim().min(1).max(500),
-    postalCode: z.string().trim().refine(validatePostalCode),
+    postalCode: z.string().trim().length(10).refine(validatePostalCode),
   }),
   giftCode: z.string().trim().min(1).max(100).optional(),
 });
