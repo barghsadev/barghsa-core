@@ -27,7 +27,11 @@ import {
 } from '@barghsa/shared/admin';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
-import { ContractTemplateService, MAX_TEMPLATE_FILE_SIZE } from './contract-template.service.js';
+import {
+  ContractTemplateService,
+  MAX_TEMPLATE_FILE_SIZE,
+  templateFileTooLarge,
+} from './contract-template.service.js';
 import { recheckStaffAuthorityAfter } from './staff-read-authority.js';
 
 // ─── Validation schemas ────────────────────────────────────────────────────
@@ -265,6 +269,11 @@ export class ContractTemplateController {
     assertUuid(id);
     const parsed = UploadVersionSchema.safeParse(body);
     if (!parsed.success) {
+      // Zod counts string units. Keep the same 413 as the service's UTF-8 byte check.
+      if (
+        parsed.error.issues.some((issue) => issue.code === 'too_big' && issue.path[0] === 'content')
+      )
+        throw templateFileTooLarge();
       httpError(
         ErrorCodes.VALIDATION_PARSE_ZOD.code,
         'Invalid contract template version payload',

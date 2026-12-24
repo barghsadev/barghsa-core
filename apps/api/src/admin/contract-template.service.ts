@@ -141,6 +141,17 @@ const TEMPLATE_STORAGE_PREFIX = 'contract-templates/';
 export const MAX_TEMPLATE_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_PREVIEW_BYTES = 256 * 1024;
 
+export function templateFileTooLarge(): HttpException {
+  return new HttpException(
+    {
+      statusCode: 413,
+      error: 'CONTRACT_TEMPLATE_FILE_TOO_LARGE',
+      message: `Template file exceeds ${MAX_TEMPLATE_FILE_SIZE / (1024 * 1024)} MB`,
+    },
+    413
+  );
+}
+
 @Injectable()
 export class ContractTemplateService {
   private readonly logger = new Logger(ContractTemplateService.name);
@@ -646,14 +657,7 @@ export class ContractTemplateService {
       );
     }
     if (Buffer.byteLength(raw, 'utf8') > MAX_TEMPLATE_FILE_SIZE) {
-      throw new HttpException(
-        {
-          statusCode: 413,
-          error: 'CONTRACT_TEMPLATE_FILE_TOO_LARGE',
-          message: `Template file exceeds ${MAX_TEMPLATE_FILE_SIZE / (1024 * 1024)} MB`,
-        },
-        413
-      );
+      throw templateFileTooLarge();
     }
     return raw;
   }

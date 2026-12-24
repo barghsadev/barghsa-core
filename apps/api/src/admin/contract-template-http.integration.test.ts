@@ -305,7 +305,15 @@ it('accepts a 10 MiB template and rejects a larger decoded file before storage',
   const response = await upload('x'.repeat(10 * 1024 * 1024));
   expect(response.status).toBe(201);
   expect(await response.json()).toMatchObject({ fileSize: 10 * 1024 * 1024 });
-  expect((await upload('x'.repeat(10 * 1024 * 1024 + 1))).status).toBe(413);
+  const overLimit = await upload('x'.repeat(10 * 1024 * 1024 + 1));
+  expect(overLimit.status).toBe(413);
+  expect(await overLimit.json()).toMatchObject({
+    error: { code: 'CONTRACT_TEMPLATE_FILE_TOO_LARGE' },
+  });
+  // Two-byte text fits the character bound but exceeds the byte budget.
+  const utf8 = await upload('ب'.repeat(5 * 1024 * 1024 + 1));
+  expect(utf8.status).toBe(413);
+  expect(await utf8.json()).toMatchObject({ error: { code: 'CONTRACT_TEMPLATE_FILE_TOO_LARGE' } });
   expect(objects.size).toBe(1);
   expect((await http.pool.query('SELECT id FROM contract_template_versions')).rows).toHaveLength(1);
 }, 15000);

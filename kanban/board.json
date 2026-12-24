@@ -23640,7 +23640,8 @@
             4241975284569437,
             77939619947518,
             3041458502608664,
-            3490234876202473
+            3490234876202473,
+            3988535614716711
           ],
           "source_evidence": [
             746745553962495,
@@ -23685,7 +23686,7 @@
             2951047706667329,
             170305308490313,
             3461718327955004,
-            3285119153799310,
+            1832352299318305,
             2176114885175537,
             725613709150179,
             526016938053221,
@@ -23856,7 +23857,8 @@
             4108719163515763,
             1392059051542288,
             4235231505257778,
-            1857086821121946
+            1857086821121946,
+            4223085653845148
           ],
           "base_commit": "b9667d1a08ef6096e1c8602f6a8828ad87e74154",
           "final_batch": "release-0.6-approved-document-destruction-boundary"
@@ -101347,11 +101349,11 @@
             3116992978466528,
             2665420591086932,
             1708456005958336,
-            2184719858167763,
+            413873827605696,
             3774165145899599,
-            3059867152163282,
+            1464967256789615,
             2926943452847910,
-            3285119153799310,
+            1832352299318305,
             437711508376757,
             4269546970043978,
             2722858478566827,
@@ -101531,7 +101533,8 @@
             4241975284569437,
             77939619947518,
             3041458502608664,
-            3490234876202473
+            3490234876202473,
+            3988535614716711
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/service-configuration-readiness",
           "limitations": [
@@ -101811,7 +101814,8 @@
             4108719163515763,
             1545728947628657,
             632267055429380,
-            203734565786067
+            203734565786067,
+            4461985383020906
           ],
           "presentation_renewals": [
             {
@@ -102025,11 +102029,11 @@
             3116992978466528,
             2665420591086932,
             1708456005958336,
-            2184719858167763,
+            413873827605696,
             3774165145899599,
-            3059867152163282,
+            1464967256789615,
             2926943452847910,
-            3285119153799310,
+            1832352299318305,
             437711508376757,
             4269546970043978,
             2722858478566827,
@@ -102191,7 +102195,8 @@
             4241975284569437,
             77939619947518,
             3041458502608664,
-            3490234876202473
+            3490234876202473,
+            3988535614716711
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/service-configuration-readiness",
           "limitations": [
@@ -102470,7 +102475,8 @@
             4108719163515763,
             1545728947628657,
             632267055429380,
-            203734565786067
+            203734565786067,
+            4461985383020906
           ],
           "presentation_renewals": [
             {
@@ -107949,11 +107955,11 @@
             3116992978466528,
             2665420591086932,
             1708456005958336,
-            2184719858167763,
+            413873827605696,
             3774165145899599,
-            3059867152163282,
+            1464967256789615,
             2926943452847910,
-            3285119153799310,
+            1832352299318305,
             437711508376757,
             4269546970043978,
             2722858478566827,
@@ -108139,7 +108145,8 @@
             4241975284569437,
             77939619947518,
             3041458502608664,
-            3490234876202473
+            3490234876202473,
+            3988535614716711
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/service-configuration-readiness",
           "limitations": [
@@ -108419,7 +108426,8 @@
             4108719163515763,
             1545728947628657,
             632267055429380,
-            203734565786067
+            203734565786067,
+            4461985383020906
           ],
           "presentation_renewals": [
             {
@@ -363912,7 +363920,7 @@
             3057558098423890,
             71515837184569,
             4219243194372078,
-            2184719858167763,
+            413873827605696,
             2473727975391477,
             4123664475169152,
             1551000081599307,
@@ -364328,7 +364336,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            3490234876202473
+            3490234876202473,
+            3988535614716711
           ],
           "criterion_result": "Four customer submission event families now include entity/id/from/to/reason while retaining legacy metadata, mandatory actor, database timestamp, customer context and correlation. Real API/idempotent replay evidence passed. Complete audit acceptance remains partial for remaining event families and general immutability guard/fixture integration. Electricity staff decision audit also records the actual locked from/to state and entity, with one confirmed event on concurrent replay. Remaining audit families and integrated general immutability stay partial. General UPDATE/DELETE/TRUNCATE protection is now installed as0249 and accepted with existing history, current context errors, migration replay, business/audit rollback and822 fixture plus80 core-service API outcomes. Overall task remains partial solely for remaining event-family metadata. Price proposal/finalization/cancellation, consultation fee/paid closure/recovery and request actions, plus document state events now have actual entity/ID/from/to/reason metadata with current real HTTP evidence. Remaining families are listed explicitly; full task stays partial. Gift redemption and release now require attributable actors and mandatory same-transaction audits tied to each persisted ledger identity/state; missing actors, audit failure and replay boundaries pass with unchanged discount/restoration policy. Other listed event families remain open. Manual contract authoring/review/acceptance/signature/cancellation audits now carry exact entity and state metadata, including amendment/parent distinctions, requests, second-approval identity and refund transitions. 173 distinct related outcomes pass on current sources; automatic contract and listed other domain event families remain open. Automatic contract activation/completion now record actual locked previous/new states, explicit system actor and entity metadata while retaining documented affected-user association and immutable old history. Fresh/upgrade/replay/rollback and actual compiled-worker execution pass with79 distinct related outcomes; remaining service-specific families stay partial. Manual electricity cancellation, address/full-quote revision and quantity-increase request/approval/signature/rejection now record entity/ID and actual locked previous/new state/reason, retaining parent contract transitions and exact financial reviews.53 distinct related outcomes pass; automatic increase and other listed families remain open. Automatic electricity increase activation/expiry and associated unpaid invoice cancellation now carry actual old/new status, system actor, reason and exact entity/profile identity while preserving affected-user links and immutable prior history. Upgrade/replay/rollback/failure/retry plus all7 financial increase scenarios pass with14 distinct related outcomes; remaining other-domain families stay partial. Manual saving order review/change/address/hardware/upgrade and stage completion/start/reset now record actual entity/state/reason and attributable context/IP, including required one-to-one event audits and precise customer revision resets. Five stage update acknowledgements reject skipped writes.38 final-source outcomes preserve all438 original expect calls and verify six rollback probes; automatic SQL inventory/upgrade and other domain families remain open. Automatic saving inventory row events now use exact OLD/NEW status/hardware and event timestamps with explicit system identity; legacy swapped/released stock actions retain observed states and real entity associations. Hardware-upgrade applied/cancelled/expired events include request and invoice transitions.16 final related outcomes and7 rollback probes pass with462 preexisting API expects preserved. Solar/postal and automatic consultation audit families remain open. Paid consultation settlement now records consultation entity/id, actual locked offer_pending→offer_accepted state, acceptance/payment actor, profile and reason alongside existing invoice/acceptedBy provenance.11 payment/workflow outcomes preserve135 original payment-test expects; both payment/acceptance orders verify mandatory-audit rollback/retry and duplicate/unmatched/unaccepted no-op boundaries. Only solar progress/final/postal audit families remain open. Solar progress/final/postal/shipment/tracking and versioned guidance audit families now record actual entity/key and prior/new state with actor/reason and existing timestamp/correlation provenance. Postal records use their actual locked UUID; progress/tracking aggregates use their actual request key.27 solar and4 model cases pass, with11 audit-failure rollback/retries plus a skipped guidance write probe.362 original expectations retained. Historical state bindings renewed through exact-hash lookup and324 valid-pair comparisons. All explicitly remaining audit families are accepted; this task does not certify broader service journey, schema, identity, operational or release gates.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/common-business-acceptance",
@@ -365136,7 +365145,8 @@
             1895779899449867,
             2746594673890836,
             106374051722332,
-            3532599877198594
+            3532599877198594,
+            620360209444921
           ],
           "presentation_renewals": [
             {
@@ -406925,7 +406935,7 @@
             886978411537661,
             3115742704045328,
             3349573141251073,
-            3059867152163282,
+            1464967256789615,
             4460908712546978,
             2114867800459530,
             2952321309277050,
@@ -407015,7 +407025,8 @@
             4241975284569437,
             77939619947518,
             3041458502608664,
-            3490234876202473
+            3490234876202473,
+            3988535614716711
           ],
           "source_renewals": [
             3842763768675943,
@@ -407110,7 +407121,8 @@
             1173401440703201,
             3223138618015615,
             1689258781676937,
-            1857086821121946
+            1857086821121946,
+            3103228798807973
           ]
         }
       }
@@ -408056,7 +408068,27 @@
           "release-0.6-upload-verification-compatibility",
           "release-0.6-verification-request"
         ],
-        "current_acceptance": null
+        "current_acceptance": null,
+        "contract_size_response": {
+          "base_commit": "a638f4bcfb4f2cb21e9f1b33ab233de733d05b8c",
+          "source_evidence": [
+            {
+              "path": "apps/api/src/admin/contract-template.controller.ts",
+              "sha256": "5470f8f92dc36064a691e049fe8098aad38cdaa1a2f1a269fa7d4002923e49f0"
+            },
+            {
+              "path": "apps/api/src/admin/contract-template.service.ts",
+              "sha256": "66d7c1c3b390f8bc9f735314f2b00c16d285f3c1d7f3c6b72a0cfd91a860617d"
+            },
+            {
+              "path": "apps/api/src/admin/contract-template-http.integration.test.ts",
+              "sha256": "25a82ebc3773d7c8294c3958849b9b55ec9b34c20c448ca7bcb4f17d324a4211"
+            }
+          ],
+          "checks": [
+            "The strict upload schema and service enforce the 10 MiB cap before storage. Native PostgreSQL and HTTP plus controller and service tests passed 65/65, including exact-limit acceptance and matching domain 413 errors for ASCII and multibyte excess. Rebuilt API, typecheck, lint and formatting passed."
+          ]
+        }
       }
     },
     {
@@ -602404,7 +602436,7 @@
             3349573141251073,
             46087586936693,
             3446598987823802,
-            2184719858167763,
+            413873827605696,
             3008869714629014,
             1823403599368020,
             2473727975391477,
@@ -603350,7 +603382,8 @@
             77939619947518,
             3041458502608664,
             3916482982146901,
-            3490234876202473
+            3490234876202473,
+            3988535614716711
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/staff-order-detail-authority",
@@ -604654,7 +604687,8 @@
             936768573651720,
             632267055429380,
             3179391494328182,
-            3724132984996947
+            3724132984996947,
+            620360209444921
           ],
           "presentation_renewals": [
             {
@@ -825389,6 +825423,7 @@
       "3890293724695931": "All 15 native destruction worker cases and all 3 selected solar issuance cases passed. The tests cover unlocked rows during version-aware deletion, both contract-link orderings, late holds, duplicate work, partially completed provider deletion, durable retry and legitimate solar contract publication. Seven unrelated cases in the solar suite were outside the selector.",
       "3172583154310571": "The native fixture matched 2,099 source inputs. The worker build and typecheck, scoped ESLint, database snapshot checks, formatting and whitespace passed. All six Semgrep fixtures and four report-handling tests passed. The scan covered 2,128 source files with zero findings and zero scanner errors.",
       "799499440155234": "Only the five staff cancellation reads now use the shared current-authority transaction for their existing SQL. The saved decision list and detail use the same transaction client. Existing direct service callers retain their prior signature behavior. SQL, HTTP schemas, financial calculations, customer reads, and the existing mutation, wallet refund, approval and recovery assertions remain unchanged. All targeted cancellation API and web tests passed.",
+      "3988535614716711": "The strict upload schema and service enforce the 10 MiB cap before storage. Native PostgreSQL and HTTP plus controller and service tests passed 65/65, including exact-limit acceptance and matching domain 413 errors for ASCII and multibyte excess. Rebuilt API, typecheck, lint and formatting passed.",
       "2732441390717639": "Generated the type-only package from the existing canonical OpenAPI snapshot with pinned openapi-typescript and package TypeScript. The public package exports paths, operations and components. No existing runtime dependencies or test peer bindings changed.",
       "3052697374867436": "The normal contract:update command built the API and reproduced both the canonical snapshot and generated client byte for byte. The full check:contract command passed and a modified copy was rejected by the generated client check.",
       "3731772721861435": "The client build, package typecheck and a TypeScript consumer using the public export passed. The consumer verified a documented status and proved an undocumented route fails typing. Affected ESLint, formatting, frozen install, dependency audit and diff checks passed.",
@@ -832540,9 +832575,9 @@
         "path": "packages/shared/src/storage/multipart-upload.ts",
         "sha256": "06d027131a2ed20958733296eeecdd7648cd4c4e7cd27c035d2900e92a06e592"
       },
-      "3285119153799310": {
+      "1832352299318305": {
         "path": "apps/api/src/admin/contract-template.service.ts",
-        "sha256": "3960632bc145a1f0c4079b8b93aa945c65576da618641957ee67e240dd9c3e18"
+        "sha256": "66d7c1c3b390f8bc9f735314f2b00c16d285f3c1d7f3c6b72a0cfd91a860617d"
       },
       "2176114885175537": {
         "path": "apps/api/src/contract/contract-pdf.service.ts",
@@ -837068,17 +837103,17 @@
         "path": "apps/api/src/admin/contract-template-commit.integration.test.ts",
         "sha256": "df0bd5caebc5c418aa463b7efe58f0fe3e2962d3cc8e0b93a8a32b36d6a5aff6"
       },
-      "2184719858167763": {
+      "413873827605696": {
         "path": "apps/api/src/admin/contract-template-http.integration.test.ts",
-        "sha256": "f487ea6814e59d9cd70c981838e2db3e025f97189c1ac7090d456925775e7df3"
+        "sha256": "25a82ebc3773d7c8294c3958849b9b55ec9b34c20c448ca7bcb4f17d324a4211"
       },
       "3774165145899599": {
         "path": "apps/api/src/admin/contract-template.controller.test.ts",
         "sha256": "abf3d445096a4f35ee02ad6606db4514b5039578a691785cdd3c0c14406ee0fc"
       },
-      "3059867152163282": {
+      "1464967256789615": {
         "path": "apps/api/src/admin/contract-template.controller.ts",
-        "sha256": "0424b0f2fa56b783f89fc19c8f3a37d61f1316689dbfda7dc1edabafa363ae33"
+        "sha256": "5470f8f92dc36064a691e049fe8098aad38cdaa1a2f1a269fa7d4002923e49f0"
       },
       "2926943452847910": {
         "path": "apps/api/src/admin/contract-template.service.test.ts",
@@ -854503,6 +854538,14 @@
         ],
         "scope": "T-06.04.01.01 • 466 JSON commands, including nested variants. Reviewed text bounds and retained password compatibility, identifier validation, signed-int8 precision and secret redaction. HTTP and service coverage includes registration, session, verification, profiles, electricity, contract, upload policies and admin callers on PostgreSQL 17 with actual migrations. 370 cases in 12 completed files before the original batch timeout. The remaining suites and two provider/policy HTTP callers passed after restoring the invalid national identifier message (445 passing cases plus the corrected 13-case legal service suite). Shared validation, form and export checks passed. API build, API/web/client types, changed lint and six contract checks with client drift passed."
       },
+      "4223085653845148": {
+        "batch": "contract-template-size-status",
+        "base_commit": "a638f4bcfb4f2cb21e9f1b33ab233de733d05b8c",
+        "paths": [
+          "apps/api/src/admin/contract-template.service.ts"
+        ],
+        "scope": "The strict upload schema and service enforce the 10 MiB cap before storage. Native PostgreSQL and HTTP plus controller and service tests passed 65/65, including exact-limit acceptance and matching domain 413 errors for ASCII and multibyte excess. Rebuilt API, typecheck, lint and formatting passed."
+      },
       "1488426184733054": {
         "batch": "release-0.6-rate-limit-and-registration-contract",
         "base_commit": "a8dc7da4ab80444098304888ffa29befe90f480f",
@@ -864686,6 +864729,16 @@
         ],
         "scope": "T-06.04.01.01 • 466 JSON commands, including nested variants. Reviewed text bounds and retained password compatibility, identifier validation, signed-int8 precision and secret redaction. HTTP and service coverage includes registration, session, verification, profiles, electricity, contract, upload policies and admin callers on PostgreSQL 17 with actual migrations. 370 cases in 12 completed files before the original batch timeout. The remaining suites and two provider/policy HTTP callers passed after restoring the invalid national identifier message (445 passing cases plus the corrected 13-case legal service suite). Shared validation, form and export checks passed. API build, API/web/client types, changed lint and six contract checks with client drift passed."
       },
+      "4461985383020906": {
+        "batch": "contract-template-size-status",
+        "base_commit": "a638f4bcfb4f2cb21e9f1b33ab233de733d05b8c",
+        "paths": [
+          "apps/api/src/admin/contract-template-http.integration.test.ts",
+          "apps/api/src/admin/contract-template.controller.ts",
+          "apps/api/src/admin/contract-template.service.ts"
+        ],
+        "scope": "The strict upload schema and service enforce the 10 MiB cap before storage. Native PostgreSQL and HTTP plus controller and service tests passed 65/65, including exact-limit acceptance and matching domain 413 errors for ASCII and multibyte excess. Rebuilt API, typecheck, lint and formatting passed."
+      },
       "322415701360136": {
         "batch": "release-0.5-expanded-service-targets-escalation",
         "base_commit": "d5cf532b1cd12233d990ae3c3479ac15b1e50212",
@@ -870424,6 +870477,14 @@
         ],
         "scope": "T-06.04.01.01 • Current staff permission history accepts a single user identifier and ISO date or offset timestamp per bound. Delivery logs reject repeated values and enforce the three documented channels and four attempt states. Permission checks still precede validation, and the existing service rechecks caller authority. The staff, audit and delivery HTTP suites on isolated PostgreSQL plus unit boundaries passed 120 tests across five files. API compile, types, changed lint and diff checks passed."
       },
+      "620360209444921": {
+        "batch": "contract-template-size-status",
+        "base_commit": "a638f4bcfb4f2cb21e9f1b33ab233de733d05b8c",
+        "paths": [
+          "apps/api/src/admin/contract-template-http.integration.test.ts"
+        ],
+        "scope": "The strict upload schema and service enforce the 10 MiB cap before storage. Native PostgreSQL and HTTP plus controller and service tests passed 65/65, including exact-limit acceptance and matching domain 413 errors for ASCII and multibyte excess. Rebuilt API, typecheck, lint and formatting passed."
+      },
       "618278214888607": {
         "batch": "release-0.6-saving-linked-authority",
         "base_commit": "8c4895f1c5e1a7d43e4911dda41d9354e373b4f0",
@@ -874484,6 +874545,14 @@
           "apps/api/src/admin/dual-approval.controller.ts"
         ],
         "scope": "T-06.04.01.01 • Audited 77 declared pagination parameters. The 49 missing schema bounds include deliberate manual parsers, keysets, service caps and fixed pages. Staff, verification, financial approvals and notifications now enforce the shared 1,000,000 offset ceiling before reads. Existing queue defaults, clamps, authorization ordering and staff authority rechecks are covered. Native migration-backed PostgreSQL run v6-isolated-y4kxb9eh passed 332 cases across eight files, including approval HTTP, verification HTTP, delivery state, inbox traversal and repeated/oversized query strings. API build, typecheck, lint and diff checks passed."
+      },
+      "3103228798807973": {
+        "batch": "contract-template-size-status",
+        "base_commit": "a638f4bcfb4f2cb21e9f1b33ab233de733d05b8c",
+        "paths": [
+          "apps/api/src/admin/contract-template.controller.ts"
+        ],
+        "scope": "The strict upload schema and service enforce the 10 MiB cap before storage. Native PostgreSQL and HTTP plus controller and service tests passed 65/65, including exact-limit acceptance and matching domain 413 errors for ASCII and multibyte excess. Rebuilt API, typecheck, lint and formatting passed."
       },
       "1267479656343938": {
         "batch": "release-0.6-operator-log-pseudonyms",
