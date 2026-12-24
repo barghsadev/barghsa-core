@@ -6,7 +6,7 @@ import { t as staffText } from '@barghsa/i18n/admin-ui';
 import { tOrderComments } from '@barghsa/i18n/order-comments';
 import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { loadingText } from '@barghsa/i18n/loading-feedback';
-import { checkpointBrowserCoverage, test, expect } from './coverage-fixture';
+import { test, expect } from './coverage-fixture';
 import { completeOtp } from './otp-step-up-fixture';
 import { checkRoutePresentation } from './route-presentation';
 import { expectNoticeBelowPageHeader } from './notice-placement';
@@ -324,16 +324,16 @@ for (const [locale, theme] of [
       .locator('..')
       .screenshot({ path: info.outputPath(`comment-saving-customer-${locale}-${theme}.png`) });
   });
-  test(`staff comment forms preserve visibility, OTP and captured electricity/saving commands (${locale}, ${theme})`, async ({
+  test(`staff electricity comments preserve visibility, OTP and the captured command (${locale}, ${theme})`, async ({
     page,
   }, info) => {
     const { state, persist } = await setupOrderCommentForms(page, locale, true);
     const release = await holdSchema(page);
     await page.goto(`/admin/electricity-orders?orderId=${electricityOrder}`);
     await page.getByTestId('order-discussion').scrollIntoViewIfNeeded();
-    let section = page.getByTestId('order-comments');
-    let form = section.getByTestId('order-comment-form');
-    let body = page.locator('#electricity-comment-staff');
+    const section = page.getByTestId('order-comments');
+    const form = section.getByTestId('order-comment-form');
+    const body = page.locator('#electricity-comment-staff');
     const visibility = form.getByRole('radiogroup', { name: copy('visibility'), exact: true });
     const customerAndStaff = visibility.getByRole('radio', {
       name: copy('public'),
@@ -343,7 +343,7 @@ for (const [locale, theme] of [
       name: copy('internal'),
       exact: true,
     });
-    let reviewButton = form.getByRole('button', { name: common('reviewMessage'), exact: true });
+    const reviewButton = form.getByRole('button', { name: common('reviewMessage'), exact: true });
     await expect(section).toContainText('PRIVATE_INTERNAL_NOTE');
     await expect(body).toHaveAttribute('aria-required', 'true');
     await expect(customerAndStaff).toHaveAttribute('required', '');
@@ -371,7 +371,7 @@ for (const [locale, theme] of [
     );
     state.writeMode = 'owned-visibility';
     await reviewButton.click();
-    let dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog');
     await expect(dialog.getByTestId('order-message-audience')).toContainText(copy('internal'));
     await expect(
       dialog.getByRole('button', { name: common('postInternalNote'), exact: true })
@@ -395,7 +395,6 @@ for (const [locale, theme] of [
     state.writeMode = 'held';
     state.needsStepUp = true;
     await reviewButton.click();
-    dialog = page.getByRole('dialog');
     await dialog.locator('button[type=submit]').click();
     await completeOtp(dialog, locale);
     await expect.poll(() => !!state.writeRoute).toBe(true);
@@ -416,7 +415,6 @@ for (const [locale, theme] of [
     expect(state.writes).toHaveLength(count);
     state.writeMode = 'success';
     await section.getByTestId('order-comment-retry').click();
-    dialog = page.getByRole('dialog');
     await dialog.locator('button[type=submit]').click();
     await expect(dialog).toHaveCount(0);
     await expect(body).toHaveValue('');
@@ -457,24 +455,26 @@ for (const [locale, theme] of [
     await expect(section).not.toContainText('Private <script> reply');
     await expect(section).not.toContainText('OBSOLETE_PRIVATE_DENIAL');
     await expect(section.getByRole('alert')).toHaveCount(0);
-    // Staff saving replies have no visibility field or invented internal-note policy.
-    state.needsStepUp = false;
+  });
+  test(`staff saving comments keep the public audience and retry the rejected body (${locale}, ${theme})`, async ({
+    page,
+  }, info) => {
+    const { state } = await setupOrderCommentForms(page, locale, true);
     state.writeMode = 'owned-body';
-    await checkpointBrowserCoverage(page);
     await page.goto(`/admin/saving-orders?orderId=${savingOrder}`);
     await page.getByTestId('order-discussion').scrollIntoViewIfNeeded();
-    section = page.getByTestId('order-comments');
-    form = section.getByTestId('order-comment-form');
-    body = page.locator('#saving-comment-staff');
+    const section = page.getByTestId('order-comments');
+    const form = section.getByTestId('order-comment-form');
+    const body = page.locator('#saving-comment-staff');
     await expect(body).toHaveAttribute('aria-required', 'true');
     await expect(form.getByRole('radio')).toHaveCount(0);
     await body.fill('  Saving expert reply  ');
     await expect(body).toHaveAccessibleDescription(
       `${common('staffPublicVisibility')} ${common('savingStaffPrompt')} ${common('bodyHelp')}`
     );
-    reviewButton = form.getByRole('button', { name: common('reviewMessage'), exact: true });
+    const reviewButton = form.getByRole('button', { name: common('reviewMessage'), exact: true });
     await reviewButton.click();
-    dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog');
     await expect(dialog.getByTestId('order-message-audience')).toContainText(copy('public'));
     await expect(
       dialog.getByRole('button', { name: copy('sendComment'), exact: true })
@@ -485,7 +485,7 @@ for (const [locale, theme] of [
     await expect(body).toHaveValue('  Saving expert reply  ');
     state.writeMode = 'success';
     await reviewButton.click();
-    dialog = page.getByRole('dialog');
+    await expect(dialog.getByTestId('order-message-audience')).toContainText(copy('public'));
     await dialog.locator('button[type=submit]').click();
     await expect(body).toHaveValue('');
     expect(state.writes.at(-1)!.path).toBe(`/api/staff/saving/orders/${savingOrder}/comments`);
