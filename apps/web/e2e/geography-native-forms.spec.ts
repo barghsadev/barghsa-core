@@ -1,3 +1,4 @@
+import { pasteText } from './paste-text-fixture';
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { crmShell } from './crm-shell-fixture';
@@ -229,18 +230,8 @@ for (const locale of ['en', 'fa'] as const) {
     const draft = `${firstRow}\n\nشهر دوم\t Second City `;
     await expect(rows).toHaveValue(draft);
     await expect(preview).toContainText('Second City');
-    await rows.evaluate(
-      (input: HTMLTextAreaElement, pasted) => {
-        input.focus();
-        input.select();
-        const clipboardData = new DataTransfer();
-        clipboardData.setData('text/plain', pasted);
-        input.dispatchEvent(
-          new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
-        );
-      },
-      draft.replaceAll('\n', '\r\n')
-    );
+    await rows.selectText();
+    expect(await pasteText(rows, draft.replaceAll('\n', '\r\n'))).toBe(true);
     await expect(rows).toBeHidden();
     const previewHeading = dialog.getByRole('heading', { name: t('importPreview'), exact: true });
     await expect(previewHeading).toBeFocused();
@@ -337,19 +328,13 @@ for (const locale of ['en', 'fa'] as const) {
     const duplicate = 'کرج\tKaraj';
     const last = 'نظرآباد\tNazarabad';
     const raw = [first, '', duplicate, last].join('\n');
-    const paste = (value: string, replace = true) =>
-      source.evaluate(
-        (node: HTMLTextAreaElement, { text, replace }) => {
-          node.focus();
-          node.setSelectionRange(replace ? 0 : node.value.length, node.value.length);
-          const clipboardData = new DataTransfer();
-          clipboardData.setData('text/plain', text);
-          return !node.dispatchEvent(
-            new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
-          );
-        },
-        { text: value.replaceAll('\n', '\r\n'), replace }
-      );
+    const paste = async (value: string, replace = true) => {
+      await source.focus();
+      await source.evaluate((node: HTMLTextAreaElement, replace) => {
+        node.setSelectionRange(replace ? 0 : node.value.length, node.value.length);
+      }, replace);
+      return pasteText(source, value.replaceAll('\n', '\r\n'));
+    };
 
     const number = new Intl.NumberFormat(locale);
     const usage = (count: number) =>

@@ -1,3 +1,4 @@
+import { pasteText } from './paste-text-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page, Route, Locator } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
@@ -189,13 +190,7 @@ for (const locale of ['en', 'fa'] as const) {
     );
     state.mode = 'codeReject';
     const firstDigit = page.locator('#recovery-code');
-    await firstDigit.evaluate((node) => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData('text/plain', 'مرجع ۲۴، کد ۱۲۳۴۵۶');
-      node.dispatchEvent(
-        new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
-      );
-    });
+    expect(await pasteText(firstDigit, 'مرجع ۲۴، کد ۱۲۳۴۵۶')).toBe(true);
     await expect(firstDigit).toHaveValue('');
     await expect(firstDigit).toHaveAccessibleDescription(t('auth.otp.pasteCode', locale));
     await expect(firstDigit).toBeFocused();

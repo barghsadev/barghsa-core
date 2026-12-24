@@ -16529,7 +16529,8 @@
         "Targeted dashboard checks passed on five engines and devices, including filtered invoice and contract links under changed grants. This covers the prior navigation failure only. The scheduled matrix and live report are still required.",
         "Read-only defaults and transient checkout credentials now cover the other workflows that run shared test code. All three workflow isolation checks passed. Verify the protected source, complete browser matrix and authorized scheduled delivery.",
         "Hosted Chromium shard 5 on a77ebb459 flagged a flaky Persian return after recovery. Confirming the actual destination heading resolved the reproduced handoff race in 20 cases across five browser projects. Recheck the full matrix and its delivery on the accepted source.",
-        "Disabled the temporary diagnostic workflow and verified GitHub still lists the separate nightly as active. The four push diagnostics reported read-only tokens and zero artifacts remaining. Two fixture logs showed host networking plus Docker socket access. The two adjacent scheduled revisions were outside that window. Workflow logs do not establish host-level activity. Retain the matrix and delivery gates."
+        "Disabled the temporary diagnostic workflow and verified GitHub still lists the separate nightly as active. The four push diagnostics reported read-only tokens and zero artifacts remaining. Two fixture logs showed host networking plus Docker socket access. The two adjacent scheduled revisions were outside that window. Workflow logs do not establish host-level activity. Retain the matrix and delivery gates.",
+        "Firefox returned no payload for six constructed clipboard-event cases. Production checks now use the existing cancellable text event and assert that handlers consume it. All 65 affected cases passed across the five projects, including a targeted repeat after a trace write ran out of space. Complete the hosted matrix on matching source."
       ],
       "owner": null,
       "depends_on": [],
@@ -17190,7 +17191,7 @@
             2018977564235276,
             2257785890951421,
             1392387498026738,
-            3133391539229637,
+            1586142255767582,
             2729779601575104,
             3285857993998492,
             1490782710851506,
@@ -17221,7 +17222,8 @@
             1712356329198246,
             554227731357372,
             1914630305252813,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "source_renewals": [
             1757021867272212,
@@ -17294,7 +17296,8 @@
             873947314958632,
             2471958412697010,
             4362973052934893,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ]
         }
       },
@@ -24627,7 +24630,7 @@
             738324130165064,
             3943848961539723,
             1392387498026738,
-            3133391539229637,
+            1586142255767582,
             2612822904499528,
             2199615111239550,
             1486195667357432,
@@ -24685,7 +24688,8 @@
             4246191963520872,
             554227731357372,
             1914630305252813,
-            4087831981390328
+            4087831981390328,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/registration-acceptance",
           "limitations": [
@@ -24967,7 +24971,8 @@
             873947314958632,
             2471958412697010,
             4362973052934893,
-            1400235267560697
+            1400235267560697,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -27512,7 +27517,7 @@
             982236009655331,
             3889672914548785,
             738324130165064,
-            3133391539229637,
+            1586142255767582,
             1655929277462899,
             3158550876889843,
             269491052623709
@@ -27565,7 +27570,8 @@
             4246191963520872,
             1204006460118351,
             554227731357372,
-            1914630305252813
+            1914630305252813,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/registration-acceptance",
           "limitations": [
@@ -27846,7 +27852,8 @@
             2266401269406965,
             873947314958632,
             2471958412697010,
-            4362973052934893
+            4362973052934893,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -28684,7 +28691,7 @@
             3889672914548785,
             3943848961539723,
             1392387498026738,
-            3133391539229637,
+            1586142255767582,
             2729779601575104,
             3285857993998492,
             2612822904499528,
@@ -28750,7 +28757,8 @@
             554227731357372,
             1914630305252813,
             4087831981390328,
-            56462902520155
+            56462902520155,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -29032,7 +29040,8 @@
             2471958412697010,
             4362973052934893,
             1400235267560697,
-            4360623016347075
+            4360623016347075,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -30228,7 +30237,7 @@
             1499669892738514,
             3092736784003532,
             283370916728061,
-            3133391539229637,
+            1586142255767582,
             1655929277462899,
             3158550876889843,
             269491052623709
@@ -30285,7 +30294,8 @@
             4246191963520872,
             1204006460118351,
             554227731357372,
-            56462902520155
+            56462902520155,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -30569,7 +30579,8 @@
             2266401269406965,
             873947314958632,
             2471958412697010,
-            4360623016347075
+            4360623016347075,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -35047,7 +35058,7 @@
             283370916728061,
             3943848961539723,
             1392387498026738,
-            3133391539229637,
+            1586142255767582,
             2729779601575104,
             3285857993998492,
             2612822904499528,
@@ -35100,7 +35111,8 @@
             1669167978372896,
             554227731357372,
             1914630305252813,
-            4087831981390328
+            4087831981390328,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -35378,7 +35390,8 @@
             873947314958632,
             2471958412697010,
             4362973052934893,
-            1400235267560697
+            1400235267560697,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -35738,7 +35751,7 @@
             283370916728061,
             4222381979134313,
             4177014092591485,
-            3133391539229637,
+            1586142255767582,
             48660772386531,
             519933500287710,
             2961826306340726,
@@ -35860,7 +35873,8 @@
             1669167978372896,
             3509245926460768,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -36495,7 +36509,8 @@
             2266401269406965,
             873947314958632,
             2471958412697010,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -36760,7 +36775,7 @@
             1895737562302856,
             2816114171548278,
             1251800703943403,
-            3133391539229637,
+            1586142255767582,
             1655929277462899,
             3158550876889843
           ],
@@ -36828,7 +36843,8 @@
             1204006460118351,
             3699214883626289,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Owner-approved manual recovery implemented: restricted sealed evidence, independent current reviewer/step-up, dedicated claimant OTP with pre-login CSRF, immutable single-use target/approval, complete before/after audit, revocation of lost authentication and forced password change. Closure requires fresh committed login and both actual manual support-notice references; no automatic notice or live-provider claim.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.2-closure",
@@ -36956,7 +36972,8 @@
             2545104619097812,
             237603907537376,
             2492796956548793,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -68561,7 +68578,7 @@
             1115802510985762,
             1015345108242664,
             1059218929590674,
-            2569632062614659,
+            3227473579074886,
             4191268847463186,
             350519540753524,
             316422370008404,
@@ -68655,7 +68672,8 @@
             554227731357372,
             887551976061438,
             791673162380073,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-geography-terms",
           "limitations": [
@@ -68854,7 +68872,8 @@
             3850211524739063,
             1293484625477038,
             427730334562222,
-            3892578851957722
+            3892578851957722,
+            802422722235794
           ],
           "presentation_renewals": [
             {
@@ -69158,7 +69177,7 @@
             1115802510985762,
             1015345108242664,
             1059218929590674,
-            2569632062614659,
+            3227473579074886,
             4191268847463186,
             350519540753524,
             316422370008404,
@@ -69258,7 +69277,8 @@
             554227731357372,
             887551976061438,
             791673162380073,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-geography-terms",
           "limitations": [
@@ -69457,7 +69477,8 @@
             3850211524739063,
             1293484625477038,
             427730334562222,
-            3892578851957722
+            3892578851957722,
+            802422722235794
           ],
           "presentation_renewals": [
             {
@@ -69761,7 +69782,7 @@
             1115802510985762,
             1015345108242664,
             1059218929590674,
-            2569632062614659,
+            3227473579074886,
             4191268847463186,
             350519540753524,
             316422370008404,
@@ -69870,7 +69891,8 @@
             554227731357372,
             887551976061438,
             791673162380073,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-geography-terms",
           "limitations": [
@@ -70069,7 +70091,8 @@
             3850211524739063,
             1293484625477038,
             427730334562222,
-            3892578851957722
+            3892578851957722,
+            802422722235794
           ],
           "presentation_renewals": [
             {
@@ -70371,7 +70394,7 @@
             1115802510985762,
             1015345108242664,
             1059218929590674,
-            2569632062614659,
+            3227473579074886,
             4191268847463186,
             350519540753524,
             316422370008404,
@@ -70462,7 +70485,8 @@
             554227731357372,
             887551976061438,
             791673162380073,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-geography-terms",
           "limitations": [
@@ -70661,7 +70685,8 @@
             3850211524739063,
             1293484625477038,
             427730334562222,
-            3892578851957722
+            3892578851957722,
+            802422722235794
           ],
           "presentation_renewals": [
             {
@@ -99497,7 +99522,7 @@
             4177014092591485,
             587481159469981,
             1021865527892159,
-            2569632062614659,
+            3227473579074886,
             4191268847463186,
             350519540753524,
             1021997809095630,
@@ -99572,7 +99597,8 @@
             1906763528038679,
             368084830734632,
             2843492493811068,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/service-configuration-readiness",
           "limitations": [
@@ -99842,7 +99868,8 @@
             1580571090842672,
             3190172655963429,
             3109887200270606,
-            1337976970448360
+            1337976970448360,
+            802422722235794
           ],
           "presentation_renewals": [
             {
@@ -106915,7 +106942,7 @@
             3774473323349490,
             587481159469981,
             1021865527892159,
-            2569632062614659,
+            3227473579074886,
             4191268847463186,
             350519540753524,
             1021997809095630,
@@ -106960,7 +106987,8 @@
             2468726872996201,
             368084830734632,
             2843492493811068,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Versioned guarded settings/defaults/validation/audit, advanced duration/lead-time snapshots, current request/approval cap checks and bilingual accessible UI/captured-command save/reload verified. Canonical requirement reconciled with current-cap approval safeguard; existing submitted snapshots remain immutable.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -106994,7 +107022,8 @@
             2201407232542052,
             4000583240665780,
             4200943763172086,
-            1336806270327231
+            1336806270327231,
+            802422722235794
           ]
         },
         "current_consumer_inspection": {
@@ -254718,7 +254747,7 @@
             3305194367762875,
             2227830664876664,
             915118387577748,
-            1414613795873132,
+            1801667547770750,
             4076013071949955,
             335271907751690,
             1259463761041715,
@@ -254879,7 +254908,8 @@
             2860726217167753,
             4453116591878031,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Separate Apply action changes the applied code and triggers authoritative quote validation; unapplied edits block advancing. Submission revalidates and redeems in the same transaction; matching-category discounts and once-only redemption retained.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -255271,7 +255301,8 @@
             1691810531313352,
             3185405735885627,
             3850211524739063,
-            157168477508900
+            157168477508900,
+            2936211891431024
           ],
           "presentation_renewals": [
             {
@@ -272147,7 +272178,7 @@
             827730331730238,
             3305194367762875,
             915118387577748,
-            1414613795873132,
+            1801667547770750,
             4076013071949955,
             335271907751690,
             1938099183889084,
@@ -272278,7 +272309,8 @@
             2860726217167753,
             4453116591878031,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Optional gift entry triggers server quote validation; the exact applied value enters the review snapshot and is atomically revalidated/redeemed at submit.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/advanced-electricity-acceptance",
@@ -272570,7 +272602,8 @@
             873947314958632,
             3185405735885627,
             2471958412697010,
-            157168477508900
+            157168477508900,
+            2936211891431024
           ],
           "presentation_renewals": [
             {
@@ -309548,7 +309581,7 @@
             3750202310361304,
             827730331730238,
             915118387577748,
-            1414613795873132,
+            1801667547770750,
             3817337598802695,
             573882573797182,
             3399696567996347,
@@ -309699,7 +309732,8 @@
             2860726217167753,
             4453116591878031,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/saving-authoritative-review",
           "binding_renewal": {
@@ -310016,7 +310050,8 @@
             873947314958632,
             3185405735885627,
             2471958412697010,
-            157168477508900
+            157168477508900,
+            2936211891431024
           ],
           "presentation_renewals": [
             {
@@ -411288,7 +411323,8 @@
             887551976061438,
             791673162380073,
             3231685827857745,
-            56462902520155
+            56462902520155,
+            3795599761324096
           ],
           "source_evidence": [
             4155077857331170,
@@ -411323,7 +411359,7 @@
             2997009977643615,
             645881154162937,
             315801395080800,
-            3133391539229637,
+            1586142255767582,
             4477110030125380,
             2513886959410569,
             3845513286183517,
@@ -411428,7 +411464,8 @@
             1293484625477038,
             427730334562222,
             2417233541508001,
-            4360623016347075
+            4360623016347075,
+            2618827980310362
           ]
         }
       }
@@ -461031,7 +461068,7 @@
             4174945584124887,
             1059218929590674,
             830037159685954,
-            2569632062614659,
+            3227473579074886,
             1285715270045079,
             3817337598802695,
             3349478136349876,
@@ -461051,7 +461088,7 @@
             83899348729019,
             3741008851621713,
             1275511435459627,
-            3133391539229637,
+            1586142255767582,
             814781291760616,
             1925109200694715,
             2513886959410569,
@@ -461518,7 +461555,8 @@
             182673284952002,
             293652692223920,
             4087831981390328,
-            791673162380073
+            791673162380073,
+            3795599761324096
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-conditional-form-closure/proof.json",
           "scope_dispositions": [
@@ -461647,7 +461685,8 @@
             498384524729098,
             4464619891248467,
             2666258678563651,
-            427730334562222
+            427730334562222,
+            149098771592441
           ]
         }
       }
@@ -496568,7 +496607,7 @@
             1800116186432801,
             994334793790206,
             1059218929590674,
-            2569632062614659,
+            3227473579074886,
             1285715270045079,
             343211254820146,
             3817337598802695,
@@ -497351,7 +497390,8 @@
             293652692223920,
             4087831981390328,
             791673162380073,
-            1470278577705326
+            1470278577705326,
+            3795599761324096
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-team-member-recovery/proof.json",
           "limitations": [
@@ -497491,7 +497531,8 @@
             1229312391242864,
             2604176382066795,
             427730334562222,
-            3955112587712579
+            3955112587712579,
+            802422722235794
           ]
         }
       }
@@ -520566,7 +520607,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -520703,7 +520744,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "PasswordField retains four visual segments and an accessible numeric progress estimate, gray empty/red weak/orange fair/yellow strong/green very strong states, hidden empty idle feedback, visible focused or nonempty feedback, reserved layout space and reduced-motion-aware slide/fade transitions. Final FA/EN component and production browser checks include blur, empty, loading, stale input, download failure and recovery.",
           "limitations": [
@@ -520805,7 +520847,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -521112,7 +521155,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -521249,7 +521292,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Owner approved local zxcvbn on2026-11-06 with all required UI. Original estimator factory, 0–4 score mapping and all ten original predictable/long-password assertions remain exact. No third-party request or password transmission; the interaction-only estimator and localized feedback preserve original initial/interaction budgets.",
           "limitations": [
@@ -521351,7 +521395,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -521658,7 +521703,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -521795,7 +521840,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "All five exact Persian/English display labels and level-specific improvement hints are verified independently against fixed expected strings, numeric scores and distinct segment colors. Locale and input own the current assessment; stale results cannot replace it.",
           "limitations": [
@@ -521897,7 +521943,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -522204,7 +522251,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -522341,7 +522388,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Meter remains informational. Existing minimum-password function/backend validation unchanged; a predictable password meeting the minimum remains submittable with valid current consent. Original strength and backend password-policy assertions retained.",
           "limitations": [
@@ -522443,7 +522491,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -522750,7 +522799,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -522887,7 +522936,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing trailing visibility toggle is type=button, switches password/text with aria-pressed and retains its accessible localized label. It does not submit forms or force estimator loading when disabled for login.",
           "limitations": [
@@ -522989,7 +523039,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -531290,7 +531341,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -531427,7 +531478,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing AuthLayout uses two equal desktop columns, configured local brand/title/slogan, three localized value propositions with icons, centered constrained forms and root version. Reviewed desktop FA/EN captures and theme/keyboard/axe checks retain this layout.",
           "limitations": [
@@ -531529,7 +531581,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -531836,7 +531889,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -531973,7 +532026,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing mobile layout stacks a compact linked brand above full-width constrained forms and hides desktop propositions. Final MobileChrome FA/EN light/dark screenshots, no-horizontal-overflow and touch/keyboard/auth journey checks passed.",
           "limitations": [
@@ -532075,7 +532129,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -532382,7 +532437,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -532519,7 +532574,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Separate public auth entry and nested layout render no AppShell, sidebar/topbar/bottom tabs or account data. Delayed current-session and expired-session tests verify forms never render before the entry decision and private dashboard/profile/admin/financial reads do not occur for guests.",
           "limitations": [
@@ -532621,7 +532677,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -532928,7 +532985,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -533065,7 +533122,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing language switch stays at the directional trailing edge before login/registration and updates lang/dir immediately without losing form state. Chosen language survives reload and later visits in an English browser; current FA/EN journeys and localized errors remain valid.",
           "limitations": [
@@ -533167,7 +533225,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -533474,7 +533533,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -533611,7 +533670,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "New current uncached session check precedes auth forms. Signed-in visitors to login/register/register-verify/forgot-password/activation enter canonical /app with unchanged role/terms/profile/onboarding gates; expired sessions retain public form access. Desktop/mobile tests cover delayed ownership and no private content flash.",
           "limitations": [
@@ -533713,7 +533773,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -534020,7 +534081,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -534157,7 +534218,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing login accepts normalized email/mobile and preserves raw password, explicit errors/restart for uncertain results, current CSRF, captured requests and disabled states. Visibility, recovery/registration links, conditional OTP/trust-device stage, light/dark/FA/EN/keyboard/a11y and successful ownership handoff verified. Duplicate link-prompt copy corrected.",
           "limitations": [
@@ -534259,7 +534321,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -534566,7 +534629,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -534703,7 +534766,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing registration keeps current immutable terms receipt, acceptance checkbox/exact link, username/password minimum and local meter, login/recovery links and subsequent owned OTP stage. Rejected/uncertain starts cannot duplicate or silently switch a captured submission; native and browser consent/security assertions remain intact.",
           "limitations": [
@@ -534805,7 +534869,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -535112,7 +535177,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -535249,7 +535314,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing password recovery keeps generic start, owned OTP/reset capability, confirm/new-password meter, validation/cooldown, safe rejected-value retention, captured uncertain outcomes and accepted success redirect/toast to login. No automatic retry of possibly consumed reset authority.",
           "limitations": [
@@ -535351,7 +535417,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -535658,7 +535725,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -535795,7 +535862,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing OtpInput preserves six digits, autofocus/advance, paste/backspace, numeric-keyboard normalization, LTR digit order in RTL and60-second resend. Registration auto-completion and explicit login Verify/trust opt-in remain distinct. Component, native and production browser checks preserve code/expiry/cooldown/uncertain-result safeguards.",
           "limitations": [
@@ -535897,7 +535965,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -536204,7 +536273,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -536341,7 +536410,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing required-change stage remains in the public login layout, requires confirmation and minimum-valid password, shows meter, emits success toast, clears accepted credential/grant state and returns to login. Native tests retain one-use grant, old-session revocation and pre-session ownership/security safeguards.",
           "limitations": [
@@ -536443,7 +536513,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -536750,7 +536821,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -536887,7 +536958,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Existing terms content/date/language/exact-version reader now includes public published-version history with20-row keyset pagination, immutable IDs/public labels/publication times only, draft/unknown cursor equivalence and malformed/repeated cursor400. History retry preserves document/prior rows and exact cursor; viewing creates zero acceptances. Existing current-version commercial guards and acceptance receipts unchanged.",
           "limitations": [
@@ -536989,7 +537061,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -537296,7 +537369,7 @@
             3859385006634468,
             4336739995083235,
             1356350277683447,
-            3133391539229637,
+            1586142255767582,
             271984339233944,
             2103808873800368,
             3285857993998492,
@@ -537433,7 +537506,8 @@
             1429890648736957,
             2777115060869069,
             554227731357372,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "criterion_result": "Six OTP page messages now use conditional delivery wording with the same masked destinations. Existing generic start and backend challenge/registration/reset response boundaries unchanged; no provider acceptance claim or account-existence disclosure added. Actual OTP delivery remains on the protected contact path, not general inbox.",
           "limitations": [
@@ -537535,7 +537609,8 @@
             4003518106387290,
             1378468093714675,
             3850211524739063,
-            3926589641149429
+            3926589641149429,
+            2618827980310362
           ],
           "presentation_renewals": [
             {
@@ -581936,7 +582011,7 @@
             3706306471464163,
             1021426775527709,
             316422370008404,
-            2569632062614659,
+            3227473579074886,
             1893414882813366
           ],
           "checks": [
@@ -581953,7 +582028,8 @@
             2145393122335870,
             1120254049262577,
             7323170942162,
-            533177648615263
+            533177648615263,
+            3795599761324096
           ],
           "criterion_result": "Bilingual province/city CRUD, expandable city workspace, filters/pagination, focus recovery and 200-row all-or-none city import implemented. Twelve current browser journeys verify CRUD/error/raw-input/import/keyboard behavior with Axe assertions. Existing accepted native import, current-session/version/audit/reference guards reused unchanged.",
           "limitations": [
@@ -581986,7 +582062,8 @@
             2132721234483309,
             2804588992670757,
             4200943763172086,
-            2199691991582449
+            2199691991582449,
+            802422722235794
           ]
         }
       }
@@ -582687,7 +582764,7 @@
             3889672914548785,
             3672242373902568,
             1021865527892159,
-            2569632062614659,
+            3227473579074886,
             4191268847463186,
             350519540753524,
             1021997809095630,
@@ -582724,7 +582801,8 @@
             368084830734632,
             1282268979982562,
             2843492493811068,
-            554227731357372
+            554227731357372,
+            3795599761324096
           ],
           "criterion_result": "Existing independent simple/advanced green activation, thresholds and percentage sliders verified. Existing contract duration, lead days and increase controls and versioned online top-up limit verified on current settings/workspace routes. Native activation safety and snapshots remain source-current. Bilingual light/dark desktop/mobile validation, receipt recovery and denial pass; documentation maps existing controls.",
           "limitations": [
@@ -582761,7 +582839,8 @@
             3938413233266404,
             2266401269406965,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            802422722235794
           ],
           "presentation_renewals": [
             {
@@ -598406,8 +598485,8 @@
             1710331146100240,
             915118387577748,
             1251739930958731,
-            2569632062614659,
-            1414613795873132,
+            3227473579074886,
+            1801667547770750,
             2659289965354192,
             3016810819210728,
             3358195112718601,
@@ -598420,7 +598499,7 @@
             645881154162937,
             3741008851621713,
             1275511435459627,
-            3133391539229637,
+            1586142255767582,
             974430934913080,
             3561200998564898,
             2840892598324946,
@@ -599438,7 +599517,8 @@
             293652692223920,
             1470278577705326,
             3231685827857745,
-            118273939281060
+            118273939281060,
+            3795599761324096
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-performance-evidence-acceptance/acceptance-proof.json",
           "scope_dispositions": [
@@ -599646,7 +599726,8 @@
             175105926537626,
             2617393931961483,
             4307345204251557,
-            2003150919019273
+            2003150919019273,
+            4246246893499627
           ]
         },
         "batches": [
@@ -603421,7 +603502,8 @@
             1987183126531504,
             4121307789506889,
             293652692223920,
-            4087831981390328
+            4087831981390328,
+            3795599761324096
           ],
           "source_evidence": [
             3290833259383967,
@@ -603593,7 +603675,7 @@
             1683990450037893,
             1945297477966745,
             1021865527892159,
-            2569632062614659,
+            3227473579074886,
             4191268847463186,
             350519540753524,
             1021997809095630,
@@ -603614,7 +603696,8 @@
             3081449145699047,
             3778573456041870,
             175105926537626,
-            2666258678563651
+            2666258678563651,
+            802422722235794
           ]
         }
       }
@@ -813046,6 +813129,7 @@
       "3350269053887473": "Thirty-four shared cases, 70 web unit cases and 24 production browser cases passed. Chromium and mobile Safari in Persian and English covered login, registration, password recovery and mobile/email masking before OTP navigation.",
       "2892671675547246": "All 33 package export and declaration checks, 102 route budgets and the exact generated OpenAPI comparison passed. Shared, API and web type checks and changed-file lint, formatting and diff checks passed. No dependencies, migrations or lockfile changed.",
       "1712356329198246": "Username and recovery phone forms accept Persian and Arabic digits and preview the canonical destination in international format when it differs. Email digit spelling is preserved and verification shows a separate masked destination for each code. Both existing username codes are still required with exact route, actor and challenge ownership. Validation on 320 px WebKit returns focus after tapping submit with an invalid value. Fifty-six browser cases passed; the final rebuild passed 24 focused browser cases, 26 unit cases, and 212 budgets. 32 API integration cases passed. Final Farsi and English captures reach 320 px. Logs are in /tmp/barghsa-form-review/sign-in-address-*.",
+      "3795599761324096": "Reproduced both city import journeys and recovery clipboard failures in Firefox for English and Persian. The existing cancellable text paste fixture now supplies the same clipboard data in every browser. Rechecked paste ownership, Unicode OTP rejection, failure focus, untouched drafts, selection and append limits, default paste and final gift validation. The production subset passed 62 of 65 with three local ENOSPC errors while saving Playwright traces. The affected six-case WebKit and mobile Chrome slice then passed with one worker and zero retries after reclaiming build cache. All 65 distinct cases passed across five projects. Format and ESLint passed.",
       "2170048570220846": "Shared password rules drive the registration minimum and the distinct 128-character reset and forced-change cap. The browser consumes the same constants without loading the server schema runtime. The generated OpenAPI matches the committed contract exactly, including the existing error and pattern representations. The pre-change and final schemas also matched for 38 success and ordered-error cases.",
       "1840154407543648": "All 31 shared validation cases and 47 affected web tests passed. Twelve compiled PostgreSQL HTTP cases passed, covering email and mobile registration plus invalid reset and forced-change passwords with no persistent mutation. Other cases in those suites were intentionally unselected in this exact run.",
       "2737157956788082": "Twelve production-build browser checks passed on Chromium and mobile Safari in Persian and English. They verified weak patterns, strong values, interaction-only loading, stale input protection, retry after a failed chunk, and no password transmission during strength evaluation.",
@@ -819009,9 +819093,9 @@
         "path": "apps/api/src/auth/registration-dedup-http.integration.test.ts",
         "sha256": "4a0a22a80e389bd2db7b48da37aed3396f22390202cbb665891af05d19eb7003"
       },
-      "3133391539229637": {
+      "1586142255767582": {
         "path": "apps/web/e2e/password-recovery-forms.spec.ts",
-        "sha256": "0b15356b21525290bba62bf40c6261238ec13ce5edf0011df2998a6fb9e7a830"
+        "sha256": "295efa02439c2a44b8ce8e810d867ba6a2320380d3127700f3bffd38da28d338"
       },
       "3285857993998492": {
         "path": "apps/web/e2e/registration-native-forms.spec.ts",
@@ -823181,9 +823265,9 @@
         "path": "apps/web/e2e/content-forms.spec.ts",
         "sha256": "3bff69fc08f50c9b4e18e35c1352a6a6400e99c335a1be0b787493705b0a9efd"
       },
-      "2569632062614659": {
+      "3227473579074886": {
         "path": "apps/web/e2e/geography-native-forms.spec.ts",
-        "sha256": "91ef8e1db7df4ddf9de887477abe2147981a3b8225595feda7bf2f8fdaf8625e"
+        "sha256": "e2fd070ea9edf3f348b17b05132f063a1ded85bf7862a3f716d0ea4f9631f69c"
       },
       "4191268847463186": {
         "path": "apps/web/e2e/geography-recovery.spec.ts",
@@ -828629,9 +828713,9 @@
         "path": "apps/web/e2e/electricity-correction-forms.spec.ts",
         "sha256": "38cfcd1c25eceb519f7bbb3b3d470e56f08335fc24a64ec2e1491b090febe218"
       },
-      "1414613795873132": {
+      "1801667547770750": {
         "path": "apps/web/e2e/gift-code-paste.ts",
-        "sha256": "8daef733bbcf67b6e3116c9358e4bb2223d8c9fa3844482f045c3e401f4ef347"
+        "sha256": "c4fb6f79aabc495cd0cc0e612bf89815f132b6391587f4a724bb7b11da8a9437"
       },
       "1259463761041715": {
         "path": "apps/web/src/components/CheckoutGiftCode.tsx",
@@ -839054,6 +839138,14 @@
         ],
         "scope": "Renewed auth presentation, browser assertions, and related documentation only. Reused existing evidence for unchanged requirements. Scoped checks and source hashes: /Users/majid/.local/state/barghsa-manual-batches/auth-service-intro-20261125/source-binding.json"
       },
+      "2618827980310362": {
+        "batch": "release-0.6-clipboard-browser-events",
+        "base_commit": "35e4f6f1168830183db8b43059c494ed54f76e97",
+        "paths": [
+          "apps/web/e2e/password-recovery-forms.spec.ts"
+        ],
+        "scope": "Reproduced both city import journeys and recovery clipboard failures in Firefox for English and Persian. The existing cancellable text paste fixture now supplies the same clipboard data in every browser. Rechecked paste ownership, Unicode OTP rejection, failure focus, untouched drafts, selection and append limits, default paste and final gift validation. The production subset passed 62 of 65 with three local ENOSPC errors while saving Playwright traces. The affected six-case WebKit and mobile Chrome slice then passed with one worker and zero retries after reclaiming build cache. All 65 distinct cases passed across five projects. Format and ESLint passed."
+      },
       "1833523865638296": {
         "batch": "release-0.6-registration-proof-callers-and-browser-readback",
         "base_commit": "820405f4a44efb5f795efd5c5144723fde29d9c7",
@@ -847461,6 +847553,14 @@
         "proof": "/Users/majid/.local/state/barghsa-manual-batches/2026-11-28-local-staff-fixtures/local-source-binding.json",
         "scope": "Verified the changed test coverage for the current controls and retained earlier evidence for the other acceptance criteria."
       },
+      "802422722235794": {
+        "batch": "release-0.6-clipboard-browser-events",
+        "base_commit": "35e4f6f1168830183db8b43059c494ed54f76e97",
+        "paths": [
+          "apps/web/e2e/geography-native-forms.spec.ts"
+        ],
+        "scope": "Reproduced both city import journeys and recovery clipboard failures in Firefox for English and Persian. The existing cancellable text paste fixture now supplies the same clipboard data in every browser. Rechecked paste ownership, Unicode OTP rejection, failure focus, untouched drafts, selection and append limits, default paste and final gift validation. The production subset passed 62 of 65 with three local ENOSPC errors while saving Playwright traces. The affected six-case WebKit and mobile Chrome slice then passed with one worker and zero retries after reclaiming build cache. All 65 distinct cases passed across five projects. Format and ESLint passed."
+      },
       "1648731707545570": {
         "batch": "release-0.5-theme-direction-completion",
         "base_commit": "99a749417c203687e75fc79fa6cf3223629d2ff5",
@@ -854533,6 +854633,14 @@
         ],
         "proof": "/Users/majid/.local/state/barghsa-manual-batches/2026-11-28-electricity-company-profile/local-source-binding.json",
         "scope": "Reviewed eligibility, route entry links, and relocated electricity copy. The earlier evidence continues to apply to behaviors outside these changes."
+      },
+      "2936211891431024": {
+        "batch": "release-0.6-clipboard-browser-events",
+        "base_commit": "35e4f6f1168830183db8b43059c494ed54f76e97",
+        "paths": [
+          "apps/web/e2e/gift-code-paste.ts"
+        ],
+        "scope": "Reproduced both city import journeys and recovery clipboard failures in Firefox for English and Persian. The existing cancellable text paste fixture now supplies the same clipboard data in every browser. Rechecked paste ownership, Unicode OTP rejection, failure focus, untouched drafts, selection and append limits, default paste and final gift validation. The production subset passed 62 of 65 with three local ENOSPC errors while saving Playwright traces. The affected six-case WebKit and mobile Chrome slice then passed with one worker and zero retries after reclaiming build cache. All 65 distinct cases passed across five projects. Format and ESLint passed."
       },
       "1477094350718663": {
         "batch": "2026-11-28-electricity-company-profile",
@@ -869085,6 +869193,15 @@
         ],
         "scope": "The three staff specs now require the localized discard dialog and verify that it closes when a dirty draft leaves the record. Chromium passed all 28 cases. The other four configured projects passed all 104 affected queue cases, including Persian RTL, English, both themes, permission loss, failed reads, back/forward navigation, draft clearing and axe. Web typecheck, focused ESLint, Prettier and diff checks passed. Application code, all draft guards, timeouts, retry budgets, read/write counts and accessibility limits are unchanged."
       },
+      "149098771592441": {
+        "batch": "release-0.6-clipboard-browser-events",
+        "base_commit": "35e4f6f1168830183db8b43059c494ed54f76e97",
+        "paths": [
+          "apps/web/e2e/geography-native-forms.spec.ts",
+          "apps/web/e2e/password-recovery-forms.spec.ts"
+        ],
+        "scope": "Reproduced both city import journeys and recovery clipboard failures in Firefox for English and Persian. The existing cancellable text paste fixture now supplies the same clipboard data in every browser. Rechecked paste ownership, Unicode OTP rejection, failure focus, untouched drafts, selection and append limits, default paste and final gift validation. The production subset passed 62 of 65 with three local ENOSPC errors while saving Playwright traces. The affected six-case WebKit and mobile Chrome slice then passed with one worker and zero retries after reclaiming build cache. All 65 distinct cases passed across five projects. Format and ESLint passed."
+      },
       "540682085602748": {
         "batch": "release-0.6-admin-theme-default",
         "base_commit": "2a36d073c475e40dacb32004321d517a8047201e",
@@ -877020,6 +877137,16 @@
           "apps/api/src/crm/verification-case.controller.ts"
         ],
         "scope": "Reviewed the strict parsers and field allowlists used by 23 operation descriptions, including notification replay revisions and CRM evidence items. Four additional operations now expose their actual Zod inputs instead of an empty shared type. The compiled OpenAPI drift check and client generation matched, 336 JSON request descriptions comprising 363 alternatives passed the closed-envelope assertion, 229 isolated controller cases, API and client typechecks, SQL lint fixture, lint and formatting passed. The theme annotation is the sole user settings change. Reviewed each SQL interpolation against the constant profile query, bound IDs and fixed owner flag before renewing the SQL review digest. No runtime handler, permission or SQL changed."
+      },
+      "4246246893499627": {
+        "batch": "release-0.6-clipboard-browser-events",
+        "base_commit": "35e4f6f1168830183db8b43059c494ed54f76e97",
+        "paths": [
+          "apps/web/e2e/geography-native-forms.spec.ts",
+          "apps/web/e2e/gift-code-paste.ts",
+          "apps/web/e2e/password-recovery-forms.spec.ts"
+        ],
+        "scope": "Reproduced both city import journeys and recovery clipboard failures in Firefox for English and Persian. The existing cancellable text paste fixture now supplies the same clipboard data in every browser. Rechecked paste ownership, Unicode OTP rejection, failure focus, untouched drafts, selection and append limits, default paste and final gift validation. The production subset passed 62 of 65 with three local ENOSPC errors while saving Playwright traces. The affected six-case WebKit and mobile Chrome slice then passed with one worker and zero retries after reclaiming build cache. All 65 distinct cases passed across five projects. Format and ESLint passed."
       },
       "84542650445597": {
         "batch": "release-0.6-layout-and-brand-refresh",
