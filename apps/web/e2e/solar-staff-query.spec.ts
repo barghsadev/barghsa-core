@@ -1,3 +1,4 @@
+import { discardStaffDraft } from './staff-draft-navigation';
 import { routePostalRecords } from './solar-postal-record-fixture';
 import { test, expect, type Page } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
@@ -295,6 +296,9 @@ for (const locale of ['en', 'fa'] as const)
             exact: true,
           })
           .click();
+        await discardStaffDraft(page, locale);
+        await expect(guidance).toHaveCount(0);
+        expect(page.url()).not.toContain('LOCAL-');
         await expect.poll(() => new URL(page.url()).search).toBe(beforeOpen.search);
         await expect(row(last)).toBeVisible();
         denied = true;

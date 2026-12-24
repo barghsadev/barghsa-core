@@ -11285,7 +11285,8 @@
         "The running staging image now verifies newly stored WAL ciphertext before acknowledging archival to PostgreSQL. The exact replacement image passed 22 native backup tests and a fresh image scan found zero High or Critical vulnerabilities. The same database volume and cluster remained active. The new segment reached the versioned EU store, decrypted to the local SHA-256 and contained the selected restore point. A read-only inventory found 13 current-cluster full backups and 397 WAL segments across about 4.5 days. The effective retention minima were 14 and 7 days and the policy planned no deletions. Verify the full retention windows, approved P1 delivery and the production-equivalent backup.",
         "The regular staging timer fired on November 20 at 03:00:00 UTC. The exact running PostgreSQL image published a verified 9,201,269-byte encrypted EU backup. Its manifest and journal matched, and active Prometheus independently read all three updated values with the staging and core database labels. The complete retention windows, production-equivalent backup, and approved P1 delivery remain open.",
         "The second regular November 20 timer fired at 15:00:01 UTC. The same PostgreSQL image verified the 9,175,584-byte encrypted EU backup and read back its manifest. Prometheus read the three updated values for that same systemd invocation. Verify the complete retention windows, production-equivalent backup and approved P1 delivery.",
-        "December 24 read-only EU storage inventory found 28 full backups on the live staging cluster across all 14 UTC dates, with a maximum gap of 43,214 seconds. All 28 size checks matched the manifests. The single timeline contained 956 consecutive encrypted WAL segments with no missing ordinals and spanned more than 15 days. The latest manifest, data and WAL objects returned version IDs. The active archive reported zero failures. Verify an actual oldest-window restore and the owner-selected launch storage and recovery gates."
+        "December 24 read-only EU storage inventory found 28 full backups on the live staging cluster across all 14 UTC dates, with a maximum gap of 43,214 seconds. All 28 size checks matched the manifests. The single timeline contained 956 consecutive encrypted WAL segments with no missing ordinals and spanned more than 15 days. The latest manifest, data and WAL objects returned version IDs. The active archive reported zero failures. Verify an actual oldest-window restore and the owner-selected launch storage and recovery gates.",
+        "Staging-only PITR for 2026-12-17T16:35:54.717294+00:00 restored encrypted full and WAL to a socket-only disposable database in 136.088s. Seven archived segments and the replay stop prove the immediately preceding commit at 16:25:38.978233 and exclusion of the next at 16:52:53.880667 UTC. Native verification, cluster ID, indexes and three table reads passed. The unchanged 300s limit failed with a 615.739s gap during a quiet period. The older staging fingerprints matched but are not a reference captured at that target. Keep the failed limit. Obtain a fresh source-bound recovery rehearsal with an independently confirmed reference commit, table digests and release service readiness."
       ],
       "owner": null,
       "depends_on": [],
@@ -11441,6 +11442,28 @@
         "staging_retained_sequence_dec24": {
           "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-staging-backup-retention/current-retention-20261224.json",
           "sha256": "ef7fa56e841511141975ccfdb5927e0fe0e854786b273b10d2218aa6f68e3e59"
+        },
+        "week_boundary_pitr_dec24": {
+          "week-boundary-replay-evidence.json": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-replay-evidence.json",
+            "sha256": "b1120ab14f905195b651f8389c9b2a948f49033b03fb448702b2b87ac1ad10f6"
+          },
+          "week-boundary-timestamps.json": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-timestamps.json",
+            "sha256": "474c4db00d9bd9434cb2c39dd666c9419c2ee13a77fb1c2c0735b624fb168ed4"
+          },
+          "week-boundary-pitr.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-pitr.sh",
+            "sha256": "b7b7ee311fc11136a40d1927a6343a03ef87eef446858bef3a9f17893ac67c01"
+          },
+          "verify-week-boundary-commits.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/verify-week-boundary-commits.sh",
+            "sha256": "40397722d7d49b2f37eec76be22b2275962ecea12744bc0023d7d17224a0c9d5"
+          },
+          "archive-date-sample.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/archive-date-sample.sh",
+            "sha256": "1e41358580b87602cea99aa7f01f356545b0c0f8f6875a515644c25cebb2c043"
+          }
         }
       }
     },
@@ -11474,7 +11497,8 @@
         "An isolated point-in-time restore from the live staging backup completed in 48 seconds. It recovered both application databases and the committed pre-target marker, excluded the post-target marker, matched the PostgreSQL system ID, and reported zero invalid indexes. The live logical cutover matched all 373 application table fingerprints, roles, grants and ordering. The full core-service recovery rehearsal and independent RPO and RTO verification remain open.",
         "An isolated restore of the verified staging pre-switch backup replayed the new EU WAL segment through the exact named checkpoint in 28.981 seconds. The PostgreSQL system ID and users, orders and invoices fingerprints matched the independent baseline. All indexes were valid and the restored server listened only on the private local socket. The core-service recovery target and production-equivalent rehearsal remain open.",
         "The exact f7c488e16 Linux amd64 app and web passed one isolated paired recovery exercise in 20.862 seconds. Recovered exact configuration and two versioned object payloads with their tags, then replayed the encrypted physical PostgreSQL backup and WAL through the confirmed checkpoint. Database RPO was 0.000 seconds. The confirmed after-base commit survived and the later commit was absent. The same recovered state passed 11 HTTPS checks, including the default profile, wallet, all four owned services and logout revocation. Invoice, payment, refund and service identity readbacks were unchanged. The exact final release, real off-server paired recovery and protected topology and alert receipts remain open.",
-        "The exact f7c488e16 Linux amd64 app and web passed a paired recovery exercise through the versioned EU staging store in 56.234 seconds. Read both pinned EU versions after deleting the local source volume and archive. Recovered exact configuration and two versioned object payloads with their tags, then replayed the encrypted physical PostgreSQL backup and WAL through the confirmed checkpoint. Database RPO was 0.000 seconds. The confirmed after-base commit survived and the later commit was absent. The same recovered state passed 11 HTTPS checks, including the default profile, wallet, all four owned services and logout revocation. Invoice, payment, refund and service identity readbacks were unchanged. The exact frozen release, protected production-equivalent topology and alert receipts remain open."
+        "The exact f7c488e16 Linux amd64 app and web passed a paired recovery exercise through the versioned EU staging store in 56.234 seconds. Read both pinned EU versions after deleting the local source volume and archive. Recovered exact configuration and two versioned object payloads with their tags, then replayed the encrypted physical PostgreSQL backup and WAL through the confirmed checkpoint. Database RPO was 0.000 seconds. The confirmed after-base commit survived and the later commit was absent. The same recovered state passed 11 HTTPS checks, including the default profile, wallet, all four owned services and logout revocation. Invoice, payment, refund and service identity readbacks were unchanged. The exact frozen release, protected production-equivalent topology and alert receipts remain open.",
+        "Staging-only PITR for 2026-12-17T16:35:54.717294+00:00 restored encrypted full and WAL to a socket-only disposable database in 136.088s. Seven archived segments and the replay stop prove the immediately preceding commit at 16:25:38.978233 and exclusion of the next at 16:52:53.880667 UTC. Native verification, cluster ID, indexes and three table reads passed. The unchanged 300s limit failed with a 615.739s gap during a quiet period. The older staging fingerprints matched but are not a reference captured at that target. Keep the failed limit. Obtain a fresh source-bound recovery rehearsal with an independently confirmed reference commit, table digests and release service readiness."
       ],
       "owner": null,
       "depends_on": [],
@@ -11584,6 +11608,28 @@
         "paired_synthetic_eu_recovery": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/staging-preparation-paired-eu-recovery-20261120.json",
           "sha256": "0b8cec40fe2e61e13fa1567235fcb42153f4cdfeae1052e2ba1b686dbfffa214"
+        },
+        "week_boundary_pitr_dec24": {
+          "week-boundary-replay-evidence.json": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-replay-evidence.json",
+            "sha256": "b1120ab14f905195b651f8389c9b2a948f49033b03fb448702b2b87ac1ad10f6"
+          },
+          "week-boundary-timestamps.json": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-timestamps.json",
+            "sha256": "474c4db00d9bd9434cb2c39dd666c9419c2ee13a77fb1c2c0735b624fb168ed4"
+          },
+          "week-boundary-pitr.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-pitr.sh",
+            "sha256": "b7b7ee311fc11136a40d1927a6343a03ef87eef446858bef3a9f17893ac67c01"
+          },
+          "verify-week-boundary-commits.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/verify-week-boundary-commits.sh",
+            "sha256": "40397722d7d49b2f37eec76be22b2275962ecea12744bc0023d7d17224a0c9d5"
+          },
+          "archive-date-sample.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/archive-date-sample.sh",
+            "sha256": "1e41358580b87602cea99aa7f01f356545b0c0f8f6875a515644c25cebb2c043"
+          }
         }
       }
     },
@@ -11743,7 +11789,8 @@
         "The recovery observer passed all 11 HTTPS checks on the compiled 3f8929fdd app and web images after PostgreSQL logical restore. A dedicated nonstaff account signed in through the normal trusted-device path and read its default profile, dashboard, wallet, and one owned electricity, saving, solar and consultation record. Logout cleared cookies and returned 401 for the former session. Restored record identities, the preexisting unpaid invoice and its payment and refund totals matched after the probe. The active staging data has zero records for each of the four services and no protected synthetic configuration. Provision the independent runner and fixture and verify the final candidate, core-service recovery and live alert receipts.",
         "A one-time staging systemd timer triggered the existing isolated PostgreSQL restore verifier on November 19. The journal bound the start, verifier report and successful exit to one invocation. The latest backup eligible for the captured recovery point matched its original EU manifest and the independent source fingerprints. The earlier committed marker survived and the later marker was absent, and the database recovered in 35.224 seconds with zero measured RPO for the covered tables. The temporary units and container were collected. The recurring quarterly execution, delivered failure alerts and the core-service recovery exercise remain open.",
         "The exact f7c488e16 Linux amd64 app and web passed one isolated paired recovery exercise in 20.862 seconds. Recovered exact configuration and two versioned object payloads with their tags, then replayed the encrypted physical PostgreSQL backup and WAL through the confirmed checkpoint. Database RPO was 0.000 seconds. The confirmed after-base commit survived and the later commit was absent. The same recovered state passed 11 HTTPS checks, including the default profile, wallet, all four owned services and logout revocation. Invoice, payment, refund and service identity readbacks were unchanged. The exact final release, real off-server paired recovery and protected topology and alert receipts remain open.",
-        "The exact f7c488e16 Linux amd64 app and web passed a paired recovery exercise through the versioned EU staging store in 56.234 seconds. Read both pinned EU versions after deleting the local source volume and archive. Recovered exact configuration and two versioned object payloads with their tags, then replayed the encrypted physical PostgreSQL backup and WAL through the confirmed checkpoint. Database RPO was 0.000 seconds. The confirmed after-base commit survived and the later commit was absent. The same recovered state passed 11 HTTPS checks, including the default profile, wallet, all four owned services and logout revocation. Invoice, payment, refund and service identity readbacks were unchanged. The exact frozen release, protected production-equivalent topology and alert receipts remain open."
+        "The exact f7c488e16 Linux amd64 app and web passed a paired recovery exercise through the versioned EU staging store in 56.234 seconds. Read both pinned EU versions after deleting the local source volume and archive. Recovered exact configuration and two versioned object payloads with their tags, then replayed the encrypted physical PostgreSQL backup and WAL through the confirmed checkpoint. Database RPO was 0.000 seconds. The confirmed after-base commit survived and the later commit was absent. The same recovered state passed 11 HTTPS checks, including the default profile, wallet, all four owned services and logout revocation. Invoice, payment, refund and service identity readbacks were unchanged. The exact frozen release, protected production-equivalent topology and alert receipts remain open.",
+        "Staging-only PITR for 2026-12-17T16:35:54.717294+00:00 restored encrypted full and WAL to a socket-only disposable database in 136.088s. Seven archived segments and the replay stop prove the immediately preceding commit at 16:25:38.978233 and exclusion of the next at 16:52:53.880667 UTC. Native verification, cluster ID, indexes and three table reads passed. The unchanged 300s limit failed with a 615.739s gap during a quiet period. The older staging fingerprints matched but are not a reference captured at that target. Keep the failed limit. Obtain a fresh source-bound recovery rehearsal with an independently confirmed reference commit, table digests and release service readiness."
       ],
       "owner": null,
       "depends_on": [],
@@ -11843,6 +11890,28 @@
         "paired_synthetic_eu_recovery": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/staging-preparation-paired-eu-recovery-20261120.json",
           "sha256": "0b8cec40fe2e61e13fa1567235fcb42153f4cdfeae1052e2ba1b686dbfffa214"
+        },
+        "week_boundary_pitr_dec24": {
+          "week-boundary-replay-evidence.json": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-replay-evidence.json",
+            "sha256": "b1120ab14f905195b651f8389c9b2a948f49033b03fb448702b2b87ac1ad10f6"
+          },
+          "week-boundary-timestamps.json": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-timestamps.json",
+            "sha256": "474c4db00d9bd9434cb2c39dd666c9419c2ee13a77fb1c2c0735b624fb168ed4"
+          },
+          "week-boundary-pitr.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-pitr.sh",
+            "sha256": "b7b7ee311fc11136a40d1927a6343a03ef87eef446858bef3a9f17893ac67c01"
+          },
+          "verify-week-boundary-commits.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/verify-week-boundary-commits.sh",
+            "sha256": "40397722d7d49b2f37eec76be22b2275962ecea12744bc0023d7d17224a0c9d5"
+          },
+          "archive-date-sample.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/archive-date-sample.sh",
+            "sha256": "1e41358580b87602cea99aa7f01f356545b0c0f8f6875a515644c25cebb2c043"
+          }
         }
       }
     },
@@ -15433,7 +15502,8 @@
         "The exact protected da72ffabe source image artifact matched all five image, SBOM and scan records and all 857 license dispositions. The ordinary push workflow was reporting license findings without enforcement. The existing strict policy now applies to preflight and main pushes. All 12 license cases passed, including preservation of the rejected inventory. Verify the new exact hosted job and final release image distribution receipts.",
         "December 24 scheduled run 51544063253 flagged one critical and three high dependency findings. Vite 6.4.6, mysql2 3.25.0 and parse5 8.1.1 on both paths passed the frozen install and strict local gate. GitHub dependency graph and Dependabot alerts are enabled. Verify the exact hosted scans, image inventory and candidate distribution conditions.",
         "Run 51624477628 failed before scanning because Alpine v3.24 replaced BusyBox r32. Preflight the three runtime pins against the available r35 packages. Review new SBOM entries by exact version and scope before accepting the image gate.",
-        "The revised pins built all five images in run 51624873968. App, web and ClamAV scans reported zero high or critical issues. Both PostgreSQL reports flagged five high findings on the Go 1.27.4 gosu helper, blocking the scan and downstream license job. Rebuild with pinned Go 1.27.5, verify all five exact images, and confirm the strict license and notice gates on the protected source and release candidate."
+        "The revised pins built all five images in run 51624873968. App, web and ClamAV scans reported zero high or critical issues. Both PostgreSQL reports flagged five high findings on the Go 1.27.4 gosu helper, blocking the scan and downstream license job. Rebuild with pinned Go 1.27.5, verify all five exact images, and confirm the strict license and notice gates on the protected source and release candidate.",
+        "Hosted preflight 51626695279 at 011d89553 passed static analysis, the strict dependency gate, all five runtime scans and the enforced 857-entry license inventory (470 allowed, 387 approved). Both database images use Go 1.27.5. All five SBOM and vulnerability report hashes matched the image receipts and artifact digest. Verify the full protected checks, frozen release image identities and final distribution conditions."
       ],
       "owner": null,
       "depends_on": [],
@@ -15647,6 +15717,10 @@
         "current_protected_license_report_readback": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/v06-current-nightly-source-image-readback-20261120.json",
           "sha256": "ed8fa622ea33589483647749b3a4ce812da3a790b6e1ded7c259ecc8b539fb9d"
+        },
+        "hosted_dec24_runtime_scans": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/scan-011d89553.json",
+          "sha256": "af54724e4071bffa6907e6a4bba75a4394fdede784d5a9828cc37d032c054c56"
         }
       },
       "blocker": null
@@ -16312,7 +16386,8 @@
         "The native GitHub probe exposed a denied Docker socket in the non-root job container. A root-started container with a user switch still failed to create the Firefox profile. The pinned image now runs the browser step as the hosted runner user with the same runner's actual socket group and loopback, using the pinned pnpm runtime in runner scratch. The corrected native run passed four real migrated PostgreSQL staff cases with zero retries. Verify the full scheduled matrix and authorized report delivery.",
         "Restored direct execution on GitHub-hosted runners after review of the wrapper's Docker socket mount and host networking. The workflow matches 456a42367 and retains all 40 shards and their gates. The previous dependency installation delay, full scheduled result and live report delivery remain open.",
         "GitHub verified the rollback guard on protected main (44884148480). The exposure-window query returned zero nightly workflow runs. Two manual probes used host networking and the Docker socket (44818957104 and 44819179728). Both had read-only GitHub tokens. The retained logs cannot establish every host action. The expanded guard and checkout changes passed locally. The main-only nightly-browser-delivery environment has one branch rule, zero tags and no secrets. The December 24 scheduled run 51544063253 failed the dependency audit and browser checks, including both locales of provider setup and delivery-window recovery. Verify a clean immutable scheduled rollup, approved sender, recipient and send-only key, and actual delivery.",
-        "Run 51544063253 received 32 of 40 shard reports with 456 unexpected cases. The two notification form journeys and invoice correction matrix now pass all 100 affected cases on the five configured browser projects using pinned Firefox 1575. Other failing journeys, absent reports, the full scheduled matrix and live email delivery remain open."
+        "Run 51544063253 received 32 of 40 shard reports with 456 unexpected cases. The two notification form journeys and invoice correction matrix now pass all 100 affected cases on the five configured browser projects using pinned Firefox 1575. Other failing journeys, absent reports, the full scheduled matrix and live email delivery remain open.",
+        "The electricity and consultation queue and solar guidance journeys now exercise explicit draft discard before queue readback. All 132 targeted cases passed without retries, including the existing savings cases. Other scheduled failures, unavailable shards and actual scheduled email still require verification."
       ],
       "owner": null,
       "depends_on": [],
@@ -415160,7 +415235,8 @@
         "Read back the installed timer on the approved dedicated backup host, execute its isolated restore against an authenticated off-server backup and independent baseline, and retain measured RPO/RTO and failure-alert receipts.",
         "Hosted push run 43477615401 passed all four quarterly fixture and review jobs on ea3c2e76. The first actual scheduled receipt remains open. Its source-bound packet is fixture evidence. Retain the actual production-equivalent recovery, delivery and signed reviews.",
         "The restore verifier captures the PostgreSQL system ID with the source table fingerprints, selects a backup from that system, and checks the restored instance ID. The promotion checker requires that ID in the version 2 baseline, restore report and both off-server manifests. Four accepted invalid receipts reproduced on the old checker and are refused now. All 42 promotion and rollout checks passed. The first native run passed 36 of 38 cases. Two restore readiness waits expired on the throttled fixture as WAL replay was still progressing. Both passed with the original assertions on the isolated follow-up with more CPU. Recapture the version 2 baseline for the approved off-server rehearsal.",
-        "A one-time staging systemd timer triggered the existing isolated PostgreSQL restore verifier on November 19. The journal bound the start, verifier report and successful exit to one invocation. The latest backup eligible for the captured recovery point matched its original EU manifest and the independent source fingerprints. The earlier committed marker survived and the later marker was absent, and the database recovered in 35.224 seconds with zero measured RPO for the covered tables. The temporary units and container were collected. The recurring quarterly execution, delivered failure alerts and the core-service recovery exercise remain open."
+        "A one-time staging systemd timer triggered the existing isolated PostgreSQL restore verifier on November 19. The journal bound the start, verifier report and successful exit to one invocation. The latest backup eligible for the captured recovery point matched its original EU manifest and the independent source fingerprints. The earlier committed marker survived and the later marker was absent, and the database recovered in 35.224 seconds with zero measured RPO for the covered tables. The temporary units and container were collected. The recurring quarterly execution, delivered failure alerts and the core-service recovery exercise remain open.",
+        "Staging-only PITR for 2026-12-17T16:35:54.717294+00:00 restored encrypted full and WAL to a socket-only disposable database in 136.088s. Seven archived segments and the replay stop prove the immediately preceding commit at 16:25:38.978233 and exclusion of the next at 16:52:53.880667 UTC. Native verification, cluster ID, indexes and three table reads passed. The unchanged 300s limit failed with a 615.739s gap during a quiet period. The older staging fingerprints matched but are not a reference captured at that target. Keep the failed limit. Obtain a fresh source-bound recovery rehearsal with an independently confirmed reference commit, table digests and release service readiness."
       ],
       "owner": null,
       "depends_on": [],
@@ -415190,6 +415266,28 @@
         "staging_restore_timer_invocation": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/staging-restore-timer-invocation-20261119.json",
           "sha256": "65ccd997356bd7dffcbf90d295b2b2be18e77bc03594a0ed85dd4b9e8e8ed9d2"
+        },
+        "week_boundary_pitr_dec24": {
+          "week-boundary-replay-evidence.json": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-replay-evidence.json",
+            "sha256": "b1120ab14f905195b651f8389c9b2a948f49033b03fb448702b2b87ac1ad10f6"
+          },
+          "week-boundary-timestamps.json": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-timestamps.json",
+            "sha256": "474c4db00d9bd9434cb2c39dd666c9419c2ee13a77fb1c2c0735b624fb168ed4"
+          },
+          "week-boundary-pitr.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/week-boundary-pitr.sh",
+            "sha256": "b7b7ee311fc11136a40d1927a6343a03ef87eef446858bef3a9f17893ac67c01"
+          },
+          "verify-week-boundary-commits.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/verify-week-boundary-commits.sh",
+            "sha256": "40397722d7d49b2f37eec76be22b2275962ecea12744bc0023d7d17224a0c9d5"
+          },
+          "archive-date-sample.sh": {
+            "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/archive-date-sample.sh",
+            "sha256": "1e41358580b87602cea99aa7f01f356545b0c0f8f6875a515644c25cebb2c043"
+          }
         }
       }
     },
@@ -459837,13 +459935,13 @@
             149996330619727,
             92538521162047,
             2616879184743519,
-            3554475394906416,
+            3521488179608423,
             1899149890514136,
             4452879541324297,
             1198770764461091,
-            1160884837130099,
+            1409177311692857,
             1633227299115828,
-            3550563324641551,
+            2904466598929129,
             123490084254617,
             2606577394231644,
             491104638867312,
@@ -460142,7 +460240,8 @@
             4246077630191755,
             3921395810096238,
             1362536660860851,
-            4138600591958731
+            4138600591958731,
+            4235351436195805
           ],
           "checks": [
             3809263733409304,
@@ -460266,7 +460365,8 @@
             3981089149104824,
             3699214883626289,
             554227731357372,
-            887551976061438
+            887551976061438,
+            182673284952002
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-conditional-form-closure/proof.json",
           "scope_dispositions": [
@@ -460391,7 +460491,8 @@
             2603845667997264,
             3185405735885627,
             3850211524739063,
-            319430439858128
+            319430439858128,
+            498384524729098
           ]
         }
       }
@@ -814547,6 +814648,7 @@
       "2260155838395829": "The staff rate-limit form shows localized field feedback for the regular and temporary limits, duration and reason. Review focuses the first invalid field, shows the exact temporary range and explains that leading and trailing spaces do not count toward the minimum reason length. Draft input stays in place. Confirmed that invalid entries never open review or trigger a write and that valid changes still use the exact protected command. Passed 24 Chromium and mobile Safari cases, 22 rate-limit component tests, web typecheck, ESLint, web and i18n builds and 224 gzip budgets. Reviewed four before and after captures and scoped Axe and overflow checks at 320 px in English and Persian.",
       "2377730079033661": "Response and escalation durations in the 12 staff workflow editors show a localized, field-level range in the selected unit. Missing routing choices identify the role or team picker, and an escalation-only notification identifies its dependency on an active rule. Review focuses the first invalid field and preserves the draft. Opened every dedicated workflow route in Persian and English and checked invalid duration recovery and review cancellation without writes. Passed 32 Chromium and mobile Safari cases, 40 web unit tests, web typecheck, ESLint, web and i18n builds and 224 gzip budgets. Verified the final TypeScript annotation generates identical JavaScript to the tested build. Reviewed four urgent ticket before and after captures and scoped Axe and overflow checks through 320 px.",
       "2437585392774703": "The conversation display-name form retains overlong pasted text, shows a localized character count and linked correction message, and blocks saving until the name fits. The preview and history-sharing controls update when the value becomes valid. Customer and staff settings and the shared account-menu editor keep their existing save and retry behavior.",
+      "182673284952002": "The three staff specs now require the localized discard dialog and verify that it closes when a dirty draft leaves the record. Chromium passed all 28 cases. The other four configured projects passed all 104 affected queue cases, including Persian RTL, English, both themes, permission loss, failed reads, back/forward navigation, draft clearing and axe. Web typecheck, focused ESLint, Prettier and diff checks passed. Application code, all draft guards, timeouts, retry budgets, read/write counts and accessibility limits are unchanged.",
       "2177632941848261": "All image and image-role sources have localized useful names or intentional decorative alternatives paired with visible text. Raw SVGs are explicitly hidden where decorative, Lucide icons default to aria-hidden, and CRM decorative glyphs are now hidden while status text remains. Current preview, branding and component aXe cases pass.",
       "4196180553847270": "58 Chromium and 11 WebKit application cases pass on the final production build. Includes real file chooser activation, upload failure/recovery, durable draft and template receipts, exact authority paths, app form rejection, CRM heading structure and financial list error descriptions.",
       "2067446561904422": "All 280 catalogue cases pass for 70 shared component stories in Persian/English and both themes, plus four portal keyboard/theme cases, with scoped aXe and component assertions. The earlier combined suite reported three application-fixture failures; only its separately passing catalogue cases are reused. The final targeted application suite passes.",
@@ -830658,21 +830760,21 @@
         "path": "apps/web/e2e/solar-operation-form-fixture.ts",
         "sha256": "9c1e9c2b5cad2d8722ee1e33dc862266abb72d9892fbb7bd36d3046605c39ae2"
       },
-      "3554475394906416": {
+      "3521488179608423": {
         "path": "apps/web/e2e/solar-staff-query.spec.ts",
-        "sha256": "30d9372af78429df722f7cccdc284070fdef3a74402233bf3c848bffde4d8677"
+        "sha256": "c8692f950554206f657c7bd42786f147fadec04137c35580075e39840bf944fd"
       },
       "4452879541324297": {
         "path": "apps/web/e2e/staff-access-query.spec.ts",
         "sha256": "6372cb3d0835ab4e5569df0baa40fe9daaed54c8ee53ac6ef4fbeb6e9c8f81e7"
       },
-      "1160884837130099": {
+      "1409177311692857": {
         "path": "apps/web/e2e/staff-business-list-recovery.spec.ts",
-        "sha256": "cbf1c2e6ac5695d97b99f710f5be4f650daa1ffee0db11e22fd061f2934f3f60"
+        "sha256": "6406f612ead67a71ee40d868b04b458d3df86fbb1437eda75b9b0715e34c9793"
       },
-      "3550563324641551": {
+      "2904466598929129": {
         "path": "apps/web/e2e/staff-order-list-query.spec.ts",
-        "sha256": "50c452d2b7f6364061904ef04acc867689cc132ae2a0145c92b87d51d6ca567b"
+        "sha256": "5662da18bca72f2c28eddd8237f04a3d989196623bcb2477329bec8fe9a29dfb"
       },
       "123490084254617": {
         "path": "apps/web/e2e/staff-preview-deadlines.spec.ts",
@@ -830749,6 +830851,10 @@
       "4269419342894386": {
         "path": "packages/i18n/src/public-shell.ts",
         "sha256": "20c1f8dffe0f8265074f5d228014e0a5255503e6835c2c3ea541bdb72e18b216"
+      },
+      "4235351436195805": {
+        "path": "apps/web/e2e/staff-draft-navigation.ts",
+        "sha256": "770871a92b8c2f8d0baf41734c56e648b9b8a36984c8ad70248bfe108ca50f4e"
       },
       "3934384939604429": {
         "path": "apps/web/e2e/control-contrast.ts",
@@ -866715,6 +866821,17 @@
           "apps/web/e2e/invoice-corrections.spec.ts"
         ],
         "scope": "Two English and Persian form journeys passed across all five browser projects (20 cases). The provider check now verifies the collapsed sender controls before opening them, keeps the original expanded input counts and checks the exact localized domain hint. The zone check verifies the localized city, selected IANA description and existing wire payload. All 80 invoice correction cases passed across both locales, themes and five projects with the correction-specific accessible descriptions. The default Firefox 1572 crashed in axe in 16 cases. The nightly-pinned Firefox 1575 passed those 16 cases. Focused lint, formatting and web typecheck passed. No production behavior, axe rules, financial checks, retry assertions or matrix gates changed."
+      },
+      "498384524729098": {
+        "batch": "release-0.6-staff-queue-draft-confirmation",
+        "base_commit": "011d895539d60b80afc44894d56af440e73c19f9",
+        "paths": [
+          "apps/web/e2e/solar-staff-query.spec.ts",
+          "apps/web/e2e/staff-business-list-recovery.spec.ts",
+          "apps/web/e2e/staff-draft-navigation.ts",
+          "apps/web/e2e/staff-order-list-query.spec.ts"
+        ],
+        "scope": "The three staff specs now require the localized discard dialog and verify that it closes when a dirty draft leaves the record. Chromium passed all 28 cases. The other four configured projects passed all 104 affected queue cases, including Persian RTL, English, both themes, permission loss, failed reads, back/forward navigation, draft clearing and axe. Web typecheck, focused ESLint, Prettier and diff checks passed. Application code, all draft guards, timeouts, retry budgets, read/write counts and accessibility limits are unchanged."
       },
       "540682085602748": {
         "batch": "release-0.6-admin-theme-default",

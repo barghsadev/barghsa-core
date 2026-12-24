@@ -8,7 +8,7 @@ import { t as appText } from '@barghsa/i18n/app';
 import { tSaving } from '@barghsa/i18n/saving';
 import { tSavingStaffReview } from '@barghsa/i18n/saving-staff-review';
 import { tStaffConsultation } from '@barghsa/i18n/consultation-staff';
-import { formNavigationText } from '@barghsa/i18n/form-navigation';
+import { discardStaffDraft } from './staff-draft-navigation';
 import {
   firstWork,
   olderWork,
@@ -257,12 +257,7 @@ for (const locale of ['en', 'fa'] as const) {
           exact: true,
         })
         .click();
-      if (name === 'saving') {
-        await page
-          .getByRole('dialog', { name: formNavigationText('leaveDraftTitle', locale) })
-          .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
-          .click();
-      }
+      await discardStaffDraft(page, locale);
       await expect(content.getByRole(rowRole, { name: /First buyer/ })).toBeVisible();
       const moreWord =
         name === 'electricity'
