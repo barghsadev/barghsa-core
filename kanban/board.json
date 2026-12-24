@@ -15169,7 +15169,7 @@
           "base_commit": "7367f081717675bf5b60fe7796237b06cbda6f13",
           "source_evidence": [
             746745553962495,
-            2825904186085100,
+            1550552936985644,
             2719536177275900,
             990596215557555,
             83218524282345,
@@ -15184,7 +15184,8 @@
             858068210347968,
             2613069397589751,
             2747615609262952,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             4104756073964730,
@@ -15230,7 +15231,8 @@
             2545104619097812,
             237603907537376,
             3908830237101402,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       }
@@ -16522,7 +16524,8 @@
         "Eight targeted form journeys now pass on all five browser projects. Full schedule, all shards and verified delivery remain required.",
         "Targeted dashboard checks passed on five engines and devices, including filtered invoice and contract links under changed grants. This covers the prior navigation failure only. The scheduled matrix and live report are still required.",
         "Read-only defaults and transient checkout credentials now cover the other workflows that run shared test code. All three workflow isolation checks passed. Verify the protected source, complete browser matrix and authorized scheduled delivery.",
-        "Hosted Chromium shard 5 on a77ebb459 flagged a flaky Persian return after recovery. Confirming the actual destination heading resolved the reproduced handoff race in 20 cases across five browser projects. Recheck the full matrix and its delivery on the accepted source."
+        "Hosted Chromium shard 5 on a77ebb459 flagged a flaky Persian return after recovery. Confirming the actual destination heading resolved the reproduced handoff race in 20 cases across five browser projects. Recheck the full matrix and its delivery on the accepted source.",
+        "Disabled the temporary diagnostic workflow and verified GitHub still lists the separate nightly as active. The four push diagnostics reported read-only tokens and zero artifacts remaining. Two fixture logs showed host networking plus Docker socket access. The two adjacent scheduled revisions were outside that window. Workflow logs do not establish host-level activity. Retain the matrix and delivery gates."
       ],
       "owner": null,
       "depends_on": [],
@@ -16664,6 +16667,10 @@
         "nightly_native_database_fixture": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/v06-nightly-database-fixture-20261120.json",
           "sha256": "426e3f778e50b2528145f363f69861890f31f3e9fc478e1652e090e010a8c314"
+        },
+        "nightly_diagnostic_review": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/nightly-diagnostic-audit.json",
+          "sha256": "03d49dabc7004beaef7c254a27df9ffdeffd1f499236cfff609c1953ee196a8c"
         }
       }
     },
@@ -22005,11 +22012,12 @@
             858068210347968,
             2613069397589751,
             2747615609262952,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_evidence": [
             746745553962495,
-            2825904186085100,
+            1550552936985644,
             2531506698330785,
             83218524282345,
             2587427218206737,
@@ -22063,7 +22071,8 @@
             3247713167195601,
             1691810531313352,
             4082417447954758,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       }
@@ -22279,7 +22288,8 @@
             858068210347968,
             2613069397589751,
             2747615609262952,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_evidence": [
             2305895407905316,
@@ -22289,7 +22299,7 @@
             140415148458127,
             1023007210795261,
             2819733290149007,
-            2825904186085100,
+            1550552936985644,
             2531506698330785,
             3756017199169591,
             83218524282345,
@@ -22346,7 +22356,8 @@
             3247713167195601,
             1691810531313352,
             4082417447954758,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       }
@@ -23520,14 +23531,15 @@
             2613069397589751,
             2007711430603789,
             2747615609262952,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_evidence": [
             746745553962495,
             140415148458127,
             393362667651088,
             2892540479584878,
-            2825904186085100,
+            1550552936985644,
             83218524282345,
             3258654476546156,
             419880676812807,
@@ -23635,7 +23647,8 @@
             3247713167195601,
             1691810531313352,
             4082417447954758,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       }
@@ -23854,13 +23867,14 @@
             858068210347968,
             2613069397589751,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_evidence": [
             1280516218074753,
             584927519609571,
             3606048727789392,
-            2825904186085100,
+            1550552936985644,
             990596215557555,
             3167945269187301
           ],
@@ -23886,7 +23900,8 @@
             211978343132867,
             1382402414051747,
             2983072579231637,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ]
         }
       }
@@ -409111,7 +409126,7 @@
           "kind": "verified-shared-vitest-configuration-and-reporters",
           "base_commit": "e900d5b51e0dde33e1b3b2cfdeb8570269d0a4d9",
           "source_evidence": [
-            2825904186085100,
+            1550552936985644,
             477324644715970,
             2105533778459858,
             895245199081023,
@@ -409138,7 +409153,8 @@
             858068210347968,
             2613069397589751,
             2747615609262952,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             4104756073964730,
@@ -409182,7 +409198,8 @@
             2266401269406965,
             873947314958632,
             4039567502213843,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       },
@@ -409417,7 +409434,7 @@
             746745553962495,
             3070729380777301,
             2387050658107757,
-            2825904186085100,
+            1550552936985644,
             3915604413551799,
             163369572931233,
             1017543747183681,
@@ -409433,7 +409450,8 @@
             858068210347968,
             2613069397589751,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             1796455579898282,
@@ -409450,7 +409468,8 @@
             1382402414051747,
             4200943763172086,
             2983072579231637,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       }
@@ -411042,7 +411061,8 @@
             858068210347968,
             2613069397589751,
             2747615609262952,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_evidence": [
             4242550041861226,
@@ -411060,7 +411080,7 @@
             3302252881812883,
             3889672914548785,
             746745553962495,
-            2825904186085100,
+            1550552936985644,
             4143315087508196,
             3643682573927758,
             2523759399682353,
@@ -411105,7 +411125,8 @@
             2266401269406965,
             873947314958632,
             4039567502213843,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       },
@@ -411155,7 +411176,7 @@
           "kind": "verified-real-nestjs-and-migrated-test-fixture",
           "base_commit": "e900d5b51e0dde33e1b3b2cfdeb8570269d0a4d9",
           "source_evidence": [
-            2825904186085100,
+            1550552936985644,
             220217333430592,
             3342576612015275,
             1345875911635862,
@@ -411175,7 +411196,8 @@
             858068210347968,
             2613069397589751,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             3497207963980936,
@@ -411198,7 +411220,8 @@
             211978343132867,
             1382402414051747,
             2983072579231637,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ]
         }
       },
@@ -411248,7 +411271,7 @@
           "kind": "verified-parallel-postgres-isolation",
           "base_commit": "e900d5b51e0dde33e1b3b2cfdeb8570269d0a4d9",
           "source_evidence": [
-            2825904186085100,
+            1550552936985644,
             220217333430592,
             3342576612015275,
             1345875911635862,
@@ -411268,7 +411291,8 @@
             858068210347968,
             2613069397589751,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             3497207963980936,
@@ -411291,7 +411315,8 @@
             211978343132867,
             1382402414051747,
             2983072579231637,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ]
         }
       },
@@ -411359,7 +411384,7 @@
             3938782728449213,
             3971980083992363,
             2923259893179372,
-            2825904186085100,
+            1550552936985644,
             2796305546764647,
             2055165527269399,
             58587594681105,
@@ -411382,7 +411407,8 @@
             858068210347968,
             2613069397589751,
             2747615609262952,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             3078093964805817,
@@ -411425,7 +411451,8 @@
             2266401269406965,
             873947314958632,
             4039567502213843,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ]
         }
       },
@@ -412451,7 +412478,7 @@
             3938782728449213,
             3971980083992363,
             2923259893179372,
-            2825904186085100,
+            1550552936985644,
             2796305546764647,
             2055165527269399,
             58587594681105,
@@ -412475,7 +412502,8 @@
             858068210347968,
             2613069397589751,
             2747615609262952,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             3078093964805817,
@@ -412518,7 +412546,8 @@
             2266401269406965,
             873947314958632,
             4039567502213843,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ]
         }
       },
@@ -412575,7 +412604,7 @@
             2127152501229974,
             271984339233944,
             335271907751690,
-            2825904186085100,
+            1550552936985644,
             1431430280711142,
             738324130165064,
             3167945269187301
@@ -412594,7 +412623,8 @@
             1947427589669053,
             1906763528038679,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             4474087314598578,
@@ -412621,7 +412651,8 @@
             3190172655963429,
             3109887200270606,
             2983072579231637,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ]
         }
       }
@@ -413608,7 +413639,7 @@
             4155077857331170,
             746745553962495,
             335271907751690,
-            2825904186085100,
+            1550552936985644,
             626369684325614,
             1344381631436728,
             4217801687597905,
@@ -413626,7 +413657,8 @@
             858068210347968,
             2613069397589751,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             4104756073964730,
@@ -413666,7 +413698,8 @@
             211978343132867,
             1382402414051747,
             1298575282375697,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       }
@@ -413746,7 +413779,7 @@
             2981019163871709,
             851055486208105,
             335271907751690,
-            2825904186085100,
+            1550552936985644,
             738324130165064,
             3167945269187301,
             2258714948440049
@@ -413770,7 +413803,8 @@
             1947427589669053,
             1906763528038679,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             419392989975921,
@@ -413806,7 +413840,8 @@
             3109887200270606,
             3778573456041870,
             2983072579231637,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ]
         }
       }
@@ -416406,7 +416441,7 @@
           "kind": "native_verification",
           "source_evidence": [
             746745553962495,
-            2825904186085100,
+            1550552936985644,
             3830507931348172,
             3167945269187301
           ],
@@ -416419,7 +416454,8 @@
             858068210347968,
             2613069397589751,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "source_renewals": [
             1818024753601110,
@@ -416445,7 +416481,8 @@
             211978343132867,
             1382402414051747,
             2983072579231637,
-            4307345204251557
+            4307345204251557,
+            3411262577200835
           ]
         }
       }
@@ -575832,7 +575869,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -575887,7 +575924,8 @@
             3617676711001472,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Full-page individual/legal/both checkbox chooser, canonical selection order, owner-bound durable request key, resume and lost-receipt recovery verified.",
           "limitations": [
@@ -575958,7 +575996,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -576261,7 +576300,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -576315,7 +576354,8 @@
             290335148750625,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Required personal identity and checksum, optional title, dependent province/city, address/postal validation, save-before-step server drafts, review and exact submission receipt verified.",
           "limitations": [
@@ -576386,7 +576426,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -576689,7 +576730,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -576757,7 +576798,8 @@
             887551976061438,
             4087831981390328,
             791673162380073,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Representative and company identity, required/unique national identifier, company type, optional localized registration date/contact/economic fields, required dependent address, optional verified document workflow, review and persisted verification status verified.",
           "limitations": [
@@ -576831,7 +576873,8 @@
             1293484625477038,
             1319570382785267,
             427730334562222,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -577135,7 +577178,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -577190,7 +577233,8 @@
             3617676711001472,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Aggregate persisted profile summaries, first initial dashboard choice, explicit alternate selection, saved context, exact final receipt and current /app dashboard entry verified.",
           "limitations": [
@@ -577261,7 +577305,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -577564,7 +577609,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -577617,7 +577662,8 @@
             1047931288274119,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Customer /app and nested availability guard redirects empty accounts to onboarding; unavailable reads fail rather than inventing an empty account; staff context remains independent.",
           "limitations": [
@@ -577688,7 +577734,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -577991,7 +578038,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -578044,7 +578091,8 @@
             1047931288274119,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Active legal-profile directory verifies initials avatars, masked contacts, role/status badges, actual/unknown invitation/join/sign-in dates, owner crown and transfer entry.",
           "limitations": [
@@ -578115,7 +578163,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -578418,7 +578467,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -578475,7 +578524,8 @@
             339371800882047,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Invitation username/role and optional bounded plain-text message, local validation, self/existing-member safeguards, current authority, retained failure draft and safe note display verified.",
           "limitations": [
@@ -578546,7 +578596,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -578850,7 +578901,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -578907,7 +578958,8 @@
             339371800882047,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Member/invitation detail dialogs verify scoped identity and public activity, role editing, guarded removal, withdrawal, current ownership and captured step-up/receipt recovery.",
           "limitations": [
@@ -578978,7 +579030,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -579281,7 +579334,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -579334,7 +579387,8 @@
             1047931288274119,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Account-bound pending invitations identify company/inviter and remain until accept/decline. Onboarding acceptance requires no new profile, binds company/role and opens the accepted context explicitly.",
           "limitations": [
@@ -579405,7 +579459,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -579708,7 +579763,7 @@
             643627172522198,
             2387050658107757,
             873968149302210,
-            2825904186085100,
+            1550552936985644,
             680642347142587,
             2816114171548278,
             223933290064692,
@@ -579761,7 +579816,8 @@
             1047931288274119,
             2747615609262952,
             4087831981390328,
-            3231685827857745
+            3231685827857745,
+            2895088765770061
           ],
           "criterion_result": "Owner rows cannot be removed or edited through ordinary member actions. Bound ownership transfer, current authority, step-up, stale/expiry/retry and last-owner safeguards verified.",
           "limitations": [
@@ -579832,7 +579888,8 @@
             873947314958632,
             4039567502213843,
             1319570382785267,
-            2417233541508001
+            2417233541508001,
+            3411262577200835
           ],
           "presentation_renewals": [
             {
@@ -812222,6 +812279,7 @@
       "4020059548052949": "The current CI workflow runs frozen installation, affected or full tests, PostgreSQL fixtures, build/type/lint/format, migration snapshot, API contract, budgets and security jobs. The owner-authorized direct-main flow uses a reviewed preflight with the exact required integrity check. Strict coverage and license enforcement are configured for the full release lane. The active ruleset and successful exact 530f2840 integrity receipt were read back.",
       "428464897842920": "The CI guide gained a provider fixture section and OpenSSL prerequisite. Existing build, coverage, and PostgreSQL guidance remains unchanged.",
       "889985415563243": "Renewed binding for the limited nightly Firefox runtime, CI note or reduced-motion fixture change. Static workflow checks and related focused browser assertions passed. Full exact matrix remains separately open.",
+      "2895088765770061": "Reviewed the diagnostic timeline and the five active workflow sources. Verified GitHub workflow status, four job logs, artifact counts and adjacent scheduled revisions. CI documentation formatting passed.",
       "3360522425519903": "The CI database suites cover clean and upgrade PostgreSQL states. The existing native clean snapshot comparison passed for 181 tables. The exact source-matched upgrade starts from the deployed v0.5.0 migration history, applies the single new 0282 clock migration, and verifies existing revision data and subsequent clock behavior. The staging migration gate remains separate.",
       "695345781333381": "The hosted upgrade fixture expected only 0282 but the production journal applied 0282, 0283 and 0284. The fixture now proves the exact historical clock migration through 0282, then asserts the complete ordered remaining journal tail and an empty replay. All existing row, constraint and clock assertions remain. The native migrated database passed 3 cases across the upgrade and baseline suites.",
       "4283244811122672": "The NestJS build generates the contract from the active API decorators. The exact hosted quality job 129356097537 ran the canonical drift checker and passed the generated versus committed OpenAPI comparison. Existing negative tests exercise missing and changed contract data.",
@@ -818031,9 +818089,9 @@
         "path": "apps/web/src/lib/maintenance-form.ts",
         "sha256": "9373b3851bb38213e30f7c3feba991cd7efc0aa3112da60810fa7d2f6c646d66"
       },
-      "2825904186085100": {
+      "1550552936985644": {
         "path": "docs/development/ci.md",
-        "sha256": "b23462da4b42e121c1681e3fa5a32ea2b7a2dcb79aec64b1e38c8f6023672d50"
+        "sha256": "da51f2522a9c019d1eebef8cdcdaee1ea69922809d22f724fba7c9c125bb9cec"
       },
       "3454477778580957": {
         "path": "packages/db/src/electricity-draft-revision-upgrade.migrated.test.ts",
@@ -837734,6 +837792,14 @@
           "scripts/nightly-workflow-safety.test.mjs"
         ],
         "scope": "Only dependency resolution and Vite patch identity changed. The type-only patch is byte-identical. Frozen installation, repository audit (zero high and critical), eight build tasks, web/UI/db typechecks, Ladle production build, jsdom Persian markup and mysql2 parameter/identifier formatting passed. Hosted release, image licensing and browser evidence remain separate. All five nightly checkouts disable credential persistence. The runner check passed on the updated file and rejected the historical workflow plus host, socket, self-hosted, write and credential fixtures. Actionlint, ESLint, Prettier, four Node and 15 nightly Python checks passed. The browser command, fixture, matrix and report thresholds are unchanged."
+      },
+      "3411262577200835": {
+        "batch": "release-0.6-diagnostic-audit",
+        "base_commit": "55c1a058bfc55a1d836ca710acaf46145c8c3049",
+        "paths": [
+          "docs/development/ci.md"
+        ],
+        "scope": "Reviewed the diagnostic timeline and the five active workflow sources. Verified GitHub workflow status, four job logs, artifact counts and adjacent scheduled revisions. CI documentation formatting passed."
       },
       "375002563480230": {
         "batch": "release-0.6-license-review-roles",
