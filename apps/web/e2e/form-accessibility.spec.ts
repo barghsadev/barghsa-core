@@ -19,6 +19,7 @@ import { fullNavigation } from './navigation-fixture';
 import { settingsProfileFixture, settingsProfileId } from './settings-profile-fixture';
 import { tSettingsForms } from '@barghsa/i18n/settings-forms';
 import { t } from '@barghsa/i18n/app';
+import { emailProviderEntryText } from '@barghsa/i18n/email-provider-entry';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
 import { crmShell } from './crm-shell-fixture';
 import { dismissMessages } from './dismiss-messages';
@@ -2171,6 +2172,15 @@ for (const locale of ['en', 'fa']) {
     const visibleInputs = form.locator('input:visible, select:visible');
     await expect(form).toBeVisible();
     await expect(form.locator('input, select')).toHaveCount(12);
+    const senderOptions = form.getByText(
+      emailProviderEntryText('emailSenderOptions', locale === 'fa' ? 'fa' : 'en'),
+      { exact: true }
+    );
+    await expect(senderOptions).toBeVisible();
+    await expect(field('fromName')).toBeHidden();
+    await expect(field('replyTo')).toBeHidden();
+    await expect(visibleInputs).toHaveCount(8);
+    await senderOptions.click();
     await expect(visibleInputs).toHaveCount(10);
     for (const control of await visibleInputs.all())
       await expect(control).toHaveAccessibleName(/.+/);
@@ -2203,7 +2213,7 @@ for (const locale of ['en', 'fa']) {
     await expect(key).toHaveAttribute('type', 'password');
     await expect(key).toHaveAttribute('aria-required', 'true');
     await expect(field('sendingDomain')).toHaveAccessibleDescription(
-      /verified in Resend|تأییدشده در Resend/
+      emailProviderEntryText('emailDomainHint', locale === 'fa' ? 'fa' : 'en')
     );
     await field('sendingDomain').fill('example.test');
     await key.fill('fixture-resend-key');
@@ -2615,7 +2625,13 @@ for (const locale of ['en', 'fa']) {
       exact: true,
     });
     await refresh.click();
-    await expect(panel.locator('#delivery-window-timezone')).toHaveValue('Asia/Tokyo');
+    const zone = panel.locator('#delivery-window-timezone');
+    const tokyo = locale === 'fa' ? 'توکیو' : 'Tokyo';
+    await expect(zone).toHaveValue(tokyo);
+    await zone.click();
+    const selectedZone = page.getByRole('option', { name: tokyo, selected: true, exact: true });
+    await expect(selectedZone).toHaveAccessibleDescription('Asia/Tokyo');
+    await zone.press('Escape');
     const start = panel.locator('#delivery-window-start');
     await start.fill('08:00');
     await save.click();

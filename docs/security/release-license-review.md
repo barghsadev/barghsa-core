@@ -104,6 +104,24 @@ The policy carries forward each package's notice, corresponding source,
 packaging patch, license-choice, replacement, and relinking conditions as
 applicable. Verify those conditions against the final distributed images.
 
+## December 24 runtime package refresh
+
+Codex applied the owner's delegated inventory decision on December 24, 2026
+to 52 version changes from [the five-image scan](https://github.com/barghsadev/barghsa-core/actions/runs/51624873968/job/159569559680) at `b1d32ddd7`.
+The inventory contains four application, three web, three ClamAV, six PostgreSQL
+and 36 staging PostgreSQL entries. Each matches the same package, image scope,
+architecture, distribution and observed license set in a previous disposition.
+The [exact records](../../deploy/licenses/release-approvals.json) preserve the
+notice, source, patch, license-choice and replacement conditions. The downloaded
+inventory archive has SHA-256 `395f8f5c349093e5775e76973503200611600a81ce2173af3fd445344c87c3fa`.
+
+Both database images require a rebuilt gosu helper. Its Go 1.27.5
+[license](https://github.com/golang/go/blob/go1.27.5/LICENSE) and
+[patent grant](https://github.com/golang/go/blob/go1.27.5/PATENTS) match the
+existing notice hashes. The strict gate still checks the notices in the exact
+images and requires review of any unmatched package or license set. Verify the
+conditions against the final shipped images.
+
 ## Staging PostgreSQL supplement
 
 The five-image preflight at `212cb619` adds the Ubuntu `postgres-staging`

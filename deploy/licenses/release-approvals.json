@@ -5627,5 +5627,758 @@
     "approvedBy": "Majid Najafi (owner)",
     "reference": "docs/security/release-license-review.md#december-9-runtime-package-refresh",
     "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/postgresql-client-16@16.16-0ubuntu0.24.04.1?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "app",
+    "purl": "pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=3.24.4 in app. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "app",
+    "purl": "pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=3.24.4 in app. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "app",
+    "purl": "pkg:apk/alpine/sqlite-libs@3.54.1-r1?arch=x86_64&distro=3.24.4",
+    "licenses": ["blessing"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/sqlite-libs@3.54.1-r1?arch=x86_64&distro=3.24.4 in app. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the nonstandard or mixed terms in the original notice. Map the grant and conditions to the files actually shipped."
+  },
+  {
+    "scope": "app",
+    "purl": "pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=3.24.4 in app. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "web",
+    "purl": "pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=3.24.4 in web. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "web",
+    "purl": "pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=3.24.4 in web. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "web",
+    "purl": "pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=3.24.4 in web. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "clamav",
+    "purl": "pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=3.24.4 in clamav. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "clamav",
+    "purl": "pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=3.24.4 in clamav. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "clamav",
+    "purl": "pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=3.24.4",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=3.24.4 in clamav. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres",
+    "purl": "pkg:apk/alpine/apk-tools@3.0.15-r0?arch=x86_64&distro=3.24.3",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/apk-tools@3.0.15-r0?arch=x86_64&distro=3.24.3 in postgres. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres",
+    "purl": "pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=3.24.3",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/busybox-binsh@1.37.0-r35?arch=x86_64&distro=3.24.3 in postgres. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres",
+    "purl": "pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=3.24.3",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/busybox@1.37.0-r35?arch=x86_64&distro=3.24.3 in postgres. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres",
+    "purl": "pkg:apk/alpine/libapk@3.0.15-r0?arch=x86_64&distro=3.24.3",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/libapk@3.0.15-r0?arch=x86_64&distro=3.24.3 in postgres. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres",
+    "purl": "pkg:apk/alpine/sqlite-libs@3.54.1-r1?arch=x86_64&distro=3.24.3",
+    "licenses": ["blessing"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/sqlite-libs@3.54.1-r1?arch=x86_64&distro=3.24.3 in postgres. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the nonstandard or mixed terms in the original notice. Map the grant and conditions to the files actually shipped."
+  },
+  {
+    "scope": "postgres",
+    "purl": "pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=3.24.3",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:apk/alpine/ssl_client@1.37.0-r35?arch=x86_64&distro=3.24.3 in postgres. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/dirmngr@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/dirmngr@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/dpkg@1.22.6ubuntu6.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": ["GPL-2.0-only", "GPL-2.0-or-later", "public-domain-s-s-d"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/dpkg@1.22.6ubuntu6.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/gcc-14-base@14.2.0-4ubuntu2~24.04.2?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "Artistic-2.0",
+      "GFDL-1.2-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "LGPL-2.0-or-later"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/gcc-14-base@14.2.0-4ubuntu2~24.04.2?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/gnupg-utils@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/gnupg-utils@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/gnupg@2.4.4-2ubuntu17.7?arch=all&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/gnupg@2.4.4-2ubuntu17.7?arch=all&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/gpg-agent@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/gpg-agent@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/gpg@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/gpg@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/gpgconf@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/gpgconf@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/gpgsm@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/gpgsm@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/gpgv@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/gpgv@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/keyboxd@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "CC0-1.0",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT",
+      "RFC-Reference",
+      "TinySCHEME",
+      "permissive"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/keyboxd@2.4.4-2ubuntu17.7?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.14?arch=amd64&distro=ubuntu-24.04",
+    "licenses": ["GFDL-1.3-only", "GPL-2.0-only", "LGPL-2.1-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.14?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Confirm LGPL terms for glibc, the exact Ubuntu source and patches, and any replacement duties. Use the glibc archive receipt."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.14?arch=amd64&distro=ubuntu-24.04",
+    "licenses": ["GFDL-1.3-only", "GPL-2.0-only", "LGPL-2.1-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libc6@2.39-0ubuntu8.14?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Confirm LGPL terms for glibc, the exact Ubuntu source and patches, and any replacement duties. Use the glibc archive receipt."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libcurl3t64-gnutls@8.5.0-2ubuntu10.17?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "BSD-4-Clause-UC",
+      "FSFULLR",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later WITH Autoconf-data-exception",
+      "GPL-2.0-or-later WITH Libtool-exception",
+      "GPL-3.0-or-later WITH Autoconf-data-exception",
+      "ISC",
+      "OLDAP-2.8",
+      "X11",
+      "curl"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libcurl3t64-gnutls@8.5.0-2ubuntu10.17?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the license choice or exception for shipped files. Confirm notices and applicable source or replacement duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libcurl4t64@8.5.0-2ubuntu10.17?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "BSD-4-Clause-UC",
+      "FSFULLR",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later WITH Autoconf-data-exception",
+      "GPL-2.0-or-later WITH Libtool-exception",
+      "GPL-3.0-or-later WITH Autoconf-data-exception",
+      "ISC",
+      "OLDAP-2.8",
+      "X11",
+      "curl"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libcurl4t64@8.5.0-2ubuntu10.17?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the license choice or exception for shipped files. Confirm notices and applicable source or replacement duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libgcc-s1@14.2.0-4ubuntu2~24.04.2?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libgcc-s1@14.2.0-4ubuntu2~24.04.2?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Obtain the exact version's original grant and map it to shipped files. If metadata only, record the file-list proof before deciding."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libgfortran5@14.2.0-4ubuntu2~24.04.2?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libgfortran5@14.2.0-4ubuntu2~24.04.2?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Obtain the exact version's original grant and map it to shipped files. If metadata only, record the file-list proof before deciding."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.13?arch=amd64&distro=ubuntu-24.04",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.13?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libheif-plugin-aomdec@1.17.6-1ubuntu4.12?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "BSD-4-Clause",
+      "BSL-1.0",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Keep the applicable copyright and license notices and the exact corresponding source and packaging patches where required. Preserve the license-choice, source availability, replacement and relinking obligations applicable to the distributed files. Verify these conditions against the final image before distribution. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libheif1@1.17.6-1ubuntu4.12?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "BSD-3-Clause",
+      "BSD-4-Clause",
+      "BSL-1.0",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "MIT"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Keep the applicable copyright and license notices and the exact corresponding source and packaging patches where required. Preserve the license-choice, source availability, replacement and relinking obligations applicable to the distributed files. Verify these conditions against the final image before distribution. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libk5crypto3@1.20.1-6ubuntu2.13?arch=amd64&distro=ubuntu-24.04",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libk5crypto3@1.20.1-6ubuntu2.13?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libkrb5-3@1.20.1-6ubuntu2.13?arch=amd64&distro=ubuntu-24.04",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libkrb5-3@1.20.1-6ubuntu2.13?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libkrb5support0@1.20.1-6ubuntu2.13?arch=amd64&distro=ubuntu-24.04",
+    "licenses": ["GPL-2.0-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libkrb5support0@1.20.1-6ubuntu2.13?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libperl5.38t64@5.38.2-3.2ubuntu0.9?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "Artistic-2",
+      "Artistic-2.0",
+      "Artistic-dist",
+      "BSD-3-Clause",
+      "BSD-3-Clause WITH weird-numbering",
+      "BSD-3-clause-GENERIC",
+      "BSD-4-clause-POWERDOG",
+      "BZIP",
+      "CC0-1.0",
+      "DONT-CHANGE-THE-GPL",
+      "FSFAP",
+      "GPL-1.0-only",
+      "GPL-1.0-or-later",
+      "GPL-2.0-only",
+      "GPL-2.0-only WITH bison-exception+",
+      "GPL-2.0-or-later",
+      "LGPL-2.1-only",
+      "MIT",
+      "REGCOMP",
+      "SDBM-PUBLIC-DOMAIN",
+      "TEXT-TABS",
+      "Unicode",
+      "Zlib"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libperl5.38t64@5.38.2-3.2ubuntu0.9?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the license choice or exception for shipped files. Confirm notices and applicable source or replacement duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.19?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "* Permission to use this software in any way is granted without",
+      "By obtaining, using, and/or copying this software and/or its",
+      "GPL-2.0-only",
+      "Permission  is  hereby granted,  free  of charge,  to  any person",
+      "Permission is hereby granted, free of charge, to any person obtaining",
+      "Permission to use, copy, modify, and distribute this software and",
+      "Permission to use, copy, modify, and distribute this software and its",
+      "Permission to use, copy, modify, and distribute this software for any",
+      "Redistribution and use in source and binary forms, with or without",
+      "This software is provided 'as-is', without any express or implied",
+      "This software is provided as-is, without express or implied"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.19?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.19?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.19?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Obtain the exact version's original grant and map it to shipped files. If metadata only, record the file-list proof before deciding."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/libstdc%2B%2B6@14.2.0-4ubuntu2~24.04.2?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/libstdc++6@14.2.0-4ubuntu2~24.04.2?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Obtain the exact version's original grant and map it to shipped files. If metadata only, record the file-list proof before deciding."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/locales@2.39-0ubuntu8.14?arch=all&distro=ubuntu-24.04",
+    "licenses": ["GFDL-1.3-only", "GPL-2.0-only", "LGPL-2.1-only"],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/locales@2.39-0ubuntu8.14?arch=all&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Confirm LGPL terms for glibc, the exact Ubuntu source and patches, and any replacement duties. Use the glibc archive receipt."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/login@4.13%2Bdfsg1-4ubuntu3.4?arch=amd64&distro=ubuntu-24.04&epoch=1",
+    "licenses": [
+      "BSD-3-Clause",
+      "GPL-1.0-only",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "public-domain"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/login@4.13+dfsg1-4ubuntu3.4?arch=amd64&distro=ubuntu-24.04&epoch=1 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/passwd@4.13%2Bdfsg1-4ubuntu3.4?arch=amd64&distro=ubuntu-24.04&epoch=1",
+    "licenses": [
+      "BSD-3-Clause",
+      "GPL-1.0-only",
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "public-domain"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/passwd@4.13+dfsg1-4ubuntu3.4?arch=amd64&distro=ubuntu-24.04&epoch=1 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the copyleft terms to shipped files. Verify notices and the exact corresponding source, including package patches where required."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/perl-base@5.38.2-3.2ubuntu0.9?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "Artistic-2",
+      "Artistic-2.0",
+      "Artistic-dist",
+      "BSD-3-Clause",
+      "BSD-3-Clause WITH weird-numbering",
+      "BSD-3-clause-GENERIC",
+      "BSD-4-clause-POWERDOG",
+      "BZIP",
+      "CC0-1.0",
+      "DONT-CHANGE-THE-GPL",
+      "FSFAP",
+      "GPL-1.0-only",
+      "GPL-1.0-or-later",
+      "GPL-2.0-only",
+      "GPL-2.0-only WITH bison-exception+",
+      "GPL-2.0-or-later",
+      "LGPL-2.1-only",
+      "MIT",
+      "REGCOMP",
+      "SDBM-PUBLIC-DOMAIN",
+      "TEXT-TABS",
+      "Unicode",
+      "Zlib"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/perl-base@5.38.2-3.2ubuntu0.9?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the license choice or exception for shipped files. Confirm notices and applicable source or replacement duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/perl-modules-5.38@5.38.2-3.2ubuntu0.9?arch=all&distro=ubuntu-24.04",
+    "licenses": [
+      "Artistic-2",
+      "Artistic-2.0",
+      "Artistic-dist",
+      "BSD-3-Clause",
+      "BSD-3-Clause WITH weird-numbering",
+      "BSD-3-clause-GENERIC",
+      "BSD-4-clause-POWERDOG",
+      "BZIP",
+      "CC0-1.0",
+      "DONT-CHANGE-THE-GPL",
+      "FSFAP",
+      "GPL-1.0-only",
+      "GPL-1.0-or-later",
+      "GPL-2.0-only",
+      "GPL-2.0-only WITH bison-exception+",
+      "GPL-2.0-or-later",
+      "LGPL-2.1-only",
+      "MIT",
+      "REGCOMP",
+      "SDBM-PUBLIC-DOMAIN",
+      "TEXT-TABS",
+      "Unicode",
+      "Zlib"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/perl-modules-5.38@5.38.2-3.2ubuntu0.9?arch=all&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the license choice or exception for shipped files. Confirm notices and applicable source or replacement duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/perl@5.38.2-3.2ubuntu0.9?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "Artistic-2",
+      "Artistic-2.0",
+      "Artistic-dist",
+      "BSD-3-Clause",
+      "BSD-3-Clause WITH weird-numbering",
+      "BSD-3-clause-GENERIC",
+      "BSD-4-clause-POWERDOG",
+      "BZIP",
+      "CC0-1.0",
+      "DONT-CHANGE-THE-GPL",
+      "FSFAP",
+      "GPL-1.0-only",
+      "GPL-1.0-or-later",
+      "GPL-2.0-only",
+      "GPL-2.0-only WITH bison-exception+",
+      "GPL-2.0-or-later",
+      "LGPL-2.1-only",
+      "MIT",
+      "REGCOMP",
+      "SDBM-PUBLIC-DOMAIN",
+      "TEXT-TABS",
+      "Unicode",
+      "Zlib"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/perl@5.38.2-3.2ubuntu0.9?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the license choice or exception for shipped files. Confirm notices and applicable source or replacement duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.19?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "* Permission to use this software in any way is granted without",
+      "By obtaining, using, and/or copying this software and/or its",
+      "GPL-2.0-only",
+      "Permission  is  hereby granted,  free  of charge,  to  any person",
+      "Permission is hereby granted, free of charge, to any person obtaining",
+      "Permission to use, copy, modify, and distribute this software and",
+      "Permission to use, copy, modify, and distribute this software and its",
+      "Permission to use, copy, modify, and distribute this software for any",
+      "Redistribution and use in source and binary forms, with or without",
+      "This software is provided 'as-is', without any express or implied",
+      "This software is provided as-is, without express or implied"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.19?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/python3.12@3.12.3-1ubuntu0.19?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "* Permission to use this software in any way is granted without",
+      "By obtaining, using, and/or copying this software and/or its",
+      "GPL-2.0-only",
+      "Permission  is  hereby granted,  free  of charge,  to  any person",
+      "Permission is hereby granted, free of charge, to any person obtaining",
+      "Permission to use, copy, modify, and distribute this software and",
+      "Permission to use, copy, modify, and distribute this software and its",
+      "Permission to use, copy, modify, and distribute this software for any",
+      "Redistribution and use in source and binary forms, with or without",
+      "This software is provided 'as-is', without any express or implied",
+      "This software is provided as-is, without express or implied"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/python3.12@3.12.3-1ubuntu0.19?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Map the applicable terms to shipped files. Confirm notices, scoped source and any library replacement or relinking duties."
+  },
+  {
+    "scope": "postgres-staging",
+    "purl": "pkg:deb/ubuntu/tar@1.35%2Bdfsg-3ubuntu0.5?arch=amd64&distro=ubuntu-24.04",
+    "licenses": [
+      "GPL-2.0-only",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "GPL-3.0-or-later WITH Bison-exception",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later"
+    ],
+    "approvedBy": "Majid Najafi (owner)",
+    "reference": "docs/security/release-license-review.md#december-24-runtime-package-refresh",
+    "conditions": "Owner-approved policy exception for pkg:deb/ubuntu/tar@1.35+dfsg-3ubuntu0.5?arch=amd64&distro=ubuntu-24.04 in postgres-staging. Retain the applicable copyright and license notices and fulfill the applicable source and replacement obligations for the shipped files. Recorded follow-up from the review packet. Resolve the license choice or exception for shipped files. Confirm notices and applicable source or replacement duties."
   }
 ]

@@ -297,7 +297,10 @@ for (const locale of ['fa', 'en'] as const)
           await reason.fill(fa ? 'اصلاح مصرف' : 'Usage correction');
           await expect(reason).toHaveAttribute('dir', 'auto');
           await expect(reason).toHaveAccessibleDescription(
-            correctionText('reasonExample', locale)!
+            correctionText(
+              kind === 'replacement' ? 'replacementReasonExample' : 'adjustmentReasonExample',
+              locale
+            )!
           );
           if (kind === 'replacement') {
             const price = panel.getByLabel(fa ? 'قیمت واحد (ریال)' : 'Unit price (IRR)', {
