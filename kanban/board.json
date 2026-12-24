@@ -11707,7 +11707,8 @@
         "Archived an unused historical image to the protected EU host using the existing recovery key. The encrypted byte readback matched. Verification checked the original OCI index and each referenced blob. The exact image then loaded from the EU archive into an independent Docker image store. Reclaiming its staging copy freed 667,267,072 bytes. The running containers, volumes and active image manifest matched before and after. Continue capacity recovery and verify the active disk alert firing and resolved receipts.",
         "The running staging Prometheus now scrapes both protected PostgreSQL exporters alongside the API and worker. All four targets were up. The active disk availability series matched the PostgreSQL filesystem and all three backup series matched the verified systemd run. The previous time series, named TSDB volume, Alertmanager target and non-Prometheus containers matched across the change. Keep measuring capacity recovery and verify the required P1 and P2 notification receipts and final staging release. The current operations receiver rejects alert names outside its allowlist and lacks the new PostgreSQL names.",
         "The regular staging timer fired on November 20 at 03:00:00 UTC. The exact running PostgreSQL image published a verified 9,201,269-byte encrypted EU backup. Its manifest and journal matched, and active Prometheus independently read all three updated values with the staging and core database labels. Approved P1 and P2 firing and recovery receipts and the exact live release remain open.",
-        "The staging filesystem regained 5,116,825,600 bytes after encrypted EU archival and verified readback of historical images. The active containers, volumes and image manifest matched the verified archive receipts. The healthy PostgreSQL filesystem and active Prometheus independently measured 20.8% free. Approved live alert delivery and recovery receipts remain open."
+        "The staging filesystem regained 5,116,825,600 bytes after encrypted EU archival and verified readback of historical images. The active containers, volumes and image manifest matched the verified archive receipts. The healthy PostgreSQL filesystem and active Prometheus independently measured 20.8% free. Approved live alert delivery and recovery receipts remain open.",
+        "December 24 staging readback found 5.71% space available on the PostgreSQL mount, below the 20% warning threshold. The authenticated disk scrape matched the host. The live seven-rule deployment loaded no capacity alerts, with zero disk receipts. Retain recovery images and volumes. Restore headroom before disk-intensive cutovers, then verify owner-approved firing, recovery and receipt delivery against the deployed candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -11813,6 +11814,23 @@
         "active_staging_postgres_scrapes": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/staging-active-postgres-scrapes-20261119.json",
           "sha256": "b13be1d744c673cb954384113db4bce37aaffe53c854a537d4829c7bb790c690"
+        },
+        "staging_capacity_sample_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/disk-journal-scope.json",
+          "sha256": "7dbee66b95b8a693a773029264866c819dbec7e04665c3d2ec9942be1b064ebd"
+        },
+        "staging_disk_precheck_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/staging-capacity-precheck.json",
+          "sha256": "ba1c0a3449e87d46fc3091a0739317d58875e4a92d9d14099e62029160fabd11",
+          "source": {
+            "deploy/staging/check-postgres-disk.py": "8f221265fe1d11b2ad22a04d413385b26cce676619813e5742c85f7b865d7b81",
+            "deploy/staging/test_release_postgres_disk.py": "1f9328cdc8d5817677f09fc24b08897c9e241d268073e72219614f153c965660",
+            "docs/runbooks/postgresql-backup.md": "f04e41bcc6624e343a6fcd443c7d656060ba515a7a6a6398683159a4f2a29ef3",
+            "deploy/monitoring/postgres-alert-rules.json": "482af16ad7ea8c8db11c6b95b28f92cf4c7175a3457c073597e8af4df06546f9"
+          },
+          "checks": [
+            "Five isolated disk preflight cases and 63 staging release cases including those five passed. The live staging command exited 1 as required. Storage expansion, rule activation, recovery and delivery remain necessary."
+          ]
         }
       }
     },
@@ -422532,7 +422550,8 @@
         "Verify live P2 firing and resolved PostgreSQL cache, connection, transaction, lock and slow-query receipts from the deployed candidate.",
         "Install the reviewed PostgreSQL disk scrape on the approved private staging target and verify the real data filesystem, both P2 firing and resolved receipts, and operator dashboard access. Resolve the observed 94% usage before the database cutover.",
         "On live v0.5.1, ClamD 1.5.4 loaded daily 28183 from the private EU mirror. Main 63, daily 28183 and bytecode 339 passed detached vendor-signature verification. The focused sealed-upload integration passed using compiled 365285d50, disposable PostgreSQL and S3, and the live scanner. Verify uploads and signature-age alerting with the accepted v0.6.0 application and monitoring stack.",
-        "The retained live v0.5.1 scanner pulled daily database 28188 from the approved EU mirror on its normal cycle. ClamD reloaded it, then four further staging checks reported it current. All three database archives and their detached signatures matched the mirror byte for byte, and the running scanner verified all three vendor signatures. Verify the exact v0.6.0 application and signature-age firing and recovery receipts after deployment."
+        "The retained live v0.5.1 scanner pulled daily database 28188 from the approved EU mirror on its normal cycle. ClamD reloaded it, then four further staging checks reported it current. All three database archives and their detached signatures matched the mirror byte for byte, and the running scanner verified all three vendor signatures. Verify the exact v0.6.0 application and signature-age firing and recovery receipts after deployment.",
+        "December 24 staging readback found 5.71% space available on the PostgreSQL mount, below the 20% warning threshold. The authenticated disk scrape matched the host. The live seven-rule deployment loaded no capacity alerts, with zero disk receipts. Retain recovery images and volumes. Restore headroom before disk-intensive cutovers, then verify owner-approved firing, recovery and receipt delivery against the deployed candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -422567,6 +422586,23 @@
         "automatic_clamav_refresh": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/staging-clamav-automatic-refresh-28188-20261120.json",
           "sha256": "97ddf24b769572f0226aa94ab1914d2258878e1203453302b88ab21a80c721e6"
+        },
+        "staging_capacity_sample_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/disk-journal-scope.json",
+          "sha256": "7dbee66b95b8a693a773029264866c819dbec7e04665c3d2ec9942be1b064ebd"
+        },
+        "staging_disk_precheck_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/staging-capacity-precheck.json",
+          "sha256": "ba1c0a3449e87d46fc3091a0739317d58875e4a92d9d14099e62029160fabd11",
+          "source": {
+            "deploy/staging/check-postgres-disk.py": "8f221265fe1d11b2ad22a04d413385b26cce676619813e5742c85f7b865d7b81",
+            "deploy/staging/test_release_postgres_disk.py": "1f9328cdc8d5817677f09fc24b08897c9e241d268073e72219614f153c965660",
+            "docs/runbooks/postgresql-backup.md": "f04e41bcc6624e343a6fcd443c7d656060ba515a7a6a6398683159a4f2a29ef3",
+            "deploy/monitoring/postgres-alert-rules.json": "482af16ad7ea8c8db11c6b95b28f92cf4c7175a3457c073597e8af4df06546f9"
+          },
+          "checks": [
+            "Five isolated disk preflight cases and 63 staging release cases including those five passed. The live staging command exited 1 as required. Storage expansion, rule activation, recovery and delivery remain necessary."
+          ]
         }
       }
     },
@@ -599069,7 +599105,8 @@
         "The nightly browser runner passed its native migrated PostgreSQL fixture after preserving runner loopback and the non-root browser identity. Four Firefox contract-limit and favicon cases passed in Persian and English. The complete scheduled matrix and delivery receipts remain open.",
         "The protected direct-main CI workflow now enables the existing strict license policy. Verified 12 license checks and the previous exact hosted image inventory. The exact new hosted check and immutable release distribution still require evidence.",
         "Restored the prior native browser workflow after reviewing the Docker socket mount and host networking. GitHub run 44819179728 is evidence for the historical wrapper. The restored workflow requires fresh scheduled results.",
-        "Added a regression check for the restored native nightly runner. Browser build and shard checkouts now disable credential persistence. Keep the original dependency-install and scheduled delivery gates."
+        "Added a regression check for the restored native nightly runner. Browser build and shard checkouts now disable credential persistence. Keep the original dependency-install and scheduled delivery gates.",
+        "December 24 staging readback found 5.71% space available on the PostgreSQL mount, below the 20% warning threshold. The authenticated disk scrape matched the host. The live seven-rule deployment loaded no capacity alerts, with zero disk receipts. Retain recovery images and volumes. Restore headroom before disk-intensive cutovers, then verify owner-approved firing, recovery and receipt delivery against the deployed candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -600018,6 +600055,23 @@
         "current_protected_license_report_readback": {
           "path": "/Users/majid/.local/state/barghsa-production-approval/preparation-evidence/v06-current-nightly-source-image-readback-20261120.json",
           "sha256": "ed8fa622ea33589483647749b3a4ce812da3a790b6e1ded7c259ecc8b539fb9d"
+        },
+        "staging_capacity_sample_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/disk-journal-scope.json",
+          "sha256": "7dbee66b95b8a693a773029264866c819dbec7e04665c3d2ec9942be1b064ebd"
+        },
+        "staging_disk_precheck_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/staging-capacity-precheck.json",
+          "sha256": "ba1c0a3449e87d46fc3091a0739317d58875e4a92d9d14099e62029160fabd11",
+          "source": {
+            "deploy/staging/check-postgres-disk.py": "8f221265fe1d11b2ad22a04d413385b26cce676619813e5742c85f7b865d7b81",
+            "deploy/staging/test_release_postgres_disk.py": "1f9328cdc8d5817677f09fc24b08897c9e241d268073e72219614f153c965660",
+            "docs/runbooks/postgresql-backup.md": "f04e41bcc6624e343a6fcd443c7d656060ba515a7a6a6398683159a4f2a29ef3",
+            "deploy/monitoring/postgres-alert-rules.json": "482af16ad7ea8c8db11c6b95b28f92cf4c7175a3457c073597e8af4df06546f9"
+          },
+          "checks": [
+            "Five isolated disk preflight cases and 63 staging release cases including those five passed. The live staging command exited 1 as required. Storage expansion, rule activation, recovery and delivery remain necessary."
+          ]
         }
       }
     },

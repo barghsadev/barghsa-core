@@ -10,4 +10,20 @@ Follow the [backup and restore procedure](../operations/backup/postgresql-restor
 
 For `PostgresDiskUsageHigh`, use the capacity panel to identify the affected filesystem and confirm the available bytes on the database host with `df -P` against the data directory. Check WAL growth, replication slots, archive delivery and recent volume growth. Hold disk-intensive cutovers while capacity is insufficient. Preserve WAL and PostgreSQL data files during recovery. Verify archive continuity and fresh capacity samples after remediation.
 
+### Staging capacity readback
+
+On the staging host, verify that PostgreSQL data and `/var/lib/docker` are on
+the same filesystem. Run the reviewed candidate's read-only check from its root.
+
+```sh
+python3 deploy/staging/check-postgres-disk.py
+```
+
+The command compares non-root space with the private staging Prometheus sample
+and verifies that both disk alerts are loaded, current, healthy, inactive and
+classified P2. A healthy scrape alone can hide missing rules. Hold the cutover
+if the check exits nonzero. Restore at least 20% available space and repeat the
+check after the rules have evaluated. Verify firing, recovery and operator
+delivery separately. The check makes no changes and sends no notifications.
+
 For `PostgresDiskMonitoringUnavailable`, verify the approved exporter, certificate and configured mount. Compare the exporter mount against the filesystem actually backing the data directory. Treat a missing series as unknown capacity and check the host directly.
