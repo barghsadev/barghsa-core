@@ -1088,6 +1088,7 @@ function OwnedAdminSolarDocumentsPage({
             queueSearch && (
               <Link
                 to="/admin/solar-requests/$requestId/{-$operation}/{-$documentId}"
+                data-toast-anchor
                 params={{ requestId: 'guidance', operation: undefined, documentId: undefined }}
                 search={queueSearch}
                 className={buttonVariants({ variant: 'outline' })}

@@ -16830,7 +16830,8 @@
         "Recheck hosted WebKit shard 7 after separating amendment drafts from the handover replay flow. All test budgets and checks remain in effect.",
         "Hosted Firefox shard 2 still needs exact-source validation of stable contract template feedback and address validation focus. All affected cases passed locally.",
         "Mobile Safari admin retest v6-isolated-oetll41f passed 6/6 en/fa agent, catalogue and terms cases after fixing interaction failures in v6-isolated-e0mkyid0. Full hosted matrix and final candidate evidence still required.",
-        "Hosted run 51668298079 shard chromium 4 (job 159715249629) hit the 30 s test limit on the combined city management and import flow, then passed on retry. Split the two independent journeys and kept all accessibility, step-up and conflict recovery checks, adding exact import counts before submission, on conflict and after retry. Both locales passed twice in the production web runner (8/8 in 89 seconds, admin-city-workflows-cr7.log). The original CI timeout and flake rules remain in force. A clean hosted result on the changed source and full release matrix are outstanding."
+        "Hosted run 51668298079 shard chromium 4 (job 159715249629) hit the 30 s test limit on the combined city management and import flow, then passed on retry. Split the two independent journeys and kept all accessibility, step-up and conflict recovery checks, adding exact import counts before submission, on conflict and after retry. Both locales passed twice in the production web runner (8/8 in 89 seconds, admin-city-workflows-cr7.log). The original CI timeout and flake rules remain in force. A clean hosted result on the changed source and full release matrix are outstanding.",
+        "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log). Require the full hosted browser matrix on final candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -123719,7 +123720,7 @@
             3283599853823128,
             1548455535662599,
             3464385496536432,
-            3241474317036553,
+            4293585668964687,
             3695848507832204,
             2718060359085626,
             2482871075360888,
@@ -123816,7 +123817,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/invoice-lifecycle",
           "limitations": [
@@ -124106,7 +124108,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1278394235422812
           ],
           "presentation_renewals": [
             {
@@ -152392,7 +152395,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -152545,7 +152548,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -152921,7 +152925,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -153092,7 +153097,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -153184,7 +153189,7 @@
             1932559132008409,
             4304009153869744,
             1360360538191783,
-            3241474317036553,
+            4293585668964687,
             67948910800894,
             4462449274023520
           ],
@@ -153251,7 +153256,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -153628,7 +153634,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            2780709265196641
           ],
           "presentation_renewals": [
             {
@@ -153802,7 +153809,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -153958,7 +153965,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -154334,7 +154342,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -154506,7 +154515,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -154659,7 +154668,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -155035,7 +155045,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -155206,7 +155217,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -155375,7 +155386,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -155751,7 +155763,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -155922,7 +155935,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -156086,7 +156099,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -156462,7 +156476,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -156632,7 +156647,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -156785,7 +156800,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -157161,7 +157177,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -157334,7 +157351,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -157426,7 +157443,7 @@
             1932559132008409,
             4304009153869744,
             1360360538191783,
-            3241474317036553,
+            4293585668964687,
             2542414576466585,
             67948910800894,
             4462449274023520
@@ -157498,7 +157515,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -157875,7 +157893,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            2780709265196641
           ],
           "presentation_renewals": [
             {
@@ -158046,7 +158065,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -158199,7 +158218,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -158575,7 +158595,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -158746,7 +158767,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -158838,13 +158859,13 @@
             1932559132008409,
             4304009153869744,
             1360360538191783,
-            3241474317036553,
+            4293585668964687,
             4455745987935452,
             163978714290629,
             156997634257743,
             2106901455755222,
             1945942577712308,
-            199709697181212,
+            1161328993440543,
             484109443929050,
             2455521481396440,
             3743763192316578,
@@ -158912,7 +158933,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -159290,7 +159312,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1032362341290911
           ],
           "presentation_renewals": [
             {
@@ -159462,7 +159485,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -159554,7 +159577,7 @@
             1932559132008409,
             4304009153869744,
             1360360538191783,
-            3241474317036553,
+            4293585668964687,
             4455745987935452,
             1080736195761980,
             2271367453778607,
@@ -159566,7 +159589,7 @@
             156997634257743,
             2106901455755222,
             1945942577712308,
-            199709697181212,
+            1161328993440543,
             484109443929050,
             2455521481396440,
             3743763192316578,
@@ -159645,7 +159668,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -160023,7 +160047,8 @@
             3074740081625406,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1032362341290911
           ],
           "presentation_renewals": [
             {
@@ -160204,7 +160229,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -160351,7 +160376,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -160727,7 +160753,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -160897,7 +160924,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -161050,7 +161077,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -161426,7 +161454,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -161608,7 +161637,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -161759,7 +161788,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -162135,7 +162165,8 @@
             1427751579732741,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -162290,7 +162321,7 @@
             2851594087460384,
             2315529306920499,
             1960504725040129,
-            3413296066739850,
+            824378753118132,
             2271367453778607,
             1395860322904619,
             3523808726256937,
@@ -162416,7 +162447,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-document-lifecycle",
           "limitations": [
@@ -162740,7 +162772,8 @@
             3682308788867411,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -162899,7 +162932,7 @@
             2851594087460384,
             2315529306920499,
             1960504725040129,
-            3413296066739850,
+            824378753118132,
             2271367453778607,
             1395860322904619,
             3523808726256937,
@@ -163025,7 +163058,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-document-lifecycle",
           "limitations": [
@@ -163349,7 +163383,8 @@
             3682308788867411,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -163504,7 +163539,7 @@
             2851594087460384,
             2315529306920499,
             1960504725040129,
-            3413296066739850,
+            824378753118132,
             2271367453778607,
             1395860322904619,
             3523808726256937,
@@ -163636,7 +163671,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-document-lifecycle",
           "limitations": [
@@ -163960,7 +163996,8 @@
             3682308788867411,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -164114,7 +164151,7 @@
             2851594087460384,
             2315529306920499,
             1960504725040129,
-            3413296066739850,
+            824378753118132,
             2271367453778607,
             1395860322904619,
             3523808726256937,
@@ -164240,7 +164277,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-document-lifecycle",
           "limitations": [
@@ -164564,7 +164602,8 @@
             3682308788867411,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -164726,7 +164765,7 @@
             2315529306920499,
             1960504725040129,
             3541210514972543,
-            3413296066739850,
+            824378753118132,
             2145331087642146,
             1907497944312790,
             2271367453778607,
@@ -164860,7 +164899,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-document-lifecycle",
           "limitations": [
@@ -165184,7 +165224,8 @@
             3682308788867411,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -165342,7 +165383,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -165472,7 +165513,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -165552,7 +165594,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -166346,7 +166389,7 @@
             1072706379334751,
             2317902517633901,
             335271907751690,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -166502,7 +166545,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -166641,7 +166685,8 @@
             1446083254968864,
             2336428703668950,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -167626,7 +167671,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -167750,7 +167795,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -167830,7 +167876,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -168563,7 +168610,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -168687,7 +168734,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -168767,7 +168815,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -169494,7 +169543,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1800472648812714,
@@ -169610,7 +169659,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-quantity-increase",
           "limitations": [
@@ -169923,7 +169973,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -170081,7 +170132,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -170205,7 +170256,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -170285,7 +170337,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -294923,7 +294976,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -295047,7 +295100,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -295127,7 +295181,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -295860,7 +295915,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -295985,7 +296040,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-quantity-increase",
           "limitations": [
@@ -296298,7 +296354,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -296456,7 +296513,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -296580,7 +296637,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -296660,7 +296718,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -297394,7 +297453,7 @@
             2381526801871012,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             4094609087962165,
@@ -297520,7 +297579,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-quantity-increase",
           "limitations": [
@@ -297833,7 +297893,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -297992,7 +298053,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -298119,7 +298180,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -298199,7 +298261,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -298932,7 +298995,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -299059,7 +299122,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -299139,7 +299203,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -299874,7 +299939,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -300006,7 +300071,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -300086,7 +300152,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -300820,7 +300887,7 @@
             2405383286511562,
             1072706379334751,
             2317902517633901,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1641464144023605,
@@ -300944,7 +301011,8 @@
             4498164637378451,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity-only whole-percentage/current-route design and immutable original-version-bound JSON amendment with fresh step-up hash/session/time consent approved by owner. Current eligible request, one-per-contract, captured/current cap, reasoned review, exact pricing, immutable snapshots, full-payment/future-only activation, audit and notification paths verified. Staff payment override explicitly deferred; negative/decrease settlement uses the existing price-adjustment credit/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.3-closure",
@@ -301024,7 +301092,8 @@
             1895779899449867,
             2256290406676844,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -345010,11 +345079,11 @@
             2873516380713377,
             4477479396325193,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1598102040776046,
             2187557899283724,
             1764063306413922,
@@ -345107,7 +345176,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -345394,7 +345464,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -345569,11 +345640,11 @@
             2873516380713377,
             4477479396325193,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1598102040776046,
             2187557899283724,
             1764063306413922,
@@ -345661,7 +345732,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -345948,7 +346020,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -346123,11 +346196,11 @@
             2873516380713377,
             4477479396325193,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1598102040776046,
             2187557899283724,
             1764063306413922,
@@ -346209,7 +346282,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -346495,7 +346569,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -346671,11 +346746,11 @@
             2873516380713377,
             4477479396325193,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1598102040776046,
             2187557899283724,
             1764063306413922,
@@ -346770,7 +346845,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -347058,7 +347134,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -347246,7 +347323,7 @@
             2765623824112002,
             1857372688121271,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             3092736784003532,
             1499669892738514,
             958169320485831,
@@ -347255,7 +347332,7 @@
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1598102040776046,
             3989728750321987,
             2187557899283724,
@@ -347320,7 +347397,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -347606,7 +347684,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -347781,11 +347860,11 @@
             2873516380713377,
             4477479396325193,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1598102040776046,
             2187557899283724,
             1764063306413922,
@@ -347867,7 +347946,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -348154,7 +348234,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -348330,11 +348411,11 @@
             2873516380713377,
             4477479396325193,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1598102040776046,
             2187557899283724,
             1764063306413922,
@@ -348420,7 +348501,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -348707,7 +348789,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -348893,7 +348976,7 @@
             2765623824112002,
             1857372688121271,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             149996330619727,
             2616879184743519,
             4274592062801063,
@@ -348906,7 +348989,7 @@
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             1598102040776046,
             3989728750321987,
@@ -348977,7 +349060,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -349264,7 +349348,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -349448,7 +349533,7 @@
             2765623824112002,
             1857372688121271,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             851055486208105,
             3092736784003532,
             1499669892738514,
@@ -349458,7 +349543,7 @@
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             1598102040776046,
             3989728750321987,
@@ -349528,7 +349613,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -349815,7 +349901,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -349990,11 +350077,11 @@
             2873516380713377,
             4477479396325193,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             369526688184601,
             1298598590915362,
             3921395810096238,
-            875560720757872,
+            879529215965324,
             1598102040776046,
             2187557899283724,
             1764063306413922,
@@ -350071,7 +350158,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-document-review",
           "limitations": [
@@ -350357,7 +350445,8 @@
             1446083254968864,
             2677335708986010,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -350725,7 +350814,7 @@
             4462449274023520,
             369526688184601,
             3921395810096238,
-            875560720757872
+            879529215965324
           ],
           "checks": [
             2119527285089139,
@@ -350816,7 +350905,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-postal-finalization",
           "limitations": [
@@ -351308,7 +351398,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1811660108827809
           ],
           "presentation_renewals": [
             {
@@ -352651,7 +352742,7 @@
             1362536660860851,
             4286101684221809,
             1456988846436826,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             1526854295916837,
             3989728750321987,
@@ -352788,7 +352879,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-postal-finalization",
           "limitations": [
@@ -353280,7 +353372,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1811660108827809
           ],
           "presentation_renewals": [
             {
@@ -353603,7 +353696,7 @@
             1857372688121271,
             2843782815093018,
             1908558818915409,
-            3810343436373312,
+            2780964295021380,
             3050038718262077,
             149996330619727,
             92538521162047,
@@ -353636,7 +353729,7 @@
             1362536660860851,
             4286101684221809,
             1456988846436826,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             1526854295916837,
             3989728750321987,
@@ -353773,7 +353866,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-postal-finalization",
           "limitations": [
@@ -354265,7 +354359,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -354588,7 +354683,7 @@
             1857372688121271,
             2843782815093018,
             1908558818915409,
-            3810343436373312,
+            2780964295021380,
             3050038718262077,
             149996330619727,
             92538521162047,
@@ -354621,7 +354716,7 @@
             1362536660860851,
             4286101684221809,
             1456988846436826,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             1526854295916837,
             3989728750321987,
@@ -354758,7 +354853,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-postal-finalization",
           "limitations": [
@@ -355250,7 +355346,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -356574,7 +356671,7 @@
             1362536660860851,
             4286101684221809,
             1456988846436826,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             1526854295916837,
             3989728750321987,
@@ -356710,7 +356807,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-postal-finalization",
           "limitations": [
@@ -357201,7 +357299,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1811660108827809
           ],
           "presentation_renewals": [
             {
@@ -357532,7 +357631,7 @@
             851055486208105,
             4148654506360297,
             3309497570319515,
-            3413296066739850,
+            824378753118132,
             302955894043051,
             3566253798201583,
             1766868055257449,
@@ -357618,7 +357717,7 @@
             2953013127405089,
             2337688325984346,
             4462449274023520,
-            3241474317036553,
+            4293585668964687,
             2084129844595079
           ],
           "checks": [
@@ -357711,7 +357810,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-contract-source-lifecycle",
           "limitations": [
@@ -358165,7 +358265,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            2780709265196641
           ],
           "presentation_renewals": [
             {
@@ -358456,7 +358557,7 @@
             1857372688121271,
             2843782815093018,
             1908558818915409,
-            3810343436373312,
+            2780964295021380,
             3050038718262077,
             149996330619727,
             92538521162047,
@@ -358486,7 +358587,7 @@
             1362536660860851,
             4286101684221809,
             1456988846436826,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             1526854295916837,
             3989728750321987,
@@ -358622,7 +358723,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-postal-finalization",
           "limitations": [
@@ -359113,7 +359215,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3621662671282684
           ],
           "presentation_renewals": [
             {
@@ -360387,7 +360490,7 @@
             519370271945974,
             2843782815093018,
             1908558818915409,
-            3413296066739850,
+            824378753118132,
             302955894043051,
             3566253798201583,
             1766868055257449,
@@ -360567,7 +360670,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-contract-source-lifecycle",
           "limitations": [
@@ -361018,7 +361122,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -361289,7 +361394,7 @@
             519370271945974,
             2843782815093018,
             1908558818915409,
-            3413296066739850,
+            824378753118132,
             302955894043051,
             3566253798201583,
             1766868055257449,
@@ -361469,7 +361574,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-contract-source-lifecycle",
           "limitations": [
@@ -361920,7 +362026,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -362191,7 +362298,7 @@
             519370271945974,
             2843782815093018,
             1908558818915409,
-            3413296066739850,
+            824378753118132,
             302955894043051,
             3566253798201583,
             1766868055257449,
@@ -362371,7 +362478,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/solar-contract-source-lifecycle",
           "limitations": [
@@ -362822,7 +362930,8 @@
             1446083254968864,
             2894675353266866,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -380930,7 +381039,7 @@
             2851594087460384,
             2315529306920499,
             1960504725040129,
-            3413296066739850,
+            824378753118132,
             2271367453778607,
             1395860322904619,
             3523808726256937,
@@ -381056,7 +381165,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-document-lifecycle",
           "limitations": [
@@ -381380,7 +381490,8 @@
             3682308788867411,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -419750,7 +419861,8 @@
             1508658150517567,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "source_evidence": [
             4155077857331170,
@@ -419763,7 +419875,7 @@
             87681257272154,
             3051273623537623,
             3464385496536432,
-            3241474317036553,
+            4293585668964687,
             4455745987935452,
             1723128809567676,
             1333993179142404,
@@ -419801,7 +419913,7 @@
             3519065460567373,
             1141953884386362,
             1908558818915409,
-            3810343436373312,
+            2780964295021380,
             851055486208105,
             582433624636205,
             149996330619727,
@@ -419900,7 +420012,8 @@
             2525752173720434,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            786420639069377
           ]
         }
       }
@@ -445690,7 +445803,7 @@
             966645325130514,
             1812671438514425,
             4333547677907854,
-            3241474317036553,
+            4293585668964687,
             293071362154465,
             1088363549431928,
             4208044064608163,
@@ -445725,7 +445838,8 @@
             1477462655610601,
             973409144962339,
             826471983833560,
-            2166932501734388
+            2166932501734388,
+            2236259867564171
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/ui-interaction-current-acceptance",
@@ -445829,7 +445943,8 @@
             3341705758039963,
             3663757102003411,
             4200943763172086,
-            1648347843114339
+            1648347843114339,
+            1278394235422812
           ]
         }
       }
@@ -448830,7 +448945,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -449050,7 +449165,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-shared-component-closure",
           "limitations": [
@@ -449498,7 +449614,8 @@
             3108524751053767,
             1895779899449867,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -450299,7 +450416,7 @@
             3723059154975806,
             2758809038950376,
             4271605314913349,
-            3413296066739850,
+            824378753118132,
             3540176828902780,
             2541067058995060,
             2555715198392858,
@@ -450534,7 +450651,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "limitations": [
             "No query-key/read/mutation page adoption, all-page cancellation, complete milestone, live providers, deployment or production acceptance is certified."
@@ -450960,7 +451078,8 @@
             1284442704446938,
             1895779899449867,
             925507152301200,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -451325,7 +451444,7 @@
             293071362154465,
             1033696332945176,
             4431560088049315,
-            3413296066739850,
+            824378753118132,
             4369605592582599,
             292274245808120,
             1839642951993113,
@@ -451400,7 +451519,7 @@
             285002265121468,
             934035369061629,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -451532,7 +451651,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-staff-lists-and-receipts",
           "limitations": [
@@ -451827,7 +451947,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ]
         }
       }
@@ -452024,7 +452145,7 @@
             293071362154465,
             1033696332945176,
             4431560088049315,
-            3413296066739850,
+            824378753118132,
             4369605592582599,
             292274245808120,
             1839642951993113,
@@ -452099,7 +452220,7 @@
             285002265121468,
             934035369061629,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -452231,7 +452352,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-staff-lists-and-receipts",
           "limitations": [
@@ -452526,7 +452648,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ]
         }
       }
@@ -452664,7 +452787,7 @@
             293071362154465,
             1033696332945176,
             4431560088049315,
-            3413296066739850,
+            824378753118132,
             4369605592582599,
             292274245808120,
             1839642951993113,
@@ -452739,7 +452862,7 @@
             285002265121468,
             934035369061629,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -452871,7 +452994,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-staff-lists-and-receipts",
           "limitations": [
@@ -453166,7 +453290,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ]
         }
       }
@@ -453412,7 +453537,7 @@
             2903684915361096,
             934035369061629,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             1277091862221421,
@@ -453527,7 +453652,8 @@
             1508658150517567,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-query-and-command-completion",
           "limitations": [
@@ -453789,7 +453915,8 @@
             2525752173720434,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         }
       }
@@ -454012,7 +454139,7 @@
             3723059154975806,
             2758809038950376,
             4271605314913349,
-            3413296066739850,
+            824378753118132,
             3540176828902780,
             2541067058995060,
             2555715198392858,
@@ -454247,7 +454374,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "limitations": [
             "No query-key/read/mutation page adoption, all-page cancellation, complete milestone, live providers, deployment or production acceptance is certified."
@@ -454673,7 +454801,8 @@
             1284442704446938,
             1895779899449867,
             925507152301200,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -463889,7 +464018,7 @@
             1920367826150898,
             3064117450504411,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             516727002490985,
             535344655181390,
@@ -463971,7 +464100,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-consultation-offer-layout/proof.json",
           "scope_dispositions": [
@@ -464035,7 +464165,8 @@
             1753921108541455,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1811660108827809
           ]
         }
       }
@@ -467127,7 +467258,7 @@
             293071362154465,
             4431560088049315,
             4326357452891519,
-            3413296066739850,
+            824378753118132,
             1395860322904619,
             2221899003117184,
             4429520946141669,
@@ -467197,7 +467328,7 @@
             3932396740283983,
             285002265121468,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -467338,7 +467469,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-signature-target-and-fields/proof.json",
           "scope_dispositions": [
@@ -467437,7 +467569,8 @@
             3108524751053767,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3941704163093991
           ]
         }
       }
@@ -470962,7 +471095,7 @@
             3036987097061760,
             87681257272154,
             1015345108242664,
-            3241474317036553,
+            4293585668964687,
             3695848507832204,
             4455745987935452,
             2810208212877880,
@@ -471044,7 +471177,7 @@
             2843782815093018,
             1908558818915409,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             2746698939067943,
             851055486208105,
             2774377597293330,
@@ -471100,7 +471233,7 @@
             1416431309333576,
             3417341395402560,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             2084129844595079,
             1395860322904619,
@@ -471255,7 +471388,7 @@
             285002265121468,
             934035369061629,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -471502,7 +471635,8 @@
             3916482982146901,
             4235972727092956,
             1916872404072325,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-conditional-form-closure/proof.json",
           "scope_dispositions": [
@@ -471647,7 +471781,8 @@
             588302996778980,
             3795587509745996,
             2823292983504796,
-            3538294038487515
+            3538294038487515,
+            937744568216979
           ]
         }
       }
@@ -472224,7 +472359,7 @@
             3064117450504411,
             3932396740283983,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             111292848533620,
             516727002490985,
@@ -472313,7 +472448,8 @@
             1824458608215104,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-conditional-heading-acceptance/proof.json",
           "scope_dispositions": [
@@ -472379,7 +472515,8 @@
             1753921108541455,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1811660108827809
           ]
         }
       }
@@ -473584,7 +473721,7 @@
             3051273623537623,
             3464385496536432,
             3519224122221042,
-            3241474317036553,
+            4293585668964687,
             2763300025822839,
             3010972074124685,
             2630635318448147,
@@ -473777,7 +473914,8 @@
             2682179153427121,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-critical-accessibility",
           "limitations": [
@@ -474131,7 +474269,8 @@
             3307656926011282,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1278394235422812
           ]
         }
       }
@@ -474305,7 +474444,7 @@
             3051273623537623,
             3464385496536432,
             3519224122221042,
-            3241474317036553,
+            4293585668964687,
             2763300025822839,
             3010972074124685,
             2630635318448147,
@@ -474498,7 +474637,8 @@
             2682179153427121,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-critical-accessibility",
           "limitations": [
@@ -474852,7 +474992,8 @@
             3307656926011282,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1278394235422812
           ]
         }
       }
@@ -475496,7 +475637,7 @@
             3051273623537623,
             3464385496536432,
             3519224122221042,
-            3241474317036553,
+            4293585668964687,
             2763300025822839,
             3010972074124685,
             2630635318448147,
@@ -475690,7 +475831,8 @@
             2682179153427121,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-critical-accessibility",
           "limitations": [
@@ -476044,7 +476186,8 @@
             3307656926011282,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1278394235422812
           ]
         }
       }
@@ -491984,7 +492127,7 @@
             4420231772269939,
             1548455535662599,
             3464385496536432,
-            3241474317036553,
+            4293585668964687,
             3695848507832204,
             2718060359085626,
             2482871075360888,
@@ -492051,7 +492194,8 @@
             2166932501734388,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-language-calendar-journey",
           "limitations": [
@@ -492198,7 +492342,8 @@
             1648347843114339,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1278394235422812
           ]
         },
         "acceptance_history": [
@@ -493488,7 +493633,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -493839,7 +493984,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -494237,7 +494383,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -494594,7 +494741,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -494945,7 +495092,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -495343,7 +495491,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -495701,7 +495850,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -496052,7 +496201,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -496450,7 +496600,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -496779,7 +496930,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -497131,7 +497282,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -497529,7 +497681,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -497890,7 +498043,7 @@
             3932396740283983,
             1772612466014184,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -498249,7 +498402,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -498647,7 +498801,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -499009,7 +499164,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -499360,7 +499515,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -499758,7 +499914,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -500094,7 +500251,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -500446,7 +500603,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -500844,7 +501002,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -501143,7 +501302,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -501494,7 +501653,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -501892,7 +502052,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -502194,7 +502355,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -502549,7 +502710,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -502948,7 +503110,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -503255,7 +503418,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -503610,7 +503773,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -504008,7 +504172,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -504307,7 +504472,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -504658,7 +504823,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -505056,7 +505222,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -505244,7 +505411,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -505754,7 +505921,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -506195,7 +506363,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -506377,7 +506546,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -506887,7 +507056,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -507328,7 +507498,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -507661,7 +507832,7 @@
             2843782815093018,
             1908558818915409,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             851055486208105,
             2774377597293330,
             92538521162047,
@@ -507725,7 +507896,7 @@
             3371812052693615,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2084129844595079,
             2145331087642146,
@@ -508075,7 +508246,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -508404,7 +508575,8 @@
             1508658150517567,
             3482088241102446,
             729832148113335,
-            3916482982146901
+            3916482982146901,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-team-member-recovery/proof.json",
           "limitations": [
@@ -508557,7 +508729,8 @@
             2525752173720434,
             3108524751053767,
             1483375916570213,
-            1230549526218372
+            1230549526218372,
+            2359678759833583
           ]
         }
       }
@@ -508743,7 +508916,7 @@
             3417341395402560,
             3371812052693615,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -509256,7 +509429,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -509697,7 +509871,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -509879,7 +510054,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -510389,7 +510564,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -510830,7 +511006,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -511012,7 +511189,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -511522,7 +511699,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -511963,7 +512141,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -512145,7 +512324,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -512655,7 +512834,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -513096,7 +513276,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -513278,7 +513459,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -513788,7 +513969,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -514229,7 +514411,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -514411,7 +514594,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -514921,7 +515104,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -515362,7 +515546,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -515544,7 +515729,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -516054,7 +516239,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -516495,7 +516681,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -516677,7 +516864,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -517187,7 +517374,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -517628,7 +517816,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -517810,7 +517999,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -518320,7 +518509,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -518761,7 +518951,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -518943,7 +519134,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -519453,7 +519644,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -519894,7 +520086,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -520076,7 +520269,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -520586,7 +520779,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -521027,7 +521221,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -521202,7 +521397,7 @@
             2903684915361096,
             934035369061629,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             1277091862221421,
@@ -521317,7 +521512,8 @@
             1508658150517567,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-query-and-command-completion",
           "limitations": [
@@ -521579,7 +521775,8 @@
             2525752173720434,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         }
       }
@@ -521761,7 +521958,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -522271,7 +522468,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -522712,7 +522910,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -522894,7 +523093,7 @@
             1416431309333576,
             3417341395402560,
             170916440534563,
-            3413296066739850,
+            824378753118132,
             4208044064608163,
             2145331087642146,
             4009392451262232,
@@ -523404,7 +523603,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-notification-recovery-journey",
           "limitations": [
@@ -523845,7 +524045,8 @@
             1446083254968864,
             1482148470978640,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ]
         }
       }
@@ -524175,7 +524376,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "source_evidence": [
             4426486251880254,
@@ -524318,7 +524520,7 @@
             3421969133089042,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -524597,7 +524799,8 @@
             3108524751053767,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            1811660108827809
           ]
         }
       }
@@ -524973,7 +525176,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -525324,7 +525527,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -525722,7 +525926,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -526017,7 +526222,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -526369,7 +526574,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -526767,7 +526973,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -527069,7 +527276,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -527425,7 +527632,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -527823,7 +528031,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -528118,7 +528327,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -528469,7 +528678,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -528867,7 +529077,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -529165,7 +529376,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -529518,7 +529729,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -529916,7 +530128,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -530211,7 +530424,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -530562,7 +530775,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -530960,7 +531174,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -531258,7 +531473,7 @@
             2198211217708091,
             3932396740283983,
             4201362230974078,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             2433369058809904,
@@ -531613,7 +531828,8 @@
             611195890319934,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-forms-confirmation-journey",
           "limitations": [
@@ -532011,7 +532227,8 @@
             2327733575506812,
             1895779899449867,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1811660108827809
           ]
         },
         "acceptance_history": [
@@ -550144,7 +550361,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -550227,7 +550444,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -550424,7 +550641,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing URL-owned useListQuery parses allowlisted search/sort/filters/page/pageSize, returns API parameters, resets pagination on criteria changes and supports page/cursor variants without duplicate cursor loops.111 query/component cases and representative real production-browser journeys verify refresh, cursor recovery and stable selection.",
           "limitations": [
@@ -550508,7 +550726,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -550886,7 +551105,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -550969,7 +551188,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -551166,7 +551385,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing responsive toolbar slots compose300ms debounced search, permitted sort choices, filter disclosure and authorized creation actions. Shared layout wraps on narrow screens; current controller action/permission ownership is unchanged.",
           "limitations": [
@@ -551250,7 +551470,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -551628,7 +551849,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -551711,7 +551932,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -551908,7 +552129,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing filter panel composes text/select/multi-select/status/date/exact-number controls, active count/chips, explicit drawer Apply/Cancel and clear/reset behavior. Atomic staged validation retains invalid drafts; profile/navigation changes discard obsolete drafts. Clear-all now also disappears from the drawer footer when no filters are applied.",
           "limitations": [
@@ -551992,7 +552214,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -552373,7 +552596,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -552456,7 +552679,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -552653,7 +552876,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing sort dropdown receives each list API contract allowlist and direction choices, retains defaults and native keyboard behavior. Parser rejects unsupported fields; server APIs remain authoritative and unchanged.",
           "limitations": [
@@ -552737,7 +552961,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -553118,7 +553343,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -553201,7 +553426,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -553398,7 +553623,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing view toggle uses account/history-scoped persisted table/card preference, honors md768px defaults and media changes, reacts to storage events, handles unavailable storage and withholds another account scope. Current hook and browser journeys pass.",
           "limitations": [
@@ -553482,7 +553708,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -553890,7 +554117,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -553973,7 +554200,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -554170,7 +554397,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing ListPage compound slots compose toolbar/filter controls, AsyncView content, DataTable/cards and applicable cursor/page pagination across current customer/staff list surfaces. Bound positive inventory includes56 page/component consumers; recovery keeps accepted rows/drafts and separates list/detail retries. Existing operational and domain adapters remain in use.",
           "limitations": [
@@ -554254,7 +554482,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -554631,7 +554860,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -554714,7 +554943,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -554911,7 +555140,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing StatusFilter renders allowlisted multi-select checkboxes and descriptive colored badges, counts applied selections and clears them. It preserves other list criteria and pagination/reset boundaries.",
           "limitations": [
@@ -554995,7 +555225,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -555372,7 +555603,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -555455,7 +555686,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -555657,7 +555888,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing DateRangeFilter offers today/last7/current/previous-month/custom with two localized pickers. Presets follow account timezone and displayed Jalali/Gregorian calendar; validated API bounds remain ISO with exclusive end. Original exact-date and disabled-field assertions retained.",
           "limitations": [
@@ -555741,7 +555973,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -556119,7 +556352,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -556202,7 +556435,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -556399,7 +556632,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing text filter debounces300ms; exact number ranges use caller domain validation and preserve large integer strings; searchable select and chip-based multi-select compose controlled state. Draft Apply validation commits all valid fields once and retains invalid inputs without issuing an unsafe query.",
           "limitations": [
@@ -556483,7 +556717,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -556879,7 +557114,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -556962,7 +557197,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -557167,7 +557402,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing per-list schemas serialize supported filters/sort/page/cursor and selected detail to shareable URL state. Current service, finance, geography, CRM, document and contract browser journeys verify restoration/reset and exact cursor recovery; raw money and permission rules are unchanged.",
           "limitations": [
@@ -557251,7 +557487,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -557630,7 +557867,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -557713,7 +557950,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -557910,7 +558147,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Clear-all and active badges appear only for applied filters, now including the open drawer footer. New direct drawer test verifies zero/two/zero active-filter transitions; existing focus, pending-debounce cancellation, chips and range-reset assertions remain exact.",
           "limitations": [
@@ -557994,7 +558232,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -558390,7 +558629,7 @@
             1033696332945176,
             2933832499505394,
             1095214513369090,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             2271367453778607,
             1395860322904619,
@@ -558481,13 +558720,13 @@
             2443675118296865,
             2258714948440049,
             3014846962615430,
-            3241474317036553,
+            4293585668964687,
             4455745987935452,
             163978714290629,
             1767723501123595,
             2106901455755222,
             1945942577712308,
-            199709697181212,
+            1161328993440543,
             484109443929050,
             2455521481396440,
             3743763192316578,
@@ -558561,7 +558800,8 @@
             4498164637378451,
             4241975284569437,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Contract list columns and accepted-party/commercial-value snapshots, current and historical terms, schedules, selected-version timeline, amendment lineage, signed/version-bound documents and linked order/invoice/prerequisite status verified in current customer/staff compositions.",
           "limitations": [
@@ -558634,7 +558874,8 @@
             191394677872588,
             2042482495668528,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1032362341290911
           ],
           "presentation_renewals": [
             {
@@ -558933,7 +559174,7 @@
             1033696332945176,
             2933832499505394,
             1095214513369090,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             2271367453778607,
             1395860322904619,
@@ -559077,7 +559318,8 @@
             4498164637378451,
             4241975284569437,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Invoice list references/type/status/period/amount/due/paid columns and responsive views; original/replacement/adjustment detail chain, explanations, exact lines/VAT, paid/remaining, payment/receipt timelines, attachments and guarded payment options verified.",
           "limitations": [
@@ -559148,7 +559390,8 @@
             191394677872588,
             2042482495668528,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -559455,7 +559698,7 @@
             1033696332945176,
             2933832499505394,
             1095214513369090,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             2271367453778607,
             1395860322904619,
@@ -559604,7 +559847,8 @@
             4498164637378451,
             4241975284569437,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Bank receipt tables/cards expose receipt/invoice reference, exact amount, bank, deposit date, state and open action. Customer and staff details retain matched invoice, safe attachment/preview, deposit metadata and verification timeline with audience-specific fields and current authorization.",
           "limitations": [
@@ -559675,7 +559919,8 @@
             191394677872588,
             2042482495668528,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -559966,7 +560211,7 @@
             1033696332945176,
             2933832499505394,
             1095214513369090,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             2271367453778607,
             1395860322904619,
@@ -560110,7 +560355,8 @@
             4498164637378451,
             4241975284569437,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Electricity detail composition retains separate commercial/financial status, recorded period/quantities, green and pricing/gift snapshots, payment/refund outcomes, links/history. Added read-only current-version contract document prerequisites, publication waiting notice, AwaitingSignature contract link and one valid main landmark. Denied nested reads clear that section without withdrawing an authorized order.",
           "limitations": [
@@ -560181,7 +560427,8 @@
             191394677872588,
             2042482495668528,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -560477,7 +560724,7 @@
             1033696332945176,
             2933832499505394,
             1095214513369090,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             2271367453778607,
             1395860322904619,
@@ -560629,7 +560876,8 @@
             4498164637378451,
             4241975284569437,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Solar postal detail composes current postal state, configured original-document checklist, recorded carrier/tracking and safe public HTTPS link, optional dated arrival estimate with explicit non-guarantee, customer-visible notes and separate immutable construction milestone tracker. Recovery, exact reviewed retry and lost authority verified.",
           "limitations": [
@@ -560700,7 +560948,8 @@
             191394677872588,
             2042482495668528,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -579019,7 +579268,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -579102,7 +579351,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -579299,7 +579548,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing repository Base UI DataTable uses semantic table cells/headers, declarative columns/renderers, optional client/server sort, controlled/uncontrolled selection, stable-key expansion, sticky header, horizontal scroll and hover state. Loading blocks operations and retains cross-page controlled selections;25 table/list/filter cases pass.",
           "limitations": [
@@ -579383,7 +579633,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -579759,7 +580010,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -579842,7 +580093,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -580039,7 +580290,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing Text/Number/Date/Status/Action/Currency/Avatar/Link cells remain complete. Exact monetary strings delegate to the owner formatter; locale/numerals and time mode are explicit. Unsafe/executable/credentialed links remain literal text; current formatting and link-safety assertions pass.",
           "limitations": [
@@ -580123,7 +580375,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -580499,7 +580752,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -580582,7 +580835,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -580779,7 +581032,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing CardListView shares row ordering, stable IDs, selection/expansion and loading/empty state with the table. Responsive md switching and owner view preferences preserve requested context, render localized fields and provide usable mobile record actions.",
           "limitations": [
@@ -580863,7 +581117,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -581239,7 +581494,7 @@
             3348761906313636,
             1911536696409846,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             156997634257743,
             3540176828902780,
             1395860322904619,
@@ -581322,7 +581577,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -581519,7 +581774,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "criterion_result": "Existing semantic row/column headers, caption, live row count and aria-sort expose table state. Logical sort arrows/Home/End preserve Tab; native controls/menu actions retain Enter/Space behavior and focus. Both browser projects pass FA/EN and light/dark list journeys without relaxing assertions.",
           "limitations": [
@@ -581603,7 +581859,8 @@
             3108524751053767,
             191394677872588,
             588302996778980,
-            3538294038487515
+            3538294038487515,
+            3941704163093991
           ],
           "presentation_renewals": [
             {
@@ -602344,7 +602601,7 @@
             4425090089889580,
             170916440534563,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             1088363549431928,
             4208044064608163,
             1767723501123595,
@@ -602764,7 +603021,8 @@
             3041458502608664,
             3916482982146901,
             3490234876202473,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "limitations": [
             "Complete the remaining effective contract/refund/invoice/receipt criteria after the existing owner decisions on engine/callback/credit-trigger/increase representations are dispositioned. Eleven scoped tasks remain partial; six have no current whole-task acceptance. Preserve the separate mathematical-policy, development reload and operational gates. Current35 boundary passes and94 matching accepted tasks do not certify those unresolved requirements."
@@ -603941,7 +604199,8 @@
             632267055429380,
             106374051722332,
             203734565786067,
-            3903078622694415
+            3903078622694415,
+            1483116778016784
           ],
           "presentation_renewals": [
             {
@@ -604685,7 +604944,7 @@
             2843782815093018,
             1908558818915409,
             3224851886009136,
-            3810343436373312,
+            2780964295021380,
             2746698939067943,
             851055486208105,
             582433624636205,
@@ -604714,7 +604973,7 @@
             3417341395402560,
             3371812052693615,
             4425090089889580,
-            3413296066739850,
+            824378753118132,
             609306045044553,
             3523808726256937,
             1821062070914407,
@@ -604833,7 +605092,7 @@
             285002265121468,
             934035369061629,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             3223338884469126,
             516727002490985,
@@ -605290,7 +605549,8 @@
             3490234876202473,
             3988535614716711,
             1126658297765714,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/staff-order-detail-authority",
@@ -606597,7 +606857,8 @@
             3724132984996947,
             620360209444921,
             706860626042483,
-            3538294038487515
+            3538294038487515,
+            2359678759833583
           ],
           "presentation_renewals": [
             {
@@ -611631,7 +611892,8 @@
             3482088241102446,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "source_evidence": [
             2159854770261409,
@@ -611650,7 +611912,7 @@
             85369601800892,
             3723059154975806,
             4271605314913349,
-            3413296066739850,
+            824378753118132,
             1395860322904619,
             2541067058995060,
             292274245808120,
@@ -611807,7 +612069,7 @@
             3421969133089042,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -612103,7 +612365,8 @@
             3108524751053767,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            3941704163093991
           ]
         },
         "batches": [
@@ -612447,7 +612710,7 @@
             87681257272154,
             3051273623537623,
             519370271945974,
-            3241474317036553,
+            4293585668964687,
             2763300025822839,
             1199993569761701,
             4455745987935452,
@@ -612502,7 +612765,7 @@
             2130501480269581,
             1888307055481124,
             1908558818915409,
-            3810343436373312,
+            2780964295021380,
             851055486208105,
             3050038718262077,
             149996330619727,
@@ -612557,7 +612820,7 @@
             3417341395402560,
             3371812052693615,
             3713429183931184,
-            3413296066739850,
+            824378753118132,
             2084129844595079,
             2145331087642146,
             3977439494535824,
@@ -612886,7 +613149,7 @@
             934035369061629,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -613528,7 +613791,8 @@
             3916482982146901,
             4290941447986501,
             3490234876202473,
-            2002907681308945
+            2002907681308945,
+            2236259867564171
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-performance-evidence-acceptance/acceptance-proof.json",
           "scope_dispositions": [
@@ -613758,7 +614022,8 @@
             106374051722332,
             3503524312995797,
             1857086821121946,
-            3903078622694415
+            3903078622694415,
+            937744568216979
           ]
         },
         "batches": [
@@ -617549,7 +617814,8 @@
             351041899243143,
             1824458608215104,
             611195890319934,
-            3482088241102446
+            3482088241102446,
+            2236259867564171
           ],
           "source_evidence": [
             3290833259383967,
@@ -617576,7 +617842,7 @@
             955878319883179,
             164285824564198,
             805324938728441,
-            3413296066739850,
+            824378753118132,
             3540176828902780,
             3523808726256937,
             2541067058995060,
@@ -617666,7 +617932,7 @@
             3421969133089042,
             4201362230974078,
             3659797560010363,
-            875560720757872,
+            879529215965324,
             1298673100695207,
             2711828253295144,
             3223338884469126,
@@ -617749,7 +618015,8 @@
             3510870821730964,
             594528679234120,
             3392049840684528,
-            3108524751053767
+            3108524751053767,
+            3941704163093991
           ]
         }
       }
@@ -828666,6 +828933,7 @@
       "3920642073008849": "The deadline lookup unit tests assert the separate manual date and time fields, clear them on lookup changes and verify that a response for the wrong invoice is not accepted after a real request. All three lookup unit tests and eight deadline browser cases passed.",
       "2710744954012633": "The deadline editor compares current and proposed dates above the date and reason fields. The customer-visible reason has a character count. The sticky Cancel action returns to the same invoice with its ledger filters. Leaving partial or completed edits prompts staff to keep or discard them. Discard sends no write. Cancel is disabled during verification and a verified update leaves without a discard prompt. Deadline unit tests enter and assert the date and time separately and verify exact write and recovery behavior. Passed 90 Chromium and mobile Safari cases, 25 web unit tests, web typecheck, targeted lint, production build and 224 bundle budgets. Reviewed eight screenshots and checked the editor and discard dialog at 320 px for horizontal overflow and automated WCAG violations in Persian and English.",
       "4060797252751800": "Submitting a partial date and time marks and focuses the incomplete control and keeps the entered value. Invoice deadlines give localized guidance for missing values and preserve account-timezone conversion, range validation and the command confirmed through step-up. Price proposals still reject timestamps at or after the delivery cutoff. Passed 85 focused web unit tests, 36 distinct Chromium and mobile Safari cases, web and i18n builds, web typecheck, ESLint and 224 gzip budgets. One mobile Safari consultation case passed on isolated rerun after a timeout switching entry modes. Reviewed eight before and after screenshots and ran scoped Axe and overflow checks in both languages through 320 px.",
+      "2236259867564171": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log).",
       "1791957532901289": "Actual PostgreSQL overdue worker locks and rechecks dueAt,state and remaining money; only eligible Unpaid/PartiallyFunded invoices become Overdue, with atomic timestamp/audit and no late fees. Paid/Cancelled/refunded/credit and future invoices are excluded.21 unchanged-source/compiled overdue cases reused from invoice-core. Current payment eligibility/source and previously bound core payment checks retain wallet/bank-receipt payment for Overdue; partial settlement can be scanned again while balance remains.",
       "1772460658820991": "Current schedule schema retains invoice FK,canonical offset,channel,scheduledAt,sentAt,status and cancellation timestamps. Production schema/migration cases retain constraints,indexes and nullable transfer timestamps without altering money or invoice lines. SentAt records transfer to outbox; actual provider receipts remain separately persisted.",
       "338979049024157": "ReminderScheduler computes the six canonical offsets -7,-3,-1,0,+1,+7 for issued eligible invoices with profile timezone/current preferences and daytime windows. Invoice locks, paging/horizon/catchup and dirty-plan handling preserve unsent replanning while sent occurrences stay closed. In-app plus configured eligible external channels are scheduled; disabled offsets/credit/terminal invoices are excluded. Worker/PG and shared schedule cases pass.",
@@ -840789,9 +841057,9 @@
         "path": "apps/web/e2e/consultation-paid-resolution-forms.spec.ts",
         "sha256": "0f7fd38f34b85c2201d12e090bb575b1e83b0ebbf332b703d2859518dc51abc7"
       },
-      "3241474317036553": {
+      "4293585668964687": {
         "path": "apps/web/e2e/contract-authoring-forms.spec.ts",
-        "sha256": "d20bb109a4ece6428f397557c84857dea4d42a5a36d25085d534e67b5dd56ae9"
+        "sha256": "2f11054d1868020351871db9f9d90d865371ffdf9ac7f9aec4180b1ad09fa1b2"
       },
       "3695848507832204": {
         "path": "apps/web/e2e/contract-context.spec.ts",
@@ -841705,9 +841973,9 @@
         "path": "apps/web/src/components/ContractContextEditor.tsx",
         "sha256": "ad10a00b8bca8ed044059c052cca21df6eb3f5ae0335c74b197d32bfbabc5402"
       },
-      "3413296066739850": {
+      "824378753118132": {
         "path": "apps/web/src/components/ContractDetail.tsx",
-        "sha256": "cd7341dba3b5cf4b4e6f7f0c29fae2f8ceccb31c0540429f4e8c8a5f303d9098"
+        "sha256": "0199bead0963131fcdaa76bda534cdbe46f4bfad95070ec58304a53f4aa890b1"
       },
       "1088363549431928": {
         "path": "apps/web/src/components/ContractDraftChoices.tsx",
@@ -841877,9 +842145,9 @@
         "path": "apps/web/src/components/route-fallback.css",
         "sha256": "8916bb6185e2c20b2b9809a24ae4afdfd64a99c3d3a78a6f90b1de06ad87d262"
       },
-      "199709697181212": {
+      "1161328993440543": {
         "path": "apps/web/src/pages/AdminContractRecordPage.tsx",
-        "sha256": "f56d3e8c5121c77923e93a43385989fcc232d201b914ab5020b1a52f6ff6b500"
+        "sha256": "3237ba3ba5792cd266ee4a5381f5ef91ef26e4169f183619e582bb370b8f32dc"
       },
       "484109443929050": {
         "path": "apps/web/src/routes/_app/contracts.$contractId_.$operation.$versionId.tsx",
@@ -843413,9 +843681,9 @@
         "path": "apps/web/e2e/solar-document-review-form-fixture.ts",
         "sha256": "6a5b8adaf4ff885029ba54c26c0193e90b63df2d357aeefe198f443b9494a8b2"
       },
-      "3810343436373312": {
+      "2780964295021380": {
         "path": "apps/web/e2e/solar-document-review-forms.spec.ts",
-        "sha256": "0bd8047005e82bbfd2c55e427437311b485922bfab68e6363a8df50110827aba"
+        "sha256": "fb4ec7e8c4d7edae1362dfba4546ef0285276b8c3aeea83789ed90b69916122b"
       },
       "369526688184601": {
         "path": "apps/web/src/lib/solar-document-form-schemas.ts",
@@ -843429,9 +843697,9 @@
         "path": "apps/web/src/lib/solar-document-form.ts",
         "sha256": "94b6f3b837aacad487e34b211af754a51b2ce1b7b706a39fe3c456768066f0f1"
       },
-      "875560720757872": {
+      "879529215965324": {
         "path": "apps/web/src/pages/AdminSolarDocumentsPage.tsx",
-        "sha256": "796b5d6413f13f2887d358929fbf85e42cc997bdd64c00097feea52ac7bbe3a6"
+        "sha256": "a363edcfcabe83ddcbb7b515652545e25ae3e3790113f229bd38ddf6612d2fdc"
       },
       "2187557899283724": {
         "path": "apps/web/src/pages/solar-document-review-forms.test.tsx",
@@ -868493,6 +868761,14 @@
         ],
         "scope": "A Playwright check reproduced the mobile overlap between the contract success notification and Back to contracts before the fix. The record route now anchors the toast below its 45px touch link. CRM profile action headings use block width to avoid the fractional RTL intersection reported by hosted WebKit. Kept all original financial, retry, full viewport and accessibility assertions. Production build, ESLint, Prettier, 22 related Vitest cases and 12 mobile production cases across Chromium and WebKit passed with zero retries."
       },
+      "1278394235422812": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/e2e/contract-authoring-forms.spec.ts"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
+      },
       "2538566320479721": {
         "batch": "release-0.6-operator-log-pseudonyms",
         "base_commit": "6761df94c30bc4ba3993bd84a778596cc420d122",
@@ -869642,6 +869918,23 @@
         ],
         "scope": "The staff contract and consultation return links, solar record heading and postal queue header now anchor feedback. Signing actions reserve space when scrolled into view. Validation notices yield to open comboboxes and select menus. Solar terms use normal word boundaries to avoid expensive shaping of long connected Persian input. Preserved full input, byte and character validation, commands, previews, CSRF rotation and receipt checks. The first mobile run exposed eight failures, including a WebKit notification covering the next signature action. Four signature and four staff postal journeys passed after clearing navigation targets. Four consultation and four solar handoff journeys passed, as did 116 affected Vitest checks, web typecheck, production builds, formatting and lint. The remaining three solar template timeouts showed a notice intercepting the selector. The final build passed all four original solar template journeys with added popup and overflow checks and all eight affected mobile combobox cases. Zero retries and original time limits throughout."
       },
+      "1483116778016784": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/src/components/ContractDetail.tsx"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
+      },
+      "2780709265196641": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/e2e/contract-authoring-forms.spec.ts",
+          "apps/web/src/components/ContractDetail.tsx"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
+      },
       "146781469177967": {
         "batch": "release-0.6-summary-access",
         "base_commit": "8283e5aa298d285fd0253877787c60887dc4c5b6",
@@ -869658,6 +869951,16 @@
           "apps/web/src/pages/AdminContractRecordPage.tsx"
         ],
         "scope": "A Playwright check reproduced the mobile overlap between the contract success notification and Back to contracts before the fix. The record route now anchors the toast below its 45px touch link. CRM profile action headings use block width to avoid the fractional RTL intersection reported by hosted WebKit. Kept all original financial, retry, full viewport and accessibility assertions. Production build, ESLint, Prettier, 22 related Vitest cases and 12 mobile production cases across Chromium and WebKit passed with zero retries."
+      },
+      "1032362341290911": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/e2e/contract-authoring-forms.spec.ts",
+          "apps/web/src/components/ContractDetail.tsx",
+          "apps/web/src/pages/AdminContractRecordPage.tsx"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
       },
       "3074740081625406": {
         "batch": "release-0.6-contract-and-shipment-navigation",
@@ -871562,6 +871865,15 @@
         ],
         "scope": "Presentation of the verified staff saving, solar document, and consultation lists and record details. Existing reviewed financial decisions, access, and recovery exercised by focused checks. Prior unrelated acceptance retained."
       },
+      "3621662671282684": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/e2e/solar-document-review-forms.spec.ts",
+          "apps/web/src/pages/AdminSolarDocumentsPage.tsx"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
+      },
       "74205758086264": {
         "batch": "release-0.6-contract-and-shipment-navigation",
         "base_commit": "02b26eabf228beddd60ef5c020bc85f7287c2d9f",
@@ -871774,6 +872086,14 @@
           "apps/api/src/contract/contract-validation.ts"
         ],
         "scope": "T-06.04.01.01 • 466 JSON commands, including nested variants. Reviewed text bounds and retained password compatibility, identifier validation, signed-int8 precision and secret redaction. HTTP and service coverage includes registration, session, verification, profiles, electricity, contract, upload policies and admin callers on PostgreSQL 17 with actual migrations. 370 cases in 12 completed files before the original batch timeout. The remaining suites and two provider/policy HTTP callers passed after restoring the invalid national identifier message (445 passing cases plus the corrected 13-case legal service suite). Shared validation, form and export checks passed. API build, API/web/client types, changed lint and six contract checks with client drift passed."
+      },
+      "1811660108827809": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/src/pages/AdminSolarDocumentsPage.tsx"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
       },
       "2821062059717353": {
         "batch": "2026-11-28-local-service-rehearsal",
@@ -878980,6 +879300,15 @@
         ],
         "scope": "The staff contract and consultation return links, solar record heading and postal queue header now anchor feedback. Signing actions reserve space when scrolled into view. Validation notices yield to open comboboxes and select menus. Solar terms use normal word boundaries to avoid expensive shaping of long connected Persian input. Preserved full input, byte and character validation, commands, previews, CSRF rotation and receipt checks. The first mobile run exposed eight failures, including a WebKit notification covering the next signature action. Four signature and four staff postal journeys passed after clearing navigation targets. Four consultation and four solar handoff journeys passed, as did 116 affected Vitest checks, web typecheck, production builds, formatting and lint. The remaining three solar template timeouts showed a notice intercepting the selector. The final build passed all four original solar template journeys with added popup and overflow checks and all eight affected mobile combobox cases. Zero retries and original time limits throughout."
       },
+      "786420639069377": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/e2e/contract-authoring-forms.spec.ts",
+          "apps/web/e2e/solar-document-review-forms.spec.ts"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
+      },
       "3647825575626706": {
         "batch": "release-0.6-reconciliation-review",
         "base_commit": "714bb39726b5cd2dd1dd8aa44db438b7f4f62f9b",
@@ -884911,6 +885240,15 @@
         ],
         "scope": "T-06.07.02.01 • Frozen dependency patch review. The workspace pnpm audit dropped from 27 findings to eight (seven moderate, one low), zero high or critical. The production-filtered workspace report has two moderate minimatch findings under the internal ESLint configuration. Remaining development paths include Nest CLI and archiver glob, Stryker, TypeScript ESLint and Ladle Koa. Retain these advisories for compatible upstream releases and verify final image SBOMs separately. CI audit gate, frozen offline install, production app/auth builds, 228 gzip budgets and four budget tests, API/web types, generated contract + client, affected lint, 37 login/onboarding cases, 96 migrated API cases, 79 proxy and auth cases and all three native nightly isolation checks passed."
       },
+      "3941704163093991": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/src/components/ContractDetail.tsx",
+          "apps/web/src/pages/AdminSolarDocumentsPage.tsx"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
+      },
       "259519756709862": {
         "batch": "release-0.6-sentry-version-tag",
         "base_commit": "f140bb6432b759ce87d4a72005757ea98d27d585",
@@ -886740,6 +887078,17 @@
           "packages/i18n/src/admin-ui-messages.ts"
         ],
         "scope": "v0.6 admin review. Both AI confirmation dialogs expose the existing refresh action and keep captured values and authority checks. Upload expiry warns in both locales about potentially broader defaults. Reviewed the dirty-draft guard, real staff actions, file validation, gift limits, exact catalogue prices, and wait for the actual delivery-window write. Web typecheck, production build, 39 AI page cases, i18n build and 141 checks passed. Chromium 8 and mobile Safari 5 AI cases passed. Native isolated PostgreSQL 17 Chromium ran 27 passing live admin cases with a Persian delivery-window preview failure when both locales saved identical hours. The final shared-database pair passed in English and Persian after seeding distinct hours, checking the preview, HTTP 200, persisted API and reload. Changed-file lint and format passed. Local evidence only."
+      },
+      "937744568216979": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/e2e/contract-authoring-forms.spec.ts",
+          "apps/web/e2e/solar-document-review-forms.spec.ts",
+          "apps/web/src/components/ContractDetail.tsx",
+          "apps/web/src/pages/AdminSolarDocumentsPage.tsx"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
       },
       "540682085602748": {
         "batch": "release-0.6-admin-theme-default",
@@ -888717,6 +889066,16 @@
           "packages/i18n/src/admin-ui-messages.ts"
         ],
         "scope": "v0.6 admin review. Both AI confirmation dialogs expose the existing refresh action and keep captured values and authority checks. Upload expiry warns in both locales about potentially broader defaults. Reviewed the dirty-draft guard, real staff actions, file validation, gift limits, exact catalogue prices, and wait for the actual delivery-window write. Web typecheck, production build, 39 AI page cases, i18n build and 141 checks passed. Chromium 8 and mobile Safari 5 AI cases passed. Native isolated PostgreSQL 17 Chromium ran 27 passing live admin cases with a Persian delivery-window preview failure when both locales saved identical hours. The final shared-database pair passed in English and Persian after seeding distinct hours, checking the preview, HTTP 200, persisted API and reload. Changed-file lint and format passed. Local evidence only."
+      },
+      "2359678759833583": {
+        "batch": "staff-contract-and-solar-action-clearance",
+        "base_commit": "f3b3d9adb1161f4e2c77859da796ec99f3fef1d7",
+        "paths": [
+          "apps/web/e2e/solar-document-review-forms.spec.ts",
+          "apps/web/src/components/ContractDetail.tsx",
+          "apps/web/src/pages/AdminSolarDocumentsPage.tsx"
+        ],
+        "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
       },
       "1768542645387891": {
         "batch": "release-0.6-provider-restore-as-draft",

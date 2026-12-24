@@ -535,6 +535,21 @@ for (const [locale, theme, invalidReceipt] of [
     await expect(reason).toHaveCount(0);
     await decisionBack(page, locale).click();
     await back.click();
+    const edit = page.getByRole('link', {
+      name: tSolarStaffRecord('editDocumentGuidance', locale),
+      exact: true,
+    });
+    const notices = page.locator('[data-sonner-toast][data-removed="false"]');
+    await expect(edit).toBeVisible();
+    await expect
+      .poll(async () => {
+        const button = await edit.boundingBox();
+        const tops = await notices.evaluateAll((items) =>
+          items.map((item) => item.getBoundingClientRect().top)
+        );
+        return !!button && tops.length > 0 && tops.every((top) => top >= button.y + button.height);
+      })
+      .toBe(true);
     await openGuidance(page, locale);
     await expect(en).toHaveValue('New confirmed guidance');
     await expect(en).toBeEnabled();

@@ -833,6 +833,20 @@ for (const [locale, theme] of [
       'Revised imported delivery terms',
       info.outputPath(`draft-outcome-${locale}.png`)
     );
+    const refreshControl = terms(page)
+      .getByRole('button', { name: word('refresh'), exact: true })
+      .first();
+    const resultToast = page.locator('[data-sonner-toast][data-type="success"][data-front="true"]');
+    await expect(resultToast).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [notice, button] = await Promise.all([
+          resultToast.boundingBox(),
+          refreshControl.boundingBox(),
+        ]);
+        return !!notice && !!button && notice.y >= button.y + button.height;
+      })
+      .toBe(true);
     // A current authorized-read denial withdraws the selected private source, without echoing server text.
     state.denied = true;
     await refresh(page);

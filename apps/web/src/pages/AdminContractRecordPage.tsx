@@ -116,7 +116,7 @@ export default function AdminContractRecordPage({
     >
       <Link
         {...back}
-        data-toast-anchor
+        data-toast-anchor={authoring || undefined}
         className="touch-action text-sm text-primary underline underline-offset-4"
       >
         {word(backToRecord ? 'backToContract' : 'backToContracts')}

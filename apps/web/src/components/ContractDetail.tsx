@@ -922,7 +922,10 @@ function ContractDetailContent({
           {word('backToContract')}
         </Link>
       )}
-      <header className="flex items-start justify-between gap-3">
+      <header
+        data-toast-anchor={(staff && recordPage && !focusedAction) || undefined}
+        className="flex items-start justify-between gap-3"
+      >
         {recordPage ? (
           <h1
             ref={recordHeading}
