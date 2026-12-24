@@ -185,6 +185,22 @@ describe('verification correction validation and results', () => {
       controller.reviewCase(caseId, { decision: 'Rejected' }, request(['crm:verify']))
     ).rejects.toMatchObject({ status: 409 });
   });
+  it('refuses malformed identifiers and filters before the corresponding case operation', async () => {
+    const { controller, service } = fixture();
+    const req = request(['verification:read', 'crm:edit-identity', 'crm:verify']);
+    for (const op of [
+      () => controller.listCases(req, 'Pending'),
+      () => controller.listCases(req, 'Approved', 'bad-id'),
+      () => controller.listCases(req, undefined, profileId, 'a'.repeat(256)),
+      () => controller.listProfileCases('bad-id', req),
+      () => controller.listProfileCases(profileId, req, ['Approved', 'Open'] as unknown as string),
+      () => controller.getCase('bad-id', req),
+      () => controller.createCase('bad-id', draft, req),
+      () => controller.reviewCase('bad-id', { decision: 'Approved' }, req),
+    ])
+      await expect(op()).rejects.toMatchObject({ status: 400 });
+    for (const method of Object.values(service)) expect(method).not.toHaveBeenCalled();
+  });
   it('guards both queue offsets before the verification read', async () => {
     const { controller, service } = fixture();
     const req = request(['verification:read']);

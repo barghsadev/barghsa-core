@@ -15615,7 +15615,7 @@
             4474638198527776,
             3102798690401964,
             3694201953908368,
-            127647759690504,
+            1120911101835950,
             2892540479584878,
             3167945269187301
           ],
@@ -15638,7 +15638,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            4290941447986501
           ],
           "source_renewals": [
             1757021867272212,
@@ -15735,7 +15736,8 @@
             1637202482971994,
             1049210692773743,
             2342096667371936,
-            226925935945256
+            226925935945256,
+            3138934073644631
           ]
         }
       }
@@ -23917,7 +23919,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            4290941447986501
           ],
           "source_evidence": [
             746745553962495,
@@ -23933,7 +23936,7 @@
             4137361491134776,
             3985308057320810,
             3694201953908368,
-            127647759690504,
+            1120911101835950,
             200553734054777,
             3167945269187301
           ],
@@ -24044,7 +24047,8 @@
             3510552126243476,
             3214337165331759,
             3609871566394385,
-            3179391494328182
+            3179391494328182,
+            3138934073644631
           ]
         }
       }
@@ -55412,7 +55416,7 @@
           "reviewed_base_commit": "cc00710c5eaf8e4638bd33e391ab0d2b808a6c1d",
           "source_evidence": [
             2992598903017152,
-            2932958510035119,
+            2144181882468736,
             2872654149053990,
             827235696604881,
             188325386941703,
@@ -55482,7 +55486,8 @@
             512071536045839,
             77939619947518,
             3041458502608664,
-            3916482982146901
+            3916482982146901,
+            4290941447986501
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/identity-and-membership",
           "limitations": [
@@ -55569,7 +55574,8 @@
             1016225803278118,
             3269846443160535,
             4101849294896505,
-            106374051722332
+            106374051722332,
+            3503524312995797
           ],
           "presentation_renewals": [
             {
@@ -404847,7 +404853,8 @@
             512071536045839,
             77939619947518,
             3041458502608664,
-            3916482982146901
+            3916482982146901,
+            4290941447986501
           ],
           "source_evidence": [
             387384903947479,
@@ -404892,7 +404899,7 @@
             4078841019079157,
             2982272903461462,
             2276972838450570,
-            3026272915852147,
+            1872093921453128,
             4361362630243271,
             3962137148213286,
             4251699302457299,
@@ -404976,7 +404983,8 @@
             2553120588337808,
             3413720008680564,
             3545681422524818,
-            106374051722332
+            106374051722332,
+            2436933533160710
           ]
         }
       }
@@ -407576,7 +407584,8 @@
         "The 20 unbounded contract array occurrences now have maxItems. Commands cap profile grants at 1000, SMS mappings at 256, categories and escalation channels by their catalogues, and role changes at 50 IDs of at most 100 characters. Existing team, retry and evidence boundaries are documented. The recursive drift check passed for the current 466 JSON requests. Audit the remaining 86 string and 21 numeric declarations without an explicit contract bound or recognized format, including manual parsers and domain refinements.",
         "Server-side HTTP tests deny unsafe numbers, int8 overflow and oversized receipt data on both review and submission paths without touching the ledger or attachments. All 223 numeric schemas across 466 JSON commands now have finite ranges or exact enumerations, with 79 bounded arrays. The focused 172 cases passed, including both real wallet and invoice HTTP flows. Remaining input review includes 63 string declarations without an explicit format, enum, pattern or maxLength, dynamic fields and provider-specific exceptions.",
         "Audited 1,679 text declarations across 466 JSON commands with a recursive drift test. Dynamic JSON exceptions use domain limits: approval details 100,000 serialized characters, contracts 64 KiB, preview 100 keys, SMS template fields 255 characters with registered variable checks, provider settings 64 pairs and verification input 16 KiB. Finish the pagination audit including manual offsets and the final runtime evidence review.",
-        "Pagination review closed the demonstrated manual offset gaps on approvals, staff, verification and notifications, with legacy clamping retained for verification. The 22 documented controller families use explicit keyset validation, fixed windows, bounded page-number schemas, service caps or offsetPaginationQuerySchema. Complete the read filter and path-identifier mapping and check manual validation on the candidate."
+        "Pagination review closed the demonstrated manual offset gaps on approvals, staff, verification and notifications, with legacy clamping retained for verification. The 22 documented controller families use explicit keyset validation, fixed windows, bounded page-number schemas, service caps or offsetPaginationQuerySchema. Complete the read filter and path-identifier mapping and check manual validation on the candidate.",
+        "All 821 generated operations were inventoried. Of 512 declared path and 316 query parameters, opaque identifiers and manual filters need source verification separately from Zod declarations. Verification paths and filters now reject malformed case/profile IDs, unknown states and repeated selectors before service access. Complete the path/filter source cross-check on the release source."
       ],
       "owner": null,
       "depends_on": [],
@@ -407739,7 +407748,8 @@
         "Step-up and bulk revocation reject caller-provided session or account IDs before credential verification or mutation. Documented the strict session, account-link and settings commands and shared optional empty command. 347 of 431 mutation handlers with a body now have explicit request contracts. The external Telegram webhook and analytics intake are separate from these authenticated commands. Finish the remaining controller and service audit. MinIO integration still needs a functioning container runner.",
         "Command inventory now includes 373 explicitly documented handlers of 431 with a mutation body. Audit the 58 outstanding handlers and their delegated parsing, including external callback semantics, and verify the final candidate. MinIO evidence remains separate.",
         "The manual and delegated command pass now covers the 431 body receivers. Retain external-provider and telemetry semantics. Confirm the real multipart and document/template suites with MinIO on the exact pushed source, verify the frozen release and close the runtime evidence review separately from the generated contract.",
-        "GitHub test job 159682347354 on 575b2c0851cdb8739bed5b93532a4bd4921572fe ran the real object-store suites: multipart 8/8, document HTTP 47/48, document template HTTP 4/4. The isolated live ClamAV scenario is conditional on the explicit scanner port. Rebind storage evidence on the final candidate with a live scanner and keep the final runtime review open."
+        "GitHub test job 159682347354 on 575b2c0851cdb8739bed5b93532a4bd4921572fe ran the real object-store suites: multipart 8/8, document HTTP 47/48, document template HTTP 4/4. The isolated live ClamAV scenario is conditional on the explicit scanner port. Rebind storage evidence on the final candidate with a live scanner and keep the final runtime review open.",
+        "The recursive check inspected all 728 object declarations in 466 JSON inputs, including list entries and unions. Only nine route-specific dictionary locations are extensible. The object-store suites on the protected ancestor and the local multipart/key injection checks cover unknown-field rejection. The live scanner-only verdict case tests scanning and belongs to T-06.06.01.01. Complete the final source-identity comparison and run the scoped HTTP boundary checks with the final dependency lock."
       ],
       "owner": null,
       "depends_on": [],
@@ -423996,7 +424006,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            4290941447986501
           ],
           "source_evidence": [
             746745553962495,
@@ -424006,7 +424017,7 @@
             3258654476546156,
             530320371982540,
             3694201953908368,
-            127647759690504,
+            1120911101835950,
             3167945269187301
           ],
           "source_renewals": [
@@ -424105,7 +424116,8 @@
             3510552126243476,
             3214337165331759,
             3609871566394385,
-            226925935945256
+            226925935945256,
+            3138934073644631
           ]
         }
       }
@@ -609764,7 +609776,7 @@
             3478371686780665,
             3204216735056810,
             2735845355025669,
-            2932958510035119,
+            2144181882468736,
             2872654149053990,
             3763410461332763,
             2579195448190300,
@@ -610873,7 +610885,8 @@
             4241975284569437,
             77939619947518,
             3041458502608664,
-            3916482982146901
+            3916482982146901,
+            4290941447986501
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-performance-evidence-acceptance/acceptance-proof.json",
           "scope_dispositions": [
@@ -611100,7 +611113,8 @@
             4108719163515763,
             191191993738391,
             3641079950927423,
-            106374051722332
+            106374051722332,
+            3503524312995797
           ]
         },
         "batches": [
@@ -824504,6 +824518,7 @@
       "3360522425519903": "The CI database suites cover clean and upgrade PostgreSQL states. The existing native clean snapshot comparison passed for 181 tables. The exact source-matched upgrade starts from the deployed v0.5.0 migration history, applies the single new 0282 clock migration, and verifies existing revision data and subsequent clock behavior. The staging migration gate remains separate.",
       "695345781333381": "The hosted upgrade fixture expected only 0282 but the production journal applied 0282, 0283 and 0284. The fixture now proves the exact historical clock migration through 0282, then asserts the complete ordered remaining journal tail and an empty replay. All existing row, constraint and clock assertions remain. The native migrated database passed 3 cases across the upgrade and baseline suites.",
       "4283244811122672": "The NestJS build generates the contract from the active API decorators. The exact hosted quality job 129356097537 ran the canonical drift checker and passed the generated versus committed OpenAPI comparison. Existing negative tests exercise missing and changed contract data.",
+      "4290941447986501": "T-06.04.01.01 and T-06.04.01.02 • Verification queue and command boundary review. Authorized CRM filters now validate the four case states, bounded creator IDs and profile UUIDs before reads. Case and profile identifiers are checked after permission decisions and before all corresponding operations. Reviewed 101 passing controller, service and migrated HTTP cases including unchanged evidence and permission boundaries. Six contract tests passed with operation-specific nested-object checks. Generated API and typed client matched, API typecheck and lint passed. Document-template and contract-template boundary run passed 16 tests, including a multipart body with forged storage fields denied before any service call.",
       "1823593546212080": "Full CI 42709841616 at exact fa7d7416, job 129476154963, failed Check shipped component licenses after the earlier image steps succeeded.",
       "3444489821660733": "All four image inventories match the 42d2c407 comparison across 594 package/scope/license/status tuples. 170 still require exact dispositions, 424 are allowed, and GeoLite2 is absent.",
       "484986423083301": "The policy and approvals file are unchanged. Owner or legal dispositions, verification of applicable conditions and strict acceptance of the immutable release images remain required.",
@@ -830338,9 +830353,9 @@
         "path": "scripts/check-openapi.mjs",
         "sha256": "b369d8811eb0f0bf82d221530c3b1f90189bc866a87c1df8c51517f7dee4a49d"
       },
-      "127647759690504": {
+      "1120911101835950": {
         "path": "scripts/check-openapi.test.mjs",
-        "sha256": "42d1c051e278f9fa317af8560d25636c0c892770c83c316a26a86c0dac19e480"
+        "sha256": "6deeb5dee7397347f55df5d9920b1d185641836ca40dffdae2db3dc71a98b376"
       },
       "2892540479584878": {
         "path": "apps/api/src/generate-openapi.ts",
@@ -833818,9 +833833,9 @@
         "path": "packages/i18n/src/profile-verification-methods.ts",
         "sha256": "161aa64a4615f8216b1f840eacc4722c6efc011fda6ad9d037069aaf07da1c80"
       },
-      "2932958510035119": {
+      "2144181882468736": {
         "path": "apps/api/src/crm/verification-case.controller.ts",
-        "sha256": "4668453dc279d5447a26734127f804e2d8702fe1cef198406f2997529197be05"
+        "sha256": "0011ea070c297531777d8b4677b036fa7465b25aa9169a39b252a726e159504b"
       },
       "1324888746821803": {
         "path": "apps/web/e2e/crm-corrections.spec.ts",
@@ -841798,9 +841813,9 @@
         "path": "apps/api/src/admin/staff-access-fields.test.ts",
         "sha256": "43418060c4fdcc62e5b3c6f0e0e07090a87db98d566497ced3f6fbbe460c3f68"
       },
-      "3026272915852147": {
+      "1872093921453128": {
         "path": "apps/api/src/crm/verification-case.controller.test.ts",
-        "sha256": "1056d7ea5aee1cac87d92598a1d6f7d6c1fac3759b17b12416ef3d0f07ddd04a"
+        "sha256": "bbf5bb2d91045e2b1b439d602d465170f671d8d24abfce2cb2b8a9f5ffa65a30"
       },
       "4251699302457299": {
         "path": "apps/api/src/profiles/agent-role.guard.test.ts",
@@ -850373,6 +850388,14 @@
         ],
         "scope": "T-06.04.01.01 • 466 JSON commands, including nested variants. Reviewed text bounds and retained password compatibility, identifier validation, signed-int8 precision and secret redaction. HTTP and service coverage includes registration, session, verification, profiles, electricity, contract, upload policies and admin callers on PostgreSQL 17 with actual migrations. 370 cases in 12 completed files before the original batch timeout. The remaining suites and two provider/policy HTTP callers passed after restoring the invalid national identifier message (445 passing cases plus the corrected 13-case legal service suite). Shared validation, form and export checks passed. API build, API/web/client types, changed lint and six contract checks with client drift passed."
       },
+      "3138934073644631": {
+        "batch": "release-0.6-nested-commands",
+        "base_commit": "855a6a0eb2482c2fc51ad72d424f6429edda6aff",
+        "paths": [
+          "scripts/check-openapi.test.mjs"
+        ],
+        "scope": "T-06.04.01.01 and T-06.04.01.02 • Verification queue and command boundary review. Authorized CRM filters now validate the four case states, bounded creator IDs and profile UUIDs before reads. Case and profile identifiers are checked after permission decisions and before all corresponding operations. Reviewed 101 passing controller, service and migrated HTTP cases including unchanged evidence and permission boundaries. Six contract tests passed with operation-specific nested-object checks. Generated API and typed client matched, API typecheck and lint passed. Document-template and contract-template boundary run passed 16 tests, including a multipart body with forged storage fields denied before any service call."
+      },
       "375002563480230": {
         "batch": "release-0.6-license-review-roles",
         "base_commit": "7c38d527ea09ed63df183adb84ff875d1b8173e5",
@@ -857747,6 +857770,14 @@
           "apps/api/src/crm/verification-case.controller.ts"
         ],
         "scope": "T-06.04.01.01 • Audited 77 declared pagination parameters. The 49 missing schema bounds include deliberate manual parsers, keysets, service caps and fixed pages. Staff, verification, financial approvals and notifications now enforce the shared 1,000,000 offset ceiling before reads. Existing queue defaults, clamps, authorization ordering and staff authority rechecks are covered. Native migration-backed PostgreSQL run v6-isolated-y4kxb9eh passed 332 cases across eight files, including approval HTTP, verification HTTP, delivery state, inbox traversal and repeated/oversized query strings. API build, typecheck, lint and diff checks passed."
+      },
+      "3503524312995797": {
+        "batch": "release-0.6-nested-commands",
+        "base_commit": "855a6a0eb2482c2fc51ad72d424f6429edda6aff",
+        "paths": [
+          "apps/api/src/crm/verification-case.controller.ts"
+        ],
+        "scope": "T-06.04.01.01 and T-06.04.01.02 • Verification queue and command boundary review. Authorized CRM filters now validate the four case states, bounded creator IDs and profile UUIDs before reads. Case and profile identifiers are checked after permission decisions and before all corresponding operations. Reviewed 101 passing controller, service and migrated HTTP cases including unchanged evidence and permission boundaries. Six contract tests passed with operation-specific nested-object checks. Generated API and typed client matched, API typecheck and lint passed. Document-template and contract-template boundary run passed 16 tests, including a multipart body with forged storage fields denied before any service call."
       },
       "2242688046664764": {
         "batch": "release-0.5-expanded-verification-settings",
@@ -872388,6 +872419,14 @@
           "apps/api/src/crm/verification-case.controller.test.ts"
         ],
         "scope": "T-06.04.01.01 • Audited 77 declared pagination parameters. The 49 missing schema bounds include deliberate manual parsers, keysets, service caps and fixed pages. Staff, verification, financial approvals and notifications now enforce the shared 1,000,000 offset ceiling before reads. Existing queue defaults, clamps, authorization ordering and staff authority rechecks are covered. Native migration-backed PostgreSQL run v6-isolated-y4kxb9eh passed 332 cases across eight files, including approval HTTP, verification HTTP, delivery state, inbox traversal and repeated/oversized query strings. API build, typecheck, lint and diff checks passed."
+      },
+      "2436933533160710": {
+        "batch": "release-0.6-nested-commands",
+        "base_commit": "855a6a0eb2482c2fc51ad72d424f6429edda6aff",
+        "paths": [
+          "apps/api/src/crm/verification-case.controller.test.ts"
+        ],
+        "scope": "T-06.04.01.01 and T-06.04.01.02 • Verification queue and command boundary review. Authorized CRM filters now validate the four case states, bounded creator IDs and profile UUIDs before reads. Case and profile identifiers are checked after permission decisions and before all corresponding operations. Reviewed 101 passing controller, service and migrated HTTP cases including unchanged evidence and permission boundaries. Six contract tests passed with operation-specific nested-object checks. Generated API and typed client matched, API typecheck and lint passed. Document-template and contract-template boundary run passed 16 tests, including a multipart body with forged storage fields denied before any service call."
       },
       "647762376876180": {
         "batch": "release-0.6-operator-log-pseudonyms",

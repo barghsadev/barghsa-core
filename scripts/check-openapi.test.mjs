@@ -39,15 +39,45 @@ test('mutations declare their input except external callbacks and redacted telem
 });
 
 test('JSON command envelopes declare their fields and reject undeclared keys', () => {
+  // These fields are data dictionaries. Their keys are supplied by templates,
+  // contract authors or adapters. The surrounding command always stays closed.
+  const maps = new Set([
+    'POST /api/admin/approval-requests.details',
+    'POST /api/admin/contracts.content',
+    'PATCH /api/admin/contracts/{id}.content',
+    'POST /api/admin/contracts/{id}/amendments.content',
+    'POST /api/admin/notifications/templates/preview.sampleData',
+    'POST /api/admin/sms-providers.config.template_mappings[].variables',
+    'PUT /api/admin/sms-providers/{id}.config.template_mappings[].variables',
+    'PUT /api/admin/verification/providers/{providerId}/config.settings',
+    'POST /api/admin/verification/verify.input',
+  ]);
+  function check(schema, field) {
+    if (schema.type === 'object' || schema.properties) {
+      if (maps.has(field)) {
+        assert.equal(schema.properties, undefined, field);
+      } else {
+        assert.equal(schema.additionalProperties, false, field);
+      }
+    }
+    for (const [key, child] of Object.entries(schema.properties ?? {}))
+      check(child, field + '.' + key);
+    if (schema.items) check(schema.items, field + '[]');
+    if (schema.additionalProperties && typeof schema.additionalProperties === 'object')
+      check(schema.additionalProperties, field + '.*');
+    for (const keyword of ['allOf', 'anyOf', 'oneOf'])
+      for (const variant of schema[keyword] ?? []) check(variant, field);
+  }
   for (const [path, operations] of Object.entries(contract.paths)) {
     for (const [method, operation] of Object.entries(operations)) {
       const json = operation.requestBody?.content?.['application/json'];
       if (!json) continue;
+      const route = `${method.toUpperCase()} ${path}`;
       for (const schema of json.schema.oneOf ?? json.schema.anyOf ?? [json.schema]) {
-        const route = `${method.toUpperCase()} ${path}`;
         assert.equal(schema.type, 'object', route);
         assert.equal(schema.additionalProperties, false, route);
       }
+      check(json.schema, route);
     }
   }
 });

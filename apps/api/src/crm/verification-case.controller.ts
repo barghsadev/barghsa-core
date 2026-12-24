@@ -1,3 +1,4 @@
+import { InputFieldException } from '../common/input-field.exception.js';
 import { legacyPage } from '../common/legacy-page.js';
 import { privateLogId } from '@barghsa/shared/log-privacy';
 import { z } from 'zod';
@@ -47,6 +48,24 @@ export interface ReviewVerificationCaseDto {
   decision: 'Under Review' | 'Approved' | 'Rejected';
   /** Reviewer notes (required for Rejected). */
   reviewerNotes?: string;
+}
+
+const caseStates = ['Open', 'Under Review', 'Approved', 'Rejected'] as const;
+const caseFilters = z.strictObject({
+  status: z.enum(caseStates).optional(),
+  profileId: z.uuid().optional(),
+  createdBy: z.string().min(1).max(255).optional(),
+});
+
+function parseCaseFilters(status?: string, profileId?: string, createdBy?: string) {
+  const parsed = caseFilters.safeParse({ status, profileId, createdBy });
+  if (!parsed.success)
+    throw new InputFieldException(parsed.error.issues.map((issue) => String(issue.path[0])));
+  return parsed.data;
+}
+
+function assertCaseId(field: 'profileId' | 'caseId', value: string) {
+  if (!z.uuid().safeParse(value).success) throw new InputFieldException([field]);
 }
 
 const createCaseSchema = z
@@ -114,6 +133,7 @@ export class VerificationCaseController {
       );
     }
 
+    assertCaseId('profileId', profileId);
     const parsed = createCaseSchema.safeParse(dto);
     if (!parsed.success)
       throw new HttpException(
@@ -214,9 +234,7 @@ export class VerificationCaseController {
 
     const result = await recheckStaffAuthorityAfter(req.session, 'verification:read', () =>
       this.verificationCaseService.listCases({
-        status: status && status.length > 0 ? status : undefined,
-        profileId: profileId && profileId.length > 0 ? profileId : undefined,
-        createdBy: createdBy && createdBy.length > 0 ? createdBy : undefined,
+        ...parseCaseFilters(status, profileId, createdBy),
         limit: 20,
         offset: 0,
         ...legacyPage(limit, offset, 100),
@@ -281,8 +299,7 @@ export class VerificationCaseController {
 
     const result = await recheckStaffAuthorityAfter(req.session, 'verification:read', () =>
       this.verificationCaseService.listCases({
-        profileId,
-        status: status && status.length > 0 ? status : undefined,
+        ...parseCaseFilters(status, profileId),
         limit: 20,
         offset: 0,
         ...legacyPage(limit, offset, 100),
@@ -332,6 +349,7 @@ export class VerificationCaseController {
       );
     }
 
+    assertCaseId('caseId', caseId);
     const result = await recheckStaffAuthorityAfter(req.session, 'verification:read', () =>
       this.verificationCaseService.getCase(caseId)
     );
@@ -422,6 +440,7 @@ export class VerificationCaseController {
       );
     }
 
+    assertCaseId('caseId', caseId);
     const parsed = z
       .object({
         decision: z.enum(['Under Review', 'Approved', 'Rejected']),
