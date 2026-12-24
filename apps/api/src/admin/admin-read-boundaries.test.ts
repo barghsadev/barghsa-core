@@ -50,6 +50,23 @@ describe('privileged delivery log reads', () => {
     await expect(controller.listDeliveryLogs(req)).rejects.toMatchObject({ status: 403 });
     expect(logs).toHaveBeenCalledOnce();
   });
+  it.each([
+    { channel: 'push', status: 'delivered' },
+    { channel: ['sms', 'email'], status: 'failed' },
+    { channel: 'sms', status: 'queued' },
+    { channel: 'sms', status: ['sending', 'failed'] },
+  ])('keeps malformed filters out of the delivery query: %j', async ({ channel, status }) => {
+    const { controller, logs } = fixture();
+    await expect(
+      controller.listDeliveryLogs(
+        request(['admin:jobs:view']),
+        undefined,
+        channel as 'sms',
+        status as 'failed'
+      )
+    ).rejects.toMatchObject({ status: 400 });
+    expect(logs).not.toHaveBeenCalled();
+  });
   it('passes bounded page inputs and channel/status selection', async () => {
     const { controller, logs } = fixture();
     const id = '01a50000-1000-7000-8000-000000000001';

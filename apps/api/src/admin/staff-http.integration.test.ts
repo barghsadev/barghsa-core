@@ -213,6 +213,10 @@ it('reads persisted role additions and removals with target and date filters', a
   for (const query of [
     'userId=invalid',
     'from=invalid',
+    'from=2026-02-30T00:00:00Z',
+    'to=123',
+    'from=2001-01-01&from=2001-01-02',
+    'userId=' + timelineUserId + '&userId=' + timelineUserId,
     'to=invalid',
     'from=2026-03-22&to=2026-03-21',
   ])

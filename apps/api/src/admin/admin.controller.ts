@@ -101,6 +101,18 @@ import {
   TERMS_CONTENT_MAX_LENGTH,
 } from '@barghsa/shared/admin';
 
+const auditTimestamp = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
+const staffAuditFilters = z.strictObject({
+  userId: z.guid().optional(),
+  from: auditTimestamp.optional(),
+  to: auditTimestamp.optional(),
+});
+const deliveryLogFilters = z.strictObject({
+  notificationId: z.guid().optional(),
+  channel: z.enum(['in_app', 'email', 'sms']).optional(),
+  status: z.enum(['delivered', 'failed', 'sending', 'unknown']).optional(),
+});
+
 const TEMPLATE_MAX_VARIABLES = 100;
 const TEMPLATE_VARIABLE_MAX_LENGTH = 100;
 const TEMPLATE_SAMPLE_MAX_LENGTH = 4_096;
@@ -985,11 +997,13 @@ export class AdminController {
       );
     }
 
-    const auditQuery: StaffAuditQuery = {};
-    if (userId !== undefined) auditQuery.userId = userId;
-    if (from !== undefined) auditQuery.from = from;
-    if (to !== undefined) auditQuery.to = to;
-    Object.assign(auditQuery, legacyPage(limit, offset, 200, true));
+    const filters = staffAuditFilters.safeParse({ userId, from, to });
+    if (!filters.success)
+      throw new InputFieldException(filters.error.issues.map((issue) => String(issue.path[0])));
+    const auditQuery: StaffAuditQuery = legacyPage(limit, offset, 200, true);
+    if (filters.data.userId !== undefined) auditQuery.userId = filters.data.userId;
+    if (filters.data.from !== undefined) auditQuery.from = filters.data.from;
+    if (filters.data.to !== undefined) auditQuery.to = filters.data.to;
 
     return recheckStaffAuthorityAfter(req.session, 'admin:staff:view', () =>
       this.adminService.listStaffAudit(auditQuery)
@@ -2242,22 +2256,19 @@ export class AdminController {
         403
       );
     }
-    const options: {
-      notificationId?: string;
-      channel?: 'in_app' | 'email' | 'sms';
-      status?: 'delivered' | 'failed' | 'sending' | 'unknown';
-      limit?: number;
-      offset?: number;
-    } = {};
-    if (notificationId) {
-      const parsedId = z.guid().safeParse(notificationId);
-      if (!parsedId.success)
-        throw new HttpException({ error: ErrorCodes.VALIDATION_INPUT_INVALID.code }, 400);
-      options.notificationId = parsedId.data;
-    }
-    if (channel) options.channel = channel;
-    if (status) options.status = status;
-    Object.assign(options, legacyPage(limit, offset, 200, true));
+    const parsed = deliveryLogFilters.safeParse({ notificationId, channel, status });
+    if (!parsed.success)
+      throw new InputFieldException(parsed.error.issues.map((issue) => String(issue.path[0])));
+    const options: Parameters<NotificationsService['findDeliveryLogs']>[0] = legacyPage(
+      limit,
+      offset,
+      200,
+      true
+    );
+    if (parsed.data.notificationId !== undefined)
+      options.notificationId = parsed.data.notificationId;
+    if (parsed.data.channel !== undefined) options.channel = parsed.data.channel;
+    if (parsed.data.status !== undefined) options.status = parsed.data.status;
     return this.notificationsService.findDeliveryLogs(options, req.session);
   }
 

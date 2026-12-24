@@ -572,6 +572,14 @@ it('searches successful and failed delivery logs without requiring a dead-letter
     [row.outbox]
   );
   const url = `${fixture.base}/api/admin/notifications/delivery-logs`;
+  for (const query of [
+    'channel=email&channel=sms',
+    'status=sent',
+    'channel=mail',
+    'status=failed&status=unknown',
+    'offset=1000001',
+  ])
+    expect((await fetch(`${url}?${query}`, { headers })).status).toBe(400);
   const filtered = await fetch(
     `${url}?notificationId=${row.outbox}&channel=email&status=delivered`,
     { headers }
