@@ -7,7 +7,7 @@ import {
 } from '@opentelemetry/sdk-metrics';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { collectorAgent } from '@barghsa/shared/telemetry';
+import { collectorAgent, collectorEndpoint } from '@barghsa/shared/telemetry';
 
 export interface DatabaseTelemetrySnapshot {
   metrics: DatabaseMetrics | null;
@@ -121,14 +121,7 @@ export function createDatabaseTelemetry(
 ): MeterProvider | null {
   const endpoint = (options.endpoint ?? process.env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT)?.trim();
   if (!endpoint) return null;
-  let url: URL;
-  try {
-    url = new URL(endpoint);
-  } catch {
-    throw new Error('Invalid OTLP metrics endpoint');
-  }
-  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid OTLP metrics protocol');
-  if (url.username || url.password || url.hash) throw new Error('Invalid OTLP metrics endpoint');
+  const url = collectorEndpoint(endpoint, 'metrics');
   const intervalMs =
     options.intervalMs ?? Number(process.env.OTEL_METRIC_EXPORT_INTERVAL || '15000');
   const timeoutMs = options.timeoutMs ?? Number(process.env.OTEL_METRIC_EXPORT_TIMEOUT || '5000');

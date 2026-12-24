@@ -1,5 +1,6 @@
 export {
   collectorAgent,
+  collectorEndpoint,
   createTraceProvider,
   extractTraceparent,
   operationTracer,

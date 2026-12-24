@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deploymentEnvironment } from './environment.js';
 import {
   createTraceProvider,
+  collectorEndpoint,
   extractTraceparent,
   observeStaticRequest,
   operationTracer,
@@ -134,12 +135,30 @@ describe('trace propagation', () => {
 });
 
 describe('trace exporter', () => {
+  it('keeps private routes and protected origins scoped to one signal', () => {
+    const metrics = 'http://otel-collector:4318/v1/metrics';
+    expect(collectorEndpoint(metrics, 'metrics').href).toBe(metrics);
+    expect(() => collectorEndpoint(metrics, 'traces')).toThrow('Invalid OTLP traces endpoint');
+    vi.stubEnv('BARGHSA_OTLP_METRICS_ORIGIN', 'https://metrics.test');
+    vi.stubEnv('BARGHSA_OTLP_TRACES_ORIGIN', undefined);
+    const origin = 'https://metrics.test';
+    expect(collectorEndpoint(origin + '/v1/metrics', 'metrics').origin).toBe(origin);
+    expect(() => collectorEndpoint(origin + '/v1/traces', 'traces')).toThrow(
+      'Invalid OTLP traces endpoint'
+    );
+  });
+
   it.each([
     ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'incomplete', 'endpoint'],
     ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'file:///tmp/fixture', 'endpoint'],
     ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'https://fixture@collector.test/v1/traces', 'endpoint'],
     ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'https://:fixture@collector.test/v1/traces', 'endpoint'],
     ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'https://collector.test/v1/traces#fragment', 'endpoint'],
+    ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'https://collector.test:8443/v1/traces', 'endpoint'],
+    ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'https://collector.test.example/v1/traces', 'endpoint'],
+    ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'http://collector.test/v1/traces', 'endpoint'],
+    ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'https://collector.test/v1/traces?key=x', 'endpoint'],
+    ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'http://trace-collector:4318/v1/metrics', 'endpoint'],
     ['OTEL_EXPORTER_OTLP_TRACES_TIMEOUT', '100.5', 'timeout'],
     ['OTEL_EXPORTER_OTLP_TRACES_TIMEOUT', '99', 'timeout'],
     ['OTEL_EXPORTER_OTLP_TRACES_TIMEOUT', '5001', 'timeout'],
@@ -148,6 +167,7 @@ describe('trace exporter', () => {
     ['OTEL_TRACE_SUCCESS_SAMPLE_RATE', '1.1', 'sample rate'],
   ])('rejects invalid %s (%s)', (key, value, error) => {
     vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'https://collector.test/v1/traces');
+    vi.stubEnv('BARGHSA_OTLP_TRACES_ORIGIN', 'https://collector.test');
     vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_TIMEOUT', undefined);
     vi.stubEnv('OTEL_TRACE_SUCCESS_SAMPLE_RATE', undefined);
     vi.stubEnv(key, value);
@@ -157,6 +177,32 @@ describe('trace exporter', () => {
   it('keeps tracing disabled without an endpoint', () => {
     vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', ' ');
     expect(createTraceProvider('barghsa-web')).toBeUndefined();
+  });
+
+  it.each([
+    ['https://collector.test', undefined],
+    ['https://collector.test', 'https://collector.test/path'],
+    ['https://169.254.169.254', 'https://169.254.169.254'],
+    ['https://[::1]', 'https://[::1]'],
+    ['https://collector.localhost', 'https://collector.localhost'],
+    ['https://collector.test.', 'https://collector.test.'],
+    ['https://collector', 'https://collector'],
+    ['http://127.0.0.1:4000', 'http://127.0.0.1:4001'],
+    ['http://collector.test', 'http://collector.test'],
+  ])('rejects unapproved collector %s with origin %s', (origin, allowed) => {
+    vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', origin + '/v1/traces');
+    vi.stubEnv('BARGHSA_OTLP_TRACES_ORIGIN', allowed);
+    expect(() => createTraceProvider('barghsa-worker')).toThrow('Invalid OTLP traces endpoint');
+  });
+
+  it.each([
+    'http://trace-collector:4318/v1/traces',
+    'https://collector.test:8443/project/v1/traces',
+  ])('accepts the configured collector %s', async (endpoint) => {
+    vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', endpoint);
+    vi.stubEnv('BARGHSA_OTLP_TRACES_ORIGIN', 'https://collector.test:8443');
+    const provider = createTraceProvider('barghsa-api')!;
+    await provider.shutdown();
   });
 
   it.each([0, 1])(
@@ -180,6 +226,7 @@ describe('trace exporter', () => {
         'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT',
         `http://127.0.0.1:${address.port}/v1/traces`
       );
+      vi.stubEnv('BARGHSA_OTLP_TRACES_ORIGIN', `http://127.0.0.1:${address.port}`);
       vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_TIMEOUT', undefined);
       vi.stubEnv('OTEL_TRACE_SUCCESS_SAMPLE_RATE', String(sampleRate));
       const provider = createTraceProvider('barghsa-web')!;

@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { isIP } from 'node:net';
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, defaultTextMapGetter } from '@opentelemetry/api';
 import { W3CTraceContextPropagator, hrTimeToMilliseconds } from '@opentelemetry/core';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
@@ -76,20 +77,45 @@ export function observeStaticRequest(
   response.once('close', finish);
 }
 
+/** Authorize each signal separately before the SDK attaches collector credentials. */
+export function collectorEndpoint(endpoint: string, signal: 'traces' | 'metrics'): URL {
+  const url = URL.parse(endpoint);
+  const invalid = new Error(`Invalid OTLP ${signal} endpoint`);
+  if (!url || url.username || url.password || /[?#\\\s]/.test(endpoint)) throw invalid;
+
+  const internal = signal === 'traces' ? 'trace-collector:4318' : 'otel-collector:4318';
+  if (endpoint === `http://${internal}/v1/${signal}`) return url;
+
+  const approved =
+    signal === 'traces'
+      ? process.env.BARGHSA_OTLP_TRACES_ORIGIN
+      : process.env.BARGHSA_OTLP_METRICS_ORIGIN;
+  if (url.origin !== approved?.trim()) throw invalid;
+  // A host-local sidecar needs its exact port and the standard ingestion path.
+  if (
+    url.protocol === 'http:' &&
+    url.hostname === '127.0.0.1' &&
+    url.port &&
+    endpoint === `${url.origin}/v1/${signal}`
+  )
+    return url;
+  if (
+    url.protocol !== 'https:' ||
+    !url.hostname.includes('.') ||
+    isIP(url.hostname) ||
+    url.hostname.endsWith('.') ||
+    url.hostname.endsWith('.localhost')
+  )
+    throw invalid;
+  return url;
+}
+
 export function createTraceProvider(
   serviceName: 'barghsa-api' | 'barghsa-worker' | 'barghsa-ai-inference' | 'barghsa-web'
 ): TracerProvider | undefined {
   const endpoint = process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim();
   if (!endpoint) return undefined;
-  const url = URL.parse(endpoint);
-  if (
-    !url ||
-    !['http:', 'https:'].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.hash
-  )
-    throw new Error('Invalid OTLP traces endpoint');
+  const url = collectorEndpoint(endpoint, 'traces');
 
   const timeoutMs = Number(process.env.OTEL_EXPORTER_OTLP_TRACES_TIMEOUT || '2000');
   const sampleRate = Number(process.env.OTEL_TRACE_SUCCESS_SAMPLE_RATE || '0.1');

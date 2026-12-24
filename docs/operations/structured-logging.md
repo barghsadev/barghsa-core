@@ -163,9 +163,14 @@ restore and timer receipt before accepting persistent staging activation.
 
 ## API and worker traces
 
-Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to the protected OTLP HTTP traces
-endpoint. Use HTTPS for a collector outside the private network and supply
-its authentication through `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. The exporter
+The private trace overlay uses `http://trace-collector:4318/v1/traces`.
+For a remote collector, set `BARGHSA_OTLP_TRACES_ORIGIN` in protected deployment
+configuration to the approved HTTPS origin, such as `https://collector.example.org`.
+Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to the full ingestion URL on that origin.
+Check the effective scheme, DNS name and port before switching. Supply
+authentication through `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. Credentials, queries
+and fragments in the URL fail startup. For a loopback sidecar, approve the exact
+`http://127.0.0.1:PORT` origin and use only `/v1/traces`. The exporter
 is off until the endpoint is set. `OTEL_EXPORTER_OTLP_TRACES_TIMEOUT` defaults
 to 2,000 milliseconds and applies to the collector connection as well as the
 export attempt.

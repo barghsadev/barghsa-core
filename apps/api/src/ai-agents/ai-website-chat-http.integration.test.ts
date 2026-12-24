@@ -187,6 +187,7 @@ beforeAll(async () => {
       AI_MODEL_BASE_URL_ALLOWLIST: '127.0.0.1',
       NODE_ENV: 'production',
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: collectorEndpoint,
+      BARGHSA_OTLP_TRACES_ORIGIN: new URL(collectorEndpoint).origin,
       OTEL_EXPORTER_OTLP_TRACES_HEADERS: '',
       OTEL_EXPORTER_OTLP_HEADERS: '',
       OTEL_TRACE_SUCCESS_SAMPLE_RATE: '1',

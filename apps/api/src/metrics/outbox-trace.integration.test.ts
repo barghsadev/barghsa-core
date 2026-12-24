@@ -187,6 +187,7 @@ it('traces the domain operation, PostgreSQL queries and worker handling the same
           NODE_ENV: 'test',
           BARGHSA_DEPLOYMENT_ENV: 'staging',
           OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: endpoint,
+          BARGHSA_OTLP_TRACES_ORIGIN: new URL(endpoint).origin,
           OTEL_EXPORTER_OTLP_TRACES_HEADERS: '',
           OTEL_EXPORTER_OTLP_TRACES_TIMEOUT: '2000',
           OTEL_TRACE_SUCCESS_SAMPLE_RATE: '1',

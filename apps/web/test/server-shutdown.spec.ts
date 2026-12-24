@@ -52,6 +52,7 @@ server.listen(0, '127.0.0.1', () => process.send({ port: server.address().port }
       ...process.env,
       SHUTDOWN_GRACE_PERIOD_MS: String(grace),
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: traceEndpoint,
+      BARGHSA_OTLP_TRACES_ORIGIN: traceEndpoint ? new URL(traceEndpoint).origin : '',
       OTEL_EXPORTER_OTLP_TRACES_HEADERS: '',
       OTEL_EXPORTER_OTLP_HEADERS: '',
       OTEL_TRACE_SUCCESS_SAMPLE_RATE: '0',

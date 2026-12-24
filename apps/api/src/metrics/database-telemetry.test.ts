@@ -5,6 +5,7 @@ import { createMetricsSnapshot } from '../test/metrics-fixture.js';
 
 beforeEach(() => {
   vi.stubEnv('OTEL_EXPORTER_OTLP_METRICS_ENDPOINT', '');
+  vi.stubEnv('BARGHSA_OTLP_METRICS_ORIGIN', 'https://collector.example.test');
   vi.stubEnv('OTEL_EXPORTER_OTLP_METRICS_HEADERS', '');
   vi.stubEnv('OTEL_EXPORTER_OTLP_HEADERS', '');
 });
@@ -20,6 +21,10 @@ it.each([
   'file:///tmp/metrics',
   'https://collector-user:fixture-only@collector.example.test/v1/metrics',
   'https://collector.example.test/v1/metrics#fragment',
+  'https://other.example.test/v1/metrics',
+  'http://trace-collector:4318/v1/traces',
+  'http://otel-collector:4318/v1/traces',
+  'http://127.0.0.1:1234/v1/metrics',
 ])('rejects invalid endpoint %s', (endpoint) => {
   expect(() =>
     createDatabaseTelemetry(() => ({ metrics: null, replicationLag: null }), { endpoint })
@@ -51,6 +56,7 @@ it('closes a streaming collector response at the connection deadline and resumes
   await new Promise<void>((done) => receiver.listen(0, '127.0.0.1', done));
   const address = receiver.address();
   if (!address || typeof address === 'string') throw new Error('Missing collector address');
+  vi.stubEnv('BARGHSA_OTLP_METRICS_ORIGIN', `http://127.0.0.1:${address.port}`);
   const provider = createDatabaseTelemetry(() => ({ metrics: null, replicationLag: null }), {
     endpoint: `http://127.0.0.1:${address.port}/v1/metrics`,
     intervalMs: 60_000,
@@ -82,6 +88,7 @@ it.each([
   { timeoutMs: 15001 },
   { intervalMs: 1000, timeoutMs: 2000 },
 ])('rejects invalid exporter timing %j', (timing) => {
+  vi.stubEnv('BARGHSA_OTLP_METRICS_ORIGIN', 'http://127.0.0.1:1');
   expect(() =>
     createDatabaseTelemetry(() => ({ metrics: null, replicationLag: null }), {
       endpoint: 'http://127.0.0.1:1/v1/metrics',
@@ -106,6 +113,7 @@ it('exports exact current samples and omits stale samples through failure and re
   if (!address || typeof address === 'string') throw new Error('Missing collector address');
   let current: DatabaseTelemetrySnapshot = { metrics: createMetricsSnapshot(), replicationLag: 12 };
   let snapshotError = false;
+  vi.stubEnv('BARGHSA_OTLP_METRICS_ORIGIN', `http://127.0.0.1:${address.port}`);
   const provider = createDatabaseTelemetry(
     () => {
       if (snapshotError) throw new Error('snapshot unavailable');

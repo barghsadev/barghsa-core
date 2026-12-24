@@ -136,8 +136,12 @@ export async function startHttpFixture(
         AI_MODEL_BASE_URL_ALLOWLIST: aiModelAllowedHosts,
         AI_MODEL_TEST_WAIT_MS: startAiModelWorker ? '10000' : '1000',
         OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: telemetry?.endpoint ?? '',
+        BARGHSA_OTLP_METRICS_ORIGIN: telemetry?.endpoint ? new URL(telemetry.endpoint).origin : '',
         OTEL_EXPORTER_OTLP_METRICS_HEADERS: '',
         OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: telemetry?.traces?.endpoint ?? '',
+        BARGHSA_OTLP_TRACES_ORIGIN: telemetry?.traces?.endpoint
+          ? new URL(telemetry.traces.endpoint).origin
+          : '',
         OTEL_EXPORTER_OTLP_TRACES_HEADERS: '',
         OTEL_EXPORTER_OTLP_TRACES_TIMEOUT: '2000',
         OTEL_TRACE_SUCCESS_SAMPLE_RATE: String(telemetry?.traces?.sampleRate ?? 0),

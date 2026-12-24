@@ -128,6 +128,7 @@ it('exports bounded Redis spans under the request parent without command data', 
   };
   const [collectorPort, redisPort] = await Promise.all([listen(collector), listen(redisServer)]);
   vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', `http://127.0.0.1:${collectorPort}/v1/traces`);
+  vi.stubEnv('BARGHSA_OTLP_TRACES_ORIGIN', `http://127.0.0.1:${collectorPort}`);
   vi.stubEnv('OTEL_TRACE_SUCCESS_SAMPLE_RATE', '1');
   vi.stubEnv('REDIS_URL', `redis://127.0.0.1:${redisPort}`);
   vi.stubEnv('REDIS_HOST', '');

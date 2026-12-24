@@ -117,6 +117,7 @@ describe('static server', () => {
     const address = collector.address();
     if (!address || typeof address === 'string') throw new Error('Collector port missing');
     vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', `http://127.0.0.1:${address.port}/v1/traces`);
+    vi.stubEnv('BARGHSA_OTLP_TRACES_ORIGIN', `http://127.0.0.1:${address.port}`);
     vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_HEADERS', '');
     vi.stubEnv('OTEL_EXPORTER_OTLP_HEADERS', '');
     vi.stubEnv('OTEL_TRACE_SUCCESS_SAMPLE_RATE', '1');
