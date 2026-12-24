@@ -1,3 +1,7 @@
+import { tCatalogue } from '../../../packages/i18n/src/catalogue';
+import { timezoneCityName } from '@barghsa/i18n/timezone';
+import { tGift } from '@barghsa/i18n/gifts';
+import { confirmDiscardDraft } from './catalogue-form-fixture';
 import { brandingText } from '@barghsa/i18n/branding';
 import { tServiceSettings } from '@barghsa/i18n/service-settings';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
@@ -571,7 +575,7 @@ for (const locale of ['en', 'fa'])
       .click();
     await page
       .getByRole('dialog')
-      .getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true })
+      .getByRole('button', { name: adminText('admin.jobs.queueBulkRetry', locale), exact: true })
       .click();
     await expect(row(ids.first)).toHaveCount(0);
     await status.selectOption('retrying');
@@ -581,11 +585,14 @@ for (const locale of ['en', 'fa'])
       .getByRole('button', { name: fa ? 'حل‌شده علامت زدن' : 'Resolve', exact: true })
       .click();
     await expect(page.getByRole('dialog')).toContainText(
-      fa ? 'اجرای کارهای دوره‌ای ادامه' : 'Recurring jobs will continue'
+      adminText('admin.jobs.resolveConfirm', locale)
+    );
+    await expect(page.getByRole('dialog')).toContainText(
+      adminText('admin.jobs.resolveScheduledRetry', locale)
     );
     await page
       .getByRole('dialog')
-      .getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true })
+      .getByRole('button', { name: adminText('admin.jobs.markResolved', locale), exact: true })
       .click();
     await expect(row(ids.first)).toHaveCount(0);
     await status.selectOption('resolved');
@@ -613,7 +620,7 @@ for (const locale of ['en', 'fa'])
       .click();
     await page
       .getByRole('dialog')
-      .getByRole('button', { name: fa ? 'تأیید' : 'Confirm', exact: true })
+      .getByRole('button', { name: adminText('admin.jobs.queueJobRetry', locale), exact: true })
       .click();
     await expect(row(ids.dead)).toHaveCount(0);
     await settleLiveRequests();
@@ -931,6 +938,7 @@ for (const locale of ['en', 'fa'])
       description = `Reconciliation live ${locale}`;
     const word = (key: string) => adminText(`admin.reconciliation.${key}`, locale);
     async function applyStatus(status: 'investigating' | 'resolved') {
+      await expandListFilters(page, fa ? 'fa' : 'en', word('filters'));
       await page.getByLabel(fa ? 'وضعیت' : 'Status', { exact: true }).selectOption(status);
       const filtered = page.waitForResponse((response) => {
         const url = new URL(response.url());
@@ -1456,6 +1464,12 @@ for (const locale of ['en', 'fa'])
     await expect(page).toHaveURL(`/admin/knowledge-bases/${kb.id}`);
     await page.getByRole('link', { name: fa ? 'اسناد' : 'Documents', exact: true }).click();
     await page
+      .getByRole('link', {
+        name: knowledgePolicyFormText('addDocument', fa ? 'fa' : 'en'),
+        exact: true,
+      })
+      .click();
+    await page
       .getByRole('combobox', { name: fa ? 'انتخاب سند' : 'Choose a document', exact: true })
       .click();
     await page.getByRole('option', { name: 'Knowledge guide.pdf', exact: true }).click();
@@ -1463,6 +1477,12 @@ for (const locale of ['en', 'fa'])
       .getByRole('button', { name: fa ? 'پیوست سند' : 'Attach document', exact: true })
       .click();
     await confirm();
+    await page
+      .getByRole('link', {
+        name: knowledgePolicyFormText('backToDocuments', fa ? 'fa' : 'en'),
+        exact: true,
+      })
+      .click();
     await expect(page.getByText('Knowledge guide.pdf', { exact: true })).toBeVisible();
     const withDocument = await (
       await page.request.get(`${http.base}/api/admin/knowledge-bases/${kb.id}`, { headers })
@@ -2035,6 +2055,7 @@ for (const locale of ['en', 'fa'])
     await status.selectOption('inactive');
     await expect(status).toHaveAccessibleDescription(templateText('firstVersionActivates'));
     await main.getByRole('link', { name: templateText('backToTemplate'), exact: true }).click();
+    await confirmDiscardDraft(page, fa ? 'fa' : 'en');
     await main.getByRole('link', { name: templateText('upload'), exact: true }).click();
     await expect(page).toHaveURL(upload);
     const input = main.locator('#template-file');
@@ -2046,11 +2067,9 @@ for (const locale of ['en', 'fa'])
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.7'),
     });
-    await expect(
-      page
-        .getByRole('alert')
-        .filter({ hasText: fa ? 'یک فایل متنی UTF-8' : 'Choose a nonempty UTF-8 text file' })
-    ).toBeVisible();
+    const invalidTemplate = page.getByRole('alert');
+    await expect(invalidTemplate).toContainText('bad.pdf');
+    await expect(invalidTemplate).toContainText(templateText('fileTypeError'));
     await expect(
       page.getByRole('button', { name: fa ? 'بارگذاری نسخه' : 'Upload version', exact: true })
     ).toBeDisabled();
@@ -2331,6 +2350,15 @@ for (const locale of ['en', 'fa'])
     await form
       .getByLabel(fa ? 'مبلغ تخفیف (ریال)' : 'Discount amount (IRR)', { exact: true })
       .fill('1000');
+    const openUsageLimits = () =>
+      form
+        .getByRole('region', {
+          name: tGift('admin.gifts.usageLimits', fa ? 'fa' : 'en'),
+          exact: true,
+        })
+        .locator('summary')
+        .click();
+    await openUsageLimits();
     await form.getByLabel(fa ? 'حداکثر مصرف کل' : 'Total usage limit', { exact: true }).fill('3');
     await form
       .getByLabel(fa ? 'حداکثر مصرف هر پروفایل' : 'Per-profile usage limit', { exact: true })
@@ -2390,6 +2418,7 @@ for (const locale of ['en', 'fa'])
     await form
       .getByLabel(fa ? 'افراد مجاز' : 'Eligibility', { exact: true })
       .selectOption('public');
+    await openUsageLimits();
     await form.getByLabel(fa ? 'حداکثر مصرف کل' : 'Total usage limit', { exact: true }).fill('');
     await save();
     expect((await detail()).code).toMatchObject({
@@ -2446,11 +2475,12 @@ for (const locale of ['en', 'fa'])
     expect((await detail()).code.status).toBe('active');
   });
 
-for (const locale of ['en', 'fa'])
+for (const locale of ['en', 'fa'] as const)
   test(`catalogue UI persists products, prices and system limits (${locale})`, async ({ page }) => {
     // This full lifecycle repeats real password verification for each protected operation.
     test.setTimeout(60_000);
     const fa = locale === 'fa';
+    const label = (key: string) => tCatalogue(key, locale);
     await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
     const headers = {
       cookie: `barghsa_session=${http.session}`,
@@ -2543,7 +2573,7 @@ for (const locale of ['en', 'fa'])
       await form.getByLabel(fa ? 'عنوان فارسی' : 'Persian title', { exact: true }).fill(name);
       await form.getByLabel(fa ? 'عنوان انگلیسی' : 'English title', { exact: true }).fill(name);
       await form
-        .getByLabel(fa ? 'قیمت اولیه (ریال، اختیاری)' : 'Initial price (IRR, optional)', {
+        .getByLabel(label(type === 'hardware' ? 'initialHardwarePrice' : 'initialPrice'), {
           exact: true,
         })
         .fill('9007199254740993');
@@ -2616,11 +2646,9 @@ for (const locale of ['en', 'fa'])
         .click();
       const priceForm = page.getByRole('form', { name: fa ? 'ویرایش قیمت' : 'Price editor' });
       await priceForm
-        .getByLabel(fa ? 'قیمت (ریال)' : 'Price (IRR)', { exact: true })
+        .getByLabel(`${label('newPrice')} (${label('irr')})`, { exact: true })
         .fill('9007199254740995');
-      await priceForm
-        .getByLabel(fa ? 'تعیین تاریخ اجرا' : 'Use a specific effective date', { exact: true })
-        .check();
+      await priceForm.getByRole('radio', { name: label('schedule'), exact: true }).check();
       await priceForm
         .getByRole('combobox', { name: fa ? 'تاریخ اجرا' : 'Effective date', exact: true })
         .click();
@@ -2669,8 +2697,9 @@ for (const locale of ['en', 'fa'])
     ).toHaveCount(0);
     const minimum = form.getByLabel(fa ? 'حداقل (کیلووات‌ساعت)' : 'Minimum (kWh)', { exact: true });
     await expect(form).toBeVisible();
-    if (!(await minimum.count()))
-      await form.getByLabel(fa ? 'تعیین محدوده مصرف' : 'Configure consumption limits').check();
+    const configured = form.getByRole('radio', { name: label('configureLimits'), exact: true });
+    await configured.check();
+    await expect(configured).toBeChecked();
     await minimum.fill('100');
     await form
       .getByLabel(fa ? 'حداکثر (کیلووات‌ساعت)' : 'Maximum (kWh)', { exact: true })
@@ -2831,9 +2860,9 @@ for (const locale of ['en', 'fa'] as const) {
     await page
       .getByLabel(fa ? 'بارگذاری نشان' : 'Upload logo', { exact: true })
       .setInputFiles({ name: 'bad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
-    await expect(page.getByRole('alert')).toContainText(
-      fa ? 'بارگذاری نشان ناموفق بود' : 'Logo upload failed'
-    );
+    const invalidLogo = page.getByRole('alert');
+    await expect(invalidLogo).toContainText('bad.svg');
+    await expect(invalidLogo).toContainText(brandingText('invalidImage', locale));
     await page.getByLabel(fa ? 'بارگذاری نشان' : 'Upload logo', { exact: true }).setInputFiles({
       name: 'brand.png',
       mimeType: 'image/png',
@@ -2918,6 +2947,7 @@ for (const locale of ['en', 'fa'] as const) {
         exact: true,
       })
       .click();
+    await confirmDiscardDraft(page, locale);
     await expect(page).toHaveURL(/\/admin\/branding$/);
     await expect(title).toHaveCount(0);
     await expect(draftPreview).toContainText(savedTitle);
@@ -3264,17 +3294,36 @@ for (const locale of ['en', 'fa'] as const)
     await row.getByRole('link', { name: text('view'), exact: true }).click();
     await expect(main.getByText('Updated {{name}}', { exact: true })).toBeVisible();
     await expect(editor).toHaveCount(0);
+    // Both locales share a database. Start with distinct hours so each save
+    // exercises a real change, including the draft preview.
+    const baseline = await page.request.put(`${http.base}/api/admin/config/delivery-window`, {
+      headers,
+      data: { timezone: 'UTC', start_hour: 9, end_hour: 21 },
+    });
+    expect(baseline.status()).toBe(200);
     await page.goto('/admin/notifications/settings');
 
     const windowForm = page.locator('form').filter({ has: page.locator('#delivery-window-start') });
     const zone = page.locator('#delivery-window-timezone');
+    await expect(zone).toBeEnabled();
+    const savedHours = ['09:00', '21:00'];
+    await expect(windowForm.locator('time')).toHaveText(savedHours);
     await zone.click();
     await zone.fill('UTC');
-    await page.getByRole('option', { name: /^UTC\b/ }).click();
+    const utc = timezoneCityName('UTC', locale) || 'UTC';
+    await page.getByRole('option').filter({ hasText: utc }).click();
+    await expect(zone).toHaveValue(utc);
     await page.locator('#delivery-window-start').fill('10:15');
     await page.locator('#delivery-window-end').fill('14:15');
+    await expect(windowForm.locator('time')).toHaveText([...savedHours, '10:15', '14:15']);
+    const written = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PUT' &&
+        new URL(response.url()).pathname === '/api/admin/config/delivery-window'
+    );
     await windowForm.locator('button[type=submit]').click();
-    await expect(windowForm).toContainText(text('window.saved'));
+    expect((await written).status()).toBe(200);
+    await expect(windowForm.getByText(text('window.saved'), { exact: true })).toBeVisible();
     expect(
       await (
         await page.request.get(`${http.base}/api/admin/config/delivery-window`, {

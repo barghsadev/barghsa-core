@@ -1375,7 +1375,7 @@ function OwnedAiAgentsPage({
             summary={
               <>
                 {capture.current && <AgentSaveReview snapshot={capture.current} />}
-                {(!capture.current || unavailable || changed || uncertain) && recovery}
+                {recovery}
               </>
             }
             onPendingChange={onPendingChange}

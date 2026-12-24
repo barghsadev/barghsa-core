@@ -1492,8 +1492,7 @@ function OwnedAiModelsPage({
                     limitReached={!!limitReached}
                   />
                 )}
-                {((!reviewModel && !reviewBudget) || loading || error || changed || uncertain) &&
-                  recovery}
+                {recovery}
               </>
             }
             onClose={withdraw}

@@ -4,7 +4,7 @@ import { t } from '@barghsa/i18n/admin-ui';
 import { aiAgentFormText } from '@barghsa/i18n/ai-agent-forms';
 import { t as appT } from '@barghsa/i18n/app';
 import { aiModelFormText } from '@barghsa/i18n/ai-model-forms';
-import { setupCatalogueForms } from './catalogue-form-fixture';
+import { confirmDiscardDraft, setupCatalogueForms } from './catalogue-form-fixture';
 import { aiModel, aiAgent, aiOptions, aiDetail } from '../src/test/ai-catalogue-fixtures';
 test.use({ viewport: { width: 390, height: 844 } });
 async function inspect(page: Page, name: string, locale: 'en' | 'fa', project: string) {
@@ -132,6 +132,7 @@ for (const locale of ['en', 'fa'] as const) {
     await page.getByRole('button', { name: m('retry'), exact: true }).click();
     await expect(page.locator('#ai-model-modelName')).toHaveValue('During recovery');
     await page.getByRole('button', { name: m('cancel'), exact: true }).click();
+    await confirmDiscardDraft(page, locale);
     await page.getByRole('link', { name: m('budgetEdit'), exact: true }).click();
     await page.locator('#ai-model-monthlyTokenLimit').fill('15000');
     usage = 900;

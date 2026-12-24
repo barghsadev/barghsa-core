@@ -1,5 +1,19 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { fullNavigation } from './navigation-fixture';
+
+export async function confirmDiscardDraft(page: Page, locale: 'fa' | 'en') {
+  const prompt = page.getByRole('dialog', {
+    name: formNavigationText('leaveDraftTitle', locale),
+    exact: true,
+  });
+  await expect(
+    prompt.getByRole('button', { name: formNavigationText('keepEditing', locale) })
+  ).toBeFocused();
+  await prompt.getByRole('button', { name: formNavigationText('discardDraft', locale) }).click();
+  await expect(prompt).toHaveCount(0);
+}
+
 export async function setupCatalogueForms(
   page: Page,
   locale: 'fa' | 'en',

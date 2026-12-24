@@ -1,6 +1,6 @@
 import { checkRoutePresentation } from './route-presentation';
 import { test, expect } from './coverage-fixture';
-import { setupCatalogueForms } from './catalogue-form-fixture';
+import { confirmDiscardDraft, setupCatalogueForms } from './catalogue-form-fixture';
 import { aiModel, aiAgent, aiDetail, aiOptions } from '../src/test/ai-catalogue-fixtures';
 import { t } from '@barghsa/i18n/admin-ui';
 import { aiModelFormText } from '@barghsa/i18n/ai-model-forms';
@@ -189,6 +189,7 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('button', { name: modelText('retry'), exact: true }).click();
       await expect(saveModel).toBeEnabled();
       await page.getByRole('button', { name: modelText('cancel'), exact: true }).click();
+      await confirmDiscardDraft(page, locale);
       await expect(page).toHaveURL(`/admin/ai-models/${model.id}`);
       const modelRecord = page.getByRole('main');
       await expect(modelRecord).toContainText(model.apiTokenMasked);
@@ -268,6 +269,7 @@ for (const locale of ['en', 'fa'] as const)
       await page.getByRole('button', { name: agentText('detailRetry'), exact: true }).click();
       await expect(saveAgent).toBeEnabled();
       await page.getByRole('button', { name: agentText('cancel'), exact: true }).click();
+      await confirmDiscardDraft(page, locale);
       await expect(page).toHaveURL(`/admin/agents/${agent.id}`);
       await page
         .getByRole('main')

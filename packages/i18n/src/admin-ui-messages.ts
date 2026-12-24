@@ -902,7 +902,7 @@ export const fa: Record<string, string> = {
   'admin.uploadPolicies.warning':
     'تغییر قالب‌ها یا اندازه فایل می‌تواند بارگذاری‌های در حال انجام را رد کند. فقط قالب‌های موردنیاز را مجاز کنید.',
   'admin.uploadPolicies.endConfirm':
-    'با پایان این سیاست، محدودیت‌های پیش‌فرض استقرار اعمال می‌شوند.',
+    'با پایان این سیاست، تنظیمات پیش‌فرض سرور اعمال می‌شوند و ممکن است فایل‌های بیشتری مجاز شوند. پیش از تأیید، نوع و اندازهٔ مجاز فایل‌ها را بررسی کنید.',
   'admin.uploadPolicies.saved': 'تغییرات سیاست ذخیره شد.',
   'admin.uploadPolicies.forbidden': 'اجازه مدیریت سیاست‌های بارگذاری را ندارید.',
   'admin.uploadPolicies.loadError': 'بارگذاری سیاست‌ها ناموفق بود.',
@@ -1970,7 +1970,8 @@ export const en: Record<string, string> = {
   'admin.uploadPolicies.status.expired': 'Ended',
   'admin.uploadPolicies.warning':
     'Changing formats or size limits can reject uploads already in progress. Allow only the formats you need.',
-  'admin.uploadPolicies.endConfirm': 'Deployment defaults apply when the current policy ends.',
+  'admin.uploadPolicies.endConfirm':
+    'Ending this policy restores the deployment defaults. These defaults may allow more files. Review the permitted formats and size limits before confirming.',
   'admin.uploadPolicies.saved': 'Policy changes saved.',
   'admin.uploadPolicies.forbidden': 'You do not have permission to manage upload policies.',
   'admin.uploadPolicies.loadError': 'Could not load upload policies.',
