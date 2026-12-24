@@ -1270,7 +1270,6 @@ function OwnedManualInvoiceForm({
                       .join(' ')}
                   />
                   <InvoiceFieldFeedback
-                    reserveSpace={false}
                     id={draft.errorId('amount')}
                     error={draft.errors.amount}
                     message={text('amountInvalid')}

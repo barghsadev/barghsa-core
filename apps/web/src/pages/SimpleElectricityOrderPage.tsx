@@ -1411,7 +1411,7 @@ function OwnedSimpleElectricityOrderPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl py-4 sm:py-7" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
+    <div className="mx-auto max-w-6xl pb-4 sm:py-7" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
       {leaveDialog}
       {header}
       {blocker.status !== 'blocked' && draftRecovery}
@@ -1558,7 +1558,7 @@ function OwnedSimpleElectricityOrderPage() {
                                   checked={selectedProductId === product.id}
                                   disabled={submitting}
                                   onChange={() => setSelectedProductId(product.id)}
-                                  className="h-4 w-4 accent-primary"
+                                  className="size-6 shrink-0 accent-primary"
                                 />
                                 <div className="flex-1">
                                   <p className="text-sm font-medium">{productTitle(product)}</p>
@@ -1805,7 +1805,6 @@ function OwnedSimpleElectricityOrderPage() {
                             )}
                           </div>
                         )}
-                        {giftEditor}
                       </CardContent>
                     </Card>
                     <Card size="sm">
@@ -1919,7 +1918,7 @@ function OwnedSimpleElectricityOrderPage() {
                                             setSelectedAddressId(address.id);
                                             setAddressTouched(true);
                                           }}
-                                          className="mt-1 h-4 w-4 shrink-0 accent-primary"
+                                          className="size-6 shrink-0 accent-primary"
                                         />
                                         <div className="flex-1 min-w-0">
                                           <div className="flex items-center gap-2 mb-1">
@@ -2011,6 +2010,7 @@ function OwnedSimpleElectricityOrderPage() {
                               {t('electricity.order.mandatoryGreen', locale)}
                             </p>
                           )}
+                          {giftEditor}
                           <p className="text-sm text-muted-foreground">
                             {simpleElectricityOrderText('quotePaymentTiming', locale)}
                           </p>

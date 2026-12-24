@@ -347,7 +347,7 @@ export function SavingAgreementEditor({
                     >
                       {label('agreementTitleExample')}
                     </RecordNoteHelp>
-                    {(inline || editor.errors.title) && editor.feedback('title')}
+                    {editor.feedback('title')}
                   </div>
                   <div className={recordEditorField}>
                     <Label htmlFor="saving-agreement-body">{label('agreementBody')}</Label>
@@ -376,7 +376,7 @@ export function SavingAgreementEditor({
                     >
                       {label('agreementBodyHelp')} {label('agreementBodyExample')}
                     </RecordNoteHelp>
-                    {(inline || editor.errors.body) && editor.feedback('body')}
+                    {editor.feedback('body')}
                   </div>
                 </RecordEditorSection>
                 {editor.stale && (draft || active) ? (
