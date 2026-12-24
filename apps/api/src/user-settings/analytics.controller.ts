@@ -51,7 +51,12 @@ export class AnalyticsController {
   @RateLimit({ namespace: 'analytics:consent:put', limit: 20, windowMs: 60_000 })
   @ApiOperation({ summary: 'Change optional product analytics consent' })
   @ApiBody({
-    schema: { type: 'object', required: ['consent'], properties: { consent: { type: 'boolean' } } },
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['consent'],
+      properties: { consent: { type: 'boolean' } },
+    },
   })
   @ApiResponse({
     status: 200,

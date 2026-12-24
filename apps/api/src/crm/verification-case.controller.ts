@@ -79,6 +79,7 @@ export class VerificationCaseController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['fieldName', 'requestedValue', 'reason'],
       properties: {
         fieldName: {
@@ -403,6 +404,7 @@ export class VerificationCaseController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['decision'],
       properties: {
         decision: {

@@ -224,6 +224,7 @@ export class ReconciliationExceptionsController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['note'],
       properties: { note: { type: 'string', description: 'Explanation for the resolution' } },
     },
@@ -279,6 +280,7 @@ export class ReconciliationExceptionsController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['note'],
       properties: { note: { type: 'string', description: 'Explanation for the closure' } },
     },

@@ -376,6 +376,7 @@ export class CustomerInvoiceController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['amount', 'paymentDate', 'payerReference', 'attachmentKey'],
       properties: {
         amount: { oneOf: [{ type: 'string' }, { type: 'number' }] },
@@ -419,6 +420,7 @@ export class CustomerInvoiceController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['amount', 'paymentDate', 'payerReference', 'attachmentKey', 'expectedReviewHash'],
       properties: {
         amount: { oneOf: [{ type: 'string' }, { type: 'number' }] },

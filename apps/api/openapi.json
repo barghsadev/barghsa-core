@@ -1,11 +1,6 @@
 {
   "components": {
-    "schemas": {
-      "input": {
-        "properties": {},
-        "type": "object"
-      }
-    }
+    "schemas": {}
   },
   "info": {
     "contact": {},
@@ -496,6 +491,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "inputPricePerMillionMicros": {
                     "maximum": 1000000000,
@@ -2587,6 +2583,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "lead_time_days": {
                     "example": 0,
@@ -6472,6 +6469,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "consultation": {
                     "example": 24,
@@ -23463,6 +23461,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "ids": {
                     "description": "Job IDs to retry",
@@ -23752,6 +23751,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "confirm": {
                     "enum": [
@@ -23765,6 +23765,7 @@
                   },
                   "selection": {
                     "items": {
+                      "additionalProperties": false,
                       "properties": {
                         "id": {
                           "format": "uuid",
@@ -24970,6 +24971,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "emergencyOverrideReason": {
                     "description": "Confirm one pending receipt approval without a second reviewer. Requires admin:financial:emergency-override and recent step-up. Reason, audit and immediate finance alerts commit atomically with settlement.",
@@ -26136,7 +26138,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/input"
+                "additionalProperties": false,
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
               }
             }
           },
@@ -26184,7 +26203,96 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/input"
+                "additionalProperties": false,
+                "properties": {
+                  "audience": {
+                    "default": "admin",
+                    "enum": [
+                      "admin",
+                      "staff",
+                      "customer",
+                      "public"
+                    ],
+                    "type": "string"
+                  },
+                  "chunkingStrategy": {
+                    "additionalProperties": false,
+                    "default": {
+                      "overlap": 100,
+                      "size": 800
+                    },
+                    "properties": {
+                      "overlap": {
+                        "maximum": 1000,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "size": {
+                        "maximum": 4000,
+                        "minimum": 100,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "size",
+                      "overlap"
+                    ],
+                    "type": "object"
+                  },
+                  "description": {
+                    "default": "",
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "sourceConfig": {
+                    "additionalProperties": false,
+                    "default": {},
+                    "properties": {
+                      "apiUrl": {
+                        "format": "starts_with",
+                        "maxLength": 2048,
+                        "pattern": "^https:\\/\\/.*",
+                        "type": "string"
+                      },
+                      "urls": {
+                        "items": {
+                          "format": "starts_with",
+                          "maxLength": 2048,
+                          "pattern": "^https:\\/\\/.*",
+                          "type": "string"
+                        },
+                        "maxItems": 20,
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "sourceType": {
+                    "default": "document",
+                    "enum": [
+                      "document",
+                      "url",
+                      "api"
+                    ],
+                    "type": "string"
+                  },
+                  "title": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "vectorEmbeddingModel": {
+                    "default": null,
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "type": "object"
               }
             }
           },
@@ -26395,7 +26503,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/input"
+                "additionalProperties": false,
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
               }
             }
           },
@@ -26928,6 +27053,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "confirm": {
                     "enum": [
@@ -26941,6 +27067,7 @@
                   },
                   "selection": {
                     "items": {
+                      "additionalProperties": false,
                       "properties": {
                         "id": {
                           "format": "uuid",
@@ -28256,7 +28383,150 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/input"
+                "additionalProperties": false,
+                "properties": {
+                  "categories": {
+                    "default": [],
+                    "items": {
+                      "enum": [
+                        "consultation",
+                        "electricity",
+                        "hardware",
+                        "saving_plan",
+                        "thermal_electricity",
+                        "green_electricity",
+                        "free_market_electricity",
+                        "energy_saving_electricity",
+                        "electricity_generation_station_consultation",
+                        "electricity_saving_certificate_consultation"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "code": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "discountType": {
+                    "enum": [
+                      "fixed_irr",
+                      "percentage"
+                    ],
+                    "type": "string"
+                  },
+                  "discountValue": {
+                    "pattern": "^\\d{1,19}$",
+                    "type": "string"
+                  },
+                  "eligibility": {
+                    "default": "public",
+                    "enum": [
+                      "public",
+                      "profile"
+                    ],
+                    "type": "string"
+                  },
+                  "maxCapIrr": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{1,19}$",
+                        "type": "string"
+                      },
+                      {
+                        "enum": [
+                          null
+                        ],
+                        "nullable": true,
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "minOrderAmount": {
+                    "default": "0",
+                    "pattern": "^\\d{1,19}$",
+                    "type": "string"
+                  },
+                  "perProfileLimit": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": true,
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "enum": [
+                          null
+                        ],
+                        "nullable": true,
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "profileIds": {
+                    "default": [],
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "restoreAfterPayment": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "restoreOnCancel": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "totalLimit": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": true,
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "enum": [
+                          null
+                        ],
+                        "nullable": true,
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "validFrom": {
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "type": "string"
+                  },
+                  "validUntil": {
+                    "anyOf": [
+                      {
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                        "type": "string"
+                      },
+                      {
+                        "enum": [
+                          null
+                        ],
+                        "nullable": true,
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "discountType",
+                  "discountValue"
+                ],
+                "type": "object"
               }
             }
           },
@@ -28613,6 +28883,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "note": {
                     "description": "Explanation for the closure",
@@ -28737,6 +29008,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "note": {
                     "description": "Explanation for the resolution",
@@ -31470,6 +31742,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "description": {
                     "nullable": true,
@@ -31722,6 +31995,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "description": {
                     "nullable": true,
@@ -33900,6 +34174,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "emergencyOverrideReason": {
                     "description": "Confirm one pending receipt approval without a second reviewer. Requires admin:financial:emergency-override and recent step-up. Reason, audit and immediate finance alerts commit atomically with settlement.",
@@ -37339,6 +37614,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "reason": {
                     "description": "Reason for the deletion",
@@ -37485,6 +37761,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "address": {
                     "additionalProperties": false,
@@ -37908,6 +38185,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "currentValue": {
                     "description": "Current value of the field",
@@ -37990,6 +38268,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "action": {
                     "description": "Verification action",
@@ -38002,6 +38281,7 @@
                   },
                   "evidence": {
                     "items": {
+                      "additionalProperties": false,
                       "properties": {
                         "key": {
                           "maxLength": 1024,
@@ -38297,6 +38577,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "reason": {
                     "description": "Reason for expiring sessions",
@@ -38353,6 +38634,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "reason": {
                     "description": "Reason for forcing the password change",
@@ -38510,6 +38792,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "decision": {
                     "description": "Review decision",
@@ -41575,6 +41858,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "amount": {
                     "oneOf": [
@@ -41668,6 +41952,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "amount": {
                     "oneOf": [
@@ -53989,6 +54274,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "consent": {
                     "type": "boolean"
@@ -54401,6 +54687,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "mode": {
                     "enum": [

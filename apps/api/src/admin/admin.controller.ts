@@ -3138,6 +3138,7 @@ export class AdminController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       properties: {
         ticket: { type: 'number', nullable: true, example: 48, minimum: 1 },
         verification_case: { type: 'number', nullable: true, example: 72, minimum: 1 },
@@ -3484,6 +3485,7 @@ export class AdminController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['name'],
       properties: {
         name: { type: 'string', minLength: 1, maxLength: 80, example: 'Billing Support' },
@@ -3547,6 +3549,7 @@ export class AdminController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       properties: {
         name: { type: 'string', minLength: 1, maxLength: 80 },
         description: { type: 'string', nullable: true },

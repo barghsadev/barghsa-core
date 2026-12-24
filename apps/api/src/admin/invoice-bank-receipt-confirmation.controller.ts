@@ -355,6 +355,7 @@ export class InvoiceBankReceiptConfirmationController {
     required: true,
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['expectedReviewHash'],
       properties: {
         expectedReviewHash: { type: 'string', pattern: '^[a-f0-9]{64}$' },

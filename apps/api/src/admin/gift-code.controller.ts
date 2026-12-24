@@ -40,6 +40,7 @@ import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
 import { GiftCodeService, type GiftCodeListFilter } from './gift-code.service.js';
 import { withStaffReadAuthority } from './staff-read-authority.js';
 import { InputFieldException } from '../common/input-field.exception.js';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { assertEmptyCommandBody } from '../common/empty-command-body.js';
 
 // ─── Validation schemas ────────────────────────────────────────────────────
@@ -382,6 +383,7 @@ export class GiftCodeController {
       'Categories accept service scopes and product keys; empty = all. Product keys discount matching lines only.',
   })
   @ApiResponse({ status: 201, description: 'Gift code created.' })
+  @ApiZodBody(CreateGiftCodeSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.input<typeof CreateGiftCodeSchema>

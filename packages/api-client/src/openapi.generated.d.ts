@@ -11923,9 +11923,7 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        input: Record<string, never>;
-    };
+    schemas: never;
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -22623,7 +22621,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["input"];
+                "application/json": {
+                    /** @default 5 */
+                    limit?: number;
+                    query: string;
+                };
             };
         };
         responses: {
@@ -22662,7 +22664,39 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["input"];
+                "application/json": {
+                    /**
+                     * @default admin
+                     * @enum {string}
+                     */
+                    audience?: "admin" | "staff" | "customer" | "public";
+                    /**
+                     * @default {
+                     *       "overlap": 100,
+                     *       "size": 800
+                     *     }
+                     */
+                    chunkingStrategy?: {
+                        overlap: number;
+                        size: number;
+                    };
+                    /** @default  */
+                    description?: string;
+                    /** @default {} */
+                    sourceConfig?: {
+                        /** Format: starts_with */
+                        apiUrl?: string;
+                        urls?: string[];
+                    };
+                    /**
+                     * @default document
+                     * @enum {string}
+                     */
+                    sourceType?: "document" | "url" | "api";
+                    title: string;
+                    /** @default null */
+                    vectorEmbeddingModel?: string | null;
+                };
             };
         };
         responses: {
@@ -22804,7 +22838,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["input"];
+                "application/json": {
+                    /** @default 5 */
+                    limit?: number;
+                    query: string;
+                };
             };
         };
         responses: {
@@ -24088,7 +24126,33 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["input"];
+                "application/json": {
+                    /** @default [] */
+                    categories?: ("consultation" | "electricity" | "hardware" | "saving_plan" | "thermal_electricity" | "green_electricity" | "free_market_electricity" | "energy_saving_electricity" | "electricity_generation_station_consultation" | "electricity_saving_certificate_consultation")[];
+                    code: string;
+                    /** @enum {string} */
+                    discountType: "fixed_irr" | "percentage";
+                    discountValue: string;
+                    /**
+                     * @default public
+                     * @enum {string}
+                     */
+                    eligibility?: "public" | "profile";
+                    maxCapIrr?: string | (null);
+                    /** @default 0 */
+                    minOrderAmount?: string;
+                    perProfileLimit?: number | (null);
+                    /** @default [] */
+                    profileIds?: string[];
+                    /** @default false */
+                    restoreAfterPayment?: boolean;
+                    /** @default true */
+                    restoreOnCancel?: boolean;
+                    totalLimit?: number | (null);
+                    /** Format: date-time */
+                    validFrom?: string;
+                    validUntil?: string | (null);
+                };
             };
         };
         responses: {

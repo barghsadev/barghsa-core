@@ -171,6 +171,7 @@ export class ContractElectricityLimitsController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['max_quantity_increase_percent', 'max_contract_duration_months', 'lead_time_days'],
       properties: {
         max_quantity_increase_percent: { type: 'integer', example: 20, minimum: 0, maximum: 1000 },

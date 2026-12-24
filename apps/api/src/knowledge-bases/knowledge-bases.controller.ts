@@ -20,6 +20,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ErrorCodes } from '@barghsa/shared/errors';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { assertEmptyCommandBody } from '../common/empty-command-body.js';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
@@ -215,6 +216,7 @@ export class KnowledgeBasesController {
   @Post(':id/query')
   @HttpCode(200)
   @ApiOperation({ summary: 'Test passage retrieval for a knowledge base' })
+  @ApiZodBody(QueryKnowledgeBaseSchema)
   async query(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -260,6 +262,7 @@ export class KnowledgeBasesController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Create a knowledge base (admin)' })
   @ApiResponse({ status: 201, description: 'Knowledge base created.' })
+  @ApiZodBody(CreateKnowledgeBaseSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.input<typeof CreateKnowledgeBaseSchema>
@@ -427,6 +430,7 @@ export class KbGroupsController {
   @Post(':id/query')
   @HttpCode(200)
   @ApiOperation({ summary: 'Test passage retrieval across a KB group' })
+  @ApiZodBody(QueryKnowledgeBaseSchema)
   async query(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,

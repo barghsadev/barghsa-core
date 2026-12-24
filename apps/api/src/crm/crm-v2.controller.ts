@@ -288,6 +288,7 @@ export class CrmV2Controller {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       properties: {
         legal: z.toJSONSchema(crmLegalEditSchema, {
           target: 'openapi-3.0',
@@ -470,6 +471,7 @@ export class CrmV2Controller {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['action'],
       properties: {
         action: {
@@ -486,6 +488,7 @@ export class CrmV2Controller {
           maxItems: 5,
           items: {
             type: 'object',
+            additionalProperties: false,
             required: ['type', 'key'],
             properties: {
               type: { type: 'string', enum: [...VERIFICATION_DOCUMENT_TYPES] },
@@ -622,6 +625,7 @@ export class CrmV2Controller {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['reason'],
       properties: {
         reason: { type: 'string', description: 'Reason for forcing the password change' },
@@ -724,6 +728,7 @@ export class CrmV2Controller {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['reason'],
       properties: {
         reason: { type: 'string', description: 'Reason for expiring sessions' },
@@ -833,6 +838,7 @@ export class CrmV2Controller {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['reason'],
       properties: {
         reason: { type: 'string', description: 'Reason for the deletion' },

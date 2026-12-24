@@ -215,6 +215,7 @@ export class FailedJobsController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['ids'],
       properties: {
         ids: { type: 'array', items: { type: 'string' }, description: 'Job IDs to retry' },

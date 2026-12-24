@@ -1,6 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { assertContract, contractText } from './check-openapi.mjs';
+
+test('JSON command envelopes declare their fields and reject undeclared keys', () => {
+  const contract = JSON.parse(
+    readFileSync(new URL('../apps/api/openapi.json', import.meta.url), 'utf8')
+  );
+  for (const [path, operations] of Object.entries(contract.paths)) {
+    for (const [method, operation] of Object.entries(operations)) {
+      const json = operation.requestBody?.content?.['application/json'];
+      if (!json) continue;
+      for (const schema of json.schema.oneOf ?? json.schema.anyOf ?? [json.schema]) {
+        const route = `${method.toUpperCase()} ${path}`;
+        assert.equal(schema.type, 'object', route);
+        assert.equal(schema.additionalProperties, false, route);
+      }
+    }
+  }
+});
 
 test('contract drift catches removed endpoints and required request fields; key order is immaterial', () => {
   const schema = {

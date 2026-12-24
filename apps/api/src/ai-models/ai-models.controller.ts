@@ -250,6 +250,7 @@ export class AiModelsController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: [
         'monthlyTokenLimit',
         'monthlyCostLimitMicros',

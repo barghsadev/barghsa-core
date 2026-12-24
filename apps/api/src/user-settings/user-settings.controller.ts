@@ -77,6 +77,7 @@ export class UserSettingsController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['mode'],
       properties: { mode: { type: 'string', enum: ['light', 'dark'], nullable: true } },
     },

@@ -204,6 +204,7 @@ export class FailedNotificationsController {
   @ApiBody({
     schema: {
       type: 'object',
+      additionalProperties: false,
       required: ['from', 'to', 'confirm', 'selection'],
       properties: {
         from: { type: 'string', format: 'date-time' },
@@ -215,6 +216,7 @@ export class FailedNotificationsController {
           maxItems: MAX_REPLAY_SELECTION,
           items: {
             type: 'object',
+            additionalProperties: false,
             required: ['id', 'revision'],
             properties: {
               id: { type: 'string', format: 'uuid' },
