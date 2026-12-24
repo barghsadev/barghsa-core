@@ -11,8 +11,7 @@ import { shellText } from '@barghsa/i18n/shell';
 import { tPreferenceSettingsForms as copy } from '@barghsa/i18n/preference-settings-forms';
 import { QueryProvider } from '../../../providers/QueryProvider.js';
 import { connectToast, toast } from '../../../lib/toast-api.js';
-import { fireEvent } from '@testing-library/react';
-import { chooseComboboxOption } from '../../../test/choose-combobox-option.js';
+import { fireEvent, within } from '@testing-library/react';
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: unknown) => ({
     options,
@@ -131,7 +130,15 @@ async function toggle(id: string) {
   await act(async () => host.querySelector<HTMLButtonElement>('#' + id)!.click());
 }
 const timezonePicker = () => host.querySelector<HTMLInputElement>('#settings-timezone')!;
-const zone = (name: string) => chooseComboboxOption(timezonePicker(), name);
+async function zone(name: string) {
+  const input = timezonePicker();
+  await act(async () => {
+    input.focus();
+    fireEvent.input(input, { target: { value: name }, inputType: 'insertText' });
+  });
+  const option = await within(document.body).findByRole('option', { name });
+  await act(async () => fireEvent.click(option));
+}
 async function click(key: string, parent: ParentNode = host) {
   const button = Array.from(parent.querySelectorAll<HTMLButtonElement>('button')).find(
     (v) => v.textContent === copy(key, 'en')

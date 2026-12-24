@@ -246,6 +246,24 @@ current no-loss evidence; each scheduled exercise needs coordinated fresh source
 evidence or must report failure. Keep the source evidence, exercise JSON and alert
 receipt with the quarterly operations record.
 
+### Checking a quiet recovery interval
+
+Keep the requested recovery time and the last independently confirmed source
+commit as separate timestamps. A target can fall between transactions. With
+little traffic, the last replayed commit can be several minutes older than the
+target even when PostgreSQL has applied every eligible transaction.
+
+If a time limit fails, retain the failed receipt. Check the surrounding archived
+segments on the same timeline for missing sequence numbers. Compare the final
+replayed commit with the transaction immediately before the target and the
+recovery stop message with the first excluded commit. Record timestamps and
+hashes only. Transaction payloads belong in the isolated recovery environment.
+
+Use this comparison to diagnose replay. The release exercise still requires an
+independent source baseline, exact fingerprints and the original recovery limits.
+If the baseline is missing, schedule a new exercise with a confirmed source
+commit. Selecting a later target cannot supply the missing source evidence.
+
 ## Evidence and remaining operations
 
 The isolated test suite exercises signed MinIO uploads, encryption, checksum

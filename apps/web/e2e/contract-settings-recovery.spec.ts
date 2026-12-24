@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { contractTemplatesText } from '@barghsa/i18n/contract-templates';
 import { documentTemplateText } from '@barghsa/i18n/document-templates';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { t as limitsText } from '@barghsa/i18n/admin-ui';
 import { t as appText } from '@barghsa/i18n/app';
 import { test, expect, type Page } from './coverage-fixture';
@@ -371,7 +372,18 @@ for (const [locale, darkMode] of [
     changed = true;
     await dialog.getByRole('button', { name: limit('refresh'), exact: true }).click();
     await expect(dialog).toHaveCount(0);
+    await expect(lead).toHaveValue('14');
+    await expect(lead).toHaveJSProperty('readOnly', true);
+    await expect(page.locator('#contract-limit-current-leadTimeDays dd')).toHaveText(
+      locale === 'fa' ? '۷' : '7'
+    );
+    await expect(page.getByRole('button', { name: limit('save'), exact: true })).toBeDisabled();
+    await page
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await expect(lead).toHaveValue('7');
+    await expect(lead).toHaveJSProperty('readOnly', false);
+    expect(writes).toBe(1);
     denied = true;
     await page.getByRole('button', { name: limit('refresh'), exact: true }).click();
     await expect(page.locator('input[id^="contract-limit-"]')).toHaveCount(0);

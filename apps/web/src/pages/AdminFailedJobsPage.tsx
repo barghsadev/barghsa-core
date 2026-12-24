@@ -299,7 +299,7 @@ export default function AdminFailedJobsPage({
         <p className="font-semibold">{jobName(row.jobType)}</p>
         {available && <Badge variant="outline">{label(`status.${row.status}`)}</Badge>}
       </div>
-      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <p className="grid min-w-0 gap-1 text-xs text-muted-foreground">
         {available && (
           <span>
             {label('attempts')}{' '}
@@ -312,13 +312,12 @@ export default function AdminFailedJobsPage({
           {label('lastRun')} {date(row.lastRunAt)}
         </span>
         {available && (
-          <span title={row.id} className="font-mono tabular-nums">
-            <bdi dir="ltr" aria-hidden="true">
+          <span title={row.id}>
+            {label('id')}{' '}
+            <bdi dir="ltr" aria-hidden="true" className="font-mono tabular-nums">
               …{row.id.slice(-8)}
             </bdi>
-            <span className="sr-only">
-              {label('id')} <bdi>{row.id}</bdi>
-            </span>
+            <bdi className="sr-only">{row.id}</bdi>
           </span>
         )}
       </p>

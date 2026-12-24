@@ -71,7 +71,10 @@ for (const locale of ['fa', 'en']) {
     await username.focus();
     await expect(page.locator('#password-strength')).toBeHidden();
     await secret.focus();
-    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    const meter = page.locator('#password-strength [role="progressbar"]');
+    await expect(meter).toHaveAttribute('aria-valuenow', '0');
+    await expect(meter).toBeHidden();
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
     await secret.fill(password);
     await expect(page.getByRole('progressbar')).toBeVisible();
     await secret.press('Tab');
