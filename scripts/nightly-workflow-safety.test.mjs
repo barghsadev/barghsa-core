@@ -1,11 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const workflow = readFileSync(
-  new URL('../.github/workflows/browser-nightly.yml', import.meta.url),
-  'utf8'
-);
+const directory = new URL('../.github/workflows/', import.meta.url);
+const workflow = readFileSync(new URL('browser-nightly.yml', directory), 'utf8');
+
+test('workflow checkouts discard Git credentials before project code runs', () => {
+  for (const file of readdirSync(directory).filter((name) => /\.ya?ml$/i.test(name))) {
+    const source = readFileSync(new URL(file, directory), 'utf8');
+    assert.match(source, /^permissions:\n {2}contents: read$/m, file);
+    assert.doesNotMatch(source, /:\s*['"]?write(?:-all)?\b/i, file);
+    const steps = source.split(/^ {6}- /m).slice(1);
+    const checkouts = steps.filter((step) => /^\s*uses: actions\/checkout@/im.test(step));
+    assert.equal(checkouts.length, source.match(/actions\/checkout@/gi)?.length ?? 0, file);
+    for (const step of checkouts) {
+      assert.match(step, /^ {8}with:$/m, file);
+      assert.match(step, /^ {10}persist-credentials: false$/m, file);
+    }
+  }
+});
 
 test('nightly browser shards run directly on the GitHub-hosted runner', () => {
   assert.doesNotMatch(workflow, /^\s*['"]?container['"]?\s*:/m, 'Keep nightly jobs on the runner');
