@@ -2,6 +2,7 @@ import { tCatalogue } from '../../../packages/i18n/src/catalogue';
 import { timezoneCityName } from '@barghsa/i18n/timezone';
 import { tGift } from '@barghsa/i18n/gifts';
 import { confirmDiscardDraft } from './catalogue-form-fixture';
+import { checkChoiceTarget } from './route-presentation';
 import { brandingText } from '@barghsa/i18n/branding';
 import { tServiceSettings } from '@barghsa/i18n/service-settings';
 import { notificationFormText } from '@barghsa/i18n/notification-forms';
@@ -1971,11 +1972,17 @@ for (const locale of ['en', 'fa'])
     await page.getByLabel(fa ? 'فعال' : 'Enabled', { exact: true }).uncheck();
     await page.getByLabel(kb.title, { exact: true }).uncheck();
     await page.getByLabel(policyGroup.title, { exact: true }).uncheck();
-    await page.setViewportSize({ width: 390, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true
-    );
-    await page.screenshot({ path: `/tmp/ai-agents-${locale}.png`, fullPage: true });
+    const viewport = page.viewportSize();
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+      await page.screenshot({ path: `/tmp/ai-agents-${locale}.png`, fullPage: true });
+    } finally {
+      // Restore the device viewport before performing protected actions.
+      if (viewport) await page.setViewportSize(viewport);
+    }
     await page.getByRole('button', { name: fa ? 'ذخیره عامل' : 'Save agent', exact: true }).click();
     await confirmDestructiveAction(page, fa ? 'fa' : 'en');
     expect(await detail()).toMatchObject({
@@ -2582,9 +2589,9 @@ for (const locale of ['en', 'fa'] as const)
           .getByLabel(fa ? 'مشاوره نیروگاه' : 'Generation station consultation', { exact: true })
           .check();
       if (type === 'saving_plan')
-        await form
-          .getByRole('checkbox', { name: new RegExp(`Catalogue hardware ${locale}`) })
-          .check();
+        await checkChoiceTarget(
+          form.getByRole('checkbox', { name: new RegExp(`Catalogue hardware ${locale}`) })
+        );
       await save();
       await page
         .getByRole('link', { name: fa ? 'ویرایش محصول' : 'Edit product', exact: true })
@@ -3106,11 +3113,18 @@ for (const locale of ['en', 'fa'])
       exact: true,
     });
     if (fa) await preview.getByRole('button', { name: 'محتوای انگلیسی', exact: true }).click();
-    await expect(
-      preview
-        .getByRole('region', { name: fa ? 'پیش‌نمایش پیش‌نویس' : 'Draft preview' })
-        .locator('strong')
-    ).toHaveText('Published terms');
+    // When a prior locale already published the same translation, the review
+    // starts with the diff and puts both full texts behind the disclosure.
+    const fullVersions = preview.locator('summary').filter({
+      hasText: fa ? 'خواندن متن کامل نسخه‌ها' : 'Read full versions',
+    });
+    const draftPreview = preview.getByRole('region', {
+      name: fa ? 'پیش‌نمایش پیش‌نویس' : 'Draft preview',
+      exact: true,
+    });
+    await expect(draftPreview.or(fullVersions)).toBeVisible();
+    if (await fullVersions.isVisible()) await fullVersions.click();
+    await expect(draftPreview.locator('strong')).toHaveText('Published terms');
     await page.screenshot({ path: testInfo.outputPath('tos-preview.png'), fullPage: true });
     await preview.getByRole('button', { name: fa ? 'انتشار' : 'Publish', exact: true }).click();
     await expect(preview).toHaveCount(0);
