@@ -568,6 +568,17 @@ for (const [locale, theme] of [
       .catch(() => {});
     await expect(note).toBeVisible();
     await expect(form(page)).not.toContainText('OLD_PRIVATE_ERROR');
+    await expect(note).toHaveValue('');
+    expect(state.stageWrites.map((call) => call.raw)).toEqual(Array(4).fill(captured.raw));
+  });
+  test(`saving stage, hardware and address drafts stay separate and clear on access loss (${locale}, ${theme})`, async ({
+    page,
+  }) => {
+    const { state } = await setupSavingStaffOperations(page, locale, 'stage');
+    await page.goto(`/admin/saving-orders?lane=fulfillment&orderId=${otherSavingChangeOrder}`);
+    await savingOperationLink(page, 'product-delivery').click();
+    const note = page.locator('#saving-staff-note');
+    await expect(note).toHaveValue('');
     await note.fill('  Fresh product delivery explanation  ');
     await backToSavingOrder(page, locale).click();
     await savingOperationLink(page, 'installation-address').click();
@@ -578,7 +589,6 @@ for (const [locale, theme] of [
     await backToSavingOrder(page, locale).click();
     await savingOperationLink(page, 'product-delivery').click();
     await expect(note).toHaveValue('  Fresh product delivery explanation  ');
-    state.stageMode = 'success';
     await stageReview(page, 'product_delivery').click();
     await expect(page.getByRole('dialog')).toContainText('Other Change Buyer');
     await expect(page.getByTestId('saving-staff-address-form')).toHaveCount(0);
@@ -600,5 +610,6 @@ for (const [locale, theme] of [
     await expect(page.locator('#saving-amend-reason')).toHaveCount(0);
     await expect(page.locator('#saving-amend-hardware-reason')).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(state.stageWrites).toEqual([]);
   });
 }
