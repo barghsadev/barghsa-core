@@ -91304,7 +91304,7 @@
             3338832840711601,
             857321659641453,
             963337970883614,
-            1552869989343586,
+            1601460455736252,
             34636080056878,
             4299548379300926,
             2173206092603262,
@@ -91347,7 +91347,7 @@
             1182892520973485,
             2596356661688333,
             3518144179999531,
-            3027288453982499,
+            4280096178443267,
             1898997639133458,
             4106718817064207,
             3272492145435557,
@@ -91508,7 +91508,8 @@
             4418077032422710,
             1282268979982562,
             1281058320831172,
-            554227731357372
+            554227731357372,
+            2612769610564868
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-financial-controls",
           "limitations": [
@@ -92171,7 +92172,8 @@
             202590447118971,
             3247713167195601,
             1691810531313352,
-            3850211524739063
+            3850211524739063,
+            1693466108232568
           ],
           "presentation_renewals": [
             {
@@ -92459,7 +92461,7 @@
             3338832840711601,
             857321659641453,
             963337970883614,
-            1552869989343586,
+            1601460455736252,
             34636080056878,
             4299548379300926,
             2173206092603262,
@@ -92563,7 +92565,7 @@
             2596356661688333,
             3518144179999531,
             197173772247242,
-            3027288453982499,
+            4280096178443267,
             252388092401315,
             1898997639133458,
             4106718817064207,
@@ -92656,7 +92658,8 @@
             2277905266611444,
             4264980693485938,
             2222138113222640,
-            554227731357372
+            554227731357372,
+            2612769610564868
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-financial-controls",
           "limitations": [
@@ -93319,7 +93322,8 @@
             202590447118971,
             3247713167195601,
             1691810531313352,
-            3850211524739063
+            3850211524739063,
+            1693466108232568
           ],
           "presentation_renewals": [
             {
@@ -98180,7 +98184,7 @@
             3338832840711601,
             857321659641453,
             963337970883614,
-            1552869989343586,
+            1601460455736252,
             34636080056878,
             4299548379300926,
             2173206092603262,
@@ -98223,7 +98227,7 @@
             1182892520973485,
             2596356661688333,
             3518144179999531,
-            3027288453982499,
+            4280096178443267,
             1898997639133458,
             4106718817064207,
             3272492145435557,
@@ -98379,7 +98383,8 @@
             4246191963520872,
             1282268979982562,
             1281058320831172,
-            554227731357372
+            554227731357372,
+            2612769610564868
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/admin-financial-controls",
           "limitations": [
@@ -99042,7 +99047,8 @@
             202590447118971,
             3247713167195601,
             1691810531313352,
-            3850211524739063
+            3850211524739063,
+            1693466108232568
           ],
           "presentation_renewals": [
             {
@@ -400381,7 +400387,8 @@
             739954042955438,
             2473549546466470,
             2007711430603789,
-            4258697897859774
+            4258697897859774,
+            2612769610564868
           ],
           "source_evidence": [
             455610524627961,
@@ -400392,7 +400399,7 @@
             3102372274210807,
             3338832840711601,
             963337970883614,
-            1552869989343586,
+            1601460455736252,
             34636080056878,
             4299548379300926,
             2708375238942622,
@@ -400447,7 +400454,8 @@
             3453424808107468,
             3172603009200505,
             577409203147573,
-            4200943763172086
+            4200943763172086,
+            3446589537708941
           ]
         }
       }
@@ -400505,7 +400513,8 @@
             2007711430603789,
             87824018478934,
             3842324251372415,
-            1484549976458924
+            1484549976458924,
+            2612769610564868
           ],
           "source_evidence": [
             455610524627961,
@@ -400516,7 +400525,7 @@
             3102372274210807,
             3338832840711601,
             963337970883614,
-            1552869989343586,
+            1601460455736252,
             34636080056878,
             4299548379300926,
             2708375238942622,
@@ -400573,7 +400582,8 @@
             3453424808107468,
             3172603009200505,
             577409203147573,
-            4200943763172086
+            4200943763172086,
+            3446589537708941
           ]
         }
       }
@@ -400628,7 +400638,8 @@
             3930457916972012,
             739954042955438,
             2473549546466470,
-            2007711430603789
+            2007711430603789,
+            2612769610564868
           ],
           "source_evidence": [
             455610524627961,
@@ -400639,7 +400650,7 @@
             3102372274210807,
             3338832840711601,
             963337970883614,
-            1552869989343586,
+            1601460455736252,
             34636080056878,
             4299548379300926,
             2708375238942622,
@@ -400692,7 +400703,8 @@
             3453424808107468,
             3172603009200505,
             577409203147573,
-            4200943763172086
+            4200943763172086,
+            3446589537708941
           ]
         }
       }
@@ -400890,7 +400902,8 @@
         "Bodyless JSON command audit completed on the compiled application. Complete the validation inventory for commands with declared fields and repeat the affected journeys on the exact accepted staging build.",
         "The whole API rerun exposed the legacy RTF verification request using a category property. The controller now accepts the optional field from the existing category enum and rejects unknown fields or invalid values. The server-issued key still selects the category and the owned reservation still controls the scope and declared bytes. All 43 affected compiled tests passed, including the substituted-byte denial and the legacy category call. The exact whole candidate and staging gates remain open.",
         "New staff assignment saves now reject undeclared primary and fallback fields before changing active rules or audit history. Scoped migrated API, shared rules and web caller checks passed. The broader declared-body inventory and the exact deployed candidate remain open.",
-        "The development verification provider now rejects input fields outside its declared transport shape. Migrated HTTP confirmed invalid input is refused before the adapter reports any verification. Broader declared payloads and current deployed receipts remain open."
+        "The development verification provider now rejects input fields outside its declared transport shape. Migrated HTTP confirmed invalid input is refused before the adapter reports any verification. Broader declared payloads and current deployed receipts remain open.",
+        "The dual approval validator previously accepted two incompatible amounts or two different action types under supported aliases. Conflicts now produce the validation error before any database call. The shared and API regression cases passed. Keep the real PostgreSQL, deployed candidate and remaining command inventory checks open."
       ],
       "owner": null,
       "depends_on": [],
@@ -813494,6 +813507,7 @@
       "4418077032422710": "The dedicated approval-threshold editor offers a named action to stage zero and a control to restore the saved amount. Turning the threshold off for new transactions requires the confirmation phrase and one-time code. Existing pending approvals are identified in the warning. Verified no write on cancellation and exactly threshold_irr=0 on confirmed save. The financial settings suites passed 56 Chromium and mobile Safari cases, including raw localized input, recovery and access denial. Four focused final cases also exercised the confirmed zero write. Passed 35 unit and translation tests, production build, web typecheck, changed-file lint and 223 gzip budgets. Reviewed 12 before-and-after captures and verified edit and confirmation with Axe at 320 px in both languages.",
       "1282268979982562": "Wallet top-up and dual-approval limits show the saved amount until a new valid amount is entered. Rials and the exact toman equivalent appear during comparison. Equivalent formatted input cannot start a redundant review or save. Back and Cancel protect unsaved changes and preserve the exact amount until discard. Zero retains the existing destructive reviews and authorization boundaries. Passed 88 browser cases, 52 unit tests, web typecheck, production build and 223 bundle budgets. Verified both locales at 320 px with Axe and reviewed 24 screenshots.",
       "1281058320831172": "Wallet top-up limit and dual approval threshold editors preserve the exact entered amount when a newer saved setting is loaded. Both show the current value and require keeping or discarding a meaningful draft before review. Formatting-only edits follow the refreshed value. Verified the latest wallet version, the approval threshold OTP, and typed confirmation for zero. Related browser regressions passed across 140 initial cases and focused passing reruns for the four original failures. Passed 32 responsive cases with Axe checks, 112 unit tests, lint, typecheck, production build, and all 227 gzip budgets. Before-and-after capture cases covered both editors with positive and zero drafts in Persian and English.",
+      "2612769610564868": "Reproduced conflicting amount and action aliases being silently discarded. A new regression failed before the fix. The validator accepts either supported spelling and identical duplicates. Contradictory, null-shadowed and type-conflicting values now fail before obtaining a database connection. All 20 shared validation cases, 49 isolated API unit cases, 39 package export checks, shared type checking, ESLint and formatting passed. The local Docker health probe timed out. The focused unit cases use their existing pool doubles and cannot certify PostgreSQL integration.",
       "4287551660281997": "The financial rejection form groups the amount and original reason, identifies the recipient of the reviewer’s note, and provides a character counter. The confirmation explicitly records a rejection and shows the amount before the notes. Invoice adjustment issuance guidance and success feedback apply only to approval. The final Chromium and mobile Safari run confirmed both decisions and the recovery and step-up boundaries (52 cases), plus 27 unit tests and all 216 route and interaction budgets. Twelve before-and-after fixture captures cover the form, validation and review in Persian and English.",
       "2277905266611444": "The dedicated approval rejection form puts its actions in the shared sticky footer. The decision page offers to resume the existing rejection reason for that request. Leaving the request for the queue or related receipts/refunds confirms before discarding the draft, preserving the queue query and sending no write. Draft ownership follows the active account, profile context, and request. Passed 76 Chromium and mobile Safari cases, 81 web unit tests, 141 localization tests, web typecheck, targeted lint, the production build, and 224 bundle budgets. Reviewed 12 before-and-after screenshots and checked the form, resumed decision, and discard modal for horizontal overflow and automated WCAG violations in both languages at 320 px.",
       "4264980693485938": "Approval rejection keeps an over-limit paste and shows the length error beside the field. Review focuses the reason and discards no text. The original refusal, ownership, retry and step-up browser cases passed in Chromium and mobile Safari.",
@@ -823429,9 +823443,9 @@
         "path": "apps/api/src/admin/dual-approval.controller.ts",
         "sha256": "cb5331f37a1692a13b3126ca156c0832429adb2a11ed391821382ad4d4cf5f22"
       },
-      "1552869989343586": {
+      "1601460455736252": {
         "path": "apps/api/src/admin/dual-approval.service.test.ts",
-        "sha256": "0f74a1c6772eb245fff82a0bc8459b9cb4dbd2a645bbd08b7fe4320c9c2934a6"
+        "sha256": "339bc1c422af162cf5550379d1769bda00bcf2ae21fec272f0eddba6fb896ba2"
       },
       "34636080056878": {
         "path": "apps/api/src/admin/dual-approval.service.ts",
@@ -823513,9 +823527,9 @@
         "path": "packages/i18n/src/wallet-receipts.ts",
         "sha256": "177483e6c37b51dd71c05d312e30f2e5f9d81b2ca43ee574053c188c4971736c"
       },
-      "3027288453982499": {
+      "4280096178443267": {
         "path": "packages/shared/src/finance/approval-request.ts",
-        "sha256": "b801f995a333a009642be5daa287b5ffff763fde92dbda4437617b755be44c51"
+        "sha256": "207fffee92d782dfb854777bc1363ffc1a439a3eb241cf03cce4bb769d615339"
       },
       "1898997639133458": {
         "path": "packages/shared/src/finance/dual-approval-config.ts",
@@ -830636,6 +830650,10 @@
       "1461872589065969": {
         "path": "apps/api/src/admin/dual-approval.controller.ts",
         "sha256": "0214cbc1d026cd8aa143abc592562f37a2eff97db39133cee5cbeedf9d0bf1ca"
+      },
+      "1552869989343586": {
+        "path": "apps/api/src/admin/dual-approval.service.test.ts",
+        "sha256": "0f74a1c6772eb245fff82a0bc8459b9cb4dbd2a645bbd08b7fe4320c9c2934a6"
       },
       "3004651182485672": {
         "path": "apps/api/src/admin/dual-approval.service.ts",
@@ -849121,6 +849139,15 @@
         "proof": "/Users/majid/.local/state/barghsa-manual-batches/2026-11-28-local-staff-fixtures/local-source-binding.json",
         "scope": "Verified the changed test coverage for the current controls and retained earlier evidence for the other acceptance criteria."
       },
+      "1693466108232568": {
+        "batch": "release-0.6-financial-command-aliases",
+        "base_commit": "a8b96cdfb0b425792ba44a006ea6aedc29c93739",
+        "paths": [
+          "apps/api/src/admin/dual-approval.service.test.ts",
+          "packages/shared/src/finance/approval-request.ts"
+        ],
+        "scope": "Reproduced conflicting amount and action aliases being silently discarded. A new regression failed before the fix. The validator accepts either supported spelling and identical duplicates. Contradictory, null-shadowed and type-conflicting values now fail before obtaining a database connection. All 20 shared validation cases, 49 isolated API unit cases, 39 package export checks, shared type checking, ESLint and formatting passed. The local Docker health probe timed out. The focused unit cases use their existing pool doubles and cannot certify PostgreSQL integration."
+      },
       "2466420530793934": {
         "batch": "release-0.6-record-exits-and-invite-boundaries",
         "base_commit": "8283e5aa298d285fd0253877787c60887dc4c5b6",
@@ -858671,6 +858698,14 @@
           "apps/api/src/refund/refund.service.ts"
         ],
         "scope": "Refund scope, settlement and readback now bind the invoice, profile, destination and persisted authority. Shared invoice receipt allocation and related flows passed current targeted checks. Saving fixtures assert current scoped lock order."
+      },
+      "3446589537708941": {
+        "batch": "release-0.6-financial-command-aliases",
+        "base_commit": "a8b96cdfb0b425792ba44a006ea6aedc29c93739",
+        "paths": [
+          "apps/api/src/admin/dual-approval.service.test.ts"
+        ],
+        "scope": "Reproduced conflicting amount and action aliases being silently discarded. A new regression failed before the fix. The validator accepts either supported spelling and identical duplicates. Contradictory, null-shadowed and type-conflicting values now fail before obtaining a database connection. All 20 shared validation cases, 49 isolated API unit cases, 39 package export checks, shared type checking, ESLint and formatting passed. The local Docker health probe timed out. The focused unit cases use their existing pool doubles and cannot certify PostgreSQL integration."
       },
       "2248297007072795": {
         "batch": "release-0.6-staff-content-validation",

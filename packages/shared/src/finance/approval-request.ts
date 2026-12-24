@@ -101,6 +101,16 @@ export function validateApprovalRequestInput(input: unknown): ApprovalRequestVal
     )
   )
     return { ok: false, issues: ['Unsupported approval request fields'] };
+  // A request may use either naming convention, but must describe one decision.
+  if (
+    (Object.hasOwn(o, 'action_type') &&
+      Object.hasOwn(o, 'actionType') &&
+      o.action_type !== o.actionType) ||
+    (Object.hasOwn(o, 'amount_irr') &&
+      Object.hasOwn(o, 'amountIrR') &&
+      o.amount_irr !== o.amountIrR)
+  )
+    return { ok: false, issues: ['Conflicting approval request fields'] };
   const actionType = o.action_type ?? o.actionType;
   const rawAmount = o.amount_irr ?? o.amountIrR;
   const reason = o.reason;

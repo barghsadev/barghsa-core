@@ -62,6 +62,20 @@ describe('validateApprovalRequestInput (T-09.07.02)', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('accepts matching aliases and rejects contradictory financial instructions', () => {
+    const both = { ...valid, actionType: valid.action_type, amountIrR: valid.amount_irr };
+    expect(validateApprovalRequestInput(both)).toEqual({ ok: true, issues: [] });
+    for (const conflict of [
+      { actionType: 'manual_adjustment' },
+      { action_type: null },
+      { amount_irr: 1 },
+      { amountIrR: null },
+      { amountIrR: '250000000' },
+    ]) {
+      expect(validateApprovalRequestInput({ ...both, ...conflict }).ok).toBe(false);
+    }
+  });
+
   it('rejects a non-object payload', () => {
     for (const bad of [null, undefined, 'refund', 42, []]) {
       const result = validateApprovalRequestInput(bad);

@@ -105,6 +105,19 @@ describe('DualApprovalService.createApprovalRequest (T-09.07.02)', () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
+  it('rejects conflicting action and amount aliases before opening a transaction', async () => {
+    const { mockConnect, mockQuery } = await loadService();
+    for (const extra of [{ actionType: 'manual_adjustment' }, { amountIrR: 1 }]) {
+      const rejection = await service
+        .createApprovalRequest({ ...VALID_INPUT, ...extra }, actor('user-1'), '1.1.1.1')
+        .catch((e: unknown) => e);
+      expect(httpStatus(rejection)).toBe(400);
+      expect(rejectionBody(rejection)).toMatchObject({ error: 'VALIDATION:INPUT:INVALID' });
+    }
+    expect(mockConnect).not.toHaveBeenCalled();
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
   it('refuses to create when no threshold is configured (dual approval disabled)', async () => {
     const { mockConnect } = await loadService();
     const { client } = mockClient();
