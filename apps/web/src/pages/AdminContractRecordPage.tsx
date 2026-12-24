@@ -114,7 +114,11 @@ export default function AdminContractRecordPage({
       className={authoring ? 'mx-auto max-w-3xl space-y-3' : 'mx-auto max-w-5xl space-y-3'}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
     >
-      <Link {...back} className="touch-action text-sm text-primary underline underline-offset-4">
+      <Link
+        {...back}
+        data-toast-anchor
+        className="touch-action text-sm text-primary underline underline-offset-4"
+      >
         {word(backToRecord ? 'backToContract' : 'backToContracts')}
       </Link>
       {entry.mode === 'detail' ? (

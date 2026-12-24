@@ -767,6 +767,20 @@ for (const [locale, theme] of [
     await confirm(page);
     await expect(dialog(page)).toHaveCount(0);
     await expect(terms(page)).toContainText('New staff terms');
+    const backToList = page.getByRole('link', { name: word('backToContracts'), exact: true });
+    if (info.project.use.hasTouch) {
+      const success = page.locator('[data-sonner-toast][data-type="success"]').last();
+      await expect(success).toBeVisible();
+      await expect
+        .poll(async () => {
+          const [notice, link] = await Promise.all([
+            success.boundingBox(),
+            backToList.boundingBox(),
+          ]);
+          return !!notice && !!link && notice.y >= link.y + link.height;
+        })
+        .toBe(true);
+    }
     expect(state.effects).toBe(1);
     for (const command of state.writes.slice(capturedIndex)) expect(command.raw).toBe(captured.raw);
     expect(state.writes.every((command) => command.csrf === 'contract-authoring-rotated')).toBe(
@@ -776,7 +790,7 @@ for (const [locale, theme] of [
       true
     );
     expect(state.verifications.length).toBeGreaterThan(0);
-    await page.getByRole('link', { name: word('backToContracts'), exact: true }).click();
+    await backToList.click();
     await page.getByRole('link', { name: rowName(2), exact: true }).click();
     await terms(page)
       .getByRole('link', { name: word('draftEdit'), exact: true })

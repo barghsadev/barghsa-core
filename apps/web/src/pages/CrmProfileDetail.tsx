@@ -1921,7 +1921,7 @@ function CrmProfileActionForm({
       >
         {tCrmForm('crm.profile.action.back', locale)}
       </Link>
-      <h1 ref={heading} tabIndex={-1} className="w-fit text-xl font-semibold focus:outline-none">
+      <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">
         {title}
       </h1>
       {!allowed ? (
