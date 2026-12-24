@@ -791,14 +791,12 @@ function OwnedContractTemplatesPage({ view, templateId, onSettled }: WorkspacePr
                         <p id="template-name-help" className="text-xs text-muted-foreground">
                           {label('nameExample')}
                         </p>
-                        {editor.errors.name && (
-                          <CatalogueFieldFeedback
-                            compact
-                            id={editor.errorId('name')}
-                            error={editor.errors.name}
-                            message={messages.name}
-                          />
-                        )}
+                        <CatalogueFieldFeedback
+                          compact
+                          id={editor.errorId('name')}
+                          error={editor.errors.name}
+                          message={messages.name}
+                        />
                       </div>
                       <RecordDescriptionDisclosure
                         title={label('description')}
