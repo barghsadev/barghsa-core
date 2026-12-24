@@ -87,6 +87,34 @@ describe('SmsProviderConfigController (T-09.06.02)', () => {
     expect(mockTestConnection).not.toHaveBeenCalled();
   });
 
+  it('rejects oversized template sets on create and update before a connection or write', async () => {
+    const config = {
+      api_key: 'fixture',
+      sender: '3000',
+      timeout: 15,
+      throughput_limit: 100,
+      low_credit_threshold: 0,
+      template_mappings: Array.from({ length: 257 }, (_, i) => ({
+        event_key: 'event-' + i,
+        template_id: '12',
+      })),
+    };
+    await expect(controller.create(adminReq, { label: 'Draft', config })).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(controller.update(adminReq, 'cfg-1', { config })).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(mockTestConnection).not.toHaveBeenCalled();
+    mockUpdate.mockResolvedValueOnce(baseResult({ label: 'Draft' }));
+    await controller.update(adminReq, 'cfg-1', {
+      config: { template_mappings: config.template_mappings.slice(0, 256) },
+    });
+    expect(mockUpdate).toHaveBeenCalledOnce();
+  });
+
   describe('POST /api/admin/sms-providers', () => {
     it('creates a draft config for an admin', async () => {
       mockCreate.mockResolvedValue(baseResult({ label: 'Prod SMS' }));

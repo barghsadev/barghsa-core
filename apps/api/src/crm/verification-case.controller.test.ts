@@ -89,6 +89,7 @@ describe.each(operations)('verification $name boundary', ({ permission, run }) =
 describe('verification correction validation and results', () => {
   it.each([
     { fieldName: 'email' },
+    { currentValue: 'x'.repeat(513) },
     { requestedValue: ' ' },
     { requestedValue: 'x'.repeat(513) },
     { reason: '' },

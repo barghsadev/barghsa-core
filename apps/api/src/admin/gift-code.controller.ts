@@ -72,6 +72,10 @@ const limitSchema = z
   .optional();
 const dateSchema = z.string().datetime({ offset: true }).optional();
 
+// Each eligible profile adds an individual write in the audited transaction.
+const profileIdsSchema = z.array(profileIdSchema).max(1000);
+const categoriesSchema = z.array(categorySchema).max(GIFT_CODE_CATEGORIES.length);
+
 const CreateGiftCodeSchema = z
   .object({
     code: codeSchema,
@@ -79,13 +83,13 @@ const CreateGiftCodeSchema = z
     discountValue: irrSchema,
     maxCapIrr: z.union([positiveIrrSchema, z.null()]).optional(),
     eligibility: eligibilitySchema.default('public'),
-    profileIds: z.array(profileIdSchema).default([]),
+    profileIds: profileIdsSchema.default([]),
     totalLimit: limitSchema,
     perProfileLimit: limitSchema,
     validFrom: dateSchema,
     validUntil: z.union([z.string().datetime({ offset: true }), z.null()]).optional(),
     minOrderAmount: irrSchema.default('0'),
-    categories: z.array(categorySchema).default([]),
+    categories: categoriesSchema.default([]),
     restoreOnCancel: z.boolean().default(true),
     restoreAfterPayment: z.boolean().default(false),
   })
@@ -119,13 +123,13 @@ const UpdateGiftCodeSchema = z
     discountValue: irrSchema.optional(),
     maxCapIrr: z.union([positiveIrrSchema, z.null()]).optional(),
     eligibility: eligibilitySchema.optional(),
-    profileIds: z.array(profileIdSchema).optional(),
+    profileIds: profileIdsSchema.optional(),
     totalLimit: limitSchema,
     perProfileLimit: limitSchema,
     validFrom: dateSchema,
     validUntil: z.union([z.string().datetime({ offset: true }), z.null()]).optional(),
     minOrderAmount: irrSchema.optional(),
-    categories: z.array(categorySchema).optional(),
+    categories: categoriesSchema.optional(),
     restoreOnCancel: z.boolean().optional(),
     restoreAfterPayment: z.boolean().optional(),
   })

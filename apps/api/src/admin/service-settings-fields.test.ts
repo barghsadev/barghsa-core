@@ -65,6 +65,8 @@ it('accepts consultation opt-in values but keeps unknown types and malformed cha
     )
   ).not.toThrow();
   for (const [body, kind] of [
+    [{ ticket: { level2: { channels: ['in_app', 'in_app'] }, level3: {} } }, 'escalation'],
+    [{ ticket: { level2: {}, level3: { channels: ['in_app', 'email', 'in_app'] } } }, 'escalation'],
     [{ consultations: 24 }, 'targets'],
     [
       { consultation: { level2: { delayHours: 2, channels: ['email'] }, level3: {} } },

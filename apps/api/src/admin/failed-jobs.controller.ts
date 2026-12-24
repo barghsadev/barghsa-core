@@ -14,7 +14,8 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
+import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { offsetPaginationQuerySchema } from '@barghsa/shared/pagination';
 import { SessionAuthGuard } from '../session/session.guard.js';
@@ -31,7 +32,7 @@ const ListQuerySchema = offsetPaginationQuerySchema(200);
 /** Strict validation for the bulk-retry body. */
 const BulkRetrySchema = z
   .object({
-    ids: z.array(z.string().uuid()).min(1).max(200),
+    ids: z.array(z.string().uuid()).min(1).max(200).describe('Job IDs to retry'),
   })
   .strict();
 
@@ -213,16 +214,7 @@ export class FailedJobsController {
   @RequiresStepUp()
   @HttpCode(200)
   @ApiOperation({ summary: 'Bulk-retry failed background jobs (admin)' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['ids'],
-      properties: {
-        ids: { type: 'array', items: { type: 'string' }, description: 'Job IDs to retry' },
-      },
-    },
-  })
+  @ApiZodBody(BulkRetrySchema)
   @ApiResponse({ status: 200, description: 'Retried jobs', type: [Object] })
   @ApiResponse({ status: 400, description: 'Invalid body' })
   @ApiResponse({ status: 401, description: 'Not authenticated' })

@@ -52,6 +52,29 @@ test('JSON command envelopes declare their fields and reject undeclared keys', (
   }
 });
 
+test('command lists have an explicit finite bound, including nested and alternative payloads', () => {
+  function check(schema, field) {
+    if (schema.type === 'array') {
+      assert.ok(Number.isSafeInteger(schema.maxItems) && schema.maxItems > 0, field);
+      assert.ok(schema.maxItems >= (schema.minItems ?? 0), field);
+      assert.ok(schema.items, field);
+      check(schema.items, field + '[]');
+    }
+    for (const [name, value] of Object.entries(schema.properties ?? {}))
+      check(value, field + '.' + name);
+    for (const key of ['oneOf', 'anyOf', 'allOf'])
+      for (const option of schema[key] ?? []) check(option, field);
+    if (typeof schema.additionalProperties === 'object' && schema.additionalProperties)
+      check(schema.additionalProperties, field + '.*');
+  }
+  for (const [path, operations] of Object.entries(contract.paths)) {
+    for (const [method, operation] of Object.entries(operations)) {
+      const schema = operation.requestBody?.content?.['application/json']?.schema;
+      if (schema) check(schema, method.toUpperCase() + ' ' + path);
+    }
+  }
+});
+
 test('provider commands keep transport credentials separate and lifecycle requests empty', () => {
   function body(path, method) {
     return contract.paths['/api/admin/' + path][method].requestBody.content['application/json']

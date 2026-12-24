@@ -85,6 +85,9 @@ import {
 } from './electricity-setting-recovery.js';
 
 import {
+  STAFF_TEAM_SKILL_TAGS_MAX,
+  STAFF_TEAM_SKILL_TAG_MAX,
+  STAFF_TEAM_MEMBERS_MAX,
   STAFF_ASSIGNMENT_WORK_TYPES,
   STAFF_ASSIGNMENT_STRATEGIES,
   STAFF_ASSIGNMENT_MAX_FALLBACKS,
@@ -148,6 +151,21 @@ const templateVariablesOpenApi = {
   description: 'Allow-listed variable names (+ optional descriptions)',
 };
 
+const teamLists = {
+  skillTags: {
+    type: 'array' as const,
+    maxItems: STAFF_TEAM_SKILL_TAGS_MAX,
+    items: { type: 'string' as const, minLength: 1, maxLength: STAFF_TEAM_SKILL_TAG_MAX },
+    uniqueItems: true,
+    example: ['billing'],
+  },
+  memberUserIds: {
+    type: 'array' as const,
+    maxItems: STAFF_TEAM_MEMBERS_MAX,
+    items: { type: 'string' as const, minLength: 1 },
+    uniqueItems: true,
+  },
+};
 const assignmentChoiceProperties = {
   teamId: { type: 'string' as const, format: 'uuid' },
   strategy: { type: 'string' as const, enum: [...STAFF_ASSIGNMENT_STRATEGIES] },
@@ -165,6 +183,8 @@ const escalationLevelRequest = {
     channels: {
       type: 'array' as const,
       minItems: 1,
+      maxItems: ESCALATION_CHANNELS.length,
+      uniqueItems: true,
       description: 'When supplied, must include in_app',
       items: { type: 'string' as const, enum: [...ESCALATION_CHANNELS] },
     },
@@ -205,9 +225,9 @@ const assignmentRulesSchema = {
   ),
 };
 
-/**
- * Zod schema for the create-staff-user request body.
- */
+const staffRoleIds = z
+  .array(z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' }).max(100))
+  .max(50);
 export const CreateStaffUserSchema = z.strictObject({
   username: z
     .string()
@@ -223,11 +243,22 @@ export const CreateStaffUserSchema = z.strictObject({
         return emailRe.test(val) || e164Re.test(val);
       },
       { message: 'AUTH:REGISTER:INVALID_USERNAME' }
-    ),
-  firstName: z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' }).max(100),
-  lastName: z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' }).max(100),
-  roleIds: z.array(z.string().min(1).max(100)).max(50).optional().default([]),
-  activationMethod: z.enum(['tempPassword', 'link']),
+    )
+    .describe('Email or E.164 phone number'),
+  firstName: z
+    .string()
+    .min(1, { message: 'VALIDATION:INPUT:MISSING' })
+    .max(100)
+    .describe('Staff first name'),
+  lastName: z
+    .string()
+    .min(1, { message: 'VALIDATION:INPUT:MISSING' })
+    .max(100)
+    .describe('Staff last name'),
+  roleIds: staffRoleIds.optional().default([]).describe('Initial named role IDs (optional)'),
+  activationMethod: z
+    .enum(['tempPassword', 'link'])
+    .describe('How the staff user activates their account'),
 });
 
 export type CreateStaffUserDto = z.infer<typeof CreateStaffUserSchema>;
@@ -380,8 +411,8 @@ export type SetProfileVerificationModeDto = z.infer<typeof SetProfileVerificatio
  * Zod schema for the update-staff-roles request body.
  */
 export const UpdateStaffRolesSchema = z.strictObject({
-  roleIds: z.array(z.string().min(1, { message: 'VALIDATION:INPUT:MISSING' })),
-  reason: z.string().max(500).optional(),
+  roleIds: staffRoleIds.describe('Role IDs to assign'),
+  reason: z.string().max(500).optional().describe('Optional reason for the role change'),
 });
 
 /**
@@ -538,28 +569,7 @@ export class AdminController {
   @RequiresStepUp()
   @HttpCode(201)
   @ApiOperation({ summary: 'Create a new staff user (admin)' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['username', 'firstName', 'lastName', 'activationMethod'],
-      additionalProperties: false,
-      properties: {
-        username: { type: 'string', description: 'Email or E.164 phone number' },
-        firstName: { type: 'string', description: 'Staff first name' },
-        lastName: { type: 'string', description: 'Staff last name' },
-        roleIds: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Initial named role IDs (optional)',
-        },
-        activationMethod: {
-          type: 'string',
-          enum: ['tempPassword', 'link'],
-          description: 'How the staff user activates their account',
-        },
-      },
-    },
-  })
+  @ApiZodBody(CreateStaffUserSchema)
   @ApiResponse({
     status: 201,
     description: 'Staff user created successfully.',
@@ -679,17 +689,7 @@ export class AdminController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Update staff user roles (requires step-up)' })
   @ApiParam({ name: 'userId', description: 'Staff user UUID' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['roleIds'],
-      additionalProperties: false,
-      properties: {
-        roleIds: { type: 'array', items: { type: 'string' }, description: 'Role IDs to assign' },
-        reason: { type: 'string', description: 'Optional reason for the role change' },
-      },
-    },
-  })
+  @ApiZodBody(UpdateStaffRolesSchema)
   @ApiResponse({
     status: 200,
     description: 'Roles updated successfully.',
@@ -3490,8 +3490,7 @@ export class AdminController {
       properties: {
         name: { type: 'string', minLength: 1, maxLength: 80, example: 'Billing Support' },
         description: { type: 'string', nullable: true },
-        skillTags: { type: 'array', items: { type: 'string' }, example: ['billing'] },
-        memberUserIds: { type: 'array', items: { type: 'string' } },
+        ...teamLists,
         leadUserId: {
           type: 'string',
           nullable: true,
@@ -3553,8 +3552,7 @@ export class AdminController {
       properties: {
         name: { type: 'string', minLength: 1, maxLength: 80 },
         description: { type: 'string', nullable: true },
-        skillTags: { type: 'array', items: { type: 'string' } },
-        memberUserIds: { type: 'array', items: { type: 'string' } },
+        ...teamLists,
         leadUserId: {
           type: 'string',
           nullable: true,

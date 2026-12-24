@@ -4151,8 +4151,10 @@
                               ],
                               "type": "string"
                             },
+                            "maxItems": 2,
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "uniqueItems": true
                           },
                           "delayHours": {
                             "maximum": 8760,
@@ -4175,8 +4177,10 @@
                               ],
                               "type": "string"
                             },
+                            "maxItems": 2,
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "uniqueItems": true
                           },
                           "delayHours": {
                             "maximum": 8760,
@@ -4210,8 +4214,10 @@
                               ],
                               "type": "string"
                             },
+                            "maxItems": 2,
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "uniqueItems": true
                           },
                           "delayHours": {
                             "maximum": 8760,
@@ -4234,8 +4240,10 @@
                               ],
                               "type": "string"
                             },
+                            "maxItems": 2,
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "uniqueItems": true
                           },
                           "delayHours": {
                             "maximum": 8760,
@@ -4269,8 +4277,10 @@
                               ],
                               "type": "string"
                             },
+                            "maxItems": 2,
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "uniqueItems": true
                           },
                           "delayHours": {
                             "maximum": 8760,
@@ -4293,8 +4303,10 @@
                               ],
                               "type": "string"
                             },
+                            "maxItems": 2,
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "uniqueItems": true
                           },
                           "delayHours": {
                             "maximum": 8760,
@@ -25005,8 +25017,12 @@
                   "ids": {
                     "description": "Job IDs to retry",
                     "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "maxItems": 200,
+                    "minItems": 1,
                     "type": "array"
                   }
                 },
@@ -31042,6 +31058,7 @@
                       ],
                       "type": "string"
                     },
+                    "maxItems": 10,
                     "type": "array"
                   },
                   "code": {
@@ -31112,6 +31129,7 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "maxItems": 1000,
                     "type": "array"
                   },
                   "restoreAfterPayment": {
@@ -31307,6 +31325,7 @@
                       ],
                       "type": "string"
                     },
+                    "maxItems": 10,
                     "type": "array"
                   },
                   "code": {
@@ -31374,6 +31393,7 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "maxItems": 1000,
                     "type": "array"
                   },
                   "restoreAfterPayment": {
@@ -32104,6 +32124,7 @@
                           ],
                           "type": "object"
                         },
+                        "maxItems": 256,
                         "type": "array"
                       },
                       "throughput_limit": {
@@ -32271,6 +32292,7 @@
                           ],
                           "type": "object"
                         },
+                        "maxItems": 256,
                         "type": "array"
                       },
                       "throughput_limit": {
@@ -34819,9 +34841,12 @@
                   },
                   "memberUserIds": {
                     "items": {
+                      "minLength": 1,
                       "type": "string"
                     },
-                    "type": "array"
+                    "maxItems": 200,
+                    "type": "array",
+                    "uniqueItems": true
                   },
                   "name": {
                     "example": "Billing Support",
@@ -34834,9 +34859,13 @@
                       "billing"
                     ],
                     "items": {
+                      "maxLength": 40,
+                      "minLength": 1,
                       "type": "string"
                     },
-                    "type": "array"
+                    "maxItems": 20,
+                    "type": "array",
+                    "uniqueItems": true
                   }
                 },
                 "required": [
@@ -35072,9 +35101,12 @@
                   },
                   "memberUserIds": {
                     "items": {
+                      "minLength": 1,
                       "type": "string"
                     },
-                    "type": "array"
+                    "maxItems": 200,
+                    "type": "array",
+                    "uniqueItems": true
                   },
                   "name": {
                     "maxLength": 80,
@@ -35082,10 +35114,17 @@
                     "type": "string"
                   },
                   "skillTags": {
+                    "example": [
+                      "billing"
+                    ],
                     "items": {
+                      "maxLength": 40,
+                      "minLength": 1,
                       "type": "string"
                     },
-                    "type": "array"
+                    "maxItems": 20,
+                    "type": "array",
+                    "uniqueItems": true
                   }
                 },
                 "type": "object"
@@ -36435,21 +36474,31 @@
                   },
                   "firstName": {
                     "description": "Staff first name",
+                    "maxLength": 100,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "lastName": {
                     "description": "Staff last name",
+                    "maxLength": 100,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "roleIds": {
+                    "default": [],
                     "description": "Initial named role IDs (optional)",
                     "items": {
+                      "maxLength": 100,
+                      "minLength": 1,
                       "type": "string"
                     },
+                    "maxItems": 50,
                     "type": "array"
                   },
                   "username": {
                     "description": "Email or E.164 phone number",
+                    "maxLength": 255,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -36625,13 +36674,17 @@
                 "properties": {
                   "reason": {
                     "description": "Optional reason for the role change",
+                    "maxLength": 500,
                     "type": "string"
                   },
                   "roleIds": {
                     "description": "Role IDs to assign",
                     "items": {
+                      "maxLength": 100,
+                      "minLength": 1,
                       "type": "string"
                     },
+                    "maxItems": 50,
                     "type": "array"
                   }
                 },
@@ -41629,36 +41682,53 @@
                 "properties": {
                   "currentValue": {
                     "description": "Current value of the field",
+                    "maxLength": 512,
                     "nullable": true,
                     "type": "string"
                   },
                   "evidenceUrls": {
                     "description": "Evidence document URLs",
                     "items": {
+                      "maxLength": 2048,
                       "type": "string"
                     },
+                    "maxItems": 5,
+                    "minItems": 1,
                     "type": "array"
                   },
                   "fieldName": {
-                    "description": "Identity field to correct (e.g. first_name, last_name, national_id, legal_name)",
+                    "description": "Identity field to correct",
+                    "enum": [
+                      "first_name",
+                      "last_name",
+                      "national_id",
+                      "legal_name",
+                      "national_identifier"
+                    ],
                     "type": "string"
                   },
                   "idempotencyKey": {
                     "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   },
                   "reason": {
                     "description": "Reason for the correction",
+                    "maxLength": 1000,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "requestedValue": {
                     "description": "New requested value",
+                    "maxLength": 512,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
                 "required": [
                   "fieldName",
                   "requestedValue",
+                  "evidenceUrls",
                   "reason"
                 ],
                 "type": "object"

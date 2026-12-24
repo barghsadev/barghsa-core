@@ -16,6 +16,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { VerificationCaseService } from './verification-case.service.js';
 import { SessionAuthGuard } from '../session/session.guard.js';
@@ -47,6 +48,19 @@ export interface ReviewVerificationCaseDto {
   reviewerNotes?: string;
 }
 
+const createCaseSchema = z
+  .object({
+    fieldName: z
+      .enum(['first_name', 'last_name', 'national_id', 'legal_name', 'national_identifier'])
+      .describe('Identity field to correct'),
+    currentValue: z.string().max(512).nullable().optional().describe('Current value of the field'),
+    requestedValue: z.string().trim().min(1).max(512).describe('New requested value'),
+    evidenceUrls: z.array(z.string().max(2048)).min(1).max(5).describe('Evidence document URLs'),
+    reason: z.string().trim().min(1).max(1000).describe('Reason for the correction'),
+    idempotencyKey: z.string().uuid().optional(),
+  })
+  .strict();
+
 @ApiTags('CRM Verification Cases')
 @Controller('api/crm')
 @UseGuards(SessionAuthGuard, StepUpGuard)
@@ -76,29 +90,7 @@ export class VerificationCaseController {
     description: 'UUID of the profile requiring identity correction.',
     type: String,
   })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['fieldName', 'requestedValue', 'reason'],
-      properties: {
-        fieldName: {
-          type: 'string',
-          description:
-            'Identity field to correct (e.g. first_name, last_name, national_id, legal_name)',
-        },
-        currentValue: { type: 'string', nullable: true, description: 'Current value of the field' },
-        requestedValue: { type: 'string', description: 'New requested value' },
-        evidenceUrls: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Evidence document URLs',
-        },
-        reason: { type: 'string', description: 'Reason for the correction' },
-        idempotencyKey: { type: 'string', format: 'uuid' },
-      },
-    },
-  })
+  @ApiZodBody(createCaseSchema)
   @ApiResponse({ status: 201, description: 'Verification case created' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Not authenticated' })
@@ -121,23 +113,7 @@ export class VerificationCaseController {
       );
     }
 
-    const parsed = z
-      .object({
-        fieldName: z.enum([
-          'first_name',
-          'last_name',
-          'national_id',
-          'legal_name',
-          'national_identifier',
-        ]),
-        currentValue: z.string().nullable().optional(),
-        requestedValue: z.string().trim().min(1).max(512),
-        evidenceUrls: z.array(z.string().max(2048)).min(1).max(5),
-        reason: z.string().trim().min(1).max(1000),
-        idempotencyKey: z.string().uuid().optional(),
-      })
-      .strict()
-      .safeParse(dto);
+    const parsed = createCaseSchema.safeParse(dto);
     if (!parsed.success)
       throw new HttpException(
         {

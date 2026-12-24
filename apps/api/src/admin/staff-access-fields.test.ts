@@ -60,6 +60,26 @@ it('role edits report their public controls without executing a command', async 
   expect((error as InputFieldException).fields).toEqual(['roleIds', 'reason']);
   expect(service.updateStaffRoles).not.toHaveBeenCalled();
 });
+it('uses the creation limits for role changes and still permits removing all roles', async () => {
+  const { controller, service } = fixture();
+  for (const roleIds of [Array.from({ length: 51 }, (_, i) => 'role-' + i), ['r'.repeat(101)]]) {
+    await expect(
+      controller.updateStaffRoles('target', { roleIds }, request(true))
+    ).rejects.toMatchObject({ fields: ['roleIds'] });
+  }
+  expect(service.updateStaffRoles).not.toHaveBeenCalled();
+  for (const roleIds of [[], Array.from({ length: 50 }, (_, i) => String(i).padStart(100, 'r'))]) {
+    service.updateStaffRoles.mockResolvedValueOnce({
+      userId: 'target',
+      previousRoleIds: [],
+      roleIds,
+    });
+    await expect(
+      controller.updateStaffRoles('target', { roleIds }, request(true))
+    ).resolves.toMatchObject({ roleIds });
+  }
+  expect(service.updateStaffRoles).toHaveBeenCalledTimes(2);
+});
 it('authorization precedes field feedback for both staff mutations', async () => {
   const { controller, service } = fixture();
   for (const command of [

@@ -111,6 +111,35 @@ describe('Gift code permission gate (T-09.12.03)', () => {
 // ─── Tests — validation ────────────────────────────────────────────────
 
 describe('Gift code validation (T-09.12.03)', () => {
+  it('bounds both profile and category lists before a promotion write', async () => {
+    const { controller, service } = makeController();
+    const draft = {
+      code: 'SALE10',
+      discountType: 'fixed_irr',
+      discountValue: '500000',
+      eligibility: 'profile',
+    } as const;
+    const profileIds = Array.from(
+      { length: 1000 },
+      (_, i) => 'bbbbbbbb-bbbb-4bbb-8bbb-' + String(i).padStart(12, '0')
+    );
+    for (const change of [
+      { profileIds: [...profileIds, CODE_ID] },
+      { categories: Array(100).fill('consultation') },
+    ]) {
+      await expect(
+        controller.create(adminReq, { ...draft, profileIds, ...change })
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(controller.update(adminReq, CODE_ID, change)).rejects.toMatchObject({
+        status: 400,
+      });
+    }
+    expect(service.create).not.toHaveBeenCalled();
+    expect(service.update).not.toHaveBeenCalled();
+    await controller.create(adminReq, { ...draft, profileIds });
+    expect(service.create).toHaveBeenCalledWith(expect.objectContaining({ profileIds }));
+  });
+
   it('normalizes the code before persisting (trim + uppercase)', async () => {
     const { controller, service } = makeController();
     await controller.create(adminReq, {

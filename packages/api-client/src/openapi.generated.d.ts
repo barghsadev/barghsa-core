@@ -26789,6 +26789,11 @@ export interface operations {
                     leadUserId?: string | null;
                     memberUserIds?: string[];
                     name?: string;
+                    /**
+                     * @example [
+                     *       "billing"
+                     *     ]
+                     */
                     skillTags?: string[];
                 };
             };
@@ -27838,7 +27843,10 @@ export interface operations {
                     firstName: string;
                     /** @description Staff last name */
                     lastName: string;
-                    /** @description Initial named role IDs (optional) */
+                    /**
+                     * @description Initial named role IDs (optional)
+                     * @default []
+                     */
                     roleIds?: string[];
                     /** @description Email or E.164 phone number */
                     username: string;
@@ -31192,9 +31200,12 @@ export interface operations {
                     /** @description Current value of the field */
                     currentValue?: string | null;
                     /** @description Evidence document URLs */
-                    evidenceUrls?: string[];
-                    /** @description Identity field to correct (e.g. first_name, last_name, national_id, legal_name) */
-                    fieldName: string;
+                    evidenceUrls: string[];
+                    /**
+                     * @description Identity field to correct
+                     * @enum {string}
+                     */
+                    fieldName: "first_name" | "last_name" | "national_id" | "legal_name" | "national_identifier";
                     /** Format: uuid */
                     idempotencyKey?: string;
                     /** @description Reason for the correction */

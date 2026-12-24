@@ -32,7 +32,7 @@ import type { AuthenticatedRequest } from '../session/session.guard';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard';
 
 const SmsirCommandConfigSchema = SmsirConfigSchema.strict().extend({
-  template_mappings: z.array(SmsirTemplateMappingSchema.strict()).optional(),
+  template_mappings: z.array(SmsirTemplateMappingSchema.strict()).max(256).optional(),
 });
 
 export const CreateSmsProviderSchema = z.strictObject({

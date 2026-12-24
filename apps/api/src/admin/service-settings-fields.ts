@@ -2,6 +2,7 @@ import { HttpException } from '@nestjs/common';
 import {
   SERVICE_RESPONSE_TARGET_TYPES,
   isValidServiceResponseTargetHours,
+  ESCALATION_CHANNELS,
   isValidEscalationChannels,
   type ServiceResponseTargetType,
 } from '@barghsa/shared/admin';
@@ -40,7 +41,12 @@ export function assertServiceSettingsFields(body: unknown, kind: 'targets' | 'es
           Object.keys(level).some((key) => key !== 'delayHours' && key !== 'channels')
         )
           throw generic();
-        if (level.channels !== undefined && !isValidEscalationChannels(level.channels))
+        if (
+          level.channels !== undefined &&
+          (!isValidEscalationChannels(level.channels) ||
+            level.channels.length > ESCALATION_CHANNELS.length ||
+            new Set(level.channels).size !== level.channels.length)
+        )
           throw generic();
         if (
           level.delayHours !== undefined &&
