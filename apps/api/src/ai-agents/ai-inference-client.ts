@@ -26,6 +26,23 @@ function unavailable(): HttpException {
   return new HttpException({ statusCode: 503, error: 'AI_INFERENCE_UNAVAILABLE' }, 503);
 }
 
+// Keep the API's internal credential and the customer's message on the
+// inference hop. Provider hosts and any external proxy belong to the worker.
+function workerEndpoint(base: string, route: '/complete' | '/health/ready') {
+  const url = URL.parse(base);
+  if (!url || (base !== url.origin && base !== url.origin + '/')) throw unavailable();
+  const deployed =
+    url.origin === 'http://ai-inference:9091' || url.origin === 'http://127.0.0.1:9091';
+  // Local workers and isolated HTTP fixtures can bind ephemeral loopback ports.
+  const local =
+    process.env.NODE_ENV !== 'production' &&
+    url.protocol === 'http:' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+    Number(url.port) >= 1024;
+  if (!deployed && !local) throw unavailable();
+  return new URL(route, url);
+}
+
 function validResult(value: unknown): value is ChatCompletionResult {
   if (!value || typeof value !== 'object') return false;
   const result = value as Record<string, unknown>;
@@ -53,13 +70,7 @@ export async function completeViaAiWorker(
   if (!base && process.env.NODE_ENV === 'test') return completeChat(input);
   const secret = process.env.AI_INFERENCE_SHARED_SECRET;
   if (!base || !secret) throw unavailable();
-  let url: URL;
-  try {
-    url = new URL('/complete', base);
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('invalid scheme');
-  } catch {
-    throw unavailable();
-  }
+  const url = workerEndpoint(base, '/complete');
   return traceAiInferenceRequest(() => requestCompletion(url, secret, modelId, input));
 }
 
@@ -140,7 +151,7 @@ export async function readAiWorkerHealth(): Promise<{
   };
   if (!base) return unavailable;
   try {
-    const response = await fetch(new URL('/health/ready', base), {
+    const response = await fetch(workerEndpoint(base, '/health/ready'), {
       signal: AbortSignal.timeout(1_000),
       redirect: 'error',
     });

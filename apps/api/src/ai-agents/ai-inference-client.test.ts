@@ -21,6 +21,7 @@ const modelId = '11001100-1100-7100-8100-110011001100';
 const servers: Server[] = [];
 afterEach(async () => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   await Promise.all(
     servers.splice(0).map((server) => new Promise<void>((resolve) => server.close(() => resolve())))
   );
@@ -137,3 +138,49 @@ it('ignores an oversized worker health response', async () => {
     saturated: null,
   });
 });
+
+it.each([
+  'https://provider.example.test',
+  'http://ai-inference:9092',
+  'http://user:password@ai-inference:9091',
+  'http://ai-inference:9091/?extra=1',
+  'http://ai-inference:9091/other',
+  'http://ai-inference:9091/#ignored',
+  'http://127.0.0.1:9092',
+  'http://169.254.169.254',
+])(
+  'stops completion and readiness before transport for an unapproved worker origin %s',
+  async (base) => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('AI_INFERENCE_URL', base);
+    vi.stubEnv('AI_INFERENCE_SHARED_SECRET', 'internal-secret');
+    const transport = vi.fn().mockRejectedValue(new Error('offline'));
+    vi.stubGlobal('fetch', transport);
+    await expect(completeViaAiWorker(modelId, input)).rejects.toMatchObject({ status: 503 });
+    expect(await readAiWorkerHealth()).toMatchObject({ status: 'unavailable' });
+    expect(transport).not.toHaveBeenCalled();
+  }
+);
+
+it.each(['http://ai-inference:9091', 'http://127.0.0.1:9091/'])(
+  'uses the deployed worker origin for both operations at %s',
+  async (base) => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('AI_INFERENCE_URL', base);
+    vi.stubEnv('AI_INFERENCE_SHARED_SECRET', 'internal-secret');
+    const transport = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ reply: 'ok', tokenUsage: null }))
+      .mockResolvedValueOnce(
+        Response.json({ status: 'ok', active: 0, maxConcurrency: 4, saturated: false })
+      );
+    vi.stubGlobal('fetch', transport);
+    expect(await completeViaAiWorker(modelId, input)).toEqual({ reply: 'ok', tokenUsage: null });
+    expect(await readAiWorkerHealth()).toMatchObject({ status: 'ok' });
+    const root = new URL(base).origin;
+    expect(transport.mock.calls.map(([url]) => String(url))).toEqual([
+      root + '/complete',
+      root + '/health/ready',
+    ]);
+  }
+);

@@ -102639,8 +102639,8 @@
             667441038518139,
             2970145780477323,
             2118589352462617,
-            1788555058967911,
-            3000392967220527,
+            3747532358765183,
+            4047361040533778,
             1743306320523371,
             1234322064883076,
             1361232976902861,
@@ -102745,7 +102745,8 @@
             611195890319934,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -102863,7 +102864,8 @@
             3851196575949123,
             1753910598036058,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -104888,8 +104890,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -104966,7 +104968,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2448746277784920,
             3311876876592427,
             1532479249894326,
@@ -105116,7 +105118,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [
             "Provision protected CUSTOMER_TELEGRAM credentials after identifying the existing ngrok webhook owner/secret location (already asked once); hand off the callback without disturbing unrelated integration. At the accepted staging release, verify actual customer/profile linking, private Telegram reply/root version, exact provider message receipts and live slot/authority isolation. Local implementation and 127 related cases are accepted; live operations are not certified."
@@ -105472,7 +105475,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            3179391494328182
+            3179391494328182,
+            4053194027803684
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -386871,8 +386875,8 @@
             667441038518139,
             2970145780477323,
             2118589352462617,
-            1788555058967911,
-            3000392967220527,
+            3747532358765183,
+            4047361040533778,
             1743306320523371,
             1234322064883076,
             1361232976902861,
@@ -386967,7 +386971,8 @@
             611195890319934,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -387085,7 +387090,8 @@
             840224413120469,
             1753910598036058,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -387248,8 +387254,8 @@
             667441038518139,
             2970145780477323,
             2118589352462617,
-            1788555058967911,
-            3000392967220527,
+            3747532358765183,
+            4047361040533778,
             1743306320523371,
             1234322064883076,
             1361232976902861,
@@ -387344,7 +387350,8 @@
             611195890319934,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -387462,7 +387469,8 @@
             840224413120469,
             1753910598036058,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -387626,8 +387634,8 @@
             667441038518139,
             2970145780477323,
             2118589352462617,
-            1788555058967911,
-            3000392967220527,
+            3747532358765183,
+            4047361040533778,
             1743306320523371,
             1234322064883076,
             1361232976902861,
@@ -387730,7 +387738,8 @@
             611195890319934,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -387848,7 +387857,8 @@
             3851196575949123,
             1753910598036058,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -388010,8 +388020,8 @@
             667441038518139,
             2970145780477323,
             2118589352462617,
-            1788555058967911,
-            3000392967220527,
+            3747532358765183,
+            4047361040533778,
             1743306320523371,
             1234322064883076,
             1361232976902861,
@@ -388106,7 +388116,8 @@
             611195890319934,
             729832148113335,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -388224,7 +388235,8 @@
             840224413120469,
             1753910598036058,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -392655,8 +392667,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -392700,7 +392712,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -392764,7 +392776,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -392905,7 +392918,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -393066,8 +393080,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -393111,7 +393125,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -393183,7 +393197,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -393324,7 +393339,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -393483,8 +393499,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -393528,7 +393544,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -393592,7 +393608,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -393733,7 +393750,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -393892,8 +393910,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -393937,7 +393955,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -394014,7 +394032,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -394163,7 +394182,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -394539,8 +394559,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -394584,7 +394604,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -394648,7 +394668,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -394789,7 +394810,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -395034,8 +395056,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -395112,7 +395134,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             1230063180731605,
             2448746277784920,
             3311876876592427,
@@ -395269,7 +395291,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [
             "Provision protected CUSTOMER_TELEGRAM credentials after identifying the existing ngrok webhook owner/secret location (already asked once); hand off the callback without disturbing unrelated integration. At the accepted staging release, verify actual customer/profile linking, private Telegram reply/root version, exact provider message receipts and live slot/authority isolation. Local implementation and 127 related cases are accepted; live operations are not certified."
@@ -395633,7 +395656,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            3179391494328182
+            3179391494328182,
+            4053194027803684
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -395947,8 +395971,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -395992,7 +396016,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -396056,7 +396080,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -396197,7 +396222,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -396355,8 +396381,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -396400,7 +396426,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -396464,7 +396490,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -396605,7 +396632,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -396764,8 +396792,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -396809,7 +396837,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -396873,7 +396901,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -397014,7 +397043,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -397174,8 +397204,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -397219,7 +397249,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -397296,7 +397326,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -397445,7 +397476,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -397603,8 +397635,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -397648,7 +397680,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -397712,7 +397744,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -397853,7 +397886,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -398011,8 +398045,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -398056,7 +398090,7 @@
             3667823558989007,
             4196705158078792,
             3000609939829148,
-            3373590423940153,
+            1655660187883883,
             2563405803285017,
             1383068815022504,
             1699387317770188,
@@ -398120,7 +398154,8 @@
             729832148113335,
             1662127331976156,
             3309408362338952,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -398261,7 +398296,8 @@
             4426670458063496,
             657589789566190,
             1298038455326507,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -409132,7 +409168,8 @@
       "launch_required": true,
       "remaining": [
         "Inventory the remaining provider transports and process-wide egress controls. Private AI worker and payment gateway transports now reject redirects and bound response reads alongside the existing bill adapters.",
-        "Runtime storage now uses only explicitly configured Barghsa origins or the regional AWS endpoint. AWS SDK environment or shared profile endpoint overrides are disabled for this client. Process-wide egress policy and deployed destination evidence remain open."
+        "Runtime storage now uses only explicitly configured Barghsa origins or the regional AWS endpoint. AWS SDK environment or shared profile endpoint overrides are disabled for this client. Process-wide egress policy and deployed destination evidence remain open.",
+        "The API now constructs readiness and completion destinations from a validated private worker origin. Eight denied configurations each reached the mock transport twice before the fix. Both operations now stop before transport. Compose, single-container, redirect and size checks, real worker restarts, database-backed model-breaker, site chat and private Telegram fixtures passed in 82 cases across six files. The seven staging runtime tests, API compilation, typecheck and changed lint passed. Live provider proof remains distinct. Verify final deployed origin selection, object storage and collector connectivity before overall egress acceptance."
       ],
       "owner": null,
       "depends_on": [],
@@ -409170,7 +409207,8 @@
         "Staff and durable storage custom origins are now limited to protected origins by scheme, host and port, including the SDK-derived virtual bucket hostname. The deployment-owned default AWS and approved internal routes remain available. Review remaining non-storage deployment egress and OTLP configuration on the accepted runtime.",
         "The regional AWS fallback remains in effect with either ambient AWS endpoint override set. The affected native test job 132178297496 at d19812d0a passed 21 storage runtime configuration tests. Verify the accepted deployment and the other transport policies.",
         "Protected configuration now requires an exact separate HTTPS origin for external trace and PostgreSQL metric collectors. The existing private collector routes remain signal-specific. Staging readback found both OTLP signal endpoints disabled. Verify any approved deployment origins and collector delivery on the candidate. The remaining transport inventory, resolved network addresses, network policy and hosted database callers still need evidence.",
-        "The Docker runtime did not answer. The existing standalone loopback adapter supplied a disposable PostgreSQL 17.9 cluster with vector, btree_gist and the production migration fixture. All 65 affected tests passed, including traces across the API, PostgreSQL, outbox, Redis, worker, AI and the browser error receiver. Collector activation, destination policy and matching hosted receipts remain open."
+        "The Docker runtime did not answer. The existing standalone loopback adapter supplied a disposable PostgreSQL 17.9 cluster with vector, btree_gist and the production migration fixture. All 65 affected tests passed, including traces across the API, PostgreSQL, outbox, Redis, worker, AI and the browser error receiver. Collector activation, destination policy and matching hosted receipts remain open.",
+        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately."
       ],
       "owner": null,
       "depends_on": [],
@@ -409232,7 +409270,8 @@
       "remaining": [
         "Unauthorized storage origins are rejected before network and signed-URL creation, with intentional private routes allowed only by exact protected deployment settings. Broader socket-level DNS/IP controls and production network egress verification remain open.",
         "Both bill providers now reject direct IP literals in production and unsafe or mixed DNS answers at connect time, with dev/test HTTP only on literal loopback. Verify selected staging/launch endpoints and remaining native, SDK and telemetry egress paths with network evidence on the frozen candidate.",
-        "Both payment adapters now block private or mixed DNS sets in all six start, recovery and verification paths. The same socket check and redirect rejection cover live SMS.ir, Resend and the customer Telegram client. Isolated PostgreSQL verified payment and delivery outcomes, including retries, unknown sends and process shutdown. Private internal services, SDK calls, telemetry and deployed network policy still require separate evidence."
+        "Both payment adapters now block private or mixed DNS sets in all six start, recovery and verification paths. The same socket check and redirect rejection cover live SMS.ir, Resend and the customer Telegram client. Isolated PostgreSQL verified payment and delivery outcomes, including retries, unknown sends and process shutdown. Private internal services, SDK calls, telemetry and deployed network policy still require separate evidence.",
+        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately."
       ],
       "owner": null,
       "depends_on": [],
@@ -409294,7 +409333,8 @@
         "The release notification client rejects every tested HTTP redirect status on staging reads and Telegram requests. The loopback fixture verified that no redirected endpoint received a request. Continue the remaining outbound transport inventory.",
         "The detached staging queue now rejects HTTP redirects and caps live JSON at 256 KiB for the release metadata and notification-retry readiness reads. The socket timeout remains 30 seconds. The loopback fixture received no redirected request and verified exact-limit acceptance and oversized rejection.",
         "The protected promotion checker now refuses redirects before contacting a target and requests fresh staging metadata and readiness. The loopback assertions and live v0.5.1 readback passed. Verify the final accepted candidate with its exact API commit.",
-        "Staging release header and storage denial reads now ignore local curl defaults, keep the 20-second deadline and bound transfers. The storage check requires a complete direct HTTP 403. Native loopback reproduced the old redirect and oversized-response admissions, and all 88 staging tests passed after the fix. Read-only live probes passed on v0.5.1; exact v0.6.0 deployment and broader outbound checks remain open."
+        "Staging release header and storage denial reads now ignore local curl defaults, keep the 20-second deadline and bound transfers. The storage check requires a complete direct HTTP 403. Native loopback reproduced the old redirect and oversized-response admissions, and all 88 staging tests passed after the fix. Read-only live probes passed on v0.5.1; exact v0.6.0 deployment and broader outbound checks remain open.",
+        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately."
       ],
       "owner": null,
       "depends_on": [],
@@ -409386,7 +409426,8 @@
         "The staging host release smoke now enforces a 20-second maximum and 64 KiB response limit on all three public JSON reads. Real curl loopback tests passed the exact limit, oversized response without Content-Length and redirects. The broader outbound provider inventory and exact deployment remain open.",
         "HTTP payment recovery now releases an unused response stream on the existing 404/204 absence path. The new fixture reproduced the missing closure. All 224 affected gateway, top-up and callback tests passed and the critical file met its unchanged thresholds. The remaining provider transport inventory and exact staged candidate checks remain open.",
         "A failed signed storage connection probe now closes its unfinished response body promptly. The 35 migrated storage API cases preserve the existing authority, content, credential masking, configuration and version-scoped cleanup safeguards. The outbound inventory and deployed candidate remain open.",
-        "Staging release header and storage denial reads now ignore local curl defaults, keep the 20-second deadline and bound transfers. The storage check requires a complete direct HTTP 403. Native loopback reproduced the old redirect and oversized-response admissions, and all 88 staging tests passed after the fix. Read-only live probes passed on v0.5.1; exact v0.6.0 deployment and broader outbound checks remain open."
+        "Staging release header and storage denial reads now ignore local curl defaults, keep the 20-second deadline and bound transfers. The storage check requires a complete direct HTTP 403. Native loopback reproduced the old redirect and oversized-response admissions, and all 88 staging tests passed after the fix. Read-only live probes passed on v0.5.1; exact v0.6.0 deployment and broader outbound checks remain open.",
+        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately."
       ],
       "owner": null,
       "depends_on": [],
@@ -410772,7 +410813,8 @@
             4235758900509060,
             2201291801792273,
             4344640302012483,
-            3309408362338952
+            3309408362338952,
+            3124432779265764
           ],
           "source_evidence": [
             1743306320523371,
@@ -410789,7 +410831,7 @@
             1186610820846704,
             2236482200561382,
             162907255879207,
-            3373590423940153
+            1655660187883883
           ],
           "source_renewals": [
             556805129145119,
@@ -410797,7 +410839,8 @@
             2318902801184462,
             1396145296701241,
             4397787818114941,
-            4403498635210530
+            4403498635210530,
+            262383534683453
           ]
         }
       }
@@ -428767,9 +428810,9 @@
             1594812984404992,
             3449485298009260,
             3208315909930682,
-            3373590423940153,
-            1788555058967911,
-            3000392967220527,
+            1655660187883883,
+            3747532358765183,
+            4047361040533778,
             1743306320523371,
             2205576268357650,
             2970145780477323,
@@ -428785,13 +428828,15 @@
             1669589245289750,
             4465871400982268,
             247260442084446,
-            2201291801792273
+            2201291801792273,
+            3124432779265764
           ],
           "source_renewals": [
             3142755210665377,
             1389396283662408,
             2552505890932537,
-            3348689219968352
+            3348689219968352,
+            4053194027803684
           ]
         }
       },
@@ -429836,7 +429881,8 @@
             752097454276664,
             4121861067563376,
             3101732462832489,
-            2202459493333888
+            2202459493333888,
+            3124432779265764
           ],
           "source_evidence": [
             3208315909930682,
@@ -429848,7 +429894,7 @@
             1191061194381305,
             3173389848165311,
             2232861611025621,
-            3373590423940153
+            1655660187883883
           ],
           "source_renewals": [
             2144976617790538,
@@ -429866,7 +429912,8 @@
             465746381872820,
             4408631749939926,
             2991523800540785,
-            4324721484617374
+            4324721484617374,
+            262383534683453
           ]
         }
       }
@@ -433507,7 +433554,7 @@
             2705345885739719,
             1201066317208456,
             4303195540771194,
-            3373590423940153,
+            1655660187883883,
             4462968537510042,
             2743937275467113,
             3605016312600436,
@@ -433549,7 +433596,8 @@
             729832148113335,
             3309408362338952,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            3124432779265764
           ],
           "source_renewals": [
             1872091724219701,
@@ -433574,7 +433622,8 @@
             4410692172941924,
             4403498635210530,
             4427960250264861,
-            2563274732642052
+            2563274732642052,
+            262383534683453
           ]
         }
       }
@@ -433634,7 +433683,7 @@
             2705345885739719,
             1201066317208456,
             4303195540771194,
-            3373590423940153,
+            1655660187883883,
             4462968537510042,
             2743937275467113,
             3605016312600436,
@@ -433665,7 +433714,8 @@
             729832148113335,
             3309408362338952,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            3124432779265764
           ],
           "source_renewals": [
             1872091724219701,
@@ -433690,7 +433740,8 @@
             4410692172941924,
             4403498635210530,
             4427960250264861,
-            2563274732642052
+            2563274732642052,
+            262383534683453
           ]
         }
       }
@@ -433752,7 +433803,7 @@
             2705345885739719,
             1201066317208456,
             4303195540771194,
-            3373590423940153,
+            1655660187883883,
             4462968537510042,
             2743937275467113,
             3605016312600436,
@@ -433803,7 +433854,8 @@
             729832148113335,
             3309408362338952,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            3124432779265764
           ],
           "source_renewals": [
             1872091724219701,
@@ -433828,7 +433880,8 @@
             4410692172941924,
             4403498635210530,
             4427960250264861,
-            2563274732642052
+            2563274732642052,
+            262383534683453
           ]
         }
       }
@@ -434043,7 +434096,7 @@
             2705345885739719,
             1201066317208456,
             4303195540771194,
-            3373590423940153,
+            1655660187883883,
             4462968537510042,
             2743937275467113,
             3605016312600436,
@@ -434074,7 +434127,8 @@
             729832148113335,
             3309408362338952,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            3124432779265764
           ],
           "source_renewals": [
             1872091724219701,
@@ -434099,7 +434153,8 @@
             4410692172941924,
             4403498635210530,
             4427960250264861,
-            2563274732642052
+            2563274732642052,
+            262383534683453
           ]
         }
       }
@@ -563560,8 +563615,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -563718,7 +563773,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Current lazy floating launcher opens the direction-aware Sheet with current-profile availability, knowledge identity/title, close/focus return, scrolling conversation and current scoped input/suggestions. Dedicated full page reuses the same panel; unavailable/error states recover without stale private content.",
           "limitations": [
@@ -563825,7 +563881,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -564040,8 +564097,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -564194,7 +564251,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Shared ChatMessage uses distinct user/assistant bubbles, literal escaped text, source title/document/excerpt disclosure, safe policy-category badges and recorded localized times. Missing historical metadata remains unavailable; customer messages expose no private rules or source identities outside authorized projection.",
           "limitations": [
@@ -564301,7 +564359,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -564518,8 +564577,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -564676,7 +564735,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Shared bounded auto-resizing ChatInput supports composition-safe Enter, Shift+Enter newline, current validation/disabled/loading/cooldown and contextual knowledge prompt chips. Explicit direct account status uses authorized dashboard data, separate receipt labels and scope checks; it never reaches inference.",
           "limitations": [
@@ -564783,7 +564843,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -564998,8 +565059,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -565153,7 +565214,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Current welcome includes named greeting when available, localized help/suggested questions and current Individual/Legal profile context. Profile/account changes remount private history and suppress late availability or answers.",
           "limitations": [
@@ -565260,7 +565322,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -565474,8 +565537,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -565628,7 +565691,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Customer questions negotiate Unicode-safe SSE on the existing endpoint only after inference/output policy/source/current-authority/audit checks. UI shows pending dots and progressive incomplete text, requires matching complete receipt plus clean EOF, bounds malformed/UTF8/oversized/unexpected-status input and preserves exact retry on interruption. JSON compatibility, cached scope checks and one-inference replay remain intact. No artificial delay or first-text latency claim.",
           "limitations": [
@@ -565735,7 +565799,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -566115,8 +566180,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -566269,7 +566334,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Questions retain language preference, model trusted context instructs same language as user question, and current FA/EN strings/numbers/account-zone timestamps, RTL/LTR, sources, cooldown and keyboard/IME behavior verified. Actual provider semantic behavior remains subject to existing live release gates.",
           "limitations": [
@@ -566376,7 +566442,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -566591,8 +566658,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -566745,7 +566812,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Current Individual/Legal session/profile/slot/source boundaries and customer replay isolation verified; staff questions use fixed staff/public knowledge with current grants/context, CSRF and no business profile/history. Changed session/account/grant/source/model budgets and policy denials withhold text; raw provider tokens never stream.",
           "limitations": [
@@ -566852,7 +566920,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -567068,8 +567137,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -567223,7 +567292,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "AdminAgentTestChat reuses shared input/messages, lists every agent with inactive drafts disabled, refuses forged inactive selection, retains captured session-owned conversations and shows source/policy/token/latency metadata. Current permission/agent removal clears private work and uncertain retries retain request identity.",
           "limitations": [
@@ -567330,7 +567400,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -567544,8 +567615,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -567698,7 +567769,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "ResponseMetadataPanel expands source title/document/excerpt, effective rule outcomes, policy priority, input/output/safe total tokens and latency. Null/legacy or overflowing values remain unavailable; stored markup is literal and overridden rules are not promoted.",
           "limitations": [
@@ -567805,7 +567877,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -568018,8 +568091,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -568172,7 +568245,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "New Conversation clears visible turns, draft message, captured retry/conversation state and quota while preserving current selector context; selection changes start fresh. In-flight/context changes abort late receipts; audit/history records remain durable.",
           "limitations": [
@@ -568279,7 +568353,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -568492,8 +568567,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -568646,7 +568721,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Current SQL rolling limit enforces10/min/admin across requests, response remainingQuota is localized and429 Retry-After blocks retry/new sends until cooldown. Exact replay does not repeat inference, and current session/CSRF/authority still apply.",
           "limitations": [
@@ -568753,7 +568829,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -568966,8 +569043,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -569121,7 +569198,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "criterion_result": "Admin preview uses separate session-owned ai_test_chat_turns with bounded history, request hashes and expiry. It does not mutate production conversations or business data; actual budgets/redaction/current source and mandatory marked append-only admin_test_chat security audits remain active. UI history reset does not delete audit evidence.",
           "limitations": [
@@ -569228,7 +569306,8 @@
             736918314777026,
             1446083254968864,
             2677335708986010,
-            588302996778980
+            588302996778980,
+            182818935056377
           ],
           "presentation_renewals": [
             {
@@ -604525,8 +604604,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -605080,7 +605159,7 @@
             4196705158078792,
             3000609939829148,
             1479851929840785,
-            3373590423940153,
+            1655660187883883,
             3399620146729275,
             97538931539150,
             853366875901780,
@@ -605440,7 +605519,8 @@
             4241975284569437,
             77939619947518,
             3041458502608664,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [],
           "operational_limits": [
@@ -606144,7 +606224,8 @@
             1153314796186324,
             1881412259968756,
             269078285544409,
-            106374051722332
+            106374051722332,
+            4053194027803684
           ],
           "presentation_renewals": [
             {
@@ -606696,8 +606777,8 @@
             1117193714431289,
             1243544706545259,
             1676196557622639,
-            3000392967220527,
-            1788555058967911,
+            4047361040533778,
+            3747532358765183,
             2205576268357650,
             1743306320523371,
             1361232976902861,
@@ -607247,7 +607328,7 @@
             2104060420844528,
             150408339842131,
             1479851929840785,
-            3373590423940153,
+            1655660187883883,
             3399620146729275,
             97538931539150,
             853366875901780,
@@ -607600,7 +607681,8 @@
             4241975284569437,
             77939619947518,
             3041458502608664,
-            3916482982146901
+            3916482982146901,
+            3124432779265764
           ],
           "limitations": [
             "Current staging is v0.3.0/2ac708c11225a1239156787cddfdd3ab094fb8f8, API/web/worker healthy and Redis/object storage readiness verified. After effective v0.4.0 criteria are accepted, deploy its immutable candidate and verify actual AI routing, slot isolation and notification/storage operations. Earlier v0.1.29/forced-TLS warning description is stale and does not dispatch a rebuild.",
@@ -608208,7 +608290,8 @@
             1153314796186324,
             1881412259968756,
             269078285544409,
-            3179391494328182
+            3179391494328182,
+            4053194027803684
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -825816,6 +825899,7 @@
       "247775060515292": "The AI catalogue uses the shared sticky action bar on 13 screens, covering agent, model, model budget, knowledge-base and policy forms including both group types. Save and Cancel are visible while editing. Focused invalid fields scroll above the action bar. The knowledge-base and policy save review dialogs retain the refresh and read-recovery controls without discarding the reviewed draft. Passed 98 distinct browser cases, including 60 knowledge and policy cases rerun after restoring refresh, plus 69 web unit tests and 221 gzip budgets. Compared 60 before-and-after screenshots and verified all 13 forms and both save reviews in both locales at 320 pixels.",
       "3717997011837058": "Sticky record editors keep focused fields and their visible, linked guidance or validation errors above the action bar. The browser regression positions the field above the bar with its guidance covered, then verifies that focus scrolls the guidance into view. Passed 102 browser cases, 63 web unit tests and 221 gzip budgets. Reviewed eight model and email provider captures and checked both forms and locales at 320 pixels.",
       "4050227260777288": "AI model create and edit forms give the base URL a full row, show the connection-test URL for the selected provider, and flag a stored token that must be replaced or cleared before saving. The preview suppresses credential-bearing and invalid URLs. Verified 22 AI model browser cases in Chromium and mobile Safari, 30 unit tests, web and i18n typechecks, production build, 223 route and interaction gzip budgets, and before-and-after captures in English and Persian. Both forms fit at 320 px in each locale.",
+      "3124432779265764": "The API now constructs readiness and completion destinations from a validated private worker origin. Eight denied configurations each reached the mock transport twice before the fix. Both operations now stop before transport. Compose, single-container, redirect and size checks, real worker restarts, database-backed model-breaker, site chat and private Telegram fixtures passed in 82 cases across six files. The seven staging runtime tests, API compilation, typecheck and changed lint passed. Live provider proof remains distinct.",
       "4285358228633626": "250 distinct current cases pass:108 API catalogue/group/document-attachment/query/authority cases,9 worker extraction/publication/network cases,109 web form/membership/query/document/upload/recovery cases,2 shared embedding cases and22 production browser journeys. Shared knowledge/policy editor cases are mixed and may be reused for the next policy batch; this batch accepts only KB criteria. Initial four processing cases reran with the three added network cases; counts are distinct, not summed reruns. No failures or skipped/stopped/unavailable suites. Worker types and changed-test lint/format pass. No production source, schema, API, UI or dependency changed; matching compiled outputs and existing API/shared/web types retained without duplicate builds.",
       "272951815917865": "knowledge_bases has the specified source_type/config, empty/processing/ready/error, chunk strategy, configured embedding model, enable flag, UUIDv7/author/timestamps. kb_chunks has KB/document links, ordering/content/vector1536/metadata. Full production migrations run in real PostgreSQL with pgvector, HNSW cosine index and ready-before-enable/finite source/chunk constraints. Group/membership records, composite duplicate protection and foreign keys supply all specified field roles. No representation disposition is needed.",
       "1518833764762871": "Existing durable worker claims one empty/stale processing KB using SKIP LOCKED, processes bounded documents or listed URL/API sources, and publishes only under matching row-revision and current storage-state locks. PDF/DOCX/XLSX/UTF8 extraction, archive/page/source/text bounds, configurable Unicode chunk size/overlap, embedding batch/count/dimension/nonzero/finite validation and bounded chunk count pass. Success atomically replaces chunks and sets document/KB ready; safe errors disable and require explicit audited reprocess. Old revisions, removed storage and provider errors cannot publish or enable content.",
@@ -836597,13 +836681,13 @@
         "path": "apps/api/src/ai-agents/ai-model-budget.integration.test.ts",
         "sha256": "a06e90e063ee140093c98f6362e6c91cad010772b9cc8b7757c06992adb4487e"
       },
-      "1788555058967911": {
+      "3747532358765183": {
         "path": "apps/api/src/ai-agents/ai-inference-client.ts",
-        "sha256": "85be2948a662a37c3ff73a680a9d5f14a83ebabf39ed7544aa8275a9b109ad3f"
+        "sha256": "37c1768de5fcb2447b887d5cd566aa962c70d635a418e2d8f297dbc6ec992d7b"
       },
-      "3000392967220527": {
+      "4047361040533778": {
         "path": "apps/api/src/ai-agents/ai-inference-client.test.ts",
-        "sha256": "41f578d82ac05500d25c82024e0c6307af056b759cc282ac5a612b5b5bde308c"
+        "sha256": "ae14d856d94855c0c01fe6766c79d074689fbeee0c22d98bdec2432eb24bc6ff"
       },
       "1743306320523371": {
         "path": "apps/api/src/ai-agents/ai-inference-queue.ts",
@@ -837292,6 +837376,10 @@
       "3000609939829148": {
         "path": "deploy/staging/test_ai_runtime.py",
         "sha256": "22a2704d6aca3d41b43598a9455872df66c95318a3ca7d22e35508454ae5e905"
+      },
+      "1655660187883883": {
+        "path": "docs/operations/ai-inference.md",
+        "sha256": "e155b09db8ab25a0fd5103ddab77aa57fc0840d54935a451258a3afaef1965d9"
       },
       "2448746277784920": {
         "path": "packages/db/drizzle/production/0273_telegram_profile_linkage.sql",
@@ -864075,6 +864163,15 @@
         ],
         "scope": "Command DTO inventory now covers 431 mutation handlers with Nest Body inputs, including 428 declared envelopes. The remaining three are isolated non-command paths: authenticated provider updates and whitelisted browser reports and analytics. Reviewed delegated profile, administration, electricity, upload, document, retention, knowledge, guardrail and configuration parsing. Rules-only edits validate all seven allowed strict rule shapes against the locked policy type. Record signing takes only a session-derived actor and an optional empty command. A generated contract test now requires input metadata for every mutation except the six named external callbacks and telemetry receivers, with separate binary and multipart checks. Verified 466 closed JSON envelopes in 474 routes, plus the PDF and template upload limits. Reviewed 57 changed operations, limited to request bodies. Contract generation, five drift and policy tests, client generation check, types, changed lint, format and diff passed. Local migrated PostgreSQL 17.9 and unit checks: 616 passed in 22 files. The ticket SQL review digest changed for metadata only after verifying identical query source and bound caller identity. Confirm the exact hosted gate, both document suites and multipart uploads using a working MinIO service before final acceptance. A declared contract does not itself enforce behavior."
       },
+      "182818935056377": {
+        "batch": "release-0.6-private-worker-destination",
+        "base_commit": "583fdf6cd9a6cd1d07563595db4deaf975ab4101",
+        "paths": [
+          "apps/api/src/ai-agents/ai-inference-client.test.ts",
+          "apps/api/src/ai-agents/ai-inference-client.ts"
+        ],
+        "scope": "The API now constructs readiness and completion destinations from a validated private worker origin. Eight denied configurations each reached the mock transport twice before the fix. Both operations now stop before transport. Compose, single-container, redirect and size checks, real worker restarts, database-backed model-breaker, site chat and private Telegram fixtures passed in 82 cases across six files. The seven staging runtime tests, API compilation, typecheck and changed lint passed. Live provider proof remains distinct."
+      },
       "3418442485546310": {
         "batch": "release-0.4-openrouter-free-provider-and-telegram-closure",
         "base_commit": "8109dedfc7e1d1b31533e5c805e78a1e42be686f",
@@ -864958,6 +865055,16 @@
           "pnpm-lock.yaml"
         ],
         "scope": "Socket-time public DNS checks for payment, SMS.ir, Resend and customer Telegram preserve response limits, deadlines, rejection handling and delivery identity. SQL unchanged by byte comparison after removing transport-only changes. Shared 131 tests, 39 exports, 249 API and 91 worker cases passed. The two worker timestamp cases initially failed on the local server time zone and passed with the PostgreSQL fixture set to UTC. Changed-file lint, TypeScript and frozen lock check passed."
+      },
+      "4053194027803684": {
+        "batch": "release-0.6-private-worker-destination",
+        "base_commit": "583fdf6cd9a6cd1d07563595db4deaf975ab4101",
+        "paths": [
+          "apps/api/src/ai-agents/ai-inference-client.test.ts",
+          "apps/api/src/ai-agents/ai-inference-client.ts",
+          "docs/operations/ai-inference.md"
+        ],
+        "scope": "The API now constructs readiness and completion destinations from a validated private worker origin. Eight denied configurations each reached the mock transport twice before the fix. Both operations now stop before transport. Compose, single-container, redirect and size checks, real worker restarts, database-backed model-breaker, site chat and private Telegram fixtures passed in 82 cases across six files. The seven staging runtime tests, API compilation, typecheck and changed lint passed. Live provider proof remains distinct."
       },
       "3844342463607983": {
         "batch": "release-0.5-theme-direction-completion",
@@ -874381,6 +874488,14 @@
           "apps/api/src/telegram/telegram-runtime.service.ts"
         ],
         "scope": "Socket-time public DNS checks for payment, SMS.ir, Resend and customer Telegram preserve response limits, deadlines, rejection handling and delivery identity. SQL unchanged by byte comparison after removing transport-only changes. Shared 131 tests, 39 exports, 249 API and 91 worker cases passed. The two worker timestamp cases initially failed on the local server time zone and passed with the PostgreSQL fixture set to UTC. Changed-file lint, TypeScript and frozen lock check passed."
+      },
+      "262383534683453": {
+        "batch": "release-0.6-private-worker-destination",
+        "base_commit": "583fdf6cd9a6cd1d07563595db4deaf975ab4101",
+        "paths": [
+          "docs/operations/ai-inference.md"
+        ],
+        "scope": "The API now constructs readiness and completion destinations from a validated private worker origin. Eight denied configurations each reached the mock transport twice before the fix. Both operations now stop before transport. Compose, single-container, redirect and size checks, real worker restarts, database-backed model-breaker, site chat and private Telegram fixtures passed in 82 cases across six files. The seven staging runtime tests, API compilation, typecheck and changed lint passed. Live provider proof remains distinct."
       },
       "1205291110418872": {
         "batch": "release-0.6-authentication-security-dashboard",
