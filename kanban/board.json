@@ -15595,7 +15595,8 @@
         "December 24 scheduled run 51544063253 flagged one critical and three high dependency findings. Vite 6.4.6, mysql2 3.25.0 and parse5 8.1.1 on both paths passed the frozen install and strict local gate. GitHub dependency graph and Dependabot alerts are enabled. Verify the exact hosted scans, image inventory and candidate distribution conditions.",
         "Run 51624477628 failed before scanning because Alpine v3.24 replaced BusyBox r32. Preflight the three runtime pins against the available r35 packages. Review new SBOM entries by exact version and scope before accepting the image gate.",
         "The revised pins built all five images in run 51624873968. App, web and ClamAV scans reported zero high or critical issues. Both PostgreSQL reports flagged five high findings on the Go 1.27.4 gosu helper, blocking the scan and downstream license job. Rebuild with pinned Go 1.27.5, verify all five exact images, and confirm the strict license and notice gates on the protected source and release candidate.",
-        "Hosted preflight 51626695279 at 011d89553 passed static analysis, the strict dependency gate, all five runtime scans and the enforced 857-entry license inventory (470 allowed, 387 approved). Both database images use Go 1.27.5. All five SBOM and vulnerability report hashes matched the image receipts and artifact digest. Verify the full protected checks, frozen release image identities and final distribution conditions."
+        "Hosted preflight 51626695279 at 011d89553 passed static analysis, the strict dependency gate, all five runtime scans and the enforced 857-entry license inventory (470 allowed, 387 approved). Both database images use Go 1.27.5. All five SBOM and vulnerability report hashes matched the image receipts and artifact digest. Verify the full protected checks, frozen release image identities and final distribution conditions.",
+        "Candidate a77ebb4594853a05c2eb88312d947d8449ae2dd5 passed the hosted strict runtime, SBOM and license jobs in run 51635785739. Independently verified both artifact digests, ten image attachment hashes and the database helper version. Five images and the dependency audit reported zero high or critical findings. The strict gate reviewed 857 entries. Verify the protected aggregate and the frozen release receipts."
       ],
       "owner": null,
       "depends_on": [],
@@ -15813,6 +15814,10 @@
         "hosted_dec24_runtime_scans": {
           "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/scan-011d89553.json",
           "sha256": "af54724e4071bffa6907e6a4bba75a4394fdede784d5a9828cc37d032c054c56"
+        },
+        "profile_grant_image_scan_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/scan-a77ebb459.json",
+          "sha256": "385b9dd95c4511b4fd571e2d04697b76fe45407903ac84bb3307be714e74ae64"
         }
       },
       "blocker": null
@@ -393441,7 +393446,8 @@
       "release": "0.6.0",
       "launch_required": true,
       "remaining": [
-        "Verify the final production-equivalent logging and telemetry pipeline with synthetic password markers and explicit log/sink readback. Preserve the specified one-time private temporary-password response, authorized staff step-up, and exclusion from later readback."
+        "Verify the final production-equivalent logging and telemetry pipeline with synthetic password markers and explicit log/sink readback. Preserve the specified one-time private temporary-password response, authorized staff step-up, and exclusion from later readback.",
+        "Both live staging processes were in production mode with a protected key present and the local OTP console off. A synthetic input produced distinct actor, profile, challenge and token-family references matching across API and worker. Both privacy unit tests passed. The short passive sample contained no operator identity events, and this readback exercised the helper only. Retain the required candidate request, worker, log and sink verification."
       ],
       "owner": null,
       "depends_on": [],
@@ -393485,6 +393491,14 @@
           "source_renewals": [
             1842636184772596
           ]
+        },
+        "staging_log_privacy_readback_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/live-context-markers.json",
+          "sha256": "dfc315aef2ab4196f42852231647691a90fd3a19df34dfd4ff50b9f4bb87e12e",
+          "source": {
+            "packages/shared/src/log-privacy.ts": "84799e1cc81b93284cc017491221e112b67f2cfe53aeda2c1220987282f012e6",
+            "packages/shared/src/log-privacy.test.ts": "3833251795aa79c57146023b01aa7e6367a543f541f20a0d6adac8f6626b035b"
+          }
         }
       }
     },
@@ -419315,7 +419329,8 @@
       "release": "0.6.0",
       "launch_required": true,
       "remaining": [
-        "Verify the protected environment key is present in the exact accepted API and worker deployment and confirm pseudonymous references with representative requests and jobs across the configured log sinks."
+        "Verify the protected environment key is present in the exact accepted API and worker deployment and confirm pseudonymous references with representative requests and jobs across the configured log sinks.",
+        "Both live staging processes were in production mode with a protected key present and the local OTP console off. A synthetic input produced distinct actor, profile, challenge and token-family references matching across API and worker. Both privacy unit tests passed. The short passive sample contained no operator identity events, and this readback exercised the helper only. Retain the required candidate request, worker, log and sink verification."
       ],
       "owner": null,
       "depends_on": [],
@@ -419535,6 +419550,14 @@
             4221842673111181,
             2738410776947585
           ]
+        },
+        "staging_log_privacy_readback_dec24": {
+          "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/live-context-markers.json",
+          "sha256": "dfc315aef2ab4196f42852231647691a90fd3a19df34dfd4ff50b9f4bb87e12e",
+          "source": {
+            "packages/shared/src/log-privacy.ts": "84799e1cc81b93284cc017491221e112b67f2cfe53aeda2c1220987282f012e6",
+            "packages/shared/src/log-privacy.test.ts": "3833251795aa79c57146023b01aa7e6367a543f541f20a0d6adac8f6626b035b"
+          }
         }
       }
     },
