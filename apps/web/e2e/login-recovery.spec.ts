@@ -1,5 +1,6 @@
 import { fulfillDashboard } from './dashboard-fixture';
 import { loginFormText } from '@barghsa/i18n/login-forms';
+import { t } from '@barghsa/i18n/workspace';
 import { mockPublicAuthCsrf } from './public-auth-fixture';
 import type { Page, Route } from '@playwright/test';
 import { test, expect } from './coverage-fixture';
@@ -368,10 +369,16 @@ for (const locale of ['en', 'fa'] as const) {
     await page.locator('#password').fill('Browser-password-123!');
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL((url) => url.pathname === task);
+    // The auth entry replaces the document. Wait for the application to mount
+    // before starting another navigation so it cannot interrupt the handoff.
+    const heading = page.getByRole('main').getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText(t('electricity.order.title', locale));
     await page.goto('/login?returnTo=' + encodeURIComponent('https://example.test/outside'));
     await expect(page).toHaveURL((url) => url.pathname === '/app');
+    await expect(heading).toHaveText(locale === 'fa' ? 'خانه' : 'Home');
     await page.goto('/login?returnTo=' + encodeURIComponent(task));
     await expect(page).toHaveURL((url) => url.pathname === task);
+    await expect(heading).toHaveText(t('electricity.order.title', locale));
   });
   for (const response of [
     { name: 'null', body: null },

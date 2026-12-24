@@ -16521,7 +16521,8 @@
         "Catalogue, providers, knowledge, policy, customer team, staff team and consultation draft exits passed locally in 170 targeted cases. Other nightly shards, a clean scheduled result and delivery verification remain open.",
         "Eight targeted form journeys now pass on all five browser projects. Full schedule, all shards and verified delivery remain required.",
         "Targeted dashboard checks passed on five engines and devices, including filtered invoice and contract links under changed grants. This covers the prior navigation failure only. The scheduled matrix and live report are still required.",
-        "Read-only defaults and transient checkout credentials now cover the other workflows that run shared test code. All three workflow isolation checks passed. Verify the protected source, complete browser matrix and authorized scheduled delivery."
+        "Read-only defaults and transient checkout credentials now cover the other workflows that run shared test code. All three workflow isolation checks passed. Verify the protected source, complete browser matrix and authorized scheduled delivery.",
+        "Hosted Chromium shard 5 on a77ebb459 flagged a flaky Persian return after recovery. Confirming the actual destination heading resolved the reproduced handoff race in 20 cases across five browser projects. Recheck the full matrix and its delivery on the accepted source."
       ],
       "owner": null,
       "depends_on": [],
@@ -28615,7 +28616,7 @@
             1800047743864987,
             2986954024632692,
             2743729563022490,
-            3197975817201788,
+            3207204340557388,
             3859385006634468,
             433160911139741,
             85369601800892,
@@ -28711,7 +28712,8 @@
             4246191963520872,
             554227731357372,
             1914630305252813,
-            4087831981390328
+            4087831981390328,
+            56462902520155
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -28992,7 +28994,8 @@
             873947314958632,
             2471958412697010,
             4362973052934893,
-            1400235267560697
+            1400235267560697,
+            4360623016347075
           ],
           "presentation_renewals": [
             {
@@ -29360,7 +29363,7 @@
             795403669482527,
             1800047743864987,
             2067220051317363,
-            3197975817201788,
+            3207204340557388,
             3859385006634468,
             738204187808252,
             1245665496583424,
@@ -29459,7 +29462,8 @@
             2124361845166727,
             4246191963520872,
             554227731357372,
-            1470278577705326
+            1470278577705326,
+            56462902520155
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -29800,7 +29804,8 @@
             2266401269406965,
             873947314958632,
             2471958412697010,
-            2617393931961483
+            2617393931961483,
+            4360623016347075
           ],
           "presentation_renewals": [
             {
@@ -30158,7 +30163,7 @@
             3752684668859639,
             795403669482527,
             1800047743864987,
-            3197975817201788,
+            3207204340557388,
             3859385006634468,
             2365832993224458,
             643132318784627,
@@ -30242,7 +30247,8 @@
             3870323334109038,
             4246191963520872,
             1204006460118351,
-            554227731357372
+            554227731357372,
+            56462902520155
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -30525,7 +30531,8 @@
             2409746884866117,
             2266401269406965,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            4360623016347075
           ],
           "presentation_renewals": [
             {
@@ -30871,7 +30878,7 @@
             1330124936038462,
             2917833766893321,
             1800047743864987,
-            3197975817201788,
+            3207204340557388,
             3859385006634468,
             2658487506732354,
             2365832993224458,
@@ -30957,7 +30964,8 @@
             236994289988159,
             3870323334109038,
             4246191963520872,
-            554227731357372
+            554227731357372,
+            56462902520155
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -31241,7 +31249,8 @@
             2409746884866117,
             2266401269406965,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            4360623016347075
           ],
           "presentation_renewals": [
             {
@@ -37273,7 +37282,7 @@
             2986954024632692,
             2743729563022490,
             4377501188009316,
-            3197975817201788,
+            3207204340557388,
             3859385006634468,
             433160911139741,
             85369601800892,
@@ -37370,7 +37379,8 @@
             236994289988159,
             3870323334109038,
             4246191963520872,
-            554227731357372
+            554227731357372,
+            56462902520155
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/login-session-acceptance",
           "limitations": [
@@ -37657,7 +37667,8 @@
             2409746884866117,
             2266401269406965,
             873947314958632,
-            2471958412697010
+            2471958412697010,
+            4360623016347075
           ],
           "presentation_renewals": [
             {
@@ -410775,7 +410786,8 @@
             2747615609262952,
             887551976061438,
             791673162380073,
-            3231685827857745
+            3231685827857745,
+            56462902520155
           ],
           "source_evidence": [
             4155077857331170,
@@ -410805,7 +410817,7 @@
             3016810819210728,
             4401471419184807,
             1392387498026738,
-            3197975817201788,
+            3207204340557388,
             1203543720192799,
             2997009977643615,
             645881154162937,
@@ -410914,7 +410926,8 @@
             2026144654612028,
             1293484625477038,
             427730334562222,
-            2417233541508001
+            2417233541508001,
+            4360623016347075
           ]
         }
       }
@@ -812455,6 +812468,7 @@
       "2999923412218910": "Bindings renewed by release-0.5-safari-main-keyboard: focused shell keyboard and equivalent layout verified in browser, with unchanged authority code and original performance gates.",
       "3530524757528304": "Browser-origin delta: exact origin/Referer gate is additive; headerless callers still require the previous proofs. Relevant auth, step-up, staff permission, payment confirmation and signed callback checks passed. Unchanged original source evidence is retained. /Users/majid/.local/state/barghsa-manual-batches/release-0.6-acceptance-reconciliation/browser-origin-acceptance-receipt.json",
       "1667095386560605": "Renewed localization bindings after a byte-identical dictionary comparison, all package cases and the affected API, browser and route budget checks.",
+      "56462902520155": "Reproduced premature second navigation in three browser cases with only a generic heading check. The electricity order and home headings now confirm the destination after each document handoff. Both recovery languages passed twice on Chromium, Firefox, WebKit, mobile Chrome and mobile Safari with no retries (20/20) on the matching production build. ESLint and Prettier passed. Login, cross-origin rejection and signed-in task return URL assertions remain in place.",
       "1999431438108344": "Inspected Argon2id37MiB/time3/parallelism1, dummy unknown-user verification, PostgreSQL normalized-account+IP failure windows with delay after five failures and independent IP/device spraying guards. No permanent lock; hashed possession+current-IP device trust expires after30days and is revocable; missing/current-risk trust enters OTP.",
       "4215112257197130": "Narrow source renewal in release-0.3-financial-operations-promotion: additive protected ledger/OpenAPI/route registration; unchanged prior API objects, other live callbacks and 1632 dictionary values per locale; all old cancellation test expressions retained and 28 current cases passed; original customer endpoint/preferences/money/privacy behavior verified by 51 UI and four browser cases. Renewal proof and actual receipts are external; no unrelated whole-task acceptance inferred.",
       "1109905480394292": "Source bindings renewed by release-0.5-query-and-command-completion: affected owned read, permission, financial review and browser cases pass; writes/CSRF, original budget rules and financial assertions are preserved.",
@@ -819841,9 +819855,9 @@
         "path": "apps/api/src/session/preauth-csrf-http.integration.test.ts",
         "sha256": "c026a3791daf3d955799f7097241eaaec10b175729e0f3b345dffd0fecd9e4c0"
       },
-      "3197975817201788": {
+      "3207204340557388": {
         "path": "apps/web/e2e/login-recovery.spec.ts",
-        "sha256": "8a7c795cf892282b210892b156e53561f273aa52ed05718aaded3ea45ed4d047"
+        "sha256": "c246bd0dfa533185d67fac552273a62f7d71052b1a2a625ec66dab2405c35015"
       },
       "1027298407473726": {
         "path": "packages/db/drizzle/production/0121_device_trust_ip.sql",
@@ -841123,6 +841137,14 @@
           "apps/web/src/components/auth-layout.css"
         ],
         "scope": "Renewed auth presentation, browser assertions, and related documentation only. Reused existing evidence for unchanged requirements. Scoped checks and source hashes: /Users/majid/.local/state/barghsa-manual-batches/auth-service-intro-20261125/source-binding.json"
+      },
+      "4360623016347075": {
+        "batch": "release-0.6-auth-recovery-handoff",
+        "base_commit": "ff11a5cef2ae74c8bff0416ab409153fe003b782",
+        "paths": [
+          "apps/web/e2e/login-recovery.spec.ts"
+        ],
+        "scope": "Reproduced premature second navigation in three browser cases with only a generic heading check. The electricity order and home headings now confirm the destination after each document handoff. Both recovery languages passed twice on Chromium, Firefox, WebKit, mobile Chrome and mobile Safari with no retries (20/20) on the matching production build. ESLint and Prettier passed. Login, cross-origin rejection and signed-in task return URL assertions remain in place."
       },
       "3948554297573358": {
         "batch": "release-0.5-authentication-journeys",
