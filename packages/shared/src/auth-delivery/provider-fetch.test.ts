@@ -1,7 +1,7 @@
 import { promises as dns, type LookupAddress } from 'node:dns';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fetchPublicProvider } from './provider-fetch.js';
-import { publicLookup } from './provider-lookup.js';
+import { publicLookup } from '@barghsa/telemetry/public-network';
 
 const resolver: {
   lookup(host: string, options: { all: true; verbatim: true }): Promise<LookupAddress[]>;

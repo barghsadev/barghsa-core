@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import { Agent } from 'undici';
-import { publicLookup } from './provider-lookup.js';
+import { publicLookup } from '@barghsa/telemetry/public-network';
 
 const providerAgent = new Agent({ connect: { lookup: publicLookup } });
 

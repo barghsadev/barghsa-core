@@ -5,6 +5,7 @@ import { W3CTraceContextPropagator, hrTimeToMilliseconds } from '@opentelemetry/
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { AlwaysOnSampler, BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
+import { publicLookup } from './public-network.js';
 import { deploymentEnvironment } from './environment.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Tracer } from '@opentelemetry/api';
@@ -12,7 +13,12 @@ import type { Tracer } from '@opentelemetry/api';
 /** Bound DNS, TLS and continuously streaming responses as well as idle requests. */
 export async function collectorAgent(protocol: string, timeoutMs: number) {
   const { Agent } = protocol === 'https:' ? await import('node:https') : await import('node:http');
-  const agent = new Agent({ keepAlive: false });
+  // HTTP is reserved for the explicitly approved collector service or
+  // loopback sidecar. Remote HTTPS sinks must dial public answers only.
+  const agent = new Agent({
+    keepAlive: false,
+    ...(protocol === 'https:' ? { lookup: publicLookup } : {}),
+  });
   const connect = agent.createConnection.bind(agent);
   agent.createConnection = (options, callback) => {
     const socket = connect(options, callback);

@@ -181,7 +181,10 @@ The private trace overlay uses `http://trace-collector:4318/v1/traces`.
 For a remote collector, set `BARGHSA_OTLP_TRACES_ORIGIN` in protected deployment
 configuration to the approved HTTPS origin, such as `https://collector.example.org`.
 Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to the full ingestion URL on that origin.
-Check the effective scheme, DNS name and port before switching. Supply
+Check the effective scheme, DNS name and port before switching. API, worker,
+inference and web exporters reject a remote HTTPS collector when any DNS
+answer is private or reserved. The configured internal HTTP collector and
+loopback sidecar use their existing exact service paths. Supply
 authentication through `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. Credentials, queries
 and fragments in the URL fail startup. For a loopback sidecar, approve the exact
 `http://127.0.0.1:PORT` origin and use only `/v1/traces`. The exporter

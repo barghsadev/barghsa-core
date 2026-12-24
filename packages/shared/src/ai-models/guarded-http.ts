@@ -1,5 +1,5 @@
 import { isIP } from 'node:net';
-import { publicLookup } from '../auth-delivery/provider-lookup.js';
+import { publicLookup } from '@barghsa/telemetry/public-network';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isBlockedIp } from '../auth-delivery/smtp-network-guard.js';

@@ -11,6 +11,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./public-network": {
+      "types": "./dist/public-network.d.ts",
+      "default": "./dist/public-network.js"
+    },
     "./environment": {
       "types": "./dist/environment.d.ts",
       "default": "./dist/environment.js"

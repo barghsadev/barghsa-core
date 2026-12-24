@@ -28,7 +28,7 @@ import { NoSuchKey } from '@aws-sdk/client-s3';
 import { IncomingMessage } from 'node:http';
 import { Readable } from 'node:stream';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
-import { publicLookup } from '../auth-delivery/provider-lookup.js';
+import { publicLookup } from '@barghsa/telemetry/public-network';
 import { readCappedBytes } from './read-capped-bytes.js';
 import { protectStorageTransport } from './storage-circuit.js';
 
