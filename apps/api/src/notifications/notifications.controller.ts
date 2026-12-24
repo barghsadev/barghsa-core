@@ -1,3 +1,4 @@
+import { legacyPage } from '../common/legacy-page.js';
 import {
   Controller,
   Body,
@@ -57,11 +58,8 @@ export class NotificationsController {
     @Query('limit') limit?: string,
     @Query('offset') offset?: string
   ) {
-    return this.notificationsService.findByUser(
-      req.session,
-      limit ? parseInt(limit, 10) : 50,
-      offset ? parseInt(offset, 10) : 0
-    );
+    const page = legacyPage(limit, offset, 100);
+    return this.notificationsService.findByUser(req.session, page.limit ?? 50, page.offset ?? 0);
   }
 
   /**

@@ -1,3 +1,4 @@
+import { legacyPage } from '../common/legacy-page.js';
 import {
   Controller,
   Body,
@@ -6,7 +7,6 @@ import {
   Param,
   Header,
   HttpCode,
-  BadRequestException,
   Query,
   Req,
   UseGuards,
@@ -20,7 +20,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { ErrorCodes } from '@barghsa/shared/errors';
+import { InputFieldException } from '../common/input-field.exception.js';
 import { assertEmptyCommandBody } from '../common/empty-command-body.js';
 import { SessionAuthGuard } from '../session/session.guard.js';
 import type { AuthenticatedRequest } from '../session/session.guard.js';
@@ -80,16 +80,13 @@ export class NotificationCenterController {
     @Query('filter') filter?: string,
     @Query('direction') direction?: string
   ): Promise<NotificationCenterPage> {
-    const normFilter: NotificationFilter = filter === 'unread' ? 'unread' : 'all';
-    const normDirection: CursorDirection = direction === 'newer' ? 'newer' : 'older';
-    const parsedLimit = limit !== undefined ? parseInt(limit, 10) : undefined;
-    if (parsedLimit !== undefined && Number.isNaN(parsedLimit)) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: ErrorCodes.VALIDATION_INPUT_INVALID.code,
-        message: 'Invalid limit',
-      });
-    }
+    if (filter !== undefined && filter !== 'unread' && filter !== 'all')
+      throw new InputFieldException(['filter']);
+    if (direction !== undefined && direction !== 'newer' && direction !== 'older')
+      throw new InputFieldException(['direction']);
+    if (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 128))
+      throw new InputFieldException(['cursor']);
+    const { limit: parsedLimit } = legacyPage(limit, undefined, 100);
 
     const options: {
       cursor?: string;
@@ -97,8 +94,8 @@ export class NotificationCenterController {
       filter: NotificationFilter;
       direction: CursorDirection;
     } = {
-      filter: normFilter,
-      direction: normDirection,
+      filter: filter ?? 'all',
+      direction: direction ?? 'older',
     };
     if (cursor) options.cursor = cursor;
     if (parsedLimit !== undefined) options.limit = parsedLimit;

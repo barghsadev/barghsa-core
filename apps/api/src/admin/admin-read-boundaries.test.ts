@@ -91,6 +91,16 @@ describe('staff and template list filters', () => {
     await controller.listStaff('10', '20', request(['admin:staff:view']));
     expect(staff).toHaveBeenCalledWith({ limit: 10, offset: 20 });
   });
+  it.each(['1000001', '1e3', '1.5', ['1', '2']])(
+    'rejects unsafe staff offsets %j before reading',
+    async (offset) => {
+      const { controller, staff } = fixture();
+      await expect(
+        controller.listStaff('10', offset as string, request(['admin:staff:view']))
+      ).rejects.toMatchObject({ status: 400 });
+      expect(staff).not.toHaveBeenCalled();
+    }
+  );
   it('falls back to service defaults for invalid staff pagination', async () => {
     const { controller, staff } = fixture();
     await controller.listStaff('bad', 'bad', request(['admin:staff:view']));

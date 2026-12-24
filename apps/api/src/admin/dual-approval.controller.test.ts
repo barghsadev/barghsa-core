@@ -224,6 +224,18 @@ describe('DualApprovalController delegation', () => {
     });
   });
 
+  it.each([
+    ['201', '0'],
+    ['25', '1000001'],
+    ['1e2', '1'],
+    ['1', '2.5'],
+  ])('rejects an invalid approval queue page %s / %s', async (limit, offset) => {
+    const { controller, service } = makeController();
+    await expect(
+      controller.listApprovalRequests('pending', limit, offset, adminReq)
+    ).rejects.toMatchObject({ status: 400 });
+    expect(service.listApprovalRequests).not.toHaveBeenCalled();
+  });
   it('omits missing query params so service defaults apply', async () => {
     const { controller, service } = makeController();
     await controller.listApprovalRequests(undefined, undefined, undefined, adminReq);

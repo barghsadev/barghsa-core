@@ -185,6 +185,17 @@ describe('verification correction validation and results', () => {
       controller.reviewCase(caseId, { decision: 'Rejected' }, request(['crm:verify']))
     ).rejects.toMatchObject({ status: 409 });
   });
+  it('guards both queue offsets before the verification read', async () => {
+    const { controller, service } = fixture();
+    const req = request(['verification:read']);
+    await expect(
+      controller.listCases(req, undefined, undefined, undefined, '20', '1000001')
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      controller.listProfileCases(profileId, req, undefined, '20', '999999999999999999999')
+    ).rejects.toMatchObject({ status: 400 });
+    expect(service.listCases).not.toHaveBeenCalled();
+  });
   it.each([false, true])(
     'returns viewer capabilities independently of read permission, profile=%s',
     async (profile) => {

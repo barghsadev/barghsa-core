@@ -1,3 +1,4 @@
+import { legacyPage } from '../common/legacy-page.js';
 import { privateLogId } from '@barghsa/shared/log-privacy';
 import { z } from 'zod';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
@@ -216,8 +217,9 @@ export class VerificationCaseController {
         status: status && status.length > 0 ? status : undefined,
         profileId: profileId && profileId.length > 0 ? profileId : undefined,
         createdBy: createdBy && createdBy.length > 0 ? createdBy : undefined,
-        limit: Math.min(Math.max(parseInt(limit ?? '20', 10) || 20, 1), 100),
-        offset: Math.max(parseInt(offset ?? '0', 10) || 0, 0),
+        limit: 20,
+        offset: 0,
+        ...legacyPage(limit, offset, 100),
       })
     );
 
@@ -281,8 +283,9 @@ export class VerificationCaseController {
       this.verificationCaseService.listCases({
         profileId,
         status: status && status.length > 0 ? status : undefined,
-        limit: Math.min(Math.max(parseInt(limit ?? '20', 10) || 20, 1), 100),
-        offset: Math.max(parseInt(offset ?? '0', 10) || 0, 0),
+        limit: 20,
+        offset: 0,
+        ...legacyPage(limit, offset, 100),
       })
     );
 

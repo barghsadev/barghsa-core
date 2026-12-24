@@ -395,6 +395,19 @@ it.each([
   expect((await request(user, path, method)).status).toBe(200);
 });
 
+it('rejects malformed pagination on both notification lists before reading', async () => {
+  for (const path of [
+    'notifications?offset=1000001',
+    'notifications?limit=1&limit=2',
+    'v1/notifications?limit=1.5',
+    'v1/notifications?direction=invalid',
+    'v1/notifications?filter=invalid',
+    'v1/notifications?cursor=' + 'a'.repeat(129),
+  ]) {
+    expect((await request('inbox-alone', path)).status).toBe(400);
+  }
+});
+
 it('rejects malformed cursor UUIDs and read IDs without database errors', async () => {
   const cursor = Buffer.from('2026-09-01T00:00:00Z|not-a-uuid').toString('base64url');
   expect((await request('inbox-alone', `v1/notifications?cursor=${cursor}`)).status).toBe(400);

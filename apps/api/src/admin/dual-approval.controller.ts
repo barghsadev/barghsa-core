@@ -1,3 +1,4 @@
+import { offsetPaginationQuerySchema } from '@barghsa/shared/pagination';
 import { privateLogId } from '@barghsa/shared/log-privacy';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
 import { hasStaffPermission } from '../session/staff-permissions.js';
@@ -34,6 +35,7 @@ export const RejectApprovalRequestSchema = z.strictObject({
 });
 
 /** Human-readable labels for the supported queue statuses. */
+const approvalPage = offsetPaginationQuerySchema(200);
 const QUEUE_STATUSES = ['pending', 'approved', 'rejected'] as const;
 
 /**
@@ -157,8 +159,11 @@ export class DualApprovalController {
     if (status !== undefined) {
       options.status = status as NonNullable<typeof options.status>;
     }
-    if (limit !== undefined) options.limit = Number(limit);
-    if (offset !== undefined) options.offset = Number(offset);
+    const parsed = approvalPage.safeParse({ limit, offset });
+    if (!parsed.success)
+      throw new InputFieldException(parsed.error.issues.map((issue) => String(issue.path[0])));
+    if (parsed.data.limit !== undefined) options.limit = parsed.data.limit;
+    if (parsed.data.offset !== undefined) options.offset = parsed.data.offset;
     return this.dualApprovalService.listApprovalRequests(options);
   }
 

@@ -1,3 +1,4 @@
+import { legacyPage } from '../common/legacy-page.js';
 import { privateLogId } from '@barghsa/shared/log-privacy';
 import {
   NOTIFICATION_TEMPLATE_BODY_LIMIT,
@@ -809,11 +810,7 @@ export class AdminController {
         403
       );
     }
-    const parsedLimit = limit !== undefined ? Number.parseInt(limit, 10) : Number.NaN;
-    const parsedOffset = offset !== undefined ? Number.parseInt(offset, 10) : Number.NaN;
-    const listQuery: StaffListQuery = {};
-    if (Number.isFinite(parsedLimit)) listQuery.limit = parsedLimit;
-    if (Number.isFinite(parsedOffset)) listQuery.offset = parsedOffset;
+    const listQuery: StaffListQuery = legacyPage(limit, offset, 200, true);
     return recheckStaffAuthorityAfter(req.session, 'admin:staff:view', () =>
       this.adminService.listStaff(listQuery)
     );
@@ -992,10 +989,7 @@ export class AdminController {
     if (userId !== undefined) auditQuery.userId = userId;
     if (from !== undefined) auditQuery.from = from;
     if (to !== undefined) auditQuery.to = to;
-    const parsedLimit = limit !== undefined ? Number.parseInt(limit, 10) : Number.NaN;
-    const parsedOffset = offset !== undefined ? Number.parseInt(offset, 10) : Number.NaN;
-    if (Number.isFinite(parsedLimit)) auditQuery.limit = parsedLimit;
-    if (Number.isFinite(parsedOffset)) auditQuery.offset = parsedOffset;
+    Object.assign(auditQuery, legacyPage(limit, offset, 200, true));
 
     return recheckStaffAuthorityAfter(req.session, 'admin:staff:view', () =>
       this.adminService.listStaffAudit(auditQuery)
@@ -2263,12 +2257,7 @@ export class AdminController {
     }
     if (channel) options.channel = channel;
     if (status) options.status = status;
-    const parsedLimit = limit !== undefined ? parseInt(limit, 10) : NaN;
-    const parsedOffset = offset !== undefined ? parseInt(offset, 10) : NaN;
-    // Ignore non-numeric limit/offset so malformed queries fall back to the
-    // service defaults instead of producing a NaN SQL binding (500 today).
-    if (Number.isFinite(parsedLimit)) options.limit = parsedLimit;
-    if (Number.isFinite(parsedOffset)) options.offset = parsedOffset;
+    Object.assign(options, legacyPage(limit, offset, 200, true));
     return this.notificationsService.findDeliveryLogs(options, req.session);
   }
 
