@@ -84,6 +84,7 @@ it('reports safe browser, API and worker failures with the deployed revision ove
   const originalCa = process.env.NODE_EXTRA_CA_CERTS;
   const originalRelease = process.env.BARGHSA_RELEASE_SHA;
   const originalDsn = process.env.ROUTE_ERROR_SENTRY_DSN;
+  const previousRelay = process.env.SENTRY_LOOPBACK_ORIGIN;
   const originalServerDsn = process.env.SERVER_ERROR_SENTRY_DSN;
   const originalEnvironment = process.env.BARGHSA_DEPLOYMENT_ENV;
   const originalSampleRate = process.env.SENTRY_ERROR_SAMPLE_RATE;
@@ -150,6 +151,7 @@ it('reports safe browser, API and worker failures with the deployed revision ove
     vi.stubEnv('NODE_EXTRA_CA_CERTS', certPath);
     vi.stubEnv('BARGHSA_RELEASE_SHA', release);
     const dsn = `https://fixturekey@127.0.0.1:${address.port}/17`;
+    vi.stubEnv('SENTRY_LOOPBACK_ORIGIN', new URL(dsn).origin);
     vi.stubEnv('ROUTE_ERROR_SENTRY_DSN', dsn);
     vi.stubEnv('SERVER_ERROR_SENTRY_DSN', dsn);
     vi.stubEnv('BARGHSA_DEPLOYMENT_ENV', 'staging');
@@ -260,6 +262,7 @@ it('reports safe browser, API and worker failures with the deployed revision ove
   } finally {
     vi.stubEnv('NODE_EXTRA_CA_CERTS', originalCa);
     vi.stubEnv('BARGHSA_RELEASE_SHA', originalRelease);
+    vi.stubEnv('SENTRY_LOOPBACK_ORIGIN', previousRelay);
     vi.stubEnv('ROUTE_ERROR_SENTRY_DSN', originalDsn);
     vi.stubEnv('SERVER_ERROR_SENTRY_DSN', originalServerDsn);
     vi.stubEnv('BARGHSA_DEPLOYMENT_ENV', originalEnvironment);

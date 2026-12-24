@@ -409334,7 +409334,8 @@
       "remaining": [
         "Inventory the remaining provider transports and process-wide egress controls. Private AI worker and payment gateway transports now reject redirects and bound response reads alongside the existing bill adapters.",
         "Runtime storage now uses only explicitly configured Barghsa origins or the regional AWS endpoint. AWS SDK environment or shared profile endpoint overrides are disabled for this client. Process-wide egress policy and deployed destination evidence remain open.",
-        "The API now constructs readiness and completion destinations from a validated private worker origin. Eight denied configurations each reached the mock transport twice before the fix. Both operations now stop before transport. Compose, single-container, redirect and size checks, real worker restarts, database-backed model-breaker, site chat and private Telegram fixtures passed in 82 cases across six files. The seven staging runtime tests, API compilation, typecheck and changed lint passed. Live provider proof remains distinct. Verify final deployed origin selection, object storage and collector connectivity before overall egress acceptance."
+        "The API now constructs readiness and completion destinations from a validated private worker origin. Eight denied configurations each reached the mock transport twice before the fix. Both operations now stop before transport. Compose, single-container, redirect and size checks, real worker restarts, database-backed model-breaker, site chat and private Telegram fixtures passed in 82 cases across six files. The seven staging runtime tests, API compilation, typecheck and changed lint passed. Live provider proof remains distinct. Verify final deployed origin selection, object storage and collector connectivity before overall egress acceptance.",
+        "T-06.04.04.01–05 • API, worker and browser error envelopes now share provider DNS-at-connect enforcement on public HTTPS requests. IP targets, local names and mixed DNS answers fail before sending. An operator may pin one exact loopback HTTPS relay on a nonprivileged port independently of the DSN. Redirects remain rejected, receipts are bounded and must match the event, and failures retain the existing redaction and lane limits. The shared provider and reporting run passed 94 tests, 39 package checks passed, and a migrated PostgreSQL fixture passed 29 controller and HTTPS cases including certificate verification, user input privacy and separate server acknowledgements. No live alert was sent. Confirm production-equivalent destination configuration on the candidate, the S3 network guard and trace collector."
       ],
       "owner": null,
       "depends_on": [],
@@ -409373,7 +409374,8 @@
         "The regional AWS fallback remains in effect with either ambient AWS endpoint override set. The affected native test job 132178297496 at d19812d0a passed 21 storage runtime configuration tests. Verify the accepted deployment and the other transport policies.",
         "Protected configuration now requires an exact separate HTTPS origin for external trace and PostgreSQL metric collectors. The existing private collector routes remain signal-specific. Staging readback found both OTLP signal endpoints disabled. Verify any approved deployment origins and collector delivery on the candidate. The remaining transport inventory, resolved network addresses, network policy and hosted database callers still need evidence.",
         "The Docker runtime did not answer. The existing standalone loopback adapter supplied a disposable PostgreSQL 17.9 cluster with vector, btree_gist and the production migration fixture. All 65 affected tests passed, including traces across the API, PostgreSQL, outbox, Redis, worker, AI and the browser error receiver. Collector activation, destination policy and matching hosted receipts remain open.",
-        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately."
+        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately.",
+        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently."
       ],
       "owner": null,
       "depends_on": [],
@@ -409436,7 +409438,8 @@
         "Unauthorized storage origins are rejected before network and signed-URL creation, with intentional private routes allowed only by exact protected deployment settings. Broader socket-level DNS/IP controls and production network egress verification remain open.",
         "Both bill providers now reject direct IP literals in production and unsafe or mixed DNS answers at connect time, with dev/test HTTP only on literal loopback. Verify selected staging/launch endpoints and remaining native, SDK and telemetry egress paths with network evidence on the frozen candidate.",
         "Both payment adapters now block private or mixed DNS sets in all six start, recovery and verification paths. The same socket check and redirect rejection cover live SMS.ir, Resend and the customer Telegram client. Isolated PostgreSQL verified payment and delivery outcomes, including retries, unknown sends and process shutdown. Private internal services, SDK calls, telemetry and deployed network policy still require separate evidence.",
-        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately."
+        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately.",
+        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently."
       ],
       "owner": null,
       "depends_on": [],
@@ -409499,7 +409502,8 @@
         "The detached staging queue now rejects HTTP redirects and caps live JSON at 256 KiB for the release metadata and notification-retry readiness reads. The socket timeout remains 30 seconds. The loopback fixture received no redirected request and verified exact-limit acceptance and oversized rejection.",
         "The protected promotion checker now refuses redirects before contacting a target and requests fresh staging metadata and readiness. The loopback assertions and live v0.5.1 readback passed. Verify the final accepted candidate with its exact API commit.",
         "Staging release header and storage denial reads now ignore local curl defaults, keep the 20-second deadline and bound transfers. The storage check requires a complete direct HTTP 403. Native loopback reproduced the old redirect and oversized-response admissions, and all 88 staging tests passed after the fix. Read-only live probes passed on v0.5.1; exact v0.6.0 deployment and broader outbound checks remain open.",
-        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately."
+        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately.",
+        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently."
       ],
       "owner": null,
       "depends_on": [],
@@ -409592,7 +409596,8 @@
         "HTTP payment recovery now releases an unused response stream on the existing 404/204 absence path. The new fixture reproduced the missing closure. All 224 affected gateway, top-up and callback tests passed and the critical file met its unchanged thresholds. The remaining provider transport inventory and exact staged candidate checks remain open.",
         "A failed signed storage connection probe now closes its unfinished response body promptly. The 35 migrated storage API cases preserve the existing authority, content, credential masking, configuration and version-scoped cleanup safeguards. The outbound inventory and deployed candidate remain open.",
         "Staging release header and storage denial reads now ignore local curl defaults, keep the 20-second deadline and bound transfers. The storage check requires a complete direct HTTP 403. Native loopback reproduced the old redirect and oversized-response admissions, and all 88 staging tests passed after the fix. Read-only live probes passed on v0.5.1; exact v0.6.0 deployment and broader outbound checks remain open.",
-        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately."
+        "Private AI readiness and completions share one fixed destination check and the existing bounded transport. Local deployed-origin and worker fixtures passed. Verify selected storage, collector, network policy and deployed responses separately.",
+        "Sentry envelopes use the public DNS-at-connect guard or a separately approved exact local relay. Both web and server lanes failed closed on private addresses and receipt checks passed on loopback TLS. Verify the deployed receivers, private routes, storage and traces independently."
       ],
       "owner": null,
       "depends_on": [],
@@ -426217,7 +426222,8 @@
           "checks": [
             2881323177133512,
             2759459076080936,
-            4344640302012483
+            4344640302012483,
+            1678515626095705
           ],
           "source_evidence": [
             504867543476242,
@@ -426225,7 +426231,7 @@
             3257771873966330,
             3986382045678922,
             746340631219295,
-            3405625178383778
+            4465988624705345
           ],
           "source_renewals": [
             951585837364996,
@@ -426244,7 +426250,8 @@
             3084322614488992,
             2569797323340346,
             1349355370811221,
-            699261659765857
+            699261659765857,
+            3631492503088565
           ]
         }
       }
@@ -426380,7 +426387,8 @@
             554227731357372,
             4344640302012483,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            1678515626095705
           ],
           "source_evidence": [
             1182217888245805,
@@ -426392,7 +426400,7 @@
             4333719847802498,
             1639515628579144,
             2196600251640641,
-            3405625178383778,
+            4465988624705345,
             2422616193266870,
             3422403367217932,
             1532479249894326,
@@ -426443,7 +426451,8 @@
             2471958412697010,
             3440258845201848,
             191394677872588,
-            106374051722332
+            106374051722332,
+            3631492503088565
           ]
         }
       }
@@ -426733,7 +426742,8 @@
             554227731357372,
             4344640302012483,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            1678515626095705
           ],
           "source_evidence": [
             1182217888245805,
@@ -426745,7 +426755,7 @@
             4333719847802498,
             1639515628579144,
             2196600251640641,
-            3405625178383778,
+            4465988624705345,
             2422616193266870,
             3422403367217932,
             1532479249894326,
@@ -426796,7 +426806,8 @@
             2471958412697010,
             3440258845201848,
             191394677872588,
-            106374051722332
+            106374051722332,
+            3631492503088565
           ]
         }
       }
@@ -426912,7 +426923,7 @@
             878789146717865,
             184613648321339,
             680981381061175,
-            3405625178383778,
+            4465988624705345,
             1157169327596250,
             2563405803285017,
             2843385801107809,
@@ -426930,7 +426941,8 @@
             554227731357372,
             4344640302012483,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            1678515626095705
           ],
           "source_renewals": [
             2239269390123849,
@@ -426971,7 +426983,8 @@
             2471958412697010,
             291815512280475,
             191394677872588,
-            106374051722332
+            106374051722332,
+            3631492503088565
           ]
         }
       }
@@ -427087,7 +427100,7 @@
             878789146717865,
             184613648321339,
             680981381061175,
-            3405625178383778,
+            4465988624705345,
             1157169327596250,
             2563405803285017,
             2843385801107809,
@@ -427105,7 +427118,8 @@
             554227731357372,
             4344640302012483,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            1678515626095705
           ],
           "source_renewals": [
             2239269390123849,
@@ -427146,7 +427160,8 @@
             2471958412697010,
             291815512280475,
             191394677872588,
-            106374051722332
+            106374051722332,
+            3631492503088565
           ]
         }
       }
@@ -427509,7 +427524,7 @@
             878789146717865,
             184613648321339,
             680981381061175,
-            3405625178383778,
+            4465988624705345,
             1157169327596250,
             2563405803285017,
             2843385801107809,
@@ -427527,7 +427542,8 @@
             554227731357372,
             4344640302012483,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            1678515626095705
           ],
           "source_renewals": [
             2239269390123849,
@@ -427568,7 +427584,8 @@
             2471958412697010,
             291815512280475,
             191394677872588,
-            106374051722332
+            106374051722332,
+            3631492503088565
           ]
         }
       }
@@ -427614,10 +427631,11 @@
             408743326365910,
             3081634443113298,
             2966034690691359,
-            4344640302012483
+            4344640302012483,
+            1678515626095705
           ],
           "source_evidence": [
-            3405625178383778,
+            4465988624705345,
             2752605459844465,
             3689002454873470,
             680981381061175,
@@ -427641,7 +427659,8 @@
             2569797323340346,
             1349355370811221,
             239515042949512,
-            2706245043230041
+            2706245043230041,
+            3631492503088565
           ]
         }
       }
@@ -432374,10 +432393,11 @@
             4370485259777089,
             3599733208962602,
             2767164995599508,
-            4344640302012483
+            4344640302012483,
+            1678515626095705
           ],
           "source_evidence": [
-            3405625178383778,
+            4465988624705345,
             3983280837054608,
             22071275750422,
             1225596886225839,
@@ -432399,7 +432419,8 @@
             2510315420543102,
             2569797323340346,
             1349355370811221,
-            2706245043230041
+            2706245043230041,
+            3631492503088565
           ]
         }
       }
@@ -432613,7 +432634,7 @@
             3102798690401964,
             1312104955077758,
             4390466607613829,
-            2286632157739342,
+            563888748144449,
             2384360727376038,
             3192154593406260,
             2993540581497920,
@@ -432626,8 +432647,8 @@
             2598836337286407,
             530320371982540,
             3202695869825601,
-            2043471063609957,
-            690493221759097,
+            327127834202750,
+            3359528968217094,
             2953013127405089
           ],
           "checks": [
@@ -432647,7 +432668,8 @@
             4498164637378451,
             512071536045839,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            1678515626095705
           ],
           "limitations": [
             "Local HTTPS receiver acknowledgments prove the compiled integration and privacy boundary. The exact staged API and worker events still need live Sentry project readback on the accepted release."
@@ -432729,7 +432751,8 @@
             2890783503153741,
             4018870264738996,
             3596202757358328,
-            2755183945257549
+            2755183945257549,
+            3639648645139724
           ]
         }
       }
@@ -432805,7 +432828,7 @@
             3102798690401964,
             1312104955077758,
             4390466607613829,
-            2286632157739342,
+            563888748144449,
             2384360727376038,
             3192154593406260,
             2993540581497920,
@@ -432818,8 +432841,8 @@
             2598836337286407,
             530320371982540,
             3202695869825601,
-            2043471063609957,
-            690493221759097,
+            327127834202750,
+            3359528968217094,
             2953013127405089
           ],
           "checks": [
@@ -432839,7 +432862,8 @@
             4498164637378451,
             512071536045839,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            1678515626095705
           ],
           "limitations": [
             "Local HTTPS receiver acknowledgments prove the compiled integration and privacy boundary. The exact staged API and worker events still need live Sentry project readback on the accepted release."
@@ -432921,7 +432945,8 @@
             2890783503153741,
             4018870264738996,
             3596202757358328,
-            2755183945257549
+            2755183945257549,
+            3639648645139724
           ]
         }
       }
@@ -433079,7 +433104,7 @@
             2211072514436837,
             3192154593406260,
             2384360727376038,
-            2286632157739342,
+            563888748144449,
             4363839482195469,
             3102798690401964,
             1312104955077758,
@@ -433094,8 +433119,8 @@
             2598836337286407,
             530320371982540,
             3202695869825601,
-            2043471063609957,
-            690493221759097,
+            327127834202750,
+            3359528968217094,
             2953013127405089,
             3167945269187301
           ],
@@ -433124,7 +433149,8 @@
             4498164637378451,
             512071536045839,
             4241975284569437,
-            77939619947518
+            77939619947518,
+            1678515626095705
           ],
           "source_renewals": [
             3723168532346971,
@@ -433257,7 +433283,8 @@
             2890783503153741,
             4018870264738996,
             3596202757358328,
-            2755183945257549
+            2755183945257549,
+            3639648645139724
           ]
         }
       }
@@ -522684,7 +522711,7 @@
           "source_evidence": [
             3192154593406260,
             2384360727376038,
-            2286632157739342,
+            563888748144449,
             4068907337808313,
             2910294446990841,
             1013376386242972,
@@ -522698,7 +522725,8 @@
             2440473332368631,
             554227731357372,
             4498164637378451,
-            3916482982146901
+            3916482982146901,
+            1678515626095705
           ],
           "source_renewals": [
             397949702808446,
@@ -522718,7 +522746,8 @@
             873947314958632,
             2471958412697010,
             1895779899449867,
-            106374051722332
+            106374051722332,
+            789508857692915
           ]
         }
       }
@@ -827909,6 +827938,7 @@
       "1015762649621962": "Current CI summaries list the test, owner, status, age, expiry and temporary coverage. The nightly summary shows active quarantines and observed flaky cases separately across the existing seven-day history. Missing history stays unknown.",
       "2881323177133512": "The NestJS domain-method decorator creates a child span under the active request, preserves the original method receiver and errors, and bypasses instrumentation when tracing is off.",
       "2759459076080936": "A compiled forced-password-change request exported the domain operation and actual PostgreSQL outbox insert spans. The database row retained the domain parent for the worker. Trigger failure preserved the database state and exported only safe error statuses. One successful retry produced one outbox row and one worker delivery receipt through the isolated transport.",
+      "1678515626095705": "T-06.04.04.01–05 • API, worker and browser error envelopes now share provider DNS-at-connect enforcement on public HTTPS requests. IP targets, local names and mixed DNS answers fail before sending. An operator may pin one exact loopback HTTPS relay on a nonprivileged port independently of the DSN. Redirects remain rejected, receipts are bounded and must match the event, and failures retain the existing redaction and lane limits. The shared provider and reporting run passed 94 tests, 39 package checks passed, and a migrated PostgreSQL fixture passed 29 controller and HTTPS cases including certificate verification, user input privacy and separate server acknowledgements. No live alert was sent.",
       "1762046272381502": "The PostgreSQL outbox stores the validated server span context on insert and the compiled worker starts a consumer span under the same trace and parent. The direct and transaction-pool code paths captured a real wallet-credit trigger insert without leaking context after commit or rollback.",
       "2195444719539233": "The exact 0290 to 0291 upgrade preserves legacy rows and journal replay, rejects malformed context and keeps the original trace metadata immutable. Delivery receipt and log checks ran on the original outbox row.",
       "1934380837387590": "The integration test makes a real CSRF-protected forced password change against the compiled API, verifies the exact committed PostgreSQL outbox row and drives the compiled worker poll with a local email transport. The receiver observes matching trace IDs and parent span IDs, and PostgreSQL records one delivery receipt.",
@@ -843229,9 +843259,9 @@
         "path": "apps/api/src/metrics/outbox-trace.integration.test.ts",
         "sha256": "7f9b0035b4f03fa5519a11a12448abf5d4a7636ccbd7922f5eb79aa7318af7b0"
       },
-      "3405625178383778": {
+      "4465988624705345": {
         "path": "docs/operations/structured-logging.md",
-        "sha256": "158f827890ab9e01eafae7ff30e1b9e94692293d1dd051861b7de0bedc18bae4"
+        "sha256": "054a36626bf17add62f510ee421201868cd2c63267e95221886907dd1c6b48ba"
       },
       "2129465916285122": {
         "path": "apps/api/src/metrics/database-telemetry.ts",
@@ -843693,9 +843723,9 @@
         "path": "apps/worker/src/jobs/queue-trace.ts",
         "sha256": "8cbddba9fb5a19829eadb1b97a8501ab7b609d3ff58d6910fd270f160223c959"
       },
-      "2286632157739342": {
+      "563888748144449": {
         "path": "apps/api/src/route-errors/route-errors-http.integration.test.ts",
-        "sha256": "d93619c88196f8f5a41cffe9ba7b8b1d4f57853cafd76d28200b9a66d435f5fd"
+        "sha256": "4b7402a52d2c3ed956bbf43ac9c731e7b0dabcf93170728bf429c27984e38c51"
       },
       "993862177984224": {
         "path": "apps/web/src/hooks/useRouteErrorReport.test.tsx",
@@ -843705,13 +843735,13 @@
         "path": "apps/web/src/hooks/useRouteErrorReport.ts",
         "sha256": "b64d5f6932d0a07a373d8cde4ef3a6fb455ce748b8de277ed7cf2fcd0ec40fb0"
       },
-      "2043471063609957": {
+      "327127834202750": {
         "path": "packages/shared/src/error-reporting.test.ts",
-        "sha256": "6635c294eca2a9144021b3fe9757f75b4e1f4747b4b51ac6b80a9195a08fba5b"
+        "sha256": "5965f7ce68bbfcc2fa71a9e1a2b8e98b028d4615f43793937d5f1b9b3bcd1b8d"
       },
-      "690493221759097": {
+      "3359528968217094": {
         "path": "packages/shared/src/error-reporting.ts",
-        "sha256": "559dbca196909717532df07e4fcddccf220e36fa05d861e7d4b8f680f129e5f6"
+        "sha256": "412325c09735fa2eef75aba066ba97f3c84db7942fad442f5cd0c2edd957c923"
       },
       "2211072514436837": {
         "path": "deploy/staging/test_notify_release.py",
@@ -878300,6 +878330,14 @@
         ],
         "scope": "Bound OTLP traces and PostgreSQL metrics to separate deployment-approved origins and exact private routes before exporter initialization. Host-local receivers require an explicit port and standard path. Endpoints reject credentials, URL parameters and arbitrary HTTP. Checked both built-in Compose/runbook destinations and all fixture callers. Eleven new negative tests failed before the fix. The telemetry build and 42 tests, shared build and 39 export checks, 42 web server tests, API typecheck and 17 isolated PostgreSQL metric exporter unit cases passed. ESLint, formatting and whitespace passed. The native container service stalled. Database-backed checks still require hosted results."
       },
+      "3631492503088565": {
+        "batch": "release-0.6-receiver-transport",
+        "base_commit": "cf8fbc8f7bdc97943c9c8909e68e43c100849738",
+        "paths": [
+          "docs/operations/structured-logging.md"
+        ],
+        "scope": "T-06.04.04.01–05 • API, worker and browser error envelopes now share provider DNS-at-connect enforcement on public HTTPS requests. IP targets, local names and mixed DNS answers fail before sending. An operator may pin one exact loopback HTTPS relay on a nonprivileged port independently of the DSN. Redirects remain rejected, receipts are bounded and must match the event, and failures retain the existing redaction and lane limits. The shared provider and reporting run passed 94 tests, 39 package checks passed, and a migrated PostgreSQL fixture passed 29 controller and HTTPS cases including certificate verification, user input privacy and separate server acknowledgements. No live alert was sent."
+      },
       "2791133069226499": {
         "batch": "release-0.6-domain-postgresql-tracing",
         "base_commit": "ccab6204524dd067239fc0241b4c779b3a72676d",
@@ -880464,6 +880502,16 @@
           "packages/shared/package.json"
         ],
         "scope": "Shared runtime now directly imports the existing locked MIT Undici 7.30.1 for provider connections. Frozen lock resolution and 39 export checks passed. No unrelated resolution changes."
+      },
+      "3639648645139724": {
+        "batch": "release-0.6-receiver-transport",
+        "base_commit": "cf8fbc8f7bdc97943c9c8909e68e43c100849738",
+        "paths": [
+          "apps/api/src/route-errors/route-errors-http.integration.test.ts",
+          "packages/shared/src/error-reporting.test.ts",
+          "packages/shared/src/error-reporting.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • API, worker and browser error envelopes now share provider DNS-at-connect enforcement on public HTTPS requests. IP targets, local names and mixed DNS answers fail before sending. An operator may pin one exact loopback HTTPS relay on a nonprivileged port independently of the DSN. Redirects remain rejected, receipts are bounded and must match the event, and failures retain the existing redaction and lane limits. The shared provider and reporting run passed 94 tests, 39 package checks passed, and a migrated PostgreSQL fixture passed 29 controller and HTTPS cases including certificate verification, user input privacy and separate server acknowledgements. No live alert was sent."
       },
       "36739710270591": {
         "batch": "release-0.6-process-error-reporting",
@@ -886461,6 +886509,14 @@
           "pnpm-lock.yaml"
         ],
         "scope": "Only the pinned Sonner stylesheet insertion patch changed in dependency metadata. Existing styles, wallet field feedback and payment behavior retain targeted browser and unit proof."
+      },
+      "789508857692915": {
+        "batch": "release-0.6-receiver-transport",
+        "base_commit": "cf8fbc8f7bdc97943c9c8909e68e43c100849738",
+        "paths": [
+          "apps/api/src/route-errors/route-errors-http.integration.test.ts"
+        ],
+        "scope": "T-06.04.04.01–05 • API, worker and browser error envelopes now share provider DNS-at-connect enforcement on public HTTPS requests. IP targets, local names and mixed DNS answers fail before sending. An operator may pin one exact loopback HTTPS relay on a nonprivileged port independently of the DSN. Redirects remain rejected, receipts are bounded and must match the event, and failures retain the existing redaction and lane limits. The shared provider and reporting run passed 94 tests, 39 package checks passed, and a migrated PostgreSQL fixture passed 29 controller and HTTPS cases including certificate verification, user input privacy and separate server acknowledgements. No live alert was sent."
       },
       "2098786505662424": {
         "batch": "2026-11-28-local-service-rehearsal",

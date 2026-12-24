@@ -1,3 +1,4 @@
+import { promises as dns, type LookupAddress } from 'node:dns';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { reportBrowserError, reportServerError } from './error-reporting.js';
 
@@ -115,4 +116,31 @@ it('caps concurrent server reports without occupying browser delivery slots and 
   }
   await reportServerError('WORKER_POLLER_FAILED');
   expect(transport).toHaveBeenCalledTimes(6);
+});
+
+it.each([
+  'https://fixturekey@127.0.0.1:9443/17',
+  'https://fixturekey@[::1]/17',
+  'https://fixturekey@169.254.169.254/17',
+  'https://fixturekey@private.localhost/17',
+])('keeps a non-public receiver out of both event lanes: %s', async (endpoint) => {
+  vi.stubEnv('ROUTE_ERROR_SENTRY_DSN', endpoint);
+  vi.stubEnv('SERVER_ERROR_SENTRY_DSN', endpoint);
+  vi.stubEnv('SENTRY_LOOPBACK_ORIGIN', 'https://127.0.0.1:9444');
+  await reportServerError('API_REQUEST_FAILED');
+  expect(await reportBrowserError('ROUTE_RENDER_FAILED', reference)).toBe('unavailable');
+  expect(transport).not.toHaveBeenCalled();
+});
+
+it('checks every DNS answer on the socket used for the hosted receiver', async () => {
+  const resolver: {
+    lookup(host: string, options: { all: true; verbatim: true }): Promise<LookupAddress[]>;
+  } = dns;
+  const lookup = vi.spyOn(resolver, 'lookup').mockResolvedValue([
+    { address: '93.184.216.34', family: 4 },
+    { address: '10.0.0.4', family: 4 },
+  ]);
+  vi.unstubAllGlobals();
+  expect(await reportBrowserError('ROUTE_RENDER_FAILED', reference)).toBe('unavailable');
+  expect(lookup).toHaveBeenCalledWith('receiver.example.test', { all: true, verbatim: true });
 });

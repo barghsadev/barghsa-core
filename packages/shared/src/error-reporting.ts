@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { fetchPublicProvider } from './auth-delivery/provider-fetch.js';
 import { readCappedJson } from './storage/read-capped-bytes.js';
 
 export const browserErrorCodes = ['CHUNK_LOAD_FAILED', 'ROUTE_RENDER_FAILED'] as const;
@@ -115,7 +116,16 @@ async function deliver(
 
   inFlight[lane]++;
   try {
-    const response = await fetch(endpoint, {
+    // A self-hosted relay must be pinned separately to the literal loopback
+    // socket. Public receivers use the DNS check on each new connection.
+    const relay = process.env.SENTRY_LOOPBACK_ORIGIN;
+    const send =
+      endpoint.hostname === '127.0.0.1' &&
+      endpoint.origin === relay &&
+      Number(endpoint.port) >= 1024
+        ? fetch
+        : fetchPublicProvider;
+    const response = await send(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-sentry-envelope' },
       body: envelope,

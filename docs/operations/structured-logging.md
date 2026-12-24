@@ -161,6 +161,20 @@ record count matches the trailer and the gzip SHA-256 matches the archived
 receipt. Verify the selected destination tier, restricted access, off-host
 restore and timer receipt before accepting persistent staging activation.
 
+## Error envelope transport
+
+Keep the browser and server Sentry DSNs in protected runtime configuration.
+The API and workers use HTTPS and check every resolved address on each new
+connection. A private address in a mixed answer rejects the entire connection.
+Redirects fail delivery. A matching event ID in the bounded response confirms
+receipt. Browser and server reports have separate concurrency limits.
+
+For an authorized HTTPS relay running alongside the reporting process, set
+`SENTRY_LOOPBACK_ORIGIN` to its exact `https://127.0.0.1:PORT` origin
+without a path or trailing slash. The port must be 1024 or higher and the
+certificate must cover the loopback IP. Keep the setting empty for hosted
+Sentry. It grants access only to that specific socket.
+
 ## API and worker traces
 
 The private trace overlay uses `http://trace-collector:4318/v1/traces`.
