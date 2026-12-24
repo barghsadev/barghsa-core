@@ -368,14 +368,14 @@ export class AccountRecoveryService {
       client.release();
     }
   }
-  async sendCode(actor: Actor, id: string, ip: string, expectedChallengeId?: string | null) {
+  async sendCode(actor: Actor, id: string, ip: string, expectedChallengeId: string | null) {
     const client = await getDbPool().connect();
     try {
       await client.query('BEGIN');
       const row = await this.staffCase(client, actor, id, 'crm:verify');
       if (row.state !== 'approved' || (row.approval_expires_at?.getTime() ?? 0) <= Date.now())
         throw new ConflictException('Approval unavailable or expired');
-      if (expectedChallengeId !== undefined && expectedChallengeId !== row.challenge_id)
+      if (expectedChallengeId !== row.challenge_id)
         throw new ConflictException('Recovery challenge changed');
       await this.currentTarget(client, row, actor);
       if (row.challenge_id)

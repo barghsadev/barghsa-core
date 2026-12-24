@@ -29784,7 +29784,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -29803,7 +29807,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": {
                     /** Format: uuid */
@@ -29812,7 +29816,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Case and challenge references for the new code. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reload the case before replacing an existing code. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

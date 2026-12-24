@@ -37373,6 +37373,18 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "description": ""
@@ -37414,11 +37426,14 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Case and challenge references for the new code."
+          },
+          "409": {
+            "description": "Reload the case before replacing an existing code."
           }
         },
         "summary": "Send a purpose-bound code to the approved new contact",

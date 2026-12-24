@@ -249,6 +249,16 @@ it('replays one authorized case creation and refuses a changed proposal or stale
   expect(send.status).toBe(200);
   const { challengeId } = (await send.json()) as { challengeId: string };
   expect((await post('/' + row.id + '/code', { expectedChallengeId: null })).status).toBe(409);
+  const resend = () => post('/' + row.id + '/code', { expectedChallengeId: challengeId });
+  expect((await resend()).status).toBe(429);
+  // Advance only this fixture's one-minute cooldown. A stale retry must still
+  // fail when delivery is available, without consuming the next send.
+  const aged = await http.pool.query(
+    'UPDATE rate_limit_windows SET events=ARRAY[events[1]-61000] WHERE security AND key=$1 AND window_ms=60000 AND cardinality(events)=1',
+    [`otp:dest:${row.newLogin}:60s`]
+  );
+  expect(aged.rowCount).toBe(1);
+  expect((await post('/' + row.id + '/code')).status).toBe(409);
   const saved = await read(row.id);
   await expect(saved.json()).resolves.toMatchObject({
     id: row.id,
@@ -260,6 +270,15 @@ it('replays one authorized case creation and refuses a changed proposal or stale
       expect.objectContaining({ event: 'account_recovery_reviewed' }),
       expect.objectContaining({ event: 'account_recovery_code_sent' }),
     ],
+  });
+  const replacement = await resend();
+  expect(replacement.status).toBe(200);
+  const next = (await replacement.json()) as { challengeId: string };
+  expect(next.challengeId).not.toBe(challengeId);
+  expect((await resend()).status).toBe(409);
+  await expect((await read(row.id)).json()).resolves.toMatchObject({
+    challengeId: next.challengeId,
+    contactVerified: false,
   });
 });
 it('requires independent review, sealed evidence, current permissions and recent step-up', async () => {
@@ -373,6 +392,7 @@ it('atomically replaces lost contacts, invalidates all old authentication and ma
     [randomUUID(), row.user]
   );
   expect((await verify(row.id, challengeId)).status).toBe(200);
+  expect((await post('/' + row.id + '/code')).status).toBe(409);
   const path = '/' + row.id + '/apply';
   expect((await post(path, { unrecognized: true })).status).toBe(400);
   expect(

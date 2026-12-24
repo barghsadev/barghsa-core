@@ -10,7 +10,7 @@ import {
   UseGuards,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { AccountRecoveryService } from './account-recovery.service.js';
@@ -89,17 +89,22 @@ export class AccountRecoveryController {
   @Post(':id/code')
   @RequiresStepUp()
   @HttpCode(200)
-  @ApiZodBody(sendCodeInput)
+  @ApiZodBody(sendCodeInput, { required: false })
+  @ApiResponse({ status: 200, description: 'Case and challenge references for the new code.' })
+  @ApiResponse({ status: 409, description: 'Reload the case before replacing an existing code.' })
   @ApiOperation({ summary: 'Send a purpose-bound code to the approved new contact' })
   send(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: unknown,
     @Req() req: AuthenticatedRequest
   ) {
-    const input = parse(sendCodeInput, body ?? {});
-    return this.service.sendCode(req.session, id, req.ip ?? '', input.expectedChallengeId);
+    const input = parse(sendCodeInput, body === undefined ? {} : body);
+    // Older clients omit the reference for an initial send. Only an explicit
+    // match on the locked case may replace an existing challenge.
+    return this.service.sendCode(req.session, id, req.ip ?? '', input.expectedChallengeId ?? null);
   }
   @Post(':id/apply')
+  @ApiZodBody(applyInput.unwrap(), { required: false })
   @RequiresStepUp()
   @HttpCode(200)
   @ApiOperation({ summary: 'Apply single-use verified recovery and revoke old authentication' })
