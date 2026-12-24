@@ -1,3 +1,4 @@
+import { setFixedCalendarTime } from './fixed-calendar-time';
 import { fillManualRecordDateTime } from './record-date-time-fixture';
 import { test, expect, type Page } from './coverage-fixture';
 import { approveRiskConfirmation } from './confirmation-fixture';
@@ -16,6 +17,8 @@ import {
 } from '../src/test/electricity-change-fixtures.js';
 
 async function shell(page: Page, locale: 'en' | 'fa') {
+  // Review the October 6 commands after the request and before their effective time.
+  await setFixedCalendarTime(page, new Date('2026-10-05T10:00:00Z'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
   await page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} }));

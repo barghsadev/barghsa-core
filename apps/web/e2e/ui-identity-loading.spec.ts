@@ -60,9 +60,9 @@ for (const fa of [false, true])
       })) {
         const avatar = page.getByRole('img', { name: name + ' ' + size, exact: true });
         await expect(avatar.locator('[data-slot="avatar-fallback"]')).toHaveText(fa ? 'مس' : 'AB');
-        const bounds = await avatar.boundingBox();
-        expect(bounds!.width).toBe(pixels);
-        expect(bounds!.height).toBe(pixels);
+        // Firefox can lose fractional precision when subtracting two RTL page coordinates.
+        await expect(avatar).toHaveCSS('width', `${pixels}px`);
+        await expect(avatar).toHaveCSS('height', `${pixels}px`);
       }
       for (const status of ['online', 'offline', 'busy']) {
         const avatar = page.locator('[data-status="' + status + '"]');
@@ -106,8 +106,9 @@ for (const fa of [false, true])
           name: (fa ? 'گروه ' : 'Group ') + size,
           exact: true,
         });
-        expect((await group.locator('[data-slot="avatar-group-count"]').boundingBox())!.width).toBe(
-          pixels
+        await expect(group.locator('[data-slot="avatar-group-count"]')).toHaveCSS(
+          'width',
+          `${pixels}px`
         );
         await expect(group.locator('[data-slot="avatar-badge"]')).toBeVisible();
       }
@@ -131,20 +132,18 @@ for (const fa of [false, true])
         loading.locator('[data-slot="skeleton-chart"] [data-slot="skeleton"]')
       ).toHaveCount(6);
       await expect(loading.locator('[data-slot="skeleton"]')).toHaveCount(16);
-      expect((await loading.locator('[data-slot="skeleton"]').nth(4).boundingBox())!.height).toBe(
-        128
-      );
-      const avatarShape = await loading.locator('[data-slot="skeleton"]').nth(5).boundingBox();
-      expect(avatarShape!.width).toBe(40);
-      expect(avatarShape!.height).toBe(40);
+      await expect(loading.locator('[data-slot="skeleton"]').nth(4)).toHaveCSS('height', '128px');
+      const avatarShape = loading.locator('[data-slot="skeleton"]').nth(5);
+      await expect(avatarShape).toHaveCSS('width', '40px');
+      await expect(avatarShape).toHaveCSS('height', '40px');
       const skeleton = loading.locator('[data-slot="skeleton"]').first();
       expect(
         await skeleton.evaluate((node) => getComputedStyle(node, '::after').animationName)
       ).toBe('shimmer');
       const horizontal = page.locator('[data-slot="separator"][data-orientation="horizontal"]');
       const vertical = page.locator('[data-slot="separator"][data-orientation="vertical"]');
-      expect((await horizontal.boundingBox())!.height).toBe(1);
-      expect((await vertical.boundingBox())!.width).toBe(1);
+      await expect(horizontal).toHaveCSS('height', '1px');
+      await expect(vertical).toHaveCSS('width', '1px');
       expect((await vertical.boundingBox())!.height).toBeGreaterThan(20);
       await accessible(page);
       await page.screenshot({ path: info.outputPath('skeletons.png'), fullPage: true });

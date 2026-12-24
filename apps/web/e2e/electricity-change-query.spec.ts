@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { test, expect, type Page } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { crmShell } from './crm-shell-fixture';
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { adminText as increaseText } from '@barghsa/i18n/electricity-increase-decision-forms';
 import { adminText as priceText } from '@barghsa/i18n/electricity-price-forms';
 import {
@@ -114,8 +115,17 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(reason).toHaveCount(0);
     await expect(approvalReason).toHaveCount(0);
     await page.goBack();
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    await expect(leave).toBeVisible();
+    await leave
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
     await expect(open).toBeVisible();
     await page.goForward();
+    await expect(approveLink).toBeVisible();
     await page.goForward();
     await expect(approvalReason).toHaveValue('');
     expect(new URL(page.url()).pathname).toBe(

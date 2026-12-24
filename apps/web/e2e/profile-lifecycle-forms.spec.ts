@@ -653,7 +653,9 @@ for (const locale of ['en', 'fa'] as const) {
       .getByRole('link', { name: lifecycleFormText('backToTicket', locale), exact: true })
       .click();
     await expect(
-      page.locator('article').getByText(t('tickets.closed', locale), { exact: true })
+      page
+        .locator('article[data-slot="ticket-detail"] > header')
+        .getByText(t('tickets.closed', locale), { exact: true })
     ).toBeVisible();
     expect(writes).toHaveLength(2);
     expect(writes[1]).toEqual(writes[0]);
