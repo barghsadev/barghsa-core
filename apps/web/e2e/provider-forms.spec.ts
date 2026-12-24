@@ -491,14 +491,22 @@ for (const locale of ['en', 'fa'] as const)
       await expect(page.getByRole('alert').filter({ hasText: portFeedback })).toBeVisible();
       await expect(port).toHaveAccessibleDescription(portFeedback);
       expect(emailWrites).toHaveLength(0);
-      await port.fill(locale === 'fa' ? '۴۶۵' : '465');
       const senderOptions = page.getByText(emailProviderEntryText('emailSenderOptions', locale), {
         exact: true,
       });
+      const disclosureOffset = () =>
+        senderOptions.evaluate((node) => {
+          const form = node.closest('form')!;
+          return node.getBoundingClientRect().top - form.getBoundingClientRect().top;
+        });
+      const beforeCorrection = await disclosureOffset();
+      await port.fill(locale === 'fa' ? '۴۶۵' : '465');
       const replyTo = page.locator('#email-provider-replyTo');
       await expect(page.locator('#email-provider-fromEmail')).toBeVisible();
       await expect(replyTo).not.toBeVisible();
       await senderOptions.click();
+      await expect(port).not.toHaveAttribute('aria-invalid', 'true');
+      expect(await disclosureOffset()).toBeCloseTo(beforeCorrection, 0);
       await replyTo.fill('support@example.test');
       await senderOptions.click();
       await expect(replyTo).not.toBeVisible();

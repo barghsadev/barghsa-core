@@ -767,7 +767,6 @@ export function AddressWorkspace({
                         <StreetAddressCount length={draftStreet.length} locale={locale} />
                       </span>
                     }
-                    reserveMessageSpace={false}
                     inputProps={{
                       'aria-required': true,
                       dir: 'auto',
@@ -799,7 +798,7 @@ export function AddressWorkspace({
                         <FormDescription>
                           {tSettingsForms('postalCodeHelp', locale)}
                         </FormDescription>
-                        <FormMessage />
+                        <FormMessage reserveSpace className="min-h-8" />
                       </FormItem>
                     )}
                   />

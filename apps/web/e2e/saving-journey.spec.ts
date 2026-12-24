@@ -859,6 +859,7 @@ for (const locale of ['en', 'fa'] as const)
       page.getByRole('button', { name: tSettingsForms('retryOriginal', locale), exact: true })
     );
     await expect(page).toHaveURL(/\/savings\/orders\/new\?step=2$/);
+    await expect(fullAddress).toHaveCount(0);
     await expect(page.getByText('Saving Street')).toBeVisible();
     await expect(addressSaved).toHaveCount(1);
     await expectNoticeBelowPageHeader(addressSaved);

@@ -1384,7 +1384,6 @@ function SmtpFields({
           <div className="min-w-0">
             <Field
               binding={feedback.bind('port')}
-              error={feedback.errors.port?.message}
               errorId={feedback.errorId('port')}
               label={sec('port')}
               required
@@ -1397,15 +1396,26 @@ function SmtpFields({
                 onChange={(value) => set('port', value)}
               />
             </Field>
-            {form.port !== standardPort && !feedback.errors.port && (
-              <button
-                type="button"
-                className="mt-1 min-h-6 text-start text-xs font-medium text-primary underline underline-offset-4 hover:text-primary/80"
-                onClick={() => set('port', standardPort)}
+            {/* Keep the next disclosure still when blur swaps an error for the suggested port. */}
+            <div className="mt-1 grid min-h-11 [&>*]:col-start-1 [&>*]:row-start-1">
+              <span
+                id={feedback.errorId('port')}
+                role={feedback.errors.port ? 'alert' : undefined}
+                aria-hidden={!feedback.errors.port}
+                className={cn('text-sm text-destructive', !feedback.errors.port && 'invisible')}
               >
-                {providerFormText('usePort', uiLocale).replace('{port}', standardPort)}
-              </button>
-            )}
+                {feedback.errors.port?.message ?? providerFormText('port', uiLocale)}
+              </span>
+              {form.port !== standardPort && !feedback.errors.port && (
+                <button
+                  type="button"
+                  className="min-h-6 justify-self-start text-start text-xs font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+                  onClick={() => set('port', standardPort)}
+                >
+                  {providerFormText('usePort', uiLocale).replace('{port}', standardPort)}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </RecordEditorSection>
