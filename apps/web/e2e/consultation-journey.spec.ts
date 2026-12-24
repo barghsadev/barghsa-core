@@ -484,7 +484,24 @@ for (const locale of ['en', 'fa'] as const)
     });
 
     await page.addInitScript((value) => localStorage.setItem('barghsa.locale', value), locale);
-    await page.goto('/consultations');
+    // The staff and customer handoffs each start a new document. Wait for that
+    // document's data read before checking the rendered state, including the
+    // completed offer screen where the previous offer must be absent.
+    async function openRequests(path: string) {
+      const base = path.startsWith('/admin/')
+        ? '/api/admin/consultations/requests'
+        : '/api/consultations/requests';
+      const endpoint = path.includes(requestId) ? base + '/' + requestId : base;
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (r) => r.request().method() === 'GET' && new URL(r.url()).pathname === endpoint
+        ),
+        page.goto(path),
+      ]);
+      expect(response.ok()).toBe(true);
+    }
+
+    await openRequests('/consultations');
     await expect(
       page.getByRole('heading', { name: consultationCopy('title', locale) })
     ).toBeVisible();
@@ -509,7 +526,7 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page.getByText(consultationCopy('noFee', locale))).toBeVisible();
 
     operatingContext = 'staff';
-    await page.goto('/admin/consultations');
+    await openRequests('/admin/consultations');
     await expect(
       page.getByRole('heading', { name: consultationCopy('staffTitle', locale) })
     ).toBeVisible();
@@ -595,7 +612,7 @@ for (const locale of ['en', 'fa'] as const)
     ).toHaveAttribute('href', `/admin/invoices/${invoiceId}`);
 
     operatingContext = 'customer';
-    await page.goto(`/consultations/${requestId}`);
+    await openRequests(`/consultations/${requestId}`);
     await expect(
       page.getByText(consultationCopy('assignedStaff', locale), { exact: true })
     ).toBeVisible();
@@ -740,17 +757,17 @@ for (const locale of ['en', 'fa'] as const)
     ).toBeVisible();
     expect(acceptedAt).toBe(submittedAt);
 
-    await page.goto(`/consultations/${requestId}`);
+    await openRequests(`/consultations/${requestId}`);
     await expect(
       page.getByRole('region', { name: appCopy('workflow.summary', locale) }).getByRole('link', {
         name: consultationCopy('acceptedAwaitingPayment', locale),
       })
     ).toHaveAttribute('href', `/invoices/${invoiceId}`);
-    await page.goto(`/consultations/${requestId}/offer`);
+    await openRequests(`/consultations/${requestId}/offer`);
     await expect(
       page.getByRole('link', { name: consultationCopy('continueToPayment', locale), exact: true })
     ).toHaveAttribute('href', `/invoices/${invoiceId}`);
-    await page.goto('/consultations');
+    await openRequests('/consultations');
     const viewInvoice = page.getByRole('link', { name: consultationCopy('viewInvoice', locale) });
     await expect(viewInvoice).toHaveAttribute('href', `/invoices/${invoiceId}`);
     const paymentHash = walletReview().hash;
@@ -784,7 +801,7 @@ for (const locale of ['en', 'fa'] as const)
       page.getByRole('progressbar', { name: appCopy('invoices.payment.progress', locale) })
     ).toHaveAttribute('aria-valuenow', '100');
     operatingContext = 'staff';
-    await page.goto('/admin/consultations');
+    await openRequests('/admin/consultations');
     await page.getByRole('link', { name: new RegExp(`${title[locale]}.*Buyer Example`) }).click();
     await page.locator(`a[href*="/${requestId}/decisions/complete"]`).click();
     await page
@@ -810,7 +827,7 @@ for (const locale of ['en', 'fa'] as const)
     await expect(page).toHaveURL(new RegExp(`/admin/consultations/${requestId}$`));
 
     operatingContext = 'customer';
-    await page.goto(`/consultations/${requestId}`);
+    await openRequests(`/consultations/${requestId}`);
     await expect(
       page.getByRole('heading', { name: consultationCopy('history', locale) })
     ).toBeVisible();
@@ -818,7 +835,7 @@ for (const locale of ['en', 'fa'] as const)
     await expect(
       page.getByRole('region', { name: appCopy('workflow.summary', locale) })
     ).toContainText(consultationCopy('status_completed', locale));
-    await page.goto(`/consultations/${requestId}/offer`);
+    await openRequests(`/consultations/${requestId}/offer`);
     await expect(
       page.getByText(consultationCopy('offerPageUnavailable', locale), { exact: true })
     ).toBeVisible();

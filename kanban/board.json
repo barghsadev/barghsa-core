@@ -6161,7 +6161,7 @@
           "source_evidence": [
             4155077857331170,
             746745553962495,
-            3051273623537623,
+            2897180403580713,
             1309875503329690,
             827730331730238,
             1059218929590674,
@@ -6205,7 +6205,8 @@
             351041899243143,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "source_renewals": [
             3723168532346971,
@@ -6268,7 +6269,8 @@
             3443880675468879,
             1895779899449867,
             925507152301200,
-            3903078622694415
+            3903078622694415,
+            2688438197151551
           ]
         }
       }
@@ -16852,7 +16854,8 @@
         "Hosted Firefox shard 2 still needs exact-source validation of stable contract template feedback and address validation focus. All affected cases passed locally.",
         "Mobile Safari admin retest v6-isolated-oetll41f passed 6/6 en/fa agent, catalogue and terms cases after fixing interaction failures in v6-isolated-e0mkyid0. Full hosted matrix and final candidate evidence still required.",
         "Hosted run 51668298079 shard chromium 4 (job 159715249629) hit the 30 s test limit on the combined city management and import flow, then passed on retry. Split the two independent journeys and kept all accessibility, step-up and conflict recovery checks, adding exact import counts before submission, on conflict and after retry. Both locales passed twice in the production web runner (8/8 in 89 seconds, admin-city-workflows-cr7.log). The original CI timeout and flake rules remain in force. A clean hosted result on the changed source and full release matrix are outstanding.",
-        "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log). Require the full hosted browser matrix on final candidate."
+        "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log). Require the full hosted browser matrix on final candidate.",
+        "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained. Hosted candidate matrix and scheduled reliability gate remain open."
       ],
       "owner": null,
       "depends_on": [],
@@ -153922,7 +153925,7 @@
             1932559132008409,
             4304009153869744,
             1360360538191783,
-            4455745987935452,
+            3135906253218134,
             2068952590433464,
             4462449274023520
           ],
@@ -153987,7 +153990,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -154364,7 +154368,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            1483116778016784
+            1483116778016784,
+            517581132680475
           ],
           "presentation_renewals": [
             {
@@ -158881,7 +158886,7 @@
             4304009153869744,
             1360360538191783,
             4293585668964687,
-            4455745987935452,
+            3135906253218134,
             163978714290629,
             156997634257743,
             2106901455755222,
@@ -158955,7 +158960,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -159334,7 +159340,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            1032362341290911
+            1032362341290911,
+            517581132680475
           ],
           "presentation_renewals": [
             {
@@ -159599,7 +159606,7 @@
             4304009153869744,
             1360360538191783,
             4293585668964687,
-            4455745987935452,
+            3135906253218134,
             1080736195761980,
             2271367453778607,
             3999575892710316,
@@ -159690,7 +159697,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -160069,7 +160077,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            1032362341290911
+            1032362341290911,
+            517581132680475
           ],
           "presentation_renewals": [
             {
@@ -161645,7 +161654,7 @@
             4334113450261034,
             3695848507832204,
             2362051642429507,
-            4455745987935452,
+            3135906253218134,
             2810208212877880,
             3720852457067669,
             497505309752666,
@@ -161810,7 +161819,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-lifecycle-versioning-activation",
           "limitations": [
@@ -162187,7 +162197,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            1483116778016784
+            1483116778016784,
+            517581132680475
           ],
           "presentation_renewals": [
             {
@@ -164779,7 +164790,7 @@
             4063235151282498,
             2765623824112002,
             2283319512197072,
-            4455745987935452,
+            3135906253218134,
             1080736195761980,
             3720852457067669,
             2851594087460384,
@@ -164921,7 +164932,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/contract-document-lifecycle",
           "limitations": [
@@ -165246,7 +165258,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            1483116778016784
+            1483116778016784,
+            517581132680475
           ],
           "presentation_renewals": [
             {
@@ -223668,8 +223681,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -223865,7 +223878,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Existing UUIDv7/profile/product-linked consultation schema contains all nine constrained statuses, nullable owner/team/positive bigint fee/scope/deliverables/next step/validity/invoice and required timestamps. Full migration-backed HTTP fixtures and two upgrade cases exercise the production schema; no schema rebuild.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -224302,7 +224316,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -224629,8 +224644,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -224813,7 +224828,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Existing actor-guarded transition engine covers review, customer information response, fee offer, decline, paid acceptance, reasoned rejection/cancellation and completion. Replacement now updates and notifies under_review inside the invoice transaction before offer_pending. Real wallet settlement/paid invoice completion, decline cancellation, invalid transitions, lock waits, rollback and receipt replay exercised.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -225250,7 +225266,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -225559,8 +225576,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -225756,7 +225773,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Customer list/detail enforce active owned profile and matched session context; staff read/write permission and assignment boundaries retained. Consent-only owner projection follows authorization and never exposes login names; revoked consent clears list/detail values. Routing and foreign profile denial tests pass.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -226193,7 +226211,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -226501,8 +226520,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -226698,7 +226717,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Existing certificate consultation catalogue is legal-profile-only; individual direct submission rejected without writes. HTTP and bilingual Chromium/mobile Safari eligibility cases pass.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -227135,7 +227155,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -227444,8 +227465,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -227647,7 +227668,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Available consultation catalogue retains bilingual titles/descriptions/request actions and active/profile eligibility. Product loading recovery, unavailable validation and stale-context fencing remain tested.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -228084,7 +228106,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -228393,8 +228416,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -228613,7 +228636,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Profile-bound product selection, verification/admission checks and explicit confirmation retain draft on errors, fence profile switches, reject protected fields and once-only submission. Submission creates request/history/notification without invoice.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -229051,7 +229075,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -229365,8 +229390,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -229567,7 +229592,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Customer detail presents status/assigned staff fallback, scope/deliverables/validity/fee and authoritative accept/decline review while offer_pending. Opted-out staff names remain generic. Payment handoff and decline retain existing exact-money, invoice/review and retry protections. Single outer main landmark and page/dialog Axe checks pass.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -230004,7 +230030,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -230316,8 +230343,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -230513,7 +230540,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Profile-scoped list retains history, date/status filters, pagination, submission timestamp, consented staff owner or assigned fallback and next-action state. Existing-record access remains available after new-order admission denial. Live profile switches fence stale pages.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -230950,7 +230978,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -231260,8 +231289,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -231457,7 +231486,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Every recorded transition issues the existing localized profile-scoped notification. New regression proves all five submission/review/offer/replacement/re-offer events have five notifications and exact replay creates none. Detail history preserves immutable acting context, timestamp/reason and consent-only actor names.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -231894,7 +231924,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -232207,8 +232238,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -232404,7 +232435,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Existing staff queue supports status/assignment/priority/age filters, current role checks, unassigned/mine/all views and bounded cursor pagination. Existing queue sources unchanged; assignment context and queue component/HTTP cases pass.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -232841,7 +232873,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -233156,8 +233189,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -233375,7 +233408,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Existing staff detail retains full history/customer and invoice metadata, fee/scope/deliverable/validity form and authoritative reviewed invoice action. Financial form ownership, exact amounts, validation/recovery, withdrawal and step-up/CSRF checks pass.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -233813,7 +233847,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -234123,8 +234158,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -234320,7 +234355,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Specified /api/staff/consultations/:id/fee alias shares existing guarded review/fee handler and transaction. Existing admin route retained. Unpaid replacement cancels old invoice atomically, records intermediate transition and notifies. Paid history blocks unpaid replacement. Exact 9007199254740993 alias fee and cross-route idempotent receipt tested.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -234757,7 +234793,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -235066,8 +235103,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -235263,7 +235300,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Specified /api/staff/consultations/:id/assign alias shares self/team assignment and active team/permission checks. Self assignment alias exercised; existing team/routing tests retained with consent-aware customer projection.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -235700,7 +235738,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -236010,8 +236049,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -236207,7 +236246,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Specified reject alias shares required reason validation and actor/role/transition audit boundaries. Customer forbidden and staff reasoned rejection exercised; paid rejection retains immutable paid invoice and refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -236644,7 +236684,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -236954,8 +236995,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -237151,7 +237192,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Specified cancel alias shares required reason validation, unpaid invoice cancellation and audit/notification. Customer forbidden and staff cancellation exercised. Paid closure remains separate reviewed/refund workflow.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -237588,7 +237630,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -237914,8 +237957,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             1434549060499859,
@@ -238105,7 +238148,8 @@
             4241975284569437,
             77939619947518,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Existing paid fee changes create additive charge/credit/refund obligations without replacing or mutating the paid invoice. Real wallet payment, adjustments, cancellation of unpaid revised charge, refund coverage/recovery, post-lock authority/clock, exact plan replay and rollbacks pass in API and both browser engines.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/consultation-lifecycle-acceptance",
@@ -238543,7 +238587,8 @@
             1446083254968864,
             2677335708986010,
             3179391494328182,
-            3538294038487515
+            3538294038487515,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -380336,7 +380381,7 @@
             730940356100376,
             1758097041561815,
             2337688325984346,
-            87681257272154,
+            4320988629388364,
             1203543720192799,
             2993250366058018,
             833300123015707,
@@ -380383,7 +380428,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/document-template-current-acceptance",
@@ -380454,7 +380500,8 @@
             4054989015484806,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            2787641353586310
           ],
           "presentation_renewals": [
             {
@@ -381724,7 +381771,7 @@
             3735375605942658,
             4274592062801063,
             3464349746652280,
-            4455745987935452,
+            3135906253218134,
             4058071527660510,
             3523808726256937,
             2212715328699886,
@@ -381779,7 +381826,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/document-access-upload-current-acceptance",
@@ -381938,7 +381986,8 @@
             3682308788867411,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            517581132680475
           ],
           "presentation_renewals": [
             {
@@ -382800,7 +382849,7 @@
             4492913735091020,
             786127769406485,
             3464349746652280,
-            4455745987935452,
+            3135906253218134,
             4058071527660510,
             3523808726256937,
             2212715328699886
@@ -382845,7 +382894,8 @@
             729832148113335,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/document-access-upload-current-acceptance",
@@ -383003,7 +383053,8 @@
             3682308788867411,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            517581132680475
           ],
           "presentation_renewals": [
             {
@@ -419885,7 +419936,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "source_evidence": [
             4155077857331170,
@@ -419895,11 +419947,11 @@
             1255058006629533,
             589935205098200,
             1548455535662599,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             3464385496536432,
             4293585668964687,
-            4455745987935452,
+            3135906253218134,
             1723128809567676,
             1333993179142404,
             3307355547830624,
@@ -420036,7 +420088,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            786420639069377
+            786420639069377,
+            4469368380697790
           ]
         }
       }
@@ -422472,7 +422525,7 @@
           "reviewed_sha": "5e7409c3c09edc7a2e92b03c055412385db84a93",
           "source_evidence": [
             2159854770261409,
-            3051273623537623,
+            2897180403580713,
             335271907751690,
             3774533380736034,
             3560469650798218,
@@ -422495,7 +422548,8 @@
             1418917016749917,
             2291110747314973,
             1343038730863584,
-            1824458608215104
+            1824458608215104,
+            2926302681228070
           ],
           "source_renewals": [
             3484706494781459,
@@ -422506,7 +422560,8 @@
             675158269690473,
             2779859542166328,
             379629933088433,
-            3861200816182428
+            3861200816182428,
+            2688438197151551
           ]
         }
       }
@@ -435830,7 +435885,7 @@
             1643755100889011,
             1445828957094069,
             4291094411747914,
-            87681257272154,
+            4320988629388364,
             303756598426272,
             2993250366058018,
             833300123015707,
@@ -435862,7 +435917,8 @@
             3309408362338952,
             4241975284569437,
             77939619947518,
-            3124432779265764
+            3124432779265764,
+            2926302681228070
           ],
           "source_renewals": [
             1872091724219701,
@@ -435888,7 +435944,8 @@
             4403498635210530,
             4427960250264861,
             2563274732642052,
-            262383534683453
+            262383534683453,
+            2787641353586310
           ]
         }
       }
@@ -464014,7 +464071,7 @@
           "status": "accepted",
           "reviewed_sha": "8537a580ac5e95b51ae7d6407da33f3d21c5642d",
           "source_evidence": [
-            3051273623537623,
+            2897180403580713,
             242017731477868,
             3400704896245222,
             4211908912393445,
@@ -464132,7 +464189,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-consultation-offer-layout/proof.json",
           "scope_dispositions": [
@@ -464197,7 +464255,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            1811660108827809
+            1811660108827809,
+            2688438197151551
           ]
         }
       }
@@ -467274,8 +467333,8 @@
           "source_evidence": [
             574721831710352,
             2695634549019076,
-            3051273623537623,
-            4455745987935452,
+            2897180403580713,
+            3135906253218134,
             1080736195761980,
             242017731477868,
             4276629794485888,
@@ -467501,7 +467560,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-signature-target-and-fields/proof.json",
           "scope_dispositions": [
@@ -467601,7 +467661,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            3941704163093991
+            3941704163093991,
+            3422647397836673
           ]
         }
       }
@@ -471124,11 +471185,11 @@
             2014826982542595,
             2159854770261409,
             3036987097061760,
-            87681257272154,
+            4320988629388364,
             1015345108242664,
             4293585668964687,
             3695848507832204,
-            4455745987935452,
+            3135906253218134,
             2810208212877880,
             1080736195761980,
             268315542797148,
@@ -471667,7 +471728,8 @@
             4235972727092956,
             1916872404072325,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-conditional-form-closure/proof.json",
           "scope_dispositions": [
@@ -471813,7 +471875,8 @@
             3795587509745996,
             2823292983504796,
             3538294038487515,
-            937744568216979
+            937744568216979,
+            735698243359401
           ]
         }
       }
@@ -472350,7 +472413,7 @@
           "reviewed_sha": "270eedb3bbf6fd2df6679e4a7a49b821290ecfe2",
           "source_evidence": [
             574721831710352,
-            3051273623537623,
+            2897180403580713,
             242017731477868,
             4276629794485888,
             2479051554377210,
@@ -472480,7 +472543,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-conditional-heading-acceptance/proof.json",
           "scope_dispositions": [
@@ -472547,7 +472611,8 @@
             1895779899449867,
             106374051722332,
             3903078622694415,
-            1811660108827809
+            1811660108827809,
+            2688438197151551
           ]
         }
       }
@@ -473748,8 +473813,8 @@
             1031648991229123,
             3315945139045705,
             1548455535662599,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             3464385496536432,
             3519224122221042,
             4293585668964687,
@@ -473946,7 +474011,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-critical-accessibility",
           "limitations": [
@@ -474301,7 +474367,8 @@
             1895779899449867,
             588302996778980,
             3538294038487515,
-            1278394235422812
+            1278394235422812,
+            76536221580039
           ]
         }
       }
@@ -474471,8 +474538,8 @@
             1031648991229123,
             3315945139045705,
             1548455535662599,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             3464385496536432,
             3519224122221042,
             4293585668964687,
@@ -474669,7 +474736,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-critical-accessibility",
           "limitations": [
@@ -475024,7 +475092,8 @@
             1895779899449867,
             588302996778980,
             3538294038487515,
-            1278394235422812
+            1278394235422812,
+            76536221580039
           ]
         }
       }
@@ -475664,8 +475733,8 @@
             1031648991229123,
             3315945139045705,
             1548455535662599,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             3464385496536432,
             3519224122221042,
             4293585668964687,
@@ -475863,7 +475932,8 @@
             4498164637378451,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-critical-accessibility",
           "limitations": [
@@ -476218,7 +476288,8 @@
             1895779899449867,
             588302996778980,
             3538294038487515,
-            1278394235422812
+            1278394235422812,
+            76536221580039
           ]
         }
       }
@@ -507759,15 +507830,15 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             2495249341873047,
             1015345108242664,
             519370271945974,
             1760276247034885,
-            4455745987935452,
+            3135906253218134,
             2810208212877880,
             1080736195761980,
             3720852457067669,
@@ -508607,7 +508678,8 @@
             3482088241102446,
             729832148113335,
             3916482982146901,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-team-member-recovery/proof.json",
           "limitations": [
@@ -508761,7 +508833,8 @@
             3108524751053767,
             1483375916570213,
             1230549526218372,
-            2359678759833583
+            2359678759833583,
+            4469368380697790
           ]
         }
       }
@@ -558752,7 +558825,7 @@
             2258714948440049,
             3014846962615430,
             4293585668964687,
-            4455745987935452,
+            3135906253218134,
             163978714290629,
             1767723501123595,
             2106901455755222,
@@ -558832,7 +558905,8 @@
             4241975284569437,
             3916482982146901,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "criterion_result": "Contract list columns and accepted-party/commercial-value snapshots, current and historical terms, schedules, selected-version timeline, amendment lineage, signed/version-bound documents and linked order/invoice/prerequisite status verified in current customer/staff compositions.",
           "limitations": [
@@ -558906,7 +558980,8 @@
             2042482495668528,
             588302996778980,
             3538294038487515,
-            1032362341290911
+            1032362341290911,
+            517581132680475
           ],
           "presentation_renewals": [
             {
@@ -575788,7 +575863,7 @@
             1821062070914407,
             4320533840304176,
             4420231772269939,
-            87681257272154,
+            4320988629388364,
             851055486208105,
             1666969386648801,
             535344655181390,
@@ -575858,7 +575933,8 @@
             3041458502608664,
             3916482982146901,
             3490234876202473,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "criterion_result": "Solar four-stage intake verifies property/building data, grid choice and on-grid bill field, contract-preparation/agreement review and owner/profile-bound final snapshot/receipt. Foreign profile/site snapshots, unfinished address and pending departure cannot bypass guards.",
           "limitations": [
@@ -575945,7 +576021,8 @@
             4235231505257778,
             588302996778980,
             1857086821121946,
-            3538294038487515
+            3538294038487515,
+            2787641353586310
           ],
           "presentation_renewals": [
             {
@@ -599267,7 +599344,7 @@
             4371245809852268,
             1100151262414737,
             338720675991114,
-            3051273623537623,
+            2897180403580713,
             1309875503329690,
             827730331730238,
             2227830664876664,
@@ -599452,7 +599529,8 @@
             351041899243143,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/four-service-rehearsal",
           "limitations": [
@@ -599972,7 +600050,8 @@
             3443880675468879,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            2688438197151551
           ],
           "presentation_renewals": [
             {
@@ -601116,7 +601195,7 @@
             4371245809852268,
             1100151262414737,
             338720675991114,
-            3051273623537623,
+            2897180403580713,
             1309875503329690,
             827730331730238,
             2227830664876664,
@@ -601301,7 +601380,8 @@
             351041899243143,
             4498164637378451,
             3916482982146901,
-            2002907681308945
+            2002907681308945,
+            2926302681228070
           ],
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/four-service-rehearsal",
           "limitations": [
@@ -601819,7 +601899,8 @@
             3443880675468879,
             1895779899449867,
             106374051722332,
-            3903078622694415
+            3903078622694415,
+            2688438197151551
           ],
           "presentation_renewals": [
             {
@@ -604948,8 +605029,8 @@
             4312945680566615,
             1548455535662599,
             3036987097061760,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             2985026908849260,
             3464385496536432,
             519370271945974,
@@ -605583,7 +605664,8 @@
             3988535614716711,
             1126658297765714,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/staff-order-detail-authority",
@@ -606891,7 +606973,8 @@
             620360209444921,
             706860626042483,
             3538294038487515,
-            2359678759833583
+            2359678759833583,
+            76536221580039
           ],
           "presentation_renewals": [
             {
@@ -612744,13 +612827,13 @@
             1255058006629533,
             1021865527892159,
             589935205098200,
-            87681257272154,
-            3051273623537623,
+            4320988629388364,
+            2897180403580713,
             519370271945974,
             4293585668964687,
             2763300025822839,
             1199993569761701,
-            4455745987935452,
+            3135906253218134,
             3720852457067669,
             2241240753648327,
             3010972074124685,
@@ -613829,7 +613912,8 @@
             4290941447986501,
             3490234876202473,
             2002907681308945,
-            2236259867564171
+            2236259867564171,
+            2926302681228070
           ],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/release-0.5-performance-evidence-acceptance/acceptance-proof.json",
           "scope_dispositions": [
@@ -614060,7 +614144,8 @@
             3503524312995797,
             1857086821121946,
             3903078622694415,
-            937744568216979
+            937744568216979,
+            4469368380697790
           ]
         },
         "batches": [
@@ -827386,6 +827471,7 @@
       "887551976061438": "Two English and Persian form journeys passed across all five browser projects (20 cases). The provider check now verifies the collapsed sender controls before opening them, keeps the original expanded input counts and checks the exact localized domain hint. The zone check verifies the localized city, selected IANA description and existing wire payload. All 80 invoice correction cases passed across both locales, themes and five projects with the correction-specific accessible descriptions. The default Firefox 1572 crashed in axe in 16 cases. The nightly-pinned Firefox 1575 passed those 16 cases. Focused lint, formatting and web typecheck passed. No production behavior, axe rules, financial checks, retry assertions or matrix gates changed.",
       "1914630305252813": "The staged sign-up test now checks the hidden empty strength bar still exposes zero in the DOM, is absent from the accessibility tree, and becomes visible on input and through blur. The existing submission, denial and draft checks remain. All 10 targeted cases across five browser projects, 19 registration native-form cases and three password field cases passed. Web typecheck, lint and formatting passed.",
       "791673162380073": "Changes affect the two-language product availability retry, notification draft discard, version history, stale terms preview and draft replacement checks. Retained exact read/write counts, channel outcomes, conflict revisions, rendering and injection assertions. All 40 selected production browser cases passed on the five configured projects without retries. Web typecheck, touched-file lint and formatting passed.",
+      "2926302681228070": "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained.",
       "1029453738124796": "Quarantine metadata requires an owner, issue link and valid expiry. The actual retry fixture rejected a first-failed retry. Strict promotion mode rejects active or expired critical entries, and the current strict registry readback found zero of either.",
       "1237989929905277": "The hosted rollup queried all seven scheduled runs. One has full outcome artifacts and six historical details are reported unavailable. The current run has a complete rollup. The final-candidate promotion package and the successful scheduled receiver receipt remain separate release gates.",
       "507581735192059": "47 targeted filter, middleware and logger unit assertions passed. They cover stable error codes, EN/FA localization, severity, generated UUIDv7 and valid inbound correlation propagation, and independent request contexts.",
@@ -831681,9 +831767,9 @@
         "path": ".github/workflows/browser-nightly.yml",
         "sha256": "a5d073f7dfa53c4afcf95d5189c516fff638e13f78d7e955ff592ec62d4f40d2"
       },
-      "3051273623537623": {
+      "2897180403580713": {
         "path": "apps/web/e2e/consultation-journey.spec.ts",
-        "sha256": "00b0c265b2464687550d0fdcda94576249223db1787733d4094d0d08d3a2bdea"
+        "sha256": "d9ce8d1701285c6b39a4c4a7a2042b245e6417c500cdc826344b3af0212e3044"
       },
       "1309875503329690": {
         "path": "apps/web/e2e/coverage-fixture.ts",
@@ -842197,9 +842283,9 @@
         "path": "apps/web/src/lib/contract-authoring-limits.ts",
         "sha256": "d749544b7b85401ef01f6adaa8fdd378e1aebe8da7fa694a8c1225ac600e43d1"
       },
-      "4455745987935452": {
+      "3135906253218134": {
         "path": "apps/web/e2e/contract-review-signature-forms.spec.ts",
-        "sha256": "7041481bb3a6a12b7eee4182aca0fa26eda4f99bc4389ba244b7e6133fa61d39"
+        "sha256": "258f8c536e144c0904489fc9d179229f8b9dc2aa64308b2eded122764d67ade4"
       },
       "2068952590433464": {
         "path": "packages/i18n/src/contract-review-signature.ts",
@@ -842969,9 +843055,9 @@
         "path": "apps/web/e2e/consultation-form-fixture.ts",
         "sha256": "f05ce40dd3dcb67072072e6da86d6c584b72d5855cd6e0517f632676725af3d2"
       },
-      "87681257272154": {
+      "4320988629388364": {
         "path": "apps/web/e2e/consultation-forms.spec.ts",
-        "sha256": "df2ab544361dba4622dba322a739596317ceba09bb6a8ce61f76ca55a9498963"
+        "sha256": "af1c1dd5cd319ca589ad55a80e02ca46e0c4866c024f39bd45c84665caa4fce6"
       },
       "2985026908849260": {
         "path": "apps/web/e2e/consultation-paid-resolution-form-fixture.ts",
@@ -850254,6 +850340,14 @@
           "pnpm-lock.yaml"
         ],
         "scope": "T-06.07.02.01 • Frozen dependency patch review. The workspace pnpm audit dropped from 27 findings to eight (seven moderate, one low), zero high or critical. The production-filtered workspace report has two moderate minimatch findings under the internal ESLint configuration. Remaining development paths include Nest CLI and archiver glob, Stryker, TypeScript ESLint and Ladle Koa. Retain these advisories for compatible upstream releases and verify final image SBOMs separately. CI audit gate, frozen offline install, production app/auth builds, 228 gzip budgets and four budget tests, API/web types, generated contract + client, affected lint, 37 login/onboarding cases, 96 migrated API cases, 79 proxy and auth cases and all three native nightly isolation checks passed."
+      },
+      "2688438197151551": {
+        "batch": "nightly-consultation-and-version-reads",
+        "base_commit": "a7f4a9f09372b162d35c728343e0cf0ac2ff57b5",
+        "paths": [
+          "apps/web/e2e/consultation-journey.spec.ts"
+        ],
+        "scope": "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained."
       },
       "2897000423732868": {
         "batch": "release-0.6-promotion-receipt-binding",
@@ -870015,6 +870109,14 @@
         ],
         "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
       },
+      "517581132680475": {
+        "batch": "nightly-consultation-and-version-reads",
+        "base_commit": "a7f4a9f09372b162d35c728343e0cf0ac2ff57b5",
+        "paths": [
+          "apps/web/e2e/contract-review-signature-forms.spec.ts"
+        ],
+        "scope": "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained."
+      },
       "146781469177967": {
         "batch": "release-0.6-summary-access",
         "base_commit": "8283e5aa298d285fd0253877787c60887dc4c5b6",
@@ -871181,6 +871283,15 @@
           "packages/ui/src/styles.css"
         ],
         "scope": "The staff contract and consultation return links, solar record heading and postal queue header now anchor feedback. Signing actions reserve space when scrolled into view. Validation notices yield to open comboboxes and select menus. Solar terms use normal word boundaries to avoid expensive shaping of long connected Persian input. Preserved full input, byte and character validation, commands, previews, CSRF rotation and receipt checks. The first mobile run exposed eight failures, including a WebKit notification covering the next signature action. Four signature and four staff postal journeys passed after clearing navigation targets. Four consultation and four solar handoff journeys passed, as did 116 affected Vitest checks, web typecheck, production builds, formatting and lint. The remaining three solar template timeouts showed a notice intercepting the selector. The final build passed all four original solar template journeys with added popup and overflow checks and all eight affected mobile combobox cases. Zero retries and original time limits throughout."
+      },
+      "76536221580039": {
+        "batch": "nightly-consultation-and-version-reads",
+        "base_commit": "a7f4a9f09372b162d35c728343e0cf0ac2ff57b5",
+        "paths": [
+          "apps/web/e2e/consultation-forms.spec.ts",
+          "apps/web/e2e/consultation-journey.spec.ts"
+        ],
+        "scope": "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained."
       },
       "2935408286826044": {
         "batch": "release-0.5-expanded-verification-settings",
@@ -873804,6 +873915,14 @@
           "apps/api/src/documents/document-template.controller.ts"
         ],
         "scope": "Command DTO inventory now covers 431 mutation handlers with Nest Body inputs, including 428 declared envelopes. The remaining three are isolated non-command paths: authenticated provider updates and whitelisted browser reports and analytics. Reviewed delegated profile, administration, electricity, upload, document, retention, knowledge, guardrail and configuration parsing. Rules-only edits validate all seven allowed strict rule shapes against the locked policy type. Record signing takes only a session-derived actor and an optional empty command. A generated contract test now requires input metadata for every mutation except the six named external callbacks and telemetry receivers, with separate binary and multipart checks. Verified 466 closed JSON envelopes in 474 routes, plus the PDF and template upload limits. Reviewed 57 changed operations, limited to request bodies. Contract generation, five drift and policy tests, client generation check, types, changed lint, format and diff passed. Local migrated PostgreSQL 17.9 and unit checks: 616 passed in 22 files. The ticket SQL review digest changed for metadata only after verifying identical query source and bound caller identity. Confirm the exact hosted gate, both document suites and multipart uploads using a working MinIO service before final acceptance. A declared contract does not itself enforce behavior."
+      },
+      "2787641353586310": {
+        "batch": "nightly-consultation-and-version-reads",
+        "base_commit": "a7f4a9f09372b162d35c728343e0cf0ac2ff57b5",
+        "paths": [
+          "apps/web/e2e/consultation-forms.spec.ts"
+        ],
+        "scope": "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained."
       },
       "1652671012131347": {
         "batch": "release-0.6-durable-multipart-operations",
@@ -879396,6 +879515,16 @@
           "apps/web/e2e/solar-document-review-forms.spec.ts"
         ],
         "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
+      },
+      "4469368380697790": {
+        "batch": "nightly-consultation-and-version-reads",
+        "base_commit": "a7f4a9f09372b162d35c728343e0cf0ac2ff57b5",
+        "paths": [
+          "apps/web/e2e/consultation-forms.spec.ts",
+          "apps/web/e2e/consultation-journey.spec.ts",
+          "apps/web/e2e/contract-review-signature-forms.spec.ts"
+        ],
+        "scope": "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained."
       },
       "3647825575626706": {
         "batch": "release-0.6-reconciliation-review",
@@ -886197,6 +886326,15 @@
         ],
         "scope": "The staff contract and consultation return links, solar record heading and postal queue header now anchor feedback. Signing actions reserve space when scrolled into view. Validation notices yield to open comboboxes and select menus. Solar terms use normal word boundaries to avoid expensive shaping of long connected Persian input. Preserved full input, byte and character validation, commands, previews, CSRF rotation and receipt checks. The first mobile run exposed eight failures, including a WebKit notification covering the next signature action. Four signature and four staff postal journeys passed after clearing navigation targets. Four consultation and four solar handoff journeys passed, as did 116 affected Vitest checks, web typecheck, production builds, formatting and lint. The remaining three solar template timeouts showed a notice intercepting the selector. The final build passed all four original solar template journeys with added popup and overflow checks and all eight affected mobile combobox cases. Zero retries and original time limits throughout."
       },
+      "3422647397836673": {
+        "batch": "nightly-consultation-and-version-reads",
+        "base_commit": "a7f4a9f09372b162d35c728343e0cf0ac2ff57b5",
+        "paths": [
+          "apps/web/e2e/consultation-journey.spec.ts",
+          "apps/web/e2e/contract-review-signature-forms.spec.ts"
+        ],
+        "scope": "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained."
+      },
       "2050227294878687": {
         "batch": "release-0.5-theme-direction-completion",
         "base_commit": "99a749417c203687e75fc79fa6cf3223629d2ff5",
@@ -887186,6 +887324,15 @@
           "apps/web/src/pages/AdminSolarDocumentsPage.tsx"
         ],
         "scope": "Hosted browser run 51668298079 identified notifications blocking contract refresh and solar guidance editing. The attempted solar scenario split still blocked the action in all four desktop Chromium and mobile Safari cases. Traces showed the stacked alert intercepting clicks. Kept the original end-to-end journey intact, anchored alerts below staff actions and added geometry assertions. The production build, web typecheck, format, lint, 228 size budgets and 12/12 Chromium, Firefox and Mobile Safari en/fa scenarios passed (contract-solar-receipt-actions-staff7.log)."
+      },
+      "735698243359401": {
+        "batch": "nightly-consultation-and-version-reads",
+        "base_commit": "a7f4a9f09372b162d35c728343e0cf0ac2ff57b5",
+        "paths": [
+          "apps/web/e2e/consultation-forms.spec.ts",
+          "apps/web/e2e/contract-review-signature-forms.spec.ts"
+        ],
+        "scope": "Hosted WebKit shard 2 job 159715249779 reported a radio pointer failure and two 30s case timeouts. Local WebKit initially passed 5/5 with 0.8s DOM polling delays across successive document loads. The updated tests require the restored six choices in view, a checked radio and a successful GET bound to each request or signing version before evaluating the existing UI and command assertions. Production WebKit and Mobile Safari passed 16/16 en/fa in 75.06 s (consultation-signing-receipt-safari-candidates7c.log). Existing test deadlines and transaction assertions retained."
       },
       "540682085602748": {
         "batch": "release-0.6-admin-theme-default",

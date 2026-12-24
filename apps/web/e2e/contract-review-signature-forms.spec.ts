@@ -141,12 +141,25 @@ for (const [locale, theme] of [
     await form.getByRole('button', { name: copy('clearSigningDocument') }).click();
   }
   async function openSigning(page: Page, request: boolean, version = acceptedVersion) {
-    await page
-      .getByRole('link', {
-        name: word(request ? 'prepareSignature' : 'recordSignature'),
-        exact: true,
-      })
-      .click();
+    const action = page.getByRole('link', {
+      name: word(request ? 'prepareSignature' : 'recordSignature'),
+      exact: true,
+    });
+    const prefix = new URL(page.url()).pathname.startsWith('/admin/')
+      ? '/api/admin/contracts'
+      : '/api/contracts';
+    const [view] = await Promise.all([
+      page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          response.request().method() === 'GET' &&
+          url.pathname === prefix + '/' + contractId + '/signature' &&
+          url.searchParams.get('versionId') === version
+        );
+      }),
+      action.click(),
+    ]);
+    expect(view.ok()).toBe(true);
     await expect(page).toHaveURL(
       new RegExp(
         `/contracts/${contractId}/${request ? 'signature-request' : 'record-signature'}/${version}`

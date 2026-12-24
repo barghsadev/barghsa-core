@@ -299,7 +299,11 @@ for (const [locale, theme] of settings) {
     await expect(noResults).toBeVisible();
     await expect(products).toHaveCount(0);
     await search.clear();
+    await expect(products.getByRole('radio')).toHaveCount(6);
+    await initial.scrollIntoViewIfNeeded();
+    await expect(initial).toBeInViewport({ ratio: 1 });
     await initial.check();
+    await expect(initial).toBeChecked();
     await expect(brief).toBeHidden();
     await briefToggle.click();
     await brief.fill('Same description');
