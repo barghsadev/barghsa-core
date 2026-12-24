@@ -4,7 +4,7 @@ import { t, type Locale } from '@barghsa/i18n/workspace';
 import { tSaving } from '@barghsa/i18n/saving';
 import { FileCheck2Icon, MessagesSquareIcon, PackageIcon, ReceiptTextIcon } from 'lucide-react';
 
-export interface QuickStatusCardsProps {
+export interface QuickStatusCounts {
   /** Contracts in the Active lifecycle state. */
   activeContracts: number;
   /** Pending orders awaiting processing. */
@@ -13,11 +13,16 @@ export interface QuickStatusCardsProps {
   openTickets: number;
   /** Unpaid / overdue invoices. */
   unpaidInvoices: number;
+}
+
+interface QuickStatusCardsProps extends QuickStatusCounts {
+  access: { invoices: boolean; contracts: boolean; orders: boolean };
   /** UI locale. */
   locale?: Locale;
 }
 
 export function QuickStatusCards({
+  access,
   activeContracts,
   pendingOrders,
   openTickets,
@@ -28,6 +33,7 @@ export function QuickStatusCards({
   const cards = [
     {
       key: 'contracts',
+      visible: access.contracts,
       label: 'dashboard.overview.contractStatus',
       href: '/contracts',
       search: { state: 'Active' },
@@ -36,12 +42,14 @@ export function QuickStatusCards({
     },
     {
       key: 'orders',
+      visible: access.orders,
       label: 'dashboard.overview.activeOrders',
       count: pendingOrders,
       icon: PackageIcon,
     },
     {
       key: 'tickets',
+      visible: true,
       label: 'dashboard.overview.openTickets',
       href: '/tickets',
       search: { status: 'active', scope: 'active' },
@@ -50,13 +58,14 @@ export function QuickStatusCards({
     },
     {
       key: 'invoices',
+      visible: access.invoices,
       label: 'dashboard.overview.pendingInvoices',
       href: '/invoices',
       search: { status: 'unpaid' },
       count: unpaidInvoices,
       icon: ReceiptTextIcon,
     },
-  ];
+  ].filter((card) => card.visible);
   const row = 'flex min-h-12 min-w-0 items-center gap-2 rounded-lg px-2 text-sm';
   return (
     <div className="space-y-2" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
@@ -86,22 +95,24 @@ export function QuickStatusCards({
           );
         })}
       </ul>
-      <div className="grid grid-cols-2 gap-x-2 border-t text-sm leading-snug font-medium">
-        <Link
-          to="/electricity/orders"
-          search={{ status: 'pending' }}
-          className="inline-flex min-h-11 min-w-0 items-center break-words text-primary underline underline-offset-4"
-        >
-          {t('electricity.orders.title', locale)}
-        </Link>
-        <Link
-          to="/savings/orders"
-          search={{ status: 'pending' }}
-          className="inline-flex min-h-11 min-w-0 items-center break-words text-primary underline underline-offset-4"
-        >
-          {tSaving('orders', locale)}
-        </Link>
-      </div>
+      {access.orders && (
+        <div className="grid grid-cols-2 gap-x-2 border-t text-sm leading-snug font-medium">
+          <Link
+            to="/electricity/orders"
+            search={{ status: 'pending' }}
+            className="inline-flex min-h-11 min-w-0 items-center break-words text-primary underline underline-offset-4"
+          >
+            {t('electricity.orders.title', locale)}
+          </Link>
+          <Link
+            to="/savings/orders"
+            search={{ status: 'pending' }}
+            className="inline-flex min-h-11 min-w-0 items-center break-words text-primary underline underline-offset-4"
+          >
+            {tSaving('orders', locale)}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { dashboardText } from '@barghsa/i18n/dashboard';
 import { productionManifest } from './production-manifest';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './coverage-fixture';
@@ -74,9 +75,20 @@ for (const locale of ['en', 'fa'] as const) {
     await page.goto('/app');
     const quick = page.getByRole('navigation', { name: shellText('quickNavigation', locale) });
     const main = page.getByRole('main');
+    const viewAll = main.getByRole('link', {
+      name: dashboardText('invoice.viewAll', locale),
+      exact: true,
+    });
     await expect(quick.locator('a[href="/wallet"]')).toBeVisible();
-    await expect(main.locator('a[href="/invoices"]')).toBeVisible();
-    await expect(main.locator('a[href="/contracts"]')).toHaveCount(0);
+    await expect(viewAll).toBeVisible();
+    await expect(viewAll).toHaveAttribute('href', '/invoices?status=unpaid');
+    await expect(main.locator('a[href="/invoices?status=unpaid"]')).toHaveCount(2);
+    await expect(
+      main.locator('a[href="/contracts"], a[href^="/contracts?"], a[href^="/contracts/"]')
+    ).toHaveCount(0);
+    await expect(
+      main.locator('a[href^="/electricity/orders"], a[href^="/savings/orders"]')
+    ).toHaveCount(0);
     await page.goto('/invoices');
     await expect(quick.getByRole('link')).toHaveCount(4);
     await expect(quick.locator('a[href="/invoices"]')).toHaveAttribute('aria-current', 'page');
@@ -103,8 +115,12 @@ for (const locale of ['en', 'fa'] as const) {
       (await new AxeBuilder({ page }).include('#dashboard-navigation').analyze()).violations
     ).toEqual([]);
     await page.goto('/app');
-    await expect(main.locator('a[href="/contracts"]')).toBeVisible();
-    await expect(main.locator('a[href="/invoices"]')).toHaveCount(0);
+    await expect(viewAll).toBeVisible();
+    await expect(viewAll).toHaveAttribute('href', '/contracts?state=Active');
+    await expect(main.locator('a[href="/contracts?state=Active"]')).toHaveCount(2);
+    await expect(
+      main.locator('a[href="/invoices"], a[href^="/invoices?"], a[href^="/invoices/"]')
+    ).toHaveCount(0);
     await page.getByRole('button', { name: shellText('menu', locale), exact: true }).click();
     await expect(aside.locator('a[href="/tickets"]')).toBeVisible();
   });

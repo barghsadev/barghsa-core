@@ -1,3 +1,5 @@
+import { discardStaffDraft } from './staff-draft-navigation';
+import { simpleElectricityOrderText } from '@barghsa/i18n/simple-electricity-order';
 import { addressWorkspaceText } from '../src/pages/address-workspace-text';
 import { profileCorrectionText } from '@barghsa/i18n/profile-correction';
 import { selectAddressLocation } from './address-location-fixture';
@@ -3050,7 +3052,7 @@ for (const locale of ['en', 'fa']) {
   });
 }
 
-for (const locale of ['en', 'fa']) {
+for (const locale of ['en', 'fa'] as const) {
   test(`ordering uses the product API contract and retries unavailable products (${locale})`, async ({
     page,
   }) => {
@@ -3128,8 +3130,11 @@ for (const locale of ['en', 'fa']) {
         locale === 'fa' ? 'بارگذاری محصولات برق انجام نشد' : 'Could not load electricity products'
       );
       await expect(page.getByRole('radio')).toHaveCount(0);
-      await alert
-        .getByRole('button', { name: locale === 'fa' ? 'تلاش دوباره' : 'Try again', exact: true })
+      await main
+        .getByRole('button', {
+          name: simpleElectricityOrderText('checkAvailability', locale),
+          exact: true,
+        })
         .click();
     }
     await expect(main.getByRole('alert')).toHaveCount(0);
@@ -3343,6 +3348,8 @@ for (const locale of ['en', 'fa'] as const) {
         await editor
           .getByRole('button', { name: locale === 'fa' ? 'انصراف' : 'Cancel', exact: true })
           .click();
+        await discardStaffDraft(page, locale);
+        await expect(editor).toHaveCount(0);
         expect(writes).toHaveLength(1);
       }
       await page
@@ -3680,6 +3687,7 @@ for (const locale of ['en', 'fa'] as const) {
       await editor
         .getByRole('button', { name: locale === 'fa' ? 'انصراف' : 'Cancel', exact: true })
         .click();
+      await discardStaffDraft(page, locale);
       await expect(page).toHaveURL(`/admin/notifications/${template.id}`);
     }
     expect(writes).toBe(12);
@@ -4015,6 +4023,8 @@ test('TOS preview renders safely, shows changes and blocks stale publication', a
   await expect(publish).toBeDisabled();
   reload = true;
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await discardStaffDraft(page, 'en');
+  expect(writes).toHaveLength(1);
   await page.getByRole('link', { name: 'Publish', exact: true }).click();
   await expect(changes.locator('ins')).toContainText('Latest wording');
   await expect(page.getByRole('radio', { name: 'Minor correction', exact: true })).toBeChecked();
@@ -4141,6 +4151,7 @@ test('TOS draft creation conflicts retain local content until explicit replaceme
   await page
     .getByRole('button', { name: 'Replace local text with saved draft', exact: true })
     .click();
+  await discardStaffDraft(page, 'en');
   await expect(english).toHaveText('Other saved draft');
   await expect(page.getByRole('button', { name: 'Update Draft', exact: true })).toBeEnabled();
   expect(writes).toBe(1);

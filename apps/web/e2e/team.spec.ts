@@ -514,6 +514,16 @@ for (const locale of ['fa', 'en'] as const) {
     await dialog
       .getByRole('button', { name: teamText('team.cancel', locale), exact: true })
       .click();
+    const leave = page.getByRole('dialog', {
+      name: formNavigationText('leaveDraftTitle', locale),
+      exact: true,
+    });
+    await expect(page.locator('#team-username')).toHaveValue('new@example.test');
+    await expect(page.locator('input[name="role"][value="Finance"]')).toBeChecked();
+    await leave
+      .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+      .click();
+    await expect(leave).toHaveCount(0);
     await expect(dialog).toHaveCount(0);
     expect(sent).toEqual([]);
     await trigger.click();

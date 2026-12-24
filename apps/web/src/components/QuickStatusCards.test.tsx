@@ -46,6 +46,7 @@ async function renderCards(locale: 'en' | 'fa') {
     root.render(
       <QuickStatusCards
         locale={locale}
+        access={{ invoices: true, contracts: true, orders: true }}
         activeContracts={2}
         pendingOrders={3}
         openTickets={1}

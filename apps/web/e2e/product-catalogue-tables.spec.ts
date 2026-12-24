@@ -1,3 +1,4 @@
+import { discardStaffDraft } from './staff-draft-navigation';
 import { test, expect } from './coverage-fixture';
 import AxeBuilder from '@axe-core/playwright';
 import { setupCatalogueForms } from './catalogue-form-fixture';
@@ -200,6 +201,7 @@ for (const type of catalogueTypes)
         .getByRole('main')
         .getByRole('link', { name: label(type), exact: true })
         .click();
+      await discardStaffDraft(page, locale);
       await expect(records).toHaveCount(3);
       failed = true;
       await page

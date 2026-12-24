@@ -1,3 +1,4 @@
+import { discardStaffDraft } from './staff-draft-navigation';
 import { test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
 import { t } from '@barghsa/i18n/admin-ui';
@@ -147,6 +148,7 @@ for (const locale of ['en', 'fa'] as const)
           .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
           .toBe(true);
         await page.getByRole('button', { name: label('cancel'), exact: true }).click();
+        await discardStaffDraft(page, locale);
         await expect(draft).toHaveCount(0);
         await page
           .getByRole('main')

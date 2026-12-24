@@ -59,6 +59,9 @@ it('does not fetch or render widgets denied by current profile permissions', asy
     )
   );
   expect(container.textContent).toContain('Legal agent');
+  await vi.waitFor(() => expect(container.querySelector('a[href="/tickets"]')).toBeTruthy());
+  expect(container.querySelectorAll('a')).toHaveLength(1);
+  expect(container.querySelectorAll('li')).toHaveLength(1);
   expect(container.querySelectorAll('[role="region"]')).toHaveLength(1);
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
     '/api/dashboard/context',

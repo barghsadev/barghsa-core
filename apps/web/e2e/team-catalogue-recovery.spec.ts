@@ -1,3 +1,4 @@
+import { formNavigationText } from '@barghsa/i18n/form-navigation';
 import { test, expect } from './coverage-fixture';
 import { crmShell } from './crm-shell-fixture';
 import AxeBuilder from '@axe-core/playwright';
@@ -166,6 +167,16 @@ for (const locale of ['en', 'fa'] as const)
       await form
         .getByRole('button', { name: fa ? 'انصراف' : 'Cancel', exact: true })
         .press('Enter');
+      const leave = page.getByRole('dialog', {
+        name: formNavigationText('leaveDraftTitle', locale),
+        exact: true,
+      });
+      await expect(page.locator('#team-username')).toHaveValue('local@example.test');
+      await leave
+        .getByRole('button', { name: formNavigationText('discardDraft', locale), exact: true })
+        .click();
+      await expect(leave).toHaveCount(0);
+      await expect(form).toHaveCount(0);
       await expect(page).toHaveURL(/settings\/team\/invitations$/);
       await main.locator('a[href="/settings/team/transfers"]').click();
       await page

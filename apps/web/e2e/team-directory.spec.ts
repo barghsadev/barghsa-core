@@ -110,12 +110,12 @@ for (const locale of ['en', 'fa'] as const)
       await expect(table.locator('[data-slot=avatar]')).toHaveCount(2);
       await expect(table.locator('time[datetime="2026-09-15T00:00:00Z"]')).toBeVisible();
       const owner = table.getByRole('row').filter({ hasText: fa ? 'مالک نمونه' : 'Example Owner' });
-      await expect(
-        owner.getByRole('button', {
-          name: fa ? 'انتقال مالکیت' : 'Transfer ownership',
-          exact: true,
-        })
-      ).toBeEnabled();
+      const transfer = owner.getByRole('link', {
+        name: fa ? 'انتقال مالکیت' : 'Transfer ownership',
+        exact: true,
+      });
+      await expect(transfer).toBeEnabled();
+      await expect(transfer).toHaveAttribute('href', '/settings/team/transfers/new');
       await expect(
         owner.getByRole('link', { name: fa ? 'ویرایش نقش‌ها' : 'Edit roles' })
       ).toHaveCount(0);
@@ -164,8 +164,21 @@ for (const locale of ['en', 'fa'] as const)
       await page.keyboard.press('Enter');
       await page.keyboard.press('Tab');
       await expect(dialog.locator('#invite-message')).toBeFocused();
-      await dialog.locator('#invite-message').fill(note);
-      await expect(dialog.locator('#invite-message')).toHaveAttribute('maxlength', '1000');
+      const message = dialog.locator('#invite-message');
+      const limit = 'a'.repeat(1000);
+      await message.fill(limit);
+      await expect(message).toHaveValue(limit);
+      await expect(message).not.toHaveAttribute('aria-invalid', 'true');
+      await message.fill(limit + 'b');
+      await expect(message).toHaveValue(limit + 'b');
+      await expect(message).toHaveAttribute('aria-invalid', 'true');
+      await dialog
+        .getByRole('button', { name: fa ? 'ارسال دعوت‌نامه' : 'Send invitation', exact: true })
+        .click();
+      await expect(message).toBeFocused();
+      expect(attempts).toBe(0);
+      await message.fill(note);
+      await expect(message).not.toHaveAttribute('aria-invalid', 'true');
       await expect
         .poll(() =>
           dialog.evaluate((node) =>

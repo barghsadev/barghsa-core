@@ -1,3 +1,4 @@
+import { discardStaffDraft } from './staff-draft-navigation';
 import AxeBuilder from '@axe-core/playwright';
 import { expandListFilters, test, expect } from './coverage-fixture';
 import { setupCatalogueForms } from './catalogue-form-fixture';
@@ -121,6 +122,8 @@ for (const locale of ['en', 'fa'] as const)
       await expect(name).toHaveValue(' Private changed team ');
       expect(reads).toBe(1);
       await page.getByRole('link', { name: team.name, exact: true }).click();
+      await discardStaffDraft(page, locale);
+      await expect(name).toHaveCount(0);
       await page.getByRole('button', { name: text('delete'), exact: true }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toContainText(team.name);
@@ -273,7 +276,9 @@ for (const locale of ['en', 'fa'] as const)
       await expect(reason).toHaveValue('Private reason retained');
       await page.getByRole('link', { name: copy('backToFeeRequest'), exact: true }).click();
       await expect(detail).toBeVisible();
+      await expect(reason).toHaveCount(0);
       await page.getByRole('link', { name: copy('backToStaffRequests'), exact: true }).click();
+      await discardStaffDraft(page, locale);
       await expect(records).toHaveCount(2);
       await expect(reason).toHaveCount(0);
       failed = true;

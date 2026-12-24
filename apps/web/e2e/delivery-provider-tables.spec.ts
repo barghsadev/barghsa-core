@@ -1,3 +1,4 @@
+import { discardStaffDraft } from './staff-draft-navigation';
 import AxeBuilder from '@axe-core/playwright';
 import { providerText, smsProviderText } from '@barghsa/i18n/providers';
 import { smsProviderEventLabel } from '@barghsa/i18n/provider-forms';
@@ -178,6 +179,8 @@ for (const locale of ['en', 'fa'] as const) {
         .locator('form')
         .getByRole('button', { name: emailText('cancel'), exact: true })
         .click();
+      await discardStaffDraft(page, locale);
+      await expect(page.locator('#email-provider-label')).toHaveCount(0);
       await expect(recipient).toHaveValue('staff@example.test');
       await main.getByRole('link', { name: emailText('backToList'), exact: true }).click();
       await page.setViewportSize({ width: 800, height: 844 });
@@ -270,6 +273,8 @@ for (const locale of ['en', 'fa'] as const) {
         .locator('form')
         .getByRole('button', { name: smsText('cancel'), exact: true })
         .click();
+      await discardStaffDraft(page, locale);
+      await expect(page.locator('#sms-key')).toHaveCount(0);
       await main.getByRole('link', { name: emailText('backToList'), exact: true }).click();
       await page.setViewportSize({ width: 800, height: 844 });
       const viewport = page.getByRole('region', { name: smsText('table'), exact: true });

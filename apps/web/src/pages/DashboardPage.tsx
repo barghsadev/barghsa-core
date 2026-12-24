@@ -19,7 +19,7 @@ import { useLocale } from '../hooks/useLocale.js';
 import { Link } from '@tanstack/react-router';
 import { t, type Locale } from '@barghsa/i18n/workspace';
 import { WalletBalanceCard, type WalletBalanceCardProps } from '../components/WalletBalanceCard.js';
-import { QuickStatusCards, type QuickStatusCardsProps } from '../components/QuickStatusCards.js';
+import { QuickStatusCards, type QuickStatusCounts } from '../components/QuickStatusCards.js';
 import {
   UpcomingInvoicesWidget,
   type UpcomingInvoice,
@@ -101,7 +101,7 @@ function validWallet(value: unknown): value is WalletBalanceCardProps {
     count(value.pendingInvoices)
   );
 }
-function validStatus(value: unknown): value is QuickStatusCardsProps {
+function validStatus(value: unknown): value is QuickStatusCounts {
   return (
     record(value) &&
     ['activeContracts', 'pendingOrders', 'openTickets', 'unpaidInvoices'].every((key) =>
@@ -210,7 +210,15 @@ function WalletWidget({ profileId, locale }: { profileId: string; locale: Locale
   );
 }
 
-function StatusWidget({ profileId, locale }: { profileId: string; locale: Locale }) {
+function StatusWidget({
+  profileId,
+  access,
+  locale,
+}: {
+  profileId: string;
+  access: DashboardContext['access'];
+  locale: Locale;
+}) {
   const resource = useWidget('status', profileId, validStatus);
   return (
     <DashboardWidget
@@ -219,7 +227,7 @@ function StatusWidget({ profileId, locale }: { profileId: string; locale: Locale
       resource={resource}
       locale={locale}
     >
-      {(counts) => <QuickStatusCards {...counts} locale={locale} />}
+      {(counts) => <QuickStatusCards {...counts} access={access} locale={locale} />}
     </DashboardWidget>
   );
 }
@@ -510,7 +518,11 @@ export function DashboardPage({ locale: localeOverride }: { locale?: Locale } = 
               {dashboard.access.wallet && (
                 <WalletWidget profileId={dashboard.profile.id} locale={locale} />
               )}
-              <StatusWidget profileId={dashboard.profile.id} locale={locale} />
+              <StatusWidget
+                profileId={dashboard.profile.id}
+                access={dashboard.access}
+                locale={locale}
+              />
             </DashboardLayout>
           </section>
         </>
