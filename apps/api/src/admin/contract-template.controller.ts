@@ -140,7 +140,9 @@ export class ContractTemplateController {
   @ApiResponse({ status: 200, description: 'Contract templates.' })
   async list(@Req() req: AuthenticatedRequest): Promise<ContractTemplateDto[]> {
     this.assertDocumentsPermission(req);
-    return this.service.list();
+    return recheckStaffAuthorityAfter(req.session, 'admin:documents:edit', () =>
+      this.service.list()
+    );
   }
 
   @Get(':id')
@@ -155,7 +157,9 @@ export class ContractTemplateController {
   ): Promise<ContractTemplateDetailDto> {
     this.assertDocumentsPermission(req);
     assertUuid(id);
-    return this.service.get(id);
+    return recheckStaffAuthorityAfter(req.session, 'admin:documents:edit', () =>
+      this.service.get(id)
+    );
   }
 
   @Get(':id/versions/:version/preview')

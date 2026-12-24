@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { bankReceiptConfirmationLockKeys } from '../wallet/bank-receipt-confirmation.service.js';
 import { invoiceBankReceiptConfirmationLockKeys } from '../invoice/invoice-bank-receipt-confirmation.service.js';
+import { readAfterStaffSessionExpires } from '../test/staff-read-expiry.js';
 import { startHttpFixture } from '../test/http-fixture.js';
 let http: Awaited<ReturnType<typeof startHttpFixture>>;
 const headers: Record<string, Record<string, string>> = {};
@@ -33,6 +34,32 @@ beforeAll(async () => {
     };
   }
 }, 40000);
+it.each(['queue', 'handoff'])(
+  'withholds approval %s when staff authority expires during the read',
+  async (view) => {
+    const id = await seed();
+    const url =
+      http.base +
+      '/api/admin/approval-requests' +
+      (view === 'handoff' ? '/' + id : '?status=pending');
+    const current = await fetch(url, { headers: headers.reviewer! });
+    expect(current.status, http.logs()).toBe(200);
+    expect(await current.text()).toContain(id);
+    const denied = await readAfterStaffSessionExpires(
+      http.pool,
+      'reviewer',
+      (headers) => fetch(url, { headers }),
+      (client) => client.query('LOCK TABLE approval_requests IN ACCESS EXCLUSIVE MODE'),
+      'FROM approval_requests ar'
+    );
+    expect(denied.status, http.logs()).toBe(401);
+    const body = await denied.text();
+    expect(body).not.toContain(id);
+    expect(body).not.toContain('Verified bank deposit');
+  },
+  12000
+);
+
 afterAll(async () => {
   await http?.close();
 });

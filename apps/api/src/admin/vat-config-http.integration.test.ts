@@ -1,6 +1,7 @@
 import { AuditWindow } from '../test/audit-window.js';
 import { beforeAll, afterAll, beforeEach, it, expect } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { readAfterStaffSessionExpires } from '../test/staff-read-expiry.js';
 import { startHttpFixture } from '../test/http-fixture.js';
 let http: Awaited<ReturnType<typeof startHttpFixture>>,
   headers: Record<string, string>,
@@ -24,6 +25,44 @@ beforeAll(async () => {
     'content-type': 'application/json',
   };
 }, 30000);
+it.each(['rates', 'products', 'overrides', 'resolve'] as const)(
+  'withholds VAT %s when staff authority expires during the read',
+  async (view) => {
+    const [path, table, needle, secret] = (
+      {
+        rates: ['?category=electricity', 'vat_configurations', 'FROM vat_configurations', rateId],
+        products: ['/products', 'products', 'FROM products ORDER BY', productId],
+        overrides: [
+          '/overrides',
+          'product_vat_overrides',
+          'FROM product_vat_overrides pvo',
+          overrideId,
+        ],
+        resolve: [
+          '/resolve?productId=' + productId,
+          'products',
+          'SELECT type FROM products',
+          'product_override',
+        ],
+      } as const
+    )[view];
+    const url = http.base + '/api/admin/finance/vat' + path;
+    const current = await fetch(url, { headers });
+    expect(current.status, http.logs()).toBe(200);
+    expect(await current.text()).toContain(secret);
+    const denied = await readAfterStaffSessionExpires(
+      http.pool,
+      'vat-admin',
+      (headers) => fetch(url, { headers }),
+      (client) => client.query(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`),
+      needle
+    );
+    expect(denied.status, http.logs()).toBe(401);
+    expect(await denied.text()).not.toContain(secret);
+  },
+  12000
+);
+
 afterAll(async () => {
   await http?.close();
 });

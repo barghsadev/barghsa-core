@@ -1,3 +1,4 @@
+import { recheckStaffAuthorityAfter } from './staff-read-authority.js';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import {
   Body,
@@ -146,14 +147,18 @@ export class VatConfigController {
     @Query('category') category?: string
   ): Promise<VatConfigDto[]> {
     this.assertFinancePermission(req);
-    return this.service.list(assertCategoryFilter(category));
+    return recheckStaffAuthorityAfter(req.session, 'admin:finance:edit', () =>
+      this.service.list(assertCategoryFilter(category))
+    );
   }
 
   @Get('products')
   @ApiOperation({ summary: 'List product choices for VAT overrides' })
   async products(@Req() req: AuthenticatedRequest) {
     this.assertFinancePermission(req);
-    return this.service.products();
+    return recheckStaffAuthorityAfter(req.session, 'admin:finance:edit', () =>
+      this.service.products()
+    );
   }
 
   @Get('overrides')
@@ -161,7 +166,9 @@ export class VatConfigController {
   @ApiResponse({ status: 200, description: 'All product overrides with linked rates.' })
   async listOverrides(@Req() req: AuthenticatedRequest): Promise<VatProductOverrideDto[]> {
     this.assertFinancePermission(req);
-    return this.service.listOverrides();
+    return recheckStaffAuthorityAfter(req.session, 'admin:finance:edit', () =>
+      this.service.listOverrides()
+    );
   }
 
   @Get('resolve')
@@ -191,11 +198,13 @@ export class VatConfigController {
       }
     }
     const categoryFiltered = category !== undefined ? assertCategoryFilter(category) : undefined;
-    return this.service.resolve({
-      ...(productId !== undefined ? { productId } : {}),
-      ...(categoryFiltered !== undefined ? { category: categoryFiltered } : {}),
-      ...(at !== undefined ? { at } : {}),
-    });
+    return recheckStaffAuthorityAfter(req.session, 'admin:finance:edit', () =>
+      this.service.resolve({
+        ...(productId !== undefined ? { productId } : {}),
+        ...(categoryFiltered !== undefined ? { category: categoryFiltered } : {}),
+        ...(at !== undefined ? { at } : {}),
+      })
+    );
   }
 
   @Post()

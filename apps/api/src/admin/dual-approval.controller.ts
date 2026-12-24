@@ -1,6 +1,7 @@
 import { offsetPaginationQuerySchema } from '@barghsa/shared/pagination';
 import { privateLogId } from '@barghsa/shared/log-privacy';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
+import { recheckStaffAuthorityAfter } from './staff-read-authority.js';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import {
   Body,
@@ -164,7 +165,9 @@ export class DualApprovalController {
       throw new InputFieldException(parsed.error.issues.map((issue) => String(issue.path[0])));
     if (parsed.data.limit !== undefined) options.limit = parsed.data.limit;
     if (parsed.data.offset !== undefined) options.offset = parsed.data.offset;
-    return this.dualApprovalService.listApprovalRequests(options);
+    return recheckStaffAuthorityAfter(req.session, 'admin:financial:edit', () =>
+      this.dualApprovalService.listApprovalRequests(options)
+    );
   }
 
   @Get(':id')
@@ -180,7 +183,9 @@ export class DualApprovalController {
     this.assertFinancialEditPermission(req);
     if (!z.string().uuid().safeParse(id).success)
       throw new HttpException({ error: ErrorCodes.VALIDATION_INPUT_INVALID.code }, 400);
-    return this.dualApprovalService.getRequestDto(id);
+    return recheckStaffAuthorityAfter(req.session, 'admin:financial:edit', () =>
+      this.dualApprovalService.getRequestDto(id)
+    );
   }
 
   /**

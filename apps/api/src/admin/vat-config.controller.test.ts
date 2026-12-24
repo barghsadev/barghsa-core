@@ -1,4 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
+vi.mock('./staff-read-authority.js', () => ({
+  recheckStaffAuthorityAfter: (_actor: unknown, _permission: unknown, read: () => unknown) =>
+    read(),
+}));
 import { HttpException } from '@nestjs/common';
 import { VatConfigController } from './vat-config.controller.js';
 import type { AuthenticatedRequest } from '../session/session.guard.js';

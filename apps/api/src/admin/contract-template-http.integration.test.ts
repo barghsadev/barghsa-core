@@ -5,6 +5,7 @@ import { beforeAll, afterAll, beforeEach, it, expect } from 'vitest';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
+import { readAfterStaffSessionExpires } from '../test/staff-read-expiry.js';
 import { startHttpFixture } from '../test/http-fixture.js';
 let http: Awaited<ReturnType<typeof startHttpFixture>>,
   headers: Record<string, string>,
@@ -62,6 +63,27 @@ beforeAll(async () => {
     'content-type': 'application/json',
   };
 }, 30000);
+it.each(['catalogue', 'history'])(
+  'withholds template %s when staff authority expires during the read',
+  async (view) => {
+    const url =
+      http.base + '/api/admin/contract-templates' + (view === 'history' ? '/' + templateId : '');
+    const current = await fetch(url, { headers });
+    expect(current.status, http.logs()).toBe(200);
+    expect(await current.text()).toContain(templateId);
+    const denied = await readAfterStaffSessionExpires(
+      http.pool,
+      'template-admin',
+      (headers) => fetch(url, { headers }),
+      (client) => client.query('LOCK TABLE contract_templates IN ACCESS EXCLUSIVE MODE'),
+      'FROM contract_templates'
+    );
+    expect(denied.status, http.logs()).toBe(401);
+    expect(await denied.text()).not.toContain(templateId);
+  },
+  12000
+);
+
 afterAll(async () => {
   await http?.close();
   await new Promise<void>((resolve) => storage.close(() => resolve()));
